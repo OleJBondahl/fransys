@@ -279,9 +279,9 @@ def cabinet(u):
             )
             pump_pe.append(motor_pe[n])  # taken here, so the PE terminal joins the pump's block
             # The PLC channels: the two feedback contacts in, the interface relay's coil out.
-            overload.no.plc(fr.DI, f"P{n}_OVERLOAD", priority=2 * n - 1)
-            aux_block.no_2.plc(fr.DI, f"P{n}_RUNNING", priority=2 * n)
-            relay.coil.plc(fr.DO, f"P{n}_RUN", priority=n)
+            overload.no.plc(fr.DI, f"P{n}_OVERLOAD")
+            aux_block.no_2.plc(fr.DI, f"P{n}_RUNNING")
+            relay.coil.plc(fr.DO, f"P{n}_RUN")
 
     u.earth(
         incoming_pe, *pump_pe

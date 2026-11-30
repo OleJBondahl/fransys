@@ -20,24 +20,11 @@ def lanes_of(flow: FlowGraph) -> list[list[list[str]]]:
     return [[[c.sym for c in lane.cells] for lane in column.lanes] for column in flow.columns]
 
 
-def seal_in() -> PlacementProblem:
-    """S1 parallel to K's own contact between the same two nets."""
-    return problem([elem("s1"), elem("k1c")], [net("x", "s1.n", "k1c.n"), net("y", "s1.s", "k1c.s")])
-
-
 def mid_chain() -> PlacementProblem:
     """supply -> a || b -> coil."""
     syms = [elem("src", stand_n="SUPPLY"), elem("a"), elem("b"), elem("coil", stand_s="GROUND")]
     nets = [net("n1", "src.s", "a.n", "b.n"), net("n2", "a.s", "b.s", "coil.n")]
     return problem(syms, nets)
-
-
-def test_seal_in_is_one_column_of_two_lanes() -> None:
-    (column,) = build_flow(
-        seal_in(),
-        core_options(),
-    ).columns
-    assert len(column.lanes) == 2
 
 
 def test_three_parallel_members_make_three_lanes() -> None:

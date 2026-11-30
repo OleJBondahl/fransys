@@ -14,12 +14,12 @@ from fransys_model.vocab.enums import (
     FunctionKind,
     PartCategory,
     PortBoundary,
-    SignalType,
 )
 from fransys_model.vocab.facets.plc import PlcChannelFacet
 from fransys_model.vocab.facets.terminal import TerminalFacet
 from fransys_model.vocab.facets.wire import WireFacet
 from fransys_model.vocab.templates import FunctionTemplate, Part
+lazy from fransys_model.elecdef import Signal
 
 if TYPE_CHECKING:
     from plant import Plant
@@ -103,7 +103,7 @@ def make_strip(plant: Plant) -> tuple[Id[Item], tuple[Terminal, ...]]:
     return strip, (l2, l1, n1)
 
 
-def make_channels(plant: Plant, key: str, designation: str | None, signals: tuple[SignalType, ...]) -> list[Id[Function]]:
+def make_channels(plant: Plant, key: str, designation: str | None, signals: tuple[Signal, ...]) -> list[Id[Function]]:
     """A numbered module item with one channel function per signal, numbered from 1."""
     part = Part(
         id=make_id(Part, (key, "part")),

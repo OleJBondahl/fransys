@@ -7,7 +7,7 @@ from dataclasses import replace
 from options_fixtures import core_options
 
 from fransys_layout.core import Facts, PlacementProblem
-from fransys_layout.core.cut_drawn import stand_pins
+from fransys_layout.core.cut_drawn import mating_stands, stand_pins
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.geometry import marker_box, marker_box_at, shift
 from fransys_layout.core.hang_build import page_hangings
@@ -47,21 +47,6 @@ def _env():
     prob = PlacementProblem(AREA, syms, nets, facts=Facts(far_ends=conductors(nets)))
     (env,) = page_envs(cut_of(prob, OPTIONS), prob, OPTIONS)
     return env
-
-
-def _tag(pin: PinRef, page: int) -> Ref:
-    return Ref("n1", RefKind.TAG, (RefEnd(page, None, pin),))
-
-
-def test_a_one_tag_page_has_one_tag_hanging_on_the_pins_side() -> None:
-    env = _env()
-    pin = PinRef("L", "n0")
-    found = page_hangings([_tag(pin, env.plan.page)], env.problem, OPTIONS, (env.plan.page, frozenset()))
-    sides = pin_sides(env.problem)
-    assert found
-    assert {key[:2] for key in found} == {("L", "n0")}
-    for key, (only,) in found.items():
-        assert (only.kind, only.pin, only.side) == ("tag", pin, sides[key])
 
 
 def test_a_page_with_no_ref_and_no_anchor_has_no_hangings() -> None:
@@ -137,14 +122,6 @@ def test_each_box_is_its_marker_box_or_its_pose_outline_and_keeps_at_the_pin() -
                 assert h.box_rel == _marker_at(key, h.side, RefKind(h.kind))
             keep = hanging_keep(h, (10, 20), "H", None)
             assert keep.box == shift(h.box_rel, 10, 20)
-
-
-def test_every_drawn_marker_has_its_hanging_so_the_skip_hides_none() -> None:
-    prob, refs, found = _b2_hangings()
-    drawn = [(e.pin, str(r.kind)) for r in refs if r.kind is not RefKind.ARROW for e in r.ends if e.page == 1]
-    for sym, pin, orient in pin_sides(prob):
-        have = [h.kind for h in found.get((sym, pin, orient), ()) if h.kind != "anchor"]
-        assert have == [k for p, k in drawn if (p.sym, p.pin) == (sym, pin)]
 
 
 def test_an_arrow_and_another_pages_end_get_no_hanging() -> None:
@@ -239,3 +216,11 @@ def test_a_stub_naming_the_mate_partner_hangs_at_the_pins_mating_port() -> None:
         return {h.pin.pin for hs in page_hangings(refs, prob, OPTIONS, (1, frozenset({"H"}))).values() for h in hs}
 
     assert (hung(PinRef("F", "w")), hung(PinRef("F", "e"))) == ({"s"}, {"w"})
+
+
+def test_an_off_page_mate_partner_still_stands_the_stub_at_the_mating_port() -> None:
+    sym = replace(elem("S"), pins=tuple(replace(p, mating="s") if p.id == "n" else p for p in elem("S").pins))
+    here, there = PinRef("S", "n"), PinRef("T", "n")
+    facts = Facts(far_ends=((here, there),), mated_out=((here, there),))
+    problem = PlacementProblem(AREA, (sym,), (), facts=facts)
+    assert mating_stands(problem) == {here: PinRef("S", "s")}

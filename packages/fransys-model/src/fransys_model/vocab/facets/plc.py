@@ -1,8 +1,8 @@
 """Facets: PLC channel declaration, field request and allocation (facets.md and examples.md)."""
 
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import AuthoringKey, Id, Value, record
 from fransys_model.vocab.core import Function
-from fransys_model.vocab.enums import SignalType
 from fransys_model.vocab.templates import FunctionTemplate
 
 
@@ -10,7 +10,7 @@ from fransys_model.vocab.templates import FunctionTemplate
 class PlcChannelFacet:
     """Which signal type and channel number a module's `FunctionTemplate` provides.
 
-    Example: a PLC module's channel-3 template carries `signal=SignalType.DI,
+    Example: a PLC module's channel-3 template carries `signal=Signal.DI,
     channel=3`. Read by `passes.plc_allocation` and `validators.plc`
     (`PLC_BINDING_SIGNAL_MISMATCH`, `PLC_BINDING_WIRING_MISMATCH`).
     """
@@ -18,7 +18,7 @@ class PlcChannelFacet:
     id: Id[PlcChannelFacet]
     key: AuthoringKey
     subject: Id[FunctionTemplate]
-    signal: SignalType
+    signal: Signal
     channel: int
     ext: frozendict[str, Value] = frozendict()
 
@@ -28,8 +28,8 @@ class PlcRequestFacet:
     """A channel's PLC settings: a field function's request for a channel, or a spare channel's own.
 
     Example: the design/examples.md 11 transmitter's `Function` carries
-    `signal=SignalType.AI_CURRENT, signal_name="Pos", priority=1`. Served by
-    `passes.plc_allocation` in `(priority, function key)` order. A channel function with
+    `signal=Signal.AI_CURRENT, signal_name="Pos"`. Served by
+    `passes.plc_allocation` in `(function key, function id)` order. A channel function with
     `signal=None` is a spare and these are its settings (WAGO-CDP, designer R1824); `routing` is an
     opaque CDP path, `None` writes none; `configured=False` leaves the channel out of the CDP file.
     `description` is one line for the PLC list (model-0443).
@@ -38,9 +38,8 @@ class PlcRequestFacet:
     id: Id[PlcRequestFacet]
     key: AuthoringKey
     subject: Id[Function]
-    signal: SignalType | None
+    signal: Signal | None
     signal_name: str | None
-    priority: int
     routing: str | None = None
     configured: bool = True
     description: str | None = None

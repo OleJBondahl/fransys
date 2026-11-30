@@ -31,7 +31,7 @@ def mating_stands(problem: PlacementProblem) -> dict[PinRef, PinRef]:
     """
     port = {PinRef(s.id, q.id): PinRef(s.id, q.mating) for s in problem.symbols for q in s.pins if q.mating}
     far = set(problem.facts.far_ends)
-    return {a: port[a] for x, y in problem.facts.mates for a, b in ((x, y), (y, x)) if a in port and (a, b) in far}
+    return {a: port[a] for x, y in (*problem.facts.mates, *problem.facts.mated_out) for a, b in ((x, y), (y, x)) if a in port and (a, b) in far}
 
 
 def stand_pins(

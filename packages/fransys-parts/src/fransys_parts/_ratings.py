@@ -5,8 +5,8 @@ They are `[rating]`, `[function.rating]`, `[function.operating]` and the breakin
 
 One reader for lint and loader. A figure is an elecdef `Range` written as an inline table
 `{ role, min, nom, typ, max, at }`; a quantity is the string `"24 V"` (number, space, unit symbol),
-the symbol looked up in `elecdef.Unit`; `at` lists `"AC"`, `"DC"` or a quantity such as
-`"250 V"` or `"5 ms"`. A rating is an elecdef `Rating`, a fuse's `breaking_capacity` an elecdef `Fuse`,
+the symbol looked up in `elecdef.Unit`; `at` lists `"AC"`, `"DC"`, a use category such as `"AC-15"`
+or a quantity such as `"250 V"` or `"5 ms"`. A rating is an elecdef `Rating`, a fuse's `breaking_capacity` an elecdef `Fuse`,
 an mcb's `icn`, `icu`, `ics` an elecdef `Breaker`. Finding codes emitted here:
 
 - `RATING_TABLE_EMPTY`: a rating or operating table with no field.
@@ -18,7 +18,7 @@ import re
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import At, Block, Breaker, Current, Fuse, Quantity, Range, Rating, Role, Unit
+from fransys_model.elecdef import At, Block, Breaker, Current, Fuse, Quantity, Range, Rating, Role, Unit, Utilisation
 from fransys_model.kernel import Draft, Finding, Id, Origin, make_id
 from fransys_model.vocab import (
     BlockFacet,
@@ -53,6 +53,13 @@ def _quantity(text: object, *, zero: bool = False) -> Quantity:
     return Quantity(Decimal(number), _UNITS[symbol])
 
 
+def _condition(text: object) -> Current | Utilisation | Quantity:
+    word = str(text).replace("-", "_")
+    if text in ("AC", "DC"):
+        return Current[word]
+    return Utilisation[word] if word in Utilisation.__members__ else _quantity(text)
+
+
 def _range(table: object, *, zero: bool = False) -> Range:
     if not isinstance(table, dict):
         msg = 'a figure is an inline table such as { nom = "24 V" }'
@@ -61,7 +68,7 @@ def _range(table: object, *, zero: bool = False) -> Range:
         msg = f"a figure has no key {unknown!r}"
         raise PartTextError(msg)
     ends = {key: _quantity(table[key], zero=zero) for key in _ENDS if key in table}
-    at = At(*(Current[c] if c in ("AC", "DC") else _quantity(c) for c in table.get("at", ())))
+    at = At(*map(_condition, table.get("at", ())))
     return Range(Role[str(table.get("role", "rated")).upper()], at=at, **ends)
 
 

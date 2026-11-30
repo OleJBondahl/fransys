@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from fransys_model.elecdef import LinkKind
+from fransys_model.elecdef import LinkKind, OutputKind, Signal
 from fransys_model.kernel import Draft, Id, Origin, make_id
 from fransys_model.layout import SymbolChoice
 from fransys_model.vocab import (
@@ -16,7 +16,7 @@ from fransys_model.vocab import (
     PlcChannelFacet,
     PortTemplate,
     ProtectionType,
-    SignalType,
+    SignalFacet,
     WiringRow,
 )
 
@@ -184,8 +184,26 @@ def _add_plc_channel(
             id=make_id(PlcChannelFacet, key),
             key=key,
             subject=function_id,
-            signal=SignalType(plc_channel["signal"]),
+            signal=Signal[plc_channel["signal"].upper()],
             channel=plc_channel["channel"],
+        ),
+        origin=origin,
+    )
+
+
+def _add_signal(draft: Draft, entry: _toml.Table, function_key: tuple[str, ...], function_id: Id[FunctionTemplate], origin: Origin) -> None:
+    table = entry.get("signal")
+    if table is None:
+        return
+    key = (*function_key, "signal")
+    output = table.get("output")
+    draft.add(
+        SignalFacet(
+            id=make_id(SignalFacet, key),
+            key=key,
+            subject=function_id,
+            signal=Signal[table["signal"].upper()],
+            output=None if output is None else OutputKind[output.upper()],
         ),
         origin=origin,
     )
@@ -207,5 +225,6 @@ def _build_function(draft: Draft, entry: _toml.Table, index: int, part: _PartCon
     _add_symbol_choice(draft, entry, function_key, function_id, origin)
     _add_connector(draft, entry, function_key, function_id, _origin(parsed, index, "connector"))
     _add_plc_channel(draft, entry, function_key, function_id, _origin(parsed, index, "plc_channel"))
+    _add_signal(draft, entry, function_key, function_id, _origin(parsed, index, "signal"))
     table_origins = {table: _origin(parsed, index, table) for table in ("rating", "operating", "block")}
     _ratings.add_function_tables(draft, entry, function_id, function_key, table_origins)

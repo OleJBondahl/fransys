@@ -6,7 +6,6 @@ page 1) and an eight-starter motor feeder (cross-page markers and links): the pa
 
 import dataclasses
 import importlib
-import importlib.util
 from pathlib import Path
 
 import fransys as fr
@@ -14,6 +13,7 @@ import pytest
 from _direct_case import built_with_unlaid, laid_again
 from _motor_feeder_case import motor_feeder_case_drafts
 from _page_drawings import page_drawings
+from gate_scan import load_module
 
 from fransys_model.derive import ordered_pages
 
@@ -22,12 +22,7 @@ SKID = ROOT / "examples" / "demo-skid" / "skid.py"
 
 
 def _skid() -> object:
-    spec = importlib.util.spec_from_file_location("demo_skid_direct", SKID)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return fr.build(*module.design())
+    return fr.build(*load_module("demo_skid_direct", SKID).design())
 
 
 def _remote_io() -> object:

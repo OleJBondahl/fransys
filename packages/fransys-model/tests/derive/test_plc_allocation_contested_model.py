@@ -12,8 +12,8 @@ from fransys_model.derive.numbering_pins import name_findings
 from fransys_model.derive.passes._plc_contested import PLC_CHANNEL_CONTESTED
 from fransys_model.derive.passes._plc_own import PLC_CHANNEL_HAS_SETTINGS
 from fransys_model.derive.passes.plc_allocation import PLC_REQUEST_UNSERVABLE, allocate_plc
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Id, make_id
-from fransys_model.vocab.enums import SignalType
 from fransys_model.vocab.facets.plc import PlcRequestFacet
 lazy from fransys_model.vocab.core import Function
 
@@ -53,7 +53,7 @@ def test_a_wrong_kind_request_beside_a_kind_matched_one_still_yields() -> None:
     unit = plant.unit("unit-u", name="unit U")
     (ch1,) = _site(plant, Site("rack-u", "mod-u", "U1", 1, unit))
     port = plant.port(ch1, "1")
-    wrong = _request(plant, "dev-do", unit, to=port, signal=SignalType.DO)
+    wrong = _request(plant, "dev-do", unit, to=port, signal=Signal.DO)
     right = _request(plant, "dev-di", unit, to=port)
     model, findings = allocate_plc(plant.model())
     assert _bound(model) == {right: ch1}
@@ -66,8 +66,8 @@ def test_two_wrong_kind_requests_are_not_contested_and_go_to_the_free_queue() ->
     unit = plant.unit("unit-u", name="unit U")
     ch1, ch2 = _site(plant, Site("rack-u", "mod-u", "U1", 2, unit))
     port = plant.port(ch1, "1")
-    first = _request(plant, "dev-1", unit, to=port, signal=SignalType.DO)
-    second = _request(plant, "dev-2", unit, to=port, signal=SignalType.DO)
+    first = _request(plant, "dev-1", unit, to=port, signal=Signal.DO)
+    second = _request(plant, "dev-2", unit, to=port, signal=Signal.DO)
     _model, findings = allocate_plc(plant.model())
     assert PLC_CHANNEL_CONTESTED not in {f.code for f in findings}
     assert {f.subjects[1] for f in findings} == {first, second}
@@ -77,9 +77,7 @@ def test_two_wrong_kind_requests_are_not_contested_and_go_to_the_free_queue() ->
 def _spare(plant: Plant, channel: Id[Function]) -> None:
     """The channel carries its own settings: a name and `configured=False`."""
     key = ("spare", "settings")
-    plant.add(
-        PlcRequestFacet(id=make_id(PlcRequestFacet, key), key=key, subject=channel, signal=None, signal_name="spare", priority=0, configured=False)
-    )
+    plant.add(PlcRequestFacet(id=make_id(PlcRequestFacet, key), key=key, subject=channel, signal=None, signal_name="spare", configured=False))
 
 
 def test_a_channel_with_its_own_settings_is_never_served_to_a_request() -> None:

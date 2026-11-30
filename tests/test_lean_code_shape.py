@@ -6,26 +6,14 @@ location`), since the script is not a package module. Each test builds its own t
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("fransys_lean_code_shape", ROOT / "scripts" / "lean_code_shape.py")
-if _spec is None or _spec.loader is None:
-    msg = "could not load scripts/lean_code_shape.py"
-    raise ImportError(msg)
-lean_code_shape = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = lean_code_shape
-_spec.loader.exec_module(lean_code_shape)
+from gate_scan import load_script
 
-_ceilings_spec = importlib.util.spec_from_file_location("fransys_lean_ceilings", ROOT / "scripts" / "lean_ceilings.py")
-if _ceilings_spec is None or _ceilings_spec.loader is None:
-    msg = "could not load scripts/lean_ceilings.py"
-    raise ImportError(msg)
-lean_ceilings = importlib.util.module_from_spec(_ceilings_spec)
-sys.modules[_ceilings_spec.name] = lean_ceilings
-_ceilings_spec.loader.exec_module(lean_ceilings)
+ROOT = Path(__file__).resolve().parents[1]
+lean_code_shape = load_script("fransys_lean_code_shape", "lean_code_shape.py")
+
+lean_ceilings = load_script("fransys_lean_ceilings", "lean_ceilings.py")
 
 
 def _write_module(tmp_path: Path, body: str) -> Path:

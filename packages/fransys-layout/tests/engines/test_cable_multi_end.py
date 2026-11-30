@@ -6,7 +6,7 @@ the unit, two external motors). Each test names the probe that must make it fail
 
 from dataclasses import replace
 from functools import cache, partial
-from itertools import pairwise
+from itertools import combinations, pairwise
 from types import SimpleNamespace
 from typing import Any
 
@@ -21,7 +21,7 @@ from fransys_layout.core import grid_up
 from fransys_layout.engines.cable.place import place_block
 from fransys_layout.geometry import WIRING_GRID, LayoutError, text_width_g
 from fransys_layout.symbols import text_room_on
-from fransys_model.derive.cable_drawing import block_cables, core_text, end_label
+from fransys_model.derive.cable_drawing import block_cables, core_text, drawn_pins, end_label, end_rows
 from fransys_model.layout import sheet_format_of
 
 _PROJECT: dict[str, Any] = {
@@ -162,3 +162,34 @@ def test_a_row_of_drawn_and_blank_ends_is_refused():
     mixed = replace(facts, bottom=(facts.bottom[0], replace(facts.bottom[1], blank=True)))
     with pytest.raises(LayoutError):
         place_block(mixed)
+
+
+def _crossings(frozen, subject, unit) -> int:
+    """The leads that cross between the top and the bottom row, from the drawn pins' cores."""
+    rows = [[core for end in row for pin in drawn_pins(frozen, subject, end, unit) for core in pin.cores] for row in end_rows(frozen, subject, unit)]
+    place = {core: n for n, core in enumerate(rows[0])}
+    bottom = [place[core] for core in rows[1]]
+    return sum(a > b for a, b in combinations(bottom, 2))
+
+
+def test_the_far_end_follows_where_its_cores_land_on_top():
+    """Three two-terminal strips (cores 1,5 | 2,3 | 4,6 on top) to one 6-pin device: the device's
+    pins run 1 5 2 3 4 6 and no lead crosses (CABLE-DRAWING, R3986). Probe: `_orders` ordering the
+    far pins by core key only."""
+    parts, d = _design()
+    fld, gf = d.location("FLD", "Field"), d.group("FLD", "Field")
+    cab = d.scope("cab").unit("demo-pump-cabinet", revision=1, interface="1")
+    cab.revision(1, date="2026-01-01", text="First release", created="XX")
+    c1, grp = cab.location("C1", "Cabinet"), cab.group("G1", "Group")
+    strips = [cab.strip(tag, at=c1) for tag in ("X1", "X2", "X3")]
+    terminals = {n: strip.terminal(_TB, group=grp) for strip, pair in zip(strips, ((1, 5), (2, 3), (4, 6)), strict=True) for n in pair}
+    device = d.item("DEMO-CTRL-8", tag="A1", at=fld, group=gf, external=True)
+    cable = cab.cable("DEMO-CBL-8G0.75", name="w", at=c1)
+    for n in range(1, 7):
+        cable.core(n, terminals[n].outer, device.fn("X1")[str(n)])
+    frozen, layout = _laid_out(parts, d)
+    head, *_ = _block(layout, cable.id, in_unit=True)
+    (device_end,) = end_rows(frozen, cable.id, head.unit)[1]
+    landed = [pin.marking for pin in drawn_pins(frozen, cable.id, device_end, head.unit) if pin.landed]
+    assert landed == ["1", "5", "2", "3", "4", "6"]
+    assert _crossings(frozen, cable.id, head.unit) == 0

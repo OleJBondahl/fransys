@@ -510,18 +510,16 @@ def test_every_row_piece_of_a_net_on_one_page_gets_a_stub_naming_a_pin_outside_i
     pins = [PinRef(*n.split(".")) for n in names]
     facts = Facts(far_ends=tuple(pr for p in pins[1:] for pr in ((pins[0], p), (p, pins[0]))), groups=(tuple(pins),))
     nets = [net("bus", *names)]
-    (page,) = cut_of(syms, nets, facts).spec.pages
+    cut = cut_of(syms, nets, facts)
+    (page,) = cut.spec.pages
     row_of = {c[2:]: r for r, row in enumerate(page.rows) for c in row.columns}
-    flow = cut_of(syms, nets, facts).flow
-    got = account(PlacementProblem(AREA, tuple(syms), tuple(nets), facts), flow, dict.fromkeys(row_of, page.page), (), (page,))
+    got = account(PlacementProblem(AREA, tuple(syms), tuple(nets), facts), cut.flow, dict.fromkeys(row_of, page.page), (), (page,))
     assert {row_of[p.sym] for p in got.stubbed} == {0, 1}
 
 
 def _legs_of(far: tuple[tuple[PinRef, PinRef], ...], ink: set[tuple[PinRef, PinRef]], *, fanned: bool = True) -> tuple[list[Ref], list[Ref]]:
     """`_legs` on a fan pin x.e (in no fan when not `fanned`) with a lead stub: `far` its conductors, `ink` the ones drawn."""
     from fransys_layout.core.cut_ledger import _legs
-    from fransys_layout.core.flow_values import Attach, Fan
-    from fransys_layout.core.values import PagePlan, RowPlan
 
     x = PinRef("x", "e")
     fan = Fan("f", ("m",), (Attach("c:x", 0, 0, x, net="m"),), (), None, 1, "H")
@@ -636,7 +634,6 @@ def test_a_piece_whose_references_pair_among_themselves_is_joined_to_the_rest_by
 
 def _copy_account(*, fanned: bool):
     """`account` on a and b, a required pair on two pages: a COPY stands at c (a's page, wired to a) and at b, a tag at a; b has ink to d."""
-    from fransys_layout.core.flow_values import Attach, Fan
 
     syms = [side(n, 100, 100) for n in "abczd"]
     a, b, c, z, d = (PinRef(n, "e") for n in "abczd")
@@ -671,7 +668,6 @@ def test_a_pin_the_loop_joins_gets_no_leg_for_the_conductor_the_join_carries() -
 
 def test_a_pieces_marked_pin_is_the_same_in_every_order_of_its_pins() -> None:
     """BANK-PIECES-JOINED (R1717): the pin a piece is marked at follows the far-end order the model gives, not the order of the group's pins."""
-    from itertools import permutations
 
     from fransys_layout.core.cut_pieces import hole_pin
 
@@ -795,7 +791,7 @@ def _stub_env(lane_ends: tuple[tuple[int, int] | None, ...]) -> tuple[MarkEnv, R
     attach = tuple(Attach(None, 0, k, pins[k], k, net=f"n{k}") for k in (0, 1))
     fan = Fan("f", ("n0", "n1"), (), attach, None, 2, "S")
     trunk = Trunk("f", 1, 256, 498, 530, 2, 0, lane_ends)
-    options = core_options(marker_boxes=MARKERS, marker_vertical=frozenset({"R90", "R270", "MR90", "MR270"}), marker_above="R270", marker_below="R90")
+    options = core_options(marker_boxes=MARKERS, marker_vertical=frozenset({"R90", "R270", "MR90", "MR270"}))
     env = MarkEnv(options, Size(1312, 854), {}, {}, {(1, "f"): (trunk,)}, {"f": fan})
     ref = Ref("n0", RefKind.STUB, ())
     ends = [RefEnd(1, None, p, row=0, stand=StandClass.TRUNK_END) for p in pins]

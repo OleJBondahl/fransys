@@ -12,6 +12,7 @@ lazy from pathlib import Path
 import fransys as fr
 import pytest
 from _model_build_cover import unit_document
+from fransys._release_reader import stored_fransys_version
 from fransys.colours import GNYE
 
 from fransys_model.derive import baseline, unit_release
@@ -129,3 +130,15 @@ def test_a_new_revision_is_never_refused_by_a_baseline_too_old(tmp_path: Path) -
     bar2 = _bar(2, ("M1", "M2"))
     fr.release(_build(bar2), into, unit="ls-bar")
     assert fr.release(_build(_cabinet(bar2)), into, unit="ls-cab").is_dir()
+
+
+def test_a_manifest_lacking_files_is_never_too_old(tmp_path: Path) -> None:
+    into = _released(tmp_path, "0.18.1")
+    path = next(into.rglob("manifest.json"))
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    del manifest["files"]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match=r"manifest\.json: .*has no `files`.*restore it from version control"):
+        stored_fransys_version(path.parent.parent)
+    findings = fr.verify(_build(_bar(1, ("M1", "M2"))), into)
+    assert _codes(findings) == [("RELEASE_FILE_CHANGED", "ERROR")]

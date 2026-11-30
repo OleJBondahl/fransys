@@ -12,8 +12,9 @@ from fransys_layout.core import PinRef
 from fransys_layout.core.clearance import Keep
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import Attach, Fan
-from fransys_layout.core.outputs import PinXY, Placed
-from fransys_layout.core.place_lanes import Stand, _lane_ends, taps_x
+from fransys_layout.core.outputs import PinXY, Placed, Trunk
+from fransys_layout.core.place_lanes import Stand, _lane_ends, lane_reaches, taps_x
+from fransys_layout.core.route_trunk import Line, _live_ends
 from fransys_layout.core.values import Box
 
 from .place_fixtures import bundle_fan, walk_stand
@@ -181,3 +182,49 @@ def test_a_continuing_lane_runs_to_the_marker_lane_x_and_a_branch_only_lane_stop
     taps = [tap(0, 6), tap(0, 20), tap(1, 8), tap(1, 30), tap(2, 10), tap(2, 40)]
     stand = Stand(3, poles=(frozenset(), frozenset({0, 1})), leads=(frozenset(), frozenset({0})))
     assert _ends(fan_of(3), taps, {0, 1, 2}, (0, 1), stand) == ((6, 46), (8, 46), (10, 40))
+
+
+def _stands() -> dict[str, tuple[Any, ...]]:
+    foot = Keep("", Box(22, -10, 30, 20), "footprint", "S")
+    both = (frozenset({0}), frozenset({0}))
+    return {
+        "bare": ({0}, (0, 0), Stand(3)),
+        "stepped": ({0}, (0, 1), Stand(3, poles=(frozenset(), frozenset({0})), legs=6, right=70)),
+        "walked": ({0}, (1, 1), walk_stand(3, 0, (foot,), both)),
+        "levelled": ({0, 1}, (0, 1), Stand(3, poles=(frozenset(), frozenset({0, 1})), leads=(frozenset(), frozenset({0})))),
+    }
+
+
+@pytest.mark.parametrize("stand_id", ["bare", "stepped", "walked"])
+def test_a_plain_lane_end_depends_only_on_its_outermost_live_tap(stand_id: str) -> None:
+    """R3982 step 1: for any set of lost taps, the end the router selects from `Trunk.reach` is the end `_lane_ends` computes without them.
+
+    An arrowed end is the exception: it stays at the marker and its legs.
+    """
+    away, arrows, stand = _stands()[stand_id]
+    taps = [tap(0, 6), tap(0, 20), tap(0, 31), tap(0, 50)]
+    fan = fan_of(1)
+    args = (fan, taps, away, arrows, stand)
+    base = _lane_ends(*args)
+    trunk = Trunk("f", 1, 0, 6, 50, 1, 0, base.ends, reach=lane_reaches(args, base))
+    line = Line(fan, trunk, "L", 3)
+    for mask in range(1 << len(taps)):
+        gone = [taps[i][0] for i in range(len(taps)) if mask >> i & 1]
+        direct = _lane_ends(fan, [t for t in taps if t[0] not in gone], *args[2:]).ends[0]
+        if direct is not None:  # an arrowed end stays where its marker and legs stand
+            direct = tuple((base.ends[0] or direct)[s] if 0 in stand.poles[s] else direct[s] for s in (0, 1))
+        assert _live_ends(line, {("L", a.pin) for a in gone}, (0, base.ends[0])) == direct, (stand_id, mask)
+
+
+def test_a_bundle_lane_end_depends_only_on_its_own_outermost_live_tap() -> None:
+    """R3982 step 1: a lane with no arrow end follows its own taps; an arrowed lane's end stays at its marker, whatever the taps of the others."""
+    taps = [tap(0, 6), tap(0, 20), tap(0, 31), tap(1, 8), tap(1, 30), tap(1, 44), tap(2, 10), tap(2, 40)]
+    fan = fan_of(3)
+    args = (fan, taps, {0}, (0, 0), Stand(3))
+    base = _lane_ends(*args)
+    line = Line(fan, Trunk("f", 1, 0, 6, 50, 3, 0, base.ends, reach=lane_reaches(args, base)), "L", 3)
+    for mask in range(1 << len(taps)):
+        gone = [taps[i][0] for i in range(len(taps)) if mask >> i & 1]
+        direct = _lane_ends(fan, [t for t in taps if t[0] not in gone], *args[2:]).ends
+        for j in range(3):
+            assert _live_ends(line, {(fan.nets[j], a.pin) for a in gone}, (j, base.ends[j])) == direct[j], (mask, j)

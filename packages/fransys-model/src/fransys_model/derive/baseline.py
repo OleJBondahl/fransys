@@ -18,6 +18,7 @@ disjoint from it). This module is the surface only; the code lives beside it by 
 - `baseline_keys`: `listing_key`, the one text of an item's key a version-2 listing stores (CR6).
 - `baseline_codec_keys`: the key fields of a version-2 row, `has_item_keys` and
   `boundary_changed`, a boundary compared field for field.
+- `baseline_manifest`: `manifest_facts`, the one parse of a stored `baseline/manifest.json` into `ManifestFacts` (R3984).
 - `baseline_status`: `listing_status`, a stored listing compared under its own rules (LS3).
 - `baseline_codec`: `dumps`/`loads`, the canonical JSON codec, and `differing_sections`, which
   names the top-level fields two listings disagree on, and `matches`, whether stored text equals a
@@ -34,6 +35,7 @@ from .baseline_designation import unit_designation
 from .baseline_diff import diff
 from .baseline_keys import listing_key
 from .baseline_listing import listing
+from .baseline_manifest import manifest_facts, rules_version
 from .baseline_rules import (
     OLDEST_VERIFIABLE,
     RULES_BY_RELEASE,
@@ -50,6 +52,10 @@ from .rows_baseline import (
     ChangeSection,
     Listing,
     ListingDiff,
+    ManifestFacts,
+    ManifestNested,
+    ManifestVersion,
+    ManifestWarning,
     ReleaseIdentity,
     StoredRelease,
     StoredReleases,
@@ -66,6 +72,10 @@ __all__ = [
     "ListingDiff",
     "ListingRules",
     "ListingStatus",
+    "ManifestFacts",
+    "ManifestNested",
+    "ManifestVersion",
+    "ManifestWarning",
     "ReleaseIdentity",
     "RemovedAncestry",
     "StoredRelease",
@@ -85,9 +95,11 @@ __all__ = [
     "listing_rules",
     "listing_status",
     "loads",
+    "manifest_facts",
     "matches",
     "renamed_text",
     "rules_moved_in",
+    "rules_version",
     "stored_version",
     "unit_designation",
 ]

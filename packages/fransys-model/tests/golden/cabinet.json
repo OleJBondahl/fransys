@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 37,
+  "schema_version": 38,
   "tables": {
     "aspect_node": [
       {
@@ -402,7 +402,7 @@
           "ch2",
           "plc_channel"
         ],
-        "signal": "rtd",
+        "signal": "RTD",
         "subject": "function_template:e0b67c4fbdeb5dc9aec92642df9d962f"
       },
       {
@@ -414,7 +414,7 @@
           "ch5",
           "plc_channel"
         ],
-        "signal": "di",
+        "signal": "DI",
         "subject": "function_template:653cca2aaa275ca98a7ef694cab9fee4"
       },
       {
@@ -426,7 +426,7 @@
           "ch4",
           "plc_channel"
         ],
-        "signal": "di",
+        "signal": "DI",
         "subject": "function_template:2fb5f5a1dc8354c9a82a4a3a256d2726"
       },
       {
@@ -438,7 +438,7 @@
           "ch8",
           "plc_channel"
         ],
-        "signal": "di",
+        "signal": "DI",
         "subject": "function_template:c506250d18125601a53b9cfd1688249c"
       },
       {
@@ -450,7 +450,7 @@
           "ch1",
           "plc_channel"
         ],
-        "signal": "rtd",
+        "signal": "RTD",
         "subject": "function_template:627e4be1a6255e8eaa97851d4d26bfd7"
       },
       {
@@ -462,7 +462,7 @@
           "ch3",
           "plc_channel"
         ],
-        "signal": "ai_current",
+        "signal": "AI_CURRENT",
         "subject": "function_template:179183d18264545eb2a35aff6363d395"
       },
       {
@@ -474,7 +474,7 @@
           "ch7",
           "plc_channel"
         ],
-        "signal": "di",
+        "signal": "DI",
         "subject": "function_template:a010c4ef896c5de2bf969777c9954a0b"
       },
       {
@@ -486,7 +486,7 @@
           "ch6",
           "plc_channel"
         ],
-        "signal": "di",
+        "signal": "DI",
         "subject": "function_template:dc13fce08ce15642a2c4969d494ef257"
       },
       {
@@ -498,7 +498,7 @@
           "ch4",
           "plc_channel"
         ],
-        "signal": "ai_current",
+        "signal": "AI_CURRENT",
         "subject": "function_template:18b7d3911fe958e68181606e52f9bd15"
       },
       {
@@ -510,7 +510,7 @@
           "ch1",
           "plc_channel"
         ],
-        "signal": "di",
+        "signal": "DI",
         "subject": "function_template:ee0f2242f4d95c2b9a5b50a68448a6d8"
       },
       {
@@ -522,7 +522,7 @@
           "ch1",
           "plc_channel"
         ],
-        "signal": "ai_current",
+        "signal": "AI_CURRENT",
         "subject": "function_template:0b3d0077725058c3bc457d25d4be051c"
       },
       {
@@ -534,7 +534,7 @@
           "ch4",
           "plc_channel"
         ],
-        "signal": "rtd",
+        "signal": "RTD",
         "subject": "function_template:b4a02103694c519382889e50b09dcd80"
       },
       {
@@ -546,7 +546,7 @@
           "ch3",
           "plc_channel"
         ],
-        "signal": "di",
+        "signal": "DI",
         "subject": "function_template:637b0510614f588597bbd15f6ae06074"
       },
       {
@@ -558,7 +558,7 @@
           "ch3",
           "plc_channel"
         ],
-        "signal": "rtd",
+        "signal": "RTD",
         "subject": "function_template:519d591745465fc1b9c62aed75d791d2"
       },
       {
@@ -570,7 +570,7 @@
           "ch2",
           "plc_channel"
         ],
-        "signal": "di",
+        "signal": "DI",
         "subject": "function_template:c66a1050486655409cf32657c93c69fa"
       },
       {
@@ -582,7 +582,7 @@
           "ch2",
           "plc_channel"
         ],
-        "signal": "ai_current",
+        "signal": "AI_CURRENT",
         "subject": "function_template:701e7e5d48c65d5f8dd1d3d6210ed643"
       }
     ],
@@ -598,9 +598,8 @@
           "signal",
           "plc_request"
         ],
-        "priority": 1,
         "routing": null,
-        "signal": "di",
+        "signal": "DI",
         "signal_name": "Start_PB",
         "subject": "function:c84a262965da5dc58e53c2c4d40f58f4"
       },
@@ -615,9 +614,8 @@
           "signal",
           "plc_request"
         ],
-        "priority": 2,
         "routing": null,
-        "signal": "rtd",
+        "signal": "RTD",
         "signal_name": "TT01_Temp",
         "subject": "function:a764fa0210685913a20cd271aec82e35"
       },
@@ -632,9 +630,8 @@
           "signal",
           "plc_request"
         ],
-        "priority": 1,
         "routing": null,
-        "signal": "ai_current",
+        "signal": "AI_CURRENT",
         "signal_name": "PT01_Pressure",
         "subject": "function:75ac2f6fc07d5760808e7a58a651c347"
       }

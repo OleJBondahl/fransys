@@ -217,12 +217,18 @@ def arrow_stand(env: MarkEnv, ref: Ref, end: RefEnd, index: int) -> Stand:
     return _lane_stand(env, trunks[0], (_named(ref, end), str(kind_of(ref))), int(index != 0))
 
 
+def _reach_x(t: Trunk, pin: PinRef, lane: int, side: int, placed: int) -> int:
+    """The x of the lane's end when `pin` is its outermost live tap (`Trunk.reach`, R3982); the placed x where it has no entry (R3990)."""
+    return next((r.end for r in t.reach if (r.pin, r.lane, r.side) == (pin, lane, side)), placed)
+
+
 def _lane_stand(env: MarkEnv, t: Trunk, key: tuple[PinRef, str], index: int) -> Stand:
     """The stand at the end of the lane of the pin's pole: an arrow's, or a bundle's cross-document stub (R1338)."""
     side = env.options.arrow_sides[int(index != 0)]
     fan = env.fans.get(t.fan)
     pole, lanes = (pole_of(fan, key[0]), fan.lanes) if fan is not None else (0, 1)
     x0, x1, y, stood = lane_line(t, pole, lanes, env.options.wiring_grid)
+    x0, x1 = _reach_x(t, key[0], pole if lanes > 1 else 0, 0, x0), _reach_x(t, key[0], pole if lanes > 1 else 0, 1, x1)
     span = lane_span(t, pole, lanes, env.options.wiring_grid, right=side == "E")
     return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], span=max(span, 0))
 
@@ -241,7 +247,8 @@ def _own_lane_stand(env: MarkEnv, ref: Ref, end: RefEnd, trunk: Trunk, key: tupl
 def _trunk_end_stand(env: MarkEnv, trunk: Trunk, key: tuple[PinRef, str]) -> Stand:
     """The stand at the first `arrow_sides` end of the trunk: its lane end was walked clear at placement (R1331)."""
     side = env.options.arrow_sides[0]
-    return abut(env.options, side, trunk.x1 if side == "E" else trunk.x0, trunk.y, key)
+    lane = pole_of(fan, key[0]) if (fan := env.fans.get(trunk.fan)) is not None and fan.lanes > 1 else 0
+    return abut(env.options, side, _reach_x(trunk, key[0], lane, int(side == "E"), trunk.x1 if side == "E" else trunk.x0), trunk.y, key)
 
 
 def leg_stand(env: MarkEnv, ref: Ref, end: RefEnd, row: int) -> Stand:

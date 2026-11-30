@@ -5,15 +5,13 @@
 `fr.build`, `fr.check` and `fr.write` are the three pipeline functions. `build` takes the design
 (and any documents), merges them into a model and runs the passes, the validators, and layout
 when there is a document. `check` collects every finding about a built model, including some
-`build` never sees. `write` writes the model's exports to a directory. If any finding is an
-`ERROR` it raises `BuildFailedError`, writes no export, and removes the exports an earlier `write` left
-there. `check` also places the system overview (`overview.html`) and returns its findings.
+`build` never sees, and places the system overview (`overview.html`). `write` writes the model's exports to a directory. If any finding is an
+`ERROR` it raises `BuildFailedError`, writes no export, and removes the exports an earlier `write` left there.
 `settings=fr.settings(...)` sets the build's paper (settings.md).
 
 ## Where a build can fail
 
-Four stages, each failing differently. A design call the builder refuses raises `fr.AuthorError`
-at that call.
+Four stages fail differently. A design call the builder refuses raises `fr.AuthorError` at that call.
 
 **1. Loading a part library.** `fr.design(...)` and `fr.parts(...)` lint every library they load
 and raise `PartLibraryError` if linting finds an `ERROR`.
@@ -21,12 +19,12 @@ and raise `PartLibraryError` if linting finds an `ERROR`.
 **2. The build itself.** `fr.build(d, *documents)` merges the design with the documents, then
 freezes the result into a `Model`. Two structural problems can raise here.
 
-- `MergeConflictError`, when two records share one id with different content. It can raise at the second authoring call that creates the record.
+- `MergeConflictError`, when two records share one id with different content. It can raise at the second call that creates the record.
 - `FreezeError`, when freezing finds one or more structural problems inside the merged records: a
   dangling reference, a bad value, or a missing required field. It aggregates every problem it
-  found in `.errors`, so an author fixes a batch in one pass.
+  found in `.errors`, so one pass fixes a batch.
 
-A consumer meets this with two instances of one unit release authored with different content.
+A consumer meets this with two instances of one unit release with different content.
 
 ```python
 from typing import NamedTuple
@@ -209,13 +207,13 @@ appears only in file names, never in a title block or history table. The names h
   (`cabinet-v2.1-P1.pdf`); a unit's own write names its PDF bare. Untagged instances of one release clash.
 - **The `data/` folder.** Every CSV and XML export goes into `<out_dir>/data/`, `changes.csv` included;
   the PDFs, `overview.html` and `changes.md` stay in `out_dir`. `fr.export_names` gives the path from `out_dir` (`data/EX-1-v1.1-bom.csv`).
-- **Stale exports.** `write` first deletes the set's old files in `out_dir` and `data/`. These are files whose names start
-  with the set's name and `-v`, and the flat CSV and XML files a write made before `data/` existed.
+- **Stale exports.** `write` first deletes the set's old files in `out_dir` and `data/`: files
+  starting with the set's name and `-v`, and flat CSV and XML files written before `data/` existed.
   A system write also deletes the files that start with each unit release's name and `-v`.
-  The old bare-name patterns are still cleaned for one more release. Known limit: a unit that leaves the model leaves its last PDF in `out/all/`.
-- **Build times.** `result.times` holds the CPU and wall seconds of each build step, and `print(result.times)` shows one line per step with its CPU share. With `intermediates=`, `write` also saves `build-times.json` there; `out_dir` never holds it.
+  Old bare-name patterns are still cleaned. Known limit: a unit that leaves the model leaves its last PDF in `out/all/`.
+- **Build times.** `result.times` holds each build step's CPU and wall seconds; `print(result.times)` shows one line per step. With `intermediates=`, `write` also saves `build-times.json` there; `out_dir` never holds it.
 - **Releases.** `fr.release` writes the same paths, and its manifest lists them (`data/...`).
-  A release stored before `data/` keeps its flat paths and still verifies.
+  A release stored before `data/` keeps its flat paths and verifies.
 - **Changes in the overview.** `fr.write(result, out_dir, releases=into)` takes the folder you pass
   to `fr.release`. When it holds a release of the system (at the model's revision, else the previous), `overview.html` gains a Changes switch that marks what changed since it.
   Without `releases`, or with no release there, the page has no such switch.
@@ -302,7 +300,7 @@ own release if stored, else the previous one; `fr.diff` raises `FileNotFoundErro
 
 `fr.verify(result, baselines) -> tuple[Finding, ...]` reruns `release`'s `BASELINE_DIFFERS`
 comparison for every unit instance (and the system, when the model has a project) with a stored
-baseline. It writes nothing, and `fr.write` never calls it: run it in a test that guards a released revision.
+baseline. It writes nothing, and `fr.write` never calls it: run it in a test guarding a released revision.
 
 ```python
 assert fr.verify(second_result, Path("releases")) == ()
@@ -315,17 +313,17 @@ findings = fr.verify(third_result, Path("releases"))
 assert [f.code for f in findings] == ["BASELINE_DIFFERS"]
 ```
 
-`second_result` is unchanged since its release, so `verify` gives nothing. `third_result` shares
-revision `2` but its spare connector's tag differs from `1.2`, so `verify` catches the drift. A unit with no stored baseline is not reported.
+`second_result` is unchanged, so `verify` gives nothing. `third_result` shares revision `2` but its
+spare connector's tag differs from `1.2`, so `verify` catches the drift. A unit with no baseline is not reported.
 
 When a child moved release, `BASELINE_DIFFERS` names it right after `units`, as in
 `demo-cabinet 1.1 differs from its released baseline in: units (demo-io-board revision 1.1 → 1.3)`.
 It names direct children only; a grandchild's move shows in its parent's finding.
 
 `verify` also re-hashes every release file under `baselines`, with no model needed.
-`RELEASE_FILE_CHANGED` means a listed file's bytes differ, an unlisted file is present, or the manifest does not parse. `RELEASE_FILE_MISSING` means a listed file, or the manifest, is gone.
-A text file (`.csv`, `.json`, `.md`, `.xml`, `.html`, `.txt`) whose bytes differ only by CRLF line ends passes,
-so a Windows checkout passes.
+`RELEASE_FILE_CHANGED` means a listed file's bytes differ, an unlisted file is present or the manifest does not parse. `RELEASE_FILE_MISSING` means a listed file, or the manifest, is gone.
+A text file (`.csv`, `.json`, `.md`, `.xml`, `.html`, `.txt`) differing only by CRLF line ends passes,
+so a Windows checkout does.
 
 After an upgrade that moved a printing rule, `fr.verify` gives `BASELINE_RULES_MOVED_NOTE` (INFO) for each release cut by an older Fransys and `fr.release` refuses over one. Run `fr.rebaseline(result, Path("releases"))` once and commit the rewritten `listing.json` and `manifest.json`; the exports are untouched.
 
@@ -336,16 +334,16 @@ if any(f.code.startswith(("BASELINE_RULES_MOVED", "BASELINE_ROWS_UNCHECKED")) fo
 assert fr.verify(second_result, Path("releases")) == ()
 ```
 
-A patch release reads every revision; rebaseline only on `BASELINE_RULES_MOVED_NOTE`.
+Rebaseline only on `BASELINE_RULES_MOVED_NOTE`.
 
 ## Listing the releases
 
 `fr.releases(root) -> tuple[Release, ...]` reads every `<name>/<version>.<revision>/` folder under
-`root`, in name, version and revision order. Versions and revisions sort as integers. A
-`Release` has `name`, `version`, `revision`, `interface`, `listing_digest`, `nested`, `files` and `path`.
-`nested` holds one `ReleasePin` (`name`, `version`, `revision`, `listing_digest`) per release nested
-in it. `files` holds `(path, sha256)` pairs. A folder with no manifest is listed with empty fields.
-A manifest that does not parse raises `ValueError`. Later versions may add manifest keys and keep reading every earlier manifest.
+`root`, in name order, then integer version and revision. A
+`Release` has `name`, `version`, `revision`, `interface`, `listing_digest`, `packages`, `part_libraries`,
+`warnings`, `nested`, `files`, `path`. `nested` holds `(name, version, revision,
+`listing_digest`)` entries; `packages` and `part_libraries` hold `(name, version)`; `warnings` hold
+`(code, subjects, message)`; `files` holds `(path, sha256)`. No manifest: empty fields. A broken one raises `ValueError` naming the file; an older one has no `warnings`.
 
 ```python
 listed = fr.releases(Path("releases"))
@@ -354,6 +352,9 @@ assert [(r.name, r.version, r.revision) for r in listed] == [
     ("demo-io-board", 1, 2),
 ]
 assert listed[0].interface == "1"
+pins = {p.name: p.version for p in listed[0].packages}
+libraries = {p.name: p.version for p in listed[0].part_libraries}
+assert all(w.code and w.message for w in listed[0].warnings)  # w.subjects: printed texts
 
 # Which parents to bump: a release whose pin of a child is older than the child's latest release.
 latest = {r.name: (r.version, r.revision) for r in listed}

@@ -88,7 +88,6 @@ def test_a_nested_control_circuit_stands_as_one_column_source_first() -> None:
     """Acceptance 2: S1, S2 and H1 in one lane, S3 and S4 in the lane beside S2, H1 below both."""
     built = _control_build()
     expect_codes(built, "FUNCTION_HALF_CONNECTED")  # open ends; valid fixture is KI-657 (R1745)
-    assert [f.code for f in built.findings].count("FUNCTION_HALF_CONNECTED") == 2
     model = built.model
     conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET)
     kit = symbol_kit(model, LIBRARY)

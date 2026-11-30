@@ -10,7 +10,7 @@ from fransys_model.derive import baseline, revision_text
 
 from ._baseline_cause import sections_text
 from ._codes import finding
-from ._release_reader import manifest_readable, stored_fransys_version
+from ._release_reader import has_manifest, stored_fransys_version
 
 if TYPE_CHECKING:
     from fransys_model.derive.baseline import Listing
@@ -84,7 +84,7 @@ def status_findings(
     if status.state == "same":
         return ()
     if status.state == "too_old":
-        return (_too_old(unit, label, version),) if manifest_readable(release.path) else ()
+        return (_too_old(unit, label, version),) if has_manifest(release.path) else ()
     if status.state in ("rules_moved", "rows_unchecked"):
         return (_moved(status, unit, label, version, nested=nested),)
     sections = sections_text(cast("Listing", status.against), cast("Listing", status.compared))

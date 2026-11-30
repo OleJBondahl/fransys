@@ -4,8 +4,6 @@ Every value is made by hand: one box, `_BOX`, at x 16..40, y 16..32 on the grid 
 cells, lanes and runs beside it. Each test states its own UNDO, the one-line change to
 """
 
-from typing import Any
-
 import pytest
 
 from fransys_layout.geometry import Box, Facing, Point
@@ -20,7 +18,6 @@ from fransys_layout.routing.space import (
     runs_along,
     step_admitted,
 )
-from fransys_model.kernel import Id
 
 _BOX = Box(x=16, y=16, width=24, height=16)
 type _Cell = tuple[int, int]
@@ -142,15 +139,6 @@ def test_a_lane_run_is_the_lane_as_a_run_with_ordered_ends(facing: Facing, port:
     assert lane(End(at=Point(x=port[0], y=port[1]), facing=facing), _BOX).run == expected
 
 
-def hid(kind: str, number: int) -> Id[Any]:
-    """An invented id of `kind`; equal `number`, equal id."""
-    return Id(kind=kind, value=f"{number:032x}")
-
-
-_P1 = hid("port", 1)
-_SECOND = Box(x=64, y=16, width=8, height=8)
-
-
 @pytest.mark.parametrize(
     ("run", "expected"),
     [
@@ -171,16 +159,6 @@ def test_a_run_through_or_inside_the_box_crosses_and_one_clear_of_it_does_not(ru
     assert crosses(_BOX, run) is expected
 
 
-# a port one step outside `_BOX`, facing it, for each facing: a run out of the port through the
-# box and far past it, and a run of the same line that starts one unit behind the port
-_OUTSIDE = [
-    (Facing.E, (8, 24), Run(x=8, y=24, to_x=80, to_y=24), Run(x=7, y=24, to_x=80, to_y=24)),
-    (Facing.W, (48, 24), Run(x=0, y=24, to_x=48, to_y=24), Run(x=0, y=24, to_x=49, to_y=24)),
-    (Facing.S, (28, 8), Run(x=28, y=8, to_x=28, to_y=80), Run(x=28, y=7, to_x=28, to_y=80)),
-    (Facing.N, (28, 40), Run(x=28, y=0, to_x=28, to_y=40), Run(x=28, y=0, to_x=28, to_y=41)),
-]
-
-
 @pytest.mark.parametrize(
     ("run", "expected"),
     [
@@ -198,9 +176,6 @@ def test_a_run_lies_along_a_box_only_on_a_side_for_a_positive_length(run: Run, *
     # UNDO: in `runs_along`, `min(run.to_y, bottom) > max(run.y, box.y)` becomes `>=`
     """
     assert runs_along(_BOX, run) is expected
-
-
-_CONTENT = Box(x=16, y=16, width=24, height=24)
 
 
 @pytest.mark.parametrize(

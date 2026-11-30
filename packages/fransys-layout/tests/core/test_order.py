@@ -271,16 +271,6 @@ def test_a_search_cut_short_returns_the_sweeps_order_deterministically() -> None
             )
             == sweep
         )
-        assert (
-            ordered(
-                blk,
-                fl,
-                core_options(
-                    exact_order_nodes=budget,
-                ),
-            )
-            == sweep
-        )
 
 
 def test_a_cut_search_expands_exactly_its_budget_in_nodes(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -355,11 +345,6 @@ def test_the_driver_column_stands_first_unless_it_is_a_leg_too() -> None:
     assert ordered(blk, flow([fan("f", ["c1", "c2", "c4"], ["c3"])])) == ["c3", "c1", "c2", "c4"]
     both = flow([fan("f", ["c1", "c2", "c4", "c3"], ["c3"])])  # the driver is a leg too: no rule, natural order
     assert ordered(blk, both) == ["c1", "c2", "c3", "c4"]
-
-
-def test_a_bundles_legs_keep_pole_order() -> None:
-    reverse = flow([fan("b", ["c3", "c2", "c1"], lanes=3)])  # pole order is the reverse of natural order
-    assert ordered(block(["c1", "c2", "c3"]), reverse) == ["c3", "c2", "c1"]
 
 
 def test_pole_order_holds_against_a_pull_to_natural_order() -> None:

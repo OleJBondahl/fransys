@@ -29,7 +29,7 @@ def _findings(scale: ScalingFacet, *, analogue: bool) -> list[Finding]:
         msg += "write the low value first"
         found.append(finding(SCALING_RANGE_INVALID, subjects, msg))
     if not analogue:
-        msg = f"{who} is scaled but is not an analogue channel; request it with fr.AI, fr.AO or fr.SignalType.RTD"
+        msg = f"{who} is scaled but is not an analogue channel; request it with fr.AI, fr.AO or fr.elecdef.Signal.RTD"
         found.append(finding(SCALING_NOT_ANALOGUE, subjects, msg))
     return found
 

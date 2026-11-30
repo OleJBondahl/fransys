@@ -461,14 +461,11 @@ def test_placement_does_not_depend_on_the_order_of_the_input_tuples(case: str) -
 
 # --- stage: route
 
-STEP = OPTIONS.wiring_grid
-
 
 class Case(NamedTuple):
-    """A builder, an edit of its cut, the symbols moved after placement, and its feature."""
+    """A builder, the symbols moved after placement, and its feature."""
 
     build: Callable[[], PlacementProblem]
-    edit: Callable[[CutResult], CutResult]
     moved: tuple[tuple[str, int, int], ...]
     feature: Callable[[Routes], bool]
 
@@ -481,10 +478,6 @@ def _links(routes: Routes) -> bool:
     return any(w.kind == "routed" for p in routes.pages for w in p.wires)
 
 
-def _same(cut: CutResult) -> CutResult:
-    return cut
-
-
 def _ring() -> PlacementProblem:
     from .route_fixtures import link_across_box
 
@@ -492,10 +485,10 @@ def _ring() -> PlacementProblem:
 
 
 CASES_route: dict[str, Case] = {
-    "two_edge_card": Case(lambda: two_edge_card(16, 96), _same, (), lambda r: len(r.pages) >= 1),
-    "two_rows": Case(card_that_wraps, _same, (), lambda r: len(r.pages[0].wires) > 3),
-    "jog_stair": Case(jog_stair, _same, tuple((f"v{k}", 90, 40) for k in range(3)), _jogs),
-    "cross_link_ring": Case(_ring, _same, (), _links),
+    "two_edge_card": Case(lambda: two_edge_card(16, 96), (), lambda r: len(r.pages) >= 1),
+    "two_rows": Case(card_that_wraps, (), lambda r: len(r.pages[0].wires) > 3),
+    "jog_stair": Case(jog_stair, tuple((f"v{k}", 90, 40) for k in range(3)), _jogs),
+    "cross_link_ring": Case(_ring, (), _links),
 }
 
 
@@ -541,7 +534,7 @@ def routed(case: Case, cut: CutResult, prob: PlacementProblem, ids: dict[str, st
 def _checked_route(name: str) -> tuple[Case, PlacementProblem, CutResult, tuple[Any, ...]]:
     case = CASES_route[name]
     prob = case.build()
-    cut = case.edit(cut_of(prob, OPTIONS))
+    cut = cut_of(prob, OPTIONS)
     routes = routed(case, cut, prob, {})
     assert case.feature(routes), name
     assert routes.failed == ()
@@ -673,10 +666,6 @@ def test_labels_do_not_depend_on_the_order_of_the_input_tuples(name: str) -> Non
 # --- stage: widen
 
 
-def _gap_growth() -> PlacementProblem:
-    return three_columns()
-
-
 def _block_move() -> PlacementProblem:
     return replace(three_columns(), area=Size(96, 128))
 
@@ -690,7 +679,7 @@ def _moved(before: Placement, after: Placement) -> bool:
 
 
 CASES_widen: dict[str, tuple[Callable[[], PlacementProblem], Callable[[Placement, Placement], bool]]] = {
-    "gap_growth": (_gap_growth, _grew),
+    "gap_growth": (three_columns, _grew),
     "block_move": (_block_move, _moved),
 }
 
@@ -710,7 +699,7 @@ def test_widen_does_not_depend_on_how_ids_are_spelled(case: str, form: str) -> N
 
 @pytest.mark.parametrize("case", CASES_widen)
 def test_the_case_is_not_vacuous_without_the_demand(case: str) -> None:
-    """Without the planted demand `_gap_growth` stays as placed: the demand is what grows it."""
+    """Without the planted demand `gap_growth` stays as placed: the demand is what grows it."""
     build, _ = CASES_widen[case]
     prob = build()
     cut = cut_of(prob, PLAIN)

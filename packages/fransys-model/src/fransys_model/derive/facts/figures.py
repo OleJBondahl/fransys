@@ -6,7 +6,7 @@ decides units and conditions, this decides which end of a figure a check reads.
 
 lazy from decimal import Decimal
 
-from fransys_model.elecdef import Block, Breaker, Current, Fuse, Quantity, Range, Unit
+from fransys_model.elecdef import Block, Breaker, Current, Fuse, Quantity, Range, Unit, Utilisation
 from fransys_model.kernel import ModelError
 
 
@@ -25,9 +25,12 @@ def breaking_amps(point: Range) -> Decimal:
     return amps
 
 
-def figure(ranges: tuple[Range, ...], current: Current | None, unit: Unit) -> Decimal | None:
-    """The value, in `unit`, of the first figure stated at `current` (see `value`)."""
-    return next((value(item, unit) for item in ranges if item.at.get(Current) is current), None)
+def figure(ranges: tuple[Range, ...], current: Current | None, unit: Unit, utilisation: Utilisation | None = None) -> Decimal | None:
+    """The value, in `unit`, of the first figure stated at `current` and exactly `utilisation` (see `value`).
+
+    No utilisation reads the figure with none; a category reads only its own figure.
+    """
+    return next((value(i, unit) for i in ranges if i.at.get(Current) is current and i.at.get(Utilisation) is utilisation), None)
 
 
 def condition(item: Range, unit: Unit) -> Decimal | None:

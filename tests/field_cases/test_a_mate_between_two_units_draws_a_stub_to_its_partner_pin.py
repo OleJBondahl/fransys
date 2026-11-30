@@ -87,24 +87,6 @@ def _rail_top(u: fr.Design) -> _Plug:
     return _Plug(plug)
 
 
-@cache
-def _rail_built() -> fr.BuildResult:
-    d = fr.design("demo_parts")
-    top = d.add(_rail_top, "U1")
-    d.layout.profile(hide_unused_pins=True)
-    return fr.build(d, unit_document(top))
-
-
-@pytest.mark.rule("MATE-REFERENCE")
-def test_a_mated_pair_on_a_power_rail_draws_an_off_stub_not_two_bare_power_symbols() -> None:
-    result = _rail_built()
-    assert [f.code for f in result.findings if f.code in (*_CLEAN, "PLACEMENT_PROBLEM")] == []
-    pairs = {(a, b) for _, a, b in mate_pairs(result.model) if ports(result.model)[a].name in {"1", "2"}}
-    assert len(pairs) == 2
-    stubs = {(m.port, m.far) for m in layout_of(result.model, LinkMarker).values() if m.star is StarKind.OFF}
-    assert stubs == {end for pair in pairs for end in (pair, pair[::-1])}
-
-
 @pytest.mark.rule("MATE-REFERENCE")
 @pytest.mark.parametrize("second_wired", [True, False], ids=["both halves wired", "one half unwired"])
 def test_each_mated_pin_draws_an_off_stub_naming_its_partner_pin(*, second_wired: bool) -> None:
@@ -144,19 +126,25 @@ def _rails_top(u: fr.Design) -> _Plug:
     return _Plug(plug)
 
 
-@cache
-def _rails_built() -> fr.BuildResult:
+def _top_built(top_unit: fr.UnitDef[_Plug]) -> fr.BuildResult:
     d = fr.design("demo_parts")
-    top = d.add(_rails_top, "U1")
+    top = d.add(top_unit, "U1")
     d.layout.profile(hide_unused_pins=True)
     return fr.build(d, unit_document(top))
 
 
 @pytest.mark.rule("MATE-REFERENCE")
-def test_a_cabinet_with_a_mated_free_plug_on_two_rails_draws_clean_with_an_off_stub_to_its_partner() -> None:
-    result = _rails_built()
+@pytest.mark.parametrize(
+    "top_unit",
+    [
+        pytest.param(_rail_top, id="test_a_mated_pair_on_a_power_rail_draws_an_off_stub_not_two_bare_power_symbols"),
+        pytest.param(_rails_top, id="test_a_cabinet_with_a_mated_free_plug_on_two_rails_draws_clean_with_an_off_stub_to_its_partner"),
+    ],
+)
+def test_a_mated_plug_on_power_rails_draws_clean_with_an_off_stub_to_its_partner(top_unit: fr.UnitDef[_Plug]) -> None:
+    result = _top_built(top_unit)
     assert [f.code for f in result.findings if f.code in (*_CLEAN, "PLACEMENT_PROBLEM") or f.severity is fr.Severity.ERROR] == []
-    pins = {(a, b) for _, a, b in mate_pairs(result.model) if ports(result.model)[a].name in {"1", "2"}}
-    assert len(pins) == 2
+    pairs = {(a, b) for _, a, b in mate_pairs(result.model) if ports(result.model)[a].name in {"1", "2"}}
+    assert len(pairs) == 2
     stubs = {(m.port, m.far) for m in layout_of(result.model, LinkMarker).values() if m.star is StarKind.OFF}
-    assert stubs == {end for pair in pins for end in (pair, pair[::-1])}
+    assert stubs == {end for pair in pairs for end in (pair, pair[::-1])}

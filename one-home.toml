@@ -332,14 +332,13 @@
 "fransys._release_manifest::_instance_text" = 1
 "fransys._release_manifest::_manifest" = 1
 "fransys._release_manifest::_warning_entries" = 1
-"fransys._release_reader::_recut_by" = 1
 "fransys._release_reader::release_folders" = 1
 "fransys._release_reader::revision_dirs" = 1
 "fransys._report::report" = 1
 "fransys._revision_pins::new_findings" = 1
 "fransys.parts_module::_named_parts" = 1
 "fransys.parts_module::_part_class" = 1
-"fransys.pipeline::_resolved" = 1
+"fransys.pipeline::_ordered" = 1
 "fransys_author._catalogue::find" = 1
 "fransys_author._design_support::_validated_fields" = 3
 "fransys_author._keys::sorted_pair" = 1
@@ -452,6 +451,7 @@
 "fransys_model.derive.baseline_listing::_mate_rows" = 2
 "fransys_model.derive.baseline_listing::_nested_unit_rows" = 2
 "fransys_model.derive.baseline_listing::_net_rows" = 2
+"fransys_model.derive.baseline_manifest::_recut_by" = 1
 "fransys_model.derive.baseline_rules::rules_moved_in" = 1
 "fransys_model.derive.baseline_subjects::_wire_subjects" = 1
 "fransys_model.derive.baseline_unchecked::_tuple_matches" = 1
@@ -465,10 +465,12 @@
 "fransys_model.derive.bundles::_bundle" = 1
 "fransys_model.derive.bundles::_bundles" = 1
 "fransys_model.derive.cable_cores::cable_rows" = 1
-"fransys_model.derive.cable_drawing::_colouring" = 2
+"fransys_model.derive.cable_drawing::_colouring" = 1
 "fransys_model.derive.cable_drawing::_cores_by_port" = 1
 "fransys_model.derive.cable_drawing::_keyed_cores" = 1
-"fransys_model.derive.cable_drawing::drawn_pins" = 2
+"fransys_model.derive.cable_drawing::_orders" = 1
+"fransys_model.derive.cable_drawing::_pins_of" = 1
+"fransys_model.derive.cable_drawing::drawn_pins" = 1
 "fransys_model.derive.cable_runs::cable_runs" = 1
 "fransys_model.derive.connectors::_pins" = 1
 "fransys_model.derive.connectors::connector_rows_of" = 1
@@ -773,7 +775,6 @@
 [text_joins]
 "fransys._baseline_findings::_moved" = 2
 "fransys._baseline_findings::status_findings" = 1
-"fransys._finding_text::headed" = 1
 "fransys._help_names::names_text" = 4
 "fransys._rebaseline::_replace" = 1
 "fransys._release_checks::_interface_not_bumped_findings" = 1
@@ -879,5 +880,5 @@
 "packages/fransys-model/src/fransys_model/vocab/designation_scheme.py" = 44
 "packages/fransys-model/src/fransys_model/vocab/facets/rating.py" = 54
 "packages/fransys-model/src/fransys_model/vocab/markings.py" = 15
-"packages/fransys-model/src/fransys_model/vocab/signal_types.py" = 28
+"packages/fransys-model/src/fransys_model/vocab/signal_types.py" = 21
 "packages/fransys-parts/src/fransys_parts/_protection.py" = 62

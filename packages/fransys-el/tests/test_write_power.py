@@ -61,19 +61,10 @@ def test_each_kind_is_drawn_with_its_key_and_every_stand_port_gets_one() -> None
         kinds = stands(model)
         assert {r.port for r in records} == set(kinds)
         assert len(records) == len(kinds)
-        assert {KEYS[kinds[r.port].value] for r in records} == {r.symbol for r in records}
+        assert all((port_power_text(model, r.port) is not None) == (r.symbol == "power-supply") for r in records)  # P3: text for the supply only
         assert all(r.symbol == KEYS[kinds[r.port].value] for r in records)
     assert {r.symbol for r in _laid(_rails(loads=2))[1]} == {"power-supply", "ground"}
     assert {r.symbol for r in _laid(_earth())[1]} == {"protective-earth"}
-
-
-def test_only_the_supply_prints_text() -> None:
-    """P3: derive gives text for the supply and none for ground or PE."""
-    for design in (_rails(loads=2), _earth()):
-        model, records = _laid(design)
-        for r in records:
-            text = port_power_text(model, r.port)
-            assert (text is not None) == (r.symbol == "power-supply")
 
 
 def test_a_two_port_net_draws_no_power_symbol() -> None:

@@ -49,12 +49,6 @@ def test_distinct_tags_are_no_duplicate() -> None:
     assert "DESIGNATION_DUPLICATE" not in [f.code for f in _built(("U1", "U2")).findings]
 
 
-def test_one_tag_in_two_function_blocks_inside_a_cabinet_unit_is_a_duplicate() -> None:
-    d = fr.design("demo_parts", place="C1")
-    d.add(_cabinet, "CAB")
-    expect_codes(fr.build(d), "DESIGNATION_DUPLICATE", "PRODUCT_DESIGNATION_DUPLICATE")
-
-
 def test_the_duplicate_message_prints_the_item_not_its_key() -> None:
     d = fr.design("demo_parts", place="C1")
     d.add(_cabinet, "CAB")

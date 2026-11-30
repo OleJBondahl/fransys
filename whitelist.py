@@ -277,7 +277,6 @@ _.sheet_kind  # FIELDS fransys-model/src/fransys_model/layout/sheets.py:23
 _.beside  # FIELDS fransys-kernel/src/fransys_kernel/schema.py:37
 _.port_map  # FIELDS fransys-kernel/src/fransys_kernel/schema.py:37
 _.steps  # FIELDS fransys-kernel/src/fransys_kernel/schema.py:37
-_.priority  # FIELDS fransys-kernel/src/fransys_kernel/schema.py:37
 _.route_turn_penalty  # OTHER fransys-layout/src/fransys_layout/engines/cable/read/facts.py:180
 _.route_crossing_penalty  # OTHER fransys-layout/src/fransys_layout/engines/cable/read/facts.py:181
 # used by PIN-HANGINGS P2 (layout-0395); remove when P2 calls it
@@ -292,3 +291,7 @@ _.resistance  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:26
 _.bare_joints  # OTHER fransys-el/src/fransys_el/drawn_shorts.py:75
 _.dot_crossings  # OTHER fransys-el/src/fransys_el/drawn_shorts.py:76
 _.over_tips  # OTHER fransys-el/src/fransys_el/drawn_shorts.py:77
+# R3984: manifest facts read by the facade's `read_release`
+_.packages  # OTHER fransys/src/fransys/_release_reader.py:203
+_.warnings  # OTHER fransys/src/fransys/_release_reader.py:205
+_.files  # OTHER fransys/src/fransys/_release_reader.py:207

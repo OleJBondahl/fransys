@@ -32,12 +32,6 @@ def described_parts(finding: Finding, model: Model) -> DescribedFinding:
     return describe_parts(finding, model, _names(finding, model))
 
 
-def headed(finding: Finding) -> str:
-    """The finding's text under one `CODE (severity):` head: a described message has it already."""
-    head = f"{finding.code} ({finding.severity.value}): "
-    return finding.message if finding.message.startswith(head) else head + finding.message
-
-
 def filled_fix(finding: Finding, model: Model) -> str:
     """The finding's fix with `<subject>` and `<other>` set to its first and second subject.
 

@@ -8,6 +8,6 @@ Public names (`just api fransys_el`, 14 names):
 
 - The builder: `build`, `symbol_kit`, `unknown_symbols`, `house_conventions`, and `ProblemError`, the error for an impossible input (el-0002).
 - The drawings and their pens: `lay_out_drawn` (the page `Drawing` values laid out straight from the core, el-0004), `style(library)` (the pens and sizes `svg` takes, layout-0323), and `readability`.
-- The findings: `FINDING_CODES`, `block_wire_findings`, `problem_finding`, `read_findings`, `skipped_findings` and `unknown_symbol_key_findings`.
+- The findings: `FINDING_CODES`, `block_wire_findings`, `problem_finding`, `skipped_findings`, `undrawn_connection_findings` and `unknown_symbol_key_findings`.
 
 Imports (checked by grep over `packages/fransys-el/src`): `fransys_model` (its surfaces and `derive` submodules), `electrical_symbols`, and `fransys_layout` through its top-level, `core`, `symbols` and `drawing` surfaces. Decision: `docs/decisions/layout-0192-*.md`.

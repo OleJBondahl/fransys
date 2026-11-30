@@ -125,6 +125,18 @@ def test_a_net_only_warning_is_listed_in_a_unit_release(manifest_a) -> None:
     assert listed == [["net/mw-net"]]
 
 
+def test_fr_releases_reads_the_written_manifest_into_typed_fields(system, manifest_a) -> None:
+    """R3984: the real writer's `packages`, `part_libraries` and `warnings` come back typed."""
+    into = system[3]
+    (release,) = [r for r in fr.releases(into) if r.name == "mw-a"]
+    assert "fransys" in {pin.name for pin in release.packages}
+    assert [(lib.name, lib.version) for lib in release.part_libraries] == [(r["name"], r["version"]) for r in manifest_a["part_libraries"]]
+    assert [[w.code, list(w.subjects), w.message] for w in release.warnings] == [
+        [w["code"], w["subjects"], w["message"]] for w in manifest_a["warnings"]
+    ]
+    assert ("POTENTIAL_WITHOUT_SUPPLY", ("net/mw-net",)) in {(w.code, w.subjects) for w in release.warnings}
+
+
 # -- The unit's own document warning is listed, a sibling's is not ----------------
 
 

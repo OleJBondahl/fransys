@@ -144,10 +144,6 @@ def _block(layout, subject):
     return block_of(layout, subject)
 
 
-def _rect(box):
-    return (box.x, box.y, box.x + box.width, box.y + box.height)
-
-
 def test_a_two_cable_harness_is_one_dashed_box_around_two_solid_ones():
     """One HARNESS box holds two CABLE boxes, W1 left of W2, none touching.
 

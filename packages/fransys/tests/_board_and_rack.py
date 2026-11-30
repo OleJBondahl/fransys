@@ -6,7 +6,7 @@ part and neither root fixture uses a PLC module, so `connectors-*.csv`, `wago-*.
 import fransys as fr
 from _model_build_cover import system_document
 
-from fransys_model.kernel import Draft, Model, Origin, make_id
+from fransys_model.kernel import Draft, Origin, make_id
 from fransys_model.vocab import Project, Revision
 from fransys_model.vocab.core import Function, Item
 from fransys_model.vocab.enums import FunctionKind, PartCategory
@@ -14,11 +14,6 @@ from fransys_model.vocab.facets.pcb import PcbFacet
 from fransys_model.vocab.templates import FunctionTemplate, Part
 
 _ORIGIN = Origin(file="packages/fransys/tests/_board_and_rack.py", line=1, note="invented")
-
-
-def build_board_and_rack_model() -> Model:
-    """The model of `build_board_and_rack`."""
-    return build_board_and_rack().model
 
 
 def build_board_and_rack() -> fr.BuildResult:
@@ -74,10 +69,19 @@ def build_board_and_rack() -> fr.BuildResult:
         category=PartCategory.PLC_MODULE,
         class_code="A",
     )
+    rack_part = Part(
+        id=make_id(Part, ("rack-part",)),
+        key=("rack-part",),
+        mpn="SIM-RACK",
+        manufacturer="Example Co",
+        description="Invented rack",
+        category=PartCategory.GENERIC,
+        class_code="A",
+    )
     rack_item = Item(
         id=make_id(Item, ("rack",)),
         key=("rack",),
-        part=None,
+        part=rack_part.id,
         parent=None,
         position=None,
         tag="R1",
@@ -122,6 +126,7 @@ def build_board_and_rack() -> fr.BuildResult:
             board_item,
             board_function,
             module_part,
+            rack_part,
             rack_item,
             module_item,
         ],

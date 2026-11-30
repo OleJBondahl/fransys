@@ -4,8 +4,8 @@ from cabinet import build_cabinet
 from harness_board import build_harness_board
 
 from fransys_model.derive import ItemKind, SignalKind, item_kind, printed_designation, signal_kind
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Model, freeze, merge
-from fransys_model.vocab.enums import SignalType
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
 from fransys_model.vocab.tables import facets_of, functions, items
 
@@ -44,11 +44,11 @@ def test_every_kind_is_reached_and_a_terminal_is_a_terminal() -> None:
 
 def test_signal_kind_maps_every_signal_type() -> None:
     """Each of the eight types has a kind, and the four kinds are all used."""
-    got = {signal: signal_kind(signal) for signal in SignalType}
-    assert got[SignalType.DI] is SignalKind.DIGITAL_IN
-    assert got[SignalType.RELAY] is SignalKind.DIGITAL_OUT
-    assert got[SignalType.RTD] is SignalKind.ANALOGUE_IN
-    assert got[SignalType.AO_CURRENT] is SignalKind.ANALOGUE_OUT
+    got = {signal: signal_kind(signal) for signal in Signal}
+    assert got[Signal.DI] is SignalKind.DIGITAL_IN
+    assert got[Signal.RELAY] is SignalKind.DIGITAL_OUT
+    assert got[Signal.RTD] is SignalKind.ANALOGUE_IN
+    assert got[Signal.AO_CURRENT] is SignalKind.ANALOGUE_OUT
     assert set(got.values()) == set(SignalKind)
 
 

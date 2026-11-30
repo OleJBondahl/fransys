@@ -115,6 +115,20 @@ def hop_wires(
 
 
 @dataclass(frozen=True, slots=True)
+class Reach:
+    """The end of a lane when the tap at `pin` is its outermost live tap (`Trunk.reach`, R3982).
+
+    `side` is 0 for the left end and 1 for the right, `lane` the lane index (0 for a plain fan), `at` the tap's x and `end` the end's x.
+    """
+
+    side: int
+    lane: int
+    pin: PinRef
+    at: int
+    end: int
+
+
+@dataclass(frozen=True, slots=True)
 class Attach:
     """Where a trunk meets a lane: pin of cell `cell` in lane `lane`; column None is a box pin.
 

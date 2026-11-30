@@ -7,7 +7,6 @@ execution): a literal kwarg (`Finding(code="DOCUMENT_EMPTY_LIST", ...)`); a modu
 from __future__ import annotations
 
 import ast
-import importlib.util
 import re
 from dataclasses import dataclass, field
 from importlib.resources import files
@@ -21,6 +20,7 @@ import fransys_pdf
 import fransys_render
 import pytest
 from fransys import _codes as fransys_codes
+from gate_scan import load_module
 
 import fransys_layout
 from fransys_model import vocab
@@ -484,11 +484,7 @@ def test_no_todo_placeholder_remains() -> None:
 def test_no_generated_findings_page_shows_doubled_braces() -> None:
     """A template's `{{ }}` reads as `{ }` on a page, the way a finding's printed fix does."""
     path = WORKSPACE_ROOT / "scripts" / "findings_guide.py"
-    spec = importlib.util.spec_from_file_location("findings_guide_braces", path)
-    assert spec is not None
-    assert spec.loader is not None
-    generator = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(generator)
+    generator = load_module("findings_guide_braces", path)
     guide_dir = Path(str(files("fransys").joinpath("guide")))
     doubled = [p.name for p, text in generator.expected_pages(guide_dir).items() if "{{" in text or "}}" in text]
     assert doubled == []

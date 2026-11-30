@@ -7,7 +7,7 @@ import fransys as fr
 from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el import build, symbol_kit
-from fransys_el.restrict import _carried, _carriers, restriction
+from fransys_el.restrict import _carried, _carriers, _facts, restriction
 from fransys_el.scopes import DrawingScope, drawing_scopes, frame_titles
 
 from electrical_symbols import LIBRARY
@@ -138,3 +138,10 @@ def test_a_copy_pin_whose_only_conductor_stays_in_its_own_unit_carries_no_cut_ne
     scope = DrawingScope(None, None, frozenset({lone}), copies=frozenset({lone}))
     scoped = restriction(inner, scope, options=house().options, tags={}).problem
     assert [n for n in scoped.nets if n.id == net.id] == []
+
+
+def test_a_scopes_mates_hold_only_pairs_with_both_halves_inside_and_the_one_half_pairs_are_mated_out() -> None:
+    a, b, c = PinRef("A", "p"), PinRef("B", "p"), PinRef("C", "p")
+    facts = Facts(mates=((a, b), (b, c)), far_ends=())
+    got = _facts(facts, frozenset({"A", "B"}), (), ())
+    assert (got.mates, got.mated_out) == (((a, b),), ((b, c),))

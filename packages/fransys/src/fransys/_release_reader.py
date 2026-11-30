@@ -7,14 +7,19 @@ listing and numbering (universal newlines, so a CRLF checkout reads like LF) and
 import dataclasses
 import json
 import re
-from typing import Any, cast
-lazy from collections.abc import Mapping
+from typing import Any
 lazy from pathlib import Path
 
 from fransys_model.derive import baseline, numbering_pins
-from fransys_model.derive.baseline import StoredRelease, StoredReleases
-
-from .errors import FransysError
+from fransys_model.derive.baseline import (
+    ManifestFacts,
+    ManifestNested,
+    ManifestVersion,
+    ManifestWarning,
+    StoredRelease,
+    StoredReleases,
+)
+from fransys_model.kernel import ModelError
 
 _REVISION_DIR_RE = re.compile(r"[0-9]+\.[0-9]+")
 # Every file a release folder holds beside its exports, by role, as its path in the folder (R07).
@@ -29,22 +34,13 @@ BASELINE_FILES = {
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class ReleasePin:
-    """A release nested in another, as its manifest records it."""
-
-    name: str
-    version: int
-    revision: int
-    listing_digest: str
-
-
-@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class Release:
     """One release folder under a releases root, read from its manifest.
 
-    `name`, `version` and `revision` come from the folder's path. `interface`, `listing_digest`,
-    `nested` and `files` (path, sha256 pairs) come from `baseline/manifest.json`; a folder with no
-    manifest has them empty. `path` is the folder.
+    `name`, `version` and `revision` come from the folder's path. The rest comes from
+    `baseline/manifest.json`; a folder with no manifest has them empty. `packages` and `part_libraries`
+    are (name, version) pins, `warnings` the WARNINGs the release was cut with (code, subjects,
+    message), `files` (path, sha256) pairs. `path` is the folder.
     """
 
     name: str
@@ -52,7 +48,10 @@ class Release:
     revision: int
     interface: str
     listing_digest: str
-    nested: tuple[ReleasePin, ...]
+    packages: tuple[ManifestVersion, ...]
+    part_libraries: tuple[ManifestVersion, ...]
+    warnings: tuple[ManifestWarning, ...]
+    nested: tuple[ManifestNested, ...]
     files: tuple[tuple[str, str], ...]
     path: Path
 
@@ -115,31 +114,6 @@ def _broken(folder: Path, why: str) -> ValueError:
     return ValueError(f"{manifest_path(folder)}: {why}")
 
 
-def _pin(folder: Path, row: Mapping[str, object]) -> ReleasePin:
-    try:
-        return ReleasePin(
-            name=_typed(row["name"], str),
-            version=_typed(row["version"], int),
-            revision=_typed(row["revision"], int),
-            listing_digest=_typed(row["listing_digest"], str),
-        )
-    except (KeyError, TypeError) as error:
-        raise _broken(folder, f"a nested entry is malformed ({error!r})") from error
-
-
-def _typed[T](value: object, kind: type[T]) -> T:
-    if type(value) is not kind:
-        raise FransysError(value)
-    return cast("T", value)
-
-
-def _file_pair(folder: Path, row: Mapping[str, object]) -> tuple[str, str]:
-    try:
-        return _typed(row["path"], str), _typed(row["sha256"], str)
-    except (KeyError, TypeError) as error:
-        raise _broken(folder, f"a files entry is malformed ({error!r})") from error
-
-
 def manifest_data(folder: Path) -> dict[str, Any]:
     """`folder`'s manifest, parsed whole.
 
@@ -154,58 +128,26 @@ def manifest_data(folder: Path) -> dict[str, Any]:
     return data
 
 
-def manifest_readable(folder: Path) -> bool:
-    """Whether `folder` has a manifest that parses to a JSON object."""
-    try:
-        manifest_data(folder)
-    except ValueError:
-        return False
-    return True
-
-
-def _recut_by(data: dict[str, Any]) -> str | None:
-    """The `cut_by` of the last `rebaselined` record that re-cut the listing, else `None`."""
-    for record in reversed(data.get("rebaselined", [])):
-        cut_by = record.get("cut_by")
-        if record.get("reason") == "rules" and isinstance(cut_by, str):
-            return cut_by
-    return None
-
-
 def stored_fransys_version(folder: Path) -> str | None:
-    """The `fransys` whose rules `folder`'s listing holds: its last re-cut, else `packages`' entry.
+    """The `fransys` whose rules `folder`'s listing holds, by `derive.baseline.rules_version`.
 
-    `None` when the manifest is missing, broken or names no `fransys`.
+    `None` when the manifest is missing or names no `fransys`. A broken manifest raises `ValueError` (see `read_manifest`).
     """
     if not has_manifest(folder):
         return None
-    try:
-        data = manifest_data(folder)
-        if (recut := _recut_by(data)) is not None:
-            return recut
-        rows = data["packages"]
-        return next(_typed(r["version"], str) for r in rows if r["name"] == "fransys")
-    except ValueError, KeyError, TypeError, StopIteration, AttributeError:
-        return None
+    return baseline.rules_version(read_manifest(folder))
 
 
-def manifest_fields(
-    folder: Path,
-) -> tuple[str, str, tuple[ReleasePin, ...], tuple[tuple[str, str], ...]]:
-    """`(interface, listing_digest, nested, files)` of `folder`'s manifest.
+def read_manifest(folder: Path) -> ManifestFacts:
+    """The `ManifestFacts` of `folder`'s manifest, parsed once by `derive.baseline.manifest_facts`.
 
-    Raises `ValueError` naming the manifest when it does not parse or lacks a promised key.
+    Raises `ValueError` naming the manifest and the fix when it cannot be read or lacks a key.
     The manifest must exist; `read_release` handles a folder without one.
     """
     try:
-        data = json.loads(manifest_path(folder).read_text(encoding="utf-8"))
-        interface = _typed(data["unit"]["interface"], str)
-        digest = _typed(data["listing_digest"], str)
-        nested_rows, file_rows = data["nested"], data["files"]
-    except (ValueError, KeyError, TypeError) as error:
-        raise _broken(folder, f"cannot be read ({error!r})") from error
-    nested = tuple(_pin(folder, row) for row in nested_rows)
-    return interface, digest, nested, tuple(_file_pair(folder, row) for row in file_rows)
+        return baseline.manifest_facts(manifest_path(folder).read_text(encoding="utf-8"))
+    except (OSError, ValueError, ModelError) as error:
+        raise _broken(folder, f"{error}; restore it from version control or release the unit again") from error
 
 
 def read_release(folder: Path) -> Release:
@@ -216,14 +158,17 @@ def read_release(folder: Path) -> Release:
     version, revision = _folder_order(folder)
     identity = {"name": folder.parent.name, "version": version, "revision": revision}
     if not has_manifest(folder):
-        return Release(**identity, interface="", listing_digest="", nested=(), files=(), path=folder)
-    interface, digest, nested, files = manifest_fields(folder)
+        return Release(**identity, interface="", listing_digest="", packages=(), part_libraries=(), warnings=(), nested=(), files=(), path=folder)
+    facts = read_manifest(folder)
     return Release(
         **identity,
-        interface=interface,
-        listing_digest=digest,
-        nested=nested,
-        files=files,
+        interface=facts.interface,
+        listing_digest=facts.listing_digest,
+        packages=facts.packages,
+        part_libraries=facts.part_libraries,
+        warnings=facts.warnings,
+        nested=facts.nested,
+        files=tuple((one.path, one.sha256) for one in facts.files),
         path=folder,
     )
 
@@ -243,7 +188,7 @@ def releases(root: Path) -> tuple[Release, ...]:
 
     `root` holds `<name>/<version>.<revision>/` folders, as `fr.release` writes them. Versions and
     revisions sort as integers. A folder with no manifest is listed with empty `interface`,
-    `listing_digest`, `nested` and `files`. A missing `root` gives `()`.
+    `listing_digest`, `packages`, `part_libraries`, `warnings`, `nested` and `files`. A missing `root` gives `()`.
 
     Raises:
         ValueError: a manifest does not parse or lacks a key; the message names its path.

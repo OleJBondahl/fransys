@@ -218,7 +218,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause="A function with an engineering range has no PLC request, or requests a DI, DO or RELAY channel.",
         fix=(
-            "Scale only an analogue channel: request it with fr.AI, fr.AO or fr.SignalType.RTD. "
+            "Scale only an analogue channel: request it with fr.AI, fr.AO or fr.elecdef.Signal.RTD. "
             'Write: fn.plc(fr.AI, "level").scale("%", raw=(4, 20), eng=("0", "100"))'
         ),
         page="findings-validators",

@@ -70,7 +70,7 @@ def test_a_terminals_two_ports_are_internal_and_external() -> None:
 
 
 def test_every_function_kind_gets_a_role_without_a_raise() -> None:
-    """All fifteen kinds occur in the plant and each has a role."""
+    """Every kind occurs in the plant and each has a role."""
     seen = set()
     for name in IDS:
         if name.startswith(("item:", "port:", "net_", "conductor_")):

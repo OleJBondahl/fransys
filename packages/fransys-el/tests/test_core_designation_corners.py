@@ -18,14 +18,6 @@ from fransys_layout.core.clearance import Keep
 from fransys_layout.core.geometry import overlaps
 from fransys_model.derive import printed_tag
 
-CORNERS = {"TL", "BL", "BR", "TR"}
-# The designations that do not stand top left, by their tag: the content box leaves no room at
-# the page's left edge for a label beside the wire of a pin that near it.
-FALLBACKS = {
-    "card16": {},
-    "lamps": {},
-}
-
 
 @pytest.fixture(scope="module", params=["card16", "lamps"])
 def page(request):
@@ -40,15 +32,10 @@ def page(request):
 
 
 def test_every_designation_that_has_room_stands_top_left_and_each_fallback_is_named(page) -> None:
-    name, core, _, names = page
+    _, core, _, names = page
     fallbacks = {names[x.owner]: x.spot for x in core.annotations.annexes if x.spot != "TL"}
     assert len(core.annotations.annexes) > 0
-    assert fallbacks == FALLBACKS[name]
-
-
-def test_every_designation_stands_in_one_of_its_symbols_four_corners(page) -> None:
-    _, core, _, _ = page
-    assert {x.spot for x in core.annotations.annexes} <= CORNERS
+    assert fallbacks == {}  # no designation falls back: the content box leaves room for every top-left label
 
 
 def _zone(body: Box, corner: str, label: Box) -> Box:

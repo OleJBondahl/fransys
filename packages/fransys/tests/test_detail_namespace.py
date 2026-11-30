@@ -89,7 +89,8 @@ from fransys.colours import BK
 # MATE-STUB-SIDE (R3727) rebinds the DEMO-HSG-4M/4F carrier pins to `in`: the demo library moves it again (5b9a77e9e0e2... before).
 # RAIL-CLOSURE-2 (R3913): the demo connector parts bind every pin to `in`: the demo library moves it again (13dedc89141a... before).
 # SYSTEM-UNIT-SETS (model-0485): SCHEMA_VERSION 36 -> 37 moves it again (13dedc89141a... before).
-_DIGEST_BEFORE_THE_MOVE = "482cd41bc66cf921a545f76094819313bd4ff15646d6813d0f629df0034f19e9"
+# SIGNAL-KIND (R3837): SCHEMA_VERSION 37 -> 38 moves it again (482cd41bc66c... before).
+_DIGEST_BEFORE_THE_MOVE = "26ea56b3b24145a655ed16b7f30facf2de96c168826564a11fbc824cb4f31769"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():

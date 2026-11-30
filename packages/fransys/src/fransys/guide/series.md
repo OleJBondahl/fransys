@@ -17,6 +17,8 @@ are all elements. A function is a series element when its part names its line si
 series raises and names it (`no line/load pole pair`). A function with one port is not a series end: use `<function>.pins`. A part-less external device may end a series: its pins meet the poles in
 declared order; anywhere else it raises.
 
+`d.series(a, b, wire=(BU, 0.5), net="SDA")` also names the net the wired pins belong to. Every series in one scope that names "SDA" adds its pins to the one net `SDA`. A name is one net inside one scope. Two boards (two units) that each name "SDA" have two nets. A harness cable between them joins them physically through its cores, so name the net on both boards.
+
 ### Branch inside a series
 
 `d.parallel(a, b)` is an element of a series: each member sits between the previous load and the next

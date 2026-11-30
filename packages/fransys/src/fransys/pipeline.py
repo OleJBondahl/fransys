@@ -51,7 +51,7 @@ lazy from fransys_model.vocab import Unit as ModelUnit
 
 from . import _args, _revision_pins, _subjects
 from ._drawing_library import refuse_authored_library, with_drawing_library
-from ._finding_text import described, fix_lines, headed
+from ._finding_text import described, fix_lines
 from ._front_pages import with_front_pages
 from ._house import refuse_authored_house, with_house
 from ._layout_need import diagram_sheets_of, lay_out_diagrams_if_needed, lay_out_if_needed, needs_schematic_layout
@@ -74,12 +74,32 @@ if TYPE_CHECKING:
     from fransys_model.vocab import UnitRelease
 
 
+class _SealedFindings(tuple[Finding, ...]):
+    """The findings `fr.build` made for one model: the seal of a `BuildResult` (0640), out of its signature."""
+
+    __slots__ = ("__dict__",)
+    model: Model
+
+
+def _sealed(model: Model, findings: tuple[Finding, ...]) -> _SealedFindings:
+    """A tuple of `findings` that names `model` in its own `__dict__`, so it pickles like any tuple."""
+    sealed = _SealedFindings(findings)
+    sealed.model = model
+    return sealed
+
+
 _SEVERITY_RANK = {Severity.ERROR: 0, Severity.WARNING: 1, Severity.INFO: 2}
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class BuildResult:
-    """A frozen, laid-out model, every finding collected while building it and its `Settings`."""
+    """A frozen, laid-out model, every finding collected while building it and its `Settings`.
+
+    Only `fr.build` makes one: calling `BuildResult(...)` raises `FransysError`, since a hand-made
+    result carries no real findings and would let `fr.write` skip the ERROR policy. Read it and
+    annotate with it. The seal binds the very model and findings `fr.build` made, so
+    `dataclasses.replace` with a changed `model` or `findings` raises `TypeError` too.
+    """
 
     model: Model
     findings: tuple[Finding, ...]
@@ -87,8 +107,14 @@ class BuildResult:
     times: BuildTimes = dataclasses.field(default=BuildTimes(), compare=False, repr=False)
     drawings: Mapping[Id[Page], Drawing] = dataclasses.field(default=MappingProxyType({}), compare=False, repr=False)
     page_svgs: Mapping[str, str] = dataclasses.field(default=MappingProxyType({}), compare=False, repr=False)
-    library: electrical_symbols.Library | None = dataclasses.field(default=None, compare=False, repr=False)
+    library: electrical_symbols.Library = dataclasses.field(compare=False, repr=False)
     diagrams: DiagramLayout = dataclasses.field(default=DiagramLayout(diagrams=()), compare=False, repr=False)
+
+    def __post_init__(self) -> None:
+        """Refuse a result `fr.build` did not make (0640)."""
+        if not isinstance(self.findings, _SealedFindings) or self.findings.model is not self.model:
+            msg = "BuildResult is made by fr.build only: call fr.build(...) with your drafts and read its result."
+            raise FransysError(msg)
 
 
 class BuildFailedError(FransysError):
@@ -99,15 +125,14 @@ class BuildFailedError(FransysError):
     raised, each with its own `fix` template: tests read `exc.findings`, not the message. The
     message is each finding, then its printed fix (`<subject>` and `<other>` filled) and its
     code's findings-row URL.
-    `write`'s own findings are resolved through `describe` first (`check`'s own contract);
-    `release`'s interface-bump findings are never `describe`d -- their `message` is already
-    self-contained, naming the unit, revision and differing sections in plain text.
+    `findings` hold raw messages: the text describes each once, under one `CODE (severity):`
+    head with its subjects.
     """
 
     def __init__(self, findings: tuple[Finding, ...], *, model: Model) -> None:
         """Store every `ERROR` finding of the run that raised, in `check`'s order."""
         self.findings = findings
-        text = ("\n".join([headed(f), *fix_lines(f, model)]) for f in findings)
+        text = ("\n".join([described(f, model), *fix_lines(f, model)]) for f in findings)
         super().__init__("\n".join(text))
 
 
@@ -200,9 +225,10 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
         (*new_engine_only_findings(chosen), *unsupported_sheet_findings(model, chosen), *row_findings, *plc_findings, *number_findings),
     )
     if refuses(found) or not has_documents(model):
+        findings = _by_code_in_reader_order(found, model)
         return BuildResult(
             model=model,
-            findings=_by_code_in_reader_order(found, model),
+            findings=_sealed(model, findings),
             settings=chosen,
             times=timer.times(),
             library=library,
@@ -210,10 +236,10 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
     placed = timer.run("diagram layout", lay_out_diagrams_if_needed, model, library)
     model = timer.run("front pages", with_front_pages, model, library, chosen, diagram_sheets_of(placed[0]))
     (model, layout_findings, drawn, svgs), diagrams = timer.run("schematic layout", lay_out_if_needed, model, library, chosen.layout, placed)
-    found = (*found, *layout_findings, *check_unprinted_sets(model))
+    findings = _by_code_in_reader_order((*found, *layout_findings, *check_unprinted_sets(model)), model)
     return BuildResult(
         model=model,
-        findings=_by_code_in_reader_order(found, model),
+        findings=_sealed(model, findings),
         settings=chosen,
         times=timer.times(),
         drawings=MappingProxyType(dict(drawn)),
@@ -257,20 +283,19 @@ def _by_code_in_reader_order(findings: tuple[Finding, ...], model: Model) -> tup
     return tuple(finding for group in by_code.values() for finding in findings_in_order(model, group))
 
 
+def _ordered(findings: tuple[Finding, ...], model: Model) -> list[tuple[str, Finding]]:
+    """Each finding with its described text, in the reader's order: severity, code, subject, text."""
+    pairs = [(described(finding, model), finding) for finding in findings]
+    return sorted(pairs, key=lambda p: (_SEVERITY_RANK[p[1].severity], p[1].code, finding_order_key(model, p[1]), p[0], p[1].subjects))
+
+
 def _resolved(findings: tuple[Finding, ...], model: Model) -> tuple[Finding, ...]:
-    resolved = tuple(dataclasses.replace(finding, message=described(finding, model)) for finding in findings)
-    return tuple(
-        sorted(
-            resolved,
-            key=lambda f: (
-                _SEVERITY_RANK[f.severity],
-                f.code,
-                finding_order_key(model, f),
-                f.message,
-                f.subjects,
-            ),
-        )
-    )
+    return tuple(dataclasses.replace(finding, message=text) for text, finding in _ordered(findings, model))
+
+
+def _raw_ordered(findings: tuple[Finding, ...], model: Model) -> tuple[Finding, ...]:
+    """`_resolved`'s order with each message left raw, for `BuildFailedError`, which describes once."""
+    return tuple(finding for _, finding in _ordered(findings, model))
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -366,11 +391,6 @@ def _cable_sizes(model: Model, library: Library) -> dict[str, tuple[int, int]]:
     return {key: (b.width, b.height) for key, b in _cables(_Read(model, library)).blocks.items()}
 
 
-def _library(result: BuildResult) -> Library:
-    """The library the build made; a hand-made `BuildResult` has none and gets its settings'."""
-    return result.library or library_of(result.settings)
-
-
 def _laid_out(result: BuildResult) -> bool:
     """True when the build laid out: no `ERROR`, or a layout `ERROR` in some set while other sets drew (KI-779, R1978)."""
     return not refuses(result.findings) or bool(result.drawings)
@@ -379,7 +399,7 @@ def _laid_out(result: BuildResult) -> bool:
 def _result_svgs(result: BuildResult) -> dict[str, str]:
     """The drawing of a laid-out `result` (a `Document`, and the sets that laid out); `{}` otherwise."""
     laid_out = _laid_out(result) and has_documents(result.model)
-    drawn = _Drawn(result.model, result.drawings, result.diagrams, _library(result), result.page_svgs)
+    drawn = _Drawn(result.model, result.drawings, result.diagrams, result.library, result.page_svgs)
     return _svgs(drawn) if laid_out else {}
 
 
@@ -394,16 +414,16 @@ def _raw_findings(result: BuildResult, svgs: dict[str, str]) -> tuple[Finding, .
     for board in _subjects.boards(model):
         raw.extend(kicad_check(model, board))
     if _laid_out(result):
-        raw.extend(_overview(_Read(model, _library(result)))[1])
+        raw.extend(_overview(_Read(model, result.library))[1])
     if _laid_out(result) and has_documents(model):
         sheets = diagram_sheets_of(result.diagrams)
         raw.extend(
             fransys_pdf.check(
-                model, svgs, diagrams=sheets, laid=_cable_sizes(model, _library(result)), pdf=cast("Mapping[str, float]", result.settings.pdf)
+                model, svgs, diagrams=sheets, laid=_cable_sizes(model, result.library), pdf=cast("Mapping[str, float]", result.settings.pdf)
             )
         )
         raw.extend(fransys_render.sheet_check(model, document_sheets_of(model, sheets)))
-        raw.extend(block_wire_findings(model, _cables(_Read(model, _library(result)))))
+        raw.extend(block_wire_findings(model, _cables(_Read(model, result.library))))
         if needs_schematic_layout(model):
             raw.extend(check_references_off_document(model))
     return tuple(raw)

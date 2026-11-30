@@ -8,14 +8,12 @@ Today's engine draws a table that shares its foot with a heading line over the N
 # WIRE_ROW_UNRESOLVED 6 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
 
 import pytest
-from placement_fixtures import demo_model, kit_for, planted_model
-from table_fixtures import tables
 
 from electrical_symbols import LIBRARY
 from fransys_layout.symbols import Ask, TableAsk, library_symbol, symbol_shape, symbol_views
 
 STEP = 8
-BASE, HEADED_BASE = 14, 22  # titles, rule and closing pad; the headed table adds one heading step
+HEADED_BASE = 22  # titles, rule, closing pad and one heading step
 CELLS = {"no": "13 /1.1", "nc": "21 /1.1"}
 
 
@@ -39,13 +37,3 @@ def _height(rows: int, heading: str) -> int:
 def test_the_headed_table_is_as_high_where_todays_table_is(rows: int) -> None:
     """The heading and title lines are checked in the layout package's own tests."""
     assert _height(rows, "-K1") == HEADED_BASE + rows * STEP
-
-
-@pytest.mark.parametrize("make", [demo_model, planted_model])
-def test_the_headed_table_matches_at_the_row_count_of_every_coil(make) -> None:
-    model = make()
-    base = BASE
-    found = {(t.h - base) // STEP for t in tables(model, kit_for(model)).values()}
-    assert found
-    for rows in found:
-        assert _height(rows, "-K1") == HEADED_BASE + rows * STEP

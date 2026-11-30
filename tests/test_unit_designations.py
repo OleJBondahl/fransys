@@ -3,24 +3,20 @@ set a component's tag prints its item designation only, below the unit's sole ro
 "-X2"); the page already states the location, unit and groups. The top-level set prints the
 """
 
-import importlib.util
 from pathlib import Path
 from typing import Any
 
 from _drawn_pages import drawn_pages
 from _model_build_cover import printed
 from fransys_author.design import Design
+from gate_scan import load_module
 
 from fransys_model.derive import unit_release
 from fransys_model.layout import DrawingSet, Page, layout_of
 from fransys_model.vocab.tables import units
 
 # the worked example's own builder, loaded by path (root tests are not a package)
-_SPEC = importlib.util.spec_from_file_location("units_worked_example", Path(__file__).with_name("test_units_worked_example.py"))
-assert _SPEC is not None
-assert _SPEC.loader is not None
-_EXAMPLE = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(_EXAMPLE)
+_EXAMPLE = load_module("units_worked_example", Path(__file__).with_name("test_units_worked_example.py"))
 _build_system = _EXAMPLE._build_system
 
 

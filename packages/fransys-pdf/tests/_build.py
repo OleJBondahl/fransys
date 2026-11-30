@@ -14,7 +14,7 @@ from library_records import freeze
 
 from electrical_symbols import LIBRARY, font_dir
 from fransys_model.derive import document_sheets_of
-from fransys_model.elecdef import Connector, Gender
+from fransys_model.elecdef import Connector, Gender, Signal
 from fransys_model.kernel import Draft, Origin, make_id, render_id
 from fransys_model.layout import (
     DrawingSet,
@@ -46,7 +46,6 @@ from fransys_model.vocab import (
     PortBoundary,
     Project,
     Revision,
-    SignalType,
     TerminalFacet,
     Unit,
     UnitRelease,
@@ -407,7 +406,7 @@ def external_port(key_part: str) -> Port:
 
 
 def plc_channel(
-    key_part: str, *, module: Id[Item], name: str, signal: SignalType, channel: int
+    key_part: str, *, module: Id[Item], name: str, signal: Signal, channel: int
 ) -> tuple[Part, FunctionTemplate, Function, PlcChannelFacet, Port]:
     """An unbound PLC channel `name` of `module` with its one pin `1`, and its invented `Part`."""
     module_part = part(f"{key_part}-part", description="Invented PLC module")

@@ -24,7 +24,6 @@ from .enums import (
     PortBoundary,
     PowerKind,
     ProtectionType,
-    SignalType,
     SubjectKind,
 )
 from .facets import (
@@ -51,6 +50,7 @@ from .facets import (
     ReservedDesignationFacet,
     RowSpec,
     ScalingFacet,
+    SignalFacet,
     SupplyFacet,
     TerminalFacet,
     WireFacet,
@@ -165,7 +165,7 @@ __all__ = [
     "Revision",
     "RowSpec",
     "ScalingFacet",
-    "SignalType",
+    "SignalFacet",
     "SubjectKind",
     "SupplyFacet",
     "SupplySystem",

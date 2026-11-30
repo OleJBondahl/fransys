@@ -7,21 +7,13 @@ an Enum, an exception, a Protocol, a NamedTuple or a TypedDict. Each object coun
 import dataclasses
 import enum
 import importlib
-import importlib.util
 import typing
-from pathlib import Path
 
 import gate_scan
 import pytest
 
 BUILDERS = frozenset({"Draft", "Design"})
-_ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("fransys_lean_surface", _ROOT / "scripts" / "lean_surface.py")
-if _spec is None or _spec.loader is None:
-    msg = "could not load scripts/lean_surface.py"
-    raise ImportError(msg)
-lean_surface = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(lean_surface)
+lean_surface = gate_scan.load_script("fransys_lean_surface", "lean_surface.py")
 
 
 def _is_mutable(name: str, obj: object) -> bool:

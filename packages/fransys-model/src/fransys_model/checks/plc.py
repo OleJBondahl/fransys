@@ -1,15 +1,15 @@
 """Validators: PLC bindings match the requested signal and the wiring (facets.md).
 
-The file holds both PLC checks: `check_plc` (signal type) and `check_plc_wiring` (decision
-model-0068, the wiring is the truth).
+The file holds the PLC checks: `check_plc` (signal type), `check_plc_wiring` (decision
+model-0068, the wiring is the truth) and `check_signal_wiring` (a digital output into a non-input).
 """
 
 from typing import TYPE_CHECKING, Final
 
 from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.cdp_names import cdp_name_repeats, cdp_names_empty
-from fransys_model.derive.facts.plc_wiring import binding_wiring, plc_requests, request_functions, requested_signal
-from fransys_model.derive.facts.roles import function_channel
+from fransys_model.derive.facts.plc_wiring import binding_wiring, plc_requests, request_functions, requested_signal, signal_mismatches
+from fransys_model.derive.facts.roles import function_channel, function_signals
 from fransys_model.kernel import Finding, natural_join
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.facets.plc import PlcBindingFacet
@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 PLC_BINDING_SIGNAL_MISMATCH: Final[str] = "PLC_BINDING_SIGNAL_MISMATCH"
 PLC_BINDING_WIRING_MISMATCH: Final[str] = "PLC_BINDING_WIRING_MISMATCH"
 PLC_SIGNAL_NAME_TWICE: Final[str] = "PLC_SIGNAL_NAME_TWICE"
+SIGNAL_MISMATCH: Final[str] = "SIGNAL_MISMATCH"
 
 
 def check_plc(model: Model) -> tuple[Finding, ...]:
@@ -43,12 +44,14 @@ def check_plc(model: Model) -> tuple[Finding, ...]:
         if channel is not None and channel.signal is requested_signal(request):
             continue
         offered, other = (
-            ("is not declared a channel", "a declared channel") if channel is None else (f"is {channel.signal.value}", channel.signal.value)
+            ("is not declared a channel", "a declared channel")
+            if channel is None
+            else (f"is {channel.signal.name.lower()}", channel.signal.name.lower())
         )
         message = (
-            f"{ref(binding.subject)} asks for {requested_signal(request).value} "
+            f"{ref(binding.subject)} asks for {requested_signal(request).name.lower()} "
             f"but its channel {ref(binding.channel)} {offered}: rewire it to a "
-            f"{requested_signal(request).value} channel, or ask for {other}"
+            f"{requested_signal(request).name.lower()} channel, or ask for {other}"
         )
         subjects = (binding.id, binding.subject, binding.channel)
         found.append(finding(PLC_BINDING_SIGNAL_MISMATCH, subjects, message))
@@ -104,4 +107,22 @@ def check_plc_names(model: Model) -> tuple[Finding, ...]:
     for name, channels in cdp_name_repeats(model):
         where = natural_join(f"channel {ref(c)} of module {ref(all_functions[c].item)}" for c in channels)
         found.append(finding(PLC_SIGNAL_NAME_TWICE, channels, f"{where} are all written as {name!r} for CDP; rename one with .plc(signal, name)"))
+    return ordered(found)
+
+
+def check_signal_wiring(model: Model) -> tuple[Finding, ...]:
+    """`SIGNAL_MISMATCH` (`WARNING`): a digital output signal function wired to one that is not a DI (R3837).
+
+    Subjects: the output, then the other function; sorted by `(code, subjects, message)`.
+    """
+    signals = function_signals(model)
+    found = [
+        finding(
+            SIGNAL_MISMATCH,
+            (function, other),
+            f"{ref(function)} is a {signals[function].name.lower()} output wired to {ref(other)}, which is {signals[other].name.lower()}, "
+            f"not a di input: wire the output to a di input, or state the right signal in the part's [function.signal]",
+        )
+        for function, other in signal_mismatches(model)
+    ]
     return ordered(found)

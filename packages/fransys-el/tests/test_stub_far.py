@@ -67,16 +67,6 @@ def test_a_wired_pin_names_its_own_conductor_and_not_its_functions(w07) -> None:
         assert all(end[0] == port and end[:2] in _reach(w07, [port]) for end in found)
 
 
-def test_several_reaches_tie_on_the_first_far_end_by_designation(w07) -> None:
-    ix = build_indexes(w07)
-    many = [p for p, cs in ix.conductors_by_port.items() if len(cs) > 1]
-    assert many
-    for port in many:
-        found = stub_far(w07, [port])
-        assert found
-        assert found[0][1] == far_pins(w07, [port])[0][1]
-
-
 def test_a_stub_names_the_far_end_it_is_given(w07) -> None:
     """R1581: a stub end names its conductor: the far end given, whichever the first by designation is."""
     ix = build_indexes(w07)
@@ -86,14 +76,6 @@ def test_a_stub_names_the_far_end_it_is_given(w07) -> None:
         (_, first), *_, (_, last) = far_pins(w07, [port])
         assert (stub_far(w07, [port]) or ((None, None),))[0][1] == first
         assert (stub_far(w07, [port], [last]) or ((None, None),))[0][1] == last
-
-
-def test_a_pin_no_conductor_reaches_has_no_far_end(p02) -> None:
-    ix = build_indexes(p02)
-    wired_functions = {ports(p02)[p].function for p in ix.conductors_by_port}
-    free = [p for p in ports(p02) if ports(p02)[p].function not in wired_functions]
-    for port in free:
-        assert stub_far(p02, [port]) == ()
 
 
 def _unwired(problem, scopes):

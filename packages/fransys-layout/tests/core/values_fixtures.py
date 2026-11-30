@@ -18,6 +18,7 @@ from fransys_layout.core.flow_values import (
     Fan,
     FlowGraph,
     Lane,
+    Reach,
 )
 from fransys_layout.core.outputs import (
     Anchored,
@@ -126,6 +127,7 @@ def problem() -> PlacementProblem:
             keep_whole=(frozenset({"K1", "K2"}),),
             units=(Unit("U1", "U0", (PinRef("K1", "1"),)),),
             mates=((PinRef("K1", "1"), PinRef("K2", "1")),),
+            mated_out=((PinRef("K2", "2"), PinRef("K9", "1")),),
             far_ends=((PinRef("K1", "2"), PinRef("K2", "2")),),
             groups=((PinRef("K1", "2"), PinRef("K2", "2")),),
             series=(
@@ -165,7 +167,21 @@ def layout() -> CoreLayout:
                     1,
                     (Placed("K1", 1, 8, 8, "R0", BOX, BOX, (PinXY("1", 16, 8),), BOX),),
                     (Gap("g1", 1, "C1", "C2", 0, 8, 2, 0, 64),),
-                    (Trunk("F1", 1, 24, 0, 64, 2, 0, ((0, 64), (0, 64)), ((True, True), (True, False)), (8, 24)),),
+                    (
+                        Trunk(
+                            "F1",
+                            1,
+                            24,
+                            0,
+                            64,
+                            2,
+                            0,
+                            ((0, 64), (0, 64)),
+                            ((True, True), (True, False)),
+                            (8, 24),
+                            (Reach(0, 0, PinRef("K1", "1"), 8, 0),),
+                        ),
+                    ),
                     ((0, 64),),
                     ((0, 64),),
                     {"C1": (0, 64)},

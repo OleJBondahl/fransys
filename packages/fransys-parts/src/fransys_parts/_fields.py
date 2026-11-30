@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import Connector, Gender, LinkKind, PinRole, Side, Unit
+from fransys_model.elecdef import Connector, Gender, LinkKind, OutputKind, PinRole, Side, Signal, Unit
 from fransys_model.vocab import (
     ConductorMark,
     Energy,
@@ -23,7 +23,6 @@ from fransys_model.vocab import (
     PartCategory,
     PortBoundary,
     ProtectionType,
-    SignalType,
     WiringRow,
 )
 
@@ -171,7 +170,8 @@ _BREAKING = {
     "mcb": {key: _Field(dict, required=False) for key in BREAKER_KEYS},
     "motor_breaker": {key: _Field(dict, required=False) for key in BREAKER_KEYS},
 }
-PLC_CHANNEL_FIELDS = {"signal": _Field(str, enum=SignalType), "channel": _Field(int)}
+PLC_CHANNEL_FIELDS = {"signal": _Field(str, enum=Signal), "channel": _Field(int)}
+SIGNAL_FIELDS = {"signal": _Field(str, enum=Signal), "output": _Field(str, required=False, enum=OutputKind)}
 PCB_FIELDS = {"revision": _Field(str)}
 # R1268: `[connection]` states the elecdef `Connection` of a terminal part's one function
 CONNECTION_FIELDS = {"conductors_per_clamp": _Field(int)}

@@ -5,8 +5,9 @@ from typing import TYPE_CHECKING
 
 from plant import Plant
 
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import make_id
-from fransys_model.vocab.enums import FunctionKind, PartCategory, SignalType
+from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.facets.plc import PlcChannelFacet
 from fransys_model.vocab.templates import FunctionTemplate, Part
 lazy from fransys_model.vocab.core import Item
@@ -52,7 +53,7 @@ def _part(plant: Plant, key: str, category: PartCategory, channels: int) -> Id[P
             id=make_id(PlcChannelFacet, (key, f"ch{number}", "facet")),
             key=(key, f"ch{number}", "facet"),
             subject=template.id,
-            signal=SignalType.DI,
+            signal=Signal.DI,
             channel=number,
         )
         plant.add(template, facet)

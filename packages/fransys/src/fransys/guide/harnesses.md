@@ -22,13 +22,6 @@ A wire between plugs of two harnesses is the ERROR `WIRE_ON_TWO_HARNESSES`. A ca
 prints `-W1-W1`; a cable that is the whole harness prints `-W1`.
 A harness of plain wires draws on a harness drawing as one block, with its end boxes and one line per wire, and no cable box.
 
-## Fit a housing on a part's leads
-
-`d.device("J1", "DEMO-HSG-4F", parent=k1, joins={"1": k1.coil["A1"], 2: k1.coil["A2"]})` fits the
-housing on the leads of `K1`. Each pair joins a pin of the new device to a pin of `K1`, with no wire
-and no cable (a `LEAD` link). The housing prints `-K1-J1`. `joins=` needs a parent device and refuses
-a pin twice or a pin of another device with an `AuthorError`.
-
 ## Add crimp contacts
 
 `d.device("P1", "DEMO-HSG-4M", parent=w1, contacts="DEMO-CRIMP-M")` fits that contact part in every

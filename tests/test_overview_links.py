@@ -7,58 +7,39 @@ for the same write.
 
 import json
 import re
-from dataclasses import replace
 from functools import cache
 from typing import Any
 from urllib.parse import unquote
 
 import fransys as fr
 import fransys_parts
-from _model_build_cover import printed
+from _expected_codes import expect_codes
+from _model_build_cover import cabinet_document
 from fransys_overview import html
 from fransys_overview._app import APP_JS
 from test_units_worked_example import _system_design
 
 from electrical_symbols import LIBRARY
 from fransys_layout.engines.overview import lay_out_overview
-from fransys_model.derive import documents, unit_release
-from fransys_model.kernel import Origin, evolve, make_id
-from fransys_model.layout import DrawingSet, front_pages_records, layout_of
-from fransys_model.layout.house_text import FrontPages
-from fransys_model.vocab import Document, DocumentPreset
+from fransys_model.vocab import Aspect, AspectNode, Unit
 
 _RELATIVE = re.compile(r"^[^:/?#\\]+#nameddest=[^#:/]+$")
 
 
-def _with_cabinet_documents(result: Any) -> Any:
-    """`result` with a cabinet schematic document for each top-level set's location."""
-    model = result.model
-    sets = layout_of(model, DrawingSet).values()
-    places = sorted({s.location for s in sets if s.unit is None and s.location})
-    by_release = {unit_release(model, s.unit).name: s.unit for s in sets if s.unit is not None}
-    owners = sorted(by_release.values())
-    docs = [
-        Document(
-            id=make_id(Document, ("link-doc", str(n))),
-            key=("link-doc", str(n)),
-            preset=DocumentPreset.CABINET_SCHEMATIC,
-            location=place,
-            unit=owner,
-            cover="# Cover",
-            notes=None,
-        )
-        for n, (place, owner) in enumerate([*((p, None) for p in places), *((None, u) for u in owners)])
-    ]
-    put = [*docs, *front_pages_records({d.id: 1 for d in docs}, {d.id: 0 for d in docs})]
-    origin = Origin(file="tests/test_overview_links.py", line=1, note="invented documents")
-    return replace(result, model=evolve(model, remove=(*documents(model), *layout_of(model, FrontPages)), put=put, origin=origin))
+def _one_document_per_release(draft: Any) -> tuple[Any, ...]:
+    """`draft` and a cabinet schematic for each location and for one top-level unit of each release (two of a release clash on the file name)."""
+    records = draft.records()
+    places = [r.id for r in records if isinstance(r, AspectNode) and r.aspect is Aspect.LOCATION]
+    by_release = {r.release: r.id for r in records if isinstance(r, Unit) and r.parent is None}
+    return (draft, *(cabinet_document(s) for s in (*places, *by_release.values())))
 
 
 @cache
 def _built() -> tuple[Any, str]:
     parts = fransys_parts.load("demo_parts")
     design, _field1, _field2 = _system_design(parts)
-    result = _with_cabinet_documents(fr.build(parts, *printed(design.draft())))
+    result = fr.build(parts, *_one_document_per_release(design.draft()))
+    expect_codes(result, "UNPRINTED_SET")
     return result, html(result.model, lay_out_overview(result.model, LIBRARY)[0], text_height=8)
 
 

@@ -13,7 +13,7 @@ from fransys_model.derive import function_designation, page_reference_text
 from fransys_model.layout import Membership, Page, layout_of
 lazy from fransys_model.kernel import Finding
 
-from .codes import FINDING_CODES
+from .drawn_finding import drawn_finding
 
 if TYPE_CHECKING:
     from electrical_symbols import Library
@@ -21,8 +21,6 @@ if TYPE_CHECKING:
     from fransys_model.vocab import Function
 
 __all__ = ["unknown_symbol_key_findings"]
-
-_INFO = next(info for info in FINDING_CODES if info.code == "UNKNOWN_SYMBOL_KEY")
 
 
 def is_unknown(library: Library, key: str) -> bool:
@@ -48,10 +46,6 @@ def unknown_symbol_key_findings(laid: Model, unknown: dict[Id[Function], str]) -
     for function, key in unknown.items():
         page = _page_of(laid, function)
         where = "" if page is None else f"{page_reference_text(laid, page)}: "
-        found.append(
-            _INFO.finding(
-                (function,),
-                f"symbol {key!r} is not in the library ({where}{function_designation(laid, function)})",
-            )
-        )
+        message = f"symbol {key!r} is not in the library ({where}{function_designation(laid, function)})"
+        found.append(drawn_finding("UNKNOWN_SYMBOL_KEY", (function,), message))
     return tuple(found)

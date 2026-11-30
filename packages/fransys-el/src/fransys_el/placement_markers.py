@@ -43,11 +43,11 @@ type StubLines = Mapping[tuple[PinRef, PinRef], tuple[int, ...]]
 type StubTable = Mapping[tuple[int, int], Mapping[Orientation, Box]]
 
 
-def facing_views() -> tuple[frozenset[Orientation], Orientation, Orientation]:
-    """The marker views that lie above or below a pin, the one above and the one below."""
+def facing_views() -> frozenset[Orientation]:
+    """The marker views that lie above or below a pin."""
     up, down = (cast("Orientation", MARKER_FACING[side]) for side in "NS")
     mirrored = cast("Orientation", f"M{up}"), cast("Orientation", f"M{down}")
-    return frozenset([up, down, *mirrored]), up, down
+    return frozenset([up, down, *mirrored])
 
 
 def _texts(model: Model, unit: Id[Unit] | None, ports: Sequence[Id[Port]]) -> list[str]:

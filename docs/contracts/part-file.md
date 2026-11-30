@@ -58,7 +58,7 @@ One per file. Maps to the model's `Part`.
 | `manufacturer` | string | |
 | `description` | string | |
 | `category` | string | A `PartCategory` value: `"electromechanical"`, `"protection"`, `"terminal"`, `"cable"`, `"connector"`, `"plc_module"`, `"board"`, `"generic"` |
-| `class_code` | string | 1 to 3 uppercase letters, IEC 81346-2:2019, seeding numbering, e.g. `"K"`, `"Q"`, `"QA"`, `"X"`, `"W"`. The first letter is one of `B C E F G H J K M N P Q R S T U W X`; A, I and O are forbidden and D, L, V, Y and Z reserved (parts lint) |
+| `class_code` | string | 1 to 3 uppercase letters, IEC 81346-2:2019, seeding numbering (`"K"`, `"QA"`, `"X"`). The first letter is one of `B C E F G H J K M N P Q R S T U W X`; A, I and O are forbidden and D, L, V, Y and Z reserved (parts lint) |
 | `catalogue_description` | string | Optional. The maker's catalogue wording, apart from `description` (BOM text). The Wago export writes it as the module's `Description`; without it, `description` (WAGO-CDP, R1821) |
 | `operated_by` | string | Optional. An `OperatedBy` value, what operates the part's contacts as sold: `"push"`, `"mushroom"`, `"turn"`, `"position"` (parts-0020). A head sold apart from its blocks states it and has no function; its blocks join it with `parent=` |
 
@@ -70,8 +70,8 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 
 | Field | Type | Meaning |
 |---|---|---|
-| `name` | string | Function name, stamped onto every instance, e.g. `"coil"`, `"co_1"` |
-| `kind` | string | A `FunctionKind` value: `"coil"`, `"contact_no"`, `"contact_nc"`, `"contact_co"`, `"protection"`, `"switch"`, `"terminal"`, `"connector"`, `"plc_channel"`, `"supply"`, `"load"`, `"sensor"`, `"actuator"`, `"generic"` |
+| `name` | string | Function name, stamped onto every instance |
+| `kind` | string | A `FunctionKind` value: `"coil"`, `"contact_no"`, `"contact_nc"`, `"contact_co"`, `"protection"`, `"switch"`, `"terminal"`, `"connector"`, `"plc_channel"`, `"supply"`, `"load"`, `"sensor"`, `"signal"`, `"actuator"`, `"generic"` |
 | `symbol` | string | Optional. Symbol key: a lowercase, hyphenated slug naming a symbol in `electrical-symbols`. A function with no `symbol` gets no authored `layout.symbol_choice`, and the layout engine's rules by kind apply |
 | `energy` | string | Optional, on a supply or load function only: `"in"` or `"out"`. Default: load in, supply out. Any other kind fails lint (`ENERGY_ON_NON_POWER`) |
 | `ports` | array of tables | See below. At least one entry |
@@ -81,7 +81,7 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 
 | Field | Type | Meaning |
 |---|---|---|
-| `name` | string | The part's own terminal marking, e.g. `"13"`, `"A1"`. Unique within the part, except pins of connectors that print a label. Name a terminal as the device prints it (`IN1+`, `OUT-`); where printed names repeat on the part, by its function, numbered (`L`, `N`, `PE`, `24V1`, `GND1`, `S24V`, `F24V1`) (owner 2026-09-26, parts-0005) |
+| `name` | string | The part's own terminal marking (`"13"`, `"A1"`). Unique within the part, except pins of connectors that print a label. Name a terminal as the device prints it (`IN1+`, `OUT-`); where printed names repeat on the part, by its function, numbered (`L`, `N`, `PE`, `24V1`, `GND1`, `S24V`, `F24V1`) (owner 2026-09-26, parts-0005) |
 | `role` | string | A pin's boundary and pin role in one word: `"generic"`, `"internal"`, `"external"`, `"pe"`, or a throw role `"common"`, `"break"` (closed at rest), `"make"` (closed when operated). Every port of a `contact_co` function takes a throw role, whatever its pin name (`CHANGEOVER_ROLE`, decisions model-0091, parts-0007) |
 | `symbol_port` | string | Optional. The role-named port of `symbol` this port maps to, e.g. `"in"`, `"out"`. A port with no `symbol_port` keeps its own name. A `symbol_port` on a function with no `symbol` is a lint error (`SYMBOL_PORT_WITHOUT_SYMBOL`). A `contact_co` port takes none: the drawing binds a changeover by its throw roles (`CHANGEOVER_SYMBOL_PORT`). A `connector` pin binds `in`, the wire side of its symbol: `out` stands at the mating face beside `mate` (`CONNECTOR_PIN_NOT_ON_WIRE_SIDE`) |
 | `marking` | string | Optional. What a drawing prints on this pin, when it differs from `name`. Omit it to print `name`; write `""` to print nothing |
@@ -140,7 +140,7 @@ At most one per file. Maps to the model's `cable_product` facet (subject: `Part`
 | Field | Type | Meaning |
 |---|---|---|
 | `core_count` | integer | The author's checksum: the lint's `CABLE_PRODUCT_CORE_COUNT` compares it with `core_colours`. The model stores no count; it reads `len(core_colours)` (model-0082) |
-| `core_colours` | array of strings | One entry per core, in core index order, e.g. `["BN", "BK", "GY", "GNYE"]`. Each is an IEC 60757 colour code: a base code, two base codes joined (`GNYE`), a base code with a number (`BK1`), or `SH` for a shield (model-0070); anything else is an ERROR |
+| `core_colours` | array of strings | One entry per core, in core index order. Each is an IEC 60757 colour code: a base code, two base codes joined (`GNYE`), a base code with a number (`BK1`), or `SH` for a shield (model-0070); anything else is an ERROR |
 | `gauge_mm2` | string | Cross-section in mm², read as `Decimal` |
 | `shielded` | boolean | |
 | `pairs` | array of tables, optional | One `{ cores = [a, b], screen = n }` per twisted pair: two core numbers, and its `SH` core if it has one. The drawing labels the pairs P1, P2 (CC8) |
@@ -198,8 +198,12 @@ channel = 3
 
 | Field | Type | Meaning |
 |---|---|---|
-| `signal` | string | A `SignalType` value: `"di"`, `"do"`, `"ai_current"`, `"ai_voltage"`, `"ao_current"`, `"ao_voltage"`, `"rtd"`, `"relay"` |
+| `signal` | string | An elecdef `Signal`, lowercase: `"di"`, `"do"`, `"ai_current"`, `"ai_voltage"`, `"ao_current"`, `"ao_voltage"`, `"rtd"`, `"tc"`, `"relay"` |
 | `channel` | integer | Channel number on the module |
+
+### `[function.signal]`
+
+A `kind = "signal"` function: `signal` (as above), optional `output` (`"transistor"`, `"relay"`, `"triac"`).
 
 ### `[rating]`, `[function.rating]` and `[function.operating]`
 

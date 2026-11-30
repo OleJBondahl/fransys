@@ -11,11 +11,11 @@ from typing import Any
 from plant import Plant
 from rating_plant import point
 
-from fransys_model.elecdef import Current, Fuse, LinkKind, PinRole
+from fransys_model.elecdef import Current, Fuse, LinkKind, PinRole, Signal
 from fransys_model.kernel import Id, Model, make_id
 from fransys_model.vocab.connectivity import Net
 from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary, ProtectionType, SignalType
+from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary, ProtectionType
 from fransys_model.vocab.facets.cable import CableProductFacet
 from fransys_model.vocab.facets.plc import PlcChannelFacet
 from fransys_model.vocab.facets.rating import BlockFacet
@@ -162,7 +162,7 @@ def _plc_function(plant: Plant, ids: dict[str, Id[Any]], key: str, kind: Functio
         id=make_id(PlcChannelFacet, (key,)),
         key=(key,),
         subject=template.id,
-        signal=SignalType.DI,
+        signal=Signal.DI,
         channel=1,
     )
     plant.add(template, facet)
@@ -245,6 +245,7 @@ def roles_plant() -> tuple[Model, dict[str, Id[Any]]]:
         FunctionKind.SUPPLY,
         FunctionKind.LOAD,
         FunctionKind.SENSOR,
+        FunctionKind.SIGNAL,
         FunctionKind.ACTUATOR,
         FunctionKind.GENERIC,
     ):

@@ -4,13 +4,13 @@ The fixture is the field case `field_cases/test_changeover_throws_to_two_strips.
 unit, the page the review read (its PDF's page 2, after the cover). Before layout-0090 two labels
 """
 
-import importlib.util
 from decimal import Decimal
 from itertools import combinations
 from pathlib import Path
 
 import pytest
 from _drawn_pages import drawn_pages
+from gate_scan import load_module
 from sheet_formats import a3
 
 lazy from fransys_layout.drawing import DrawnText
@@ -18,11 +18,7 @@ lazy from fransys_layout.drawing import DrawnText
 # `--import-mode=importlib` (root pyproject.toml) never puts a test directory on `sys.path`, and
 # ty cannot resolve a `sys.path` insert; the field case's own build is loaded from its file.
 _FIELD_CASE = Path(__file__).resolve().parent / "field_cases" / "test_changeover_throws_to_two_strips.py"
-_spec = importlib.util.spec_from_file_location("_changeover_field_case_texts", _FIELD_CASE)
-assert _spec is not None
-assert _spec.loader is not None
-_field_case = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_field_case)
+_field_case = load_module("_changeover_field_case_texts", _FIELD_CASE)
 
 
 @pytest.fixture(scope="module")

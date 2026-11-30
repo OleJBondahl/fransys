@@ -1,19 +1,18 @@
 """`fr.releases`, the one reader of release folders: order, a missing manifest, a broken one."""
 
+import dataclasses
 import json
 
 import fransys as fr
 import pytest
 
 
-def _manifest(folder, *, interface="1", nested=(), files=(), text=None) -> None:
+def _manifest(folder, *, interface="1", text=None, **lists) -> None:
+    """`lists`: `nested`, `files` (pairs), `packages`, `part_libraries`, `warnings`; each defaults to empty."""
     (folder / "baseline").mkdir(parents=True, exist_ok=True)
-    data = {
-        "listing_digest": "d" * 64,
-        "unit": {"interface": interface},
-        "nested": [dict(n) for n in nested],
-        "files": [{"path": p, "sha256": h} for p, h in files],
-    }
+    data: dict[str, object] = {key: [dict(r) for r in lists.get(key, ())] for key in ("nested", "packages", "part_libraries", "warnings")}
+    data["files"] = [{"path": p, "sha256": h} for p, h in lists.get("files", ())]
+    data |= {"listing_digest": "d" * 64, "unit": {"interface": interface}}
     (folder / "baseline" / "manifest.json").write_text(json.dumps(data) if text is None else text, encoding="utf-8")
 
 
@@ -30,20 +29,27 @@ def test_a_release_carries_its_manifest_fields(tmp_path):
     (release,) = fr.releases(tmp_path)
     assert release.interface == "7"
     assert release.listing_digest == "d" * 64
-    assert release.nested == (fr.ReleasePin(**pin),)
+    assert [dataclasses.asdict(one) for one in release.nested] == [pin]
     assert release.files == (("a.csv", "f" * 64),)
     assert release.path == tmp_path / "cab" / "1.2"
+
+
+def test_a_release_carries_its_packages_part_libraries_and_warnings(tmp_path):
+    pins = [{"name": "fransys", "version": "0.19.0"}, {"name": "fransys-model", "version": "0.19.0"}]
+    libraries = [{"name": "demo-parts", "version": "0.1.0"}]
+    warning = {"code": "UNIT_WARNING", "subjects": ["-K1", "-K2"], "message": "m"}
+    _manifest(tmp_path / "cab" / "1.1", packages=pins, part_libraries=libraries, warnings=[warning])
+    (release,) = fr.releases(tmp_path)
+    assert [(r.name, r.version) for r in release.packages] == [("fransys", "0.19.0"), ("fransys-model", "0.19.0")]
+    assert [(r.name, r.version) for r in release.part_libraries] == [("demo-parts", "0.1.0")]
+    assert [(w.code, w.subjects, w.message) for w in release.warnings] == [("UNIT_WARNING", ("-K1", "-K2"), "m")]
 
 
 def test_a_folder_with_no_manifest_is_listed_empty(tmp_path):
     (tmp_path / "cab" / "1.1").mkdir(parents=True)
     (release,) = fr.releases(tmp_path)
-    assert (release.interface, release.listing_digest, release.nested, release.files) == (
-        "",
-        "",
-        (),
-        (),
-    )
+    assert (release.interface, release.listing_digest) == ("", "")
+    assert release.packages == release.part_libraries == release.warnings == release.nested == release.files == ()
 
 
 def test_names_that_are_not_revisions_and_a_missing_root_are_skipped(tmp_path):
@@ -61,17 +67,65 @@ def test_a_broken_manifest_raises_value_error_naming_the_path(tmp_path, text):
         fr.releases(tmp_path)
 
 
-def test_a_malformed_nested_entry_raises_value_error(tmp_path):
-    _manifest(tmp_path / "a" / "1.1", nested=[{"name": "x"}])
-    with pytest.raises(ValueError, match="nested"):
-        fr.releases(tmp_path)
-
-
-def test_a_malformed_files_entry_raises_value_error(tmp_path):
+@pytest.mark.parametrize(
+    ("key", "entry"),
+    [
+        ("nested", [{"name": "x"}]),
+        ("files", [{"path": "a.csv"}]),
+        ("packages", [{"name": "fransys"}]),
+        ("part_libraries", [{"name": "p", "version": 1}]),
+        ("warnings", [{"code": "C", "subjects": [1], "message": "m"}]),
+        ("warnings", ["not an object"]),
+    ],
+)
+def test_a_malformed_entry_raises_value_error_naming_the_file_and_the_key(tmp_path, key, entry):
     _manifest(tmp_path / "a" / "1.1")
     manifest = tmp_path / "a" / "1.1" / "baseline" / "manifest.json"
     data = json.loads(manifest.read_text(encoding="utf-8"))
-    data["files"] = [{"path": "a.csv"}]
+    data[key] = entry
     manifest.write_text(json.dumps(data), encoding="utf-8")
-    with pytest.raises(ValueError, match="files"):
+    with pytest.raises(ValueError, match=rf"a.1\.1.baseline.manifest\.json: .*{key}.*restore it"):
         fr.releases(tmp_path)
+
+
+def _without(tmp_path, key):
+    _manifest(tmp_path / "a" / "1.1", packages=[{"name": "n", "version": "1"}])
+    manifest = tmp_path / "a" / "1.1" / "baseline" / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    del data[key]
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_a_manifest_from_before_warnings_reads_them_empty(tmp_path):
+    _without(tmp_path, "warnings")
+    (release,) = fr.releases(tmp_path)
+    assert release.warnings == ()
+
+
+@pytest.mark.parametrize("key", ["nested", "files", "listing_digest", "unit", "packages", "part_libraries"])
+def test_a_manifest_without_a_required_key_raises(tmp_path, key):
+    _without(tmp_path, key)
+    with pytest.raises(ValueError, match=rf"has no `{key}`"):
+        fr.releases(tmp_path)
+
+
+def test_the_rules_version_is_the_last_rules_recut_else_the_fransys_pin():
+    from fransys_model.derive import baseline
+
+    data = {
+        "listing_digest": "d" * 64,
+        "unit": {"interface": "1"},
+        "nested": [],
+        "files": [],
+        "part_libraries": [],
+        "packages": [{"name": "fransys", "version": "0.19.0"}],
+    }
+    records = [
+        {"reason": "rules", "cut_by": "0.20.0"},
+        {"reason": "pin", "cut_by": "0.21.0"},
+        {"reason": "rules", "cut_by": "0.22.0"},
+        {"reason": "pin"},
+    ]
+    assert baseline.rules_version(baseline.manifest_facts(json.dumps(data))) == "0.19.0"
+    assert baseline.rules_version(baseline.manifest_facts(json.dumps(data | {"rebaselined": records}))) == "0.22.0"
+    assert baseline.rules_version(baseline.manifest_facts(json.dumps(data | {"packages": []}))) is None

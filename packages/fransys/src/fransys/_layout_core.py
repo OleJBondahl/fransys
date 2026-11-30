@@ -8,10 +8,10 @@ from fransys_el import (
     house_conventions,
     lay_out_drawn,
     problem_finding,
-    read_findings,
     skipped_findings,
     style,
     symbol_kit,
+    undrawn_connection_findings,
     unknown_symbol_key_findings,
     unknown_symbols,
 )
@@ -70,7 +70,7 @@ def lay_out_on_core(model: Model, library: Library, layout: Mapping[str, object]
     svgs, failed = page_svgs(laid, drawn, library)
     findings = (
         *skipped_findings(model, skipped),
-        *read_findings(model, skipped),
+        *undrawn_connection_findings(model, skipped),
         *found,
         *unknown_symbol_key_findings(laid, unknown_symbols(model, library)),
         *draw_findings(laid, failed),

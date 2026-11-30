@@ -50,6 +50,7 @@ class FunctionKind(Enum):
     SUPPLY = "supply"
     LOAD = "load"
     SENSOR = "sensor"
+    SIGNAL = "signal"
     ACTUATOR = "actuator"
     GENERIC = "generic"
 
@@ -176,25 +177,6 @@ class ConductorKind(Enum):
     BUSBAR = "busbar"
     MOUNT = "mount"
     LEAD = "lead"
-
-
-@register_enum
-class SignalType(Enum):
-    """The electrical nature of a PLC channel or field request, read as `fr.SignalType`.
-
-    Example: a 4-20 mA transmitter requests `AI_CURRENT`; a Pt100 requests `RTD`.
-    `fr.DI`, `fr.DO`, `fr.AI` and `fr.AO` stay the spelling for `DI`, `DO`, `AI_CURRENT` and
-    `AO_CURRENT`; this enum is the home of every other signal, such as `fr.SignalType.RTD`.
-    """
-
-    DI = "di"
-    DO = "do"
-    AI_CURRENT = "ai_current"
-    AI_VOLTAGE = "ai_voltage"
-    AO_CURRENT = "ao_current"
-    AO_VOLTAGE = "ao_voltage"
-    RTD = "rtd"
-    RELAY = "relay"
 
 
 @register_enum

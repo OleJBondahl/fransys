@@ -17,8 +17,8 @@ from fransys_model.checks.plc import (
 from fransys_model.derive import plc_channel_rows
 from fransys_model.derive.numbering_pins import name_findings
 from fransys_model.derive.passes.plc_allocation import PLC_REQUEST_UNSERVABLE, allocate_plc
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import make_id
-from fransys_model.vocab.enums import SignalType
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcRequestFacet
 from fransys_model.vocab.tables import facets_of
 
@@ -27,14 +27,13 @@ if TYPE_CHECKING:
     from fransys_model.vocab.core import Function, Port, Unit
 
 
-def _request(  # noqa: PLR0913 -- one param per thing the scenarios vary, kept explicit
+def _request(
     plant: Plant,
     name: str,
     unit: Id[Unit] | None,
     *,
     to: Id[Port] | None = None,
-    signal: SignalType = SignalType.DI,
-    priority: int = 1,
+    signal: Signal = Signal.DI,
 ) -> Id[Function]:
     """A field device `name` with a `signal` request; its port "1" is wired to `to` if given."""
     item = plant.item(name, designation=f"B-{name}", unit=unit)
@@ -46,7 +45,6 @@ def _request(  # noqa: PLR0913 -- one param per thing the scenarios vary, kept e
             subject=function,
             signal=signal,
             signal_name=f"tag_{name}",
-            priority=priority,
         )
     )
     if to is not None:
@@ -235,7 +233,7 @@ def test_a_do_request_wired_to_a_di_channel_binds_there_and_the_signal_check_rep
     plant = Plant()
     unit = plant.unit("unit-u", name="unit U")
     (channel,) = _site(plant, Site("rack-u", "mod-u", "U1", 1, unit))
-    request = _request(plant, "dev-1", unit, to=plant.port(channel, "1"), signal=SignalType.DO)
+    request = _request(plant, "dev-1", unit, to=plant.port(channel, "1"), signal=Signal.DO)
     model, findings = allocate_plc(plant.model())
     assert findings == ()
     assert _bound(model) == {request: channel}

@@ -26,8 +26,9 @@ from fransys_pdf import check
 from sheet_formats import a3
 
 from fransys_model.derive.cable_drawing import cable_block_key
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Severity, render_id
-from fransys_model.vocab import DocumentPreset, SignalType
+from fransys_model.vocab import DocumentPreset
 
 _PRESET = DocumentPreset.CABINET_SCHEMATIC
 
@@ -280,7 +281,7 @@ def test_no_empty_list_finding_for_plc_list_when_it_has_rows():
         notes=None,
     )
     module = item("mod1", description="PLC module")
-    module_part, template, fn, facet, channel_pin = plc_channel("ch1", module=module.id, name="ch1", signal=SignalType.DI, channel=1)
+    module_part, template, fn, facet, channel_pin = plc_channel("ch1", module=module.id, name="ch1", signal=Signal.DI, channel=1)
     m = model(c1, doc, module, module_part, template, fn, facet, channel_pin)
     findings = [f for f in check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_EMPTY_LIST" and "PLC_LIST" in f.message]
     assert findings == []

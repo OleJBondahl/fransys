@@ -146,17 +146,18 @@ def _carried_facts(problem: PlacementProblem, scope: DrawingScope, home: str) ->
 def _facts(facts: Facts, symbols: frozenset[str], bare: Collection[PinRef], gone: Collection[PinRef]) -> Facts:
     """The facts of one scope: each set cut to its symbols, each boundary and mate inside, each far end with its near pin inside.
 
-    A boundary pin in `bare` has no conductor to name a stub's far end, so it is left out. A series
+    A mate with one half inside is `mated_out`. A boundary pin in `bare` has no conductor to name a stub's far end, so it is left out. A series
     region with a symbol outside is dropped: its neighbours share no net here.
     """
     units = tuple(replace(u, boundary=tuple(p for p in u.boundary if _inside(p, symbols) and p not in bare)) for u in facts.units)
-    mates = tuple((a, b) for a, b in facts.mates if _inside(a, symbols) or _inside(b, symbols))
+    mates = tuple((a, b) for a, b in facts.mates if _inside(a, symbols) and _inside(b, symbols))
+    mated_out = tuple((a, b) for a, b in facts.mates if _inside(a, symbols) != _inside(b, symbols))
     far = tuple((a, b) for a, b in facts.far_ends if _inside(a, symbols))
     series = tuple(s for s in facts.series if set(leaves_of(s)) <= symbols)
     kept = tuple(c for c in (frozenset(s & symbols) for s in facts.keep_whole) if len(c) >= _MIN_ENDS)
     shown = (tuple(p for p in group if p not in bare and p not in gone) for group in facts.groups)
     groups = tuple(g for g in shown if len(g) >= _MIN_ENDS and any(_inside(p, symbols) for p in g))
-    return Facts(kept, units, mates, series=series, far_ends=far, groups=groups)
+    return Facts(kept, units, mates, series=series, far_ends=far, groups=groups, mated_out=mated_out)
 
 
 def _hints(hints: Hints, names: Collection[str], scope: DrawingScope) -> Hints:

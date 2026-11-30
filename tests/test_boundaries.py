@@ -1,7 +1,6 @@
 """First-party import boundaries of the workspace (the import table), checked with stdlib ast."""
 
 import ast
-import importlib.util
 import sys
 from pathlib import Path
 from typing import cast
@@ -9,6 +8,7 @@ from typing import cast
 import pytest
 import symdef
 import symdef.authoring
+from gate_scan import load_script
 from import_walk import top_level_imports
 from test_one_home import (
     INPUTS,
@@ -24,15 +24,8 @@ from test_one_home import (
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES_ROOT = ROOT / "packages"
 
-# `lean_surface` is the one home of "the surface": loaded like `test_lean_
-# surface.py` loads it (`importlib.util.spec_from_file_location`, not a package module).
-_lean_surface_spec = importlib.util.spec_from_file_location("fransys_lean_surface", ROOT / "scripts" / "lean_surface.py")
-if _lean_surface_spec is None or _lean_surface_spec.loader is None:
-    msg = "could not load scripts/lean_surface.py"
-    raise ImportError(msg)
-lean_surface = importlib.util.module_from_spec(_lean_surface_spec)
-sys.modules[_lean_surface_spec.name] = lean_surface
-_lean_surface_spec.loader.exec_module(lean_surface)
+# `lean_surface` is the one home of "the surface"; the scripts are not a package, so `load_script` loads it.
+lean_surface = load_script("fransys_lean_surface", "lean_surface.py")
 
 # import name -> first-party packages it may import (itself is always allowed)
 ALLOWED: dict[str, frozenset[str]] = {

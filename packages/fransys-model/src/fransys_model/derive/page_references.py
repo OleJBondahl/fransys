@@ -9,12 +9,11 @@ from fransys_model.derive.printed_sets import document_drawing_sets
 from fransys_model.derive.rows_readability import OffDocumentReference
 from fransys_model.layout import DrawingSet, LinkMarker, Page, layout_of
 from fransys_model.vocab.codes import finding
+from fransys_model.vocab.codes_drawn import REFERENCE_OFF_DOCUMENT
 from fransys_model.vocab.tables import documents
 lazy from fransys_model.kernel import Finding, Id, Model
 
 __all__ = ["check_references_off_document", "references_off_document"]
-
-REFERENCE_OFF_DOCUMENT = "REFERENCE_OFF_DOCUMENT"
 
 
 def _documents_of_sets(model: Model) -> dict[Id[DrawingSet], set[Id[Any]]]:

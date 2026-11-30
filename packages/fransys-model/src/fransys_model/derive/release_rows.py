@@ -10,7 +10,7 @@ lazy from fransys_model.vocab.core import Unit
 from . import baseline
 from .release_identity import release_identity
 from .revisions import current_revision
-from .rows_baseline import ManifestHistory, ManifestLibrary, ManifestNested, ManifestRows
+from .rows_baseline import ManifestHistory, ManifestNested, ManifestRows, ManifestVersion
 from .unit_release import unit_release
 
 __all__ = ["manifest_rows", "nested_units", "rebaseline_subjects"]
@@ -53,7 +53,7 @@ def _nested(model: Model, unit: Id[Unit] | None) -> tuple[ManifestNested, ...]:
     return tuple(sorted(found, key=lambda r: (r.name, r.version, r.revision, r.listing_digest)))
 
 
-def _libraries(model: Model, unit: Id[Unit] | None) -> tuple[ManifestLibrary, ...]:
+def _libraries(model: Model, unit: Id[Unit] | None) -> tuple[ManifestVersion, ...]:
     """The distinct part libraries behind `unit`'s items (`None`: every item), sorted.
 
     A unit uses its whole subtree (`unit_items`), broader than the listing.
@@ -64,7 +64,7 @@ def _libraries(model: Model, unit: Id[Unit] | None) -> tuple[ManifestLibrary, ..
     part_ids = {part for i in item_ids if (part := all_items[i].part) is not None}
     library_ids = {lib for p in part_ids if (lib := all_parts[p].library) is not None}
     found = {(all_libraries[i].name, all_libraries[i].version) for i in library_ids}
-    return tuple(ManifestLibrary(name=name, version=version) for name, version in sorted(found))
+    return tuple(ManifestVersion(name=name, version=version) for name, version in sorted(found))
 
 
 def _history(model: Model, unit: Id[Unit] | None) -> ManifestHistory | None:

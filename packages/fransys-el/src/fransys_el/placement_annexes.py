@@ -52,22 +52,27 @@ def turned_size(label: Size) -> Size:
     return Size(label.h, label.w)
 
 
-def _ladder(label: Size, options: Options, body_h: int) -> tuple[Spot, ...]:
-    """The ladder (LABEL-PLACE 2): the turned pair, the rest, the turned tag centred (R1849), last the tag upright beside (R2665)."""
+def _ladder(label: Size, options: Options, body_h: int, *, strip: bool) -> tuple[Spot, ...]:
+    """The ladder (LABEL-PLACE 2): the turned pair, the rest, the turned tag centred (R1849), last the tag upright beside (R2665).
+
+    A strip terminal's tag has one more rung at each corner a label height out, last of all: the rungs one step apart overlap the tags of
+    the terminals one pitch over, and every rung that stood before still stands where it did (TAG-CORNERS, R4008, R4010).
+    """
     step = options.wiring_grid
     corners = [[corner_spot(c, s, label, options.label_gap + s) for s in (0, step)] for c in options.corner_order]
+    far = [corner_spot(c, label.h, label, options.label_gap + label.h) for c in options.corner_order] if strip and label.h > step else []
     turned = turned_size(label)
     if not turned.w:
-        return tuple(chain(*corners))
+        return (*chain(*corners), *far)
     side = [Spot("TL", "TL", -turned.w, s, "down", options.label_gap, turned=True) for s in (0, step)]
     centred = Spot("TL", "TL", -turned.w, (body_h - turned.h) // 2, "down", options.label_gap, turned=True)
     beside = Spot("TR", "TR", 0, (body_h - label.h) // 2, "down")
-    return (*chain(*corners[:2]), *side, *chain(*corners[2:]), centred, beside)
+    return (*chain(*corners[:2]), *side, *chain(*corners[2:]), centred, beside, *far)
 
 
 def _annex(owner: str, sym: Sym, label: Size, options: Options) -> Annex:
     """`owner`'s `Annex` of `label` size, its ladder for each turn of `sym`."""
-    turns: dict[Orientation, tuple[Spot, ...]] = {o: _ladder(label, options, v.body.h) for o, v in sym.views.items()}
+    turns: dict[Orientation, tuple[Spot, ...]] = {o: _ladder(label, options, v.body.h, strip=sym.in_row) for o, v in sym.views.items()}
     return Annex(owner, label, None, turns, turned_size(label))
 
 

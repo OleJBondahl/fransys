@@ -40,10 +40,10 @@ from ._release_checks import (
     _ReleaseTarget,
     _since_listing,
 )
-from ._release_files import release_file_findings
+from ._release_files import manifest_broken, release_file_findings
 from ._release_manifest import _manifest
 from ._release_reader import BASELINE_FILES, stored_listing
-from .pipeline import BuildFailedError, BuildResult, _Drawn, _library, _raw_findings, _resolved, _result_svgs
+from .pipeline import BuildFailedError, BuildResult, _Drawn, _raw_findings, _raw_ordered, _result_svgs
 
 
 def release(result: BuildResult, into: Path, *, unit: object = None) -> Path:
@@ -68,7 +68,7 @@ def release(result: BuildResult, into: Path, *, unit: object = None) -> Path:
     stored_text = stored_listing(target)
     if stored_text is not None and baseline.matches(stored_text, new_listing):
         return target
-    exports = _exports(_Export(_Drawn(model, result.drawings, result.diagrams, _library(result), svgs), result.settings, resolved_unit))
+    exports = _exports(_Export(_Drawn(model, result.drawings, result.diagrams, result.library, svgs), result.settings, resolved_unit))
     baseline_files = _baseline_files(model, resolved_unit, target_info, into, new_listing)
     manifest_text = _manifest(model, resolved_unit, exports=exports, baseline_files=baseline_files, raw_findings=raw_findings)
     _publish(target, (*exports.items(), *baseline_files.items()), manifest_text)
@@ -80,7 +80,7 @@ def _gate(result: BuildResult, resolved_unit: Id[ModelUnit] | None, into: Path, 
     model = result.model
     l4 = name_findings(model, _l4_findings(model, resolved_unit, into))
     raw_findings = _revision_pins.with_warnings(_raw_findings(result, svgs), l4)
-    errors = errors_of((*_resolved(raw_findings, model), *l4))
+    errors = errors_of((*_raw_ordered(raw_findings, model), *l4))
     if errors:
         raise BuildFailedError(errors, model=model)
     return raw_findings
@@ -180,7 +180,7 @@ def verify(result: BuildResult, baselines: Path) -> tuple[Finding, ...]:
     for unit in subjects:
         target = _release_target(model, unit, baselines)
         stored_text = stored_listing(target.path)
-        if stored_text is None:
+        if stored_text is None or manifest_broken(target.path):
             continue
         findings.extend(baseline_findings(model, unit, target, stored_text, nested=False))
     findings.extend(release_file_findings(baselines))
@@ -203,5 +203,5 @@ def rebaseline(result: BuildResult, baselines: Path, *, unit: str | Id[ModelUnit
     model = result.model
     plan = plan_rebaseline(model, baselines, _resolve_unit(model, unit))
     if plan.findings:
-        raise BuildFailedError(_resolved(plan.findings, model), model=model)
+        raise BuildFailedError(_raw_ordered(plan.findings, model), model=model)
     return write_plan(plan)

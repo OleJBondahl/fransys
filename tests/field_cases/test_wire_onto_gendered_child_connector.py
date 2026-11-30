@@ -2,10 +2,11 @@
 The bug: neither wire was reported at authoring time; the direct wire onto the header surfaced only as `CONNECTION_NOT_DRAWN`.
 Fixed by model-0116 (model validator, WARNING): a male or female gender takes a plug; a neutral or unstated gender takes the wire."""
 
-from typing import Any, NamedTuple, TypedDict
+from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _field_designs import fc_unit
 from fransys.colours import BU
 
 
@@ -24,37 +25,20 @@ class _Terminal(NamedTuple):
 _CODE = "CONNECTOR_WIRED_WITHOUT_MATE"
 
 
-class _Release(TypedDict):
-    revision: int
-    interface_version: int
-    date: str
-    text: str
-    by: str
-
-
-_REL: _Release = {
-    "revision": 1,
-    "interface_version": 1,
-    "date": "2026-10-01",
-    "text": "First release",
-    "by": "XX",
-}
-
-
-@fr.unit("demo-header-board", **_REL)
+@fc_unit("demo-header-board")
 def _header_board(d: fr.Design) -> _Header:
     """A nested board unit whose boundary is a male pin header, `X1`."""
     board = d.device(None, "DEMO-PCB-IO", name="board")
     return _Header(d.device("X1", "DEMO-CONN-2P", parent=board, interface=True))
 
 
-@fr.unit("demo-terminal-board", **_REL)
+@fc_unit("demo-terminal-board")
 def _terminal_board(d: fr.Design) -> _Terminal:
     """A nested board unit whose boundary is a screw terminal with no gender."""
     return _Terminal(d.terminal_strip("X2", "DEMO-TB-2.5", 1, interface=True))
 
 
-@fr.unit("demo-cabinet", **_REL)
+@fc_unit("demo-cabinet")
 def _cabinet(d: fr.Design) -> _Open:
     """A cabinet that wires onto both nested boundaries directly."""
     header = d.add(_header_board, "HDR")

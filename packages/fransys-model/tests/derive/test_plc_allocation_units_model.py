@@ -12,9 +12,10 @@ from plant import Plant
 from fransys_model.checks.plc import check_plc, check_plc_wiring
 from fransys_model.derive import plc_channel_rows
 from fransys_model.derive.passes.plc_allocation import PLC_REQUEST_UNSERVABLE, allocate_plc
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Model, make_id
 from fransys_model.vocab.core import Unit
-from fransys_model.vocab.enums import FunctionKind, PartCategory, SignalType
+from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import facets_of, functions
@@ -34,7 +35,7 @@ class Site:
     module_designation: str
     channels: int
     unit: Id[Unit] | None = None
-    signal: SignalType = SignalType.DI
+    signal: Signal = Signal.DI
 
 
 def _site(plant: Plant, site: Site) -> list[Id[Function]]:
@@ -83,7 +84,6 @@ def _device(
     name: str,
     unit: Id[Unit] | None,
     *,
-    priority: int = 1,
     channel: Id[Function] | None = None,
 ) -> Id[Function]:
     """A field device with a DI request; wired to `channel`'s pin 1 when `channel` is given."""
@@ -94,9 +94,8 @@ def _device(
             id=make_id(PlcRequestFacet, (name, "signal", "request")),
             key=(name, "signal", "request"),
             subject=function,
-            signal=SignalType.DI,
+            signal=Signal.DI,
             signal_name=f"tag_{name}",
-            priority=priority,
         )
     )
     if channel is not None:
@@ -203,24 +202,24 @@ def test_a_top_level_request_with_only_a_unit_rack_declared_is_unservable() -> N
     assert top in finding.subjects
 
 
-def test_units_each_with_exactly_enough_channels_are_all_served_in_priority_then_key_order() -> None:
-    """Guard: inside a unit the priority ranks before the key, as before the unit scope."""
+def test_units_each_with_exactly_enough_channels_are_all_served_in_key_order() -> None:
+    """Guard: inside a unit the key orders the requests."""
     plant = Plant()
     unit_a = plant.unit("unit-a", name="unit A")
     unit_b = plant.unit("unit-b", name="unit B")
     a_channels = _site(plant, Site("rack-b2", "mod-a", "A1", 2, unit_a))
     b_channels = _site(plant, Site("rack-a1", "mod-b", "A2", 2, unit_b))
-    x1 = _device(plant, "dev-x1", unit_b, priority=2)
-    x2 = _device(plant, "dev-x2", unit_b, priority=1)
-    y1 = _device(plant, "dev-y1", unit_a, priority=4)
-    y2 = _device(plant, "dev-y2", unit_a, priority=3)
+    x1 = _device(plant, "dev-x1", unit_b)
+    x2 = _device(plant, "dev-x2", unit_b)
+    y1 = _device(plant, "dev-y1", unit_a)
+    y2 = _device(plant, "dev-y2", unit_a)
     model, findings = allocate_plc(plant.model())
     assert findings == ()
     assert _bound(model) == {
-        x2: b_channels[0],
-        x1: b_channels[1],
-        y2: a_channels[0],
-        y1: a_channels[1],
+        x1: b_channels[0],
+        x2: b_channels[1],
+        y1: a_channels[0],
+        y2: a_channels[1],
     }
     assert check_plc(model) == ()
 
@@ -364,8 +363,8 @@ def test_an_exhausted_ancestor_queue_does_not_fall_on_to_the_grandparent_or_top_
     _site(plant, Site("rack-a1", "mod-g", "G1", 2, grandparent))
     _site(plant, Site("rack-a2", "mod-t", "T1", 2))
     (near,) = _site(plant, Site("rack-p9", "mod-p", "P1", 1, parent))
-    first = _device(plant, "dev-1", grandchild, priority=1)
-    second = _device(plant, "dev-2", grandchild, priority=2)
+    first = _device(plant, "dev-1", grandchild)
+    second = _device(plant, "dev-2", grandchild)
     model, (finding,) = allocate_plc(plant.model())
     assert _bound(model) == {first: near}
     assert finding.code == PLC_REQUEST_UNSERVABLE

@@ -12,9 +12,10 @@ import pytest
 from library_records import shuffled_draft
 
 from fransys_model.derive import cdp_kind
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Draft, Origin, freeze, make_id
 from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import FunctionKind, PartCategory, PortBoundary, SignalType
+from fransys_model.vocab.enums import FunctionKind, PartCategory, PortBoundary
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
 from fransys_model.vocab.facets.scaling import ScalingFacet
 from fransys_model.vocab.templates import FunctionTemplate, Part
@@ -39,7 +40,7 @@ class Rack:
     def __init__(self, designation: str = "R1") -> None:
         self.records: list[Record] = []
         self._templates: dict[Id[Part], list[Id[FunctionTemplate]]] = {}
-        self._signals: dict[Id[Part], tuple[SignalType, ...]] = {}
+        self._signals: dict[Id[Part], tuple[Signal, ...]] = {}
         self.rack: Id[Item] = make_id(Item, ("rack",))
         self.records.append(
             Item(
@@ -57,7 +58,7 @@ class Rack:
         self,
         key: str,
         mpn: str,
-        signals: tuple[SignalType, ...],
+        signals: tuple[Signal, ...],
         *,
         description: str | None = None,
         catalogue_description: str | None = None,
@@ -135,7 +136,7 @@ class Rack:
         signal_name: str | None,
         channel: Id[Function],
         *,
-        signal: SignalType = SignalType.DI,
+        signal: Signal = Signal.DI,
         scaling: tuple[str | None, int, int, Decimal, Decimal] | None = None,
         routing: str | None = None,
     ) -> None:
@@ -177,7 +178,6 @@ class Rack:
                     subject=function.id,
                     signal=signal,
                     signal_name=signal_name,
-                    priority=1,
                     routing=routing,
                 )
             )
@@ -214,7 +214,6 @@ class Rack:
                 subject=channel,
                 signal=None,
                 signal_name=name,
-                priority=0,
                 routing=routing,
                 configured=configured,
             )
@@ -251,15 +250,15 @@ def build_demo() -> Rack:
     rack = Rack()
     di_text = "16-channel digital input"
     coupler = rack.part("coupler", "750-352", (), description="Invented fieldbus coupler")
-    di = rack.part("di", "750-1405", (SignalType.DI,) * 3, description=di_text)
-    do = rack.part("do", "750-1504", (SignalType.DO,) * 2, description="4-channel digital output")
-    ai = rack.part("ai", "750-455", (SignalType.AI_CURRENT,) * 3, description="4-channel 4-20 mA")
-    di_one = rack.part("di1", "750-1405", (SignalType.DI,), description=di_text)
-    mixed = rack.part("mix", "750-1506", (SignalType.DI, SignalType.DO, SignalType.DI, SignalType.DO), description="8-channel digital")
+    di = rack.part("di", "750-1405", (Signal.DI,) * 3, description=di_text)
+    do = rack.part("do", "750-1504", (Signal.DO,) * 2, description="4-channel digital output")
+    ai = rack.part("ai", "750-455", (Signal.AI_CURRENT,) * 3, description="4-channel 4-20 mA")
+    di_one = rack.part("di1", "750-1405", (Signal.DI,), description=di_text)
+    mixed = rack.part("mix", "750-1506", (Signal.DI, Signal.DO, Signal.DI, Signal.DO), description="8-channel digital")
     rtd = rack.part(
         "rtd",
         "750-460",
-        (SignalType.RTD, SignalType.AI_VOLTAGE),
+        (Signal.RTD, Signal.AI_VOLTAGE),
         description="2-channel Pt100",
         catalogue_description="2-channel analog input; For Pt100/RTD resistance sensors",
     )
@@ -274,17 +273,17 @@ def build_demo() -> Rack:
     )
     mods = [rack.module(part, key, tag, n) for n, (part, key, tag) in enumerate(parts)]
     _, a1, a2, a3, _, a5, _ = mods
-    rack.device("m1", "M1", "Start", a5.channels[1], signal=SignalType.DO)
-    rack.device("m2", "M2", "Run", a5.channels[3], signal=SignalType.DO)
+    rack.device("m1", "M1", "Start", a5.channels[1], signal=Signal.DO)
+    rack.device("m2", "M2", "Run", a5.channels[3], signal=Signal.DO)
     rack.device("m3", "M3", "Ready", a5.channels[0])
     rack.device("m4", "M4", "Fault", a5.channels[2])
     rack.spare("a2ch1", a2.channels[0], configured=False)
     rack.device("b1", "B1", "Door", a1.channels[0])
     rack.device("b2", "B2", "Gate", a1.channels[1])
-    rack.device("k1", "K1", "Fan", a2.channels[1], signal=SignalType.DO)
+    rack.device("k1", "K1", "Fan", a2.channels[1], signal=Signal.DO)
     scaling = ("percent", 4, 20, Decimal(0), Decimal(100))
-    rack.device("t1", "T1", "Level", a3.channels[0], signal=SignalType.AI_CURRENT, scaling=scaling, routing="Controller.Section.Level")
-    rack.device("t2", "T2", "Flow", a3.channels[1], signal=SignalType.AI_CURRENT, routing="")
+    rack.device("t1", "T1", "Level", a3.channels[0], signal=Signal.AI_CURRENT, scaling=scaling, routing="Controller.Section.Level")
+    rack.device("t2", "T2", "Flow", a3.channels[1], signal=Signal.AI_CURRENT, routing="")
     rack.spare("a3ch3", a3.channels[2], name="unused", scaling=("percent", 0, 32767, Decimal(0), Decimal(100)))
     return rack
 

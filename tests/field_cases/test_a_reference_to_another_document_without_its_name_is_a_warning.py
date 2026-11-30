@@ -2,22 +2,19 @@
 The bug: an unnamed reference to a page of no document in this set sends a reader nowhere, and nothing counted or warned it.
 Fixed by model-0258, references_off_document counts them and REFERENCE_OFF_DOCUMENT (WARNING) names the reference and its fix."""
 
-import dataclasses
 import tempfile
 from pathlib import Path
 
 import fransys as fr
+from _expected_codes import expect_codes
 from _field_designs import fc_design
 from fransys.colours import BU
-
-from fransys_model.kernel import Origin, evolve
-from fransys_model.layout import DrawingSet, layout_of
 
 _WIRE = (BU, 0.5)
 _CODE = "REFERENCE_OFF_DOCUMENT"
 
 
-def _built() -> fr.BuildResult:
+def _built(*, field_document: bool = True) -> fr.BuildResult:
     d = fc_design("Docs", place="CAB", date="2026-10-15")
     cab = d.location("CAB", "Cabinet")
     fld = d.location("FLD", "Field")
@@ -35,17 +32,8 @@ def _built() -> fr.BuildResult:
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Docs\n", encoding="utf-8")
     cabinet = fr.DocumentPreset.CABINET_SCHEMATIC
-    return fr.build(d, fr.document(cabinet, cab, cover=cover), fr.document(cabinet, fld, cover=cover))
-
-
-def _unnamed(result: fr.BuildResult) -> fr.BuildResult:
-    """`result` with the field drawing set stripped of its location, so no text can name it."""
-    sets = layout_of(result.model, DrawingSet).values()
-    field = next(s for s in sets if s.location is not None and s.number != 1)
-    origin = Origin(file="<field case>", line=1, note="plant")
-    plain = dataclasses.replace(field, location=None)
-    model = evolve(result.model, remove=[field.id], put=[plain], origin=origin)
-    return dataclasses.replace(result, model=model)
+    documents = [fr.document(cabinet, cab, cover=cover), *([fr.document(cabinet, fld, cover=cover)] if field_document else [])]
+    return fr.build(d, *documents)
 
 
 def _off(result: fr.BuildResult) -> list[fr.Finding]:
@@ -57,7 +45,9 @@ def test_a_reference_that_names_its_location_is_not_counted() -> None:
 
 
 def test_the_same_reference_with_no_name_is_counted_and_warned() -> None:
-    found = _off(_unnamed(_built()))
+    result = _built(field_document=False)
+    expect_codes(result, "UNPRINTED_SET")
+    found = _off(result)
     assert found, "the unnamed reference into the field set is warned"
     assert all(f.severity is fr.Severity.WARNING and "page" in f.message for f in found)
 

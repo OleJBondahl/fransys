@@ -2,12 +2,12 @@
 
 from .block_findings import block_wire_findings
 from .codes import FINDING_CODES
+from .connection_findings import undrawn_connection_findings
 from .lay_out_core import lay_out_drawn
 from .placement_kit import ProblemError
 from .placement_options import house_conventions
 from .placement_problem import build
 from .problem_finding import problem_finding
-from .read_findings import read_findings
 from .readability import readability
 from .style import style
 from .symbol_kit import symbol_kit, unknown_symbols
@@ -22,11 +22,11 @@ __all__ = [
     "house_conventions",
     "lay_out_drawn",
     "problem_finding",
-    "read_findings",
     "readability",
     "skipped_findings",
     "style",
     "symbol_kit",
+    "undrawn_connection_findings",
     "unknown_symbol_key_findings",
     "unknown_symbols",
 ]

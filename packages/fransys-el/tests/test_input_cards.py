@@ -13,7 +13,7 @@ from input_card_designs import built, counts, solve_problem, solved
 PINS_NOT_SPREAD = {"box_pins": "fixed"}
 
 
-@pytest.mark.parametrize("name", ["w01", "w09_interleaved"])
+@pytest.mark.parametrize("name", ["w01", "w09_interleaved", "w09", "w03"])
 def test_a_card_with_its_wires_hung_under_it_has_no_crossing(name: str) -> None:
     found = counts(solved(name))
     assert found["X"] == 0, f"{name}: {found}"
@@ -44,16 +44,6 @@ def test_the_p02_count_fails_when_the_card_has_no_movable_pins() -> None:
     fixed = replace(problem, symbols=tuple(replace(s, box=None) for s in problem.symbols))
     found = counts(solve_problem(model, fixed))
     assert found["X"] > 0, f"p02: {found}"
-
-
-def test_the_fan_of_w09_has_no_crossing() -> None:
-    """Study w09 (17 crossings): the fan wires a connector, one symbol per pin."""
-    assert counts(solved("w09"))["X"] == 0
-
-
-def test_the_later_channel_card_has_no_crossing() -> None:
-    """Study w03 (25 crossings): each channel is wired to a connector header."""
-    assert counts(solved("w03"))["X"] == 0
 
 
 def test_the_p02_terminals_fall_off_their_column_when_no_wire_is_straight(

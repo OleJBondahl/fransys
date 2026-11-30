@@ -8,10 +8,12 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from options_fixtures import core_options
 
 import fransys_layout.core.place_y as home
 from fransys_layout.core import Box, Facts, Options, PlacementProblem
 from fransys_layout.core.constraints import Graph
+from fransys_layout.core.flow_values import Cell
 from fransys_layout.core.geometry import (
     cell_anchor,
     cell_footprint,
@@ -19,11 +21,15 @@ from fransys_layout.core.geometry import (
     pin_xy,
     shift,
 )
+from fransys_layout.core.hangings import Hanging
+from fransys_layout.core.marker_flags import pair_steps
 from fransys_layout.core.node_names import box_y_node, col_node
 from fransys_layout.core.pack import cell_node
 from fransys_layout.core.place_x import place_x
 from fransys_layout.core.place_y import grid_up, place_y
+from fransys_layout.core.values import PinRef, Ref, RefEnd, RefKind
 
+from .conftest import MARKERS
 from .cut_fixtures import AREA, box_sym, elem
 from .flow_builders import conductors, net
 from .place_fixtures import bundle_fan, card_with_coils, row_group_three
@@ -199,3 +205,20 @@ def test_a_foreign_clearance_the_classes_refuse_loosens_the_trunk_that_holds_its
     y, findings = place_y(SimpleNamespace(attach={"Q"}), {})  # ty: ignore[invalid-argument-type] the stages are stubbed, the env is never read
     assert y[pole2] - y[trunk] >= 99
     assert findings == ()
+
+
+def _pair_env(*hangs: Hanging) -> Any:
+    """A page of one lane, cells A over B (R0), holding `hangs`; a stub names B's top pin, whose mating port is elsewhere."""
+    a, b = Cell("A", "R0", "t", "b"), Cell("B", "R0", "t", "b")
+    key = {(h.pin.sym, h.pin.pin, "R0"): (h,) for h in hangs}
+    refs = (Ref("n1", RefKind.STUB, (RefEnd(1, None, PinRef("B", "t")),)),)
+    pcs = {"c": SimpleNamespace(id="c", lanes=[[a, b]])}
+    return SimpleNamespace(pcs=pcs, hangings=key, refs=refs, plan=SimpleNamespace(page=1), options=core_options(marker_boxes=MARKERS))
+
+
+def test_a_pair_step_holds_the_measured_box_of_what_hangs_on_its_wire_and_no_reserve_for_a_stub_hung_elsewhere() -> None:
+    """R3805: a flag step holds the ink in it; a stub hung at its mating port reserves nothing on the wire it names a pin of."""
+    on_wire = Hanging(PinRef("A", "b"), "S", Box(0, 0, 8, 80), "tag")
+    beside = Hanging(PinRef("A", "b"), "E", Box(0, 0, 8, 80), "tag")
+    assert pair_steps(_pair_env(on_wire)) == {("c", 0, 0): 80}
+    assert pair_steps(_pair_env(beside)) == {}

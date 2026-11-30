@@ -11,7 +11,7 @@ from ._release_reader import (
     file_bytes,
     folder_files,
     has_manifest,
-    manifest_fields,
+    read_manifest,
     read_release,
     release_folders,
 )
@@ -33,14 +33,23 @@ def _same(data: bytes, relative: str, expected: str) -> bool:
     return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() == expected
 
 
+def manifest_broken(folder: Path) -> bool:
+    """Whether `folder`'s manifest exists and `read_manifest` refuses it."""
+    if not has_manifest(folder):
+        return False
+    try:
+        read_manifest(folder)
+    except ValueError:
+        return True
+    return False
+
+
 def _manifest_finding(folder: Path) -> Finding | None:
     """The finding for a missing or broken manifest, else `None`."""
     name = folder.parent.name
     if not has_manifest(folder):
         return _finding("RELEASE_FILE_MISSING", name, folder, BASELINE_FILES["manifest"])
-    try:
-        manifest_fields(folder)
-    except ValueError:
+    if manifest_broken(folder):
         return _finding("RELEASE_FILE_CHANGED", name, folder, BASELINE_FILES["manifest"])
     return None
 

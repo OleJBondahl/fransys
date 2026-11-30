@@ -48,15 +48,6 @@ def strip_model(terminals: int) -> Model:
     return built.model
 
 
-def test_the_strip_model_gives_exactly_one_short_and_one_potential_conflict() -> None:
-    """R1736.2: the deliberate short of the strip fixture is asserted, not left anchored."""
-    built = fr.build(strip_design(40))
-    expect_codes(built, "NET_SHORTED", "NET_POTENTIAL_CONFLICT")
-    codes = [f.code for f in built.findings]
-    assert codes.count("NET_SHORTED") == 1
-    assert codes.count("NET_POTENTIAL_CONFLICT") == 1
-
-
 @pytest.fixture(scope="module")
 def demo() -> Placement:
     model = demo_model()

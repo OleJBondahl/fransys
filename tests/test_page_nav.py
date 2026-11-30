@@ -4,6 +4,7 @@ The canary design (several drawing sets, cross references between pages) is buil
 link is a rectangle of a page's drawing that jumps to the partner's page; nothing parses a printed
 """
 
+import dataclasses
 import importlib
 import re
 from contextlib import nullcontext
@@ -17,7 +18,7 @@ from _model_build_cover import unit_document
 from fransys._link_boxes import link_boxes, where_links
 from fransys._settings_library import library_of
 from pypdfium2 import raw
-from test_end_to_end import _flags
+from test_end_to_end import _flags, _two_documents
 from test_reader_order import _design_and_rest, _other_documents
 
 from fransys_model.derive import (
@@ -29,6 +30,7 @@ from fransys_model.derive import (
     mm_per_division,
     page_destination,
     page_nav,
+    scope_path,
 )
 from fransys_model.derive import drawn_pages as document_pages
 from fransys_model.derive.grid_mm import grid_to_mm
@@ -36,7 +38,7 @@ from fransys_model.derive.marker_text import marker_line_targets
 from fransys_model.derive.page_nav import reference_links
 from fransys_model.derive.page_reference_text import pdf_page
 from fransys_model.derive.sheets import sheets
-from fransys_model.kernel import id_namespace
+from fransys_model.kernel import Origin, evolve, id_namespace
 from fransys_model.layout import FrameCell, LinkMarker, Page, layout_of, sheet_format_of
 from fransys_model.vocab import PageKind, aspect_nodes
 
@@ -495,3 +497,20 @@ def test_the_pdf_with_its_links_is_the_same_bytes_on_every_build_and_its_landing
 
 
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).
+
+
+@pytest.mark.rule("PDF-LINKS")
+def test_a_marker_whose_partner_is_in_another_pdf_has_no_link(tmp_path) -> None:
+    """KI-879: no design reaches a marker whose partner is in another PDF, so the model is hand-built. Breaks if `reference_links` links it."""
+    result = _two_documents(tmp_path)
+    model = result.model
+    markers = layout_of(model, LinkMarker)
+    pages = {scope_path(model, r.id): {p.id for p in document_pages(model, r.id)} for r in documents(model).values()}
+    near = next(m for m in markers.values() if m.page in pages["+CAB"])
+    far = next(m for m in markers.values() if m.page in pages["+FLD"])
+    pointing_out = dataclasses.replace(near, partner=far.id, star=None, pairs=())  # a plain marker: an off stub names no end
+    cut = evolve(model, remove=[near.id], put=[pointing_out], origin=Origin(file="<test>", line=1, note="partner in the other PDF"))
+    assert far in marker_line_targets(cut, pointing_out), "the hand-built marker names the far end"
+    cab = next(r for r in documents(cut).values() if scope_path(cut, r.id) == "+CAB")
+    boxes = link_boxes(cut, result.drawings, library_of(result.settings))
+    assert reference_links(cut, cab.id, near.page, boxes) == ()

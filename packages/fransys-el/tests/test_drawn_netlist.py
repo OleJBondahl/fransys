@@ -6,6 +6,7 @@ finished drawing: join two nets, move a wire end to a neighbour port, drop a jun
 
 import importlib
 import os
+import tomllib
 from dataclasses import dataclass, replace
 from functools import cache
 from types import SimpleNamespace
@@ -18,6 +19,7 @@ from _card_case import card_case_drafts
 from _expected_codes import expect_codes
 from _model_build_cover import unit_document
 from conventions_fixtures import house
+from fransys._layout_core import lay_out_on_core
 from fransys.colours import BK, BU, GNYE
 from fransys_el import build, drawn_power, drawn_printed, drawn_rails, drawn_references, lay_out_core, lay_out_drawn, symbol_kit
 from fransys_el import draw_power as draw_power_module
@@ -68,7 +70,7 @@ from fransys_model.layout import LinkMarker, MarkerPair, MarkerSide, Page, Side,
 from fransys_model.vocab.tables import ports
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from fransys_layout.drawing import Drawing
@@ -304,14 +306,8 @@ def _drop_first(built: Built, wanted, code: str) -> None:
 
 @pytest.mark.rule("DRAWN-NETLIST")
 def test_a_marker_whose_partner_is_not_drawn_is_unreadable(bank40):
-    net = bank40.netlist()
-    for page, part in net.pages.items():
-        marks = [s for s in part.drawing.symbols if is_marker(s) and (r := net.records.get(s.id.rpartition(":")[2])) and r.star is not StarKind.OFF]
-        if marks:
-            kept = tuple(s for s in part.drawing.symbols if s is not marks[0])
-            assert bank40.count("REFERENCE_NOT_READABLE", bank40.patched(page, symbols=kept)) > bank40.count("REFERENCE_NOT_READABLE")
-            return
-    pytest.fail("no paired reference marker in the bank of 40")
+    paired = {key for key, r in bank40.netlist().records.items() if r.star is not StarKind.OFF}
+    _drop_first(bank40, lambda s: is_marker(s) and s.id.rpartition(":")[2] in paired, "REFERENCE_NOT_READABLE")
 
 
 @pytest.mark.rule("DRAWN-NETLIST")
@@ -963,14 +959,10 @@ def _pe_build():
     return fr.build(d, unit_document(cab))
 
 
-def _pe_model():
-    return _pe_build().model
-
-
 @pytest.mark.rule("READ-RAILS")
 def test_two_pe_nets_a_conductor_reaches_from_a_flagged_strip_are_one_net_and_no_short(monkeypatch: pytest.MonkeyPatch):
     """R1937: a real model, no patched net keys: the PE bond merges the nets, so the drawn PE symbols do not short."""
-    model = _pe_model()
+    model = _pe_build().model
     ids = {p.value: p for p in ports(model)}
     pe = [key for key, one in ids.items() if port_power_kind(model, one) is PowerKind.PE]
     assert len({net_key(model, _ports_of(model, ids[k])) for k in pe}) == 2
@@ -1254,8 +1246,17 @@ def _forced_loss_case(plugs: int, pins: int) -> tuple[tuple[Any, ...], tuple[tup
     return args[0], tuple((n.id, pin) for n in own.nets for pin in n.pins)
 
 
+@cache
+def _correctness_codes() -> Callable[[str], bool]:
+    """Whether a code is correctness class: the class table `internal/finding_classes.toml` and every registered ERROR (R2774)."""
+    from finding_rise import CLASSES, classify, registered_errors
+
+    classes, errors = tomllib.loads(CLASSES.read_text(encoding="utf-8")), registered_errors()
+    return lambda code: classify(code, classes, errors) == "correctness"
+
+
 def _lost(shape: tuple[int, int], net_id: str, pin: Any) -> list[str]:
-    """The CND and CONNECTION_NOT_ACCOUNTED messages of `lay_out_drawn` after the router loses `pin` of net `net_id` (R2622, R2652)."""
+    """Every correctness-class finding of `lay_out_on_core` (render included) after the router loses `pin` of net `net_id` (R2622, R2774)."""
     real = loop_stage.route_pages
     fired: list[Refused] = []
 
@@ -1269,12 +1270,13 @@ def _lost(shape: tuple[int, int], net_id: str, pin: Any) -> list[str]:
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(loop_stage, "route_pages", lose)
-        found = [f.message for f in lay_out_drawn(*_forced_loss_case(*shape)[0])[1] if f.code in {"CONNECTION_NOT_DRAWN", "CONNECTION_NOT_ACCOUNTED"}]
+        found = [f"{f.code}: {f.message}" for f in lay_out_on_core(_forced_loss_case(*shape)[0][0], LIBRARY)[1] if _correctness_codes()(f.code)]
     assert fired, f"the forced loss of {pin.sym}.{pin.pin} never fired: the patch missed the router the loop calls"
     return found
 
 
 @pytest.mark.rule("ROUTE-FALLBACK-REFERENCE")
+@pytest.mark.private_input  # reads internal/finding_classes.toml (R462)
 def test_a_lost_plug_pin_leaves_no_conductor_end_undrawn():
     """R2631, RR3: the CI witness, lone plug pin 6 of the 2x3 pool, fails with `withdrawn` emptied.
     P1: CND over far_pins, the one home of far_ends (placement_facts.py:95)."""
@@ -1283,6 +1285,7 @@ def test_a_lost_plug_pin_leaves_no_conductor_end_undrawn():
 
 @pytest.mark.rule("ROUTE-FALLBACK-REFERENCE")
 @pytest.mark.skipif(not os.environ.get("FALLBACK_PROPERTY"), reason="run by `just fallback-property` and the daily sweep (R2624)")
+@pytest.mark.private_input  # reads internal/finding_classes.toml (R462)
 @pytest.mark.parametrize("shape", [(2, 2), (2, 3), (2, 4), (2, 5), (2, 6), (3, 2), (3, 3), (3, 4)])
 def test_no_conductor_end_is_undrawn_after_any_single_lost_pin(shape: tuple[int, int]) -> None:
     """R2583(2), R2624(2): every single lost pin of the plugs' set, plug or device, of each pool shape."""

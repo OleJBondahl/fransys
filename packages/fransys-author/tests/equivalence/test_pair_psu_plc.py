@@ -39,7 +39,7 @@ def engine(lib: Draft) -> Draft:
     wire(contact["14"], i["A1"].fn("channel")["CH"])
     wire(out["+"], coil["A1"])
     wire(coil["A2"], out["-"])
-    coil.plc("do", "PUMP_RUN", 5)
+    coil.plc("do", "PUMP_RUN")
     return e.draft()
 
 
@@ -54,13 +54,13 @@ def surface(lib: Draft) -> Draft:
     )
     d.series(dc.plus, s1.contact, a1.channel, wire=(BU, 0.75))
     d.series(dc.plus, k1.coil, dc.minus, wire=(BU, 0.75))
-    k1.coil.plc(DO, "PUMP_RUN", 5)
+    k1.coil.plc(DO, "PUMP_RUN")
     return d.draft()
 
 
 def _driven(d, dc, device, signal: str) -> None:
     d.series(dc.plus, device.coil, dc.minus, wire=(BU, 0.75))
-    device.coil.plc(DO, signal, 5)
+    device.coil.plc(DO, signal)
 
 
 def efficient(lib: Draft) -> Draft:

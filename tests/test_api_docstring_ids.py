@@ -5,18 +5,11 @@ Covers every name in `fransys.__all__` and `fransys_model.derive.__all__`.
 
 from __future__ import annotations
 
-import importlib.util
 import re
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-_SPEC = importlib.util.spec_from_file_location("fransys_lean_api_ids", ROOT / "scripts/lean_api.py")
-assert _SPEC is not None
-assert _SPEC.loader is not None
-lean_api = importlib.util.module_from_spec(_SPEC)
-sys.modules["fransys_lean_api_ids"] = lean_api
-_SPEC.loader.exec_module(lean_api)
+from gate_scan import load_script
+
+lean_api = load_script("fransys_lean_api_ids", "lean_api.py")
 
 _ID_SHAPES = (
     (

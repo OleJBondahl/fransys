@@ -5,6 +5,8 @@ library is a `Draft`, calls the same code as the model. The rules sit in `part_p
 `part_throws`, re-exported here.
 """
 
+lazy from collections.abc import Mapping
+
 from fransys_model.derive.facts.part_pins import template_throws
 from fransys_model.derive.facts.part_poles import (
     conductor_of,
@@ -20,11 +22,16 @@ from fransys_model.derive.facts.part_throws import (
     implied_rest,
     is_contact_kind,
 )
+lazy from fransys_model.elecdef import Signal
+lazy from fransys_model.kernel import Id
+lazy from fransys_model.vocab.facets import PlcChannelFacet, SignalFacet
+lazy from fransys_model.vocab.templates import FunctionTemplate
 
 __all__ = [
     "THROW_WORDS",
     "conductor_of",
     "contact_kind_of",
+    "function_signal",
     "implied_rest",
     "is_contact_kind",
     "pin_side",
@@ -34,3 +41,16 @@ __all__ = [
     "template_throws",
     "unlinked_poles",
 ]
+
+
+def function_signal(
+    template: Id[FunctionTemplate],
+    channels: Mapping[Id[FunctionTemplate] | None, PlcChannelFacet],
+    signals: Mapping[Id[FunctionTemplate], SignalFacet],
+) -> Signal | None:
+    """The signal of the function template `template`: its PLC channel's, else its signal facet's; `None` if it has neither.
+
+    `channels` is `plc_channel_facets(model)` and `signals` is `signal_facets(model)`, or a library's facets keyed by their subject.
+    """
+    facet = channels.get(template) or signals.get(template)
+    return None if facet is None else facet.signal

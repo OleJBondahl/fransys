@@ -18,10 +18,10 @@ from fransys_model.derive.facts.plc_wiring import (
 )
 from fransys_model.derive.facts.rail_reach import function_reach
 from fransys_model.derive.facts.roles import function_channel, function_channels
-from fransys_model.elecdef import Current, Unit
+from fransys_model.elecdef import Current, Signal, Unit
 from fransys_model.kernel import make_id
 from fransys_model.vocab import Operating, OperatingFacet
-from fransys_model.vocab.enums import FunctionKind, SignalType
+from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcRequestFacet
 from fransys_model.vocab.tables import facets_of
 from fransys_model.vocab.templates import FunctionTemplate
@@ -39,9 +39,8 @@ def _request(plant: Plant, name: str) -> tuple[Id[Function], Id[Port]]:
             id=make_id(PlcRequestFacet, key),
             key=key,
             subject=function,
-            signal=SignalType.DI,
+            signal=Signal.DI,
             signal_name=name,
-            priority=1,
         )
     )
     return function, plant.port(function, "1")
@@ -54,7 +53,7 @@ def _bind(plant: Plant, request: Id[Function], channel: Id[Function]) -> None:
 
 def _plc_plant() -> tuple[Plant, Id[Function], Id[Function], Id[Function]]:
     plant = Plant()
-    (channel,) = make_channels(plant, "mod", None, (SignalType.DI,))
+    (channel,) = make_channels(plant, "mod", None, (Signal.DI,))
     request, _ = _request(plant, "sensor")
     other, other_pin = _request(plant, "other")
     _bind(plant, request, channel)
@@ -67,7 +66,7 @@ def test_function_channel_is_the_facet_of_a_channel_template_only() -> None:
     model = plant.model()
     found = function_channel(model, channel)
     assert found is not None
-    assert found.signal is SignalType.DI
+    assert found.signal is Signal.DI
     assert function_channel(model, request) is None
     assert function_channels(model) == {channel: found}
 

@@ -22,7 +22,8 @@ def src(tmp_path: Path) -> Path:
     (src / "assets" / "a.png").write_bytes(b"png")
     (src / "index.md").write_text("# Home\n\n[guide](guide/index.md) ![a](assets/a.png)\n")
     (src / "guide" / "index.md").write_text("# Guide\n\n[the end](end.md#top)\n")
-    (src / "guide" / "end.md").write_text("# End\n\n[back](index.md) [home](../index.md) [web](https://x.test/y.md)\n```\n[code](nope.md)\n```\n")
+    end = "# End\n\n[back](index.md) [home](../index.md) [web](https://x.test/y.md) `[span](nope.md)`\n```\n[code](nope.md)\n```\n"
+    (src / "guide" / "end.md").write_text(end)
     return src
 
 
@@ -32,6 +33,7 @@ def test_a_relative_md_link_becomes_the_pages_index_md_copy(src: Path) -> None:
     assert "[home](../../index.md)" in text
     assert "[web](https://x.test/y.md)" in text
     assert "[code](nope.md)" in text  # inside a fence: left alone
+    assert "`[span](nope.md)`" in text  # inside a code span: left alone
     assert "![a](assets/a.png)" in site_markdown.markdown_copy(src, src, "index.md")
 
 

@@ -34,13 +34,11 @@ def drawn_options(model, kit, problem: PlacementProblem, conventions: Convention
     """The core options `lay_out` solves `problem` with: the conventions' options and the marker boxes fitted to its pins (SB4)."""
     pins = [PinRef(s.id, p.id) for s in problem.symbols for p in s.pins]
     boxes, lines, table = marker_boxes_value(model, kit, (None, LIBRARY), pins)
-    turned, above, below = facing_views()
+    turned = facing_views()
     return replace(
         options(conventions, LIBRARY),
         marker_boxes=boxes,
         stub_lines=lines,
         stub_table=table,
         marker_vertical=turned,
-        marker_above=above,
-        marker_below=below,
     )

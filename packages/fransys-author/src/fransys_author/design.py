@@ -12,8 +12,8 @@ from fransys_model.vocab import Unit as ModelUnit
 
 from ._catalogue import build_catalogue
 from ._design_support import _name_clash_message
-from ._earth import Earths
 from ._keys import scoped, spliced
+from ._nets import Nets
 from ._origin import caller_origin
 from ._release import unit_release
 from ._scope_build import BuildScope
@@ -183,14 +183,14 @@ class Design(Scope):
         "_assumed_version",
         "_catalogue",
         "_draft",
-        "_earths",
+        "_nets",
         "_project_version",
     )
 
     def __init__(self, parts: Draft) -> None:
         """Read `parts` once into a private index by `(manufacturer, mpn)` and by `mpn`."""
         self._draft = Draft()
-        self._earths = Earths()
+        self._nets = Nets()
         self._catalogue = build_catalogue(parts)
         self._project_version: int | None = None
         self._assumed_version = False
@@ -272,9 +272,9 @@ class Design(Scope):
     def draft(self) -> Draft:
         """The `Draft` written so far; `fr.build` merges it with the part catalogue's own.
 
-        Each scope's `d.earth` ports become its one `PE` net here, and a later `d.earth` raises.
+        Each net's collected ports become its `Net` here, and a later call naming a net raises.
         """
-        for net, origin in self._earths.nets():
+        for net, origin in self._nets.nets():
             self._add(net, origin)
         return self._draft
 

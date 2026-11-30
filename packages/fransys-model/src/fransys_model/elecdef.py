@@ -1,14 +1,15 @@
 """Door to the family library `elecdef` (spec LIB-ADOPT R1): the names a reader needs.
 
 `At`, `Quantity`, `Range`, `Rating`, `Role` and `Unit` carry the figures of a part file (a
-rating, a coil window, a breaking capacity); `Current` is the AC/DC condition of a figure.
+rating, a coil window, a breaking capacity); `Current` is the AC/DC condition of a figure and `Utilisation` its use category (AC-15);
+`Signal` and `OutputKind` type a signal function (decision R3837).
 """
 
 from elecdef import At, Block, Breaker, Connection, Fuse, Quantity, Range, Rating, Role, Unit
 from elecdef.cable import core_colour
 from elecdef.connector import Connector
 from elecdef.pins import Link, LinkKind, Pin, PinRole, Side, poles, throws
-from elecdef.vocab import Colour, ContactForm, Current, Gender
+from elecdef.vocab import Colour, ContactForm, Current, Gender, OutputKind, Signal, Utilisation
 
 __all__ = [
     "At",
@@ -23,6 +24,7 @@ __all__ = [
     "Gender",
     "Link",
     "LinkKind",
+    "OutputKind",
     "Pin",
     "PinRole",
     "Quantity",
@@ -30,7 +32,9 @@ __all__ = [
     "Rating",
     "Role",
     "Side",
+    "Signal",
     "Unit",
+    "Utilisation",
     "core_colour",
     "poles",
     "throws",

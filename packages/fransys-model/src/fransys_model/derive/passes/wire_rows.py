@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Final
 from fransys_model.derive.facts.closure import net_of, port_rails
 from fransys_model.derive.facts.roles import function_channels
 from fransys_model.derive.lookups import item_of_port, unit_chain
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Finding, Model, evolve, make_id
 from fransys_model.vocab.codes import finding
-from fransys_model.vocab.enums import SignalType
 from fransys_model.vocab.facets.wire import WireFacet
 from fransys_model.vocab.facets.wire_row_hint import WireRowHint
 from fransys_model.vocab.finding_ref import ref
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from fransys_model.vocab.core import Port, Unit
 
 WIRE_ROW_UNRESOLVED: Final[str] = "WIRE_ROW_UNRESOLVED"
-_DC_SIGNALS: Final = frozenset(SignalType) - {SignalType.RELAY}  # a relay output may switch AC
+_DC_SIGNALS: Final = frozenset(Signal) - {Signal.RELAY}  # a relay output may switch AC
 
 
 def _on_net(model: Model, conductor: Conductor) -> tuple[Id[Port], ...]:

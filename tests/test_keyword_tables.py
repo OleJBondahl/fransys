@@ -50,7 +50,6 @@ NO_HOME = frozenset(
         ("d.project", "version"),
         ("d.revision", "checked"),
         ("d.revision", "approved"),
-        ("Fn.plc", "priority"),
         ("Cable.spare", "at"),
         ("fr.unit", "name"),
         ("fr.unit", "interface_version"),

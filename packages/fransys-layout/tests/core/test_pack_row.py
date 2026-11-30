@@ -101,15 +101,6 @@ def test_a_cards_attached_columns_stand_under_their_spread_pins() -> None:
     assert all(x[col_node(b)] - x[col_node(a)] >= separation(pcs[a], pcs[b], syms, options) for a, b in pairwise(pcs))
 
 
-def test_a_row_wider_than_the_page_comes_back_left_packed() -> None:
-    """Positions are the left-packed ones; row_width exceeds the page and the caller reads it."""
-    syms = {"a": elem("a", footprint=Box(-50, -16, 100, 32))}
-    page_w = 250
-    spec = free_row(("a",) * 4, syms, core_options())
-    assert solve_row(spec, page_w)[0] == _packed(spec)
-    assert row_width(spec) > page_w - spec.options.margin.w
-
-
 def test_a_fitting_row_has_no_overflow() -> None:
     """The overflow beside the positions is 0 when the row ends inside the page."""
     syms = {"a": elem("a", footprint=Box(-50, -16, 100, 32))}

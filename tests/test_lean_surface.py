@@ -8,18 +8,12 @@ from __future__ import annotations
 
 import ast
 import dataclasses
-import importlib.util
-import sys
 from pathlib import Path
 
+from gate_scan import load_script
+
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("fransys_lean_surface", ROOT / "scripts" / "lean_surface.py")
-if _spec is None or _spec.loader is None:
-    msg = "could not load scripts/lean_surface.py"
-    raise ImportError(msg)
-lean_surface = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = lean_surface
-_spec.loader.exec_module(lean_surface)
+lean_surface = load_script("fransys_lean_surface", "lean_surface.py")
 
 #: The workspace's own ~21-entry surface (seven model modules, then eight (model-0159) and nine
 #: (model-0167); the wireviz package is no longer one),

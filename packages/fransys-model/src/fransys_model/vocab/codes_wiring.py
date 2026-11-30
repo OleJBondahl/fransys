@@ -205,6 +205,18 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
+        code="SIGNAL_MISMATCH",
+        severity=Severity.WARNING,
+        stage="validators",
+        who="consumer",
+        cause=(
+            "A digital output (a PLC DO or relay channel, or a signal function that is a DO) is wired to another PLC channel or signal function "
+            "that is not a digital input. The message names both functions and their signals."
+        ),
+        fix='Wire the output to a function whose signal is DI, or correct the signal the part states for the wrong end. Write: signal = "di"',
+        page="findings-validators",
+    ),
+    CodeInfo(
         code="FUNCTION_HALF_CONNECTED",
         severity=Severity.ERROR,
         stage="validators",

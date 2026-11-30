@@ -273,8 +273,8 @@ class ManifestHistory:
 
 
 @value
-class ManifestLibrary:
-    """One `part_libraries` entry of a manifest: a part library name and version in use."""
+class ManifestVersion:
+    """One `packages` or `part_libraries` entry of a manifest: a name and the version in use."""
 
     name: str
     version: str
@@ -300,5 +300,42 @@ class ManifestRows:
 
     identity: ReleaseIdentity
     entry: ManifestHistory | None
-    part_libraries: tuple[ManifestLibrary, ...]
+    part_libraries: tuple[ManifestVersion, ...]
     nested: tuple[ManifestNested, ...]
+
+
+@value
+class ManifestWarning:
+    """One `warnings` entry of a manifest: a WARNING the release was cut with."""
+
+    code: str
+    subjects: tuple[str, ...]
+    message: str
+
+
+@value
+class ManifestFile:
+    """One `files` entry of a manifest: a path in the release folder and its sha256 hex digest."""
+
+    path: str
+    sha256: str
+
+
+@value
+class ManifestFacts:
+    """Every fact a stored `baseline/manifest.json` holds that a reader asks for (R3984).
+
+    `interface` and `listing_digest` are the unit's and its listing's; `packages` are the dependency
+    pins, `part_libraries` the libraries in use, `warnings` the WARNINGs cut with the release,
+    `nested` the nested releases and `files` the folder's files with their hashes. `recut_by` is the `fransys`
+    of the last `rebaselined` record that re-cut the listing for moved rules, else `None`.
+    """
+
+    interface: str
+    listing_digest: str
+    packages: tuple[ManifestVersion, ...]
+    part_libraries: tuple[ManifestVersion, ...]
+    warnings: tuple[ManifestWarning, ...]
+    nested: tuple[ManifestNested, ...]
+    files: tuple[ManifestFile, ...]
+    recut_by: str | None

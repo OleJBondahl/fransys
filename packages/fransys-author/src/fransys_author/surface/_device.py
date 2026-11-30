@@ -12,7 +12,6 @@ from fransys_author.surface._tags import bare
 lazy from fransys_author.design import Scope
 lazy from fransys_author.handles import Item, Strip, Terminal
 lazy from fransys_author.surface import _contacts
-lazy from fransys_author.surface._joins import fit_leads
 lazy from fransys_author.surface._mount import mount
 lazy from fransys_author.surface._parent import parent_item
 lazy from fransys_model.kernel import Id, natural_join
@@ -224,7 +223,6 @@ class Devices:
         interface: bool | tuple[N, ...] = False,
         unused: bool | tuple[N, ...] = False,
         mounted_on: Device | Fn | None = None,
-        joins: Mapping[str | int, Pin] | None = None,
         description: str = "",
         position: int | None = None,
         installed: bool = True,
@@ -244,7 +242,6 @@ class Devices:
         interface: bool = False,
         unused: bool = False,
         mounted_on: Device | Fn | None = None,
-        joins: Mapping[str | int, Pin] | None = None,
         description: str = "",
         position: int | None = None,
         installed: bool = True,
@@ -279,7 +276,6 @@ class Devices:
         interface: bool | tuple[str, ...] = False,
         unused: bool | tuple[str, ...] = False,
         mounted_on: Device | Fn | None = None,
-        joins: Mapping[str | int, Pin] | None = None,
         description: str = "",
         position: int | None = None,
         installed: bool = True,
@@ -299,7 +295,6 @@ class Devices:
         interface: bool | tuple[str, ...] = False,
         unused: bool | tuple[str, ...] = False,
         mounted_on: Device | Fn | None = None,
-        joins: Mapping[str | int, Pin] | None = None,
         description: str = "",
         position: int | None = None,
         installed: bool = True,
@@ -345,5 +340,4 @@ class Devices:
         made = (part if isinstance(part, type) else Device)(name or tag or "", item, self._engine, tag)
         if mounted_on is not None:
             mount(self, made, mounted_on)
-        fit_leads(self, made, parent, joins)
         return made

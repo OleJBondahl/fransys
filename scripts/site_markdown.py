@@ -14,9 +14,11 @@ from typing import TYPE_CHECKING
 from urllib.parse import unquote, urldefrag, urlparse
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 INLINE_LINK = re.compile(r"(\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
+CODE_SPAN = re.compile(r"(`[^`]*`)")
 SNIPPET = re.compile(r'^--8<--\s+"([^":]+)(?::([\w-]+))?"\s*$')
 SNIPPET_COMMENT = re.compile(r"^<!--\s*--8<--\s*\[(?:start|end):[\w-]+\]\s*-->\s*$")
 ANCHOR = re.compile(r'<a id="[\w-]+"></a>')
@@ -81,16 +83,21 @@ def _target(link: str, page: str, pages: set[str], files: set[str]) -> str | Non
     return copy_path(resolved) if resolved in pages else resolved
 
 
-def rewrite_links(text: str, page: str, pages: set[str], files: set[str], site_url: str = "") -> str:
-    """`text` with each local link made to resolve on the site (absolute with `site_url`)."""
-    here = page_dir(page)
+def _outside_code(text: str, each: Callable[[str], str]) -> str:
+    """`text` with `each` applied to every part outside a fence or a code span: code shows a link, it is none."""
     out: list[str] = []
     fenced = False
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
             fenced = not fenced
-        out.append(line if fenced else INLINE_LINK.sub(_swap(page, here, pages, files, site_url), line))
+        out.append(line if fenced else "".join(part if part.startswith("`") else each(part) for part in CODE_SPAN.split(line)))
     return "\n".join(out) + "\n"
+
+
+def rewrite_links(text: str, page: str, pages: set[str], files: set[str], site_url: str = "") -> str:
+    """`text` with each local link made to resolve on the site (absolute with `site_url`)."""
+    swap = _swap(page, page_dir(page), pages, files, site_url)
+    return _outside_code(text, lambda part: INLINE_LINK.sub(swap, part))
 
 
 def _swap(page: str, here: str, pages: set[str], files: set[str], site_url: str):  # noqa: ANN202  an re.sub callback
@@ -139,9 +146,21 @@ def llms_full(src: Path, base: Path, pages: list[str], site_url: str, head: str)
     return "\n---\n\n".join(parts)
 
 
+def _md_links(text: str) -> list[str]:
+    """The inline link targets of Markdown `text`, outside fences and code spans."""
+    found: list[str] = []
+
+    def collect(part: str) -> str:
+        found.extend(m[1] for m in INLINE_LINK.findall(part))
+        return part
+
+    _outside_code(text, collect)
+    return found
+
+
 def _links_of(path: Path, site_url: str) -> list[str]:
     text = path.read_text(encoding="utf-8")
-    found = HREF.findall(text) if path.suffix == ".html" else [m[1] for m in INLINE_LINK.findall(text)]
+    found = HREF.findall(text) if path.suffix == ".html" else _md_links(text)
     return [site_url_local(link, site_url) for link in found]
 
 

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/contracts/part-file/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/contracts/part-file/">
       
       
       
@@ -1728,6 +1728,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#functionsignal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>[function.signal]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rating-functionrating-and-functionoperating" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2306,6 +2317,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#functionsignal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>[function.signal]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rating-functionrating-and-functionoperating" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2517,7 +2539,7 @@ contract are copied from it and can go stale, the module cannot.</p>
 <tr>
 <td><code>class_code</code></td>
 <td>string</td>
-<td>1 to 3 uppercase letters, IEC 81346-2:2019, seeding numbering, e.g. <code>"K"</code>, <code>"Q"</code>, <code>"QA"</code>, <code>"X"</code>, <code>"W"</code>. The first letter is one of <code>B C E F G H J K M N P Q R S T U W X</code>; A, I and O are forbidden and D, L, V, Y and Z reserved (parts lint)</td>
+<td>1 to 3 uppercase letters, IEC 81346-2:2019, seeding numbering (<code>"K"</code>, <code>"QA"</code>, <code>"X"</code>). The first letter is one of <code>B C E F G H J K M N P Q R S T U W X</code>; A, I and O are forbidden and D, L, V, Y and Z reserved (parts lint)</td>
 </tr>
 <tr>
 <td><code>catalogue_description</code></td>
@@ -2547,12 +2569,12 @@ contract are copied from it and can go stale, the module cannot.</p>
 <tr>
 <td><code>name</code></td>
 <td>string</td>
-<td>Function name, stamped onto every instance, e.g. <code>"coil"</code>, <code>"co_1"</code></td>
+<td>Function name, stamped onto every instance</td>
 </tr>
 <tr>
 <td><code>kind</code></td>
 <td>string</td>
-<td>A <code>FunctionKind</code> value: <code>"coil"</code>, <code>"contact_no"</code>, <code>"contact_nc"</code>, <code>"contact_co"</code>, <code>"protection"</code>, <code>"switch"</code>, <code>"terminal"</code>, <code>"connector"</code>, <code>"plc_channel"</code>, <code>"supply"</code>, <code>"load"</code>, <code>"sensor"</code>, <code>"actuator"</code>, <code>"generic"</code></td>
+<td>A <code>FunctionKind</code> value: <code>"coil"</code>, <code>"contact_no"</code>, <code>"contact_nc"</code>, <code>"contact_co"</code>, <code>"protection"</code>, <code>"switch"</code>, <code>"terminal"</code>, <code>"connector"</code>, <code>"plc_channel"</code>, <code>"supply"</code>, <code>"load"</code>, <code>"sensor"</code>, <code>"signal"</code>, <code>"actuator"</code>, <code>"generic"</code></td>
 </tr>
 <tr>
 <td><code>symbol</code></td>
@@ -2589,7 +2611,7 @@ contract are copied from it and can go stale, the module cannot.</p>
 <tr>
 <td><code>name</code></td>
 <td>string</td>
-<td>The part's own terminal marking, e.g. <code>"13"</code>, <code>"A1"</code>. Unique within the part, except pins of connectors that print a label. Name a terminal as the device prints it (<code>IN1+</code>, <code>OUT-</code>); where printed names repeat on the part, by its function, numbered (<code>L</code>, <code>N</code>, <code>PE</code>, <code>24V1</code>, <code>GND1</code>, <code>S24V</code>, <code>F24V1</code>) (owner 2026-09-26, parts-0005)</td>
+<td>The part's own terminal marking (<code>"13"</code>, <code>"A1"</code>). Unique within the part, except pins of connectors that print a label. Name a terminal as the device prints it (<code>IN1+</code>, <code>OUT-</code>); where printed names repeat on the part, by its function, numbered (<code>L</code>, <code>N</code>, <code>PE</code>, <code>24V1</code>, <code>GND1</code>, <code>S24V</code>, <code>F24V1</code>) (owner 2026-09-26, parts-0005)</td>
 </tr>
 <tr>
 <td><code>role</code></td>
@@ -2741,7 +2763,7 @@ this reference; it does not read the footprint itself.</p>
 <tr>
 <td><code>core_colours</code></td>
 <td>array of strings</td>
-<td>One entry per core, in core index order, e.g. <code>["BN", "BK", "GY", "GNYE"]</code>. Each is an IEC 60757 colour code: a base code, two base codes joined (<code>GNYE</code>), a base code with a number (<code>BK1</code>), or <code>SH</code> for a shield (model-0070); anything else is an ERROR</td>
+<td>One entry per core, in core index order. Each is an IEC 60757 colour code: a base code, two base codes joined (<code>GNYE</code>), a base code with a number (<code>BK1</code>), or <code>SH</code> for a shield (model-0070); anything else is an ERROR</td>
 </tr>
 <tr>
 <td><code>gauge_mm2</code></td>
@@ -2852,7 +2874,7 @@ one <code>[[function]]</code>, and one <code>[function.plc_channel]</code>, per 
 <tr>
 <td><code>signal</code></td>
 <td>string</td>
-<td>A <code>SignalType</code> value: <code>"di"</code>, <code>"do"</code>, <code>"ai_current"</code>, <code>"ai_voltage"</code>, <code>"ao_current"</code>, <code>"ao_voltage"</code>, <code>"rtd"</code>, <code>"relay"</code></td>
+<td>An elecdef <code>Signal</code>, lowercase: <code>"di"</code>, <code>"do"</code>, <code>"ai_current"</code>, <code>"ai_voltage"</code>, <code>"ao_current"</code>, <code>"ao_voltage"</code>, <code>"rtd"</code>, <code>"tc"</code>, <code>"relay"</code></td>
 </tr>
 <tr>
 <td><code>channel</code></td>
@@ -2861,6 +2883,8 @@ one <code>[[function]]</code>, and one <code>[function.plc_channel]</code>, per 
 </tr>
 </tbody>
 </table>
+<h3 id="functionsignal"><code>[function.signal]</code></h3>
+<p>A <code>kind = "signal"</code> function: <code>signal</code> (as above), optional <code>output</code> (<code>"transistor"</code>, <code>"relay"</code>, <code>"triac"</code>).</p>
 <h3 id="rating-functionrating-and-functionoperating"><code>[rating]</code>, <code>[function.rating]</code> and <code>[function.operating]</code></h3>
 <p><code>[rating]</code> (top level, at most one per file) is the part's own rating, e.g. a cable's rated
 voltage or a fuse link in its holder; it maps to the <code>part_rating</code> facet (subject: <code>Part</code>).
@@ -3049,7 +3073,7 @@ files, no Fransys code inside it.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

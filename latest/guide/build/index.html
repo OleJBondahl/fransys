@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/build/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/build/">
       
       
       
@@ -2301,24 +2301,22 @@
 <p><code>fr.build</code>, <code>fr.check</code> and <code>fr.write</code> are the three pipeline functions. <code>build</code> takes the design
 (and any documents), merges them into a model and runs the passes, the validators, and layout
 when there is a document. <code>check</code> collects every finding about a built model, including some
-<code>build</code> never sees. <code>write</code> writes the model's exports to a directory. If any finding is an
-<code>ERROR</code> it raises <code>BuildFailedError</code>, writes no export, and removes the exports an earlier <code>write</code> left
-there. <code>check</code> also places the system overview (<code>overview.html</code>) and returns its findings.
+<code>build</code> never sees, and places the system overview (<code>overview.html</code>). <code>write</code> writes the model's exports to a directory. If any finding is an
+<code>ERROR</code> it raises <code>BuildFailedError</code>, writes no export, and removes the exports an earlier <code>write</code> left there.
 <code>settings=fr.settings(...)</code> sets the build's paper (settings.md).</p>
 <h2 id="where-a-build-can-fail">Where a build can fail</h2>
-<p>Four stages, each failing differently. A design call the builder refuses raises <code>fr.AuthorError</code>
-at that call.</p>
+<p>Four stages fail differently. A design call the builder refuses raises <code>fr.AuthorError</code> at that call.</p>
 <p><strong>1. Loading a part library.</strong> <code>fr.design(...)</code> and <code>fr.parts(...)</code> lint every library they load
 and raise <code>PartLibraryError</code> if linting finds an <code>ERROR</code>.</p>
 <p><strong>2. The build itself.</strong> <code>fr.build(d, *documents)</code> merges the design with the documents, then
 freezes the result into a <code>Model</code>. Two structural problems can raise here.</p>
 <ul>
-<li><code>MergeConflictError</code>, when two records share one id with different content. It can raise at the second authoring call that creates the record.</li>
+<li><code>MergeConflictError</code>, when two records share one id with different content. It can raise at the second call that creates the record.</li>
 <li><code>FreezeError</code>, when freezing finds one or more structural problems inside the merged records: a
   dangling reference, a bad value, or a missing required field. It aggregates every problem it
-  found in <code>.errors</code>, so an author fixes a batch in one pass.</li>
+  found in <code>.errors</code>, so one pass fixes a batch.</li>
 </ul>
-<p>A consumer meets this with two instances of one unit release authored with different content.</p>
+<p>A consumer meets this with two instances of one unit release with different content.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
@@ -2489,13 +2487,13 @@ appears only in file names, never in a title block or history table. The names h
   (<code>cabinet-v2.1-P1.pdf</code>); a unit's own write names its PDF bare. Untagged instances of one release clash.</li>
 <li><strong>The <code>data/</code> folder.</strong> Every CSV and XML export goes into <code>&lt;out_dir&gt;/data/</code>, <code>changes.csv</code> included;
   the PDFs, <code>overview.html</code> and <code>changes.md</code> stay in <code>out_dir</code>. <code>fr.export_names</code> gives the path from <code>out_dir</code> (<code>data/EX-1-v1.1-bom.csv</code>).</li>
-<li><strong>Stale exports.</strong> <code>write</code> first deletes the set's old files in <code>out_dir</code> and <code>data/</code>. These are files whose names start
-  with the set's name and <code>-v</code>, and the flat CSV and XML files a write made before <code>data/</code> existed.
+<li><strong>Stale exports.</strong> <code>write</code> first deletes the set's old files in <code>out_dir</code> and <code>data/</code>: files
+  starting with the set's name and <code>-v</code>, and flat CSV and XML files written before <code>data/</code> existed.
   A system write also deletes the files that start with each unit release's name and <code>-v</code>.
-  The old bare-name patterns are still cleaned for one more release. Known limit: a unit that leaves the model leaves its last PDF in <code>out/all/</code>.</li>
-<li><strong>Build times.</strong> <code>result.times</code> holds the CPU and wall seconds of each build step, and <code>print(result.times)</code> shows one line per step with its CPU share. With <code>intermediates=</code>, <code>write</code> also saves <code>build-times.json</code> there; <code>out_dir</code> never holds it.</li>
+  Old bare-name patterns are still cleaned. Known limit: a unit that leaves the model leaves its last PDF in <code>out/all/</code>.</li>
+<li><strong>Build times.</strong> <code>result.times</code> holds each build step's CPU and wall seconds; <code>print(result.times)</code> shows one line per step. With <code>intermediates=</code>, <code>write</code> also saves <code>build-times.json</code> there; <code>out_dir</code> never holds it.</li>
 <li><strong>Releases.</strong> <code>fr.release</code> writes the same paths, and its manifest lists them (<code>data/...</code>).
-  A release stored before <code>data/</code> keeps its flat paths and still verifies.</li>
+  A release stored before <code>data/</code> keeps its flat paths and verifies.</li>
 <li><strong>Changes in the overview.</strong> <code>fr.write(result, out_dir, releases=into)</code> takes the folder you pass
   to <code>fr.release</code>. When it holds a release of the system (at the model's revision, else the previous), <code>overview.html</code> gains a Changes switch that marks what changed since it.
   Without <code>releases</code>, or with no release there, the page has no such switch.</li>
@@ -2567,7 +2565,7 @@ own release if stored, else the previous one; <code>fr.diff</code> raises <code>
 <h2 id="checking-a-baseline-stays-true">Checking a baseline stays true</h2>
 <p><code>fr.verify(result, baselines) -&gt; tuple[Finding, ...]</code> reruns <code>release</code>'s <code>BASELINE_DIFFERS</code>
 comparison for every unit instance (and the system, when the model has a project) with a stored
-baseline. It writes nothing, and <code>fr.write</code> never calls it: run it in a test that guards a released revision.</p>
+baseline. It writes nothing, and <code>fr.write</code> never calls it: run it in a test guarding a released revision.</p>
 <div class="highlight"><pre><span></span><code><span class="k">assert</span> <span class="n">fr</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">second_result</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"releases"</span><span class="p">))</span> <span class="o">==</span> <span class="p">()</span>
 
 <span class="n">third_result</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">board</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">spare</span><span class="o">=</span><span class="s2">"X9"</span><span class="p">))</span>  <span class="c1"># X2, mistagged X9</span>
@@ -2577,35 +2575,37 @@ baseline. It writes nothing, and <code>fr.write</code> never calls it: run it in
 <span class="n">findings</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">third_result</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"releases"</span><span class="p">))</span>
 <span class="k">assert</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">code</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">findings</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"BASELINE_DIFFERS"</span><span class="p">]</span>
 </code></pre></div>
-<p><code>second_result</code> is unchanged since its release, so <code>verify</code> gives nothing. <code>third_result</code> shares
-revision <code>2</code> but its spare connector's tag differs from <code>1.2</code>, so <code>verify</code> catches the drift. A unit with no stored baseline is not reported.</p>
+<p><code>second_result</code> is unchanged, so <code>verify</code> gives nothing. <code>third_result</code> shares revision <code>2</code> but its
+spare connector's tag differs from <code>1.2</code>, so <code>verify</code> catches the drift. A unit with no baseline is not reported.</p>
 <p>When a child moved release, <code>BASELINE_DIFFERS</code> names it right after <code>units</code>, as in
 <code>demo-cabinet 1.1 differs from its released baseline in: units (demo-io-board revision 1.1 → 1.3)</code>.
 It names direct children only; a grandchild's move shows in its parent's finding.</p>
 <p><code>verify</code> also re-hashes every release file under <code>baselines</code>, with no model needed.
-<code>RELEASE_FILE_CHANGED</code> means a listed file's bytes differ, an unlisted file is present, or the manifest does not parse. <code>RELEASE_FILE_MISSING</code> means a listed file, or the manifest, is gone.
-A text file (<code>.csv</code>, <code>.json</code>, <code>.md</code>, <code>.xml</code>, <code>.html</code>, <code>.txt</code>) whose bytes differ only by CRLF line ends passes,
-so a Windows checkout passes.</p>
+<code>RELEASE_FILE_CHANGED</code> means a listed file's bytes differ, an unlisted file is present or the manifest does not parse. <code>RELEASE_FILE_MISSING</code> means a listed file, or the manifest, is gone.
+A text file (<code>.csv</code>, <code>.json</code>, <code>.md</code>, <code>.xml</code>, <code>.html</code>, <code>.txt</code>) differing only by CRLF line ends passes,
+so a Windows checkout does.</p>
 <p>After an upgrade that moved a printing rule, <code>fr.verify</code> gives <code>BASELINE_RULES_MOVED_NOTE</code> (INFO) for each release cut by an older Fransys and <code>fr.release</code> refuses over one. Run <code>fr.rebaseline(result, Path("releases"))</code> once and commit the rewritten <code>listing.json</code> and <code>manifest.json</code>; the exports are untouched.</p>
 <div class="highlight"><pre><span></span><code><span class="n">found</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">second_result</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"releases"</span><span class="p">))</span>
 <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">code</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"BASELINE_RULES_MOVED"</span><span class="p">,</span> <span class="s2">"BASELINE_ROWS_UNCHECKED"</span><span class="p">))</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span><span class="p">):</span>
     <span class="n">fr</span><span class="o">.</span><span class="n">rebaseline</span><span class="p">(</span><span class="n">second_result</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"releases"</span><span class="p">))</span>  <span class="c1"># commit the rewritten baseline files</span>
 <span class="k">assert</span> <span class="n">fr</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">second_result</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"releases"</span><span class="p">))</span> <span class="o">==</span> <span class="p">()</span>
 </code></pre></div>
-<p>A patch release reads every revision; rebaseline only on <code>BASELINE_RULES_MOVED_NOTE</code>.</p>
+<p>Rebaseline only on <code>BASELINE_RULES_MOVED_NOTE</code>.</p>
 <h2 id="listing-the-releases">Listing the releases</h2>
 <p><code>fr.releases(root) -&gt; tuple[Release, ...]</code> reads every <code>&lt;name&gt;/&lt;version&gt;.&lt;revision&gt;/</code> folder under
-<code>root</code>, in name, version and revision order. Versions and revisions sort as integers. A
-<code>Release</code> has <code>name</code>, <code>version</code>, <code>revision</code>, <code>interface</code>, <code>listing_digest</code>, <code>nested</code>, <code>files</code> and <code>path</code>.
-<code>nested</code> holds one <code>ReleasePin</code> (<code>name</code>, <code>version</code>, <code>revision</code>, <code>listing_digest</code>) per release nested
-in it. <code>files</code> holds <code>(path, sha256)</code> pairs. A folder with no manifest is listed with empty fields.
-A manifest that does not parse raises <code>ValueError</code>. Later versions may add manifest keys and keep reading every earlier manifest.</p>
+<code>root</code>, in name order, then integer version and revision. A
+<code>Release</code> has <code>name</code>, <code>version</code>, <code>revision</code>, <code>interface</code>, <code>listing_digest</code>, <code>packages</code>, <code>part_libraries</code>,
+<code>warnings</code>, <code>nested</code>, <code>files</code>, <code>path</code>. <code>nested</code> holds <code>(name, version, revision,</code>listing_digest<code>)</code> entries; <code>packages</code> and <code>part_libraries</code> hold <code>(name, version)</code>; <code>warnings</code> hold
+<code>(code, subjects, message)</code>; <code>files</code> holds <code>(path, sha256)</code>. No manifest: empty fields. A broken one raises <code>ValueError</code> naming the file; an older one has no <code>warnings</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">listed</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">releases</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"releases"</span><span class="p">))</span>
 <span class="k">assert</span> <span class="p">[(</span><span class="n">r</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">version</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">revision</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">listed</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span>
     <span class="p">(</span><span class="s2">"demo-io-board"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
     <span class="p">(</span><span class="s2">"demo-io-board"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
 <span class="p">]</span>
 <span class="k">assert</span> <span class="n">listed</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">interface</span> <span class="o">==</span> <span class="s2">"1"</span>
+<span class="n">pins</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">version</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">listed</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">packages</span><span class="p">}</span>
+<span class="n">libraries</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">version</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">listed</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">part_libraries</span><span class="p">}</span>
+<span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">code</span> <span class="ow">and</span> <span class="n">w</span><span class="o">.</span><span class="n">message</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">listed</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">warnings</span><span class="p">)</span>  <span class="c1"># w.subjects: printed texts</span>
 
 <span class="c1"># Which parents to bump: a release whose pin of a child is older than the child's latest release.</span>
 <span class="n">latest</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">version</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">revision</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">listed</span><span class="p">}</span>
@@ -2680,7 +2680,7 @@ in a helper that builds a repeated circuit, and the finding names the helper's c
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

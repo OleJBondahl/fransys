@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/keywords-handles/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/keywords-handles/">
       
       
       
@@ -2184,7 +2184,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 <tr>
 <td><a href="../authoring/#how-channels-are-numbered"><code>signal</code></a></td>
 <td><code>None</code></td>
-<td>Required on a device. The <code>fr.SignalType</code> of the PLC channel this function needs, such as <code>fr.DI</code>. It picks the channel kind allocated. A module's channel handle (<code>ai.ai_3</code>) already has its signal and takes none.</td>
+<td>Required on a device. The <code>fr.elecdef.Signal</code> of the PLC channel this function needs, such as <code>fr.DI</code>. It picks the channel kind allocated. A module's channel handle (<code>ai.ai_3</code>) already has its signal and takes none.</td>
 <td><code>k1.coil.plc(fr.DO, "pump-run")</code></td>
 </tr>
 <tr>
@@ -2192,12 +2192,6 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 <td><code>None</code></td>
 <td>Required on a device. The channel's name. It prints in the PLC lists and on the channel's address, and is the channel's <code>Name</code> in the Wago rack XML. On a spare channel's handle it names the spare (<code>unused</code>).</td>
 <td><code>k1.coil.plc(fr.DO, "pump-run")</code></td>
-</tr>
-<tr>
-<td><code>priority</code></td>
-<td><code>0</code></td>
-<td>A lower number is served first when channels are short. Ties go by the requesting function's key, then its id.</td>
-<td><code>k1.coil.plc(fr.DO, "pump-run", priority=1)</code></td>
 </tr>
 <tr>
 <td><a href="../authoring/#the-wago-rack-xml-follows-the-cdp-reference"><code>routing</code></a></td>
@@ -2400,7 +2394,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

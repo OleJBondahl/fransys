@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/series/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/series/">
       
       
       
@@ -2266,6 +2266,7 @@ one's line side, one wire per pole. A supply rail, a run, a device function, a c
 are all elements. A function is a series element when its part names its line side; else the
 series raises and names it (<code>no line/load pole pair</code>). A function with one port is not a series end: use <code>&lt;function&gt;.pins</code>. A part-less external device may end a series: its pins meet the poles in
 declared order; anywhere else it raises.</p>
+<p><code>d.series(a, b, wire=(BU, 0.5), net="SDA")</code> also names the net the wired pins belong to. Every series in one scope that names "SDA" adds its pins to the one net <code>SDA</code>. A name is one net inside one scope. Two boards (two units) that each name "SDA" have two nets. A harness cable between them joins them physically through its cores, so name the net on both boards.</p>
 <h3 id="branch-inside-a-series">Branch inside a series</h3>
 <p><code>d.parallel(a, b)</code> is an element of a series: each member sits between the previous load and the next
 line.</p>
@@ -2577,7 +2578,7 @@ It names the cable and both counts; pick a cable with that many non-earth cores.
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

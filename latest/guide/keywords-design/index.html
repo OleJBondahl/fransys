@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/keywords-design/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/keywords-design/">
       
       
       
@@ -2522,12 +2522,6 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><code>d.device("K1", P.CTR, mounted_on=q1)</code></td>
 </tr>
 <tr>
-<td><a href="../harnesses/#fit-a-housing-on-a-parts-leads"><code>joins</code></a></td>
-<td><code>None</code></td>
-<td>Maps the housing's pins to the parent's pins, joined with no wire. Needs <code>parent=</code> to be a device.</td>
-<td><code>d.device("J1", P.HSG, parent=k1, joins={1: k1.coil["A1"]})</code></td>
-</tr>
-<tr>
 <td><code>description</code></td>
 <td><code>''</code></td>
 <td>Designation-list text in place of the part's description.</td>
@@ -3047,6 +3041,12 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 <td>The wire of every pole: a size, a table of rows that replaces only those rows, one <code>(colour, size)</code>, or a tuple of them in pole order. <code>None</code> uses the rows' defaults; a row with no size is <code>WIRE_ROW_UNRESOLVED</code>. A series through a cable whose part has a core table needs no <code>wire=</code>.</td>
 <td><code>d.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))</code>; <code>d.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))</code></td>
 </tr>
+<tr>
+<td><a href="../series/#wire-along-a-current-path"><code>net</code></a></td>
+<td><code>None</code></td>
+<td>The name of the net the wired pins belong to. Every series in one scope that names it adds its pins to that one net; two scopes that each name it have two nets. <code>None</code> leaves the net unnamed.</td>
+<td><code>d.series(a, b, wire=(BU, 0.5), net="SDA")</code></td>
+</tr>
 </tbody>
 </table>
 <h2 id="dpair"><code>d.pair</code></h2>
@@ -3276,7 +3276,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

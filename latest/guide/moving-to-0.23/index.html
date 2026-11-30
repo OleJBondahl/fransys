@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/moving-to-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/moving-to-0.23/">
       
       
       
@@ -899,6 +899,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02349" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.49
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02348" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1321,6 +1332,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code>fr.derive.core_colour</code> is now <code>fr.derive.conductor_colour</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#frreleasepin-is-gone" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>fr.ReleasePin</code> is gone
       </span>
     </span>
   </a>
@@ -2398,6 +2420,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02349" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.49
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02348" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2826,6 +2859,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#frreleasepin-is-gone" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>fr.ReleasePin</code> is gone
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2849,6 +2893,16 @@
 
 <h1 id="moving-to-023">Moving to 0.23</h1>
 <p>This page lists what 0.23 adds, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases.</p>
+<h2 id="new-in-02349">New in 0.23.49</h2>
+<ul>
+<li>BREAKING: <code>fr.SignalType</code> is removed; use <code>fr.elecdef.Signal</code>. <code>fr.DI</code>, <code>fr.DO</code>, <code>fr.AI</code> and <code>fr.AO</code> stay.</li>
+<li>BREAKING: saved signal values are upper case ("rtd" becomes "RTD"); a release folder saved before this does not load (schema 38).</li>
+<li>A device function of <code>kind = "signal"</code> with a <code>[function.signal]</code> table states a control input or status output. It draws as a generic box pin and is never a PLC channel. A DO wired to a non-DI raises the WARNING <code>SIGNAL_MISMATCH</code>.</li>
+<li>A contact figure may state its use category in <code>at</code>, such as <code>["AC", "AC-15"]</code>; <code>derive.part_function_rows</code> rows gain a <code>signal</code> field.</li>
+<li><code>BuildResult</code> is made only by <code>fr.build</code>; constructing one, or <code>dataclasses.replace</code> with another <code>model</code> or <code>findings</code>, raises <code>TypeError</code>.</li>
+<li>A strip terminal's tag has more rungs to find room, and its <code>LABEL_NO_ROOM</code> now names the strip.</li>
+<li>Drawings move: a page-cut marker stands at its first slot inside the page, and a mate stub no longer reserves length on a wire it does not stand on.</li>
+</ul>
 <h2 id="new-in-02348">New in 0.23.48</h2>
 <ul>
 <li>BREAKING: a green-yellow core with no series, or parked off the PE net, is now <code>PE_CORE_WITHOUT_SERIES</code>, an ERROR; it is never printed spare. Migrate: run the cable's series to the device, and join its PE pin to protective earth with <code>d.earth</code>.</li>
@@ -2865,7 +2919,8 @@
 <h2 id="new-in-02346">New in 0.23.46</h2>
 <p>BREAKING (typing only): <code>fr.Device</code> and <code>fr.Fn</code> are generic, so the generated parts module's classes type-check with no <code>ty: ignore</code> inside Fransys. A part's device and function still annotate as the bare <code>fr.Device</code> and <code>fr.Fn</code>. The device of <code>d.device(tag, None, external=True, pins=...)</code> is no longer a bare <code>fr.Device</code>: annotate it <code>fr.Device[Any, fr.Pin]</code>.
 - BREAKING: a unit's set no longer prints on the system document, which shows a unit as its boundary only. A unit with no document of its own, and none above it, gives <code>UNPRINTED_SET</code>. A system build that places units released as packages, each printing its own unit PDF, marks each one: <code>d.add(board, "U1", from_release=True)</code>. Migrate: add <code>from_release=True</code> to every <code>d.add</code> of a unit your own release prints.
-- BREAKING: <code>fr.release(result, into, unit=...)</code> of a unit that no document prints is refused with <code>RELEASE_UNIT_UNPRINTED</code>; add <code>fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, &lt;unit&gt;, cover=&lt;cover&gt;)</code> to the build. A stored model of schema 36 or older is refused (schema 37); rebuild stored releases with <code>fr.release</code>.</p>
+- BREAKING: <code>fr.release(result, into, unit=...)</code> of a unit that no document prints is refused with <code>RELEASE_UNIT_UNPRINTED</code>; add <code>fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, &lt;unit&gt;, cover=&lt;cover&gt;)</code> to the build. A stored model of schema 36 or older is refused (schema 37); rebuild stored releases with <code>fr.release</code>.
+- BREAKING: <code>d.device(joins=)</code> and <code>Fn.plc(priority=)</code> are removed. No replacement: no consumer used either. Remove the keyword from the call. PLC requests are now served in function-key, then id order; the part-file <code>joins</code> header key is unchanged.</p>
 <ul>
 <li>Two cabinets joined by a PE core no longer raise DRAWING_SHORTS_NETS or RAIL_IDENTITY_SHARED, in any port order.</li>
 <li>A connected cable screen core is refused, and a pair's hint never names a screen core.</li>
@@ -2873,6 +2928,7 @@
 <li>A busbar joined to a mated pin by a series wire to a flagged rail terminal no longer raises CONNECTION_NOT_DRAWN.</li>
 <li>A block-diagram line joins only two boxes that a cable core joins; DIAGRAM_CABLE_FANOUT is gone.</li>
 <li>Declare a device's PE pin with <code>d.earth(m1.motor["PE"])</code>; author a PE terminal strip only when one is built.</li>
+<li><code>BuildFailedError.findings</code> now holds each finding with its raw message; <code>str(exc)</code> prints each one once with its head and subjects. Read a finding's text from <code>str(exc)</code>, not from <code>exc.findings[i].message</code>.</li>
 </ul>
 <h2 id="new-in-02345">New in 0.23.45</h2>
 <ul>
@@ -3091,6 +3147,10 @@
 <ul>
 <li>fr.derive.core_colour is now fr.derive.conductor_colour.</li>
 </ul>
+<h2 id="frreleasepin-is-gone"><code>fr.ReleasePin</code> is gone</h2>
+<ul>
+<li><code>fr.ReleasePin</code> was a second name for the entries of <code>Release.nested</code>. Delete it from your imports; read <code>release.nested</code> entries by their fields <code>name</code>, <code>version</code>, <code>revision</code> and <code>listing_digest</code>.</li>
+</ul>
 
 
 
@@ -3126,7 +3186,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

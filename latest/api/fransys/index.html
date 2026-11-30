@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/api/fransys/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/api/fransys/">
       
       
       
@@ -2354,17 +2354,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#releasepin" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        ReleasePin
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#run" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2402,17 +2391,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Severity
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#signaltype" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        SignalType
       </span>
     </span>
   </a>
@@ -3270,17 +3248,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#releasepin" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        ReleasePin
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#run" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3318,17 +3285,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Severity
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#signaltype" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        SignalType
       </span>
     </span>
   </a>
@@ -3776,7 +3732,7 @@ leaves nothing behind.</p>
 <p>They come in name, version, revision order.</p>
 <p><code>root</code> holds <code>&lt;name&gt;/&lt;version&gt;.&lt;revision&gt;/</code> folders, as <code>fr.release</code> writes them. Versions and
 revisions sort as integers. A folder with no manifest is listed with empty <code>interface</code>,
-<code>listing_digest</code>, <code>nested</code> and <code>files</code>. A missing <code>root</code> gives <code>()</code>.</p>
+<code>listing_digest</code>, <code>packages</code>, <code>part_libraries</code>, <code>warnings</code>, <code>nested</code> and <code>files</code>. A missing <code>root</code> gives <code>()</code>.</p>
 <p>Raises:
     ValueError: a manifest does not parse or lacks a key; the message names its path.</p>
 <p>Does not write files, check a file's hash or read any model.</p>
@@ -3857,13 +3813,16 @@ this package, and none will be added. <code>findings</code> holds every <code>ER
 raised, each with its own <code>fix</code> template: tests read <code>exc.findings</code>, not the message. The
 message is each finding, then its printed fix (<code>&lt;subject&gt;</code> and <code>&lt;other&gt;</code> filled) and its
 code's findings-row URL.
-<code>write</code>'s own findings are resolved through <code>describe</code> first (<code>check</code>'s own contract);
-<code>release</code>'s interface-bump findings are never <code>describe</code>d -- their <code>message</code> is already
-self-contained, naming the unit, revision and differing sections in plain text.</p>
+<code>findings</code> hold raw messages: the text describes each once, under one <code>CODE (severity):</code>
+head with its subjects.</p>
 <h3 id="buildresult">BuildResult</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">BuildResult</span>
 </code></pre></div>
 <p>A frozen, laid-out model, every finding collected while building it and its <code>Settings</code>.</p>
+<p>Only <code>fr.build</code> makes one: calling <code>BuildResult(...)</code> raises <code>FransysError</code>, since a hand-made
+result carries no real findings and would let <code>fr.write</code> skip the ERROR policy. Read it and
+annotate with it. The seal binds the very model and findings <code>fr.build</code> made, so
+<code>dataclasses.replace</code> with a changed <code>model</code> or <code>findings</code> raises <code>TypeError</code> too.</p>
 <h3 id="cable">Cable</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Cable</span>
 </code></pre></div>
@@ -3985,13 +3944,10 @@ fixing the library wants the whole report, not a partial one.</p>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Release</span>
 </code></pre></div>
 <p>One release folder under a releases root, read from its manifest.</p>
-<p><code>name</code>, <code>version</code> and <code>revision</code> come from the folder's path. <code>interface</code>, <code>listing_digest</code>,
-<code>nested</code> and <code>files</code> (path, sha256 pairs) come from <code>baseline/manifest.json</code>; a folder with no
-manifest has them empty. <code>path</code> is the folder.</p>
-<h3 id="releasepin">ReleasePin</h3>
-<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ReleasePin</span>
-</code></pre></div>
-<p>A release nested in another, as its manifest records it.</p>
+<p><code>name</code>, <code>version</code> and <code>revision</code> come from the folder's path. The rest comes from
+<code>baseline/manifest.json</code>; a folder with no manifest has them empty. <code>packages</code> and <code>part_libraries</code>
+are (name, version) pins, <code>warnings</code> the WARNINGs the release was cut with (code, subjects,
+message), <code>files</code> (path, sha256) pairs. <code>path</code> is the folder.</p>
 <h3 id="run">Run</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Run</span>
 </code></pre></div>
@@ -4021,13 +3977,6 @@ type than ours. <code>table(name)</code> gives any merged table of our TOML file
     WARNING: Worth a look; also blocks nothing in the facade's own policy.
     ERROR: Blocks every export: the facade's <code>write</code> raises and writes nothing while
         any <code>Finding</code> of this severity remains.</p>
-<h3 id="signaltype">SignalType</h3>
-<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">SignalType</span>
-</code></pre></div>
-<p>The electrical nature of a PLC channel or field request, read as <code>fr.SignalType</code>.</p>
-<p>Example: a 4-20 mA transmitter requests <code>AI_CURRENT</code>; a Pt100 requests <code>RTD</code>.
-<code>fr.DI</code>, <code>fr.DO</code>, <code>fr.AI</code> and <code>fr.AO</code> stay the spelling for <code>DI</code>, <code>DO</code>, <code>AI_CURRENT</code> and
-<code>AO_CURRENT</code>; this enum is the home of every other signal, such as <code>fr.SignalType.RTD</code>.</p>
 <h3 id="supplyrail">SupplyRail</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">SupplyRail</span>
 </code></pre></div>
@@ -4088,10 +4037,10 @@ one and returns the other.</p>
 <div class="highlight"><pre><span></span><code><span class="n">AC_N</span><span class="p">:</span> <span class="n">WiringRow</span>
 </code></pre></div>
 <h3 id="ai">AI</h3>
-<div class="highlight"><pre><span></span><code><span class="n">AI</span><span class="p">:</span> <span class="n">SignalType</span>
+<div class="highlight"><pre><span></span><code><span class="n">AI</span><span class="p">:</span> <span class="n">Signal</span>
 </code></pre></div>
 <h3 id="ao">AO</h3>
-<div class="highlight"><pre><span></span><code><span class="n">AO</span><span class="p">:</span> <span class="n">SignalType</span>
+<div class="highlight"><pre><span></span><code><span class="n">AO</span><span class="p">:</span> <span class="n">Signal</span>
 </code></pre></div>
 <h3 id="control">CONTROL</h3>
 <div class="highlight"><pre><span></span><code><span class="n">CONTROL</span><span class="p">:</span> <span class="n">NetClass</span>
@@ -4109,10 +4058,10 @@ one and returns the other.</p>
 <div class="highlight"><pre><span></span><code><span class="n">DC_SUPPLY</span><span class="p">:</span> <span class="n">WiringRow</span>
 </code></pre></div>
 <h3 id="di">DI</h3>
-<div class="highlight"><pre><span></span><code><span class="n">DI</span><span class="p">:</span> <span class="n">SignalType</span>
+<div class="highlight"><pre><span></span><code><span class="n">DI</span><span class="p">:</span> <span class="n">Signal</span>
 </code></pre></div>
 <h3 id="do">DO</h3>
-<div class="highlight"><pre><span></span><code><span class="n">DO</span><span class="p">:</span> <span class="n">SignalType</span>
+<div class="highlight"><pre><span></span><code><span class="n">DO</span><span class="p">:</span> <span class="n">Signal</span>
 </code></pre></div>
 <h3 id="generic">GENERIC</h3>
 <div class="highlight"><pre><span></span><code><span class="n">GENERIC</span><span class="p">:</span> <span class="n">NetClass</span>
@@ -4161,7 +4110,7 @@ one and returns the other.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

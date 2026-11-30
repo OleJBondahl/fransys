@@ -68,7 +68,7 @@ from `fransys.colours`.
 | lint a library | `fr.lint(*names)` | parts.md, Linting a library |
 | name a place | `d.location("HOLD", text)`, then `place="HOLD"` | authoring.md, name a place |
 | name a function block | `with d.function("M1", text):` | authoring.md, name a function block |
-| add a device | `d.device("Q1", P.X, place=, parent=, mounted_on=, joins=)` | authoring.md, add a device |
+| add a device | `d.device("Q1", P.X, place=, parent=, mounted_on=)` | authoring.md, add a device |
 | a device outside the cabinet, with named pins only | `d.device("Q8", None, external=True, pins=("L1", "L2"))` | detail.md, Equipment others supply |
 | read a function or pin | `Q1.coil`, `Q1["A1"]`, `Q1[2]` | authoring.md, read a function or pin |
 | add a terminal strip, take a terminal | `d.terminal_strip("X1", P.X, n)`, `X1[3]` | authoring.md, Strips and terminals |

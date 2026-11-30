@@ -204,7 +204,7 @@ They come in name, version, revision order.
 
 `root` holds `<name>/<version>.<revision>/` folders, as `fr.release` writes them. Versions and
 revisions sort as integers. A folder with no manifest is listed with empty `interface`,
-`listing_digest`, `nested` and `files`. A missing `root` gives `()`.
+`listing_digest`, `packages`, `part_libraries`, `warnings`, `nested` and `files`. A missing `root` gives `()`.
 
 Raises:
     ValueError: a manifest does not parse or lacks a key; the message names its path.
@@ -334,9 +334,8 @@ this package, and none will be added. `findings` holds every `ERROR` of the run 
 raised, each with its own `fix` template: tests read `exc.findings`, not the message. The
 message is each finding, then its printed fix (`<subject>` and `<other>` filled) and its
 code's findings-row URL.
-`write`'s own findings are resolved through `describe` first (`check`'s own contract);
-`release`'s interface-bump findings are never `describe`d -- their `message` is already
-self-contained, naming the unit, revision and differing sections in plain text.
+`findings` hold raw messages: the text describes each once, under one `CODE (severity):`
+head with its subjects.
 
 ### BuildResult
 
@@ -345,6 +344,11 @@ class BuildResult
 ```
 
 A frozen, laid-out model, every finding collected while building it and its `Settings`.
+
+Only `fr.build` makes one: calling `BuildResult(...)` raises `FransysError`, since a hand-made
+result carries no real findings and would let `fr.write` skip the ERROR policy. Read it and
+annotate with it. The seal binds the very model and findings `fr.build` made, so
+`dataclasses.replace` with a changed `model` or `findings` raises `TypeError` too.
 
 ### Cable
 
@@ -559,17 +563,10 @@ class Release
 
 One release folder under a releases root, read from its manifest.
 
-`name`, `version` and `revision` come from the folder's path. `interface`, `listing_digest`,
-`nested` and `files` (path, sha256 pairs) come from `baseline/manifest.json`; a folder with no
-manifest has them empty. `path` is the folder.
-
-### ReleasePin
-
-```python
-class ReleasePin
-```
-
-A release nested in another, as its manifest records it.
+`name`, `version` and `revision` come from the folder's path. The rest comes from
+`baseline/manifest.json`; a folder with no manifest has them empty. `packages` and `part_libraries`
+are (name, version) pins, `warnings` the WARNINGs the release was cut with (code, subjects,
+message), `files` (path, sha256) pairs. `path` is the folder.
 
 ### Run
 
@@ -619,18 +616,6 @@ Attributes:
     WARNING: Worth a look; also blocks nothing in the facade's own policy.
     ERROR: Blocks every export: the facade's `write` raises and writes nothing while
         any `Finding` of this severity remains.
-
-### SignalType
-
-```python
-class SignalType
-```
-
-The electrical nature of a PLC channel or field request, read as `fr.SignalType`.
-
-Example: a 4-20 mA transmitter requests `AI_CURRENT`; a Pt100 requests `RTD`.
-`fr.DI`, `fr.DO`, `fr.AI` and `fr.AO` stay the spelling for `DI`, `DO`, `AI_CURRENT` and
-`AO_CURRENT`; this enum is the home of every other signal, such as `fr.SignalType.RTD`.
 
 ### SupplyRail
 
@@ -747,13 +732,13 @@ AC_N: WiringRow
 ### AI
 
 ```python
-AI: SignalType
+AI: Signal
 ```
 
 ### AO
 
 ```python
-AO: SignalType
+AO: Signal
 ```
 
 ### CONTROL
@@ -789,13 +774,13 @@ DC_SUPPLY: WiringRow
 ### DI
 
 ```python
-DI: SignalType
+DI: Signal
 ```
 
 ### DO
 
 ```python
-DO: SignalType
+DO: Signal
 ```
 
 ### GENERIC

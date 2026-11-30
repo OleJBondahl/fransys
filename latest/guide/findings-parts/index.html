@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/findings-parts/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/findings-parts/">
       
       
       
@@ -2062,8 +2062,8 @@
 <td>ERROR</td>
 <td>library load</td>
 <td>part author</td>
-<td>A <code>[function.connector]</code> sits on a function whose <code>kind</code> is not <code>connector</code>, or a <code>[function.plc_channel]</code> on one whose <code>kind</code> is not <code>plc_channel</code>.</td>
-<td>A <code>[function.connector]</code> needs <code>kind = "connector"</code>, and a <code>[function.plc_channel]</code> needs <code>kind = "plc_channel"</code>. Write: kind = "connector"</td>
+<td>A <code>[function.connector]</code> sits on a function whose <code>kind</code> is not <code>connector</code>, a <code>[function.plc_channel]</code> on one whose <code>kind</code> is not <code>plc_channel</code>, or a <code>[function.signal]</code> on one whose <code>kind</code> is not <code>signal</code>.</td>
+<td>A <code>[function.connector]</code> needs <code>kind = "connector"</code>, a <code>[function.plc_channel]</code> needs <code>kind = "plc_channel"</code>, and a <code>[function.signal]</code> needs <code>kind = "signal"</code>. Write: kind = "connector"</td>
 </tr>
 <tr>
 <td><a id="field_missing"></a>FIELD_MISSING</td>
@@ -2398,7 +2398,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

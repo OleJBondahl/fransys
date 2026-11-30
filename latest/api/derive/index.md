@@ -26,7 +26,7 @@ The switches the actuator of `function` moves, in list order; empty with no oper
 def allocate_plc(model: Model) -> tuple[Model, tuple[Finding, ...]]
 ```
 
-Bind every `plc_request` facet to a free channel of matching `SignalType`.
+Bind every `plc_request` facet to a free channel of matching `Signal`.
 
 Wiring first: a request whose ports share a physical net with channel functions binds to the
 first free one in serving order whose net holds no other request's function, in any unit. The
@@ -34,7 +34,7 @@ rest are served by the first unit on their chain (item's unit, then each `Unit.p
 level last) that declares a channel of their signal type, from one free queue per (unit, signal
 type). Siblings never share and nothing reaches downward. If that unit's channels are all taken,
 or the chain declares none, the request gets `PLC_REQUEST_UNSERVABLE` with no fall-through.
-Requests serve by `(priority, requesting Function.key, Function.id)`, channels by `(rack
+Requests serve by `(requesting Function.key, Function.id)`, channels by `(rack
 Item.key, module position, module Item.key, plc_channel.channel, Function.id)`. A request
 already carrying a `plc_binding` is skipped. Returns the model with one `plc_binding` per
 request served and one finding per request left (`PLC_CHANNEL_CONTESTED` once per channel wired
@@ -382,7 +382,7 @@ A unit's boundary function is never loose, spare or idle: its replica column nee
 ### cdp_kind
 
 ```python
-def cdp_kind(signal: SignalType) -> str
+def cdp_kind(signal: Signal) -> str
 ```
 
 The CDP kind of a signal type: `DI`, `DO`, `AI` or `AO`; a Pt100 is `AI`, a relay output `DO`.
@@ -415,7 +415,7 @@ Returns:
 def cell_text(cell: object) -> str
 ```
 
-`cell` as the text of one list cell: `None` empty, an enum its value, a tuple its parts.
+`cell` as the text of one list cell: `None` empty, an enum its value (an elecdef one its lowercase name), a tuple its parts.
 
 A tuple's parts are joined by `CELL_SEPARATOR`, empty parts left out (`cell_parts`).
 
@@ -456,13 +456,13 @@ Returns:
 ### channel_takes
 
 ```python
-def channel_takes(channel_facts: PlcChannelFacet, signal: SignalType) -> bool
+def channel_takes(channel_facts: PlcChannelFacet, signal: Signal) -> bool
 ```
 
 Whether a channel with these facts takes a request or path of `signal` (PLC-10).
 
 The one eligibility for a PLC channel: `allocate_plc` and the author's module pick both ask it.
-Example: a `di` channel takes `SignalType.DI` and nothing else.
+Example: a `di` channel takes `Signal.DI` and nothing else.
 
 ### check_order_hint_cycle
 
@@ -1535,10 +1535,12 @@ The field devices of each unit as one box, "Field devices (n)", in unit box orde
 ### figure
 
 ```python
-def figure(ranges: tuple[Range, ...], current: Current | None, unit: Unit) -> Decimal | None
+def figure(ranges: tuple[Range, ...], current: Current | None, unit: Unit, utilisation: Utilisation | None=None) -> Decimal | None
 ```
 
-The value, in `unit`, of the first figure stated at `current` (see `value`).
+The value, in `unit`, of the first figure stated at `current` and exactly `utilisation` (see `value`).
+
+No utilisation reads the figure with none; a category reads only its own figure.
 
 ### finding_marks
 
@@ -1811,6 +1813,16 @@ boundary terminal in each set of an enclosing unit that it is wired from, whatev
 (UNIT-BOUNDARY-PINS). A boundary rail terminal stands in those sets only: its own unit shows the
 rail as a power symbol. A conductor into another document stays a stub.
 A far end always resolves to a port: freeze rejects a conductor whose end is not one.
+
+### function_signal
+
+```python
+def function_signal(template: Id[FunctionTemplate], channels: Mapping[Id[FunctionTemplate] | None, PlcChannelFacet], signals: Mapping[Id[FunctionTemplate], SignalFacet]) -> Signal | None
+```
+
+The signal of the function template `template`: its PLC channel's, else its signal facet's; `None` if it has neither.
+
+`channels` is `plc_channel_facets(model)` and `signals` is `signal_facets(model)`, or a library's facets keyed by their subject.
 
 ### function_templates
 
@@ -4430,7 +4442,7 @@ different number of pins, or the same names in another order.
 ### signal_kind
 
 ```python
-def signal_kind(signal: SignalType) -> SignalKind
+def signal_kind(signal: Signal) -> SignalKind
 ```
 
 The form and direction of a PLC signal type, for a channel's facet or a field request's.
@@ -4454,12 +4466,12 @@ for a module or device with no designation.
 ### signal_word
 
 ```python
-def signal_word(model: Model, signal: SignalType) -> str
+def signal_word(model: Model, signal: Signal) -> str
 ```
 
 The word `[words]` gives `signal`.
 
-Our defaults are `DI`, `DO`, `AI (V)`, `AI (mA)`, `AO (V)`, `AO (mA)`, `RTD` and `DO (relay)`.
+Our defaults are `DI`, `DO`, `AI (V)`, `AI (mA)`, `AO (V)`, `AO (mA)`, `RTD`, `TC` and `DO (relay)`.
 
 ### sizes_of
 
@@ -6438,7 +6450,7 @@ One function a part declares, with the rating it has.
 
 A part with no function template has one row: `template` is `None`, `name` is `""`, `kind` is
 `None`, and `rating` is the part's own. Otherwise `rating` is the template's, else
-the part's.
+the part's. `signal` is the elecdef `Signal` of a PLC channel or `signal` function, else `None`.
 
 ### PhysicalNet
 

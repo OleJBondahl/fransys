@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/parts/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/parts/">
       
       
       
@@ -505,6 +505,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         A transformer drawn as a box
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-devices-signal-input-or-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A device's signal input or output
       </span>
     </span>
   </a>
@@ -2233,6 +2244,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-devices-signal-input-or-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A device's signal input or output
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ratings-from-a-datasheet" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2532,6 +2554,17 @@ with <code>parent=</code>:</p>
 <p>Both blocks print <code>-S1</code>, and each draws the emergency-stop symbol.</p>
 <h2 id="a-transformer-drawn-as-a-box">A transformer drawn as a box</h2>
 <p>A transformer part states <code>symbol = "transformer-box"</code> on its primary and its secondary function. Each function names only its own pins with <code>symbol_port</code>: <code>p1</code> and <code>p2</code> for the primary, <code>s1</code> and <code>s2</code> for the secondary. The item then draws as one box with a two-winding sign, the primary pins above and the secondary pins below. A part without <code>symbol</code> draws as before.</p>
+<h2 id="a-devices-signal-input-or-output">A device's signal input or output</h2>
+<p>A device that is no PLC module can still have a control input or a status output: a supply's remote-on pin, a drive's ready output. Give its function <code>kind = "signal"</code> and a <code>[function.signal]</code> table naming the <code>signal</code> (<code>"di"</code>, <code>"do"</code>, ...) and, for an output, its <code>output</code> kind (<code>"transistor"</code>, <code>"relay"</code> or <code>"triac"</code>). It draws as a generic box pin and is never a PLC channel: the PLC list and <code>plc</code> requests do not see it.</p>
+<div class="highlight"><pre><span></span><code><span class="k">[[function]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"remote"</span>
+<span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"signal"</span>
+<span class="n">ports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"REM"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="w"> </span><span class="p">}]</span>
+
+<span class="k">[function.signal]</span>
+<span class="n">signal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"di"</span>
+</code></pre></div>
+<p>Fransys warns (<code>SIGNAL_MISMATCH</code>) when a digital output, from a PLC channel or such a function, is wired to a PLC channel or signal function that is not a DI.</p>
 <h2 id="ratings-from-a-datasheet">Ratings from a datasheet</h2>
 <p>A part's rating fields are read straight off its datasheet. But a battery or cell datasheet
 often states its rating as a C-rate against the part's capacity rather than as a current: 1C
@@ -2543,6 +2576,7 @@ and, for DC, the circuit's time constant. A part states them as the <code>breaki
 Each figure has <code>max</code> and the conditions it holds <code>at</code>, such as <code>["DC", "1000 V", "15 ms"]</code>. A figure with only <code>min</code> gives the
 lowest current a partial-range fuse breaks. A breaker (<code>type = "mcb"</code> or <code>"motor_breaker"</code>) states <code>icn</code>, <code>icu</code> and <code>ics</code>, each one
 figure, instead of the list. A source's datasheet gives its fault current and time constant in <code>[function.operating]</code>.</p>
+<p>A contact figure may state its use category in <code>at</code>, such as <code>["AC", "AC-15"]</code> (an elecdef <code>Utilisation</code>). A rating check reads the figure that states no category; a request for a category reads only that category's figure.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># a DC fuse function</span>
 <span class="k">[function.rating]</span>
 <span class="n">voltage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">nom</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"1000 V"</span><span class="p">,</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"DC"</span><span class="p">]</span><span class="w"> </span><span class="p">}]</span>
@@ -2665,7 +2699,7 @@ It prints its holder's designation and has no row or netlist line, and draws not
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

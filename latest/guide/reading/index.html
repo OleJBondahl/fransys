@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/reading/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/reading/">
       
       
       
@@ -2338,15 +2338,13 @@ lookup <code>port_designation</code> itself reads through.</p>
 <h2 id="ratings">Ratings</h2>
 <p><code>fransys.derive.part_rating(model, part)</code> returns the rating stated on a part itself, for a
 part with no function to rate, such as a fuse link. <code>None</code> when the part states none. It reads
-the model after the build.
-A rating or an operating envelope is stated in the part file; the functions below read it back.</p>
+the model after the build. The functions below read back what the part file states.</p>
 <p><code>fransys.derive.function_rating(model, function)</code> returns the rating a function's template
 states, else its part's. <code>None</code> when neither states one.</p>
 <p><code>fransys.derive.part_function_rows(model)</code> returns one <code>PartFunctionRow</code> per function a part
-declares: its <code>part</code>, <code>mpn</code>, <code>template</code>, <code>name</code>, <code>kind</code> and <code>rating</code>, sorted by MPN. A part with
-no function, such as a fuse link, has one row with <code>template</code> and <code>kind</code> <code>None</code> and <code>name</code>
-empty. <code>rating</code> is the function's own, else the part's, the rule <code>function_rating</code> reads. It
-needs no design: a parts-only build is enough.</p>
+declares: its <code>part</code>, <code>mpn</code>, <code>template</code>, <code>name</code>, <code>kind</code>, <code>rating</code> and <code>signal</code>, sorted by MPN. A part with
+no function, such as a fuse link, has one row with <code>template</code> and <code>kind</code> <code>None</code>, <code>name</code> empty. <code>rating</code> is the function's own, else the part's. It
+needs no design. <code>signal</code> is the <code>Signal</code> of a PLC channel or <code>signal</code> function, else <code>None</code>.</p>
 <p><code>fransys.derive.function_operating(model, function)</code> returns the operating envelope a
 function's template states. <code>None</code> with no template or no such facet.</p>
 <h2 id="checking-a-branchs-current">Checking a branch's current</h2>
@@ -2489,7 +2487,7 @@ A pin handle such as <code>housing[1]</code> has an <code>.id</code>; an item is
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

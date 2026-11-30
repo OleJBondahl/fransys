@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/findings-validators/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/findings-validators/">
       
       
       
@@ -2407,7 +2407,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A function with an engineering range has no PLC request, or requests a DI, DO or RELAY channel.</td>
-<td>Scale only an analogue channel: request it with fr.AI, fr.AO or fr.SignalType.RTD. Write: fn.plc(fr.AI, "level").scale("%", raw=(4, 20), eng=("0", "100"))</td>
+<td>Scale only an analogue channel: request it with fr.AI, fr.AO or fr.elecdef.Signal.RTD. Write: fn.plc(fr.AI, "level").scale("%", raw=(4, 20), eng=("0", "100"))</td>
 </tr>
 <tr>
 <td><a id="scaling_range_invalid"></a>SCALING_RANGE_INVALID</td>
@@ -2424,6 +2424,14 @@
 <td>consumer</td>
 <td>A cable screen core is connected to a pin; screen connections are refused for now.</td>
 <td>Leave the screen unconnected: the cable prints as shielded. Write: w1.core(fr.colours.BN, a, b)</td>
+</tr>
+<tr>
+<td><a id="signal_mismatch"></a>SIGNAL_MISMATCH</td>
+<td>WARNING</td>
+<td>validators</td>
+<td>consumer</td>
+<td>A digital output (a PLC DO or relay channel, or a signal function that is a DO) is wired to another PLC channel or signal function that is not a digital input. The message names both functions and their signals.</td>
+<td>Wire the output to a function whose signal is DI, or correct the signal the part states for the wrong end. Write: signal = "di"</td>
 </tr>
 <tr>
 <td><a id="strip_without_tag"></a>STRIP_WITHOUT_TAG</td>
@@ -2558,7 +2566,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

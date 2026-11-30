@@ -217,6 +217,22 @@ Both blocks print `-S1`, and each draws the emergency-stop symbol.
 
 A transformer part states `symbol = "transformer-box"` on its primary and its secondary function. Each function names only its own pins with `symbol_port`: `p1` and `p2` for the primary, `s1` and `s2` for the secondary. The item then draws as one box with a two-winding sign, the primary pins above and the secondary pins below. A part without `symbol` draws as before.
 
+## A device's signal input or output
+
+A device that is no PLC module can still have a control input or a status output: a supply's remote-on pin, a drive's ready output. Give its function `kind = "signal"` and a `[function.signal]` table naming the `signal` (`"di"`, `"do"`, ...) and, for an output, its `output` kind (`"transistor"`, `"relay"` or `"triac"`). It draws as a generic box pin and is never a PLC channel: the PLC list and `plc` requests do not see it.
+
+```toml
+[[function]]
+name = "remote"
+kind = "signal"
+ports = [{ name = "REM", role = "generic" }]
+
+[function.signal]
+signal = "di"
+```
+
+Fransys warns (`SIGNAL_MISMATCH`) when a digital output, from a PLC channel or such a function, is wired to a PLC channel or signal function that is not a DI.
+
 ## Ratings from a datasheet
 
 A part's rating fields are read straight off its datasheet. But a battery or cell datasheet
@@ -230,6 +246,8 @@ and, for DC, the circuit's time constant. A part states them as the `breaking_ca
 Each figure has `max` and the conditions it holds `at`, such as `["DC", "1000 V", "15 ms"]`. A figure with only `min` gives the
 lowest current a partial-range fuse breaks. A breaker (`type = "mcb"` or `"motor_breaker"`) states `icn`, `icu` and `ics`, each one
 figure, instead of the list. A source's datasheet gives its fault current and time constant in `[function.operating]`.
+
+A contact figure may state its use category in `at`, such as `["AC", "AC-15"]` (an elecdef `Utilisation`). A rating check reads the figure that states no category; a request for a category reads only that category's figure.
 
 ```toml
 # a DC fuse function

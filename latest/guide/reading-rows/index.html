@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/reading-rows/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/reading-rows/">
       
       
       
@@ -2118,7 +2118,7 @@
 <li><code>board_netlist</code> takes a model and a board item. It returns the <code>BoardNetlist</code> of that board. Its parts are the footprinted descendants of the board. Its nets join the board's internal conductors and its declared nets, never <code>Mate</code>s. It raises a schema error when the board is not an item of the model, or when it or a listed item has no designation. Use it to check a board's connectivity yourself; the KiCad export builds the same netlist.</li>
 <li><code>plc_channel_rows</code> returns one <code>PlcChannelRow</code> per pin of each PLC channel function, in list order: channels as the PLC list orders them, the pins of a channel by name. Its <code>unit</code> keyword keeps one unit's channels. Its <code>context</code> keyword sets the location the list prints for, and it has no effect once <code>unit</code> is given.</li>
 <li><code>plc_tables</code> returns the rows of <code>plc_channel_rows</code>, grouped into one <code>PlcTable</code> per carrying item, in the same order. A controller's own channels form its table, the modules' tables follow in rack order, and items in no rack come last, one table each. An item with no channel has no table. Its <code>unit</code> and <code>context</code> keywords are those of <code>plc_channel_rows</code>. Use it when you print one table per controller or module, as the PLC list does.</li>
-<li><code>signal_word(model, signal)</code> returns the word the model's <code>[words]</code> gives a <code>SignalType</code>; ours are <code>DI</code>, <code>DO</code>, <code>AI (V)</code>, <code>AI (mA)</code>, <code>AO (V)</code>, <code>AO (mA)</code>, <code>RTD</code> or <code>DO (relay)</code>, and <code>signal_*</code> keys of <code>[words]</code> change them. The CSV keeps the enum value.</li>
+<li><code>signal_word(model, signal)</code> returns the word the model's <code>[words]</code> gives a <code>Signal</code>; ours are <code>DI</code>, <code>DO</code>, <code>AI (V)</code>, <code>AI (mA)</code>, <code>AO (V)</code>, <code>AO (mA)</code>, <code>RTD</code>, <code>TC</code> or <code>DO (relay)</code>, and <code>signal_*</code> keys of <code>[words]</code> change them. The CSV keeps the enum value.</li>
 <li><code>plc_list_rows(model, rows)</code> takes <code>PlcChannelRow</code>s and returns one tuple per row, in the <code>plc</code> columns' order, for a printed list. The signal is its <code>signal_word</code>. A channel with no device and no wire prints the <code>spare</code> word of <code>[words]</code> as its signal name.</li>
 <li>
 <p><code>terminal_rows</code> returns one <code>TerminalRow</code> per terminal of a strip. Terminals sort by the natural key of their group, then by index, then by id. A far end outside the given <code>context</code> prints with its location path in front, such as <code>+EXT-M1:U1</code>. A far end inside it prints short, such as <code>-B12:2/T1</code>.</p>
@@ -2173,7 +2173,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

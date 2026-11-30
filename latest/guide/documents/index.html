@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/documents/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/documents/">
       
       
       
@@ -636,6 +636,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Presets, cover and notes text">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cover-and-notes-markdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cover and notes Markdown
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2054,6 +2071,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Presets, cover and notes text">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cover-and-notes-markdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cover and notes Markdown
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2276,6 +2310,112 @@ PDF's page count.</p>
 </code></pre></div>
 <p><code>out/</code> now holds one PDF for the cabinet, with the cover and notes text on their own pages
 ahead of the schematic.</p>
+<h3 id="cover-and-notes-markdown">Cover and notes Markdown</h3>
+<p>A cover file and a <code>&lt;stem&gt;.notes.md</code> file use a small Markdown subset. Anything outside it is an
+<code>ERROR</code> (<code>MARKDOWN_UNSUPPORTED</code>, one finding per line), and <code>fr.write</code> raises and writes nothing.</p>
+<p>Supported:</p>
+<table>
+<thead>
+<tr>
+<th>Construct</th>
+<th>Write it as</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Heading</td>
+<td><code>#</code>, <code>##</code> or <code>###</code>, one space, then the text</td>
+<td>Levels 1 to 3 only.</td>
+</tr>
+<tr>
+<td>Paragraph</td>
+<td>plain lines</td>
+<td>Consecutive lines join into one paragraph with a space; a blank line ends it.</td>
+</tr>
+<tr>
+<td>Bulleted list</td>
+<td>one <code>- text</code> per line</td>
+<td>Only <code>-</code>. No nesting. Printed with a bullet.</td>
+</tr>
+<tr>
+<td>Numbered list</td>
+<td>one <code>1. text</code> per line</td>
+<td>Any number then <code>.</code>. No nesting. Printed numbered from 1, whatever you typed.</td>
+</tr>
+<tr>
+<td>Bold</td>
+<td><code>**text**</code></td>
+<td>Opens before a non-space, closes after one: <code>a * b * c</code> stays as typed.</td>
+</tr>
+<tr>
+<td>Italic</td>
+<td><code>*text*</code></td>
+<td>Same rule.</td>
+</tr>
+</tbody>
+</table>
+<p>Characters such as <code>#</code>, <code>*</code>, <code>_</code>, <code>@</code>, <code>&lt;</code> and <code>$</code> print as you type them, except <code>&lt;</code> before a letter or <code>/</code> with a later <code>&gt;</code> on the line, which is raw HTML.
+Any other line is a paragraph.</p>
+<p>Not supported (each gives <code>MARKDOWN_UNSUPPORTED</code> naming the construct and the line):</p>
+<table>
+<thead>
+<tr>
+<th>Construct</th>
+<th>Message names</th>
+<th>Write instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Table (a line starting with a pipe)</td>
+<td><code>table</code></td>
+<td>List the values as bullets.</td>
+</tr>
+<tr>
+<td>Code fence (a line starting with three backticks)</td>
+<td><code>code fence</code></td>
+<td>Plain paragraphs.</td>
+</tr>
+<tr>
+<td>Block quote (a line starting with <code>&gt;</code>)</td>
+<td><code>block quote</code></td>
+<td>A plain paragraph.</td>
+</tr>
+<tr>
+<td>Nested or indented list</td>
+<td><code>indented list</code></td>
+<td>A flat list.</td>
+</tr>
+<tr>
+<td>Heading level 4 or deeper</td>
+<td><code>heading level N</code></td>
+<td><code>###</code> or bold text.</td>
+</tr>
+<tr>
+<td>Image <code>![alt](path)</code></td>
+<td><code>image</code></td>
+<td>Put the picture on a drawing.</td>
+</tr>
+<tr>
+<td>Link <code>[text](url)</code></td>
+<td><code>link</code></td>
+<td>Write the address as plain text.</td>
+</tr>
+<tr>
+<td>Inline code in backticks</td>
+<td><code>inline code</code></td>
+<td>Plain text.</td>
+</tr>
+<tr>
+<td>Raw HTML (<code>&lt;tag&gt;</code>)</td>
+<td><code>raw HTML</code></td>
+<td>Plain text.</td>
+</tr>
+</tbody>
+</table>
+<p>The cover and the notes use the same subset. The check reads the stored text, so the error appears in <code>fr.check(result)</code>,
+not when the file is read, and <code>fr.write</code> raises on it. An earlier build ERROR stops layout and hides this check.</p>
 <h2 id="subjects">Subjects</h2>
 <p>A document's <code>subject</code> is a unit or a place where units stand. It is one of:</p>
 <ul>
@@ -2400,7 +2540,7 @@ document's subject, as the unit example on this page does.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

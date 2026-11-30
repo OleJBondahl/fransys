@@ -2,6 +2,16 @@
 
 This page lists what 0.23 adds, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases.
 
+## New in 0.23.49
+
+- BREAKING: `fr.SignalType` is removed; use `fr.elecdef.Signal`. `fr.DI`, `fr.DO`, `fr.AI` and `fr.AO` stay.
+- BREAKING: saved signal values are upper case ("rtd" becomes "RTD"); a release folder saved before this does not load (schema 38).
+- A device function of `kind = "signal"` with a `[function.signal]` table states a control input or status output. It draws as a generic box pin and is never a PLC channel. A DO wired to a non-DI raises the WARNING `SIGNAL_MISMATCH`.
+- A contact figure may state its use category in `at`, such as `["AC", "AC-15"]`; `derive.part_function_rows` rows gain a `signal` field.
+- `BuildResult` is made only by `fr.build`; constructing one, or `dataclasses.replace` with another `model` or `findings`, raises `TypeError`.
+- A strip terminal's tag has more rungs to find room, and its `LABEL_NO_ROOM` now names the strip.
+- Drawings move: a page-cut marker stands at its first slot inside the page, and a mate stub no longer reserves length on a wire it does not stand on.
+
 ## New in 0.23.48
 
 - BREAKING: a green-yellow core with no series, or parked off the PE net, is now `PE_CORE_WITHOUT_SERIES`, an ERROR; it is never printed spare. Migrate: run the cable's series to the device, and join its PE pin to protective earth with `d.earth`.
@@ -20,6 +30,7 @@ This page lists what 0.23 adds, what stays refused for now, and the known issues
 BREAKING (typing only): `fr.Device` and `fr.Fn` are generic, so the generated parts module's classes type-check with no `ty: ignore` inside Fransys. A part's device and function still annotate as the bare `fr.Device` and `fr.Fn`. The device of `d.device(tag, None, external=True, pins=...)` is no longer a bare `fr.Device`: annotate it `fr.Device[Any, fr.Pin]`.
 - BREAKING: a unit's set no longer prints on the system document, which shows a unit as its boundary only. A unit with no document of its own, and none above it, gives `UNPRINTED_SET`. A system build that places units released as packages, each printing its own unit PDF, marks each one: `d.add(board, "U1", from_release=True)`. Migrate: add `from_release=True` to every `d.add` of a unit your own release prints.
 - BREAKING: `fr.release(result, into, unit=...)` of a unit that no document prints is refused with `RELEASE_UNIT_UNPRINTED`; add `fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, <unit>, cover=<cover>)` to the build. A stored model of schema 36 or older is refused (schema 37); rebuild stored releases with `fr.release`.
+- BREAKING: `d.device(joins=)` and `Fn.plc(priority=)` are removed. No replacement: no consumer used either. Remove the keyword from the call. PLC requests are now served in function-key, then id order; the part-file `joins` header key is unchanged.
 
 - Two cabinets joined by a PE core no longer raise DRAWING_SHORTS_NETS or RAIL_IDENTITY_SHARED, in any port order.
 - A connected cable screen core is refused, and a pair's hint never names a screen core.
@@ -27,6 +38,7 @@ BREAKING (typing only): `fr.Device` and `fr.Fn` are generic, so the generated pa
 - A busbar joined to a mated pin by a series wire to a flagged rail terminal no longer raises CONNECTION_NOT_DRAWN.
 - A block-diagram line joins only two boxes that a cable core joins; DIAGRAM_CABLE_FANOUT is gone.
 - Declare a device's PE pin with `d.earth(m1.motor["PE"])`; author a PE terminal strip only when one is built.
+- `BuildFailedError.findings` now holds each finding with its raw message; `str(exc)` prints each one once with its head and subjects. Read a finding's text from `str(exc)`, not from `exc.findings[i].message`.
 
 ## New in 0.23.45
 
@@ -241,3 +253,7 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives `Sch
 ## `fr.derive.core_colour` is now `fr.derive.conductor_colour`
 
 - fr.derive.core_colour is now fr.derive.conductor_colour.
+
+## `fr.ReleasePin` is gone
+
+- `fr.ReleasePin` was a second name for the entries of `Release.nested`. Delete it from your imports; read `release.nested` entries by their fields `name`, `version`, `revision` and `listing_digest`.

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/api/derive/">
       
       
       
@@ -3587,6 +3587,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         function_scopes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function_signal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        function_signal
       </span>
     </span>
   </a>
@@ -10819,6 +10830,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#function_signal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        function_signal
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#function_templates" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -16337,14 +16359,14 @@
 <h3 id="allocate_plc">allocate_plc</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">allocate_plc</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Model</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Finding</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span>
 </code></pre></div>
-<p>Bind every <code>plc_request</code> facet to a free channel of matching <code>SignalType</code>.</p>
+<p>Bind every <code>plc_request</code> facet to a free channel of matching <code>Signal</code>.</p>
 <p>Wiring first: a request whose ports share a physical net with channel functions binds to the
 first free one in serving order whose net holds no other request's function, in any unit. The
 rest are served by the first unit on their chain (item's unit, then each <code>Unit.parent</code>, top
 level last) that declares a channel of their signal type, from one free queue per (unit, signal
 type). Siblings never share and nothing reaches downward. If that unit's channels are all taken,
 or the chain declares none, the request gets <code>PLC_REQUEST_UNSERVABLE</code> with no fall-through.
-Requests serve by <code>(priority, requesting Function.key, Function.id)</code>, channels by <code>(rack
+Requests serve by <code>(requesting Function.key, Function.id)</code>, channels by <code>(rack
 Item.key, module position, module Item.key, plc_channel.channel, Function.id)</code>. A request
 already carrying a <code>plc_binding</code> is skipped. Returns the model with one <code>plc_binding</code> per
 request served and one finding per request left (<code>PLC_CHANNEL_CONTESTED</code> once per channel wired
@@ -16552,7 +16574,7 @@ cables whose own <code>Item.unit</code> is <code>unit</code>, read with its fact
 A unit's boundary function is never loose, spare or idle: its replica column needs it.
 <code>wired</code> is the engine's set of ports on kept connections.</p>
 <h3 id="cdp_kind">cdp_kind</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cdp_kind</span><span class="p">(</span><span class="n">signal</span><span class="p">:</span> <span class="n">SignalType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cdp_kind</span><span class="p">(</span><span class="n">signal</span><span class="p">:</span> <span class="n">Signal</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
 </code></pre></div>
 <p>The CDP kind of a signal type: <code>DI</code>, <code>DO</code>, <code>AI</code> or <code>AO</code>; a Pt100 is <code>AI</code>, a relay output <code>DO</code>.</p>
 <h3 id="cell_destination">cell_destination</h3>
@@ -16570,7 +16592,7 @@ A unit's boundary function is never loose, spare or idle: its replica column nee
 <h3 id="cell_text">cell_text</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cell_text</span><span class="p">(</span><span class="n">cell</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
 </code></pre></div>
-<p><code>cell</code> as the text of one list cell: <code>None</code> empty, an enum its value, a tuple its parts.</p>
+<p><code>cell</code> as the text of one list cell: <code>None</code> empty, an enum its value (an elecdef one its lowercase name), a tuple its parts.</p>
 <p>A tuple's parts are joined by <code>CELL_SEPARATOR</code>, empty parts left out (<code>cell_parts</code>).</p>
 <p>Args:
     cell: A row field's raw value.</p>
@@ -16594,11 +16616,11 @@ Sorted by <code>common</code>; it never raises. Cached on <code>model.digest</co
     One <code>Throws</code> per common port, sorted by <code>common</code>; empty for a function that is not a
     changeover, is not in <code>model</code>, or whose ports carry no <code>COMMON</code>/<code>BREAK</code>/<code>MAKE</code> roles.</p>
 <h3 id="channel_takes">channel_takes</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">channel_takes</span><span class="p">(</span><span class="n">channel_facts</span><span class="p">:</span> <span class="n">PlcChannelFacet</span><span class="p">,</span> <span class="n">signal</span><span class="p">:</span> <span class="n">SignalType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">channel_takes</span><span class="p">(</span><span class="n">channel_facts</span><span class="p">:</span> <span class="n">PlcChannelFacet</span><span class="p">,</span> <span class="n">signal</span><span class="p">:</span> <span class="n">Signal</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
 </code></pre></div>
 <p>Whether a channel with these facts takes a request or path of <code>signal</code> (PLC-10).</p>
 <p>The one eligibility for a PLC channel: <code>allocate_plc</code> and the author's module pick both ask it.
-Example: a <code>di</code> channel takes <code>SignalType.DI</code> and nothing else.</p>
+Example: a <code>di</code> channel takes <code>Signal.DI</code> and nothing else.</p>
 <h3 id="check_order_hint_cycle">check_order_hint_cycle</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_order_hint_cycle</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Finding</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -17204,9 +17226,10 @@ has at least one connection; every far end sits in the same top-level unit. Noth
 <p>The field devices of each unit as one box, "Field devices (n)", in unit box order.</p>
 <p><code>devices</code> are in box text order; <code>cables</code> are the cables joining them to the unit.</p>
 <h3 id="figure">figure</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">figure</span><span class="p">(</span><span class="n">ranges</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Range</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">current</span><span class="p">:</span> <span class="n">Current</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Unit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Decimal</span> <span class="o">|</span> <span class="kc">None</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">figure</span><span class="p">(</span><span class="n">ranges</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Range</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">current</span><span class="p">:</span> <span class="n">Current</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Unit</span><span class="p">,</span> <span class="n">utilisation</span><span class="p">:</span> <span class="n">Utilisation</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Decimal</span> <span class="o">|</span> <span class="kc">None</span>
 </code></pre></div>
-<p>The value, in <code>unit</code>, of the first figure stated at <code>current</code> (see <code>value</code>).</p>
+<p>The value, in <code>unit</code>, of the first figure stated at <code>current</code> and exactly <code>utilisation</code> (see <code>value</code>).</p>
+<p>No utilisation reads the figure with none; a category reads only its own figure.</p>
 <h3 id="finding_marks">finding_marks</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">finding_marks</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">rows</span><span class="p">:</span> <span class="n">ViewRows</span><span class="p">,</span> <span class="n">findings</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Finding</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FindingMark</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -17359,6 +17382,11 @@ boundary terminal in each set of an enclosing unit that it is wired from, whatev
 (UNIT-BOUNDARY-PINS). A boundary rail terminal stands in those sets only: its own unit shows the
 rail as a power symbol. A conductor into another document stays a stub.
 A far end always resolves to a port: freeze rejects a conductor whose end is not one.</p>
+<h3 id="function_signal">function_signal</h3>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">function_signal</span><span class="p">(</span><span class="n">template</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">FunctionTemplate</span><span class="p">],</span> <span class="n">channels</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Id</span><span class="p">[</span><span class="n">FunctionTemplate</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">PlcChannelFacet</span><span class="p">],</span> <span class="n">signals</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Id</span><span class="p">[</span><span class="n">FunctionTemplate</span><span class="p">],</span> <span class="n">SignalFacet</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Signal</span> <span class="o">|</span> <span class="kc">None</span>
+</code></pre></div>
+<p>The signal of the function template <code>template</code>: its PLC channel's, else its signal facet's; <code>None</code> if it has neither.</p>
+<p><code>channels</code> is <code>plc_channel_facets(model)</code> and <code>signals</code> is <code>signal_facets(model)</code>, or a library's facets keyed by their subject.</p>
 <h3 id="function_templates">function_templates</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">function_templates</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">HasTables</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">frozendict</span><span class="p">[</span><span class="n">Id</span><span class="p">[</span><span class="n">FunctionTemplate</span><span class="p">],</span> <span class="n">FunctionTemplate</span><span class="p">]</span>
 </code></pre></div>
@@ -18829,7 +18857,7 @@ carries AC without DC on its ports; 1 where it does not. The first rule that dif
 <p>A pin with no printed marking sorts by its name. The ends do not pair when they have a
 different number of pins, or the same names in another order.</p>
 <h3 id="signal_kind">signal_kind</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">signal_kind</span><span class="p">(</span><span class="n">signal</span><span class="p">:</span> <span class="n">SignalType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SignalKind</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">signal_kind</span><span class="p">(</span><span class="n">signal</span><span class="p">:</span> <span class="n">Signal</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SignalKind</span>
 </code></pre></div>
 <p>The form and direction of a PLC signal type, for a channel's facet or a field request's.</p>
 <p><code>DI</code> is digital in, <code>DO</code> and <code>RELAY</code> digital out; the two analogue inputs and <code>RTD</code> analogue in;
@@ -18843,10 +18871,10 @@ reads the rack as the PLC list does. Each channel carries <code>signal_kind</cod
 A module with no channel is not listed. Raises <code>SchemaError</code>, as <code>plc_rack_modules</code> does,
 for a module or device with no designation.</p>
 <h3 id="signal_word">signal_word</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">signal_word</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">signal</span><span class="p">:</span> <span class="n">SignalType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">signal_word</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">signal</span><span class="p">:</span> <span class="n">Signal</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
 </code></pre></div>
 <p>The word <code>[words]</code> gives <code>signal</code>.</p>
-<p>Our defaults are <code>DI</code>, <code>DO</code>, <code>AI (V)</code>, <code>AI (mA)</code>, <code>AO (V)</code>, <code>AO (mA)</code>, <code>RTD</code> and <code>DO (relay)</code>.</p>
+<p>Our defaults are <code>DI</code>, <code>DO</code>, <code>AI (V)</code>, <code>AI (mA)</code>, <code>AO (V)</code>, <code>AO (mA)</code>, <code>RTD</code>, <code>TC</code> and <code>DO (relay)</code>.</p>
 <h3 id="sizes_of">sizes_of</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sizes_of</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sizes</span>
 </code></pre></div>
@@ -19972,7 +20000,7 @@ own page frame; every other page gets the section margin and background.</p>
 <p>One function a part declares, with the rating it has.</p>
 <p>A part with no function template has one row: <code>template</code> is <code>None</code>, <code>name</code> is <code>""</code>, <code>kind</code> is
 <code>None</code>, and <code>rating</code> is the part's own. Otherwise <code>rating</code> is the template's, else
-the part's.</p>
+the part's. <code>signal</code> is the elecdef <code>Signal</code> of a PLC channel or <code>signal</code> function, else <code>None</code>.</p>
 <h3 id="physicalnet">PhysicalNet</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">PhysicalNet</span>
 </code></pre></div>
@@ -20430,7 +20458,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.48/guide/harnesses/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/harnesses/">
       
       
       
@@ -563,17 +563,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Wires on a harness
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#fit-a-housing-on-a-parts-leads" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Fit a housing on a part's leads
       </span>
     </span>
   </a>
@@ -2046,17 +2035,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#fit-a-housing-on-a-parts-leads" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Fit a housing on a part's leads
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#add-crimp-contacts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2115,11 +2093,6 @@ end on a plug of <code>W1</code> is a wire of <code>W1</code>: <code>fransys.der
 A wire between plugs of two harnesses is the ERROR <code>WIRE_ON_TWO_HARNESSES</code>. A cable beside a wire
 prints <code>-W1-W1</code>; a cable that is the whole harness prints <code>-W1</code>.
 A harness of plain wires draws on a harness drawing as one block, with its end boxes and one line per wire, and no cable box.</p>
-<h2 id="fit-a-housing-on-a-parts-leads">Fit a housing on a part's leads</h2>
-<p><code>d.device("J1", "DEMO-HSG-4F", parent=k1, joins={"1": k1.coil["A1"], 2: k1.coil["A2"]})</code> fits the
-housing on the leads of <code>K1</code>. Each pair joins a pin of the new device to a pin of <code>K1</code>, with no wire
-and no cable (a <code>LEAD</code> link). The housing prints <code>-K1-J1</code>. <code>joins=</code> needs a parent device and refuses
-a pin twice or a pin of another device with an <code>AuthorError</code>.</p>
 <h2 id="add-crimp-contacts">Add crimp contacts</h2>
 <p><code>d.device("P1", "DEMO-HSG-4M", parent=w1, contacts="DEMO-CRIMP-M")</code> fits that contact part in every
 used pin of a connector item: a plug, a housing, or any part with a connector function.
@@ -2175,7 +2148,7 @@ prints it: on a unit's own document no text names that unit's tag.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.48 documentation
+      Fransys 0.23.49 documentation
     </div>
   
   

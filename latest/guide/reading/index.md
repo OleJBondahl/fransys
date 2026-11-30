@@ -199,17 +199,15 @@ lookup `port_designation` itself reads through.
 
 `fransys.derive.part_rating(model, part)` returns the rating stated on a part itself, for a
 part with no function to rate, such as a fuse link. `None` when the part states none. It reads
-the model after the build.
-A rating or an operating envelope is stated in the part file; the functions below read it back.
+the model after the build. The functions below read back what the part file states.
 
 `fransys.derive.function_rating(model, function)` returns the rating a function's template
 states, else its part's. `None` when neither states one.
 
 `fransys.derive.part_function_rows(model)` returns one `PartFunctionRow` per function a part
-declares: its `part`, `mpn`, `template`, `name`, `kind` and `rating`, sorted by MPN. A part with
-no function, such as a fuse link, has one row with `template` and `kind` `None` and `name`
-empty. `rating` is the function's own, else the part's, the rule `function_rating` reads. It
-needs no design: a parts-only build is enough.
+declares: its `part`, `mpn`, `template`, `name`, `kind`, `rating` and `signal`, sorted by MPN. A part with
+no function, such as a fuse link, has one row with `template` and `kind` `None`, `name` empty. `rating` is the function's own, else the part's. It
+needs no design. `signal` is the `Signal` of a PLC channel or `signal` function, else `None`.
 
 `fransys.derive.function_operating(model, function)` returns the operating envelope a
 function's template states. `None` with no template or no such facet.

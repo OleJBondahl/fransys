@@ -4,6 +4,9 @@ Every case builds a design over `examples/demo-parts`, freezes it and reads `che
 demo part's function template gets another rating for one test by replacing its `RatingFacet`
 """
 
+import dataclasses
+from decimal import Decimal
+
 import fransys as fr
 import fransys_parts
 import pytest
@@ -38,9 +41,10 @@ from fransys_model.checks.supplies import (
     check_supplies,
 )
 from fransys_model.derive import function_operating, function_rating, part_rating
-from fransys_model.elecdef import Current, LinkKind, Unit
+from fransys_model.derive.facts.figures import figure
+from fransys_model.elecdef import At, Current, LinkKind, Range, Rating, Role, Unit, Utilisation
 from fransys_model.kernel import Draft, Origin, Severity, evolve
-from fransys_model.vocab import Operating
+from fransys_model.vocab import Operating, RatingFacet, facets_of
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import internal_links, parts
 
@@ -292,3 +296,23 @@ def test_the_findings_do_not_depend_on_the_order_of_the_declarations() -> None:
     forward = findings(reverse=False)
     assert len(forward) == 3  # the motor, the lamp h1 (230 V) and the bridge lamp h2 (230 V)
     assert findings(reverse=True) == forward
+
+
+# -- AT-UTILISATION (R3837): a figure is read at exactly its use category ---------------------
+
+
+def test_an_ac15_contact_rating_is_read_back_and_only_a_request_for_ac15_sees_it() -> None:
+    model, p = line_motor()
+    main = fn_id(p["q1"], "main")
+    ac15 = Range(Role.RATED, at=At(Current.AC, Utilisation.AC_15), nom=Unit.A(3))
+    plain = rng(Unit.A, current=Current.AC, nom=25)
+    template = template_of(model, "DEMO-CTR-3P-24", "main")
+    old = [f.id for f in facets_of(model, RatingFacet).values() if f.subject == template.id]
+    facet = rating_facet(template)
+    facet = dataclasses.replace(facet, rating=Rating(current=(ac15, plain)))
+    model = evolve(model, remove=old, put=[facet], origin=Origin(file="t", line=1, note=""))
+    stated = function_rating(model, main)
+    assert stated is not None
+    assert figure(stated.current, Current.AC, Unit.A) == Decimal(25)
+    assert figure(stated.current, Current.AC, Unit.A, Utilisation.AC_15) == Decimal(3)
+    assert figure(stated.current, Current.AC, Unit.A, Utilisation.AC_1) is None

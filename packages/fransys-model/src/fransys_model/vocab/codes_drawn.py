@@ -2,6 +2,8 @@
 
 from fransys_model.kernel import CodeInfo, Severity
 
+REFERENCE_OFF_DOCUMENT = "REFERENCE_OFF_DOCUMENT"
+
 FINDING_CODES: tuple[CodeInfo, ...] = (
     CodeInfo(
         code="FUNCTION_NOT_DRAWN",
@@ -35,7 +37,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-wires",
     ),
     CodeInfo(
-        code="REFERENCE_OFF_DOCUMENT",
+        code=REFERENCE_OFF_DOCUMENT,
         severity=Severity.WARNING,
         stage="render",
         who="consumer",

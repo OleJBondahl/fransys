@@ -150,6 +150,15 @@ def _preferred(spots: Cands, prior: AnnexBox | None) -> list[Cand]:
     return [*(s for s in spots if prior and s[1] == prior.box), *(s for s in spots if not prior or s[1] != prior.box)]
 
 
+def _marker_held(spots: Cands, ink: Ink, area: Size | None) -> Cand | None:
+    """The first candidate in the content box that only markers block: a blocked label stands there, so a marker steps off it (R3829)."""
+    for c in spots:
+        found = list(hits(_probe(c[1]), [*ink[0], *ink[1]], {})) if area is None or inside(c[1], area) else []
+        if found and all(k.kind == "marker" for k in found):
+            return c
+    return None
+
+
 def _greedy(
     annexes: Sequence[Annex],
     cands: Sequence[Cands],
@@ -164,7 +173,7 @@ def _greedy(
     for i, (annex, spots) in enumerate(zip(annexes, cands, strict=True)):
         ordered = _preferred(spots, prior[i] if i < len(prior) else None)
         got = _first(ordered, ([*static, *(_solid(a.box) for j, a in enumerate(labels) if j not in blocked)], wires), (area, gap))
-        stand = got or next((c for c in spots if area is None or inside(c[1], area)), spots[0])
+        stand = got or _marker_held(spots, ink, area) or next((c for c in spots if area is None or inside(c[1], area)), spots[0])
         labels.append(AnnexBox(annex.owner, page, stand.box, stand.name, stand.turned))
         blocked += [] if got else [i]
     return labels, blocked

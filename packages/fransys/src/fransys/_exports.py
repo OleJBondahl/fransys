@@ -67,7 +67,7 @@ from ._times import TIMES_FILE, Timer
 from ._typst_compile import typst_compiler
 from .documents import engine_subject
 from .errors import FransysError
-from .pipeline import BuildFailedError, BuildResult, _Drawn, _library, _overview, _raw_findings, _Read, _resolved, _result_svgs, _sheets
+from .pipeline import BuildFailedError, BuildResult, _Drawn, _overview, _raw_findings, _raw_ordered, _Read, _result_svgs, _sheets
 lazy from .settings import Settings
 
 if TYPE_CHECKING:
@@ -249,7 +249,7 @@ def export_names(result: BuildResult, *, unit: object = None) -> dict[tuple[str,
     Does not write a file, compile a PDF or run `check`.
     """
     model = result.model
-    drawn = _Drawn(model, {}, DiagramLayout(diagrams=()), _library(result), {})
+    drawn = _Drawn(model, {}, DiagramLayout(diagrams=()), result.library, {})
     resolved = _resolve_unit(model, unit)
     names = _ledger(_Export(drawn, result.settings, resolved, design=_design(model, unit, resolved)), names_only=True).names
     if unit is None:
@@ -311,13 +311,13 @@ def write(
     svgs = _result_svgs(result)
     out_dir.mkdir(parents=True, exist_ok=True)
     _write_result_intermediates(result, svgs, intermediates)
-    findings = _resolved(raw := _raw_findings(result, svgs), model)
+    raw = _raw_findings(result, svgs)
     _clean_stale_exports(out_dir, model, resolved_unit)
-    _raise_on_errors(findings, model)
+    _raise_on_errors(_raw_ordered(raw, model), model)
     timer = Timer(result.times.steps)
     exports = _exports(
         _Export(
-            _Drawn(model, result.drawings, result.diagrams, _library(result), svgs),
+            _Drawn(model, result.drawings, result.diagrams, result.library, svgs),
             result.settings,
             resolved_unit,
             raw,
@@ -347,7 +347,7 @@ def _write_result_intermediates(result: BuildResult, svgs: dict[str, str], inter
     if intermediates is None:
         return
     intermediates.mkdir(parents=True, exist_ok=True)
-    drawn = _Drawn(result.model, result.drawings, result.diagrams, _library(result), result.page_svgs)
+    drawn = _Drawn(result.model, result.drawings, result.diagrams, result.library, result.page_svgs)
     _write_intermediates(
         drawn, {} if refuses(result.findings) else svgs, intermediates, result.settings.pdf
     )  # an errored build holds no drawn page (model-0077)

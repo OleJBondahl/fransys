@@ -19,7 +19,6 @@ from fransys_layout.core.sym_values import Sym
 from fransys_layout.core.values import Box, Orientation, Pin, Size
 
 R0_TO_R270 = ("R0", "R90", "R180", "R270")
-EIGHT = (*R0_TO_R270, "MR0", "MR90", "MR180", "MR270")
 
 
 FOOTPRINT = Box(-8, -16, 16, 32)

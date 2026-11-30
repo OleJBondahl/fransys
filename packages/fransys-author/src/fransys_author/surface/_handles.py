@@ -11,9 +11,10 @@ lazy from fransys_author.handles import Fn as EngineFn
 lazy from fransys_author.surface import _fn_pole, _throws
 lazy from fransys_author.surface._removed import refuse
 lazy from fransys_model.derive import pin_order
+lazy from fransys_model.elecdef import Signal
 lazy from fransys_model.kernel import Id, natural_join
 lazy from fransys_model.vocab import Function as ModelFunction
-lazy from fransys_model.vocab import SignalType, identifier
+lazy from fransys_model.vocab import identifier
 
 Pin = Port
 
@@ -118,11 +119,10 @@ class Fn[P: str | int = Any]:
         """
         return _fn_pole.checked(self, n)
 
-    def plc(  # noqa: PLR0913 -- one keyword per PLC fact the call sets; a request object would be a second spelling
+    def plc(
         self,
-        signal: SignalType | None = None,
+        signal: Signal | None = None,
         name: str | None = None,
-        priority: int = 0,
         *,
         routing: str | None = None,
         configured: bool = True,
@@ -135,7 +135,7 @@ class Fn[P: str | int = Any]:
         `""` writes it empty) and `configured=False` (leave the channel out of the CDP file) apply to it.
         `description` is one line of text for the PLC list; a blank one raises.
         """
-        self._fn.plc(None if signal is None else signal.value, name, priority, routing=routing, configured=configured, description=description)
+        self._fn.plc(signal, name, routing=routing, configured=configured, description=description)
         return self
 
     def scale(self, unit: str | None = None, *, raw: tuple[int, int], eng: tuple[str | Decimal, str | Decimal]) -> Fn:

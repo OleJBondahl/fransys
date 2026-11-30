@@ -7,21 +7,22 @@ from fransys_wago import modules_xml
 from fransys_wago.signals import SIGNALS
 
 from fransys_model.derive import cdp_kind, plc_rack_modules, rack_modules_for_cdp
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import SchemaError
-from fransys_model.vocab.enums import SignalType
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "rack.xml"
 
 # The table of the order, spelled out here so that a change to it in the package shows up.
 EXPECTED = {
-    SignalType.DI: ("0", "bool", "Digital input channel"),
-    SignalType.DO: ("1", "bool", "Digital output channel"),
-    SignalType.AI_CURRENT: ("0", "short", "Analog input channel"),
-    SignalType.AI_VOLTAGE: ("0", "short", "Analog input channel"),
-    SignalType.AO_CURRENT: ("1", "short", "Analog output channel"),
-    SignalType.AO_VOLTAGE: ("1", "short", "Analog output channel"),
-    SignalType.RTD: ("0", "short", "Analog input channel"),
-    SignalType.RELAY: ("1", "bool", "Digital output channel"),
+    Signal.DI: ("0", "bool", "Digital input channel"),
+    Signal.DO: ("1", "bool", "Digital output channel"),
+    Signal.AI_CURRENT: ("0", "short", "Analog input channel"),
+    Signal.AI_VOLTAGE: ("0", "short", "Analog input channel"),
+    Signal.AO_CURRENT: ("1", "short", "Analog output channel"),
+    Signal.AO_VOLTAGE: ("1", "short", "Analog output channel"),
+    Signal.RTD: ("0", "short", "Analog input channel"),
+    Signal.TC: ("0", "short", "Analog input channel"),
+    Signal.RELAY: ("1", "bool", "Digital output channel"),
 }
 
 
@@ -193,7 +194,7 @@ def test_a_module_without_channels_is_not_emitted(demo_rack):
 def test_a_channel_less_module_takes_no_letter(new_rack):
     rack = new_rack()
     coupler = rack.part("coupler", "750-X", ())
-    card = rack.part("card", "750-X", (SignalType.DI,))
+    card = rack.part("card", "750-X", (Signal.DI,))
     rack.module(coupler, "m0", "A0", 0)
     rack.module(card, "m1", "A1", 1)
     root = _parse(modules_xml(rack.freeze(), rack.rack))
@@ -202,8 +203,8 @@ def test_a_channel_less_module_takes_no_letter(new_rack):
 
 def test_letters_run_a_to_z_then_aa_and_restart_per_mpn(new_rack):
     rack = new_rack()
-    part = rack.part("card", "750-X", (SignalType.DI,))
-    other = rack.part("other", "750-Y", (SignalType.DI,))
+    part = rack.part("card", "750-X", (Signal.DI,))
+    other = rack.part("other", "750-Y", (Signal.DI,))
     for number in range(27):
         rack.module(part, f"m{number:02}", f"A{number}", number)
     rack.module(other, "y", "Y1", 100)
@@ -215,7 +216,7 @@ def test_letters_run_a_to_z_then_aa_and_restart_per_mpn(new_rack):
 
 def test_letters_continue_past_zz(new_rack):
     rack = new_rack()
-    part = rack.part("card", "750-X", (SignalType.DI,))
+    part = rack.part("card", "750-X", (Signal.DI,))
     for number in range(704):
         rack.module(part, f"m{number:03}", f"A{number}", number)
     names = [m.get("Name") for m in _parse(modules_xml(rack.freeze(), rack.rack))]
@@ -234,13 +235,13 @@ def test_letters_continue_past_zz(new_rack):
 @pytest.mark.parametrize(
     ("signals", "suffix"),
     [
-        ((SignalType.DI,) * 4, "_4DI_a"),
-        ((SignalType.RELAY,) * 2, "_2DO_a"),
-        ((SignalType.AI_VOLTAGE,) * 3, "_3AI_a"),
-        ((SignalType.RTD, SignalType.AI_CURRENT), "_2AI_a"),
-        ((SignalType.AO_CURRENT,) * 2, "_2AO_a"),
-        ((SignalType.DI, SignalType.DO), ""),
-        ((SignalType.AI_CURRENT, SignalType.DI), ""),
+        ((Signal.DI,) * 4, "_4DI_a"),
+        ((Signal.RELAY,) * 2, "_2DO_a"),
+        ((Signal.AI_VOLTAGE,) * 3, "_3AI_a"),
+        ((Signal.RTD, Signal.AI_CURRENT), "_2AI_a"),
+        ((Signal.AO_CURRENT,) * 2, "_2AO_a"),
+        ((Signal.DI, Signal.DO), ""),
+        ((Signal.AI_CURRENT, Signal.DI), ""),
     ],
 )
 def test_the_module_name_is_the_cdp_kind_or_the_bare_order_number_when_kinds_are_mixed(new_rack, signals, suffix):
@@ -250,8 +251,8 @@ def test_the_module_name_is_the_cdp_kind_or_the_bare_order_number_when_kinds_are
 
 
 def test_a_mixed_module_writes_outputs_first_and_nr_restarts_per_direction(new_rack):
-    rack, module = _one_module_rack(new_rack, (SignalType.DI, SignalType.DO, SignalType.DI, SignalType.DO))
-    for index, (name, signal) in enumerate((("In_a", SignalType.DI), ("Out_a", SignalType.DO), ("In_b", SignalType.DI), ("Out_b", SignalType.DO))):
+    rack, module = _one_module_rack(new_rack, (Signal.DI, Signal.DO, Signal.DI, Signal.DO))
+    for index, (name, signal) in enumerate((("In_a", Signal.DI), ("Out_a", Signal.DO), ("In_b", Signal.DI), ("Out_b", Signal.DO))):
         rack.device(f"d{index}", f"B{index}", name, module.channels[index], signal=signal)
     (element,) = _parse(modules_xml(rack.freeze(), rack.rack))
     assert [(c.get("Name"), c.get("Input"), c.get("Nr")) for c in element] == [
@@ -262,7 +263,7 @@ def test_a_mixed_module_writes_outputs_first_and_nr_restarts_per_direction(new_r
     ]
 
 
-@pytest.mark.parametrize("signal", list(SignalType))
+@pytest.mark.parametrize("signal", list(Signal))
 def test_each_signal_type_reads_from_the_table(new_rack, signal):
     rack, _ = _one_module_rack(new_rack, (signal,))
     ((channel,),) = [list(m) for m in _parse(modules_xml(rack.freeze(), rack.rack))]
@@ -274,11 +275,11 @@ def test_each_signal_type_reads_from_the_table(new_rack, signal):
 
 
 def test_the_signal_table_covers_every_signal_type():
-    assert set(SIGNALS) == {cdp_kind(s) for s in SignalType}
-    assert set(EXPECTED) == set(SignalType)
+    assert set(SIGNALS) == {cdp_kind(s) for s in Signal}
+    assert set(EXPECTED) == set(Signal)
 
 
-@pytest.mark.parametrize("signal", list(SignalType))
+@pytest.mark.parametrize("signal", list(Signal))
 def test_the_package_table_is_the_spelled_out_one(signal):
     entry = SIGNALS[cdp_kind(signal)]
     assert (entry.kind, entry.description) == EXPECTED[signal][1:]
@@ -297,16 +298,16 @@ def test_the_package_table_is_the_spelled_out_one(signal):
     ],
 )
 def test_a_bound_channel_name_is_the_bare_sanitised_signal_name_and_never_the_designation(new_rack, designation, signal_name, expected):
-    rack, _ = _one_module_rack(new_rack, (SignalType.DI,), [(designation, signal_name)])
+    rack, _ = _one_module_rack(new_rack, (Signal.DI,), [(designation, signal_name)])
     assert _channel_names(rack) == [expected]
 
 
 @pytest.mark.parametrize(
     ("signals", "expected"),
     [
-        ((SignalType.DI,) * 2, ["DI1", "DI2"]),
-        ((SignalType.AI_CURRENT, SignalType.RTD), ["AI1", "AI2"]),
-        ((SignalType.DI, SignalType.DO, SignalType.DI, SignalType.DO), ["DO2", "DO4", "DI1", "DI3"]),
+        ((Signal.DI,) * 2, ["DI1", "DI2"]),
+        ((Signal.AI_CURRENT, Signal.RTD), ["AI1", "AI2"]),
+        ((Signal.DI, Signal.DO, Signal.DI, Signal.DO), ["DO2", "DO4", "DI1", "DI3"]),
     ],
 )
 def test_a_spare_channel_name_is_its_pin_label(new_rack, signals, expected):
@@ -317,14 +318,14 @@ def test_a_spare_channel_name_is_its_pin_label(new_rack, signals, expected):
 
 def test_a_spare_takes_the_name_set_on_its_own_channel(new_rack):
     rack = new_rack()
-    module = rack.module(rack.part("p", "750-X", (SignalType.DI,) * 2), "m", "A1", 1)
+    module = rack.module(rack.part("p", "750-X", (Signal.DI,) * 2), "m", "A1", 1)
     rack.spare("s", module.channels[0], name="unused")
     assert _channel_names(rack) == ["unused", "DI2"]
 
 
 def test_an_unconfigured_channel_is_not_written_and_its_neighbours_keep_their_nr(new_rack):
     rack = new_rack()
-    module = rack.module(rack.part("p", "750-X", (SignalType.DI,) * 3), "m", "A1", 1)
+    module = rack.module(rack.part("p", "750-X", (Signal.DI,) * 3), "m", "A1", 1)
     rack.spare("s", module.channels[1], configured=False)
     (element,) = _parse(modules_xml(rack.freeze(), rack.rack))
     assert [(c.get("Name"), c.get("Nr")) for c in element] == [("DI1", "0"), ("DI3", "2")]
@@ -334,7 +335,7 @@ def test_an_unconfigured_channel_is_not_written_and_its_neighbours_keep_their_nr
 @pytest.mark.parametrize(("routing", "written"), [(None, None), ("", ""), ("Controller.Section.Tank_level_A", "Controller.Section.Tank_level_A")])
 def test_routing_is_written_only_when_set_and_empty_when_empty(new_rack, routing, written):
     rack = new_rack()
-    module = rack.module(rack.part("p", "750-X", (SignalType.DI,)), "m", "A1", 1)
+    module = rack.module(rack.part("p", "750-X", (Signal.DI,)), "m", "A1", 1)
     rack.device("d", "B1", "Door", module.channels[0], routing=routing)
     ((channel,),) = [list(m) for m in _parse(modules_xml(rack.freeze(), rack.rack))]
     assert channel.get("Routing") == written
@@ -343,8 +344,8 @@ def test_routing_is_written_only_when_set_and_empty_when_empty(new_rack, routing
 
 def test_a_scale_with_no_unit_writes_no_unit_attribute_but_the_operator(new_rack):
     rack = new_rack()
-    module = rack.module(rack.part("p", "750-X", (SignalType.AI_CURRENT,)), "m", "A1", 1)
-    rack.device("t", "T1", "Lvl", module.channels[0], signal=SignalType.AI_CURRENT, scaling=(None, 0, 10, Decimal(0), Decimal(1)))
+    module = rack.module(rack.part("p", "750-X", (Signal.AI_CURRENT,)), "m", "A1", 1)
+    rack.device("t", "T1", "Lvl", module.channels[0], signal=Signal.AI_CURRENT, scaling=(None, 0, 10, Decimal(0), Decimal(1)))
     ((channel,),) = [list(m) for m in _parse(modules_xml(rack.freeze(), rack.rack))]
     assert "Unit" not in channel.attrib
     assert [child.tag for child in channel] == ["Operator"]
@@ -352,25 +353,25 @@ def test_a_scale_with_no_unit_writes_no_unit_attribute_but_the_operator(new_rack
 
 def test_a_channel_with_a_device_but_no_signal_name_is_named_as_a_spare(new_rack):
     rack = new_rack()
-    module = rack.module(rack.part("p", "750-X", (SignalType.DI,) * 2), "m", "A1", 1)
+    module = rack.module(rack.part("p", "750-X", (Signal.DI,) * 2), "m", "A1", 1)
     rack.device("dev", "B1", None, module.channels[1])
     assert _channel_names(rack) == ["DI1", "DI2"]
 
 
 def test_a_name_that_sanitises_to_nothing_is_written_as_the_channel_label(new_rack):
-    rack, _ = _one_module_rack(new_rack, (SignalType.DI,), [("--", "!!")])
+    rack, _ = _one_module_rack(new_rack, (Signal.DI,), [("--", "!!")])
     assert _channel_names(rack) == ["DI1"]
 
 
 def test_scaling_prints_the_numbers_as_they_are(new_rack):
     rack = new_rack()
-    module = rack.module(rack.part("p", "750-X", (SignalType.AI_CURRENT,) * 2), "m", "A1", 1)
+    module = rack.module(rack.part("p", "750-X", (Signal.AI_CURRENT,) * 2), "m", "A1", 1)
     rack.device(
         "t1",
         "T1",
         "Lvl",
         module.channels[0],
-        signal=SignalType.AI_CURRENT,
+        signal=Signal.AI_CURRENT,
         scaling=("bar", 0, 32767, Decimal("0.50"), Decimal("-1E+2")),
     )
     rack.device(
@@ -378,7 +379,7 @@ def test_scaling_prints_the_numbers_as_they_are(new_rack):
         "T2",
         "Flw",
         module.channels[1],
-        signal=SignalType.AI_CURRENT,
+        signal=Signal.AI_CURRENT,
         scaling=("m", 4, 20, Decimal(0), Decimal(5)),
     )
     text = modules_xml(rack.freeze(), rack.rack)
@@ -391,7 +392,7 @@ def test_scaling_prints_the_numbers_as_they_are(new_rack):
 
 def test_scaling_follows_the_row_whatever_the_signal(new_rack):
     rack = new_rack()
-    module = rack.module(rack.part("p", "750-X", (SignalType.DI,)), "m", "A1", 1)
+    module = rack.module(rack.part("p", "750-X", (Signal.DI,)), "m", "A1", 1)
     rack.device("d", "B1", "Door", module.channels[0], scaling=("x", 0, 1, Decimal(0), Decimal(1)))
     ((channel,),) = [list(m) for m in _parse(modules_xml(rack.freeze(), rack.rack))]
     assert channel.get("Unit") == "x"
@@ -410,14 +411,14 @@ def test_xml_special_characters_are_escaped_and_round_trip(new_rack):
     description = 'Module <A> & "B"\nline two\ttab\rend'
     unit = 'a<b>&"c"\nd'
     rack = new_rack()
-    part = rack.part("p", "750-X", (SignalType.AI_CURRENT,), description=description)
+    part = rack.part("p", "750-X", (Signal.AI_CURRENT,), description=description)
     module = rack.module(part, "m", "A1", 1)
     rack.device(
         "t1",
         "T1",
         "Lvl",
         module.channels[0],
-        signal=SignalType.AI_CURRENT,
+        signal=Signal.AI_CURRENT,
         scaling=(unit, 4, 20, Decimal(0), Decimal(100)),
     )
     text = modules_xml(rack.freeze(), rack.rack)
@@ -458,7 +459,7 @@ def test_a_rack_that_is_not_an_item_is_refused(demo_rack):
 
 def test_a_spare_in_each_of_two_modules_is_written_as_its_own_label(new_rack):
     rack = new_rack()
-    part = rack.part("p", "750-X", (SignalType.DI,) * 2)
+    part = rack.part("p", "750-X", (Signal.DI,) * 2)
     first, second = rack.module(part, "m1", "A1", 1), rack.module(part, "m2", "A2", 2)
     rack.device("dev1", "B1", "Door", first.channels[1])
     rack.device("dev2", "B2", "Gate", second.channels[0])

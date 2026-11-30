@@ -8,7 +8,7 @@ import pytest
 from part_roots import part_root
 
 from fransys_model.derive import function_templates
-from fransys_model.elecdef import Connection, Current, Quantity, Unit
+from fransys_model.elecdef import Connection, Current, Quantity, Unit, Utilisation
 from fransys_model.kernel import Severity, freeze, make_id
 from fransys_model.vocab import (
     BlockFacet,
@@ -326,3 +326,12 @@ def test_demo_twin_terminal_states_two_conductors_and_the_plain_one_states_none(
 def test_part_connection_refuses_a_bad_table(tmp_path, table):
     findings = _lint(tmp_path, _function_with(f"\n[connection]\n{table}\n"))
     assert any(f.severity is Severity.ERROR for f in findings)
+
+
+def test_a_figure_at_a_use_category_loads_as_an_elecdef_utilisation(tmp_path):
+    text = _function_with('\n[function.rating]\ncurrent = [{ nom = "3 A", at = ["AC", "AC-15", "230 V"] }]\n')
+    model = freeze(fransys_parts.load_path(part_root(tmp_path, text)))
+    (facet,) = facets_of(model, RatingFacet).values()
+    (current,) = facet.rating.current
+    assert (current.at.get(Current), current.at.get(Utilisation)) == (Current.AC, Utilisation.AC_15)
+    assert current.at.get(Unit.V.kind) == Quantity(Decimal(230), Unit.V)

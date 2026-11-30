@@ -5,7 +5,7 @@ from typing import Any
 import fransys as fr
 import pytest
 from fransys._codes import BY_CODE
-from fransys._finding_text import filled_fix
+from fransys._finding_text import described, filled_fix
 from fransys.pipeline import BuildFailedError
 
 from fransys_model.kernel import SchemaError
@@ -32,16 +32,19 @@ def _finding(message: str) -> fr.Finding:
     )
 
 
-def test_a_described_message_keeps_its_one_head() -> None:
-    head = "UNIT_REVISION_CLASH (error): two releases\n  subject: unit -U1"
-    text = str(BuildFailedError((_finding(head),), model=_MODEL))
+def test_a_raw_message_prints_one_head_and_its_subjects_once() -> None:
+    subject = next(i for i in _MODEL.origins if i.kind == "item")
+    finding = fr.Finding(code="UNIT_REVISION_CLASH", severity=fr.Severity.ERROR, subjects=(subject,), message="two releases", fix="Write: x")
+    text = str(BuildFailedError((finding,), model=_MODEL))
+    assert text.startswith(described(finding, _MODEL))
     assert text.count("UNIT_REVISION_CLASH") == 1
-    assert text.startswith("UNIT_REVISION_CLASH (error): two releases")
+    assert text.count("  subject: ") == 1
 
 
-def test_a_plain_message_gets_the_same_head() -> None:
-    text = str(BuildFailedError((_finding("two releases"),), model=_MODEL))
-    assert text.startswith("UNIT_REVISION_CLASH (error): two releases")
+def test_a_message_quoting_the_head_still_gets_its_own_head() -> None:
+    quoted = "UNIT_REVISION_CLASH (error): two releases"
+    text = str(BuildFailedError((_finding(quoted),), model=_MODEL))
+    assert text.startswith(f"UNIT_REVISION_CLASH (error): {quoted}")
 
 
 def test_an_error_ends_with_its_fix_and_findings_row_url() -> None:

@@ -62,7 +62,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="pdf",
         who="consumer",
         cause=("A document's cover or notes text uses a Markdown construct the PDF renderer does not support."),
-        fix=("No call clears this: rewrite the cover or notes text of <subject> using only the supported Markdown subset."),
+        fix=("No call clears this: rewrite the cover or notes text of <subject> using only the Markdown subset in documents.md."),
         page="findings-pdf",
     ),
     CodeInfo(

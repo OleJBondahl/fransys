@@ -25,6 +25,7 @@ from fransys_model.vocab import Unit as ModelUnit
 from ._cable_handles import Cable
 from ._decimal import as_decimal
 from ._design_support import _as_function, _identity, _stamped, _strip_text
+from ._earth_net import pe_key
 from ._enums import member
 from ._keys import scoped, sorted_pair, spliced
 from ._origin import caller_origin
@@ -229,25 +230,25 @@ class BuildScope:
         return WireHints(self._design, self._prefix, self._block)
 
     def net(self: Scope, name: str, *ports: Port, cls: str = "control", potential: str | None = None) -> None:
-        """A declared `Net`."""
+        """A declared `Net`; a second net of the same name in the scope is a name clash."""
         net_class = member(NetClass, cls, field="net class")
-        if name == "PE":
-            self._design._earths.refuse_net(self._prefix)
         key = scoped(self._prefix, "net", name)
-        record = Net(
-            id=make_id(Net, key),
-            key=key,
-            name=name,
-            net_class=net_class,
-            ports=tuple(port.id for port in ports),
-            potential=potential,
-        )
+        if key == pe_key(self._prefix):
+            self._design._nets.refuse_declared(key)
+        record = Net(id=make_id(Net, key), key=key, name=name, net_class=net_class, ports=tuple(port.id for port in ports), potential=potential)
         self._design._add(record, caller_origin())
+
+    def series_net(self: Scope, name: str, *ports: Port) -> None:
+        """Add `ports` to the scope's net `name`; every `net=` of a series naming it joins this one `Net` (SERIES-NET)."""
+        key = scoped(self._prefix, "net", name)
+        net_class = member(NetClass, "control", field="net class")
+        proto = Net(id=make_id(Net, key), key=key, name=name, net_class=net_class, ports=(), potential=None)
+        self._design._nets.collect(proto, tuple(port.id for port in ports), caller_origin())
 
     def earth(self: Scope, *ports: Port) -> None:
         """Collect `ports` for the scope's one `PE` net, which the draft gets when it is read."""
-        ids = tuple(p.id for p in ports)
-        self._design._earths.collect(self._prefix, ids, caller_origin(), self._design._draft)
+        key = pe_key(self._prefix)
+        self._design._nets.earth(key, tuple(p.id for p in ports), caller_origin(), self._design._draft)
 
     def mate(self: Scope, a: Fn | Item, b: Fn | Item) -> None:
         """Two CONNECTOR or TERMINAL functions plugged together; others are refused."""

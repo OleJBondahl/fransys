@@ -7,12 +7,13 @@ from pathlib import Path
 from typing import Any
 
 import fransys as fr
+import fransys_parts
 import pytest
 from _expected_codes import expect_codes
+from demo_designs import cabinet_design
 from fransys._exports import _Export, _exports, _file_safe
 from fransys.pipeline import (
     BuildFailedError,
-    BuildResult,
     _Drawn,
     _svgs,
     _svgs_cache,
@@ -20,7 +21,7 @@ from fransys.pipeline import (
 
 from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout
-from fransys_model.kernel import Draft, Finding, Id, Origin, Severity, make_id
+from fransys_model.kernel import Draft, Id, Origin, Severity, make_id
 from fransys_model.vocab import Aspect, AspectNode, Document, DocumentPreset
 from fransys_model.vocab.connectivity import Conductor
 from fransys_model.vocab.core import Function, Item, Port, Unit, UnitRelease
@@ -29,75 +30,48 @@ from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet, Core
 from fransys_model.vocab.revision import Revision
 from fransys_model.vocab.templates import FunctionTemplate, Part, PortTemplate
 
-from ._board_and_rack import build_board_and_rack_model
+from ._board_and_rack import build_board_and_rack
 
 
-def _error_finding(subject: Id[Any]) -> Finding:
-    return Finding(
-        code="DEMO_ERROR",
-        severity=Severity.ERROR,
-        subjects=(subject,),
-        message="demo",
-        fix="Write: x",
-    )
-
-
-def _warning_finding(subject: Id[Any]) -> Finding:
-    return Finding(
-        code="DEMO_WARNING",
-        severity=Severity.WARNING,
-        subjects=(subject,),
-        message="demo",
-        fix="Write: x",
-    )
-
-
-# -- F2: parts -----------------------------------------------------------------
-
-
-def test_parts_with_no_packages_gives_an_empty_draft():
-    draft = fr.parts()
-    assert draft.records() == ()
-
-
-def test_parts_loads_a_package():
-    draft = fr.parts("demo_parts")
-    assert draft.records()
+def _errored_cabinet() -> fr.BuildResult:
+    """A real build holding an ERROR, a WARNING and INFO: the demo cabinet plus a function whose part has a port its symbol lacks."""
+    parts = fransys_parts.load("demo_parts")
+    clash, _part_id, _port_id = _model_with_a_symbol_port_mismatch()
+    result = fr.build(parts, cabinet_design(parts).draft(), clash)
+    expect_codes(result, "DESIGNATION_DUPLICATE")
+    return result
 
 
 # -- F5: the findings policy, no escape hatch -----------------------------------
 
 
-def test_error_finding_blocks_every_export_and_raises_build_errors(demo_cabinet, tmp_path, demo_cabinet_result):
-    subject = next(iter(demo_cabinet.tables["item"]))
-    result = replace(demo_cabinet_result, findings=(_error_finding(subject),))
+def test_error_finding_blocks_every_export_and_raises_build_errors(tmp_path):
+    result = _errored_cabinet()
     out_dir = tmp_path / "out"
     with pytest.raises(BuildFailedError) as excinfo:
         fr.write(result, out_dir)
     assert excinfo.value.findings
-    assert all(f.code == "DEMO_ERROR" for f in excinfo.value.findings)
-    origin = demo_cabinet.origins[subject]
+    assert all(f.severity is Severity.ERROR for f in excinfo.value.findings)
+    subject = excinfo.value.findings[0].subjects[0]
+    origin = result.model.origins[subject]
     assert f"{origin.file}:{origin.line}" in str(excinfo.value)
     assert not out_dir.exists() or list(out_dir.iterdir()) == []
 
 
-def test_warning_finding_does_not_block_any_export(demo_cabinet, tmp_path, demo_cabinet_result):
-    subject = next(iter(demo_cabinet.tables["item"]))
-    result = replace(demo_cabinet_result, findings=(_warning_finding(subject),))
-    out_dir = tmp_path / "out"
-    written = fr.write(result, out_dir)
+def test_warning_finding_does_not_block_any_export(tmp_path, demo_cabinet_result):
+    assert any(f.severity is Severity.WARNING for f in demo_cabinet_result.findings)  # examined: the build holds a WARNING
+    written = fr.write(demo_cabinet_result, tmp_path / "out")
     assert written
     assert {"DEMO-1-v1.1-bom.csv", "DEMO-1-v1.1-overview.html"} <= {p.name for p in written}
 
 
-def test_a_blocked_write_draws_no_svg_where_the_unblocked_write_draws_them(demo_cabinet, tmp_path, demo_cabinet_result):
+def test_a_blocked_write_draws_no_svg_where_the_unblocked_write_draws_them(tmp_path):
     """0028 amended (model-0077): an errored build's intermediates hold no drawn page.
 
     The positive twin is `test_a_harness_svg_intermediate_has_no_colon_in_its_name`: the same
     model with no finding writes its SVGs.
     """
-    subject = next(iter(demo_cabinet.tables["item"]))
-    result = replace(demo_cabinet_result, findings=(_error_finding(subject),))
+    result = _errored_cabinet()
     out_dir, intermediates = tmp_path / "out", tmp_path / "intermediates"
     with pytest.raises(BuildFailedError):
         fr.write(result, out_dir, intermediates=intermediates)
@@ -118,7 +92,7 @@ def test_a_harness_svg_intermediate_has_no_colon_in_its_name(tmp_path, demo_cabi
 
     The SVG this fixture writes is its `SYSTEM` document's rendered `SCHEMATIC` page.
     """
-    result = replace(demo_cabinet_result, findings=())
+    result = demo_cabinet_result
     intermediates = tmp_path / "intermediates"
     fr.write(result, tmp_path / "out", intermediates=intermediates)
     svgs = list(intermediates.glob("*.svg"))
@@ -159,7 +133,7 @@ def test_no_written_file_has_a_name_windows_forbids(fixture, request, tmp_path, 
     """
     built = request.getfixturevalue(f"{fixture}_result")
     model = built.model
-    result = BuildResult(model=model, findings=(), drawings=built.drawings, page_svgs=built.page_svgs)
+    result = built
     names: set[str] = set()
     original = Path.write_bytes
 
@@ -233,19 +207,17 @@ def _assert_only_exports_removed(out_dir):
 def test_stale_exports_are_removed_on_a_successful_write(tmp_path, demo_cabinet_result):
     out_dir = tmp_path / "out"
     _plant_stale_files(out_dir)
-    result = replace(demo_cabinet_result, findings=())
+    result = demo_cabinet_result
     fr.write(result, out_dir)
     _assert_only_exports_removed(out_dir)
     assert (out_dir / "data" / "DEMO-1-v1.1-bom.csv").read_text(encoding="utf-8") != "stale"
 
 
-def test_stale_exports_are_removed_on_the_raise_path(demo_cabinet, tmp_path, demo_cabinet_result):
+def test_stale_exports_are_removed_on_the_raise_path(tmp_path):
     out_dir = tmp_path / "out"
     _plant_stale_files(out_dir)
-    subject = next(iter(demo_cabinet.tables["item"]))
-    result = replace(demo_cabinet_result, findings=(_error_finding(subject),))
     with pytest.raises(BuildFailedError):
-        fr.write(result, out_dir)
+        fr.write(_errored_cabinet(), out_dir)
     _assert_only_exports_removed(out_dir)
 
 
@@ -253,7 +225,7 @@ def test_stale_exports_are_removed_on_the_raise_path(demo_cabinet, tmp_path, dem
 
 
 def test_terminal_export_is_one_file_for_every_strip(tmp_path, demo_cabinet_result):
-    result = replace(demo_cabinet_result, findings=())
+    result = demo_cabinet_result
     written = fr.write(result, tmp_path / "out")
     names = {p.name for p in written}
     assert "DEMO-1-v1.1-terminals.csv" in names
@@ -262,8 +234,7 @@ def test_terminal_export_is_one_file_for_every_strip(tmp_path, demo_cabinet_resu
 
 
 def test_connector_export_is_one_file_and_the_rack_export_is_named_from_its_reference(tmp_path):
-    model = build_board_and_rack_model()
-    result = BuildResult(model=model, findings=())
+    result = build_board_and_rack()
     written = fr.write(result, tmp_path / "out")
     names = {p.name for p in written}
     assert "P-1-v1.1-connectors.csv" in names
@@ -271,8 +242,7 @@ def test_connector_export_is_one_file_and_the_rack_export_is_named_from_its_refe
 
 
 def test_board_netlist_is_written_to_intermediates_named_from_its_reference(tmp_path):
-    model = build_board_and_rack_model()
-    result = BuildResult(model=model, findings=())
+    result = build_board_and_rack()
     intermediates = tmp_path / "intermediates"
     fr.write(result, tmp_path / "out", intermediates=intermediates)
     assert (intermediates / "netlist-A2.net").exists()
@@ -284,7 +254,7 @@ def test_out_dir_never_receives_an_svg(tmp_path, demo_cabinet_result):
     `_exports()` cannot emit an `.svg` key today (it never calls a drawing function), so
     this is "true by construction" -- exactly why it must stay a live assertion: a future
     """
-    result = replace(demo_cabinet_result, findings=())
+    result = demo_cabinet_result
     out_dir, intermediates = tmp_path / "out", tmp_path / "intermediates"
     written = fr.write(result, out_dir, intermediates=intermediates)
     assert written
@@ -297,7 +267,7 @@ def test_out_dir_never_receives_an_svg(tmp_path, demo_cabinet_result):
 
 
 def test_two_writes_of_one_result_give_byte_equal_files(tmp_path, demo_cabinet_result):
-    result = replace(demo_cabinet_result, findings=())
+    result = demo_cabinet_result
     first = fr.write(result, tmp_path / "out1")
     second = fr.write(result, tmp_path / "out2")
     assert {p.name for p in first} == {p.name for p in second}
@@ -311,7 +281,7 @@ _TEXT_SUFFIXES = {".csv", ".xml", ".md", ".json", ".html", ".txt"}
 
 def test_every_text_export_has_no_bom_and_no_carriage_return(tmp_path, demo_cabinet_result):
     """Guide build.md: UTF-8, no byte order mark, `\\n` line ends, on every OS."""
-    result = replace(demo_cabinet_result, findings=())
+    result = demo_cabinet_result
     written = [p for p in fr.write(result, tmp_path / "out") if p.suffix in _TEXT_SUFFIXES]
     assert {".csv"} <= {p.suffix for p in written}  # examined: text exports really were written
     bad = [p.name for p in written if p.read_bytes().startswith(b"\xef\xbb\xbf") or b"\r" in p.read_bytes()]
@@ -321,47 +291,24 @@ def test_every_text_export_has_no_bom_and_no_carriage_return(tmp_path, demo_cabi
 # -- F4: check ordering -------------------------------------------------------------
 
 
-def test_check_orders_error_then_warning_then_info(demo_cabinet, demo_cabinet_result):
-    subject = next(iter(demo_cabinet.tables["item"]))
-    findings = (
-        Finding(code="Z_INFO", severity=Severity.INFO, subjects=(subject,), message="z"),
-        Finding(
-            code="A_ERROR",
-            severity=Severity.ERROR,
-            subjects=(subject,),
-            message="a",
-            fix="Write: x",
-        ),
-        Finding(
-            code="M_WARNING",
-            severity=Severity.WARNING,
-            subjects=(subject,),
-            message="m",
-            fix="Write: x",
-        ),
-    )
-    result = replace(demo_cabinet_result, findings=findings)
-    resolved = fr.check(result)
+def test_check_orders_error_then_warning_then_info():
+    resolved = fr.check(_errored_cabinet())
     rank = {"error": 0, "warning": 1, "info": 2}
     severities = [f.severity for f in resolved]
+    assert {s.value for s in severities} == set(rank)  # examined: all three severities are present
     assert severities == sorted(severities, key=lambda s: rank[s.value])
-    assert resolved[0].code == "A_ERROR"
+    assert resolved[0].severity is Severity.ERROR
 
 
-def test_check_resolves_every_subject_through_describe(demo_cabinet):
-    subject = next(iter(demo_cabinet.tables["item"]))
-    origin = demo_cabinet.origins[subject]
-    result = BuildResult(
-        model=demo_cabinet,
-        findings=(_warning_finding(subject),),
-    )
-    (resolved,) = (f for f in fr.check(result) if f.code == "DEMO_WARNING")
-    assert f"{origin.file}:{origin.line}" in resolved.message
+def test_check_resolves_every_subject_through_describe():
+    result = _errored_cabinet()
+    (first, *_) = fr.check(result)
+    origin = result.model.origins[first.subjects[0]]
+    assert f"{origin.file}:{origin.line}" in first.message
 
 
 def test_check_calls_kicad_check_for_every_board():
-    model = build_board_and_rack_model()
-    result = BuildResult(model=model, findings=())
+    result = build_board_and_rack()
     findings = fr.check(result)
     # the SYSTEM document of the board model has no list rows or cable to print (INFO only)
     assert {f.code for f in findings} <= {"DOCUMENT_EMPTY_LIST", "DOCUMENT_NO_TOP_LEVEL_CABLES"}
@@ -789,3 +736,15 @@ def test_write_includes_cables_csv_for_the_system_and_for_a_unit(tmp_path):
     scoped = fr.write(result, tmp_path / "scoped", unit=unit_id)
     assert any(p.name.endswith("cables.csv") for p in scoped)
     assert not any(p.name.endswith("overview.html") for p in scoped)  # the system-view rule
+
+
+def test_a_hand_made_build_result_is_refused_before_anything_is_written(tmp_path, demo_cabinet_result):
+    """Only `fr.build` makes a `BuildResult`: a hand-made one would carry no findings and skip the ERROR policy (0640)."""
+    with pytest.raises(fr.FransysError, match=r"fr\.build"):
+        fr.BuildResult(model=demo_cabinet_result.model, findings=(), library=demo_cabinet_result.library)
+    assert not list(tmp_path.iterdir())
+    with pytest.raises(TypeError, match=r"fr\.build"):
+        replace(demo_cabinet_result, findings=())
+    with pytest.raises(TypeError, match=r"fr\.build"):
+        replace(demo_cabinet_result, model=_errored_cabinet().model)
+    assert replace(demo_cabinet_result, times=demo_cabinet_result.times).model is demo_cabinet_result.model

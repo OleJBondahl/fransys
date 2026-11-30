@@ -33,8 +33,6 @@ def _plain(value: object) -> object:
 # el's facing views (`facing_views`): the rows keep the flags' room, so no end stands past the page
 FACING: dict[str, Any] = {
     "marker_vertical": frozenset({"R90", "R270", "MR90", "MR270"}),
-    "marker_above": "R270",
-    "marker_below": "R90",
 }
 
 

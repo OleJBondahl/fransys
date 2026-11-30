@@ -7,19 +7,21 @@ from dataclasses import replace
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core import Box, PinRef
+from fransys_layout.core import Box, Facts, PinRef, PlacementProblem
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.leg_lines import leg_lines
 from fransys_layout.core.outputs import PinXY, Placed, Trunk, Wire
 from fransys_layout.core.route import route_page
 from fransys_layout.core.route_counts import collinear, counts
-from fransys_layout.core.route_env import RouteEnv, body_hit
+from fransys_layout.core.route_env import RouteEnv, body_hit, lost_key
 from fransys_layout.core.route_trunk import Line, TrunkError, _leg_wires, drop_kind, trunk_wires
 from fransys_layout.core.score_wiring import bundles
 
 from .conftest import MARKERS
+from .cut_fixtures import AREA, elem
 from .cycle_fixtures import acyclic_problem
+from .flow_builders import conductors, net
 from .place_fixtures import all_pins, bundle_fan
 from .route_fixtures import envs_of, link_env, reversing_pair
 
@@ -328,3 +330,32 @@ def test_a_lone_tap_that_stands_a_leg_keeps_its_drop() -> None:
     assert drops(env) == {100, 148}, "control: no leg, no drop"
     legged = replace(env, leg_lines={("f:b", 0, PinRef("K", "n1")): ((124, 100), (124, 108), (124, 116))})
     assert 124 in drops(legged)
+
+
+def _fanned_env() -> RouteEnv:
+    """One net over five elements: risers e2.s (x 216) and e4.s (x 1080), drops e0.n (432), e1.n (648) and e3.n (864) on one trunk."""
+    syms = [elem(f"e{k}") for k in range(5)]
+    nets = [net("n", "e0.n", "e1.n", "e2.s", "e3.n", "e4.s")]
+    (env,) = envs_of(PlacementProblem(AREA, tuple(syms), tuple(nets), facts=Facts(far_ends=conductors(nets))))
+    return env
+
+
+@pytest.mark.parametrize(
+    ("lost", "span"),
+    [
+        ((), (216, 1080)),
+        (("e2.s",), (432, 1080)),
+        (("e0.n",), (216, 1080)),
+        (("e4.s",), (216, 864)),
+        (("e2.s", "e0.n"), (648, 1080)),
+        (("e4.s", "e3.n", "e1.n"), (216, 432)),
+        (("e2.s", "e0.n", "e1.n", "e3.n", "e4.s"), None),
+    ],
+    ids=["none", "first-riser", "inner", "last-riser", "two-first", "three-last", "all"],
+)
+def test_a_trunk_draws_from_its_outermost_live_tap_to_the_other_one(lost: tuple[str, ...], span: tuple[int, int] | None) -> None:
+    """R3982: a lost tap's drop or riser is withheld, and the trunk no longer reaches the pin: its end is the outermost tap not lost."""
+    env = _fanned_env()
+    env = replace(env, lost=frozenset(lost_key("n", (PinRef(*p.split(".")),)) for p in lost))
+    got = [w.points for w in trunk_wires(env, trunk_of(env, "f:n")).wires if w.kind == "trunk"]
+    assert got == ([] if span is None else [((span[0], 72), (span[1], 72))])

@@ -392,3 +392,14 @@ def test_the_drawn_net_text_is_the_net_key_of_its_port_not_the_first_port_value(
         net = drawn_net_of(model, port)
         assert net is not None
         assert net_text(model, port) == net_key(model, net.ports) != net.ports[0].value
+
+
+@pytest.mark.rule("NO-SILENT-DROP")
+def test_a_strip_run_tag_owner_maps_to_its_strip(written: Written) -> None:
+    """A LABEL_NO_ROOM whose owner is a strip run tag (KI-1525) names the strip, so its `<subject>` fix has a subject."""
+    symbols = symbol_subjects(written.model, written.kit)
+    strips = {t: i for t, i in symbols.items() if i.kind == "item"}
+    assert strips, "the planted model draws a strip"
+    owner = next(iter(strips))
+    (found,) = kernel_findings(written.model, [Finding("LABEL_NO_ROOM", "text", None, owner)], symbols, {})
+    assert list(found.subjects) == [strips[owner]]

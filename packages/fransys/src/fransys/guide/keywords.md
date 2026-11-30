@@ -10,26 +10,27 @@ those of the handle methods and layout hints in `keywords-handles.md`, those of 
 
 A signal type says what kind of PLC channel or field signal a function asks for. The facade
 gives the common ones short names. `fr.DI`, `fr.DO`, `fr.AI` and `fr.AO` are all members of
-`fr.SignalType`, and each is passed as the `signal` of `plc`.
+`fr.elecdef.Signal`, and each is passed as the `signal` of `plc`.
 
-- `DI`: a digital input, `SignalType.DI`.
-- `DO`: a digital output, `SignalType.DO`. `DO` belongs with `DI`, `AI` and `AO` as one of the four short names.
-- `AI`: an analog input, the 4-20 mA current loop, `SignalType.AI_CURRENT`. Analog voltage inputs have no short name.
-- `AO`: an analog output, the 4-20 mA current loop, `SignalType.AO_CURRENT`. Analog voltage outputs have no short name.
+- `DI`: a digital input, `Signal.DI`.
+- `DO`: a digital output, `Signal.DO`. `DO` belongs with `DI`, `AI` and `AO` as one of the four short names.
+- `AI`: an analog input, the 4-20 mA current loop, `Signal.AI_CURRENT`. Analog voltage inputs have no short name.
+- `AO`: an analog output, the 4-20 mA current loop, `Signal.AO_CURRENT`. Analog voltage outputs have no short name.
 
 The short names cover only the current loops and the
-two digital kinds. Use the full member, `fr.SignalType.<NAME>`, for the rest:
+two digital kinds. Use the full member, `fr.elecdef.Signal.<NAME>`, for the rest:
 
-- `fr.SignalType.AI_VOLTAGE` and `fr.SignalType.AO_VOLTAGE`: analog voltage inputs and outputs.
-- `fr.SignalType.RTD`: a resistance temperature detector, such as a Pt100.
-- `fr.SignalType.RELAY`: a relay signal.
+- `fr.elecdef.Signal.AI_VOLTAGE` and `fr.elecdef.Signal.AO_VOLTAGE`: analog voltage inputs and outputs.
+- `fr.elecdef.Signal.RTD`: a resistance temperature detector, such as a Pt100.
+- `fr.elecdef.Signal.TC`: a thermocouple.
+- `fr.elecdef.Signal.RELAY`: a relay signal.
 
 ```python
 import fransys as fr
 
-assert fr.DI is fr.SignalType.DI
-assert fr.AI is fr.SignalType.AI_CURRENT
-rtd = fr.SignalType.RTD  # no short name; pass it as the `signal` of `plc`
+assert fr.DI is fr.elecdef.Signal.DI
+assert fr.AI is fr.elecdef.Signal.AI_CURRENT
+rtd = fr.elecdef.Signal.RTD  # no short name; pass it as the `signal` of `plc`
 ```
 
 ## Handle types
@@ -48,7 +49,7 @@ Handles are the objects a design returns and the reader holds. A consumer does n
 - `Throw`: one throw of a changeover, `k1.co.no` or `k1.co.nc`. It stands in a `d.series` call as an element. A consumer does not build one (its `fns` are the changeover functions). A generated parts module declares it on every changeover function.
 - `TypedDevice`: the base a generated parts module subclasses once for each part. Its `mpn` is its whole contract. It adds no behaviour: the subclass only declares functions and pins.
 - `TypedFn`: the base a generated parts module subclasses for one function of one part. It adds no behaviour. Its subclass declares pins for the type checker.
-- `BuildResult`: the result of `fr.build`. It holds `model`, the frozen and laid-out `Model`, `findings`, every finding collected while building it, and `settings`, the `Settings` the build used. `drawings` holds each schematic page's `Drawing`, with its placed `rows` (see `readability.md`). `page_svgs` holds each schematic page's SVG, drawn once and reused by `check` and `write`. `diagrams` holds the block-diagram sheets the document keeps, and is empty when it keeps none.
+- `BuildResult`: the result of `fr.build`, and only `fr.build` makes one: `BuildResult(...)` raises `TypeError`, and so does `dataclasses.replace` with another `model` or `findings`; annotate with it and never construct it. It holds `model`, the frozen and laid-out `Model`, `findings`, every finding collected while building it, and `settings`, the `Settings` the build used. `drawings` holds each schematic page's `Drawing`, with its placed `rows` (see `readability.md`). `page_svgs` holds each schematic page's SVG, drawn once and reused by `check` and `write`. `diagrams` holds the block-diagram sheets the document keeps, and is empty when it keeps none.
 - `Settings`: the frozen value of `fr.settings(...)`, with the fields `paper`, `paper_by_kind`, `pdf`, `look` and `layout` (settings.md).
 - `SettingsError`: raised by `fr.settings` for a file or `paper=` that is wrong. Its message names the file, the key and the keys known there.
 

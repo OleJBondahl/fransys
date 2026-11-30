@@ -50,11 +50,11 @@ from fransys import derive
 from fransys_model import elecdef
 from fransys_model.derive.docs_site import version_url
 from fransys_model.kernel import Draft, Finding, FreezeError, MergeConflictError, Model, Severity
-from fransys_model.vocab import DocumentPreset, PageKind, SignalType
+from fransys_model.vocab import DocumentPreset, PageKind
 
 from ._exports import export_names, write
 from ._release_cmds import diff, rebaseline, release, verify
-from ._release_reader import Release, ReleasePin, releases
+from ._release_reader import Release, releases
 from ._report import report
 from ._version import __version__
 from .design import design
@@ -112,12 +112,10 @@ __all__ = [
     "PartLibraryError",
     "Pin",
     "Release",
-    "ReleasePin",
     "Run",
     "Settings",
     "SettingsError",
     "Severity",
-    "SignalType",
     "SupplyRail",
     "Terminal",
     "TerminalStrip",

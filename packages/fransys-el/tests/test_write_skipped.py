@@ -37,7 +37,6 @@ def test_a_function_without_symbol_is_an_error_and_a_net_under_two_pins_an_error
     assert FUNCTION_WITHOUT_SYMBOL in found[0].message
     assert NET_UNDER_TWO_DRAWN_PINS in found[1].message
     assert port_designation(model, port) in found[1].message
-    assert found[1].fix
     assert "second drawn pin" in found[1].fix
 
 
@@ -62,8 +61,6 @@ def test_a_bridge_is_one_note_naming_each_of_its_functions() -> None:
 
 def test_an_unwired_function_is_a_warning_naming_it_and_a_second_pin_is_not_asked() -> None:
     from fransys_el.placement_skips import FUNCTION_UNWIRED
-
-    from fransys_model.derive import function_designation
 
     model = planted_model()
     function = next(iter(functions(model)))

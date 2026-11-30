@@ -51,13 +51,13 @@ from fransys_model.derive import (
 from fransys_model.derive import document_sheet_format as resolve_sheet_format
 from fransys_model.derive.cable_drawing import cable_block_key
 from fransys_model.derive.harness_blocks import _part_line
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import make_id, render_id
 from fransys_model.vocab import (
     DocumentPreset,
     Net,
     NetClass,
     PageKind,
-    SignalType,
 )
 
 K = PageKind
@@ -566,7 +566,7 @@ def _list_pages_model():
     strip = item("x1", description="Strip one")
     t1, t1_facet = terminal("t1", strip=strip.id, group="L", index=1)
     module = item("mod1", description="PLC module")
-    module_part, template, fn, facet, channel_pin = plc_channel("ch1", module=module.id, name="ch1", signal=SignalType.DI, channel=1)
+    module_part, template, fn, facet, channel_pin = plc_channel("ch1", module=module.id, name="ch1", signal=Signal.DI, channel=1)
     module = dataclasses.replace(module, part=module_part.id)
     a_item, a_fn, a_port = pin("a", "A1")
     b_item, b_fn, b_port = pin("b", "B1")

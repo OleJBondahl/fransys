@@ -13,7 +13,7 @@ from fransys_model.derive import (
 from fransys_model.derive.baseline import ReleaseIdentity, StoredRelease, StoredReleases
 from fransys_model.derive.numbering_pins import NumberingPins
 from fransys_model.derive.release_rows import _libraries
-from fransys_model.derive.rows_baseline import BaselineUnit, Listing, ManifestLibrary
+from fransys_model.derive.rows_baseline import BaselineUnit, Listing, ManifestVersion
 
 
 def _stored(version, revision, *, name="u", numbering=True):
@@ -126,4 +126,4 @@ def test_libraries_skip_a_part_authored_in_python():
     )
     model = freeze(draft)
 
-    assert _libraries(model, None) == (ManifestLibrary(name="demo-parts", version="0.1.0"),)
+    assert _libraries(model, None) == (ManifestVersion(name="demo-parts", version="0.1.0"),)

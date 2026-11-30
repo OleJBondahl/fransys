@@ -14,10 +14,6 @@ from fransys.colours import BU
 PINS = ("P1", "P2", "P3", "P4")
 
 
-def _doc(cab):
-    return unit_document(cab)
-
-
 @cache
 def _built(*, halves: bool) -> fr.BuildResult:
     """Coils K1 and K2 on P1 and P4 and wired to each other; `halves` False puts both on P3 and P4, the S half."""
@@ -36,7 +32,7 @@ def _built(*, halves: bool) -> fr.BuildResult:
                 d.series(coil["A2"], k1.coil["A2"], wire=(BU, 0.5))
         d.series(box["P4"], k2.coil["A1"], wire=(BU, 0.5))
         d.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.5))
-    return fr.build(d, _doc(cab))
+    return fr.build(d, unit_document(cab))
 
 
 def _wires(result: fr.BuildResult) -> list[Any]:
@@ -77,7 +73,7 @@ def _with_terminal() -> fr.BuildResult:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)
     d.series(box["P1"], x1[1], wire=(BU, 0.5))
     d.series(box["P4"], x1[1], wire=(BU, 0.5))
-    return fr.build(d, _doc(cab))
+    return fr.build(d, unit_document(cab))
 
 
 @pytest.mark.rule("CROSS-HALF-TAGS")
@@ -104,7 +100,7 @@ def _overfull_and_crossed() -> fr.BuildResult:
         d.series(coils[0]["A2"], coils[-1]["A2"], wire=(BU, 0.5))
         for left, right in pairwise(coils[1:-1]):
             d.series(left["A2"], right["A2"], wire=(BU, 0.5))
-    return fr.build(d, _doc(cab))
+    return fr.build(d, unit_document(cab))
 
 
 @pytest.mark.rule("CROSS-HALF-TAGS")

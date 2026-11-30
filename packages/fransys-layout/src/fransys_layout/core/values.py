@@ -195,6 +195,7 @@ class Facts:
     series: tuple[Series, ...] = ()
     far_ends: tuple[tuple[PinRef, PinRef], ...] = field(kw_only=True)
     groups: tuple[tuple[PinRef, ...], ...] = ()
+    mated_out: tuple[tuple[PinRef, PinRef], ...] = ()  # mate pairs with one half on the page; only `mating_stands` reads them
 
 
 @dataclass(frozen=True, slots=True)
@@ -318,14 +319,12 @@ class Options:
     stub_table: Mapping[tuple[int, int], Mapping[Orientation, Box]] = field(default_factory=frozendict)
     # PAGE-TITLE: symbols whose group adds no group to a page where they are alone in it; the caller names them
     untitled: frozenset[str] = frozenset()
-    # R377: the views whose box lies above or below its pin, and the one that lies above; el
+    # R377: the views whose box lies above or below its pin; el
     # passes them from the marker symbol's facing, so the core names no view
     marker_vertical: frozenset[Orientation] = frozenset()
     # layout-0375: the turn that points a marker's box along each side of its pin; the symdef layer
     # passes `MARKER_FACING` once, and the core names no turn of its own
     marker_facing: Mapping[Side, Orientation] = field(kw_only=True)
-    marker_above: Orientation | None = None
-    marker_below: Orientation | None = None
     outline: OutlineRoom | None = None  # R889, R900: the unit frame's room; None draws no frame
     box_columns: bool = field(kw_only=True)
     # layout-0440: a pin on one side of a body wired to a column hung on its other side is a tag pair, not a wire round the body

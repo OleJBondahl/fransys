@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from .arrow_reserve import end_widths, leg_fit, leg_pins, leg_rows, leg_unit, reserve
 from .band import arrow_box, lane_offset, lane_rows
 from .clearance import Keep
 from .cut_end_rooms import arrow_ends, arrow_leads, arrow_poles, cut_ends
 from .errors import CoreError
+from .flow_values import Reach
 from .geometry import sized
 from .hangings import KEEP_KIND, hanging_keep
 from .node_names import col_node
@@ -136,10 +137,11 @@ def _bare_ends(
 
 
 class LaneEnds(NamedTuple):
-    """Per lane j its drawn (x0, x1) and whether its arrow's box stood at each end (`Trunk.lane_ends`, `Trunk.stood`)."""
+    """Per lane j its drawn (x0, x1) and whether its arrow's box stood at each end (`Trunk.lane_ends`, `Trunk.stood`, `Trunk.reach`)."""
 
     ends: tuple[tuple[int, int] | None, ...]
     stood: tuple[tuple[bool, bool], ...]
+    reach: tuple[Reach, ...] = ()
 
 
 def _standing(at: tuple[int, int], step: int, lane: Stand, own: Collection[str], inner: int) -> int | None:
@@ -191,6 +193,25 @@ def _lane_ends(
         for j, end in enumerate(bare)
     ]
     return LaneEnds(_levelled(tuple(w[0] for w in walked), stand), tuple(w[1] for w in walked))
+
+
+def lane_reaches(args: tuple[Any, ...], base: LaneEnds) -> tuple[Reach, ...]:
+    """Per tap and side the lane end when that tap is the outermost live tap: `_lane_ends` over the taps not outside it (R3982).
+
+    `args` are the arguments of the `_lane_ends` call that made `base`; an outermost tap's end is the base end itself. An arrowed end stays
+    where the marker and its legs stand, whatever tap is outermost.
+    """
+    fan, taps = args[0], args[1]
+    out = []
+    for a, x in taps:
+        lane = a.pole if fan.lanes > 1 else 0
+        for side in (0, 1):
+            outside = {(b.pole, b.pin) for b, y in taps if (b.pole if fan.lanes > 1 else 0) == lane and (y < x if side == 0 else y > x)}
+            live = [t for t in taps if (t[0].pole, t[0].pin) not in outside]
+            ends = _lane_ends(fan, live, *args[2:]).ends if outside else base.ends
+            if (end := ends[lane]) is not None:
+                out.append(Reach(side, lane, a.pin, x, (base.ends[lane] or end)[side] if lane in args[4].poles[side] else end[side]))
+    return tuple(out)
 
 
 def _levelled(out: tuple[tuple[int, int] | None, ...], stand: Stand) -> tuple[tuple[int, int] | None, ...]:
@@ -296,7 +317,9 @@ def drawn_lane_ends(env: PageEnv, x: Mapping[str, int], fan: Fan, r: int, stand:
         keys=keys,
         fits=fits,
     )
-    return _lane_ends(fan, taps, continuing(fan, page_syms(env), poles[0] | poles[1]), arrow_ends(env.refs, env.plan, (fan,), r), stand)
+    args = (fan, taps, continuing(fan, page_syms(env), poles[0] | poles[1]), arrow_ends(env.refs, env.plan, (fan,), r), stand)
+    base = _lane_ends(*args)
+    return base._replace(reach=lane_reaches(args, base))
 
 
 def _keys(ends: Iterable[CutEnd], *, right: bool) -> dict[int, Key]:

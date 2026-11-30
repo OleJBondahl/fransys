@@ -45,6 +45,8 @@ lazy from fransys_model.vocab.core import Function, Item, Port, Unit
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from _typeshed import SupportsRichComparison
+
     from fransys_model.derive.rows_baseline import Change
     from fransys_model.vocab.facets.terminal import TerminalFacet
 
@@ -393,3 +395,12 @@ def cores_in_lane_order(index: Mapping[Id[Conductor], int], conductors: Iterable
 def order_hint_key(hint: OrderHint) -> AuthoringKey:
     """An order hint's place in a list: its authoring key (model-0366)."""
     return hint.key
+
+
+def far_end_key[P: SupportsRichComparison, K](top_places: tuple[P, ...], core_key: K) -> tuple[bool, P | tuple[()], K]:
+    """A cable end's pin or row key: by the first top place its cores land on, else by core key.
+
+    A top-row pin has no top place, so it runs in core order; a far-end pin follows the top
+    pins its cores land on, so no lead crosses (CABLE-DRAWING, designer R3986).
+    """
+    return (not top_places, min(top_places, default=()), core_key)

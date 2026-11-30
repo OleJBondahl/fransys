@@ -206,23 +206,23 @@ def net_of(model: Model, port: Id[Port]) -> PhysicalNet | None:
     return _closure(model).by_port.get(port)
 
 
+def _join_all(edges: dict[Id[Port], set[Id[Port]]], members: Sequence[Id[Port]]) -> None:
+    for member in members:
+        edges.setdefault(member, set()).update(members)
+
+
 def _adjacency(model: Model) -> dict[Id[Port], set[Id[Port]]]:
     """Each port's neighbours through the rail closure's conductors, mates and links.
 
     Every group is made a clique, so a blocked port never cuts the rest of its group off as a hub.
     """
     edges: dict[Id[Port], set[Id[Port]]] = {}
-
-    def join_all(members: Sequence[Id[Port]]) -> None:
-        for member in members:
-            edges.setdefault(member, set()).update(members)
-
     for conductor in conductors(model).values():
-        join_all((conductor.a, conductor.b))
+        _join_all(edges, (conductor.a, conductor.b))
     for group in link_groups(model, _rail):
-        join_all(group.ports)
+        _join_all(edges, group.ports)
     for pair in mate_joins(model):
-        join_all(pair)
+        _join_all(edges, pair)
     return edges
 
 
@@ -235,6 +235,14 @@ def _condition(model: Model, group: LinkGroup) -> Condition:
     return _ALWAYS if state == "both" else frozenset({(group.item, state)})
 
 
+def _join_labelled(edges: dict[Id[Port], dict[Id[Port], set[Condition]]], members: Sequence[Id[Port]], condition: Condition = _ALWAYS) -> None:
+    for member in members:
+        joined = edges.setdefault(member, {})
+        for other in members:
+            if other != member:
+                joined.setdefault(other, set()).add(condition)
+
+
 def _conditional_adjacency(model: Model) -> dict[Id[Port], dict[Id[Port], set[Condition]]]:
     """`_adjacency` with each edge labelled by the conditions of the groups that make it.
 
@@ -242,20 +250,12 @@ def _conditional_adjacency(model: Model) -> dict[Id[Port], dict[Id[Port], set[Co
     Two ports tied by two groups have both labels.
     """
     edges: dict[Id[Port], dict[Id[Port], set[Condition]]] = {}
-
-    def join_all(members: Sequence[Id[Port]], condition: Condition = _ALWAYS) -> None:
-        for member in members:
-            joined = edges.setdefault(member, {})
-            for other in members:
-                if other != member:
-                    joined.setdefault(other, set()).add(condition)
-
     for conductor in conductors(model).values():
-        join_all((conductor.a, conductor.b))
+        _join_labelled(edges, (conductor.a, conductor.b))
     for group in link_groups(model, _rail):
-        join_all(group.ports, _condition(model, group))
+        _join_labelled(edges, group.ports, _condition(model, group))
     for pair in mate_joins(model):
-        join_all(pair)
+        _join_labelled(edges, pair)
     return edges
 
 

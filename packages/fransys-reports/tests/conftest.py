@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 from plant import Plant as BasePlant
 
-from fransys_model.elecdef import Connector, Gender
+from fransys_model.elecdef import Connector, Gender, Signal
 from fransys_model.kernel import Id, Model, Origin, make_id
 from fransys_model.vocab.core import Function, Item, Port, Unit
 from fransys_model.vocab.enums import (
@@ -17,7 +17,6 @@ from fransys_model.vocab.enums import (
     FunctionKind,
     PartCategory,
     PortBoundary,
-    SignalType,
 )
 from fransys_model.vocab.facets.connector import ConnectorFacet
 from fransys_model.vocab.facets.pcb import PcbFacet
@@ -107,7 +106,7 @@ class Plant(BasePlant):
         self,
         key: str,
         designation: str,
-        signals: tuple[SignalType, ...],
+        signals: tuple[Signal, ...],
         *,
         unit: Id[Unit] | None = None,
     ) -> list[Id[Function]]:
@@ -145,9 +144,8 @@ class Plant(BasePlant):
                 id=make_id(PlcRequestFacet, (*key, "request")),
                 key=(*key, "request"),
                 subject=function,
-                signal=SignalType.DI,
+                signal=Signal.DI,
                 signal_name=signal_name,
-                priority=1,
             ),
             PlcBindingFacet(
                 id=make_id(PlcBindingFacet, (*key, "binding")),
@@ -219,7 +217,7 @@ def small_plant(*, k3_installed: bool = False) -> Plant:
     plant.label(plant.wire(k1, l1_in, key="panel-a"), "W2")
     plant.label(plant.wire(s1_in, plant.numbered_pin("spare", "F1"), key="spare"), None)
 
-    channels = plant.channels("mod", "A1", (SignalType.DI, SignalType.AI_CURRENT, SignalType.DI))
+    channels = plant.channels("mod", "A1", (Signal.DI, Signal.AI_CURRENT, Signal.DI))
     device = plant.item("dev", designation="B7")
     signal = plant.bind(device, channels[0], "tag_dev")
     plant.wire(plant.port(signal, "1"), s1_out, key="dev-wire")

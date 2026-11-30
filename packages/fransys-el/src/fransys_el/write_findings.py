@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 from fransys_layout import FINDING_CODES as LAYOUT_CODES
 from fransys_model.kernel import CodeBook
-lazy from fransys_model.derive import pdf_page, tag_text, unit_label
+lazy from fransys_model.derive import item_designation, pdf_page, tag_text, unit_label
 lazy from fransys_model.kernel import Finding as KernelFinding
 
 from .codes import FINDING_CODES
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from fransys_layout.core import Finding as CoreFinding
     from fransys_model.kernel import Id, Model
     from fransys_model.layout import Page
-    from fransys_model.vocab import Function
+    from fransys_model.vocab import Function, Item
 
 __all__ = ["kernel_findings"]
 
@@ -48,7 +48,10 @@ def _subjects(known: Mapping[str, Id[object]], text: str | None) -> tuple[tuple[
 
 def _named(model: Model, symbols: Mapping[str, Id[object]], text: str) -> str:
     """`text` with each core symbol key and unit id it prints replaced by its designation or label: a key is internal."""
-    names = {k: tag_text(model, cast("Id[Function]", f)) for k, f in symbols.items()}
+    functions = model.tables.get("function", {})
+    names = {
+        k: tag_text(model, cast("Id[Function]", f)) if f in functions else item_designation(model, cast("Id[Item]", f)) for k, f in symbols.items()
+    }
     names |= {u.value: unit_label(model, u) for u in model.tables.get("unit", {})}
     if not names:
         return text

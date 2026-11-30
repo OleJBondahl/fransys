@@ -13,6 +13,7 @@ from fransys_model.derive import (
     THROW_WORDS,
     conductor_of,
     contact_kind_of,
+    function_signal,
     implied_rest,
     is_contact_kind,
     pin_side,
@@ -23,10 +24,11 @@ from fransys_model.derive import (
     template_throws,
 )
 from fransys_model.derive.facts.part_poles import unlinked_poles
-from fransys_model.elecdef import LinkKind, PinRole, Side
+from fransys_model.elecdef import LinkKind, OutputKind, PinRole, Side, Signal
 from fransys_model.kernel import Id, ModelError
 from fransys_model.vocab import CONDUCTOR_MARKS, ProtectionType
 from fransys_model.vocab.enums import ConductorMark, FunctionKind, PortBoundary
+from fransys_model.vocab.facets import PlcChannelFacet, SignalFacet
 from fransys_model.vocab.templates import InternalLink, PortTemplate
 lazy from fransys_model.derive.rows_poles import Pole
 
@@ -216,6 +218,16 @@ def test_the_conductor_table_copies_the_parts_markings() -> None:
     assert CONDUCTOR_MARKS["W1"] is ConductorMark.L3
     assert set(CONDUCTOR_MARKS.values()) == set(ConductorMark)
     assert len(CONDUCTOR_MARKS) == len(ConductorMark) + 8
+
+
+def test_function_signal_reads_the_channel_or_signal_facet_or_none() -> None:
+    """A channel template gives its facet's signal, a signal template its own; any other template gives none."""
+    channel, signal = (Id(kind="function_template", value=c * 32) for c in "23")
+    facet = PlcChannelFacet(id=Id(kind="facet.plc_channel", value="3" * 32), key=("f",), subject=channel, signal=Signal.AI_CURRENT, channel=1)
+    own = SignalFacet(id=Id(kind="facet.signal", value="4" * 32), key=("g",), subject=signal, signal=Signal.DO, output=OutputKind.TRANSISTOR)
+    assert function_signal(channel, {channel: facet}, {signal: own}) is Signal.AI_CURRENT
+    assert function_signal(signal, {channel: facet}, {signal: own}) is Signal.DO
+    assert function_signal(_FUNCTION, {channel: facet}, {signal: own}) is None
 
 
 def test_poles_of_one_function_of_a_bundle() -> None:

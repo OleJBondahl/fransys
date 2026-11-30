@@ -259,3 +259,37 @@ def test_a_catalogue_description_loads_and_none_when_the_part_states_none(tmp_pa
     bare_dir.mkdir()
     (bare,) = parts(freeze(fransys_parts.load_path(_root(bare_dir)))).values()
     assert bare.catalogue_description is None
+
+
+_SIGNAL_FN = '\n[[function]]\nname = "f2"\nkind = "signal"\nports = [{ name = "2", role = "generic" }]\n'
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        ('\n[function.signal]\nsignal = "do"\noutput = "transistor"\n', None),
+        ("", "FIELD_MISSING"),
+        ('\n[function.signal]\nsignal = "volt"\n', "ENUM_VALUE"),
+        ('\n[function.signal]\nsignal = "do"\noutput = "valve"\n', "ENUM_VALUE"),
+    ],
+    ids=["clean", "no-table", "unknown-signal", "unknown-output"],
+)
+def test_a_signal_function_states_its_signal_table(tmp_path, body, code):
+    found = _codes(_root(tmp_path, parts={"p.toml": _CLEAN_PART + _SIGNAL_FN + body}))
+    assert (code in found) if code else not found
+
+
+def test_a_signal_table_on_another_kind_is_a_facet_kind_mismatch(tmp_path):
+    part = _CLEAN_PART + '\n[function.signal]\nsignal = "di"\n'
+    assert "FACET_KIND_MISMATCH" in _codes(_root(tmp_path, parts={"p.toml": part}))
+
+
+def test_a_signal_table_loads_as_a_signal_facet(tmp_path):
+    from fransys_model.elecdef import OutputKind, Signal
+    from fransys_model.kernel import freeze
+    from fransys_model.vocab import SignalFacet, facets_of
+
+    part = _CLEAN_PART + _SIGNAL_FN + '\n[function.signal]\nsignal = "do"\noutput = "triac"\n'
+    root = _root(tmp_path, parts={"p.toml": part})
+    (facet,) = facets_of(freeze(fransys_parts.load_path(root)), SignalFacet).values()
+    assert (facet.signal, facet.output) == (Signal.DO, OutputKind.TRIAC)

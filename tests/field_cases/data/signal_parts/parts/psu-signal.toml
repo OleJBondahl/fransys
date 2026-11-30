@@ -1,0 +1,25 @@
+schema = 2
+
+[part]
+mpn = "DEMO-PSU-SIGNAL"
+manufacturer = "Demo"
+description = "Power supply with a remote-on input and a transistor status output"
+category = "generic"
+class_code = "G"
+
+[[function]]
+name = "remote"
+kind = "signal"
+ports = [{ name = "REM", role = "generic" }]
+
+[function.signal]
+signal = "di"
+
+[[function]]
+name = "status"
+kind = "signal"
+ports = [{ name = "OK", role = "generic" }]
+
+[function.signal]
+signal = "do"
+output = "transistor"

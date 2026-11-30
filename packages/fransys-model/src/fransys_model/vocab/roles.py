@@ -55,6 +55,8 @@ _FUNCTION_ROWS: frozendict[FunctionKind, FunctionRole] = frozendict(
         _F.SUPPLY: FunctionRole(energy=Energy.OUT, band="supply"),
         _F.LOAD: FunctionRole(through=True, energy=Energy.IN, band="load"),
         _F.SENSOR: FunctionRole(band="sensor"),
+        # R3837: a non-PLC device's control input or status output; draws as a generic box pin
+        _F.SIGNAL: FunctionRole(),
         _F.ACTUATOR: FunctionRole(through=True, energy=Energy.IN, band="actuator"),
         _F.GENERIC: FunctionRole(),
     }

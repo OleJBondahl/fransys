@@ -18,3 +18,11 @@ def test_lint_and_design_say_the_same() -> None:
         fr.lint("no_such_lib")
     with pytest.raises(ModuleNotFoundError, match="no part library 'no_such_lib'"):
         fr.design("no_such_lib")
+
+
+def test_parts_with_no_packages_gives_an_empty_draft() -> None:
+    assert fr.parts().records() == ()
+
+
+def test_parts_loads_a_package() -> None:
+    assert fr.parts("demo_parts").records()

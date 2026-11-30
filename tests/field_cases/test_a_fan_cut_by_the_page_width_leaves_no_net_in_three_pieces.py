@@ -102,4 +102,26 @@ def test_motors_inside_the_unit_draw_without_an_error() -> None:
     assert not errors
 
 
+def test_the_route_and_reference_loop_settles_on_a_cut_fan(monkeypatch: Any) -> None:
+    """R3829: each loop is bounded and its last round stands its labels where the round before did (no oscillation)."""
+    from fransys_layout.core import route_loop
+
+    loops: list[list[Any]] = []
+    stand = route_loop._stand
+
+    def spy(plan: Any, *args: Any) -> Any:
+        rnd = stand(plan, *args)
+        if not plan.lost:
+            loops.append([])
+        loops[-1].append((rnd.asks, rnd.markers, rnd.routes.labels))
+        return rnd
+
+    monkeypatch.setattr(route_loop, "_stand", spy)
+    _built(motors_inside=True)
+    assert any(len(rounds) > 2 for rounds in loops), "a loop whose second round stands labels for a third is the one that can oscillate"
+    for rounds in loops:
+        assert len(rounds) <= 11
+        assert len(rounds) < 3 or rounds[-1][2] == rounds[-2][2], "the last round stands every label where the round before did"
+
+
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).

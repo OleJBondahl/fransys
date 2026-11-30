@@ -30,10 +30,10 @@ def _side(
 
 
 def _join(
-    *sides: tuple[str, Any, dict[str, str]], at: list[tuple[str, tuple[int, int]]], union: UnionFind[Any], stubs: dict[Any, set[str]] | None = None
+    *sides: tuple[str, Any, dict[str, str]], union: UnionFind[Any], at: Any = None, groups: Any = None, stubs: dict[Any, set[str]] | None = None
 ):
     pages = {name: part for name, part, _ in sides}
-    refs = SimpleNamespace(groups={0: at}, stubs=stubs or {})
+    refs = SimpleNamespace(groups=groups or {0: at}, stubs=stubs or {})
     return join_lanes(union, pages, refs, {k: v for _, _, nets in sides for k, v in nets.items()}, 8)  # ty: ignore[invalid-argument-type] - doubles
 
 
@@ -120,9 +120,7 @@ def _pass_through(near: str, far: str, *, far_read: bool = True):
     t = _side(union, "T", ("L", 16, 100), ports=False)
     p1, p2 = _side(union, "P1", (near, 16, 50)), _side(union, "P2", (far, 16, 50))
     groups = {1: [("T", (0, 8)), ("P1", (0, 8))], 2: [("T", (100, 8)), ("P2", (0, 8))] if far_read else [("T", (100, 8))]}
-    pages = {name: part for name, part, _ in (t, p1, p2)}
-    nets = {k: v for _, _, found in (p1, p2) for k, v in found.items()}
-    return union, join_lanes(union, pages, SimpleNamespace(groups=groups, stubs={}), nets, 8)  # ty: ignore[invalid-argument-type] - doubles
+    return union, _join(t, p1, p2, groups=groups, union=union)
 
 
 def test_a_lane_between_two_arrows_is_met_when_both_references_lead_to_a_lane_of_one_net() -> None:
@@ -151,23 +149,16 @@ def _short(chain: int, reach: int):
     p1, p2 = _side(union, "P1", ("L", 16, reach)), _side(union, "P2", ("L", 16, 50))
     stops = [("P1", (100, 8)), *((f"T{i}", x) for i in range(chain) for x in ((0, 8), (100, 8))), ("P2", (0, 8))]
     groups = {i: [stops[2 * i], stops[2 * i + 1]] for i in range(chain + 1)}
-    pages = {name: part for name, part, _ in (*ts, p1, p2)}
-    nets = {k: v for _, _, found in (p1, p2) for k, v in found.items()}
-    return join_lanes(union, pages, SimpleNamespace(groups=groups, stubs={}), nets, 8)  # ty: ignore[invalid-argument-type] - doubles
+    return _join(*ts, p1, p2, groups=groups, union=union)
 
 
-def test_witness_a_chain_whose_lane_stops_short_of_its_arrow_stays_bare() -> None:
-    lanes = _short(2, 50)
-    assert lanes.bare == {(f"T{i}", (x, 16)) for i in range(2) for x in (0, 100)}
-
-
-def test_witness_one_lane_whose_neighbour_stops_short_of_its_arrow_stays_bare() -> None:
-    lanes = _short(1, 50)
-    assert lanes.bare == {("T0", (0, 16)), ("T0", (100, 16))}
-
-
-def test_control_a_chain_whose_lanes_reach_their_arrows_is_met() -> None:
-    assert not _short(2, 100).bare
+@pytest.mark.parametrize(
+    ("chain", "reach"), [(2, 50), (1, 50), (2, 100)], ids=["witness: a chain", "witness: one lane", "control: lanes reach their arrows"]
+)
+def test_a_lane_that_stops_short_of_its_arrow_leaves_its_chain_bare_and_one_that_reaches_it_does_not(chain: int, reach: int) -> None:
+    """A chain whose first lane stops short of its arrow stays bare (witness, one or two lanes); with the lane reaching it, it is met (control)."""
+    expected = {(f"T{i}", (x, 16)) for i in range(chain) for x in (0, 100)} if reach < 100 else set()
+    assert _short(chain, reach).bare == expected
 
 
 def _bundle_beside(*other: tuple[str, int, int], own: tuple[tuple[str, int], ...] = (("L1", 8),), drop: tuple[str, ...] = ()):
@@ -212,9 +203,7 @@ def test_a_portless_chain_beside_a_far_flush_neighbour_keeps_its_k() -> None:
     t[1].ports["TM"] = (0, -40)
     p1, p2 = _side(union, "P1", ("L", 16, 50)), _side(union, "P2", ("L", 16, 50))
     groups = {1: [("T", (0, 8)), ("P1", (0, 8))], 2: [("T", (100, 8)), ("P2", (0, 8))]}
-    pages = {name: part for name, part, _ in (t, p1, p2)}
-    nets = {k: v for _, _, found in (t, p1, p2) for k, v in found.items()}
-    lanes = join_lanes(union, pages, SimpleNamespace(groups=groups, stubs={}), nets, 8)  # ty: ignore[invalid-argument-type] - doubles
+    lanes = _join(t, p1, p2, groups=groups, union=union)
     assert not lanes.bare
     assert union.find(("T", (0, 16))) == union.find(("P1", (0, 16))) == union.find(("P2", (0, 16)))
 

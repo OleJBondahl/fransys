@@ -45,7 +45,7 @@ def check_functions(data: _toml.Table, path: str, origins: _toml.Origins) -> lis
 
 
 def _check_function_entry(entry: _toml.Table, path: str, line: int, state: _FunctionState, index: int) -> list[Finding]:
-    sub_tables = ("connector", "plc_channel", "rating", "operating", "block")
+    sub_tables = ("connector", "plc_channel", "signal", "rating", "operating", "block")
     body = {k: v for k, v in entry.items() if k not in sub_tables}
     findings = _fields.check_fields(body, _fields.FUNCTION_FIELDS, path=path, line=line, table_name="function")
     findings.extend(_check_name_and_symbol(entry, path, line, state))
@@ -58,6 +58,7 @@ def _check_function_entry(entry: _toml.Table, path: str, line: int, state: _Func
     findings.extend(_check_connector_facet(entry, path, line))
     findings.extend(_check_connector_marking_reused(entry, path, line, state))
     findings.extend(_check_plc_channel_facet(entry, path, line, state.plc_seen))
+    findings.extend(_check_signal_facet(entry, path, line))
     return findings
 
 
@@ -199,4 +200,17 @@ def _check_plc_channel_facet(entry: _toml.Table, path: str, line: int, plc_seen:
             )
         else:
             plc_seen.add(dup_key)
+    return findings
+
+
+def _check_signal_facet(entry: _toml.Table, path: str, line: int) -> list[Finding]:
+    """A `signal` function states its `[function.signal]`, and no other kind may."""
+    if entry.get("kind") == "signal" and "signal" not in entry:
+        return [_toml.finding("FIELD_MISSING", path, line, "a function of kind signal needs a [function.signal] table")]
+    if "signal" not in entry:
+        return []
+    findings = _fields.check_fields(entry["signal"], _fields.SIGNAL_FIELDS, path=path, line=line, table_name="function.signal")
+    if entry.get("kind") != "signal":
+        text = "[function.signal] is set on a function whose kind is not signal"
+        findings.append(_toml.finding("FACET_KIND_MISMATCH", path, line, text))
     return findings

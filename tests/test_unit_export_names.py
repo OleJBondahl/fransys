@@ -15,7 +15,6 @@ import fransys_parts
 import pytest
 from _model_build_cover import system_document, unit_document
 from fransys._export_ledger import ExportNameClashError
-from fransys.pipeline import BuildResult
 from fransys_author.design import Design
 
 # `test_declared_dependencies.py`'s own pattern for importing a sibling root test module by name.
@@ -42,6 +41,8 @@ from fransys_model.kernel import Draft, Origin, make_id
 from fransys_model.vocab import (
     Item,
     PartCategory,
+    Project,
+    Revision,
     Unit,
     UnitRelease,
 )
@@ -274,7 +275,21 @@ def _two_boards_in_one_unit(tags):
         interface="1",
     )
     unit = Unit(id=make_id(Unit, ("u",)), key=("u",), release=release.id, parent=None)
-    records = [release, unit]
+    project = Project(id=make_id(Project, ("project",)), key=("project",), title="t", number="n", customer="c", revision=1, author="a")
+    revisions = [
+        Revision(
+            id=make_id(Revision, ("revision", *key)),
+            key=("revision", *key),
+            release=owner,
+            version=1,
+            revision=1,
+            date="2026-09-25",
+            text="First issue",
+            created="XX",
+        )
+        for key, owner in ((("1", "1"), None), (("u", "1", "1"), release.id))
+    ]
+    records = [release, unit, project, *revisions]
     for suffix, tag in zip("ab", tags, strict=True):
         part = Part(
             id=make_id(Part, (f"board-{suffix}",)),
@@ -304,12 +319,12 @@ def _two_boards_in_one_unit(tags):
         records.extend([part, pcb, item])
     draft = Draft()
     draft.extend(records, origin=_ORIGIN)
-    return freeze(draft), unit.id
+    return fr.build(draft, system_document(), unit_document(unit.id)), unit.id
 
 
 def test_two_boards_in_one_unit_folder_write_one_connectors_csv(tmp_path):
-    model, unit = _two_boards_in_one_unit(("X1", "X1"))
-    written = fr.write(BuildResult(model=model, findings=()), tmp_path, unit=unit)
+    result, unit = _two_boards_in_one_unit(("X1", "X2"))
+    written = fr.write(result, tmp_path, unit=unit)
     assert {n for n in _names(written) if "connectors" in n} == {"u-v1.1-connectors.csv"}
 
 

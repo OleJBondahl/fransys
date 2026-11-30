@@ -8,7 +8,7 @@ import fransys as fr
 import pytest
 
 from fransys_model.derive import plc_channel_rows, plc_list_rows, signal_word
-from fransys_model.vocab.enums import SignalType
+from fransys_model.elecdef import Signal
 
 
 @pytest.fixture(scope="module")
@@ -32,14 +32,14 @@ def test_a_channel_with_no_function_prints_spare(built: fr.BuildResult) -> None:
 
 def test_the_csv_data_keeps_the_enum_value(built: fr.BuildResult) -> None:
     assert {row.signal for row in plc_channel_rows(built.model)} == {
-        SignalType.DI,
-        SignalType.DO,
-        SignalType.AI_CURRENT,
+        Signal.DI,
+        Signal.DO,
+        Signal.AI_CURRENT,
     }
 
 
 def test_every_signal_type_has_a_word(built: fr.BuildResult) -> None:
-    assert {signal_word(built.model, s) for s in SignalType} >= {
+    assert {signal_word(built.model, s) for s in Signal} >= {
         "AI (V)",
         "AO (V)",
         "AO (mA)",
@@ -58,4 +58,4 @@ def test_a_consumer_word_reaches_the_plc_list(tmp_path: Path) -> None:
     cells = plc_list_rows(model, plc_channel_rows(model))
     assert {cell[2] for cell in cells} == {"Digital in", "DO"}
     assert {cell[3] for cell in cells} == {"free"}
-    assert signal_word(model, SignalType.DI) == "Digital in"
+    assert signal_word(model, Signal.DI) == "Digital in"

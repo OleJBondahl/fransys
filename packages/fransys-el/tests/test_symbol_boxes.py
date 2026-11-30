@@ -42,7 +42,6 @@ def test_a_lone_boxed_function_is_a_box_over_its_port_names() -> None:
     pick = boxes["A1"]
     assert sorted(pick.ports.values()) == sorted(_PINS)
     assert pick.members == ()
-    assert len(pick.ports) == len(_PINS)
     assert set(pick.ports) <= set(ports(model))
 
 

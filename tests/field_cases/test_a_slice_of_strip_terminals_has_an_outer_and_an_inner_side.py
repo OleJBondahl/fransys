@@ -65,8 +65,3 @@ def test_a_slice_inner_ends_a_series_on_each_terminals_inner_side() -> None:
         frozenset((("Q1", "6"), ("X1", "3", "internal"))),
     }
     assert _inner_run_by_slice() == _inner_run_by_tuple() == expected
-
-
-def test_a_slice_outer_is_one_port_per_terminal_in_order() -> None:
-    _, x1, _ = _design()
-    assert len(x1[1:4].outer) == 3

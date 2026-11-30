@@ -11,7 +11,7 @@ from fransys_author.surface._device import Device
 from fransys_author.surface._ends import Parallel
 from fransys_author.surface._handles import Fn
 from fransys_model.derive import channel_takes, plc_channel_tie, signal_kind
-lazy from fransys_model.vocab import SignalType
+lazy from fransys_model.elecdef import Signal
 
 if TYPE_CHECKING:
     from fransys_author.handles import Fn as EngineFn
@@ -35,8 +35,8 @@ def _channels(facts: PartFacts, device: Device) -> list[tuple[PlcChannelFacet, E
     return sorted(found, key=lambda c: plc_channel_tie(c[0].channel, cast("Function", c[1])))
 
 
-def _spell(signal: SignalType) -> str:
-    return f"fr.{_SHORT[signal.value]}" if signal.value in _SHORT else signal.value
+def _spell(signal: Signal) -> str:
+    return f"fr.{_SHORT[signal.name.lower()]}" if signal.name.lower() in _SHORT else signal.name.lower()
 
 
 def _requested(elements: tuple[object, ...], index: int, asks: dict[Id[Function], PlcRequestFacet]) -> PlcRequestFacet | None:
@@ -45,12 +45,12 @@ def _requested(elements: tuple[object, ...], index: int, asks: dict[Id[Function]
     return next((asks[e._fn.id] for e in near if isinstance(e, Fn) and e._fn.id in asks and asks[e._fn.id].signal is not None), None)
 
 
-def _kind(label: str, way: str, kinds: list[SignalType], asked: PlcRequestFacet | None) -> SignalType:
+def _kind(label: str, way: str, kinds: list[Signal], asked: PlcRequestFacet | None) -> Signal:
     """The signal this path takes: the requested one, else the module's only one this way."""
     signal = None if asked is None else asked.signal
     if asked is not None and signal is not None and signal not in kinds:
-        have = ", ".join(k.value for k in kinds) or "none"
-        msg = f"{label} has no {signal.value} {way} for the request {asked.signal_name!r}; its {way}s: {have}"
+        have = ", ".join(k.name.lower() for k in kinds) or "none"
+        msg = f"{label} has no {signal.name.lower()} {way} for the request {asked.signal_name!r}; its {way}s: {have}"
         raise AuthorError(msg)
     if signal is not None:
         return signal
@@ -60,7 +60,7 @@ def _kind(label: str, way: str, kinds: list[SignalType], asked: PlcRequestFacet 
         msg = f"{label} has no PLC {way}, and this path needs one"
         raise AuthorError(msg)
     spoken = " or ".join(f".plc({_spell(k)}, name)" for k in kinds)
-    msg = f"{label} has {' and '.join(k.value for k in kinds)} {way}s: request one on a function of the path first, {spoken}"
+    msg = f"{label} has {' and '.join(k.name.lower() for k in kinds)} {way}s: request one on a function of the path first, {spoken}"
     raise AuthorError(msg)
 
 
@@ -74,13 +74,13 @@ def _take(design: Design, device: Device, elements: tuple[object, ...], index: i
     inward = index != 0
     kinds = sorted(
         {c.signal for c, _ in every if (signal_kind(c.signal).value in _INPUTS) == inward},
-        key=lambda s: s.value,
+        key=lambda s: s.name,
     )
     way = "input" if inward else "output"
     signal = _kind(device._label, way, kinds, _requested(elements, index, facts.requests()))
     free = [f for c, f in every if channel_takes(c, signal) and f.id not in design._taken_channels]
     if not free:
-        msg = f"every {signal.value} channel of {device._label} is taken: use another module"
+        msg = f"every {signal.name.lower()} channel of {device._label} is taken: use another module"
         raise AuthorError(msg)
     design._taken_channels.add(free[0].id)
     return Fn(device._label, free[0], device._scope)

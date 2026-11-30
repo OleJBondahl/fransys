@@ -133,7 +133,7 @@ def _trunk(env: PageEnv, ctx: _Ctx, at: int, drop: int) -> Trunk | None:
     others = [(f.id, t, c) for f, _, t, c in tapped if f is not fan]
     lanes = drawn_lane_ends(env, x, fan, r, stand_of(env, (ty, _row_bounds(env, y, r)), feet, placed, others)._replace(drop=drop))
     x0, x1 = lanes.ends[0] if fan.lanes == 1 and lanes.ends[0] else span
-    return Trunk(fan.id, env.plan.page, ty, x0, x1, fan.lanes, r, *lanes, room=held_room(fan, env, r))
+    return Trunk(fan.id, env.plan.page, ty, x0, x1, fan.lanes, r, lanes.ends, lanes.stood, room=held_room(fan, env, r), reach=lanes.reach)
 
 
 def _drops(env: PageEnv, trunks: Sequence[Trunk], feet: Sequence[Box]) -> dict[tuple[str, int], int]:

@@ -3,10 +3,11 @@ The bug: CONNECTION_NOT_DRAWN on the plugs' pins and the device pin, though each
 Fixed at the root (R2578): `cut_loss.whole` and `restood`, called from `widen._stand` after the losses; up to three sibling plugs (R2580)."""
 
 from functools import cache
-from typing import NamedTuple, TypedDict
+from typing import NamedTuple
 
 import fransys as fr
 import pytest
+from _field_designs import fc_unit
 from _model_build_cover import unit_document
 from fransys.colours import BU
 from fransys_el import symbol_kit
@@ -16,16 +17,6 @@ from electrical_symbols import LIBRARY
 from fransys_model.derive import port_designation
 from fransys_model.kernel import UnionFind
 
-
-class _Release(TypedDict):
-    revision: int
-    interface_version: int
-    date: str
-    text: str
-    by: str
-
-
-_REL: _Release = {"revision": 1, "interface_version": 1, "date": "2026-11-16", "text": "First", "by": "XX"}
 _ORDER = ("a.A1", "a.A2", "b.B1", "b.B2", "c.C1", "c.C2")
 
 
@@ -51,12 +42,12 @@ def _joined_connectors(u: fr.Design, pairs: tuple[tuple[str, str], ...]) -> tupl
     return tuple(outer)
 
 
-@fr.unit("mate-child", **_REL)
+@fc_unit("mate-child")
 def _child(u: fr.Design) -> _Io2:
     return _Io2(*_joined_connectors(u, (("X1", "X2"), ("X4", "X5"))))
 
 
-@fr.unit("mate-child-three", **_REL)
+@fc_unit("mate-child-three")
 def _child_three(u: fr.Design) -> _Io3:
     return _Io3(*_joined_connectors(u, (("X1", "X2"), ("X4", "X5"), ("X7", "X8"))))
 
@@ -67,7 +58,7 @@ class _Open(NamedTuple):
 
 @cache
 def _built(*, plugs: int, pins: int) -> fr.BuildResult:
-    @fr.unit("mate-parent", **_REL)
+    @fc_unit("mate-parent")
     def parent(u: fr.Design) -> _Open:
         child = u.add(_child_three if plugs == 3 else _child, "U2")
         multi = u.device("U9", "MATE-MULTI")

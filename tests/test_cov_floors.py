@@ -6,22 +6,13 @@ location`), since the script is not a package module. Every case builds a small 
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 
 import pytest
+from gate_scan import load_script
 
-ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("fransys_cov_floors", ROOT / "scripts" / "cov_floors.py")
-if _spec is None or _spec.loader is None:
-    msg = "could not load scripts/cov_floors.py"
-    raise ImportError(msg)
-cov_floors = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = cov_floors
-_spec.loader.exec_module(cov_floors)
+cov_floors = load_script("fransys_cov_floors", "cov_floors.py")
 
 
 def _report(files: dict[str, tuple[int, int]]) -> dict[Any, Any]:

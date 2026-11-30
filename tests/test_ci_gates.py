@@ -4,18 +4,13 @@ Synthetic one-liner gates stand in for the real ones; the real `just ci` wiring 
 probe (a lint error fails it with ruff's block printed).
 """
 
-import importlib.util
 import sys
-from pathlib import Path
+lazy from pathlib import Path
 
 import pytest
+from gate_scan import load_script
 
-ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("fransys_ci_gates", ROOT / "scripts" / "ci_gates.py")
-assert _spec is not None
-assert _spec.loader is not None
-ci_gates = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(ci_gates)
+ci_gates = load_script("fransys_ci_gates", "ci_gates.py")
 
 
 def _gate(code: str) -> tuple[str, ...]:

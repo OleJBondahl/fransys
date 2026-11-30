@@ -8,7 +8,7 @@ enum value, because it is data; every page that prints a signal kind calls `sign
 
 lazy from collections.abc import Iterable
 
-from fransys_model.vocab.enums import SignalType
+from fransys_model.elecdef import Signal
 lazy from fransys_model.kernel import Model
 
 from .facts.house_settings import word
@@ -18,21 +18,22 @@ lazy from .rows_plc import PlcChannelRow
 __all__ = ["plc_list_rows", "signal_word"]
 
 _KEYS = {
-    SignalType.DI: "signal_di",
-    SignalType.DO: "signal_do",
-    SignalType.AI_CURRENT: "signal_ai_ma",
-    SignalType.AI_VOLTAGE: "signal_ai_v",
-    SignalType.AO_CURRENT: "signal_ao_ma",
-    SignalType.AO_VOLTAGE: "signal_ao_v",
-    SignalType.RTD: "signal_rtd",
-    SignalType.RELAY: "signal_relay_do",
+    Signal.DI: "signal_di",
+    Signal.DO: "signal_do",
+    Signal.AI_CURRENT: "signal_ai_ma",
+    Signal.AI_VOLTAGE: "signal_ai_v",
+    Signal.AO_CURRENT: "signal_ao_ma",
+    Signal.AO_VOLTAGE: "signal_ao_v",
+    Signal.RTD: "signal_rtd",
+    Signal.TC: "signal_tc",
+    Signal.RELAY: "signal_relay_do",
 }
 
 
-def signal_word(model: Model, signal: SignalType) -> str:
+def signal_word(model: Model, signal: Signal) -> str:
     """The word `[words]` gives `signal`.
 
-    Our defaults are `DI`, `DO`, `AI (V)`, `AI (mA)`, `AO (V)`, `AO (mA)`, `RTD` and `DO (relay)`.
+    Our defaults are `DI`, `DO`, `AI (V)`, `AI (mA)`, `AO (V)`, `AO (mA)`, `RTD`, `TC` and `DO (relay)`.
     """
     return word(model, _KEYS[signal])
 

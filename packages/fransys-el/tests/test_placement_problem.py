@@ -235,6 +235,23 @@ def test_a_strip_named_like_a_symbol_is_refused_naming_the_strip(planted: tuple[
         label_annexes((dataclasses.replace(sym, row_group=sym.id),), house().options, "", {sym.id: {"": Size(8, 8)}})
 
 
+@pytest.mark.rule("TAG-CORNERS")
+def test_a_strip_terminals_ladder_has_a_rung_a_label_height_out_at_each_corner_after_the_twelve(planted: tuple[Model, PlacementProblem]) -> None:
+    """R4008: the tags of terminals one pitch apart must not share a row, so a strip member has a rung one label height out at each corner."""
+    options, sym = house().options, planted[1].symbols[0]
+    label = Size(43, 16)
+    assert label.h != options.wiring_grid
+    member = dataclasses.replace(sym, labels={"": label}, row_group="S")
+    plain = dataclasses.replace(sym, labels={"": label}, row_group=None)
+    (in_strip, _), (alone,) = label_annexes((member,), options, "", {"S": {"": label}}), label_annexes((plain,), options, "", {})
+    for annex, kept, extra in ((in_strip, 12, 4), (alone, 12, 0)):
+        for spots in annex.spots.values():
+            assert len(spots) == kept + extra
+            assert [s.name for s in spots[12 : 12 + extra]] == list(options.corner_order)[:extra]
+            assert [s.clear - spots[0].clear for s in spots[12 : 12 + extra]] == [label.h] * extra
+            assert spots[:12] == alone.spots["R0"][:12]
+
+
 CLASH = (
     "from types import SimpleNamespace as S; from fransys_el.placement_annexes import label_annexes; n = 'abcde'; "
     "label_annexes([S(id=c, row_group=c) for c in n], None, '', {c: {} for c in n})"

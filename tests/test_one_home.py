@@ -8,7 +8,6 @@ import ast
 import builtins
 import functools
 import importlib
-import importlib.util
 import pkgutil
 import sys
 import tomllib
@@ -19,7 +18,7 @@ from typing import Any
 
 import library_twins_scan
 import pytest
-from gate_scan import src_modules
+from gate_scan import load_script, src_modules
 from library_twins_scan import library_twins
 from order_sites_scan import core_order_sites, core_text_keys, order_id_reads, order_sites
 from text_joins_scan import text_joins
@@ -194,11 +193,11 @@ PATH_RECEIVERS = frozenset(["path", "target", "folder"])
 
 # Gate 5 (MODEL-DOORS, EL-MODEL amendment 3): which of the model's four doors a package may use.
 # A package outside the table is unknown and raises; a `fransys_model` module outside the four
-# doors raises. Counts only fall; the five outputs may import only four `vocab` names.
+# doors raises. Counts only fall; the five outputs may import only three `vocab` names.
 ALL_DOORS = frozenset(["kernel", "vocab", "layout", "derive", "refdef", "elecdef"])
 INPUT_DOORS = ALL_DOORS
 OUTPUT_DOORS = frozenset(["kernel", "derive"])
-OUTPUT_VOCAB_NAMES = frozenset(["PageKind", "DocumentPreset", "SignalType", "Aspect"])
+OUTPUT_VOCAB_NAMES = frozenset(["PageKind", "DocumentPreset", "Aspect"])
 OUTPUTS = frozenset(["fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview"])
 MODEL_DOORS: dict[str, frozenset[str]] = {
     "fransys_author": INPUT_DOORS,
@@ -826,13 +825,7 @@ def _vocab_aliases(tree: ast.AST) -> set[str]:
 @functools.cache
 def vocab_reexport_names() -> frozenset[str]:
     """The lowercase names in `fransys_model.vocab.__all__`, read from `lean_surface`."""
-    spec = importlib.util.spec_from_file_location("fransys_lean_surface", ROOT / "scripts" / "lean_surface.py")
-    assert spec is not None
-    assert spec.loader is not None
-    lean_surface = sys.modules.get(spec.name) or importlib.util.module_from_spec(spec)
-    if spec.name not in sys.modules:
-        sys.modules[spec.name] = lean_surface
-        spec.loader.exec_module(lean_surface)
+    lean_surface = load_script("fransys_lean_surface", "lean_surface.py")
     names: frozenset[str] = frozenset(str(n) for n in lean_surface.surface_names([VOCAB_MODULE])[VOCAB_MODULE])
     return frozenset(n for n in names if n[:1].islower())
 
@@ -1328,8 +1321,8 @@ def test_a_type_checking_model_import_counts():
     assert list(_door_sites(source)) == ["fransys_reports::fransys_model.layout"]
 
 
-def test_an_output_may_import_four_vocab_names_only():
-    assert _door_sites("from fransys_model.vocab import PageKind, Aspect, SignalType\n") == {}
+def test_an_output_may_import_three_vocab_names_only():
+    assert _door_sites("from fransys_model.vocab import PageKind, Aspect, DocumentPreset\n") == {}
     sites = _door_sites("from fransys_model.vocab import PageKind, items, ports\n")
     assert sites == {"fransys_reports::fransys_model.vocab": ["fransys_reports.x:1", "fransys_reports.x:1"]}
     inputs = scan(model_doors, "from fransys_model.vocab import items\n", "fransys_author.x")

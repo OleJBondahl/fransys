@@ -4,21 +4,17 @@ The fixture is `test_dd_boundary_draw._build_pass_through`: connector `x1` is th
 nested unit `n` and of its parent `a`, wired out to a top-level item. Its pin 1 carries a vertical
 """
 
-import importlib.util
 from pathlib import Path
 
 import pytest
 from _core_boxes import outline_rect
 from _drawn_pages import drawn_pages, markers_in
+from gate_scan import load_module
 
 from electrical_symbols import MARKER_FACING, MARKER_TURN_FACING, MARKER_TURNED
 
 _SOURCE = Path(__file__).resolve().parent / "test_dd_boundary_draw.py"
-_spec = importlib.util.spec_from_file_location("_boundary_draw_for_outlines", _SOURCE)
-assert _spec is not None
-assert _spec.loader is not None
-_boundary_draw = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_boundary_draw)
+_boundary_draw = load_module("_boundary_draw_for_outlines", _SOURCE)
 
 
 @pytest.fixture(scope="module")

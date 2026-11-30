@@ -10,12 +10,14 @@ from typing import Any, cast
 from fransys_model.derive.accessory_blocks import operating_item
 from fransys_model.derive.facts.figures import breaking
 from fransys_model.derive.facts.net_facts import net_class_of
+from fransys_model.derive.facts.part import function_signal
 from fransys_model.derive.facts.part_pins import poles_by_links
 from fransys_model.derive.facts.rating_index import function_block
-from fransys_model.elecdef import LinkKind, PinRole
+from fransys_model.elecdef import LinkKind, PinRole, Signal
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab.enums import FunctionKind, PortBoundary
 from fransys_model.vocab.facets.plc import PlcChannelFacet
+from fransys_model.vocab.facets.signal import SignalFacet
 from fransys_model.vocab.roles import (
     CONDUCTOR_ROLES,
     LINK_ROLES,
@@ -78,6 +80,27 @@ def function_channels(model: Model) -> frozendict[Id[Function], PlcChannelFacet]
 def function_channel(model: Model, function: Id[Function]) -> PlcChannelFacet | None:
     """The `plc_channel` facet of `function`'s template, or `None` when it is not a channel."""
     return function_channels(model).get(function)
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def signal_facets(model: Model) -> frozendict[Id[FunctionTemplate], SignalFacet]:
+    """Each signal function template's facet, keyed by the template: the one reading of "carries a signal"."""
+    return frozendict({f.subject: f for f in facets_of(model, SignalFacet).values()})
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def template_signals(model: Model) -> frozendict[Id[FunctionTemplate], Signal]:
+    """Each function template that is a PLC channel or a signal function, with its signal (`function_signal`)."""
+    channels, signals = plc_channel_facets(model), signal_facets(model)
+    found = ((t, function_signal(t, channels, signals)) for t in function_templates(model))
+    return frozendict({template: signal for template, signal in found if signal is not None})
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def function_signals(model: Model) -> frozendict[Id[Function], Signal]:
+    """Each function whose template is a PLC channel or a signal function, with its signal."""
+    signals = template_signals(model)
+    return frozendict({f.id: signals[f.template] for f in functions(model).values() if f.template is not None and f.template in signals})
 
 
 @digest_cached(DIGEST_CACHE_SIZE)

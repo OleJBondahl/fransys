@@ -62,7 +62,7 @@ home = "fransys_layout/symbols and electrical_symbols"
 forbid_after = "KI-059, the flip literals move to symdef orientation data"
 
 [r11-power-literal]
-stock = 9
+stock = 8
 mark = "count"
 home = "vocab/enums.py power_literals"
 forbid_after = "KI-062, power_literals fold in vocab"

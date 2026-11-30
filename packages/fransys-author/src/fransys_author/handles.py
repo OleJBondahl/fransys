@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Protocol
 lazy from decimal import Decimal
 
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import AuthoringKey, Id, make_id, natural_join
 from fransys_model.vocab import (
     AspectNode,
@@ -15,7 +16,6 @@ from fransys_model.vocab import (
     PlcRequestFacet,
     PortBoundary,
     ScalingFacet,
-    SignalType,
     TerminalFacet,
 )
 from fransys_model.vocab import Function as ModelFunction
@@ -123,11 +123,10 @@ class Fn:
         """
         return _port_by_marking(self.ports, marking, owner="function")
 
-    def plc(  # noqa: PLR0913 -- one keyword per PLC fact the call sets; a request object would be a second spelling
+    def plc(
         self,
-        signal: str | None = None,
+        signal: str | Signal | None = None,
         signal_name: str | None = None,
-        priority: int = 0,
         *,
         routing: str | None = None,
         configured: bool = True,
@@ -135,10 +134,10 @@ class Fn:
     ) -> Fn:
         """Request a PLC channel of `signal` for this function, or set a module channel's own settings; returns `self`.
 
-        `priority`: lower goes first when `derive.allocate_plc` serves requests. A module's channel
+        A module's channel
         takes no `signal`: `signal_name`, `routing` and `configured` describe that channel. `description` is one line of text for the PLC list.
         """
-        signal_type = None if signal is None else member(SignalType, signal, field="PLC signal type")
+        signal_type = None if signal is None else member(Signal, signal, field="PLC signal type")
         key = scoped(self.key, "plc_request")
         facet = PlcRequestFacet(
             id=make_id(PlcRequestFacet, key),
@@ -146,7 +145,6 @@ class Fn:
             subject=self.id,
             signal=signal_type,
             signal_name=signal_name,
-            priority=priority,
             routing=routing,
             configured=configured,
             description=description,

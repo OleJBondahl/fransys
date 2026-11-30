@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from fransys_model.derive import item_functions, subject_part_mpn, symbol_port_subject
 lazy from fransys_model.kernel import Finding
 
-from .codes import FINDING_CODES
+from .drawn_finding import drawn_finding
 from .placement_ids import symbol_key
 from .placement_kit import PortMissingError
 
@@ -15,8 +15,6 @@ if TYPE_CHECKING:
     from .placement_kit import ProblemError
 
 __all__ = ["problem_finding"]
-
-_INFO = {i.code: i for i in FINDING_CODES}
 
 
 def problem_finding(error: ProblemError, model: Model) -> Finding:
@@ -30,7 +28,7 @@ def problem_finding(error: ProblemError, model: Model) -> Finding:
         mpn = subject_part_mpn(model, error.function) or "no part"
         subject = symbol_port_subject(model, error.function, error.port_name)
         message = f"part {mpn!r}: model port {error.port_name!r} has no port on symbol {error.symbol!r}"
-        return _INFO["SYMBOL_PORT_MISSING"].finding((subject,), message)
+        return drawn_finding("SYMBOL_PORT_MISSING", (subject,), message)
     by_key = {symbol_key(model, function): function for members in item_functions(model).values() for function in members}
     subject = by_key.get(error.key) if error.key is not None else None
-    return _INFO["PLACEMENT_PROBLEM"].finding(() if subject is None else (subject,), str(error))
+    return drawn_finding("PLACEMENT_PROBLEM", () if subject is None else (subject,), str(error))

@@ -35,7 +35,7 @@ def _solved(model, kit, scope, part, chosen):
     """One set's own solve, with the marker boxes `lay_out` fits to its pins (a lead moves them)."""
     pins = [PinRef(s.id, p.id) for s in part.symbols for p in s.pins]
     boxes, lines, table = marker_boxes_value(model, kit, (scope.of_unit, LIBRARY), pins)
-    turned, above, below = facing_views()
+    turned = facing_views()
     return solve(
         part,
         replace(
@@ -44,8 +44,6 @@ def _solved(model, kit, scope, part, chosen):
             stub_lines=lines,
             stub_table=table,
             marker_vertical=turned,
-            marker_above=above,
-            marker_below=below,
         ),
     )
 

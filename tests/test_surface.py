@@ -5,20 +5,14 @@ Fails on any difference from `scripts/lean_surface.py`; an order names the surfa
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 import tomllib
 from pathlib import Path
 from typing import cast
 
+from gate_scan import load_script
+
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("fransys_lean_surface", ROOT / "scripts" / "lean_surface.py")
-if _spec is None or _spec.loader is None:
-    msg = "could not load scripts/lean_surface.py"
-    raise ImportError(msg)
-lean_surface = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = lean_surface
-_spec.loader.exec_module(lean_surface)
+lean_surface = load_script("fransys_lean_surface", "lean_surface.py")
 
 ORDER = "an order names the surface move"
 

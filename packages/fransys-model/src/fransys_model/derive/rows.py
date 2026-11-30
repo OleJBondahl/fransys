@@ -19,7 +19,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any
 
-from fransys_model.elecdef import Gender, Rating
+from fransys_model.elecdef import Gender, Rating, Signal
 from fransys_model.kernel import Id, register_enum, value
 from fransys_model.layout import OverviewRef
 from fransys_model.vocab.aspects import AspectNode
@@ -567,7 +567,7 @@ class PartFunctionRow:
 
     A part with no function template has one row: `template` is `None`, `name` is `""`, `kind` is
     `None`, and `rating` is the part's own. Otherwise `rating` is the template's, else
-    the part's.
+    the part's. `signal` is the elecdef `Signal` of a PLC channel or `signal` function, else `None`.
     """
 
     part: Id[Part]
@@ -576,6 +576,7 @@ class PartFunctionRow:
     name: str
     kind: FunctionKind | None
     rating: Rating | None
+    signal: Signal | None = None
 
 
 @value

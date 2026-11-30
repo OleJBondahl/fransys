@@ -8,8 +8,9 @@ from fransys_author import AuthorError
 from fransys_author.surface import AI, DI, DO, design
 from series_parts import _pin, series_library
 
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import make_id
-from fransys_model.vocab import Conductor, FunctionKind, PartCategory, PlcChannelFacet, SignalType
+from fransys_model.vocab import Conductor, FunctionKind, PartCategory, PlcChannelFacet
 
 if TYPE_CHECKING:
     from fransys_author.surface import Design
@@ -18,11 +19,11 @@ if TYPE_CHECKING:
 
 WIRE = ("BK", 2.5)
 CHANNELS = (
-    ("di_1", "I1", SignalType.DI, 1),
-    ("di_2", "I2", SignalType.DI, 2),
-    ("do_1", "O1", SignalType.DO, 1),
-    ("do_2", "O2", SignalType.DO, 2),
-    ("ai_1", "AI1", SignalType.AI_CURRENT, 1),
+    ("di_1", "I1", Signal.DI, 1),
+    ("di_2", "I2", Signal.DI, 2),
+    ("do_1", "O1", Signal.DO, 1),
+    ("do_2", "O2", Signal.DO, 2),
+    ("ai_1", "AI1", Signal.AI_CURRENT, 1),
 )
 
 

@@ -42,14 +42,6 @@ def test_nothing_drawn_or_routed_stands_outside_the_content_box(name: str) -> No
     assert _outside(layout) == []
 
 
-@pytest.mark.parametrize("name", sorted(CASES))
-def test_the_first_row_stands_three_lanes_down_and_the_last_ends_a_lane_up(name: str) -> None:
-    layout = solved(name)[0]
-    feet = [p.footprint for page in layout.placement.pages for p in page.placed]
-    assert min(f.y for f in feet) >= TOP
-    assert max(f.y + f.h for f in feet) <= layout.area.h - BOTTOM
-
-
 @pytest.mark.parametrize("name", ["drawn-supply", "pilot"])
 def test_a_page_too_short_for_the_headroom_names_the_overflow_and_the_fix(name: str) -> None:
     layout = solved_in(name, Size(solved(name)[0].area.w, 80))

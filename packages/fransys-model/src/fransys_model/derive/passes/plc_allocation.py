@@ -32,9 +32,9 @@ from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import facets_of, functions, items
 
 if TYPE_CHECKING:
+    from fransys_model.elecdef import Signal
     from fransys_model.kernel import Id, Origin
     from fransys_model.vocab.core import Function, Unit
-    from fransys_model.vocab.enums import SignalType
     from fransys_model.vocab.facets.plc import PlcChannelFacet
 
 PLC_REQUEST_UNSERVABLE: Final[str] = "PLC_REQUEST_UNSERVABLE"
@@ -61,13 +61,13 @@ def _ranked(model: Model) -> list[tuple[Function, PlcChannelFacet]]:
     return [(function, facet) for _, function, facet in sorted(ranked, key=lambda r: r[0])]
 
 
-def _channels(model: Model, ranked: list[tuple[Function, PlcChannelFacet]]) -> dict[tuple[Id[Unit] | None, SignalType], list[Function]]:
+def _channels(model: Model, ranked: list[tuple[Function, PlcChannelFacet]]) -> dict[tuple[Id[Unit] | None, Signal], list[Function]]:
     """`ranked` cut into channel functions by (unit, signal), each list in serving order.
 
     A channel's unit is its module item's `Item.unit`; a unit declares a signal when a key with
     it exists here (a module in a nested unit counts for that unit only).
     """
-    channels: dict[tuple[Id[Unit] | None, SignalType], list[Function]] = {}
+    channels: dict[tuple[Id[Unit] | None, Signal], list[Function]] = {}
     for function, facet in ranked:
         channels.setdefault((unit_of(model, function), facet.signal), []).append(function)
     return channels
@@ -76,9 +76,9 @@ def _channels(model: Model, ranked: list[tuple[Function, PlcChannelFacet]]) -> d
 def _serving(
     model: Model,
     unit: Id[Unit] | None,
-    signal: SignalType,
-    channels: dict[tuple[Id[Unit] | None, SignalType], list[Function]],
-) -> tuple[Id[Unit] | None, SignalType]:
+    signal: Signal,
+    channels: dict[tuple[Id[Unit] | None, Signal], list[Function]],
+) -> tuple[Id[Unit] | None, Signal]:
     """The first unit of `unit`'s chain (it, its parents, the top level) that declares `signal`.
 
     Falls back to `unit`'s own key when none does, so the request is unservable.
@@ -90,23 +90,23 @@ def _serving(
 
 def _unservable(function: Function, request: PlcRequestFacet, *, declared: bool) -> Finding:
     cause = (
-        f"but its unit declares no {requested_signal(request).value} channel"
+        f"but its unit declares no {requested_signal(request).name.lower()} channel"
         if not declared
-        else f"but every {requested_signal(request).value} channel of its unit is taken"
+        else f"but every {requested_signal(request).name.lower()} channel of its unit is taken"
     )
     return finding(
         PLC_REQUEST_UNSERVABLE,
         (request.id, function.id),
-        f"{ref(function)} asks for {requested_signal(request).value} as {request.signal_name!r}, {cause}",
+        f"{ref(function)} asks for {requested_signal(request).name.lower()} as {request.signal_name!r}, {cause}",
     )
 
 
 def _requests(model: Model) -> list[PlcRequestFacet]:
-    """Every request in serving order: `(priority, requesting Function.key, Function.id)`."""
+    """Every request in serving order: `(requesting Function.key, Function.id)`."""
     all_functions = functions(model)
     return sorted(
         plc_requests(model).values(),
-        key=lambda request: (request.priority, all_functions[request.subject].key, request.subject),
+        key=lambda request: (all_functions[request.subject].key, request.subject),
     )
 
 
@@ -119,8 +119,8 @@ def _serve_one(
     model: Model,
     request: PlcRequestFacet,
     pick: WiredPick,
-    channels: dict[tuple[Id[Unit] | None, SignalType], list[Function]],
-    free: dict[tuple[Id[Unit] | None, SignalType], deque[Function]],
+    channels: dict[tuple[Id[Unit] | None, Signal], list[Function]],
+    free: dict[tuple[Id[Unit] | None, Signal], deque[Function]],
 ) -> tuple[PlcBindingFacet | None, Finding | None]:
     """The binding of `request` (wired, else the first free channel of its serving unit) or its finding."""
     function = functions(model)[request.subject]
@@ -141,7 +141,7 @@ def _serve(
     model: Model,
     requests: list[PlcRequestFacet],
     pick: WiredPick,
-    channels: dict[tuple[Id[Unit] | None, SignalType], list[Function]],
+    channels: dict[tuple[Id[Unit] | None, Signal], list[Function]],
     taken: set[Id[Function]],
 ) -> tuple[list[PlcBindingFacet], list[Finding], dict[Id[PlcBindingFacet], Origin]]:
     """The bindings, the unservable findings and the bindings' origins, in request order."""
@@ -169,7 +169,7 @@ def _bound(model: Model, served: list[PlcBindingFacet], origins: dict[Id[PlcBind
 
 
 def allocate_plc(model: Model) -> tuple[Model, tuple[Finding, ...]]:
-    """Bind every `plc_request` facet to a free channel of matching `SignalType`.
+    """Bind every `plc_request` facet to a free channel of matching `Signal`.
 
     Wiring first: a request whose ports share a physical net with channel functions binds to the
     first free one in serving order whose net holds no other request's function, in any unit. The
@@ -177,7 +177,7 @@ def allocate_plc(model: Model) -> tuple[Model, tuple[Finding, ...]]:
     level last) that declares a channel of their signal type, from one free queue per (unit, signal
     type). Siblings never share and nothing reaches downward. If that unit's channels are all taken,
     or the chain declares none, the request gets `PLC_REQUEST_UNSERVABLE` with no fall-through.
-    Requests serve by `(priority, requesting Function.key, Function.id)`, channels by `(rack
+    Requests serve by `(requesting Function.key, Function.id)`, channels by `(rack
     Item.key, module position, module Item.key, plc_channel.channel, Function.id)`. A request
     already carrying a `plc_binding` is skipped. Returns the model with one `plc_binding` per
     request served and one finding per request left (`PLC_CHANNEL_CONTESTED` once per channel wired

@@ -6,7 +6,7 @@ Which fields of each row shape a list prints stay in `derive.columns`.
 from enum import Enum
 lazy from collections.abc import Iterable
 
-lazy from fransys_model.elecdef import Gender
+lazy from fransys_model.elecdef import Gender, Signal
 lazy from fransys_model.kernel import Model
 
 lazy from .columns import list_columns, list_pdf_columns
@@ -28,7 +28,7 @@ def cell_parts(cell: tuple[object, ...]) -> tuple[str, ...]:
 
 
 def cell_text(cell: object) -> str:
-    """`cell` as the text of one list cell: `None` empty, an enum its value, a tuple its parts.
+    """`cell` as the text of one list cell: `None` empty, an enum its value (an elecdef one its lowercase name), a tuple its parts.
 
     A tuple's parts are joined by `CELL_SEPARATOR`, empty parts left out (`cell_parts`).
 
@@ -41,7 +41,7 @@ def cell_text(cell: object) -> str:
     match cell:
         case None:
             return ""
-        case Gender():
+        case Gender() | Signal():
             return cell.name.lower()
         case Enum():
             return str(cell.value)

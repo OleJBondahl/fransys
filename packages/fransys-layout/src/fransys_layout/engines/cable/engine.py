@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 def lay_out_cables(model: Model, library: SymbolLibrary) -> CableLayout:
-    """Return every cable block of `model` that `drawable` admits and whose lower band routes.
+    """Return every cable block of `model` that `block_drawn` admits and whose lower band routes.
 
     Pure. Blocks stand in the reader's order; any other block is absent, and the pdf check stops
     an export that asks for it. Each block is page-less, in G from its top-left corner.

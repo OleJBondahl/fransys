@@ -26,9 +26,7 @@ LEFT_OUT = {
     "stub_table",
     "marker_boxes",
     "marker_vertical",
-    "marker_above",
     "marker_facing",
-    "marker_below",
 }
 # The general `[layout]` keys the el conventions take: text values (R338 phase 2).
 GENERAL = {"step", "pad"}
@@ -227,6 +225,7 @@ def test_words_toml_holds_todays_values() -> None:
         "signal_ao_ma": "AO (mA)",
         "signal_ao_v": "AO (V)",
         "signal_rtd": "RTD",
+        "signal_tc": "TC",
         "signal_relay_do": "DO (relay)",
         "no": "NO",
         "nc": "NC",

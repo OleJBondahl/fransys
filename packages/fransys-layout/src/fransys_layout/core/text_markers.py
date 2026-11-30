@@ -9,14 +9,14 @@ beside it is the builder's.
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from fransys_model.kernel import natural_key
 
 from .anchors import MARKED, Stood, anchor_pages, page_keeps
 from .clearance import clear, own_end, through_keeps
 from .errors import CoreError
-from .geometry import inset, inside, marker_box
+from .geometry import inset, inside, marker_box, overlaps
 from .hang_levels import staggered
 from .net_keys import net_of_key
 from .outputs import Demand, Marker
@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from .text_ends import MarkEnv, Stand
     from .values import Options, PinRef, PlacementProblem, Ref, RefEnd, Size
 
+_MOVED_BY_ROOM = frozenset({"footprint", "body", "keepout"})  # the keeps a room grant moves away; every other keep stays where the slot meets it
 _LONE = frozenset({RefKind.STUB, RefKind.COPY})  # kinds whose ends stand and fail alone; any other keeps all its ends or none (R1566)
 
 
@@ -102,35 +103,67 @@ def _lead_hit(m: Marker, st: Stand, keeps: Sequence[Keep]) -> tuple[Keep, ...]:
     return through_keeps(lead, [k for k in keeps if k.kind == "body" and k.owner != m.end.sym], ((st.x, st.y), (m.x, m.y)), frozenset(), {})
 
 
-def _slot(m: Marker, st: Stand, step: int, ctx: tuple[Options, Size, Mapping[int, Sequence[Keep]], Mapping[str, frozenset[str]]]) -> Marker | Demand:
-    """The first slot from `m` outward whose box lies inside the page and on no other net's pin or lead end (R845); none: the room Demand.
+class Standing(NamedTuple):
+    """Where a marker stands (None: nowhere) and the room it asks for (None: none)."""
 
-    A boundary stub steps straight out along its pin's side until its box is clear (R920); a step lands on no other symbol's footprint.
-    A box off the page or past the row band is no slot; the Demand goes the way a tag's does, through `roomed` (layout-0559).
+    marker: Marker | None
+    ask: Demand | None
+
+
+def _owners(m: Marker, own: Mapping[str, frozenset[str]]) -> tuple[frozenset[str], frozenset[str]]:
+    """The nets and symbols a marker's box may meet, and those of a sibling fan: exempt beside the box, never under it (R1063, R1104)."""
+    owner = own.get(m.net, frozenset()) | own.get(m.end.sym, frozenset()) | {m.end.sym}  # a marker of any kind stands on its own unit's frame line
+    return owner, frozenset({m.net, net_of_key(m.net), m.end.sym})
+
+
+def _open(m: Marker, options: Options, hit: Sequence[Keep], seen: Sequence[Keep], mine: frozenset[str]) -> bool:
+    """True when the slot holds the marker: it hits no keep, and a stub's box lies on no foreign wire."""
+    wires = [k for k in seen if k.kind == "wire"]
+    drawn = marker_box(m, options, drawn=True)
+    return (
+        not hit
+        and not any(k.kind == "text" and overlaps(drawn, k.box) for k in seen)
+        and not (m.kind == "stub" and clear(inset(marker_box(m, options)), wires, {}, own=mine))
+    )
+
+
+def _cure(cure: Marker | None, m: Marker, options: Options, seen: Sequence[Keep], owner: frozenset[str]) -> Marker | None:
+    """The first slot `m` that only lacks room: no keep a room grant cannot move (wire, pin, text, frame, anchor) is hit (R2411)."""
+    if cure is not None:
+        return cure
+    return m if all(k.kind in _MOVED_BY_ROOM for k in fit(marker_box(m, options), seen, owner, None, (m.x, m.y)) or ()) else None
+
+
+def _floor(m: Marker, st: Stand, options: Options, area: Size, ask: Marker | None = None) -> Standing:
+    """The marker stands where it is while its drawn box is inside the page (R2411); `ask` sizes the room Demand, none: no Demand when it stands."""
+    if inside(marker_box(m, options, drawn=True), area):
+        return Standing(m, None if ask is None else _room(ask, st, options))
+    return Standing(None, _room(ask or m, st, options))
+
+
+def _slot(m: Marker, st: Stand, step: int, ctx: tuple[Options, Size, Mapping[int, Sequence[Keep]], Mapping[str, frozenset[str]]]) -> Standing:
+    """The first slot from `m` outward on the page and clear of other nets' pins and lead ends (R845); a stub steps out along its side (R920).
+
+    None clear: `m` stands while its drawn box is inside the page (R2411); the room it asks is sized from the first slot that only lacks room.
     """
     options, area, keeps, own = ctx
     here = keeps.get(m.page, ())
-    stand = [k for k in here if k.kind not in ("footprint", "body")]  # the stand itself is as the placement left it
-    framed = own.get(m.end.sym, frozenset())  # a marker of any kind stands on its own unit's frame line (R1104)
-    owner = own.get(m.net, frozenset()) | framed | {m.end.sym}
-    mine = frozenset({m.net, net_of_key(m.net), m.end.sym})  # a sibling fan's lane is exempt beside the box, never under it (R1063)
-    fed, moved, first = _fed(m, st, keeps), False, m  # the wire that feeds a marker belongs to its stand; `first` sizes the Demand, not the last step
+    seen = [k for k in here if k.kind not in ("footprint", "body")]  # the stand itself is as the placement left it
+    owner, mine = _owners(m, own)
+    fed, first, cure = _fed(m, st, keeps), m, None  # the wire that feeds a marker belongs to its stand
     bounds = Limits(area, st.band)
-    if st.mating:  # a stub at its pin's mating port does not slide; a collision there is a looks finding, a box off the page asks for room
-        return m if inside(marker_box(m, options, drawn=True), area) else _room(m, st, options)
+    if st.mating:  # a stub at its pin's mating port does not slide; a collision there is a looks finding
+        return _floor(m, st, options, area)
     if not st.stood:  # the lane end found no stand at placement: no room (layout-0507)
-        return _room(m, st, options)
-    while (
-        hit := fit(marker_box(m, options), here if moved else stand, owner, bounds._replace(drawn=marker_box(m, options, drawn=True)), (m.x, m.y))
-    ) is not None:
-        if not (hit or _lead_hit(m, st, here)) and not (
-            m.kind == "stub" and clear(inset(marker_box(m, options)), [k for k in (here if moved else stand) if k.kind == "wire"], {}, own=mine)
-        ):
-            return m
-        if fed:
-            return m if inside(marker_box(m, options, drawn=True), area) else _room(first, st, options)  # a fed end always stands (R2210)
-        m, moved = _moved(m, st, 1, step), True
-    return _room(first, st, options)
+        return Standing(None, _room(m, st, options))
+    while (hit := fit(marker_box(m, options), seen, owner, bounds._replace(drawn=marker_box(m, options, drawn=True)), (m.x, m.y))) is not None:
+        if _open(m, options, hit or _lead_hit(m, st, here), seen, mine):
+            return Standing(m, None)
+        if fed:  # a fed end always stands (R2210)
+            return _floor(m, st, options, area)
+        cure = _cure(cure, m, options, seen, owner)
+        m, seen = _moved(m, st, 1, step), here
+    return _floor(first, st, options, area, _cure(cure, m, options, seen, owner) or first)
 
 
 def stagger(
@@ -139,11 +172,11 @@ def stagger(
     area: Size,
     keeps: Mapping[int, Sequence[Keep]],
     own: Mapping[str, frozenset[str]],
-) -> list[Marker | Demand]:
-    """Markers on one side of one row that overlap along the edge stand one drawn box further out each.
+) -> list[Standing]:
+    """Markers on one side of one row that overlap along the edge stand one drawn box further out each (R453).
 
-    A slot outside `area` (R436) or on another net's pin or lead end (R845) is refused, the next one tried; none left is the room Demand
-    (layout-0559). An overlap is counted (R453); a stub at its pin's mating port takes no level, off it it stands on no node.
+    A slot off the page (R436) or on another net's pin or lead end (R845) is refused; none left stands at the first when its drawn box is
+    inside the page, and its room Demand goes on (layout-0559, R2411). A stub at its pin's mating port takes no level, off it it stands on no node.
     """
     ctx = (options, area, keeps, own)
     got = staggered(
@@ -192,14 +225,14 @@ def placed_marks(
     for ref, ps in zip(cut.spec.reference_plan, per_ref, strict=True):
         got = [next(out) for _ in ps]
         missed += _missed(ref, ps, got)
-        if kind_of(ref) in _LONE or all(isinstance(k, Marker) for k in got):
-            kept += [k for k in got if isinstance(k, Marker)]
-    return tuple(kept), tuple(missed), tuple(k for k in placed if isinstance(k, Demand)), legless_pins(env, cut.spec.reference_plan)
+        if kind_of(ref) in _LONE or all(k.marker for k in got):
+            kept += [k.marker for k in got if k.marker]
+    return tuple(kept), tuple(missed), tuple(k.ask for k in placed if k.ask), legless_pins(env, cut.spec.reference_plan)
 
 
-def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Marker | Demand]) -> list[Finding]:
+def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Standing]) -> list[Finding]:
     """MARKER_UNPLACED for each end of a stub or copy that found no slot, and one for an arrow or star (R1488)."""
-    lone = [_unplaced(m, k, alone=kind_of(ref) in _LONE) for (m, _), k in zip(ps, got, strict=True) if isinstance(k, Demand)]
+    lone = [_unplaced(m, k.ask, alone=kind_of(ref) in _LONE) for (m, _), k in zip(ps, got, strict=True) if k.marker is None and k.ask]
     return lone if kind_of(ref) in _LONE else lone[:1]
 
 

@@ -19,9 +19,10 @@ from fransys_kernel import Finding, Model, Origin, evolve, make_id
 from fransys_model.derive import item_designation
 from fransys_model.derive.passes.numbering import number
 from fransys_model.derive.passes.plc_allocation import allocate_plc
+from fransys_model.elecdef import Signal
 from fransys_model.layout import DesignationForm
 from fransys_model.vocab.core import Function, Item, Unit, UnitRelease
-from fransys_model.vocab.enums import FunctionKind, PartCategory, SignalType
+from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.facets.assigned_designation import AssignedDesignationFacet
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
 from fransys_model.vocab.tables import facets_of, functions, items, parts
@@ -214,7 +215,7 @@ def _plc_group(prefix: str) -> _PlcGroup:
         id=make_id(PlcChannelFacet, (prefix, "mod", "ch", "facet")),
         key=(prefix, "mod", "ch", "facet"),
         subject=channel_template.id,
-        signal=SignalType.DI,
+        signal=Signal.DI,
         channel=1,
     )
     module_item = Item(
@@ -257,9 +258,8 @@ def _plc_group(prefix: str) -> _PlcGroup:
         id=make_id(PlcRequestFacet, (prefix, "dev", "0", "signal", "request")),
         key=(prefix, "dev", "0", "signal", "request"),
         subject=request_function.id,
-        signal=SignalType.DI,
+        signal=Signal.DI,
         signal_name=f"tag_{prefix}",
-        priority=1,
     )
     return _PlcGroup(
         release,
@@ -299,9 +299,8 @@ def _plc_extra_request(prefix: str, unit: Any) -> tuple[Item, Function, PlcReque
         id=make_id(PlcRequestFacet, (prefix, "dev", "1", "signal", "request")),
         key=(prefix, "dev", "1", "signal", "request"),
         subject=function.id,
-        signal=SignalType.DI,
+        signal=Signal.DI,
         signal_name=f"tag_{prefix}_extra",
-        priority=1,
     )
     return item, function, request
 
@@ -365,7 +364,7 @@ def _allocate_from_one_shared_queue(model: Model) -> tuple[Model, tuple[Finding,
     )
     requests = sorted(
         facets_of(model, PlcRequestFacet).values(),
-        key=lambda r: (r.priority, all_functions[r.subject].key, r.subject),
+        key=lambda r: (all_functions[r.subject].key, r.subject),
     )
     free = deque(channel_functions)
     bindings = []

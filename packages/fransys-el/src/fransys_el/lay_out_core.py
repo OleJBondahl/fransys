@@ -104,8 +104,8 @@ def _one_set(
     part = cuts.problem
     pins = [PinRef(s.id, p.id) for s in part.symbols for p in s.pins]
     boxes, lines, table = marker_boxes_value(run.model, run.kit, (scope.of_unit, run.library), pins)
-    turned, above, below = facing_views()
-    base = replace(run.chosen, untitled=scope.copies, marker_vertical=turned, marker_above=above, marker_below=below)
+    turned = facing_views()
+    base = replace(run.chosen, untitled=scope.copies, marker_vertical=turned)
     layout = solve(part, replace(base, marker_boxes=boxes, stub_lines=lines, stub_table=table))
     laid, more, drawn, markers, skipped = write_layout_drawn(
         laid,

@@ -2,9 +2,11 @@
 
 from current_plant import rate
 from plant import Plant
+from query_builders import make_channels
 from rating_plant import rated
 
 from fransys_model.derive import part_function_rows
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import make_id
 from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.facets.rating import PartRatingFacet, RatingFacet
@@ -53,3 +55,11 @@ def test_a_function_less_part_has_one_row_with_its_own_rating() -> None:
     (row,) = part_function_rows(plant.model())
     assert (row.part, row.template, row.name, row.kind) == (part, None, "", None)
     assert row.rating == rated(amps_dc="4")
+
+
+def test_a_plc_channel_row_shows_its_signal_and_any_other_function_none() -> None:
+    """The signal column is `function_signal`: a DI channel states DI, a relay function states none."""
+    plant = Plant()
+    make_channels(plant, "mod", None, (Signal.DI,))
+    _relay(plant)
+    assert {row.mpn: row.signal for row in part_function_rows(plant.model())} == {"EXAMPLE-mod": Signal.DI, "EXAMPLE-1": None}

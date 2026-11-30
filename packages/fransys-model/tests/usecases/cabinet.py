@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 
 from kit import Kit, PartSpec, Ref, Slot, template_of
 
-from fransys_model.elecdef import LinkKind, PinRole
-from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary, SignalType
+from fransys_model.elecdef import LinkKind, PinRole, Signal
+from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary
 from fransys_model.vocab.facets.cable import CableProductFacet
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
 from fransys_model.vocab.facets.scaling import ScalingFacet
@@ -22,14 +22,14 @@ if TYPE_CHECKING:
 
 type Things = dict[str, Ref]
 type Catalogue = dict[str, PartBundle]
-type _ModuleRow = tuple[int, str, SignalType, tuple[str, ...]]
+type _ModuleRow = tuple[int, str, Signal, tuple[str, ...]]
 
 _L1_TERMINALS = (("L1", 1), ("L1", 2), ("L2", 1), ("L3", 1), ("PE", 1))
 _FIELD_PAIRS = ("PT01", "TT01", "S1")
 _MODULES: tuple[_ModuleRow, ...] = (
-    (1, "SIM-AI4-020", SignalType.AI_CURRENT, ("+", "-")),
-    (2, "SIM-DI8-024", SignalType.DI, ("I", "M")),
-    (3, "SIM-RTD4-PT100", SignalType.RTD, ("+R", "-R")),
+    (1, "SIM-AI4-020", Signal.AI_CURRENT, ("+", "-")),
+    (2, "SIM-DI8-024", Signal.DI, ("I", "M")),
+    (3, "SIM-RTD4-PT100", Signal.RTD, ("+R", "-R")),
 )
 
 
@@ -216,7 +216,7 @@ def _strips(kit: Kit, catalogue: Catalogue, things: Things) -> None:
 def _module(kit: Kit, rack: Ref, row: _ModuleRow) -> Ref:
     """A rack module in its slot, its channel templates and `plc_channel` facets."""
     position, mpn, signal, pins = row
-    count = 8 if signal is SignalType.DI else 4
+    count = 8 if signal is Signal.DI else 4
     functions = {
         f"ch{number}": (
             FunctionKind.PLC_CHANNEL,
@@ -248,9 +248,9 @@ def _rack(kit: Kit, catalogue: Catalogue, things: Things, *, cpu: bool = False) 
         things["a1-cpu"] = kit.stamp(part, (*rack.key, "m4"), slot)
 
 
-def _request(kit: Kit, device: Ref, asked: tuple[str, SignalType, int], channel: Ref) -> None:
+def _request(kit: Kit, device: Ref, asked: tuple[str, Signal], channel: Ref) -> None:
     """The device's `signal` function asks for a channel and holds the one the pass gives it."""
-    name, signal, priority = asked
+    name, signal = asked
     function_key = device.function_keys["signal"]
     kit.facet(
         PlcRequestFacet,
@@ -258,7 +258,6 @@ def _request(kit: Kit, device: Ref, asked: tuple[str, SignalType, int], channel:
         subject=device.function("signal"),
         signal=signal,
         signal_name=name,
-        priority=priority,
     )
     kit.facet(
         PlcBindingFacet,
@@ -331,9 +330,9 @@ def _field(kit: Kit, catalogue: Catalogue, things: Things) -> None:
                 (field_port, landing, panel, channel_port),
                 net_class=NetClass.SIGNAL,
             )
-    _request(kit, b1, ("PT01_Pressure", SignalType.AI_CURRENT, 1), things["a1-1"])
-    _request(kit, b2, ("TT01_Temp", SignalType.RTD, 2), things["a1-3"])
-    _request(kit, s1, ("Start_PB", SignalType.DI, 1), things["a1-2"])
+    _request(kit, b1, ("PT01_Pressure", Signal.AI_CURRENT), things["a1-1"])
+    _request(kit, b2, ("TT01_Temp", Signal.RTD), things["a1-3"])
+    _request(kit, s1, ("Start_PB", Signal.DI), things["a1-2"])
 
 
 def build_cabinet(*, cpu: bool = False) -> Draft:

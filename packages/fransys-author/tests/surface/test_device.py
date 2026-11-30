@@ -6,7 +6,8 @@ import pytest
 from fransys_author import AuthorError
 from fransys_author.surface import Device, Fn, TypedDevice, design
 
-from fransys_model.vocab import AspectNode, Placement, PlcRequestFacet, SignalType
+from fransys_model.elecdef import Signal
+from fransys_model.vocab import AspectNode, Placement, PlcRequestFacet
 from fransys_model.vocab import Item as ModelItem
 lazy from fransys_model.kernel import Draft
 
@@ -172,9 +173,9 @@ def test_private_names_are_not_functions_or_pins(parts: Draft) -> None:
 
 def test_plc_and_scale_reach_the_engine_function(parts: Draft) -> None:
     d, k1 = _relay(parts)
-    assert k1.coil.plc(SignalType.DO, "Pump run") is not None
+    assert k1.coil.plc(Signal.DO, "Pump run") is not None
     (request,) = _records(d, PlcRequestFacet)
-    assert (request.signal.value, request.signal_name) == ("do", "Pump run")
+    assert (request.signal, request.signal_name) == (Signal.DO, "Pump run")
     k1.coil.scale("bar", raw=(0, 100), eng=("0", "10"))
 
 

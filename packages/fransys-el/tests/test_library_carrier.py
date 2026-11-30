@@ -9,7 +9,6 @@ from typing import Any
 import fransys_el
 import pytest
 import symdef
-from conventions_fixtures import house
 from fransys_el import style, symbol_kit, unknown_symbols
 from placement_fixtures import planted_model
 
@@ -65,7 +64,3 @@ def test_symbol_kit_binds_through_the_library_it_is_given() -> None:
     assert unknown_symbols(model, empty)
     boxes = symbol_kit(model, empty)
     assert {pick.key for pick in boxes.values()} == {"generic-box"}
-
-
-def test_house_conventions_need_no_library() -> None:
-    assert house() == house()

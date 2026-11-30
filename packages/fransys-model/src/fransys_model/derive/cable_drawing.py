@@ -34,7 +34,7 @@ from .lone_cable import lone_cable_harness
 from .lookups import item_of_port, pin_order
 from .open_core_ends import open_core_text
 from .open_drawn import DrawnOpen, drawn_open_cores
-from .order import blocks_in_print_order, port_designation_key
+from .order import blocks_in_print_order, far_end_key, port_designation_key
 from .texts.context import PrintContext
 from .texts.core_text import core_text as core_text_of
 from .texts.end_text import DRAWN_END, end_text
@@ -242,33 +242,73 @@ def _top_row(groups: _Groups, seeds: list[Id[Item]]) -> set[Id[Item]]:
     return {end for end, group in groups.items() if group[end] == first[id(group)]}
 
 
-def _colouring(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> tuple[list[Id[Item]], set[Id[Item]], tuple[Id[Conductor], ...]]:
-    """The block's end items in row order, its top row and its row links (model-0166).
+type _Place = tuple[tuple[object, ...], int]
+type _Places = dict[Id[Port], tuple[_Place, ...]]
+type _Landed = dict[Id[Item], dict[Id[Port], _Key]]
+type _Colouring = tuple[list[Id[Item]], set[Id[Item]], tuple[Id[Conductor], ...], dict[Id[Item], list[Id[Port]]]]
+
+
+def _pins_of(model: Model, ports: dict[Id[Port], _Key], places: _Places) -> list[Id[Port]]:
+    """An end's landed ports in drawing order: `far_end_key` of their top places, then pin order."""
+    return sorted(ports, key=lambda p: (far_end_key(places.get(p, ()), ports[p]), pin_order(_pin_marking(model, p), p)))
+
+
+def _end_key(model: Model, item: Id[Item], ports: dict[Id[Port], _Key], places: _Places) -> tuple[object, ...]:
+    """An end's row key: `far_end_key` of its ports' top places and its lowest core key, then its rank."""
+    return (far_end_key(tuple(x for p in ports for x in places.get(p, ())), min(ports.values())), cable_end_rank(model, item))
+
+
+def _far_places(keyed: _Keyed, place: dict[Id[Port], _Place]) -> _Places:
+    """Each port off the top row, with the places of the top ports its cores land on."""
+    found: dict[Id[Port], list[_Place]] = {}
+    for _, core in keyed:
+        for far, near in ((core.end_a, core.end_b), (core.end_b, core.end_a)):
+            if near in place and far not in place:
+                found.setdefault(far, []).append(place[near])
+    return {port: tuple(found_places) for port, found_places in found.items()}
+
+
+def _orders(model: Model, keyed: _Keyed, landed: _Landed, top: set[Id[Item]]) -> tuple[list[Id[Item]], dict[Id[Item], list[Id[Port]]]]:
+    """The block's ends in row order and each end's landed ports in drawing order.
+
+    The top row keeps core order. A far end's ends and pins follow the places of the top pins
+    their cores land on (`far_end_key`), so no lead crosses.
+    """
+    pins = {end: _pins_of(model, landed[end], {}) for end in top}
+    place = {p: (_end_key(model, e, landed[e], {}), n) for e, ports in pins.items() for n, p in enumerate(ports)}
+    places = _far_places(keyed, place)
+    pins |= {end: _pins_of(model, landed[end], places) for end in landed if end not in top}
+    return sorted(landed, key=lambda end: _end_key(model, end, landed[end], places)), pins
+
+
+def _colouring(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> _Colouring:
+    """The block's end items in row order, its top row, its row links and each end's pins (model-0166).
 
     The cores, in core-key order, join groups of ends each with a side. After the last core each
     group's first seed stands on top; flipping a group never changes a link.
     """
     keyed = _keyed_cores(model, subject, unit)
-    opened = _keyed_open(model, subject, unit)
-    keys = {i: min(p.values()) for i, p in _landed_by_end(model, keyed, opened).items()}
-    ends = sorted(keys, key=lambda item: (keys[item], cable_end_rank(model, item)))
-    seeds = sorted(ends, key=lambda i: (not in_reading(model, i, unit), cable_end_rank(model, i)))
-    groups: _Groups = {end: {end: 0} for end in ends}
+    landed = _landed_by_end(model, keyed, _keyed_open(model, subject, unit))
+    seeds = sorted(landed, key=lambda i: (not in_reading(model, i, unit), cable_end_rank(model, i)))
+    groups: _Groups = {end: {end: 0} for end in landed}
     links = []
     for _, core in keyed:
         one, two = (cable_end_owner(model, item_of_port(model, p)) for p in (core.end_a, core.end_b))
         if _joined(groups, one, two):
             links.append(core.conductor)
-    return ends, _top_row(groups, seeds), tuple(links)
+    top = _top_row(groups, seeds)
+    ends, pins = _orders(model, keyed, landed, top)
+    return ends, top, tuple(links), pins
 
 
 def end_rows(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> tuple[tuple[Id[Item], ...], tuple[Id[Item], ...]]:
     """The block's end items, top row then bottom row, each left to right (model-0166).
 
-    The ends are coloured in core-key order (`_colouring`). A row runs by lowest core key, rank
-    breaking ties. One end box per item, however many cables land on it.
+    The ends are coloured in core-key order (`_colouring`). The top row runs by lowest core key,
+    rank breaking ties; the bottom row by the top places its cores land on (`far_end_key`).
+    One end box per item, however many cables land on it.
     """
-    ends, top, _ = _colouring(model, subject, unit)
+    ends, top, *_ = _colouring(model, subject, unit)
     return tuple(i for i in ends if i in top), tuple(i for i in ends if i not in top)
 
 
@@ -283,19 +323,16 @@ def row_links(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> tuple[I
 def drawn_pins(model: Model, subject: Id[Item], item: Id[Item], unit: Id[Unit] | None) -> tuple[DrawnPin, ...]:
     """The pins of the end box of `item` in the block of `unit`'s reading, drawing order.
 
-    A port any core of the block lands on is landed, at the place of its lowest core key, and
-    holds one place per core landing on it. A connector end then shows its other pins in
+    A port any core of the block lands on is landed and holds one place per core landing on it;
+    the top end's landed ports run by lowest core key, a far end's by the top places their cores land on. A connector end then shows its other pins in
     `pin_order`; any other end shows landed pins only.
     """
     keyed = _keyed_cores(model, subject, unit)
     opened = _keyed_open(model, subject, unit)
-    landed = _landed_by_end(model, keyed, opened).get(item, {})
-    marked = {port: _pin_marking(model, port) for port in landed}
-    cores = _cores_by_port(model, keyed, opened, _colouring(model, subject, unit)[1])
-    pins = [
-        DrawnPin(port=port, marking=marked[port], landed=True, cores=cores[port])
-        for port in sorted(landed, key=lambda p: (landed[p], pin_order(marked[p], p)))
-    ]
+    _, top, _, ordered = _colouring(model, subject, unit)
+    landed = ordered.get(item, [])
+    cores = _cores_by_port(model, keyed, opened, top)
+    pins = [DrawnPin(port=port, marking=_pin_marking(model, port), landed=True, cores=cores[port]) for port in landed]
     free = sorted(
         (port for port in _connector_ports(model, subject, unit, item) if port not in landed),
         key=lambda port: pin_order(_pin_marking(model, port), port),

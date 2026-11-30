@@ -17,10 +17,6 @@ surface_docstring_lines = 15
 [statements]
 "packages/fransys-layout/src/fransys_layout/core/widen.py::widen" = 21
 
-[nested_defs]
-"packages/fransys-model/src/fransys_model/derive/facts/closure.py::_adjacency" = 1
-"packages/fransys-model/src/fransys_model/derive/facts/closure.py::_conditional_adjacency" = 1
-
 [module_code_lines]
 "packages/fransys/src/fransys/derive.py" = 327
 
@@ -51,18 +47,7 @@ surface_docstring_lines = 15
 "packages/fransys-model/CLAUDE.md" = 3
 
 [authoring_keywords_unused]  # an authoring keyword no field case and no corpus build passes by name; the list only falls (internal-0004, decision 0488)
-"a" = "CORPUS-REFRESH-FIELDCASE"
-"approved" = "CORPUS-REFRESH-FIELDCASE"
-"b" = "CORPUS-REFRESH-FIELDCASE"
-"checked" = "CORPUS-REFRESH-FIELDCASE"
-"definition" = "CORPUS-REFRESH-FIELDCASE"
 "installed" = "CORPUS-REFRESH-FIELDCASE"
-"joins" = "CORPUS-REFRESH-FIELDCASE"
-"label" = "CORPUS-REFRESH-FIELDCASE"
-"priority" = "CORPUS-REFRESH-FIELDCASE"
-"signal" = "CORPUS-REFRESH-FIELDCASE"
-"source" = "CORPUS-REFRESH-FIELDCASE"
-"which" = "CORPUS-REFRESH-FIELDCASE"
 
 [fransys_defects]
 "packages/fransys-layout/tests/layout_cabinet.py::build_cabinet" = 0

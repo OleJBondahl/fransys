@@ -7,18 +7,10 @@ location`), since the script is not a package module. There is no real `ceilings
 from __future__ import annotations
 
 import dataclasses
-import importlib.util
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("fransys_lean_ceilings", ROOT / "scripts" / "lean_ceilings.py")
-if _spec is None or _spec.loader is None:
-    msg = "could not load scripts/lean_ceilings.py"
-    raise ImportError(msg)
-lean_ceilings = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = lean_ceilings
-_spec.loader.exec_module(lean_ceilings)
+from gate_scan import load_script
+
+lean_ceilings = load_script("fransys_lean_ceilings", "lean_ceilings.py")
 
 
 # --- check / lower / first_run: contract, each with a can-fail probe -----------------------

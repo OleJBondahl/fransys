@@ -90,6 +90,42 @@ assert any(p.suffix == ".pdf" for p in written)
 `out/` now holds one PDF for the cabinet, with the cover and notes text on their own pages
 ahead of the schematic.
 
+### Cover and notes Markdown
+
+A cover file and a `<stem>.notes.md` file use a small Markdown subset. Anything outside it is an
+`ERROR` (`MARKDOWN_UNSUPPORTED`, one finding per line), and `fr.write` raises and writes nothing.
+
+Supported:
+
+| Construct | Write it as | Notes |
+|---|---|---|
+| Heading | `#`, `##` or `###`, one space, then the text | Levels 1 to 3 only. |
+| Paragraph | plain lines | Consecutive lines join into one paragraph with a space; a blank line ends it. |
+| Bulleted list | one `- text` per line | Only `-`. No nesting. Printed with a bullet. |
+| Numbered list | one `1. text` per line | Any number then `. `. No nesting. Printed numbered from 1, whatever you typed. |
+| Bold | `**text**` | Opens before a non-space, closes after one: `a * b * c` stays as typed. |
+| Italic | `*text*` | Same rule. |
+
+Characters such as `#`, `*`, `_`, `@`, `<` and `$` print as you type them, except `<` before a letter or `/` with a later `>` on the line, which is raw HTML.
+Any other line is a paragraph.
+
+Not supported (each gives `MARKDOWN_UNSUPPORTED` naming the construct and the line):
+
+| Construct | Message names | Write instead |
+|---|---|---|
+| Table (a line starting with a pipe) | `table` | List the values as bullets. |
+| Code fence (a line starting with three backticks) | `code fence` | Plain paragraphs. |
+| Block quote (a line starting with `>`) | `block quote` | A plain paragraph. |
+| Nested or indented list | `indented list` | A flat list. |
+| Heading level 4 or deeper | `heading level N` | `###` or bold text. |
+| Image `![alt](path)` | `image` | Put the picture on a drawing. |
+| Link `[text](url)` | `link` | Write the address as plain text. |
+| Inline code in backticks | `inline code` | Plain text. |
+| Raw HTML (`<tag>`) | `raw HTML` | Plain text. |
+
+The cover and the notes use the same subset. The check reads the stored text, so the error appears in `fr.check(result)`,
+not when the file is read, and `fr.write` raises on it. An earlier build ERROR stops layout and hides this check.
+
 ## Subjects
 
 A document's `subject` is a unit or a place where units stand. It is one of:

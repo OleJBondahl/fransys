@@ -11,7 +11,7 @@ if TYPE_CHECKING:  # jsonform resolves these names from the module, so no run-ti
     from collections.abc import Mapping
 
     from .annex_values import AnnexBox
-    from .flow_values import FlowGraph
+    from .flow_values import FlowGraph, Reach
     from .values import XY, Box, Finding, MarkerKind, Orientation, PagePlan, PinRef, PlacementProblem, Ref, RowTerm, Side, Size, WireKind
 
 
@@ -73,6 +73,8 @@ class Trunk:
     Empty: all stood."""
     room: tuple[int, int] = (0, 0)
     """The G the solve held above and below the trunk line (`place_trunk.held_room`): the spans read it, never recompute it."""
+    reach: tuple[Reach, ...] = ()
+    """Per tap and side, the lane end it sets as the outermost live tap (`place_lanes.lane_reaches`, R3982); the router takes it."""
 
 
 @dataclass(frozen=True, slots=True)

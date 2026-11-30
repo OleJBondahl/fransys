@@ -100,7 +100,7 @@ def _point_under(drawing, tag: str):
 def _own_branches(model, tag: str) -> list[tuple[DrawnSymbol, DrawnSymbol]]:
     """The markers in a unit's own set standing at the terminal printed `tag`, with that terminal.
 
-    A marker names no subject, so it belongs to the terminal whose x it stands on.
+    A marker names no subject, so it belongs to the terminal whose x it stands on, in its row.
     """
     pages, sets = layout_of(model, Page), layout_of(model, DrawingSet)
     found: list[tuple[DrawnSymbol, DrawnSymbol]] = []
@@ -114,7 +114,9 @@ def _own_branches(model, tag: str) -> list[tuple[DrawnSymbol, DrawnSymbol]]:
             (s for s in drawing.symbols if s.key == "terminal"),
             key=lambda s: abs(s.x - text.box.x) + abs(s.y - text.box.y),
         )
-        found += [(m, terminal) for m in markers_in(drawing) if m.x == terminal.x]
+        found += [
+            (m, terminal) for m in markers_in(drawing) if m.x == terminal.x and abs(m.y - terminal.y) <= 16
+        ]  # a lower row's marker shares the x
     return found
 
 

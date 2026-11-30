@@ -148,10 +148,10 @@ def _resolve(design: Design, elements: tuple[object, ...], width: int) -> list[l
     return found
 
 
-def _wire_hops(maker: _Maker, joins: list[Hop], skip: set[PortId]) -> set[PortId]:
+def _wire_hops(design: Design, maker: _Maker, joins: list[Hop], skip: set[PortId], net: str | None) -> set[PortId]:
     """Wire each join a cable does not land; a common a series wired is skipped (S7).
 
-    Returns the port ids the wires touched.
+    The pins of every join, skipped or not, join the net `net` when named. Returns the port ids touched.
     """
     touched: set[PortId] = set()
     for hop in joins:
@@ -159,6 +159,8 @@ def _wire_hops(maker: _Maker, joins: list[Hop], skip: set[PortId]) -> set[PortId
             if not {port_a.id, port_b.id} & skip:
                 maker(port_a, port_b, pole)(port_a, port_b)
                 touched |= {port_a.id, port_b.id}
+    if net is not None:
+        design._engine.series_net(net, *(port for hop in joins if hop.made for pair in hop.pairs for port in pair))
     return touched
 
 
@@ -209,10 +211,11 @@ class Series(Supplies, Cables):
         """The part facts of this design, indexed once (poles, sides, conductor marks)."""
         return PartFacts(self.library, self._engine._design._draft)
 
-    def series(self: "Design", *elements: object, wire: WireArg = None) -> None:
+    def series(self: "Design", *elements: object, wire: WireArg = None, net: str | None = None) -> None:
         """Wire the elements end to end: each one's load to the next one's line, one wire per pole.
 
         `wire=` is a size, a table of rows, one `(colour, size)`, or one per pole in a tuple.
+        `net=` names the net the wired pins belong to; every call naming it adds to the one net.
         Does not create devices or decide the drawing.
         """
         if len(elements) < _MINIMUM:
@@ -224,7 +227,7 @@ class Series(Supplies, Cables):
         commons, joins = _commons(elements), hops(elements, found)
         walked = wire_rows(elements, found, joins, self._given)
         maker = _maker(self, _read(self, wire, width), walked)
-        touched = _wire_hops(maker, joins, commons & self._wired_commons)
+        touched = _wire_hops(self, maker, joins, commons & self._wired_commons, net)
         _land_bridges(self, elements, found)
         self._wired_commons |= commons & touched
         self._remember(walked)

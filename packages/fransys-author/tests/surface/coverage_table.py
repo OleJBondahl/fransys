@@ -43,8 +43,9 @@ ROWS: dict[str, tuple[Entry, ...]] = {
     "Wiring.__call__": surface("Design.series"),
     "Wiring.run": surface("Design.series"),
     "BuildScope.earth": surface("Design.earth"),
+    "BuildScope.series_net": surface("Design.series(net=)"),
     "BuildScope.net": dropped("net(kind=): d.detail.net is removed (R1493), a signal is a series or a wire") + dropped(f"net(potential=): {_RAILS}"),
-    "LinkScope.link": (surface("Design.device(mounted_on=)") + surface("Design.device(joins=)") + surface("Detail.busbar")),
+    "LinkScope.link": (surface("Design.device(mounted_on=)") + surface("Detail.busbar")),
     "SupplyScope.supply": surface("Design.ac_supply")
     + surface("Design.dc_supply")
     + dropped("rails=: ac_supply and dc_supply write the rails, a free rails mapping is no spelling (EA6)"),

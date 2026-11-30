@@ -5,24 +5,16 @@ small immutable scalar constant is skipped. A clash is one public name bound to 
 """
 
 import importlib
-import importlib.util
-import sys
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
 import pytest
-from gate_scan import ROOT, check_stock, stock
+from gate_scan import check_stock, load_script, stock
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-_spec = importlib.util.spec_from_file_location("fransys_lean_surface_twins", ROOT / "scripts" / "lean_surface.py")
-if _spec is None or _spec.loader is None:
-    msg = "could not load scripts/lean_surface.py"
-    raise ImportError(msg)
-lean_surface = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = lean_surface
-_spec.loader.exec_module(lean_surface)
+lean_surface = load_script("fransys_lean_surface_twins", "lean_surface.py")
 
 # Designer ruling 2026-10-16: the facade is the consumer's one door (invariant 2), so its re-export
 # of the same object is no twin. A facade name bound to a different object is still a clash.

@@ -14,9 +14,9 @@ from fransys_model.checks.structure import (
 )
 from fransys_model.checks.terminal_point_capacity import TERMINAL_POINT_OVERFILLED, check_terminal_point_capacity
 from fransys_model.checks.terminal_two_pins import TERMINAL_MORE_THAN_TWO_PINS, check_terminal_two_pins
-from fransys_model.elecdef import Connection
+from fransys_model.elecdef import Connection, Signal
 from fransys_model.kernel import Draft, Finding, Id, Model, Origin, Severity, freeze, make_id
-from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, PartCategory, PortBoundary, SignalType
+from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, PartCategory, PortBoundary
 from fransys_model.vocab.aspects import AspectNode, Placement
 from fransys_model.vocab.connectivity import Conductor
 from fransys_model.vocab.core import Function, Item, Port, Unit
@@ -200,7 +200,7 @@ def test_a_bridge_counts_no_conductor_on_a_terminal_point() -> None:
 # ---- SCALING_* (R1753, model-0425) --------------------------------------------------------
 
 
-def _scaled(signal: SignalType | None, *, unit: str | None = "%", raw: tuple[int, int] = (4, 20), eng: tuple[str, str] = ("0", "100")) -> Model:
+def _scaled(signal: Signal | None, *, unit: str | None = "%", raw: tuple[int, int] = (4, 20), eng: tuple[str, str] = ("0", "100")) -> Model:
     item = _item("b1")
     function = Function(id=make_id(Function, ("b1", "f")), key=("b1", "f"), item=item.id, template=None, name="f", kind=FunctionKind.GENERIC)
     scale = ScalingFacet(
@@ -223,7 +223,6 @@ def _scaled(signal: SignalType | None, *, unit: str | None = "%", raw: tuple[int
                 subject=function.id,
                 signal=signal,
                 signal_name="x",
-                priority=0,
             )
         ]
     )
@@ -235,23 +234,23 @@ def _scaling_codes(model: Model) -> list[str]:
 
 
 def test_a_scaled_analogue_channel_with_an_ordered_range_and_a_unit_passes() -> None:
-    assert check_scaling(_scaled(SignalType.AI_CURRENT)) == ()
+    assert check_scaling(_scaled(Signal.AI_CURRENT)) == ()
 
 
 def test_an_eng_or_raw_range_that_is_not_low_to_high_is_refused_with_its_fix() -> None:
     cases: tuple[dict[str, Any], ...] = ({"eng": ("100", "0")}, {"eng": ("5", "5")}, {"raw": (20, 4)})
     for kwargs in cases:
-        (found,) = check_scaling(_scaled(SignalType.AI_CURRENT, **kwargs))
+        (found,) = check_scaling(_scaled(Signal.AI_CURRENT, **kwargs))
         assert (found.code, found.severity) == (SCALING_RANGE_INVALID, Severity.ERROR)
         assert "write the low value first" in found.message
 
 
 def test_a_scaled_digital_or_requestless_function_is_not_analogue() -> None:
-    for signal in (SignalType.DI, SignalType.DO, SignalType.RELAY, None):
+    for signal in (Signal.DI, Signal.DO, Signal.RELAY, None):
         assert _scaling_codes(_scaled(signal)) == [SCALING_NOT_ANALOGUE]
     assert "request it with fr.AI" in next(iter(check_scaling(_scaled(None)))).message
 
 
 def test_every_analogue_signal_passes_and_a_scale_with_no_unit_does_too() -> None:
-    assert _scaling_codes(_scaled(SignalType.AI_CURRENT, unit=None)) == []
-    assert all(_scaling_codes(_scaled(s)) == [] for s in (SignalType.AI_VOLTAGE, SignalType.AO_CURRENT, SignalType.RTD))
+    assert _scaling_codes(_scaled(Signal.AI_CURRENT, unit=None)) == []
+    assert all(_scaling_codes(_scaled(s)) == [] for s in (Signal.AI_VOLTAGE, Signal.AO_CURRENT, Signal.RTD))

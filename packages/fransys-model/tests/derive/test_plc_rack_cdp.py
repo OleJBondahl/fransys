@@ -5,7 +5,7 @@ from rack_builders import build_racks
 
 from fransys_model.derive import cdp_kind, rack_modules_for_cdp
 from fransys_model.derive.cdp_name import cdp_name
-from fransys_model.vocab.enums import SignalType
+from fransys_model.elecdef import Signal
 
 
 def test_only_modules_with_channels_are_kept_in_rack_order_with_an_ordinal_per_mpn():
@@ -33,14 +33,14 @@ def test_a_module_of_one_kind_names_it_and_its_channels_count_from_zero():
 @pytest.mark.parametrize(
     ("signal", "kind"),
     [
-        (SignalType.DI, "DI"),
-        (SignalType.DO, "DO"),
-        (SignalType.RELAY, "DO"),
-        (SignalType.AI_CURRENT, "AI"),
-        (SignalType.AI_VOLTAGE, "AI"),
-        (SignalType.RTD, "AI"),
-        (SignalType.AO_CURRENT, "AO"),
-        (SignalType.AO_VOLTAGE, "AO"),
+        (Signal.DI, "DI"),
+        (Signal.DO, "DO"),
+        (Signal.RELAY, "DO"),
+        (Signal.AI_CURRENT, "AI"),
+        (Signal.AI_VOLTAGE, "AI"),
+        (Signal.RTD, "AI"),
+        (Signal.AO_CURRENT, "AO"),
+        (Signal.AO_VOLTAGE, "AO"),
     ],
 )
 def test_the_cdp_kind_is_the_form_and_the_direction_of_the_signal(signal, kind):

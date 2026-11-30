@@ -45,7 +45,7 @@ def ambiguous_findings(
                 PLC_REQUEST_AMBIGUOUS,
                 (request.id, request.subject, *channels),
                 f"{_label(model, all_functions[request.subject])} asks for "
-                f"{requested_signal(request).value} as {request.signal_name!r}, but its wiring ties "
+                f"{requested_signal(request).name.lower()} as {request.signal_name!r}, but its wiring ties "
                 f"channels {names}: wire it to one channel directly, or free the others",
             )
         )

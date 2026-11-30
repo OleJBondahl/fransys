@@ -8,12 +8,13 @@ with a function's ports. It is answered here, over `vocab.closure.net_of`, and n
 from typing import TYPE_CHECKING, cast
 
 from fransys_model.derive.facts.closure import net_of
-from fransys_model.derive.facts.roles import function_channels
+from fransys_model.derive.facts.roles import function_channels, function_signals
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
+from fransys_model.vocab.signal_types import SIGNAL_TYPES
 from fransys_model.vocab.tables import conductors, facets_of, ports
-lazy from fransys_model.vocab.enums import SignalType
+lazy from fransys_model.elecdef import Signal
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
@@ -106,15 +107,36 @@ def binding_wiring(model: Model, binding: PlcBindingFacet) -> tuple[frozenset[Id
     return request_side, channel_side
 
 
-def channel_takes(channel_facts: PlcChannelFacet, signal: SignalType) -> bool:
+def channel_takes(channel_facts: PlcChannelFacet, signal: Signal) -> bool:
     """Whether a channel with these facts takes a request or path of `signal` (PLC-10).
 
     The one eligibility for a PLC channel: `allocate_plc` and the author's module pick both ask it.
-    Example: a `di` channel takes `SignalType.DI` and nothing else.
+    Example: a `di` channel takes `Signal.DI` and nothing else.
     """
     return channel_facts.signal is signal
 
 
-def requested_signal(request: PlcRequestFacet) -> SignalType:
+def requested_signal(request: PlcRequestFacet) -> Signal:
     """The signal a device's request asks for; a spare channel's settings have none and are no request."""
-    return cast("SignalType", request.signal)
+    return cast("Signal", request.signal)
+
+
+_DIGITAL_OUT = frozenset(signal for signal, row in SIGNAL_TYPES.items() if row.digital_out)
+
+
+def signal_mismatches(model: Model) -> tuple[tuple[Id[Function], Id[Function]], ...]:
+    """Each digital output signal function and the signal function on its net that is not a DI (R3837).
+
+    The signal functions are the PLC channels and the `signal` functions. A pair of outputs is listed
+    once, from the one with the larger id.
+    """
+    signals = function_signals(model)
+    by_function = build_indexes(model).ports_by_function
+    owner_of = owner_of_port(by_function, signals)
+    return tuple(
+        (function, other)
+        for function, signal in signals.items()
+        if signal in _DIGITAL_OUT
+        for other in wired_functions(model, by_function.get(function, ()), owner_of) - {function}
+        if signals[other] is not Signal.DI and not (signals[other] in _DIGITAL_OUT and other.value < function.value)
+    )

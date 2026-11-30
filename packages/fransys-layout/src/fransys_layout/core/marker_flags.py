@@ -8,39 +8,19 @@ from __future__ import annotations
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from .geometry import marker_box_at, sized
-from .ref_kind import kind_of
 from .row_extent import grid_up
-from .values import PinRef, RefKind
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
+    from .flow_values import Cell
     from .place_env import PageEnv
     from .place_room import Step
-    from .values import RefEnd
 
 
-def _ends(env: PageEnv) -> list[tuple[PinRef, str, RefEnd]]:
-    """(pin, kind, end) of every flag end of the page: each reference end but an arrow's."""
-    return [
-        (end.pin, str(kind_of(ref)), end)
-        for ref in env.refs
-        if kind_of(ref) is not RefKind.ARROW
-        for end in ref.ends
-        if end.pin is not None and end.page == env.plan.page
-    ]
-
-
-def _reach(env: PageEnv, ends: Sequence[tuple[PinRef, str, RefEnd]], sym: str, pin: str | None, *, below: bool) -> int:
-    """The G the tallest flag at `pin` of `sym` reaches along the wire, below it or above it."""
-    face = env.options.marker_below if below else env.options.marker_above
-    reach = 0
-    for p, kind, end in ends:
-        if pin is not None and (p.sym, p.pin) == (sym, pin) and face is not None:
-            box = marker_box_at(0, 0, sized(env.options, (p, kind), end.also, end.far), face, (p, kind))
-            reach = max(reach, box.y + box.h if below else -box.y)
-    return reach
+def _reach(env: PageEnv, cell: Cell, pin: str | None, *, below: bool) -> int:
+    """The G the tallest flag hung at `pin` of `cell` reaches along the wire, below it or above it (its measured box)."""
+    face = "S" if below else "N"
+    boxes = [h.box_rel for h in env.hangings.get((cell.sym, pin or "", cell.orient), ()) if h.kind != "anchor" and h.side == face]
+    return max((b.y + b.h if below else -b.y for b in boxes), default=0)
 
 
 def pair_steps(env: PageEnv) -> dict[Step, int]:
@@ -49,12 +29,11 @@ def pair_steps(env: PageEnv) -> dict[Step, int]:
     The flags of the upper cell's bottom pin and the lower cell's top pin stand on the wire
     between them. The fold holds a lane end's flags in its footprint, so only a pair has a step.
     """
-    ends = _ends(env)
     out: dict[Step, int] = {}
     for pc in env.pcs.values():
         for li, cells in enumerate(pc.lanes):
             for i, (a, b) in enumerate(pairwise(cells)):
-                need = _reach(env, ends, a.sym, a.bottom_pin, below=True) + _reach(env, ends, b.sym, b.top_pin, below=False)
+                need = _reach(env, a, a.bottom_pin, below=True) + _reach(env, b, b.top_pin, below=False)
                 if need:
                     out[pc.id, li, i] = grid_up(need, env.options.wiring_grid)
     return out

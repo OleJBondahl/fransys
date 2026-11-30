@@ -33,4 +33,3 @@ def _build() -> fr.BuildResult:
 def test_two_builds_of_one_model_give_equal_rows() -> None:
     first, second = _build(), _build()
     assert fr.readability(first) == fr.readability(second)
-    assert fr.readability(first) == fr.readability(first)

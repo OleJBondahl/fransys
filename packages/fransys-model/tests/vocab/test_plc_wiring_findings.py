@@ -2,14 +2,17 @@
 
 from typing import TYPE_CHECKING
 
+import pytest
 from plant import Plant
 from query_builders import make_channels
 
-from fransys_model.checks.plc import PLC_SIGNAL_NAME_TWICE, check_plc_names, check_plc_wiring
-from fransys_model.elecdef import LinkKind
+from fransys_model.checks.plc import PLC_SIGNAL_NAME_TWICE, SIGNAL_MISMATCH, check_plc_names, check_plc_wiring, check_signal_wiring
+from fransys_model.derive.facts.roles import function_channels, function_signals
+from fransys_model.elecdef import LinkKind, Signal
 from fransys_model.kernel import Id, Severity, make_id, natural_join
-from fransys_model.vocab.enums import FunctionKind, PartCategory, SignalType
+from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
+from fransys_model.vocab.facets.signal import SignalFacet
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import facets_of, functions
 from fransys_model.vocab.templates import FunctionTemplate, Part
@@ -21,7 +24,7 @@ if TYPE_CHECKING:
 
 def _channel(plant: Plant, name: str) -> tuple[Id[Function], Id[Port]]:
     """A one-channel DI module and its channel function's pin."""
-    (channel,) = make_channels(plant, name, None, (SignalType.DI,))
+    (channel,) = make_channels(plant, name, None, (Signal.DI,))
     return channel, plant.port(channel, "1")
 
 
@@ -33,9 +36,8 @@ def _bare_request(plant: Plant, name: str) -> Id[Function]:
             id=make_id(PlcRequestFacet, (name, "request")),
             key=(name, "request"),
             subject=function,
-            signal=SignalType.DI,
+            signal=Signal.DI,
             signal_name=name,
-            priority=1,
         )
     )
     return function
@@ -84,14 +86,10 @@ def test_several_wired_devices_are_sorted_and_joined_with_a_comma() -> None:
     assert "/" not in finding.message
 
 
-def _named_request(plant: Plant, key: str, name: str | None, *, signal: SignalType | None = SignalType.DI) -> Id[Function]:
+def _named_request(plant: Plant, key: str, name: str | None, *, signal: Signal | None = Signal.DI) -> Id[Function]:
     """A function with a `plc_request`: a device's (a `signal`) or a spare channel's settings (`signal=None`)."""
     function = plant.function(plant.item(key, designation=key.upper()), "fn")
-    plant.add(
-        PlcRequestFacet(
-            id=make_id(PlcRequestFacet, (key, "request")), key=(key, "request"), subject=function, signal=signal, signal_name=name, priority=1
-        )
-    )
+    plant.add(PlcRequestFacet(id=make_id(PlcRequestFacet, (key, "request")), key=(key, "request"), subject=function, signal=signal, signal_name=name))
     return function
 
 
@@ -112,9 +110,7 @@ def _bound_in(plant: Plant, rack: Id[Item], key: str, name: str, *, spares: tupl
     for number, pin in enumerate(("1", *spares), start=1):
         tkey = (key, f"ch{number}")
         template = FunctionTemplate(id=make_id(FunctionTemplate, tkey), key=tkey, part=part.id, name=f"ch{number}", kind=FunctionKind.PLC_CHANNEL)
-        facet = PlcChannelFacet(
-            id=make_id(PlcChannelFacet, (*tkey, "f")), key=(*tkey, "f"), subject=template.id, signal=SignalType.DI, channel=number
-        )
+        facet = PlcChannelFacet(id=make_id(PlcChannelFacet, (*tkey, "f")), key=(*tkey, "f"), subject=template.id, signal=Signal.DI, channel=number)
         plant.add(template, facet)
         channels.append(plant.function(module, f"ch{number}", template=template.id))
         plant.port(channels[-1], pin)
@@ -199,3 +195,57 @@ def test_a_signal_name_equal_to_a_spare_label_of_another_module_is_allowed() -> 
     _bound_in(plant, rack, "a", "X", spares=("Door",))
     _bound_in(plant, rack, "b", "Door")
     assert check_plc_names(plant.model()) == ()
+
+
+def _signal_fn(plant: Plant, key: str, signal: Signal) -> tuple[Id[Function], Id[Port]]:
+    """A non-PLC device with one `signal` function of `signal`, and its pin."""
+    part = Part(
+        id=make_id(Part, (key, "part")),
+        key=(key, "part"),
+        mpn=f"EXAMPLE-{key}",
+        manufacturer="Example Co",
+        description="Invented",
+        category=PartCategory.GENERIC,
+        class_code="G",
+    )
+    template = FunctionTemplate(
+        id=make_id(FunctionTemplate, (key, "part", "sig")), key=(key, "part", "sig"), part=part.id, name="sig", kind=FunctionKind.SIGNAL
+    )
+    facet = SignalFacet(id=make_id(SignalFacet, (key, "signal")), key=(key, "signal"), subject=template.id, signal=signal)
+    for record in (part, template, facet):
+        plant.add(record)
+    function = plant.function(plant.item(key, part=part.id), "sig", template=template.id)
+    return function, plant.port(function, "1")
+
+
+@pytest.mark.parametrize(
+    ("other", "warns"),
+    [(Signal.DI, False), (Signal.DO, True), (Signal.RELAY, True), (Signal.AI_CURRENT, True)],
+    ids=["di", "do", "relay", "ai"],
+)
+def test_a_digital_output_wired_to_a_signal_function_warns_unless_it_is_a_di(other: Signal, *, warns: bool) -> None:
+    plant = Plant()
+    (out,) = make_channels(plant, "mod", None, (Signal.DO,))
+    function, pin = _signal_fn(plant, "psu", other)
+    plant.wire(plant.port(out, "1"), pin, key="w")
+    found = check_signal_wiring(plant.model())
+    assert [f.code for f in found] == ([SIGNAL_MISMATCH] if warns else [])
+    if warns:
+        assert found[0].severity is Severity.WARNING
+        assert set(found[0].subjects) == {out, function}
+        assert ref(out) in found[0].message
+        assert ref(function) in found[0].message
+
+
+def test_two_signal_function_outputs_on_one_net_warn_once() -> None:
+    plant = Plant()
+    (_, a), (_, b) = _signal_fn(plant, "a", Signal.DO), _signal_fn(plant, "b", Signal.DO)
+    plant.wire(a, b, key="w")
+    assert len(check_signal_wiring(plant.model())) == 1
+
+
+def test_an_input_and_a_signal_function_never_listed_as_plc_channel() -> None:
+    plant = Plant()
+    function, _ = _signal_fn(plant, "psu", Signal.DI)
+    assert function not in function_channels(plant.model())
+    assert function_signals(plant.model()) == {function: Signal.DI}

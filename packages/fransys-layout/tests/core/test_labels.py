@@ -477,3 +477,17 @@ def test_a_framed_label_blocked_at_every_rung_stands_inside_the_frame_its_demand
     assert [f.code for f in found] == ["LABEL_NO_ROOM"]
     (label,), found, _ = stand(roomed(start, asks.values(), room))
     assert (label.box, found) == (Box(80, 72, 16, 8), [])
+
+
+@pytest.mark.rule("TAG-CORNERS")
+def test_a_blocked_label_stands_at_the_candidate_only_a_marker_blocks_so_the_next_round_markers_leave_it() -> None:
+    """R3829: a label no candidate holds stands where a marker alone blocks it, never at a first candidate no marker can leave."""
+    case = on_page((("S1", 88, 96),))
+    placed = {p.sym: p for p in case.placement.pages[0].placed}
+    spots = (Spot("near", "BL", 0, 0, "down"), Spot("far", "BL", 0, 40, "down"))
+    annex = Annex("S1", Size(16, 8), None, {"R0": spots})
+    near, far = (spot_box(placed["S1"], annex.size, s, 0) for s in spots)
+    ink = [*keeps_of(placed, [near]), Keep("", far, "marker", "M")]
+    (label,), found, _ = place_labels([annex], placed, ink, (1, Size(400, 300), 0, 2))
+    assert [f.code for f in found] == ["LABEL_NO_ROOM"]
+    assert label.box == far

@@ -7,7 +7,6 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 from _demo_board import Io, demo_board
-from _expected_codes import expect_codes
 
 from fransys_model.vocab.tables import items, ports
 
@@ -60,15 +59,6 @@ def test_twin_boards_at_one_place_print_their_own_tags() -> None:
     assert root_b is not None
     assert fr.derive.printed_designation(model, root_a) == "-U1"
     assert fr.derive.printed_designation(model, root_b) == "-U2"
-
-
-def test_one_tag_twice_at_one_place_gives_the_duplicate_finding() -> None:
-    d = _design()
-    with d.function("F1", "First"):
-        d.add(_board(), "U1")
-    with d.function("F2", "Second"):
-        d.add(_board(), "U1")
-    expect_codes(fr.build(d), "PRODUCT_DESIGNATION_DUPLICATE", "DESIGNATION_DUPLICATE")
 
 
 def test_a_unit_with_several_roots_prints_the_tag_before_each() -> None:

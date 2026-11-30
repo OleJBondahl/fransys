@@ -6,9 +6,9 @@ Row shapes beside `rows.py` (model-0199); they import nothing from it.
 from decimal import Decimal
 from enum import Enum
 
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Id, register_enum, value
 from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import SignalType
 
 
 @value
@@ -24,7 +24,7 @@ class PlcChannelRow:
     port: Id[Port]
     pin: str
     channel_name: str
-    signal: SignalType
+    signal: Signal
     wired_to: str | None
     field_device: Id[Function] | None
     field_device_designation: str | None
@@ -70,7 +70,7 @@ class PlcRackChannel:
     channel: Id[Function]
     number: int
     label: str
-    signal: SignalType
+    signal: Signal
     field_device: Id[Function] | None
     field_device_designation: str | None
     signal_name: str | None

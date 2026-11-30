@@ -3,9 +3,12 @@
 import fransys_parts
 import pytest
 from fransys_author._earth_net import earth_net
+from fransys_author._nets import Nets
+from fransys_author._origin import caller_origin
+from fransys_author.errors import AuthorError
 from fransys_author.surface import design
 
-from fransys_model.kernel import make_id
+from fransys_model.kernel import id_namespace, make_id
 from fransys_model.vocab import Net, NetClass
 
 WIRE = ("GNYE", 2.5)
@@ -53,3 +56,68 @@ def test_d_earth_gives_a_pe_net(demo):
     earthed = [n for n in nets if a.id in n.ports]
     assert len(nets) == 1
     _assert_pe_net(earthed[0], (a.id, b.id))
+
+
+def _motor_pins(d, n):
+    return [d.device(f"M{i}", "DEMO-MOTOR-4KW").motor["PE"] for i in range(n)]
+
+
+def test_a_net_named_twice_is_one_net_holding_every_port(demo):
+    d = design(demo, place="C1")
+    a, b, c = _motor_pins(d, 3)
+    d._engine.series_net("SDA", a, b)
+    d._engine.series_net("SDA", b, c)
+    (net,) = [r for r in d.draft().records() if isinstance(r, Net) and r.name == "SDA"]
+    assert sorted(net.ports) == sorted((a.id, b.id, c.id))
+
+
+def test_a_new_pin_for_a_net_after_the_draft_was_read_raises(demo):
+    d = design(demo, place="C1")
+    a, b, c = _motor_pins(d, 3)
+    d._engine.series_net("SDA", a, b)
+    d.draft()
+    with pytest.raises(AuthorError, match="new pin"):
+        d._engine.series_net("SDA", c)
+
+
+def test_d_earth_beside_a_declared_pe_net_raises(demo):
+    d = design(demo, place="C1")
+    a, b, _ = _motor_pins(d, 3)
+    d._engine.net("PE", a)
+    with pytest.raises(AuthorError, match=r"PE net beside d\.earth"):
+        d.earth(b)
+
+
+def test_two_supplies_of_one_potential_keep_their_clash(demo):
+    d = design(demo, place="C1")
+    a, b, _ = _motor_pins(d, 3)
+    d._engine.net("24V", a, cls="power", potential="24V")
+    with pytest.raises(AuthorError, match="already names a different"):
+        d._engine.net("24V", b, cls="power", potential="24V")
+
+
+def test_a_net_named_twice_with_another_class_names_the_fix():
+    nets, key, origin = Nets(), ("scope", "net", "X"), caller_origin()
+    nets.collect(Net(id=make_id(Net, key), key=key, name="X", net_class=NetClass.CONTROL, ports=(), potential=None), (), origin)
+    with pytest.raises(AuthorError, match="name the second net differently"):
+        nets.collect(Net(id=make_id(Net, key), key=key, name="X", net_class=NetClass.POWER, ports=(), potential="24V"), (), origin)
+
+
+def _read_under(d, salts):
+    for salt in salts:
+        with id_namespace(salt):
+            d.draft()
+    return d.draft().records()
+
+
+@pytest.mark.parametrize("salts", [("a", "b"), ("b", "a"), ("a", "a"), ("-", "a")], ids=["forward", "reverse", "same", "default-first"])
+def test_a_draft_read_under_other_id_namespaces_keeps_one_pe_net_and_the_same_records(demo, salts):
+    def earthed():
+        d = design(demo, place="C1")
+        d.earth(*_motor_pins(d, 2))
+        return d
+
+    once = _read_under(earthed(), salts[:1])
+    again = _read_under(earthed(), salts)
+    assert len([r for r in again if isinstance(r, Net)]) == 1
+    assert tuple(again) == tuple(once)

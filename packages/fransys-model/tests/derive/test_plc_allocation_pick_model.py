@@ -13,7 +13,7 @@ from test_plc_allocation_wired_model import _plain, _request
 from fransys_model.checks.plc import PLC_BINDING_SIGNAL_MISMATCH, check_plc
 from fransys_model.derive.passes._plc_ambiguous import PLC_REQUEST_AMBIGUOUS
 from fransys_model.derive.passes.plc_allocation import allocate_plc
-from fransys_model.vocab.enums import SignalType
+from fransys_model.elecdef import Signal
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
@@ -31,7 +31,7 @@ def _reach(plant: Plant, request: Id[Function], channel: Id[Function], *, direct
     plant.wire(mid, pin, key=f"out-{channel.value[:6]}")
 
 
-def _two(first: SignalType, second: SignalType) -> tuple[Plant, Id[Function], Id[Function]]:
+def _two(first: Signal, second: Signal) -> tuple[Plant, Id[Function], Id[Function]]:
     """Plant with one channel in "rack-a" of kind `first` and one in "rack-b" of kind `second`."""
     plant = Plant()
     (a,) = _site(plant, Site("rack-a", "mod-a", "A1", 1, signal=first))
@@ -40,7 +40,7 @@ def _two(first: SignalType, second: SignalType) -> tuple[Plant, Id[Function], Id
 
 
 def test_w3_the_direct_channel_wins_over_an_earlier_one_reached_through_a_terminal() -> None:
-    plant, early, late = _two(SignalType.DI, SignalType.DI)
+    plant, early, late = _two(Signal.DI, Signal.DI)
     request = _request(plant, "dev", None)
     _reach(plant, request, early, direct=False)
     _reach(plant, request, late, direct=True)
@@ -50,7 +50,7 @@ def test_w3_the_direct_channel_wins_over_an_earlier_one_reached_through_a_termin
 
 
 def test_w2_the_asked_kind_wins_over_a_direct_channel_of_another_kind() -> None:
-    plant, other, wanted = _two(SignalType.DO, SignalType.DI)
+    plant, other, wanted = _two(Signal.DO, Signal.DI)
     request = _request(plant, "dev", None)
     _reach(plant, request, other, direct=True)
     _reach(plant, request, wanted, direct=False)
@@ -61,7 +61,7 @@ def test_w2_the_asked_kind_wins_over_a_direct_channel_of_another_kind() -> None:
 
 
 def test_w2_with_no_channel_of_the_asked_kind_it_binds_and_the_mismatch_names_both_fixes() -> None:
-    plant, channel, _ = _two(SignalType.DO, SignalType.DO)
+    plant, channel, _ = _two(Signal.DO, Signal.DO)
     request = _request(plant, "dev", None)
     _reach(plant, request, channel, direct=True)
     model, findings = allocate_plc(plant.model())
@@ -73,7 +73,7 @@ def test_w2_with_no_channel_of_the_asked_kind_it_binds_and_the_mismatch_names_bo
 
 
 def test_w4_two_direct_channels_are_an_error_and_bind_nothing_not_even_by_queue() -> None:
-    plant, first, second = _two(SignalType.DI, SignalType.DI)
+    plant, first, second = _two(Signal.DI, Signal.DI)
     (spare,) = _site(plant, Site("rack-c", "mod-c", "C1", 1))
     request = _request(plant, "dev", None)
     _reach(plant, request, first, direct=True)
@@ -88,7 +88,7 @@ def test_w4_two_direct_channels_are_an_error_and_bind_nothing_not_even_by_queue(
 
 
 def test_w4_two_indirect_channels_are_ambiguous_too() -> None:
-    plant, first, second = _two(SignalType.DI, SignalType.DI)
+    plant, first, second = _two(Signal.DI, Signal.DI)
     request = _request(plant, "dev", None)
     _reach(plant, request, first, direct=False)
     _reach(plant, request, second, direct=False)

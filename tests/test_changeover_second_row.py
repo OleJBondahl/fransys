@@ -4,7 +4,6 @@ The fixture is the field case `field_cases/test_changeover_throws_to_two_strips.
 unit: poles 3 and 4 of a changeover, each throw wired to its own terminal of a field strip
 """
 
-import importlib.util
 from pathlib import Path
 from typing import Any
 
@@ -12,15 +11,12 @@ import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages, markers_in
 from fransys.colours import BK
+from gate_scan import load_module
 
 # `--import-mode=importlib` (root pyproject.toml) never puts a test directory on `sys.path`, and
 # ty cannot resolve a `sys.path` insert; the field case's own build is loaded from its file.
 _FIELD_CASE = Path(__file__).resolve().parent / "field_cases" / "test_changeover_throws_to_two_strips.py"
-_spec = importlib.util.spec_from_file_location("_changeover_field_case", _FIELD_CASE)
-assert _spec is not None
-assert _spec.loader is not None
-_field_case = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_field_case)
+_field_case = load_module("_changeover_field_case", _FIELD_CASE)
 
 _POLES = (3, 4)
 _LONG = ("X01A_VERY_LONG_STRIP_NAME", "X02B_VERY_LONG_STRIP_NAME")

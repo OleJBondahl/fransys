@@ -29,8 +29,8 @@ from . import _revision_pins
 from ._baseline_findings import baseline_findings
 from ._codes import finding
 from ._history_gate import history_findings
-from ._release_files import folder_findings
-from ._release_reader import manifest_readable, read_stored, stored_listing
+from ._release_files import folder_findings, manifest_broken
+from ._release_reader import has_manifest, read_stored, stored_listing
 
 if TYPE_CHECKING:
     from fransys_model.derive.baseline import Listing, ListingDiff, ReleaseIdentity
@@ -106,7 +106,7 @@ def _nested_release_findings(model: Model, unit: Id[ModelUnit] | None, into: Pat
                 )
             )
             continue
-        if not manifest_readable(nested_release.path):
+        if not has_manifest(nested_release.path) or manifest_broken(nested_release.path):
             findings.extend(folder_findings(nested_release.path))
             continue
         findings.extend(baseline_findings(model, nested, nested_release, nested_stored_text, nested=True))

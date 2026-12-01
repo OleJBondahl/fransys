@@ -248,8 +248,8 @@ def cabinet(u):
 
         # The field supply reaches the I/O modules through the rack's power-jumper contacts.
         for module in (di, do):
-            u.detail.busbar(controller.field["+"], module.power["24V"])
-            u.detail.busbar(controller.field["-"], module.power["0V"])
+            u.series(controller.field["+"], module.power["24V"], wire=fr.BUSBAR)
+            u.series(controller.field["-"], module.power["0V"], wire=fr.BUSBAR)
 
     # -- per-pump power and control circuits -----------------------------------------------
     x3 = u.terminal_strip("X3", P.P_2002_1201, pe=P.P_2002_1207, interface=True)

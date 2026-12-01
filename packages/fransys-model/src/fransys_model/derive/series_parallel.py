@@ -8,7 +8,8 @@ lazy from collections.abc import Mapping, Sequence
 
 from fransys_model.derive.facts.drawn_closure import drawn_physical_nets
 from fransys_model.derive.order import series_part_key
-from fransys_model.derive.power import port_power_kind, port_power_text
+from fransys_model.derive.power import port_power_kind
+from fransys_model.derive.printed_power import port_power_text
 from fransys_model.derive.rows_series_parallel import SeriesParallel, SeriesRow
 from fransys_model.derive.series_parallel_cut import cut
 from fransys_model.derive.series_parallel_cut import root as _root

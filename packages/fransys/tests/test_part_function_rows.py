@@ -45,3 +45,25 @@ def test_profile_of_is_the_layout_reader() -> None:
     model = fr.build(fr.parts("demo_parts")).model
     assert not hasattr(fr.derive, "profile_of")
     assert fransys_model.layout.profile_of(model).key == ("house", "profile")
+
+
+def test_a_row_names_whether_its_rating_is_the_functions_own_or_the_parts(rows) -> None:
+    """The VFD's input states its own rating; its output inherits the part's; each row points at that record's line."""
+    own, inherited = rows[("DEMO-VFD-4KW", "input")], rows[("DEMO-VFD-4KW", "output")]
+    assert (own.rating_from, own.rating_origin.line) == (fr.derive.RatingFrom.FUNCTION, 22)
+    assert (inherited.rating_from, inherited.rating_origin.line) == (fr.derive.RatingFrom.PART, 10)
+    assert own.rating_origin.file == inherited.rating_origin.file
+
+
+def test_a_row_with_no_rating_has_no_source(rows) -> None:
+    """The relay's coil states none, and neither does its part."""
+    row = rows[("DEMO-CTR-3P-24", "coil")]
+    assert (row.rating_from, row.rating_origin) == (None, None)
+
+
+def test_a_row_shows_the_operating_envelope_its_function_states(rows) -> None:
+    """The controller's field supply states a 24 V window; the relay coil states none."""
+    stated, none = rows[("DEMO-CTRL-8", "supply_field")], rows[("DEMO-CTR-3P-24", "coil")]
+    assert stated.operating is not None
+    assert stated.operating.voltage[0].nom == fr.elecdef.Unit.V(24)
+    assert none.operating is None

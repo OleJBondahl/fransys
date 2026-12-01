@@ -10,6 +10,7 @@ class_code = "X"
 [[function]]
 name = "terminal"
 kind = "terminal"
+potential = "PE"
 symbol = "terminal"
 ports = [
     { name = "internal", role = "internal", symbol_port = "n" },

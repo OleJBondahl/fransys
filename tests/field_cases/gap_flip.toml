@@ -91,6 +91,8 @@
 "test_untagged_unused_device_in_a_holder_is_an_accessory.py::test_no_wire_runs_across_the_box_of_a_reference_marker" = "GAP-FLIP-632"  # KI-632 MARKER-OBSTACLE (R1661): the jog bends over the marker box
 
 "test_a_terminal_of_a_unit_set_cut_across_pages_is_drawn_on_each_page.py::test_a_terminal_wired_to_relays_on_two_pages_is_drawn_on_each" = "GAP-FLIP-647"  # KI-647 TERMINAL-PAGE-COPY (WIRE-29): the terminal is drawn once, the far page carries stubs
+"test_a_power_path_through_a_cable_lands_its_pe_core.py::test_d_pair_between_two_pe_strips_joins_them_on_the_gnye_core" = "GAP-FLIP-648"  # KI-1512 PAIR-PE-END: d.pair reads no PE end of a strip
+"test_a_fed_unit_flags_its_boundary_strip_as_a_rail_without_a_source_inside.py::test_the_unit_alone_files_no_rail_without_potential_and_draws_the_power_symbol" = "GAP-FLIP-649"  # KI-1471 RAIL-IDENTITY-KEY: the unit alone reads no potential for its fed boundary rail (R3822)
 
 
 [raises]

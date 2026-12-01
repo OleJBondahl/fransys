@@ -1,0 +1,29 @@
+schema = 1
+name = "Generic box frame"
+kind = "symbol"
+status = "unverified"
+# The geometry the labelled box (`generic_box`) is built from, read as data: the body is the minimum
+# box (4 M wide, 4 M tall), ports a and b are one port pitch (2 M) apart, the tag slot (6 M x 1 M)
+# stands 0.5 M right of the body, and marking.a (flat) and marking.b (turned) stand beside their ports.
+# The box itself is made per call, with a port and a marking per name.
+reference = { standard = "IEC 60617", number = "generic-box-frame" }
+
+ports = [
+  { id = "a", at = [0, -2], dir = "N" },
+  { id = "b", at = [2, -2], dir = "N" },
+]
+
+elements = [
+  { polyline = [[-2, -2], [2, -2], [2, 2], [-2, 2]], closed = true },
+]
+
+lint_allow = [
+  { rule = "through-missing", reason = "a box has no through path: its connections end at the box and none continues across it" },
+  { rule = "port-isolated", reason = "a box ends its connections at the box; no path of this symbol joins two of them" },
+  { rule = "slot-overlap-slot", reason = "the marking slots are the offsets a box's markings keep from a port, each about a port of its own; the box is made per call, so turned about the origin they stand where no box has them" },
+]
+
+[slots]
+tag         = { at = [2.5, 0], side = "E", box = [6, 1] }
+"marking.a" = { at = [0.25, -1.25], side = "E", box = [0.5, 1] }
+"marking.b" = { at = [2.75, -1.75], side = "S", box = [1, 0.5], turn = true }

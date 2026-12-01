@@ -90,7 +90,9 @@ from fransys.colours import BK
 # RAIL-CLOSURE-2 (R3913): the demo connector parts bind every pin to `in`: the demo library moves it again (13dedc89141a... before).
 # SYSTEM-UNIT-SETS (model-0485): SCHEMA_VERSION 36 -> 37 moves it again (13dedc89141a... before).
 # SIGNAL-KIND (R3837): SCHEMA_VERSION 37 -> 38 moves it again (482cd41bc66c... before).
-_DIGEST_BEFORE_THE_MOVE = "26ea56b3b24145a655ed16b7f30facf2de96c168826564a11fbc824cb4f31769"
+# VALUE-TEXT (R4199): SCHEMA_VERSION 38 -> 39 moves it again (26ea56b3b241... before).
+# PE-PART-FACT remerge: the demo PE terminal part moves it once more (dccbb5a853ad... before).
+_DIGEST_BEFORE_THE_MOVE = "ead722978d2cfe432effddba02e822f1575d9a3d0f84c7a1e430e2dc9e50d2b2"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():

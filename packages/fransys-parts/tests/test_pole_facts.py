@@ -8,9 +8,9 @@ from fransys_parts import PartLibraryError
 from part_roots import part_root
 
 from fransys_model.derive import function_templates, port_templates
-from fransys_model.elecdef import Side
+from fransys_model.elecdef import PinRole, Side
 from fransys_model.kernel import freeze
-from fransys_model.vocab import ConductorMark, PortTemplate, WiringRow, parts
+from fransys_model.vocab import ConductorMark, PortBoundary, PortTemplate, WiringRow, parts
 
 DEMO = next(p for p in Path(__file__).resolve().parents if (p / "examples").is_dir()) / "examples" / "demo-parts" / "demo_parts"
 _HEAD = 'schema = 2\n\n[part]\nmpn = "X-1"\nmanufacturer = "Demo"\ndescription = "d"\ncategory = "generic"\nclass_code = "X"\n'
@@ -111,6 +111,38 @@ def test_a_part_stating_conductor_pe_fails_to_load(tmp_path):
     assert "ENUM_VALUE" in {finding.code for finding in excinfo.value.findings}
 
 
+_PE_PORTS = '{ name = "1", role = "internal" }, { name = "2", role = "external" }'
+
+
+def test_a_terminal_stating_potential_pe_gives_both_ports_pin_role_pe_and_keeps_its_boundary(tmp_path):
+    body = _function("terminal", _PE_PORTS).replace('kind = "terminal"', 'kind = "terminal"\npotential = "PE"')
+    ports = {p.name: p for p in _model(tmp_path, body).tables["port_template"].values() if isinstance(p, PortTemplate)}
+    assert {n: (p.boundary, p.pin_role) for n, p in ports.items()} == {
+        "1": (PortBoundary.INTERNAL, PinRole.PE),
+        "2": (PortBoundary.EXTERNAL, PinRole.PE),
+    }
+
+
+def test_a_terminal_without_potential_states_no_pin_role(tmp_path):
+    ports = (p for p in _model(tmp_path, _function("terminal", _PE_PORTS)).tables["port_template"].values() if isinstance(p, PortTemplate))
+    assert {p.pin_role for p in ports} == {None}
+
+
+def test_a_terminal_port_with_role_pe_fails_lint(tmp_path):
+    body = _function("terminal", '{ name = "1", role = "pe" }, { name = "2", role = "external" }')
+    assert "PE_ROLE_ON_TERMINAL" in {f.code for f in fransys_parts.lint(part_root(tmp_path, _HEAD + body))}
+
+
+def test_a_device_port_with_role_pe_passes_lint(tmp_path):
+    body = _function("generic", '{ name = "PE", role = "pe" }')
+    assert "PE_ROLE_ON_TERMINAL" not in {f.code for f in fransys_parts.lint(part_root(tmp_path, _HEAD + body))}
+
+
+def test_a_bad_potential_word_is_refused(tmp_path):
+    body = _function("terminal", _PE_PORTS).replace('kind = "terminal"', 'kind = "terminal"\npotential = "N"')
+    assert "ENUM_VALUE" in {f.code for f in fransys_parts.lint(part_root(tmp_path, _HEAD + body))}
+
+
 def test_a_bad_side_value_is_refused(tmp_path):
     body = _function("generic", '{ name = "1", role = "generic", side = "top" }')
     with pytest.raises(PartLibraryError):
@@ -187,3 +219,20 @@ def test_the_parts_lint_tables_follow_the_models_roles():
     assert {"contact_no", "contact_nc", "contact_co", "switch"} == _rest._CONTACTS
     assert {"common", "break", "make"} == _changeover._THROW_ROLES
     assert ({"common", "break"}, {"common", "make"}) == _changeover._CHANGEOVER_PAIRS
+
+
+def test_a_common_with_two_make_throws_loads_clean(tmp_path):
+    """TWO-MAKE-COMMON: the roles allow one common and two make throws (valve end switches)."""
+    ports = '{ name = "B1", role = "common" }, { name = "B2", role = "make" }, { name = "B3", role = "make" }'
+    links = 'links = [{ a = "B1", b = "B2", kind = "switched" }, { a = "B1", b = "B3", kind = "switched" }]\n'
+    root = part_root(tmp_path, _HEAD + _function("contact_co", ports, links))
+    assert not [f for f in fransys_parts.lint(root) if f.code.startswith("CHANGEOVER")]
+    assert {"B1", "B2", "B3"} == set(_ports(freeze(fransys_parts.load_path(root)), "contact_co"))
+
+
+def test_a_common_with_two_break_throws_is_still_refused(tmp_path):
+    """The two-make rule does not weaken the lints: a throw linked to a throw is a CHANGEOVER_LINK."""
+    ports = '{ name = "B1", role = "common" }, { name = "B2", role = "make" }, { name = "B3", role = "make" }'
+    links = 'links = [{ a = "B2", b = "B3", kind = "switched" }]\n'
+    codes = {f.code for f in fransys_parts.lint(part_root(tmp_path, _HEAD + _function("contact_co", ports, links)))}
+    assert "CHANGEOVER_LINK" in codes

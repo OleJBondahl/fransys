@@ -17,6 +17,7 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-leaf", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _leaf(d: fr.Design) -> _Io:
+    d.location("DOOR", "")
     x1, s1 = d.device("X1", "DEMO-CONN-2P", interface=True, unused=True), d.device("S1", "DEMO-CONN-2P", place="DOOR")
     d.series(x1.x1.pins[0], s1.x1.pins[0], wire=(RD, 0.5))
     return _Io(d.terminal_strip("X2", "DEMO-TB-2.5", 4, interface=True))
@@ -29,8 +30,10 @@ def test_a_placed_released_unit_compares_equal_to_its_baseline(place: str | None
     alone.add(_leaf, "U1")
     fr.release(fr.build(alone, unit_document("demo-leaf"), releases=tmp_path), tmp_path, unit="demo-leaf")
     listing = (tmp_path / "demo-leaf/1.1/baseline/listing.json").read_bytes()
-    assert hashlib.sha256(listing).hexdigest() == "d908b8dbb5c32f29e55bb10282be2b85853fcffb67e7f4c840bc59f8744f9c75"
+    assert hashlib.sha256(listing).hexdigest() == "416567787d6c2aca91925d46e142339f44e1601c6711a1e2043700400befe500"
     d = fr.design("demo_parts")
+    if place:
+        d.location(place, "")
     feed = d.add(_leaf, "U1", place=place).feed
     if supply:
         d.ac_supply("400V", 230, feed[1], feed[2], feed[3], n=feed[4], names=("L1", "L2", "L3", "N"))

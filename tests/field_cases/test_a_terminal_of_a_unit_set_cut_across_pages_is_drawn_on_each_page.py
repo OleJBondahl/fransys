@@ -9,7 +9,7 @@ import fransys as fr
 from _drawn_pages import drawn_pages
 from _model_build_cover import unit_document
 
-_RELAYS = 36  # the bank spans two pages on the default A3 sheet (30 stay on one)
+_RELAYS = 60  # the bank spans two pages on the default A3 sheet (36 did when R2747 was written; page fill since holds 48 on one)
 
 
 class _Io(NamedTuple):
@@ -39,3 +39,11 @@ def test_a_terminal_wired_to_relays_on_two_pages_is_drawn_on_each() -> None:
     on_pages = [{s.ports for s in page.symbols if s.key == "terminal"} for page in pages]
     assert len(on_pages) == 2
     assert on_pages[0] & on_pages[1], "no terminal symbol stands on both pages"
+
+
+def test_the_far_page_of_x1_1_is_counted() -> None:
+    """KI-647: X1:1.outer feeds K36 on page 2 where no terminal point stands, so TERMINAL_OFF_PAGE counts it."""
+    d = fr.design("demo_parts")
+    d.add(_bank, "U1")
+    found = [f for f in fr.build(d, unit_document("demo-two-pages")).findings if f.code == "TERMINAL_OFF_PAGE"]
+    assert found

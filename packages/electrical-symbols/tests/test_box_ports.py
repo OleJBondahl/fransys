@@ -10,7 +10,6 @@ from electrical_symbols import (
     box_port_name,
     default_order,
     default_sides,
-    draw_order,
     generic_box,
     is_generic_box,
     marking_slot,
@@ -47,16 +46,6 @@ def test_default_sides_alternate_from_north(count, sides):
 def test_generic_box_without_sides_uses_the_default_sides():
     symbol = generic_box(("a", "b", "c"), marking_widths=(4, 4, 4))
     assert tuple("n" if p.direction.name == "N" else "s" for p in symbol.ports) == default_sides(3)
-
-
-def test_draw_order_is_left_to_right_and_north_before_south_at_one_x():
-    ports = [(16, "n"), (0, "s"), (0, "n"), (16, "s")]
-    assert sorted(ports, key=lambda p: draw_order(*p)) == [
-        (0, "n"),
-        (0, "s"),
-        (16, "n"),
-        (16, "s"),
-    ]
 
 
 def test_the_grid_constants_agree_with_the_box_it_draws():

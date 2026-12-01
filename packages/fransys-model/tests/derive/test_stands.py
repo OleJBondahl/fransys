@@ -34,7 +34,8 @@ from fransys_model.derive import (
 )
 from fransys_model.derive.designation import port_designation
 from fransys_model.derive.lookups import item_of_port
-from fransys_model.derive.power import drawn_conductors, port_power_kind, port_power_text
+from fransys_model.derive.power import drawn_conductors, port_power_kind
+from fransys_model.derive.printed_power import port_power_text
 from fransys_model.derive.stands import stands
 from fransys_model.layout import PowerSymbol, layout_of
 from fransys_model.vocab import PowerKind
@@ -179,9 +180,10 @@ def test_a_declared_group_is_a_rail_terminal_and_an_unflagged_bridged_group_is_n
 
 
 def test_two_groups_of_one_potential_in_one_unit_on_one_net_are_two_rails() -> None:
-    """R3278 can-fail: the old one-group-per-potential guard raises RAIL_DUPLICATE_POTENTIAL for the bonded second rail."""
-    model = fr.build(_rail_design(flag_second=True)).model
-    assert [f.code for f in check_rails(model)] == []
+    """R3278 can-fail: the old one-group-per-potential guard raises RAIL_DUPLICATE_POTENTIAL for the bonded second rail.
+    The same potential in two units is two rails too: a key without the unit reports the two cabinets as one potential twice."""
+    assert [f.code for f in check_rails(fr.build(_rail_design(flag_second=True)).model)] == []
+    assert [f.code for f in check_rails(fr.build(_rail_design(two_units=True)).model)] == []
 
 
 class _Out(NamedTuple):
@@ -233,12 +235,6 @@ def test_two_flagged_strips_joined_only_across_a_unit_boundary_are_refused(*, bo
     expect_codes(result, "RAIL_DUPLICATE_POTENTIAL")
     (found,) = [f for f in check_rails(result.model) if f.code == "RAIL_DUPLICATE_POTENTIAL"]
     assert "UTW-G1" in found.message
-
-
-def test_the_same_potential_in_two_units_is_two_rails() -> None:
-    """Can-fail: a key without the unit reports the two cabinets as one potential twice."""
-    model = fr.build(_rail_design(two_units=True)).model
-    assert [f.code for f in check_rails(model)] == []
 
 
 def test_a_group_with_no_potential_is_an_error() -> None:
@@ -434,6 +430,7 @@ def _fused_rails(*, parallel: bool = False) -> tuple[Model, dict[str, Id[Port]]]
     """A supply and two fuses, in series or in parallel; each fed net declares a supply name and holds three ports."""
     d = fr.design("demo_parts", place="PLANT")
     d.location("PLANT", "Plant")
+    d.location("L0", "Lamps")
     psu = d.device("T1", "DEMO-PSU-24")
     f1, f2 = d.device("F1", "DEMO-FUSE-DC-160"), d.device("F2", "DEMO-FUSE-DC-160")
     lamps = [d.device(f"H{i}", "DEMO-LAMP-24", place="L0").lamp for i in range(4)]

@@ -140,6 +140,7 @@ def _build_part_file(draft: Draft, parsed: _toml.ParsedFile, library_id: Id[Part
             library=library_id,
             operated_by=OperatedBy(part_data["operated_by"]) if "operated_by" in part_data else None,
             catalogue_description=part_data.get("catalogue_description"),
+            value=part_data.get("value", ""),
         ),
         origin=_origin(parsed, ("part",)),
     )

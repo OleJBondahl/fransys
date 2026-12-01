@@ -269,6 +269,7 @@ _.L2  # TESTS fransys-author/tests/surface/test_supplies.py:74
 _.L3  # TESTS fransys-author/tests/surface/test_supplies.py:74
 _.letter_rule  # OTHER fransys-parts/src/fransys_parts/lint.py:218
 _.sheet_kind  # FIELDS fransys-model/src/fransys_model/layout/sheets.py:23
+_.rating_origin  # TESTS fransys/tests/test_part_function_rows.py:30
 
 # --- FAN-2 (R338): fields and members whose only reader was the deleted old engine --------
 # The records and values stay (Profile, Chain hints, SymbolChoice, the text-placement options);

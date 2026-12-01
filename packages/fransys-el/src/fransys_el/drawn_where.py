@@ -12,23 +12,24 @@ from fransys_model.derive import (
     drawn_stands,
     far_pins,
     function_placements,
-    function_ports,
+    function_role,
     port_function,
     position_at,
-    rail_drawn_by,
 )
-from fransys_model.derive.page_nav import same_pdf
+from fransys_model.derive.page_nav import same_pdf, stand_places
 from fransys_model.layout import FrameCell, Page, layout_of
+
+from .drawn_finding import drawn_finding
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Function, Port
+    from fransys_model.kernel import Finding, Id, Model
+    from fransys_model.vocab import Function
 
     from .drawn_netlist import Netlist
 
-__all__ = ["stand_places", "where_joined", "where_link", "where_named", "where_targets", "where_text"]
+__all__ = ["terminal_off_page", "where_joined", "where_link", "where_named", "where_targets", "where_text"]
 
 type _Place = tuple[Id[Page], FrameCell]
 
@@ -37,18 +38,6 @@ def where_text(model: Model, here: _Place, there: _Place) -> str:
     """The where-text of the placement `here`: where `there` is, read from `here`'s page (R1397)."""
     pages = layout_of(model, Page)
     return position_at(model, pages[here[0]], pages[there[0]], there[1].column, there[1].row)
-
-
-def stand_places(model: Model, function: Id[Function]) -> tuple[tuple[Id[Port], _Place], ...]:
-    """Each stand pin, with its device's place, that a rail terminal's own conductors reach: the power symbol its replica stands for (R2993).
-
-    A rail terminal drawn as a replica names where its symbol stands; the boundary wire's far end is no stand, so it gives none.
-    """
-    ports = function_ports(model, function)
-    if not rail_drawn_by(model).keys() & set(ports):
-        return ()
-    rows, stood = function_placements(model), drawn_stands(model)
-    return tuple((far, place) for _, far in far_pins(model, ports) if far in stood for place in rows.get(port_function(model, far), ()))
 
 
 def where_targets(model: Model, function: Id[Function], rows: Sequence[_Place], page: Id[Page]) -> tuple[_Place, ...]:
@@ -92,3 +81,27 @@ def _names(model: Model, net: Netlist, owner: str, here: _Place, there: _Place) 
     part = net.pages.get(here[0])
     wanted = where_text(model, here, there)
     return part is not None and any(t.owner == owner and t.text == wanted for t in part.drawing.texts)
+
+
+def _terminal(model: Model, port: str, net: Netlist) -> bool:
+    """True when `port` is a terminal's."""
+    function = port_function(model, net.ids[port])
+    return function is not None and function_role(model, function).terminal
+
+
+def terminal_off_page(model: Model, net: Netlist) -> tuple[Finding, ...]:
+    """One finding per terminal conductor end whose far end is drawn on a page of the terminal's scope with no point of it (KI-647)."""
+    held = [net.ids[p] for p in net.placed if net.at_home(p) and p not in net.skipped and _terminal(model, p, net)]
+    railed = drawn_stands(model)
+    found = []
+    for near, far in far_pins(model, held):
+        here = {page for page, _ in net.placed.get(near.value, ())}
+        pages = [page for page, _ in net.placed.get(far.value, ())]
+        if near in railed or far in railed or (_terminal(model, far.value, net) and here & set(pages)):
+            continue
+        found.extend(
+            drawn_finding("TERMINAL_OFF_PAGE", (near,), f"terminal conductor end drawn off the terminal's page: {far.value} on page {page.value}")
+            for page in pages
+            if page in net.home[near.value] and page not in here
+        )
+    return tuple(found)

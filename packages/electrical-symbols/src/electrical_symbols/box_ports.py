@@ -5,6 +5,8 @@ Layout and render both draw the box from these, so a name, a side or a pitch has
 
 from typing import TYPE_CHECKING, Any
 
+from symdef import body_box
+
 from electrical_symbols._library import LIBRARY
 
 if TYPE_CHECKING:
@@ -16,7 +18,12 @@ GENERIC_BOX_KEY = "generic-box"
 # Grid units in one module unit (M, DESIGN 6.1): a read of the library's one home (library.toml).
 G_PER_MODULE = LIBRARY.grid.divisions_per_module
 WIRING_GRID = 8  # G: ports and wire segments sit on multiples of this (the libraries' 1 M grid)
-PORT_PITCH = 2.0  # M: a box's port every PORT_PITCH, and its body's left edge that far from pin 0
+# The box's geometry is the data of its frame symbol (generic-box-frame.toml): its body is the minimum
+# box, and the distance between its ports a and b is the pitch (M) of a port row.
+BOX_FRAME = LIBRARY.get("generic-box-frame")
+BOX_BODY = body_box(BOX_FRAME)
+BOX_PORTS = {port.id: port for port in BOX_FRAME.ports}
+PORT_PITCH = float(BOX_PORTS["b"].position.x - BOX_PORTS["a"].position.x)
 PORT_PITCH_G = int(PORT_PITCH * G_PER_MODULE)
 
 NORTH, SOUTH, EAST, WEST = "n", "s", "e", "w"

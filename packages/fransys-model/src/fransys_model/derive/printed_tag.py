@@ -6,6 +6,7 @@ from fransys_model.derive.designation import port_designation
 from fransys_model.derive.facts.strips import strip_of
 from fransys_model.derive.placement_reads import function_item, has_function, port_function
 from fransys_model.derive.tag_text import run_point_text, strip_tag_text, tag_text
+from fransys_model.vocab.tables import functions, items, parts
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Function, Port, Unit
 
@@ -18,6 +19,14 @@ def _function(model: Model, key: Id[Function] | Id[Port]) -> Id[Function] | None
     return function if has_function(model, function) else port_function(model, cast("Id[Port]", key))
 
 
+def tag_lines(model: Model, function: Id[Function], *, unit: Id[Unit] | None = None) -> tuple[str, ...]:
+    """The lines of a component's tag slot: its designation, then its part's value when it has one (VALUE-TEXT, R4190)."""
+    part = items(model)[functions(model)[function].item].part
+    value = parts(model)[part].value if part else ""
+    designation = tag_text(model, function, unit=unit)
+    return (designation, value) if value else (designation,)
+
+
 def printed_tag(model: Model, key: Id[Function] | Id[Port], *, unit: Id[Unit] | None = None, alone: bool = False) -> str:
     """The tag a symbol of `key` (a function, or a connector pin's port) prints in the drawing set of `unit` (`None`: whole model).
 
@@ -27,7 +36,7 @@ def printed_tag(model: Model, key: Id[Function] | Id[Port], *, unit: Id[Unit] | 
     if not has_function(model, function):
         return port_designation(model, cast("Id[Port]", key), unit=unit)
     if alone or not strip_of(model, function_item(model, function)):
-        return tag_text(model, function, unit=unit)
+        return "\n".join(tag_lines(model, function, unit=unit))
     return run_point_text(model, function)
 
 

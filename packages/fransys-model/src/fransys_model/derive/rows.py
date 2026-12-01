@@ -20,12 +20,13 @@ from enum import Enum
 from typing import Any
 
 from fransys_model.elecdef import Gender, Rating, Signal
-from fransys_model.kernel import Id, register_enum, value
+from fransys_model.kernel import Id, Origin, register_enum, value
 from fransys_model.layout import OverviewRef
 from fransys_model.vocab.aspects import AspectNode
 from fransys_model.vocab.connectivity import Conductor
 from fransys_model.vocab.core import Function, Item, Port, Unit
-from fransys_model.vocab.enums import FunctionKind, ItemKind
+from fransys_model.vocab.enums import FunctionKind, ItemKind, RatingFrom
+from fransys_model.vocab.operating import Operating
 from fransys_model.vocab.templates import FunctionTemplate, Part
 
 from .rows_cores import OpenCoreRow
@@ -567,7 +568,9 @@ class PartFunctionRow:
 
     A part with no function template has one row: `template` is `None`, `name` is `""`, `kind` is
     `None`, and `rating` is the part's own. Otherwise `rating` is the template's, else
-    the part's. `signal` is the elecdef `Signal` of a PLC channel or `signal` function, else `None`.
+    the part's. `rating_from` says which (a `RatingFrom`, `None` with no rating) and
+    `rating_origin` is where that rating was authored. `operating` is the template's operating envelope, `None`
+    with none. `signal` is the elecdef `Signal` of a PLC channel or `signal` function, else `None`.
     """
 
     part: Id[Part]
@@ -576,6 +579,9 @@ class PartFunctionRow:
     name: str
     kind: FunctionKind | None
     rating: Rating | None
+    rating_from: RatingFrom | None
+    rating_origin: Origin | None
+    operating: Operating | None
     signal: Signal | None = None
 
 

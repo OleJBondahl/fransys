@@ -8,6 +8,9 @@ import math
 from symdef import Direction, Point, Polyline, Port, Reference, Slot, Status, Symbol, SymbolKind
 
 from electrical_symbols.box_ports import (
+    BOX_BODY,
+    BOX_FRAME,
+    BOX_PORTS,
     EAST,
     G_PER_MODULE,
     GENERIC_BOX_KEY,
@@ -23,19 +26,21 @@ from electrical_symbols.errors import SymbolsError
 _DIRECTION = {NORTH: Direction.N, SOUTH: Direction.S, EAST: Direction.E, WEST: Direction.W}
 _SIDE_SIDES = (EAST, WEST)
 
-# Geometry, in module units (M, DESIGN 6.1): a port every 2 M, a body 4 M tall and at least 4 M
-# wide, and a 6 M x 1 M `tag` slot 0.5 M to the body's right.
-_BODY_HEIGHT = 4.0
-_MIN_BODY_WIDTH = 4.0
-_TAG_WIDTH = 6.0
-_TAG_HEIGHT = 1.0
-_TAG_GAP = 0.5
-# A marking per port, E of its wire, just inside the body edge
-_MARK_OFFSET_X = 0.25
-_MARK_OFFSET_Y = 0.75
-# A turned marking stands beside its wire (1 M wide, centred 0.75 M right) and starts 0.25 M inside the edge
-_MARK_TURN_X = 0.75
-_MARK_TURN_EDGE = 0.25
+# Geometry, in module units (M, DESIGN 6.1), read from the frame symbol's data (generic-box-frame.toml):
+# a port every PORT_PITCH, the minimum body and the `tag` slot beside it.
+_SLOTS = {slot.id: slot for slot in BOX_FRAME.slots}
+_TAG = _SLOTS["tag"]
+_BODY_HEIGHT = float(BOX_BODY.max.y - BOX_BODY.min.y)
+_MIN_BODY_WIDTH = float(BOX_BODY.max.x - BOX_BODY.min.x)
+_TAG_WIDTH, _TAG_HEIGHT = map(float, _TAG.box)
+_TAG_GAP = float(_TAG.position.x - BOX_BODY.max.x)
+# A flat marking is E of its wire, just inside the body edge; a turned one stands beside its wire (1 M wide) and
+# starts just inside the edge: each is the offset of a marking slot from its port in the frame.
+_FLAT, _TURNED = _SLOTS[marking_slot("a")], _SLOTS[marking_slot("b")]
+_MARK_OFFSET_X = float(_FLAT.position.x - BOX_PORTS["a"].position.x)
+_MARK_OFFSET_Y = float(_FLAT.position.y - BOX_PORTS["a"].position.y)
+_MARK_TURN_X = float(_TURNED.position.x - BOX_PORTS["b"].position.x)
+_MARK_TURN_EDGE = float(_TURNED.position.y - BOX_PORTS["b"].position.y)
 # Clearance, in tag heights, that holds adjacent-side markings one text height apart (R4194)
 _SIDE_CLEARANCE_TAGS = 1.5
 

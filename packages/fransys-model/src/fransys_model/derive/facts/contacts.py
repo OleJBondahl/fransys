@@ -11,6 +11,7 @@ from fransys_model.derive.facts.part_pins import template_throws
 from fransys_model.derive.facts.roles import function_role, link_rest, link_role
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached, value
 from fransys_model.vocab.tables import functions, internal_links, port_templates, ports
+lazy from fransys_model.derive.order import throw_key
 lazy from fransys_model.vocab.core import Function, Port
 lazy from fransys_model.vocab.templates import InternalLink, PortTemplate
 
@@ -20,14 +21,14 @@ class Throws:
     """One pole of a changeover: its common port and the throws a switched link joins to it.
 
     `breaks` are the ports the common closes to at rest, `makes` those it closes to when
-    operated; both sorted by id, so two computations over the same model compare equal.
+    operated; both in natural marking order (`throw_key`), so two computations over the same model compare equal.
     Example: the invented relay's `co_1` with `11` common, `12` break and `14` make gives
     `Throws(common=<11>, breaks=(<12>,), makes=(<14>,))`.
 
     Attributes:
         common: The pole's common port.
-        breaks: The ports the common closes to at rest, sorted by id.
-        makes: The ports the common closes to when operated, sorted by id.
+        breaks: The ports the common closes to at rest, in natural marking order.
+        makes: The ports the common closes to when operated, in natural marking order.
     """
 
     common: Id[Port]
@@ -51,8 +52,8 @@ def _poles(reached: dict[Id[Port], dict[bool, set[Id[Port]]]], model: Model) -> 
         poles.setdefault(ports(model)[common].function, []).append(
             Throws(
                 common=common,
-                breaks=tuple(sorted(by_role.get(True, ()))),
-                makes=tuple(sorted(by_role.get(False, ()))),
+                breaks=tuple(sorted(by_role.get(True, ()), key=lambda p: throw_key(model, p))),
+                makes=tuple(sorted(by_role.get(False, ()), key=lambda p: throw_key(model, p))),
             )
         )
     return {function: tuple(sorted(found, key=lambda t: t.common)) for function, found in poles.items()}

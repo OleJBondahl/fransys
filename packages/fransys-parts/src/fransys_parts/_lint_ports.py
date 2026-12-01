@@ -22,6 +22,9 @@ def check_ports(entry: _toml.Table, symbol: object, path: str, line: int) -> lis
             continue
         findings.extend(_fields.check_fields(port, _fields.PORT_FIELDS, path=path, line=line, table_name="port"))
         findings.extend(_check_port(port, symbol, names_seen, path, line))
+        if entry.get("kind") == "terminal" and port.get("role") == "pe":
+            text = f"terminal port {port.get('name')!r} has role 'pe', which makes its boundary generic"
+            findings.append(_toml.finding("PE_ROLE_ON_TERMINAL", path, line, text))
         findings.extend(_check_wire_port(port, entry.get("kind"), symbol, path, line))
     return findings
 

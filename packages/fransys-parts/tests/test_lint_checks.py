@@ -261,6 +261,26 @@ def test_a_catalogue_description_loads_and_none_when_the_part_states_none(tmp_pa
     assert bare.catalogue_description is None
 
 
+def test_a_part_value_loads_and_a_non_string_value_is_refused(tmp_path):
+    """`value` is typed text (R4199): absent it is `""`; a number is `FIELD_TYPE` (VALUE-TEXT)."""
+    from fransys_model.kernel import freeze
+    from fransys_model.vocab import parts
+
+    stated = _PART_HEAD.replace('class_code = "X"\n', 'class_code = "X"\nvalue = "10k"\n')
+    root = _root(tmp_path, parts={"p.toml": stated})
+    assert not _findings(root)
+    (part,) = parts(freeze(fransys_parts.load_path(root))).values()
+    assert part.value == "10k"
+    bare_dir = tmp_path / "bare"
+    bare_dir.mkdir()
+    (bare,) = parts(freeze(fransys_parts.load_path(_root(bare_dir)))).values()
+    assert bare.value == ""
+    bad_dir = tmp_path / "bad"
+    bad_dir.mkdir()
+    bad = _PART_HEAD.replace('class_code = "X"\n', 'class_code = "X"\nvalue = 10\n')
+    assert "FIELD_TYPE" in _codes(_root(bad_dir, parts={"p.toml": bad}))
+
+
 _SIGNAL_FN = '\n[[function]]\nname = "f2"\nkind = "signal"\nports = [{ name = "2", role = "generic" }]\n'
 
 

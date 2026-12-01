@@ -7,8 +7,9 @@ A terminal wired to functions of other sets in its own document is drawn in each
 
 from fransys_model.kernel import Id, Model
 from fransys_model.vocab.aspects import AspectNode
-from fransys_model.vocab.core import Function, Unit
+from fransys_model.vocab.core import Function, Port, Unit
 from fransys_model.vocab.tables import ports
+lazy from fransys_model.vocab.connectivity import Mate
 
 from .document_sets import printing_document
 from .facts.roles import function_role
@@ -19,9 +20,14 @@ from .lookups import item_location
 from .placement_reads import function_item, function_ports
 from .power import is_rail_terminal
 
-__all__ = ["ScopeKey", "function_abroad", "function_replicas", "function_scopes"]
+__all__ = ["ScopeKey", "function_abroad", "function_replicas", "function_scopes", "mate_carried_by_copy"]
 
 type ScopeKey = tuple[Id[Unit] | None, Id[AspectNode] | None]
+
+
+def port_scopes(model: Model, port: Id[Port]) -> frozenset[Id[Unit] | None]:
+    """The units of the drawing sets that draw `port`'s function: the scopes a reader reads its symbol in."""
+    return frozenset(unit for unit, _ in function_scopes(model, ports(model)[port].function))
 
 
 def _own(model: Model, function: Id[Function]) -> ScopeKey:
@@ -70,3 +76,9 @@ def function_abroad(model: Model, function: Id[Function]) -> frozenset[ScopeKey]
     A conductor into another document stays a stub; a same-document end draws no reference.
     """
     return _filed(model, function)[2]
+
+
+def mate_carried_by_copy(model: Model, mate: Mate) -> bool:
+    """True when the halves of `mate` have different own sets and both print in one document: one half is drawn as a copy beside the other."""
+    own_a, own_b = _own(model, mate.a), _own(model, mate.b)
+    return own_a != own_b and printing_document(model, *own_a) == printing_document(model, *own_b)

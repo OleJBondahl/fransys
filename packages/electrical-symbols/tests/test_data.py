@@ -379,6 +379,12 @@ def test_change_over_contact_has_com_facing_north_and_no_and_nc_facing_south():
     assert dirs == {"com": "N", "no": "S", "nc": "S"}
 
 
+def test_two_make_contact_has_com_north_and_no_and_no2_south():
+    doc = load_toml(ROOT / "symbols" / "two-make-contact.toml")
+    ports = {port["id"]: (port["dir"], tuple(port["at"])) for port in doc["ports"]}
+    assert ports == {"com": ("N", (0, -2)), "no": ("S", (0, 2)), "no2": ("S", (2, 2))}
+
+
 @pytest.mark.parametrize("number", sorted(set(GUIDE_BLOCKS) - GUIDE_MIRRORED))
 def test_guide_examples_verbatim(number):
     text = (ROOT / "symbols" / f"{number}.toml").read_bytes().decode("utf-8")

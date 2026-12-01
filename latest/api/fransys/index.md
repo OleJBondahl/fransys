@@ -381,17 +381,6 @@ One circuit under construction, built through one engine `Design`.
 
 Does not start a design: call fr.design.
 
-### Detail
-
-```python
-class Detail
-```
-
-The detail calls of one design: `busbar`.
-
-Each is for a case no core call writes; try `d.series` first.
-Does not pair poles or take the next free terminal, as `d.series` does.
-
 ### Device
 
 ```python
@@ -741,6 +730,12 @@ AI: Signal
 AO: Signal
 ```
 
+### BUSBAR
+
+```python
+BUSBAR: ConductorKind
+```
+
 ### CONTROL
 
 ```python
@@ -793,6 +788,12 @@ GENERIC: NetClass
 
 ```python
 SIGNAL: NetClass
+```
+
+### TRACE
+
+```python
+TRACE: ConductorKind
 ```
 
 ### derive

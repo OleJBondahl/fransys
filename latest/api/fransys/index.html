@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/api/fransys/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/api/fransys/">
       
       
       
@@ -2189,17 +2189,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#detail" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Detail
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#device" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2569,6 +2558,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#busbar" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        BUSBAR
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#control" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2661,6 +2661,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         SIGNAL
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trace" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        TRACE
       </span>
     </span>
   </a>
@@ -3083,17 +3094,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#detail" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Detail
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#device" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3463,6 +3463,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#busbar" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        BUSBAR
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#control" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3555,6 +3566,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         SIGNAL
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trace" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        TRACE
       </span>
     </span>
   </a>
@@ -3839,12 +3861,6 @@ Does not have a <code>mid</code> rail unless the source has an M conductor.</p>
 </code></pre></div>
 <p>One circuit under construction, built through one engine <code>Design</code>.</p>
 <p>Does not start a design: call fr.design.</p>
-<h3 id="detail">Detail</h3>
-<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Detail</span>
-</code></pre></div>
-<p>The detail calls of one design: <code>busbar</code>.</p>
-<p>Each is for a case no core call writes; try <code>d.series</code> first.
-Does not pair poles or take the next free terminal, as <code>d.series</code> does.</p>
 <h3 id="device">Device</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Device</span>
 </code></pre></div>
@@ -4042,6 +4058,9 @@ one and returns the other.</p>
 <h3 id="ao">AO</h3>
 <div class="highlight"><pre><span></span><code><span class="n">AO</span><span class="p">:</span> <span class="n">Signal</span>
 </code></pre></div>
+<h3 id="busbar">BUSBAR</h3>
+<div class="highlight"><pre><span></span><code><span class="n">BUSBAR</span><span class="p">:</span> <span class="n">ConductorKind</span>
+</code></pre></div>
 <h3 id="control">CONTROL</h3>
 <div class="highlight"><pre><span></span><code><span class="n">CONTROL</span><span class="p">:</span> <span class="n">NetClass</span>
 </code></pre></div>
@@ -4068,6 +4087,9 @@ one and returns the other.</p>
 </code></pre></div>
 <h3 id="signal">SIGNAL</h3>
 <div class="highlight"><pre><span></span><code><span class="n">SIGNAL</span><span class="p">:</span> <span class="n">NetClass</span>
+</code></pre></div>
+<h3 id="trace">TRACE</h3>
+<div class="highlight"><pre><span></span><code><span class="n">TRACE</span><span class="p">:</span> <span class="n">ConductorKind</span>
 </code></pre></div>
 <h3 id="derive">derive</h3>
 <div class="highlight"><pre><span></span><code><span class="n">derive</span><span class="p">:</span> <span class="n">submodule</span>
@@ -4110,7 +4132,7 @@ one and returns the other.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

@@ -1,8 +1,7 @@
 # Detail calls
 
 Each call here is for a case no core call writes. Try the core call first (`authoring.md`): a
-series pairs poles and takes the next free terminal or core, and layout reads its structure. `d.detail`
-is a `fr.Detail` handle, as `d.layout` is a `fr.Layout`.
+series pairs poles and takes the next free terminal or core, and layout reads its structure.
 
 ## When a detail call is right
 
@@ -11,7 +10,6 @@ is a `fr.Detail` handle, as `d.layout` is a `fr.Layout`.
 | `X1[3]`, `.inner`, `.outer` | a terminal whose number or side is fixed: a published pinout, or several wires on one terminal |
 | `d.pair(a, w1, b)` | a signal pair through a cable, pin for pin, with no line or load side; it is a verb, not a detail |
 | `W1.core(BN, a, b)` | a core whose colour or number a termination plan fixes |
-| `d.detail.busbar(a, b)` | a rack's internal power jumper |
 
 A real circuit that no core call and no row here can write is a gap in Fransys. Report it with its
 smallest shape.
@@ -97,19 +95,6 @@ pe = x1.run("PE", 2, bridged=True)
 m1 = d.device("M1", "DEMO-MOTOR-4KW")
 d.series(m1.motor["PE"], pe[1], wire=(GNYE, 2.5))
 d.earth(m1.motor["PE"], pe[1])
-```
-
-## d.detail.busbar
-
-`d.detail.busbar(a, b)` joins two pins by a rack's internal power jumper. It has no wire-list row, colour or
-gauge, and it closes the net like a conductor.
-
-```python
-import fransys as fr
-
-d = fr.design("demo_parts")
-x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
-d.detail.busbar(x1[3], x1[4])
 ```
 
 ## W1.core

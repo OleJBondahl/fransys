@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/guide/">
       
       
       
@@ -2303,7 +2303,7 @@ Paste the block in <a href="AGENTS/">AGENTS.md</a> into your project's <code>AGE
 <li><code>Read:</code> reads a built model or a part library and changes nothing.</li>
 <li><code>Output:</code> builds, checks, reports, writes or releases.</li>
 </ul>
-<p>A namespace sets the tier of the names under it, so they carry no word: <code>d.*</code> is core, <code>d.detail.*</code> and <code>d.layout.*</code> are detail, and <code>fr.derive.*</code> is read.
+<p>A namespace sets the tier of the names under it, so they carry no word: <code>d.*</code> is core, <code>d.layout.*</code> is detail, and <code>fr.derive.*</code> is read.
 Types, constants, colours and exceptions have no tier.</p>
 <h2 id="which-call-first">Which call first</h2>
 <p>Write a design with the core calls below. They pair poles, take the next free terminal or core,
@@ -2340,10 +2340,6 @@ and give layout the structure it draws. The detail calls in the table are for th
 <tr>
 <td><code>W1.core(BN, a, b)</code></td>
 <td>a core whose colour or number a termination plan fixes</td>
-</tr>
-<tr>
-<td><code>d.detail.busbar(a, b)</code></td>
-<td>a rack's internal jumper</td>
 </tr>
 </tbody>
 </table>
@@ -2484,9 +2480,9 @@ from <code>fransys.colours</code>.</p>
 <td>series.md, earth pins</td>
 </tr>
 <tr>
-<td>a busbar</td>
-<td><code>d.detail.busbar(a, b)</code></td>
-<td>detail.md</td>
+<td>a busbar or a board trace</td>
+<td><code>d.series(a, b, wire=fr.BUSBAR)</code> or <code>wire=fr.TRACE</code></td>
+<td>series.md, A busbar or a trace</td>
 </tr>
 <tr>
 <td>AC or DC supply and rails</td>
@@ -2701,7 +2697,7 @@ found an <code>ERROR</code>. A design with no document has nothing to draw, so <
 </ul>
 <h3 id="detail-and-edge-cases">Detail and edge cases</h3>
 <ul>
-<li><code>detail.md</code>: each <code>d.detail</code> call, <code>W1.core</code>, fixed terminals and <code>d.layout</code> advice, with the cases they are for.</li>
+<li><code>detail.md</code>: <code>W1.core</code>, fixed terminals and <code>d.layout</code> advice, with the cases they are for.</li>
 <li><code>drawing.md</code>: what layout reads, a checklist for a readable cabinet, printed sizes and grid pitch.</li>
 <li><code>drawn-ledger.md</code>: <code>fr.derive.required_drawn</code>, the rows a drawing must show and the reasons a row may be carried.</li>
 <li><code>layout-numbers.md</code>: every <code>d.layout.profile</code> keyword.</li>
@@ -2771,7 +2767,7 @@ found an <code>ERROR</code>. A design with no document has nothing to draw, so <
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

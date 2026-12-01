@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/moving-to-0.16-and-0.17/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/guide/moving-to-0.16-and-0.17/">
       
       
       
@@ -2222,7 +2222,7 @@ Nothing in <code>fr.__all__</code> is removed or renamed. A stored model written
 <p>These findings no longer fire, so a script that expects them changes:</p>
 <ul>
 <li><code>DOCUMENT_NO_DRAWINGS</code> is an <code>ERROR</code> for a <code>SCHEMATIC</code> page only when the document has no other content page. A list with rows, a <code>HARNESS_DRAWING</code> with a cable or a <code>BLOCK_DIAGRAM</code> with a sheet is enough (pdf-0033). Harness and diagram errors are unchanged.</li>
-<li><code>UNUSED_CONTRADICTED</code> is checked at the unit that declares <code>unused=</code>. Declaring a passed-up interface unused on the outer unit no longer warns (model-0210).</li>
+<li><code>UNUSED_POINT_WIRED</code> (<code>UNUSED_CONTRADICTED</code> before 0.23) is checked at the unit that declares <code>unused=</code>. Declaring a passed-up interface unused on the outer unit no longer warns (model-0210).</li>
 <li><code>LONE_CELL</code> skips an item box over a unit's open boundary functions (layout-0202).</li>
 </ul>
 <h3 id="output-changes">Output changes</h3>
@@ -2317,7 +2317,7 @@ Nothing in <code>fr.__all__</code> is removed or renamed. A stored model written
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

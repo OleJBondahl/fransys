@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/moving-to-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/guide/moving-to-0.23/">
       
       
       
@@ -899,6 +899,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02350" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.50
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02349" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1211,28 +1222,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         New in 0.23.4
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#new-in-0233" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New in 0.23.3
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#new-in-0232" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New in 0.23.2
       </span>
     </span>
   </a>
@@ -2420,6 +2409,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02350" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.50
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02349" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2739,28 +2739,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#new-in-0233" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New in 0.23.3
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#new-in-0232" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New in 0.23.2
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#new-in-0231" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2893,15 +2871,24 @@
 
 <h1 id="moving-to-023">Moving to 0.23</h1>
 <p>This page lists what 0.23 adds, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases.</p>
+<h2 id="new-in-02350">New in 0.23.50</h2>
+<ul>
+<li>BREAKING: <code>d.detail.busbar(a, b)</code>, <code>d.detail</code> and <code>fr.Detail</code> are removed; use <code>d.series(a, b, wire=fr.BUSBAR)</code>, or <code>wire=fr.TRACE</code> for board copper (new <code>fr.BUSBAR</code>, <code>fr.TRACE</code>; series.md).</li>
+<li><code>fr.colours.&lt;NAME&gt;</code> works after <code>import fransys as fr</code>.</li>
+<li><code>UNUSED_CONTRADICTED</code> is gone: <code>UNUSED_POINT_WIRED</code> covers a wired function, point or port declared unused.</li>
+<li>New ERRORs <code>EXPORT_NAME_CHARACTER</code> and <code>NAME_KEY_TWICE</code>: a name the export would fold to another name, or holding <code>=</code> or <code>+</code>, is refused.</li>
+<li>New render findings: ERROR <code>CABLE_UNPLACED</code> and <code>DIAGRAM_UNPLACED</code> (no page for that unit), WARNING <code>TEXT_HIDES_TEXT</code>.</li>
+<li>Fixed: a wire that ends along a run of its own net is drawn to its end (KI-1530).</li>
+</ul>
 <h2 id="new-in-02349">New in 0.23.49</h2>
 <ul>
 <li>BREAKING: <code>fr.SignalType</code> is removed; use <code>fr.elecdef.Signal</code>. <code>fr.DI</code>, <code>fr.DO</code>, <code>fr.AI</code> and <code>fr.AO</code> stay.</li>
 <li>BREAKING: saved signal values are upper case ("rtd" becomes "RTD"); a release folder saved before this does not load (schema 38).</li>
-<li>A device function of <code>kind = "signal"</code> with a <code>[function.signal]</code> table states a control input or status output. It draws as a generic box pin and is never a PLC channel. A DO wired to a non-DI raises the WARNING <code>SIGNAL_MISMATCH</code>.</li>
-<li>A contact figure may state its use category in <code>at</code>, such as <code>["AC", "AC-15"]</code>; <code>derive.part_function_rows</code> rows gain a <code>signal</code> field.</li>
-<li><code>BuildResult</code> is made only by <code>fr.build</code>; constructing one, or <code>dataclasses.replace</code> with another <code>model</code> or <code>findings</code>, raises <code>TypeError</code>.</li>
-<li>A strip terminal's tag has more rungs to find room, and its <code>LABEL_NO_ROOM</code> now names the strip.</li>
-<li>Drawings move: a page-cut marker stands at its first slot inside the page, and a mate stub no longer reserves length on a wire it does not stand on.</li>
+<li>A <code>kind = "signal"</code> function with <code>[function.signal]</code> states a control input or status output: a generic box pin, no PLC channel. A DO to a non-DI warns <code>SIGNAL_MISMATCH</code>.</li>
+<li>A contact figure may give a use category in <code>at</code> (<code>["AC", "AC-15"]</code>); <code>derive.part_function_rows</code> rows gain <code>signal</code>.</li>
+<li>Only <code>fr.build</code> makes a <code>BuildResult</code>; building one or <code>dataclasses.replace</code> of its <code>model</code> or <code>findings</code> raises <code>TypeError</code>.</li>
+<li>A strip terminal's tag tries more rungs for room; its <code>LABEL_NO_ROOM</code> names the strip.</li>
+<li>Drawings move: a page-cut marker stands at its first slot in the page; a mate stub reserves no length on others' wires.</li>
 </ul>
 <h2 id="new-in-02348">New in 0.23.48</h2>
 <ul>
@@ -3086,18 +3073,6 @@
 <li>A page routed again with equal inputs is reused, which speeds up large builds (KI-815 closed).</li>
 <li>Known issue KI-777: see 0.23.7.</li>
 </ul>
-<h2 id="new-in-0233">New in 0.23.3</h2>
-<ul>
-<li>A far end whose home set failed layout is judged by its drawn copies, so it no longer raises a false missing connection (KI-812).</li>
-<li>Two views of one power pin count as one piece, which removes a false <code>CONNECTION_NOT_DRAWN</code> on a power net (KI-813).</li>
-<li>A drawn set is checked exactly when its drawing is complete, so a failed set does not hide findings on the others.</li>
-<li><code>HARNESS_WIRE_MISMATCH</code> compares each cable block with the harness-wire rows.</li>
-<li>Known issue KI-777: see 0.23.7.</li>
-</ul>
-<h2 id="new-in-0232">New in 0.23.2</h2>
-<ul>
-<li>After a layout ERROR in one drawing set, the drawn-page checks (CONNECTION_NOT_DRAWN, OVERLAP and the rest) still run on the other sets; 0.23.1 skipped them all. The ERROR says its set is not drawn. <code>fr.write</code> still refuses.</li>
-</ul>
 <h2 id="new-in-0231">New in 0.23.1</h2>
 <ul>
 <li>A PLC channel's signal name and description print in the PLC list only, never at the pins. The pins draw as in 0.23.0. For <code>.plc(..., description=)</code> see <code>moving-to-0.22.md</code>, New in 0.23.1.</li>
@@ -3186,7 +3161,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

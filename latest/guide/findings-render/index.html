@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/findings-render/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/guide/findings-render/">
       
       
       
@@ -1971,6 +1971,14 @@
 <td>No call clears this: send the smallest model that shows it.</td>
 </tr>
 <tr>
+<td><a id="cable_unplaced"></a>CABLE_UNPLACED</td>
+<td>ERROR</td>
+<td>render</td>
+<td>Fransys</td>
+<td>The cable placer found no route for the cores of one cable block between its end rows, or its boxes would cross a wire, so its drawing has no page. The subjects name the unit and the cable.</td>
+<td>No call clears this: give the cable fewer cores by splitting them over two d.cable(...) calls, or end the cores so that they do not cross, then rebuild.</td>
+</tr>
+<tr>
 <td><a id="card_overfull"></a>CARD_OVERFULL</td>
 <td>INFO</td>
 <td>render</td>
@@ -2049,6 +2057,14 @@
 <td>Fransys</td>
 <td>Two texts of a block diagram or an overview view overlap.</td>
 <td>No call clears this: send the smallest model that shows it.</td>
+</tr>
+<tr>
+<td><a id="diagram_unplaced"></a>DIAGRAM_UNPLACED</td>
+<td>ERROR</td>
+<td>render</td>
+<td>Fransys</td>
+<td>The diagram placer found one reading of the unit too tall or too wide for its sheet, or with no track plan for its lines, so its page has no positions. The subjects name the unit and its first box.</td>
+<td>No call clears this: split the unit's boxes over two units, so that each reading has fewer boxes in a column and fewer lines, then rebuild.</td>
 </tr>
 <tr>
 <td><a id="drawing_set_refused"></a>DRAWING_SET_REFUSED</td>
@@ -2159,7 +2175,7 @@
 <td>WARNING</td>
 <td>render</td>
 <td>Fransys</td>
-<td>Two drawn boxes (symbol bodies, and symbols drawn at a pin end such as a power symbol), a text and a body, two texts, or a wire and a text meet on one page; the message names the page and the first of them.</td>
+<td>Two drawn boxes (symbol bodies, and symbols drawn at a pin end such as a power symbol), a text and a body, or a wire and a text meet on one page; the message names the page and the first of them.</td>
 <td>No call clears this: every fact is drawn and only the looks suffer. Report it with the smallest model that shows it.</td>
 </tr>
 <tr>
@@ -2249,6 +2265,14 @@
 <td>consumer</td>
 <td>A net joins a pin on one half of a generic box to a column of parts hung on its other half, so it is drawn as a tag pair, not a wire round the box (CROSS-HALF-TAGS).</td>
 <td>Wire the parts to the box pins in one path. Write: d.series(<subject>, <other>)</td>
+</tr>
+<tr>
+<td><a id="text_hides_text"></a>TEXT_HIDES_TEXT</td>
+<td>WARNING</td>
+<td>render</td>
+<td>Fransys</td>
+<td>Two things that each carry reader text (a marker, a text, a label, a slot string) overlap on a page.</td>
+<td>No call clears this: send the smallest model that shows it. The message names the page.</td>
 </tr>
 <tr>
 <td><a id="title_block_notice_overflow"></a>TITLE_BLOCK_NOTICE_OVERFLOW</td>
@@ -2351,7 +2375,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

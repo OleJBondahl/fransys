@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/api/derive/">
       
       
       
@@ -4445,6 +4445,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         moved_findings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#name_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        name_key
       </span>
     </span>
   </a>
@@ -11688,6 +11699,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#name_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        name_key
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#natural_key" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -17884,6 +17906,12 @@ prints at system level. Reach an item through the function.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">moved_findings</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">],</span> <span class="n">source</span><span class="p">:</span> <span class="n">NumberingPins</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Finding</span><span class="p">]</span>
 </code></pre></div>
 <p><code>DESIGNATION_MOVED</code>: a pinned item or instance now prints a different own text.</p>
+<h3 id="name_key">name_key</h3>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">name_key</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dropped</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">Pattern</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span><span class="o">=</span><span class="n">FILE_DROPPED</span><span class="p">,</span> <span class="n">sign</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
+</code></pre></div>
+<p>The key under which two names are one name: <code>text</code> with each <code>dropped</code> character turned into <code>sign</code>, then casefolded.</p>
+<p>The default is a file or sheet name: designation signs become the <code>ref_sign</code>. A net passes <code>NET_DROPPED</code> and <code>sign="_"</code>.
+Two names with equal keys in one namespace are one name to Windows, macOS, KiCad and CDP.</p>
 <h3 id="natural_key">natural_key</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">natural_key</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NaturalKey</span>
 </code></pre></div>
@@ -18443,7 +18471,7 @@ It builds through <code>partner_position_text</code> and <code>document_prefix</
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">power_ends_split</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Groups</span>
 </code></pre></div>
 <p>The pins of each group of power conductors that no drawing set draws as one potential: drawn as nets, never as symbols.</p>
-<p>Conductors that share a port are one group, so no pin keeps a symbol for one conductor and a wire for another.
+<p>Conductors that share a port are one group.
 A mate pair is a connection like a conductor. Both are carried by symbols only when some set unit draws both ends under one <code>power_identity</code>.
 A mated pin whose partner stands in another set is a net: it draws the mate's OFF stub, never a bare power symbol.
 A pin whose conductor ends at a flagged rail terminal stays a stand beside it: the stand draws that wire.</p>
@@ -19456,8 +19484,9 @@ no net of its own. Guarded by <code>validators.connectivity</code> and <code>val
 <p>What physical realisation a <code>Conductor</code> is.</p>
 <p>Example: a panel wire is <code>WIRE</code>; one core of the invented cable <code>W012</code> example
 is <code>CORE</code>; a bridge between two terminals is <code>JUMPER</code>.
-<code>JUMPER</code>, <code>MOUNT</code>, <code>BUSBAR</code> and <code>LEAD</code> are links: a bridge between terminals,
-plug-on contacts, a rack's power jumper, a device's own lead ending in a pin of a fitted connector.
+<code>JUMPER</code>, <code>MOUNT</code>, <code>BUSBAR</code>, <code>TRACE</code> and <code>LEAD</code> are links: a bridge between terminals,
+plug-on contacts, a rack's power jumper, board copper between two pins,
+a device's own lead ending in a pin of a fitted connector.
 A link joins its net and is never a wire: it has no <code>WireFacet</code>.</p>
 <h3 id="connectorpin">ConnectorPin</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ConnectorPin</span>
@@ -20458,7 +20487,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

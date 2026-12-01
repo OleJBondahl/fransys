@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/keywords-design/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/guide/keywords-design/">
       
       
       
@@ -1004,17 +1004,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code>d.draft</code>
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#ddetailbusbar" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        <code>d.detail.busbar</code>
       </span>
     </span>
   </a>
@@ -2419,17 +2408,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#ddetailbusbar" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        <code>d.detail.busbar</code>
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -2452,7 +2430,7 @@
 
 
 <h1 id="keywords-of-the-d-calls">Keywords of the d calls</h1>
-<p>This page has one table for each <code>d.*</code> and <code>d.detail.*</code> call: each keyword, its default, its effect and an example.
+<p>This page has one table for each <code>d.*</code> call: each keyword, its default, its effect and an example.
 A call that takes only <code>*args</code> has no table; one sentence says what it takes.</p>
 <p><code>place=</code> is the same on every call that takes it: see its table in <code>authoring.md</code>.
 The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the handle methods and layout hints in <code>keywords-handles.md</code>.</p>
@@ -3038,7 +3016,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 <tr>
 <td><a href="../series/#colour-by-what-a-wire-carries"><code>wire</code></a></td>
 <td><code>None</code></td>
-<td>The wire of every pole: a size, a table of rows that replaces only those rows, one <code>(colour, size)</code>, or a tuple of them in pole order. <code>None</code> uses the rows' defaults; a row with no size is <code>WIRE_ROW_UNRESOLVED</code>. A series through a cable whose part has a core table needs no <code>wire=</code>.</td>
+<td>The wire of every pole: a size, a table of rows that replaces only those rows, one <code>(colour, size)</code>, or a tuple of them in pole order; <code>fr.BUSBAR</code> or <code>fr.TRACE</code> joins by a link and makes no wire. <code>None</code> uses the rows' defaults; a row with no size is <code>WIRE_ROW_UNRESOLVED</code>. A series through a cable whose part has a core table needs no <code>wire=</code>.</td>
 <td><code>d.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))</code>; <code>d.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))</code></td>
 </tr>
 <tr>
@@ -3216,31 +3194,6 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </table>
 <h2 id="ddraft"><code>d.draft</code></h2>
 <p><code>d.draft()</code> takes nothing. It returns the records written so far, without freezing or merging the library: <code>fr.build</code> does both.</p>
-<h2 id="ddetailbusbar"><code>d.detail.busbar</code></h2>
-<table>
-<thead>
-<tr>
-<th>keyword</th>
-<th>default</th>
-<th>effect</th>
-<th>example</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="../detail/#ddetailbusbar"><code>a</code></a></td>
-<td>required</td>
-<td>The first pin of the busbar.</td>
-<td><code>d.detail.busbar(x1[1], x1[2])</code></td>
-</tr>
-<tr>
-<td><a href="../detail/#ddetailbusbar"><code>b</code></a></td>
-<td>required</td>
-<td>The second pin. The same pin twice raises.</td>
-<td><code>d.detail.busbar(x1[1], x1[2])</code></td>
-</tr>
-</tbody>
-</table>
 
 
 
@@ -3276,7 +3229,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

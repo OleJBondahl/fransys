@@ -45,7 +45,7 @@ Other 0.17 changes need no code change:
 These findings no longer fire, so a script that expects them changes:
 
 - `DOCUMENT_NO_DRAWINGS` is an `ERROR` for a `SCHEMATIC` page only when the document has no other content page. A list with rows, a `HARNESS_DRAWING` with a cable or a `BLOCK_DIAGRAM` with a sheet is enough (pdf-0033). Harness and diagram errors are unchanged.
-- `UNUSED_CONTRADICTED` is checked at the unit that declares `unused=`. Declaring a passed-up interface unused on the outer unit no longer warns (model-0210).
+- `UNUSED_POINT_WIRED` (`UNUSED_CONTRADICTED` before 0.23) is checked at the unit that declares `unused=`. Declaring a passed-up interface unused on the outer unit no longer warns (model-0210).
 - `LONE_CELL` skips an item box over a unit's open boundary functions (layout-0202).
 
 ### Output changes

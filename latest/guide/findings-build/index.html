@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/findings-build/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/guide/findings-build/">
       
       
       
@@ -1978,6 +1978,14 @@
 <td>Nothing is wrong; tag it if its number must stay fixed.</td>
 </tr>
 <tr>
+<td><a id="export_name_character"></a>EXPORT_NAME_CHARACTER</td>
+<td>ERROR</td>
+<td>validators</td>
+<td>consumer</td>
+<td>A project number, release name or document cover stem holds a sign character the export file name would turn into the reference sign, so two names could become one file.</td>
+<td>Rename it without "=" or "+". Write: d.project(title="Demo plant", number="P-1001", customer="Demo Co", revision=1, author="OJB")</td>
+</tr>
+<tr>
 <td><a id="file_unreadable"></a>FILE_UNREADABLE</td>
 <td>ERROR</td>
 <td>library load</td>
@@ -2008,6 +2016,14 @@
 <td>consumer</td>
 <td>A part-file string contains a line break, which the contract forbids.</td>
 <td>A string stays on one line; a line break is written as TOML's escaped <code>\n</code>. Write: description = "one line"</td>
+</tr>
+<tr>
+<td><a id="name_key_twice"></a>NAME_KEY_TWICE</td>
+<td>ERROR</td>
+<td>validators</td>
+<td>consumer</td>
+<td>Two nets of one scope, or two items of one scope with an explicit name=, differ only in case or in the designation signs the export folds, so they would be one name in a file, a net or a signal.</td>
+<td>Rename one so they differ by more than case or a designation sign. Write: d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))</td>
 </tr>
 <tr>
 <td><a id="order_hint_cycle"></a>ORDER_HINT_CYCLE</td>
@@ -2126,7 +2142,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

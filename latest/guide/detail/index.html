@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/detail/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/guide/detail/">
       
       
       
@@ -600,17 +600,6 @@
         
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#ddetailbusbar" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        d.detail.busbar
-      </span>
-    </span>
-  </a>
   
 </li>
       
@@ -2201,17 +2190,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#ddetailbusbar" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        d.detail.busbar
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#w1core" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2289,8 +2267,7 @@
 
 <h1 id="detail-calls">Detail calls</h1>
 <p>Each call here is for a case no core call writes. Try the core call first (<code>authoring.md</code>): a
-series pairs poles and takes the next free terminal or core, and layout reads its structure. <code>d.detail</code>
-is a <code>fr.Detail</code> handle, as <code>d.layout</code> is a <code>fr.Layout</code>.</p>
+series pairs poles and takes the next free terminal or core, and layout reads its structure.</p>
 <h2 id="when-a-detail-call-is-right">When a detail call is right</h2>
 <table>
 <thead>
@@ -2311,10 +2288,6 @@ is a <code>fr.Detail</code> handle, as <code>d.layout</code> is a <code>fr.Layou
 <tr>
 <td><code>W1.core(BN, a, b)</code></td>
 <td>a core whose colour or number a termination plan fixes</td>
-</tr>
-<tr>
-<td><code>d.detail.busbar(a, b)</code></td>
-<td>a rack's internal power jumper</td>
 </tr>
 </tbody>
 </table>
@@ -2381,15 +2354,6 @@ right side by itself: a bare <code>x[i]</code> lands on the side facing the unit
 <span class="n">m1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"M1"</span><span class="p">,</span> <span class="s2">"DEMO-MOTOR-4KW"</span><span class="p">)</span>
 <span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">m1</span><span class="o">.</span><span class="n">motor</span><span class="p">[</span><span class="s2">"PE"</span><span class="p">],</span> <span class="n">pe</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">GNYE</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">))</span>
 <span class="n">d</span><span class="o">.</span><span class="n">earth</span><span class="p">(</span><span class="n">m1</span><span class="o">.</span><span class="n">motor</span><span class="p">[</span><span class="s2">"PE"</span><span class="p">],</span> <span class="n">pe</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-</code></pre></div>
-<h2 id="ddetailbusbar">d.detail.busbar</h2>
-<p><code>d.detail.busbar(a, b)</code> joins two pins by a rack's internal power jumper. It has no wire-list row, colour or
-gauge, and it closes the net like a conductor.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
-
-<span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
-<span class="n">x1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-<span class="n">d</span><span class="o">.</span><span class="n">detail</span><span class="o">.</span><span class="n">busbar</span><span class="p">(</span><span class="n">x1</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">x1</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span>
 </code></pre></div>
 <h2 id="w1core">W1.core</h2>
 <p><code>W1.core(BN, a, b)</code> wires one core between two pins, named by its colour or its number. The core
@@ -2576,7 +2540,7 @@ A net from a pin on one half of a box to a column hung on the other half draws a
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

@@ -2708,6 +2708,17 @@ def moved_findings(model: Model, unit: Id[Unit], source: NumberingPins, path: Pa
 
 `DESIGNATION_MOVED`: a pinned item or instance now prints a different own text.
 
+### name_key
+
+```python
+def name_key(model: Model, text: str, *, dropped: re.Pattern[str]=FILE_DROPPED, sign: str | None=None) -> str
+```
+
+The key under which two names are one name: `text` with each `dropped` character turned into `sign`, then casefolded.
+
+The default is a file or sheet name: designation signs become the `ref_sign`. A net passes `NET_DROPPED` and `sign="_"`.
+Two names with equal keys in one namespace are one name to Windows, macOS, KiCad and CDP.
+
 ### natural_key
 
 ```python
@@ -3698,7 +3709,7 @@ def power_ends_split(model: Model) -> Groups
 
 The pins of each group of power conductors that no drawing set draws as one potential: drawn as nets, never as symbols.
 
-Conductors that share a port are one group, so no pin keeps a symbol for one conductor and a wire for another.
+Conductors that share a port are one group.
 A mate pair is a connection like a conductor. Both are carried by symbols only when some set unit draws both ends under one `power_identity`.
 A mated pin whose partner stands in another set is a net: it draws the mate's OFF stub, never a bare power symbol.
 A pin whose conductor ends at a flagged rail terminal stays a stand beside it: the stand draws that wire.
@@ -5507,8 +5518,9 @@ What physical realisation a `Conductor` is.
 
 Example: a panel wire is `WIRE`; one core of the invented cable `W012` example
 is `CORE`; a bridge between two terminals is `JUMPER`.
-`JUMPER`, `MOUNT`, `BUSBAR` and `LEAD` are links: a bridge between terminals,
-plug-on contacts, a rack's power jumper, a device's own lead ending in a pin of a fitted connector.
+`JUMPER`, `MOUNT`, `BUSBAR`, `TRACE` and `LEAD` are links: a bridge between terminals,
+plug-on contacts, a rack's power jumper, board copper between two pins,
+a device's own lead ending in a pin of a fitted connector.
 A link joins its net and is never a wire: it has no `WireFacet`.
 
 ### ConnectorPin

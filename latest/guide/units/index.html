@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.49/guide/units/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/guide/units/">
       
       
       
@@ -2199,7 +2199,7 @@ container reaches only the boundary terminals.</p>
 so the build does not ask for it to be wired. <code>unused=</code> works on a boundary device and on an
 internal one. On an internal device it declares its functions open on purpose. No unused-pin
 finding is raised, and the device is no interface field. A device the unit returns is a boundary
-too. A function declared unused but wired gives <code>UNUSED_CONTRADICTED</code>. The tuple the function returns names the devices a
+too. A function declared unused but wired gives <code>UNUSED_POINT_WIRED</code>. The tuple the function returns names the devices a
 container can reach: <code>io.X1</code> is the field <code>X1</code>. A misspelt field is a type-checker error. A field may hold a nested unit's interface field. That connector, strip, run or terminal becomes this unit's interface too, one level at a time, and prints its full path. The black box a page draws for a nested unit is the unit directly in the page's unit that holds it. A field that holds a strip, a run or a terminal is
 typed <code>fr.TerminalStrip</code>, <code>fr.Run</code> or <code>fr.Terminal</code>.
 <code>d.series</code> from a container reach the unit strip's free boundary terminals, the PE core the unit's PE run, and never add one.
@@ -2601,7 +2601,7 @@ documents and lists. A unit's release name is the <code>unit=</code> value. The 
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.49 documentation
+      Fransys 0.23.50 documentation
     </div>
   
   

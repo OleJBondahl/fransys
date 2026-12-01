@@ -1,5 +1,3 @@
-# NET_SHORTED 1 per build (KI-461): an anchored finding, not asserted here.
-# NET_POTENTIAL_CONFLICT 1 per build (KI-461): an anchored finding, not asserted here.
 """`facts_of`: keep-whole sets, units with their boundary."""
 
 import fransys as fr

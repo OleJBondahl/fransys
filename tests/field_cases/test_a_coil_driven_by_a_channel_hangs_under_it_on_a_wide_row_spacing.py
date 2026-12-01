@@ -66,8 +66,8 @@ def test_every_coil_stands_under_its_channel_pin() -> None:
         coil = coil_of[f"K{i}"]
         assert coil.page == box.page, i
         assert coil.x == box.x + dict(box.offsets)[pin], i  # the coil's `in` pin is at its origin x
-        assert coil.y > box.y, i
-    assert len({s.y for s in coil_of.values()}) == 1  # one row: the chained coil too
+        assert (coil.y < box.y) is (i <= COUNT // 2), i  # circuits above and below: the first half of the channels above (owner 2026-10-18)
+    assert len({s.y for s in coil_of.values()}) == 2  # one row each side: the chained coil too
 
 
 def test_no_marker_stands_at_a_channel_or_its_coil() -> None:

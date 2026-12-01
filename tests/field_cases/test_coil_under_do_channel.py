@@ -72,7 +72,7 @@ def test_each_coil_stands_under_its_own_channel_of_the_module_box() -> None:
     for number in (2, 3):
         coil_page, coil = _one(model, f"K{number}", "coil", "operating-device")
         assert _home(model, coil_page) == _home(model, box_page)
-        assert coil.y > box.y
+        assert (coil.y < box.y) is (number == 2)  # circuits above and below: channel 1 is N, channel 2 is S (owner 2026-10-18)
         assert _pin_x(coil, "in") == _pin_x(box, f"do_{number - 1}.{number - 1}")
 
 

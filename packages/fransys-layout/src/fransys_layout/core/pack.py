@@ -6,7 +6,7 @@ pack_sep.py gives the separation of two placed columns, pack_row.py the row grap
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from .flow_values import Cell
 from .geometry import pin_of
@@ -108,13 +108,15 @@ def box_edge(blocks: Mapping[str, Block], row: RowPlan, box: str, pin: str) -> s
     return None
 
 
-def placed_columns(
-    plan: PagePlan,
-    columns: Mapping[str, Column],
-    blocks: Mapping[str, Block],
-    attach: Attached,
-    syms: Mapping[str, Sym],
-) -> dict[str, PlacedColumn]:
+class Faces(NamedTuple):
+    """Where a box's pin edge is read from, and which edge a foot end meets: the blocks, the symbols and `Options.card_edges[1]`."""
+
+    blocks: Mapping[str, Block]
+    syms: Mapping[str, Sym]
+    foot: str
+
+
+def placed_columns(plan: PagePlan, columns: Mapping[str, Column], attach: Attached, faces: Faces) -> dict[str, PlacedColumn]:
     """Flip an attached column so its box-pin end faces the box: a head end hangs below the box's used edge, a foot end above it."""
     out: dict[str, PlacedColumn] = {}
     for r, row in enumerate(plan.rows):
@@ -122,8 +124,8 @@ def placed_columns(
             flip = False
             if col in attach:
                 box, pin, _ = attach[col]
-                edge = box_edge(blocks, row, box, pin) or pin_of(syms[box], pin).side
+                edge = box_edge(faces.blocks, row, box, pin) or pin_of(faces.syms[box], pin).side
                 at_head = any(e.pin == PinRef(box, pin) for e in columns[col].heads)
-                flip = (edge != "S") == at_head  # a head end flips on a north edge, a foot end on a south one
+                flip = (edge != faces.foot) == at_head  # a head end flips on a north edge, a foot end on a south one
             out[col] = flip_column(columns[col], flip=flip, row=r)
     return out

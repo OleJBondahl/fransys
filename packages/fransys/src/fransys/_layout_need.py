@@ -43,7 +43,7 @@ def _schematic_if_needed(model: Model, library: Library, layout: Mapping[str, ob
 def lay_out_diagrams_if_needed(model: Model, library: Library) -> tuple[DiagramLayout, tuple[Finding, ...]]:
     """`lay_out_diagrams` when a document keeps a BLOCK_DIAGRAM page, else nothing: run once, before the page numbers are written."""
     if not needs_diagram_layout(model):
-        return DiagramLayout(diagrams=()), ()
+        return DiagramLayout(diagrams=(), keys=()), ()
     return lay_out_diagrams(model, library)
 
 

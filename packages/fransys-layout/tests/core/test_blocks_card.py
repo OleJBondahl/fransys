@@ -99,7 +99,7 @@ def test_card_overfull_spills_in_pin_order_not_column_order() -> None:
     """c(41-i) stands on pin pi: c40 on p1 is wide and costs N one more column than S loses."""
     syms, cols = shaped_box([(32, 32)] * 39 + [(50, 50)], reverse=True, north=20)
     got, flow = edges_of(syms, cols)
-    assert got.spilled == ("c24", "c23", "c22", "c21", "c3", "c2", "c1")  # pin order p17.., p38..
+    assert got.spilled == ("c24", "c23", "c22", "c21", "c4", "c3", "c2", "c1")  # pin order p17.., p37..; pin over pin widens N by one more column
     assert "c40" not in got.spilled
     assert width_of(syms, flow, got) <= PAGE
 

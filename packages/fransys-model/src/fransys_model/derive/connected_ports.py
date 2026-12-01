@@ -17,13 +17,9 @@ from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab.enums import PowerKind
 from fransys_model.vocab.tables import conductors, functions, nets, ports
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Function, Item, Port
+lazy from fransys_model.vocab.core import Function, Port
 
 __all__ = ["boundary_rail_wires", "connected_ports"]
-
-
-def _item(model: Model, port: Id[Port]) -> Id[Item]:
-    return functions(model)[ports(model)[port].function].item
 
 
 def _undrawn(model: Model, drawn: frozenset[Id[Function]]) -> frozenset[Id[Function]]:
@@ -111,7 +107,7 @@ def boundary_rail_wires(model: Model) -> frozenset[Id[Conductor]]:
         c.id
         for c in _wires(model)
         if any(ports(model)[p].function in edge for p in (c.a, c.b))
-        and crosses_unit(model, *(_item(model, p) for p in (c.a, c.b)))
+        and crosses_unit(model, *(functions(model)[ports(model)[p].function].item for p in (c.a, c.b)))
         and _rail_ends(model, c, sets) is not None
     )
 

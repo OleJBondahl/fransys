@@ -13,6 +13,7 @@ from fransys_layout.engines.overview.sheet_values import (
     PlacedMarker,
     PlacedSheet,
 )
+from fransys_layout.engines.overview.sizes import tab_text
 lazy from fransys_layout.engines.overview.lanes.frame_values import Frame, FrameBox
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts
 
@@ -32,10 +33,15 @@ def _halves(frame: Frame, facts: DiagramFacts, i: int) -> tuple[Half, ...]:
 
 
 def _box(box: FrameBox, facts: DiagramFacts) -> DiagramBox:
-    tabs = tuple(DiagramTab(cable=facts.lines[e.line].cable, side=e.side, y=e.y, text_width=e.tab) for e in box.ends if e.tab is not None)
+    tabs = tuple(
+        DiagramTab(cable=facts.lines[e.line].cable, side=e.side, y=e.y, text=tab_text(facts.lines[e.line], box.box), text_width=e.tab)
+        for e in box.ends
+        if e.tab is not None
+    )
     return DiagramBox(
         box=box.box,
         dashed=box.dashed,
+        texts=next(b.texts for b in facts.boxes if b.box == box.box),
         x=box.x,
         y=box.y,
         width=box.width,

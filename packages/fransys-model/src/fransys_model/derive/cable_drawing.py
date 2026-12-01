@@ -407,14 +407,17 @@ def cable_heading(model: Model, cable: HarnessCable) -> str:
 def core_texts(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> frozendict[Id[Conductor] | Id[OpenCoreFacet], str]:
     """The text of every core and single wire of the block, by core id (conductor or open core).
 
-    A paired cable's cores add their pair word (`core_mark`); an open core adds `spare`.
+    A paired cable's cores add their pair word (`core_mark`); an open core adds `spare`. A row link's text
+    names its cable by the cable's printed designation (`-W1:3 GY`, R4157): it is drawn outside the cable's box.
     """
     cables = block_cables(model, subject, unit)
+    links = set(row_links(model, subject, unit))
     found: dict[Id[Any], str] = {}
     for cable in cables:
         pairs = drawn_pairs(model, cable.cable)
         for core in cable.cores:
-            found[core.conductor] = core_text(core, core_mark(pairs, core.index))
+            text = core_text(core, core_mark(pairs, core.index))
+            found[core.conductor] = f"{cable.designation}:{text}" if core.conductor in links else text
     spare = word(model, "spare")
     for one in drawn_open_cores(model, cables):
         pairs = drawn_pairs(model, one.cable)

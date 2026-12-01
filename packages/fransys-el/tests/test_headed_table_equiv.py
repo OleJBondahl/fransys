@@ -3,9 +3,6 @@
 Today's engine draws a table that shares its foot with a heading line over the NO/NC titles,
 `22 + rows * 8` G. The layer's `placed_table` with a heading must give
 """
-# NET_POTENTIAL_CONFLICT 1 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# NET_SHORTED 1 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# WIRE_ROW_UNRESOLVED 6 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
 
 import pytest
 

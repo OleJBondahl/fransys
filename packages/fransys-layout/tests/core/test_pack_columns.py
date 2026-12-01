@@ -3,7 +3,7 @@
 import pytest
 
 from fransys_layout.core.flow_values import Cell
-from fransys_layout.core.pack import attachments, flip_column, placed_columns
+from fransys_layout.core.pack import Faces, attachments, flip_column, placed_columns
 from fransys_layout.core.values import PagePlan
 
 from .pack_fixtures import boxpin_end, card, card_block, column, elem, free_block, lane, row_of
@@ -38,7 +38,7 @@ def test_a_column_whose_end_pin_edge_faces_away_is_flipped(end: str, edges: tupl
     blocks = {block.id: block}
     attach = attachments(tuple(cols.values()), blocks)
     assert attach == {"c1": ("box", "p1", 0), "c2": ("box", "p2", 0)}
-    out = placed_columns(plan_of(("c1", "c2"), (block.id,)), cols, blocks, attach, SYMS)
+    out = placed_columns(plan_of(("c1", "c2"), (block.id,)), cols, attach, Faces(blocks, SYMS, "S"))
     assert out["c1"].flipped
     assert not out["c2"].flipped
 
@@ -50,7 +50,7 @@ def test_a_spilled_column_places_as_a_free_column() -> None:
     free_b = free_block("free:1", ("c1",))
     blocks = {card_b.id: card_b, free_b.id: free_b}
     assert attachments(tuple(cols.values()), blocks) == {}
-    out = placed_columns(plan_of(("c1",), (card_b.id, free_b.id)), cols, blocks, {}, SYMS)
+    out = placed_columns(plan_of(("c1",), (card_b.id, free_b.id)), cols, {}, Faces(blocks, SYMS, "S"))
     assert not out["c1"].flipped
 
 
@@ -68,5 +68,15 @@ def test_a_column_takes_the_edge_of_its_own_box_when_another_card_shares_the_pin
     blocks = {k1.id: k1, k2.id: k2}
     syms = {s.id: s for s in (card("k1", 1), card("k2", 1), elem("a"), elem("b"))}
     attach = attachments(tuple(cols.values()), blocks)
-    out = placed_columns(plan_of(("c1", "c2"), (k1.id, k2.id)), cols, blocks, attach, syms)
+    out = placed_columns(plan_of(("c1", "c2"), (k1.id, k2.id)), cols, attach, Faces(blocks, syms, "S"))
+    assert (out["c1"].flipped, out["c2"].flipped) == (False, True)
+
+
+def test_the_foot_edge_is_the_one_the_caller_names() -> None:
+    """With N the foot edge (card_edges swapped) a head end on N faces the box and stays, one on S flips."""
+    cols = {"c1": column("c1", lane("a"), head=boxpin_end("box", "p1")), "c2": column("c2", lane("b"), head=boxpin_end("box", "p2"))}
+    block = card_block("box", ("c1", "c2"), (("p1", "N"), ("p2", "S")))
+    blocks = {block.id: block}
+    attach = attachments(tuple(cols.values()), blocks)
+    out = placed_columns(plan_of(("c1", "c2"), (block.id,)), cols, attach, Faces(blocks, SYMS, "N"))
     assert (out["c1"].flipped, out["c2"].flipped) == (False, True)

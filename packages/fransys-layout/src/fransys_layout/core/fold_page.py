@@ -27,7 +27,7 @@ def _rows(env: PageEnv) -> dict[tuple[str, str], tuple[int, str]]:
             rows[cells[-1].sym, cells[-1].bottom_pin or ""] = (pc.row, "")
     for r, row in enumerate(env.plan.rows):
         for b in (env.blocks[n] for n in row.blocks if env.blocks[n].is_card and env.blocks[n].anchor):
-            rows |= {(b.anchor or "", pin): (r, b.anchor or "") for pin, e in b.pin_edges if e in "NS"}
+            rows |= {(b.anchor or "", pin): (r, b.anchor or "") for pin, e in b.pin_edges if e in env.options.card_edges}
     return rows
 
 

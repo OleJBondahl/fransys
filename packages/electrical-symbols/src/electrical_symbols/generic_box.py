@@ -8,15 +8,20 @@ import math
 from symdef import Direction, Point, Polyline, Port, Reference, Slot, Status, Symbol, SymbolKind
 
 from electrical_symbols.box_ports import (
+    EAST,
     G_PER_MODULE,
     GENERIC_BOX_KEY,
     NORTH,
     PORT_PITCH,
     SOUTH,
+    WEST,
     default_sides,
     marking_slot,
 )
 from electrical_symbols.errors import SymbolsError
+
+_DIRECTION = {NORTH: Direction.N, SOUTH: Direction.S, EAST: Direction.E, WEST: Direction.W}
+_SIDE_SIDES = (EAST, WEST)
 
 # Geometry, in module units (M, DESIGN 6.1): a port every 2 M, a body 4 M tall and at least 4 M
 # wide, and a 6 M x 1 M `tag` slot 0.5 M to the body's right.
@@ -31,6 +36,8 @@ _MARK_OFFSET_Y = 0.75
 # A turned marking stands beside its wire (1 M wide, centred 0.75 M right) and starts 0.25 M inside the edge
 _MARK_TURN_X = 0.75
 _MARK_TURN_EDGE = 0.25
+# Clearance, in tag heights, that holds adjacent-side markings one text height apart (R4194)
+_SIDE_CLEARANCE_TAGS = 1.5
 
 
 def box_pitch(marking_widths: tuple[int, ...]) -> float:
@@ -50,22 +57,31 @@ def _ports(
     pitch: float,
     height: float,
 ) -> tuple[Port, ...]:
-    """One port per name: at its offset, else its place in its side's row at the pitch."""
-    if bad := set(sides) - {NORTH, SOUTH}:
-        msg = f"sides are {NORTH!r} or {SOUTH!r}, got {min(bad)!r}"
-        raise SymbolsError(msg)
+    """One N or S port per name on those sides: at its offset, else its place in its side's row at the pitch."""
     row = {side: [name for name, one in zip(port_names, sides, strict=True) if one == side] for side in set(sides)}
     top, bottom = -height / 2, height / 2
     return tuple(
         Port(
             id=name,
-            position=Point(
-                x=offsets[i] if offsets else pitch * row[side].index(name),
-                y=top if side == NORTH else bottom,
-            ),
-            direction=Direction.N if side == NORTH else Direction.S,
+            position=Point(x=offsets[i] if offsets else pitch * row[side].index(name), y=top if side == NORTH else bottom),
+            direction=_DIRECTION[side],
         )
         for i, (name, side) in enumerate(zip(port_names, sides, strict=True))
+        if side not in _SIDE_SIDES
+    )
+
+
+def _side_ports(port_names: tuple[str, ...], sides: tuple[str, ...], left: float, right: float, first: float) -> tuple[Port, ...]:
+    """One E or W port per name on those sides, on the body edge, the first at `first`, then one every `PORT_PITCH`."""
+    row = {side: [name for name, one in zip(port_names, sides, strict=True) if one == side] for side in _SIDE_SIDES}
+    return tuple(
+        Port(
+            id=name,
+            position=Point(x=right if side == EAST else left, y=first + PORT_PITCH * row[side].index(name)),
+            direction=_DIRECTION[side],
+        )
+        for name, side in zip(port_names, sides, strict=True)
+        if side in _SIDE_SIDES
     )
 
 
@@ -73,20 +89,65 @@ def _body_width(ports: tuple[Port, ...], plain: float, pairs: int, *, spread: bo
     """The body's width: past the last port by the plain pitch when spread, else per row pair."""
     if not spread:
         return max(_MIN_BODY_WIDTH, plain * pairs + plain)
-    return max(_MIN_BODY_WIDTH, max(p.position.x for p in ports) + plain + PORT_PITCH)
+    return max(_MIN_BODY_WIDTH, max((p.position.x for p in ports), default=0) + plain + PORT_PITCH)
 
 
-def _marks(ports: tuple[Port, ...], widths: tuple[int, ...], *, turn: bool) -> tuple[Slot, ...]:
+def _marks(ports: tuple[Port, ...], widths: dict[str, int], *, turn: bool) -> tuple[Slot, ...]:
     """A `marking.<port>` slot per port, as wide as its measured text (TEXT-BOX-MEASURED).
 
     Flat: E of its wire, just inside the body. Turned (PIN-MARK-PITCH): 1 M wide beside its wire, reading bottom-up along the body from its edge.
     """
-    return tuple(_mark(port, width, turn=turn) for port, width in zip(ports, widths, strict=True))
+    return tuple(_mark(port, widths[port.id], turn=turn) for port in ports)
+
+
+def _side_width(port_names: tuple[str, ...], sides: tuple[str, ...], marking_widths: tuple[int, ...]) -> float:
+    """The body width in whole M that holds the W and E markings side by side inside, 0 with no E or W port."""
+    wide = {side: max((w for _, one, w in zip(port_names, sides, marking_widths, strict=True) if one == side), default=0) for side in _SIDE_SIDES}
+    if not any(one in _SIDE_SIDES for one in sides):
+        return 0.0
+    return float(math.ceil((wide[EAST] + wide[WEST]) / G_PER_MODULE + 4 * _MARK_OFFSET_X))
+
+
+def _checked_sides(port_names: tuple[str, ...], sides: tuple[str, ...], offsets: tuple[float, ...]) -> tuple[str, ...]:
+    """The sides of the ports (the default alternation when empty), once the offsets and the side letters are checked."""
+    if offsets and len(offsets) != len(port_names):
+        msg = f"offsets are one per port name, got {len(offsets)} for {len(port_names)}"
+        raise SymbolsError(msg)
+    sides = sides or default_sides(len(port_names))
+    if bad := set(sides) - set(_DIRECTION):
+        msg = f"sides are 'n', 's', 'e' or 'w', got {min(bad)!r}"
+        raise SymbolsError(msg)
+    return sides
+
+
+def _side_start(sides: tuple[str, ...], marking_widths: tuple[int, ...], *, turn: bool) -> tuple[float, float]:
+    """The first E or W port's distance below the top, and the body height.
+
+    With N or S ports (R4194) the first stands one text height clear of their markings, and the body holds the rows below it.
+    """
+    mixed = any(one in _SIDE_SIDES for one in sides) and any(one not in _SIDE_SIDES for one in sides)
+    reach = _MARK_TURN_EDGE + max(marking_widths, default=0) / G_PER_MODULE if turn else _MARK_OFFSET_Y + _TAG_HEIGHT / 2 + _MARK_OFFSET_X
+    first = float(math.ceil(reach + _TAG_HEIGHT * _SIDE_CLEARANCE_TAGS)) if mixed else PORT_PITCH / 2
+    rows = PORT_PITCH * max(sides.count(EAST), sides.count(WEST)) + 2 * (first - PORT_PITCH / 2)
+    return first, max(_height(marking_widths, turn=turn), rows)
+
+
+def _tag(left: float, right: float, top: float, *, sided: bool, north: bool) -> Slot:
+    """The `tag` slot: E of the body; above it when an E or W port is in the way, centred; off its top left corner when N ports stand there too."""
+    if sided and north:
+        return Slot(id="tag", position=Point(left, top - _TAG_GAP), side=Direction.W, box=(_TAG_WIDTH, _TAG_HEIGHT))
+    if sided:
+        return Slot(id="tag", position=Point((left + right) / 2, top - _TAG_GAP), side=Direction.N, box=(_TAG_WIDTH, _TAG_HEIGHT))
+    return Slot(id="tag", position=Point(x=right + _TAG_GAP, y=0), side=Direction.E, box=(_TAG_WIDTH, _TAG_HEIGHT))
 
 
 def _mark(port: Port, width: int, *, turn: bool) -> Slot:
-    north = port.direction is Direction.N
     x, edge = port.position.x, port.position.y
+    if port.direction in (Direction.E, Direction.W):
+        west = port.direction is Direction.W
+        at = Point(x + (_MARK_OFFSET_X if west else -_MARK_OFFSET_X), edge)
+        return Slot(id=marking_slot(port.id), position=at, side=Direction.E if west else Direction.W, box=(width / G_PER_MODULE, _TAG_HEIGHT))
+    north = port.direction is Direction.N
     if not turn:
         box, at, side = (
             (width / G_PER_MODULE, _TAG_HEIGHT),
@@ -118,7 +179,7 @@ def generic_box(
 
     Args:
         port_names: Port names in drawing order (the caller sorts; this factory does not).
-        sides: "n" or "s" per port, overriding the alternating rule; empty alternates.
+        sides: "n", "s", "e" or "w" per port, overriding the alternating rule; empty alternates. "e" and "w" ports stand below "n" or "s" markings.
         offsets: each port's x in M, one per name; empty runs each side at the pitch. The body
             then ends one pitch past the last offset (model-0129).
         marking_widths: the width in G of each port's marking, measured by the caller (the one
@@ -128,34 +189,22 @@ def generic_box(
     Returns:
         A `Symbol` with `reference.number` `GENERIC_BOX_KEY`, a `tag` slot and `pole_pitch=None`.
     """
-    if offsets and len(offsets) != len(port_names):
-        msg = f"offsets are one per port name, got {len(offsets)} for {len(port_names)}"
-        raise SymbolsError(msg)
+    sides = _checked_sides(port_names, sides, offsets)
     pitch = box_pitch(() if turn else marking_widths)
-    height = _height(marking_widths, turn=turn)
-    # `sides` overrides the alternating rule; each side's ports then run
-    # left to right at the pitch
-    sides = sides or default_sides(len(port_names))
-    pairs = max(sides.count(NORTH), len(sides) - sides.count(NORTH))
+    flat = [one for one in sides if one not in _SIDE_SIDES]
+    first, height = _side_start(sides, marking_widths, turn=turn)
+    pairs = max(flat.count(NORTH), flat.count(SOUTH))
     body_x, body_top = -PORT_PITCH, -height / 2
-    body_bottom = body_top + height
     ports = _ports(port_names, sides, offsets, pitch, height)
-    body_right = body_x + _body_width(ports, pitch, pairs, spread=bool(offsets))
+    width = max(_body_width(ports, pitch, pairs, spread=bool(offsets)), _side_width(port_names, sides, marking_widths))
+    body_right = body_x + width
+    ports += _side_ports(port_names, sides, body_x, body_right, body_top + first)
     outline = Polyline(
-        points=(
-            Point(body_x, body_top),
-            Point(body_right, body_top),
-            Point(body_right, body_bottom),
-            Point(body_x, body_bottom),
-        ),
+        points=(Point(body_x, body_top), Point(body_right, body_top), Point(body_right, -body_top), Point(body_x, -body_top)),
         closed=True,
     )
-    tag = Slot(
-        id="tag",
-        position=Point(x=body_right + _TAG_GAP, y=0),
-        side=Direction.E,
-        box=(_TAG_WIDTH, _TAG_HEIGHT),
-    )
+    tag = _tag(body_x, body_right, body_top, sided=len(flat) < len(sides), north=NORTH in sides)
+    widths = dict(zip(port_names, marking_widths, strict=True))
     return Symbol(
         name="Generic box",
         kind=SymbolKind.SYMBOL,
@@ -163,6 +212,6 @@ def generic_box(
         reference=Reference(standard="generic", number=GENERIC_BOX_KEY),
         elements=(outline,),
         ports=ports,
-        slots=(tag, *_marks(ports, marking_widths, turn=turn)),
+        slots=(tag, *_marks(ports, widths, turn=turn)),
         pole_pitch=None,
     )

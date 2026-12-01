@@ -25,12 +25,22 @@ def _id(name: str) -> Id[Any]:
 
 
 def _box(name: str) -> BoxFacts:
-    return BoxFacts(box=_id(name), text_widths=(40,), dashed=False)
+    return BoxFacts(box=_id(name), texts=("t",), text_widths=(40,), dashed=False)
 
 
 def _line(a: str, b: str, tab_a: int | None = None, tab_b: int | None = None) -> LineFacts:
     cable = Id(kind="item", value=f"w-{a}{b}")
-    return LineFacts(cable=cable, a=_id(a), b=_id(b), label_width=20, tab_a=tab_a, tab_b=tab_b)
+    return LineFacts(
+        cable=cable,
+        a=_id(a),
+        b=_id(b),
+        label="l",
+        label_width=20,
+        tab_a=tab_a,
+        tab_b=tab_b,
+        tab_a_text=None if tab_a is None else "t",
+        tab_b_text=None if tab_b is None else "t",
+    )
 
 
 def _place(facts: DiagramFacts):
@@ -202,7 +212,7 @@ def test_a_cut_chain_is_a_layout_with_matching_markers():
     (facts,) = read_diagrams(chain(12), LIBRARY)
     placed = _place(replace(facts, width=600))
     assert len(placed.sheets) >= 2
-    layout = DiagramLayout(diagrams=(placed,))
+    layout = DiagramLayout(diagrams=(placed,), keys=("k",) * len(placed.sheets))
     markers = [m for s in layout.diagrams[0].sheets for m in s.markers]
     assert len(markers) == 2 * (len(placed.sheets) - 1)
     for sheet in placed.sheets:

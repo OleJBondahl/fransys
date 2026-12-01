@@ -282,8 +282,8 @@ class Options:
     exact_order_nodes: int = field(kw_only=True)
     tag_stagger: bool = field(kw_only=True)
     label_gap: int = field(kw_only=True)  # the distance a designation keeps from a wire
-    # edge pairs (e.g. ("N", "S")): pin k of the first edge and pin k of the second share one x
-    pin_pairs: tuple[tuple[str, str], ...] = field(kw_only=True)
+    # the card's head edge, then its foot edge: pin k of each stands over one x (BOX-SIDES)
+    card_edges: tuple[str, str] = field(kw_only=True)
     w_tag: float = field(kw_only=True)
     w_arrow: float = field(kw_only=True)
     w_ref: float = field(kw_only=True)
@@ -411,12 +411,22 @@ class Ref:
 
 @dataclass(frozen=True, slots=True)
 class Finding:
-    """A finding the placer raised: its code, its text, and optionally its page and subject."""
+    """A finding the placer raised: its code, its text, and optionally its page and subject.
+
+    Where it stands is values, never text: `page` (core number), `other_page` (the page holding the rest),
+    `unit` (the set's core id, None for the root set), `row` (the row index on the page)
+    and `devices` (the symbols standing in that row, as `row_devices` orders them).
+    The layer that prints it names each by its designation.
+    """
 
     code: FindingCode
     text: str
     page: int | None = None
     subject: str | None = None
+    unit: str | None = None
+    row: int | None = None
+    devices: tuple[str, ...] = ()
+    other_page: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

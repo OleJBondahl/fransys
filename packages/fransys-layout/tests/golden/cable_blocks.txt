@@ -3,7 +3,7 @@ W1 [absolute]
   PlacedBlock subject=W1 unit=None width=64 height=96 pitch=16 harness=None harness_label=None
     boxes: PlacedCable(cable=W1,external=False,heading=-W1, 5000 mm,box=Box(x=0,y=64,width=64,height=32))
     ends: PlacedEnd(item=X1,top=True,dashed=False,blank=False,label=+C1-X1,x=0,y=16,width=32,height=16,cells=[PlacedCell(port=X1/terminal/1/fn/terminal/port/external,x=8,width=16,landed=True,marking=1,landings=[CorePlace(core=W1/core/1,x=8)]) PlacedCell(port=X1/terminal/2/fn/terminal/port/external,x=24,width=16,landed=True,marking=2,landings=[CorePlace(core=W1/core/1,x=24)])])
-    wires: PlacedWire(conductor=W1/core/1,run_a=[Point(x=8,y=32) Point(x=8,y=40) Point(x=24,y=40)],run_b=[Point(x=24,y=32) Point(x=24,y=40)],text_x=16,text_y=48,text=1 BN,link=True,open=False)
+    wires: PlacedWire(conductor=W1/core/1,run_a=[Point(x=8,y=32) Point(x=8,y=40) Point(x=24,y=40)],run_b=[Point(x=24,y=32) Point(x=24,y=40)],text_x=17,text_y=48,text=-W1:1 BN,link=True,open=False)
 == flat
 W1 [absolute]
   PlacedBlock subject=W1 unit=None width=128 height=144 pitch=32 harness=None harness_label=None
@@ -15,10 +15,10 @@ W1 [absolute]
     wires: PlacedWire(conductor=W1/core/3,run_a=[Point(x=80,y=32) Point(x=80,y=48)],run_b=[Point(x=80,y=112) Point(x=80,y=96)],text_x=80,text_y=80,text=3 GY,link=False,open=False)
     wires: PlacedWire(conductor=W1/core/4,run_a=[Point(x=112,y=32) Point(x=112,y=48)],run_b=[Point(x=112,y=112) Point(x=112,y=96)],text_x=112,text_y=80,text=4 GNYE,link=False,open=False)
 W2 [absolute]
-  PlacedBlock subject=W2 unit=None width=32 height=96 pitch=16 harness=None harness_label=None
+  PlacedBlock subject=W2 unit=None width=40 height=96 pitch=16 harness=None harness_label=None
     boxes: PlacedCable(cable=W2,external=False,heading=-W2,box=Box(x=0,y=64,width=32,height=32))
     ends: PlacedEnd(item=X1,top=True,dashed=False,blank=False,label=+ER-X1,x=0,y=16,width=32,height=16,cells=[PlacedCell(port=X1/terminal/5/fn/terminal/port/external,x=8,width=16,landed=True,marking=5,landings=[CorePlace(core=W2/core/1,x=8)]) PlacedCell(port=X1/terminal/6/fn/terminal/port/external,x=24,width=16,landed=True,marking=6,landings=[CorePlace(core=W2/core/1,x=24)])])
-    wires: PlacedWire(conductor=W2/core/1,run_a=[Point(x=8,y=32) Point(x=8,y=40) Point(x=24,y=40)],run_b=[Point(x=24,y=32) Point(x=24,y=40)],text_x=16,text_y=48,text=1 BN,link=True,open=False)
+    wires: PlacedWire(conductor=W2/core/1,run_a=[Point(x=8,y=32) Point(x=8,y=40) Point(x=24,y=40)],run_b=[Point(x=24,y=32) Point(x=24,y=40)],text_x=17,text_y=48,text=-W2:1 BN,link=True,open=False)
 W3 [absolute]
   PlacedBlock subject=W3 unit=None width=48 height=144 pitch=16 harness=None harness_label=None
     boxes: PlacedCable(cable=W3,external=False,heading=-W3,box=Box(x=0,y=48,width=48,height=48))
@@ -134,7 +134,7 @@ WH7 [absolute]
     ends: PlacedEnd(item=B,top=False,dashed=False,blank=False,label=+C1-WH7-B,x=0,y=152,width=128,height=16,cells=[PlacedCell(port=B/fn/motor/port/U,x=32,width=64,landed=True,marking=U,landings=[CorePlace(core=W1/core/1,x=32)]) PlacedCell(port=B/fn/motor/port/V,x=96,width=64,landed=True,marking=V,landings=[CorePlace(core=W2/core/1,x=96)])])
     wires: PlacedWire(conductor=W1/core/1,run_a=[Point(x=32,y=32) Point(x=32,y=80)],run_b=[Point(x=32,y=152) Point(x=32,y=128)],text_x=32,text_y=112,text=1 BN,link=False,open=False)
     wires: PlacedWire(conductor=W2/core/1,run_a=[Point(x=224,y=128) Point(x=224,y=144) Point(x=96,y=144) Point(x=96,y=152)],run_b=[Point(x=224,y=80) Point(x=224,y=32)],text_x=224,text_y=112,text=1 BN,link=False,open=False)
-    wires: PlacedWire(conductor=W3/core/1,run_a=[Point(x=96,y=32) Point(x=96,y=40) Point(x=288,y=40)],run_b=[Point(x=288,y=32) Point(x=288,y=40)],text_x=192,text_y=48,text=1 BN,link=True,open=False)
+    wires: PlacedWire(conductor=W3/core/1,run_a=[Point(x=96,y=32) Point(x=96,y=40) Point(x=288,y=40)],run_b=[Point(x=288,y=32) Point(x=288,y=40)],text_x=192,text_y=48,text=-WH7-W3:1 BN,link=True,open=False)
 == l1_picture
 W1 [absolute]
   PlacedBlock subject=W1 unit=None width=128 height=152 pitch=32 harness=None harness_label=None
@@ -143,4 +143,4 @@ W1 [absolute]
     ends: PlacedEnd(item=H2,top=False,dashed=False,blank=False,label=+FLD-H2,x=0,y=120,width=128,height=16,cells=[PlacedCell(port=H2/fn/motor/port/U,x=16,width=32,landed=True,marking=U,landings=[CorePlace(core=W1/core/1,x=16)]) PlacedCell(port=H2/fn/motor/port/V,x=48,width=32,landed=True,marking=V,landings=[CorePlace(core=W1/core/2,x=48)]) PlacedCell(port=H2/fn/motor/port/PE,x=80,width=32,landed=True,marking=PE,landings=[CorePlace(core=W1/core/3,x=80)]) PlacedCell(port=H2/fn/motor/port/W,x=112,width=32,landed=True,marking=W,landings=[CorePlace(core=W1/core/3,x=112)])])
     wires: PlacedWire(conductor=W1/core/1,run_a=[Point(x=16,y=32) Point(x=16,y=48)],run_b=[Point(x=16,y=120) Point(x=16,y=96)],text_x=16,text_y=80,text=1 BN,link=False,open=False)
     wires: PlacedWire(conductor=W1/core/2,run_a=[Point(x=48,y=32) Point(x=48,y=48)],run_b=[Point(x=48,y=120) Point(x=48,y=96)],text_x=48,text_y=80,text=2 BK,link=False,open=False)
-    wires: PlacedWire(conductor=W1/core/3,run_a=[Point(x=80,y=120) Point(x=80,y=112) Point(x=112,y=112)],run_b=[Point(x=112,y=120) Point(x=112,y=112)],text_x=95,text_y=104,text=3 GY,link=True,open=False)
+    wires: PlacedWire(conductor=W1/core/3,run_a=[Point(x=80,y=120) Point(x=80,y=112) Point(x=112,y=112)],run_b=[Point(x=112,y=120) Point(x=112,y=112)],text_x=96,text_y=104,text=-W1:3 GY,link=True,open=False)

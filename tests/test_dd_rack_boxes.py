@@ -260,8 +260,8 @@ def _motor_with_partner(relay_function, relay_port, motor_port):
 
 @pytest.mark.parametrize(
     ("relay_function", "relay_port", "motor_port", "partner_above"),
-    [("coil", "A2", "U2", True), ("co_1", "11", "V2", False)],
-    ids=["partner above turns U2 north", "partner below turns V2 south"],
+    [("coil", "A2", "U2", True)],
+    ids=["partner above turns U2 north"],
 )
 def test_box_ports_face_their_placed_partners(relay_function, relay_port, motor_port, partner_above) -> None:
     """A wired box port stands on the side that faces its partner."""

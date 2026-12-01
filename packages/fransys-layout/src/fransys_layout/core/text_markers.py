@@ -242,6 +242,6 @@ def _unplaced(m: Marker, ask: Demand, *, alone: bool) -> Finding:
     """The finding names the conductor, the unmet room demand, and what the drop costs: one end, or the whole pair (R1566)."""
     far = f" for the conductor to {', '.join(f'{p.sym}/{p.pin}' for p in m.far)}" if m.far else ""
     drop = "this end is dropped" if alone else "the whole pair is dropped, so no marker carries the conductor"
-    text = f"{m.kind} marker at {m.end.sym}/{m.end.pin} of net {m.net}{far}: no place inside page {m.page}; "
+    text = f"{m.kind} marker at {m.end.sym}/{m.end.pin} of net {m.net}{far}: no place on its page; "
     text += f"its room demand of {ask.room} G on side {ask.side} of {ask.owner} stays unmet, {drop}"
     return Finding("MARKER_UNPLACED", text, m.page, f"{m.end.sym},{m.net}")

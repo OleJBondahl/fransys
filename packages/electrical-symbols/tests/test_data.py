@@ -488,3 +488,13 @@ def test_variant_check_flags_a_base_that_gained_a_key_or_a_node():
     assert any("pole_pitch" in problem for problem in check_variant(with_pitch, good))
     with_node = copy.deepcopy(base) | {"nodes": [{"ports": ["u"], "potential": "frame"}]}
     assert any("nodes" in problem for problem in check_variant(with_node, good))
+
+
+VALUE_BEARING = {"resistor", "capacitor", "diode"}
+
+
+def test_exactly_the_value_bearing_symbols_declare_a_two_line_tag():
+    """R4190: the value prints as the tag slot's second line; only these symbols reserve a 6 x 2 tag box."""
+    tags = {p.stem: load_toml(p).get("slots", {}).get("tag") for p in SYMBOL_FILES}
+    two_line = {stem for stem, tag in tags.items() if isinstance(tag, dict) and tag.get("box") == [6, 2]}
+    assert two_line == VALUE_BEARING

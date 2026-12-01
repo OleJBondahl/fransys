@@ -4,6 +4,8 @@ import pytest
 from gate_scan import check_stock, stock
 from surface_census import DOORS, door_census
 
+pytestmark = pytest.mark.internal_source  # reads internal/ source (R4160)
+
 
 @pytest.fixture(scope="module")
 def rows():

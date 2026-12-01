@@ -45,7 +45,7 @@ LAYOUT_VALUES = {
     "exact_order_limit": 12,
     "exact_order_nodes": 50000,
     "tag_stagger": True,
-    "pin_pairs": [["N", "S"]],
+    "card_edges": ["N", "S"],
     "w_tag": 1.0,
     "w_arrow": 0.5,
     "w_ref": 3.0,

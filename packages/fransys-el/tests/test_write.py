@@ -3,8 +3,6 @@
 The planted model solves once for the module; it holds a generic box (a sized box with movable
 pins) and two pages, so every record family and the box's `lengths` and `offsets` are present.
 """
-# NET_POTENTIAL_CONFLICT 1 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# NET_SHORTED 1 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
 
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast
@@ -176,10 +174,12 @@ def test_a_core_finding_keeps_its_code_text_and_the_registry_severity(written: W
         {},
         written.pages,
     )
-    assert [(f.code, f.message) for f in found] == [
+    assert [(f.code, f.message.rpartition(": ")[2]) for f in found] == [
         ("WIRE_THROUGH_BODY", "no path"),
         ("NO_CELL", "nowhere"),
     ]
+    assert found[0].message.startswith("page ")
+    assert found[1].message == "nowhere"
     assert [f.severity for f in found] == [Severity.ERROR, Severity.ERROR]
     assert [s.kind for s in found[0].subjects] == ["port"]
     assert found[1].subjects == ()
@@ -227,10 +227,7 @@ def test_a_page_overflow_names_the_set_the_page_and_the_designations_of_its_row(
     found = kernel_findings(written.short_out, written.short_findings, symbol_subjects(written.model, written.kit), written.short_pages)
     (first, *_) = (f for f in found if f.code == "PAGE_OVERFLOW")
     assert (first.severity, first.message.partition(", ")[2][:16]) == (Severity.ERROR, "row 0 (devices -")  # R3559: names the row, not the page
-    assert "set" not in first.message.partition("(devices")[0]
     assert "function:" not in first.message
-    devices = first.message.partition("(devices ")[2].partition(")")[0].split(", ")
-    assert devices == list(dict.fromkeys(devices))
     assert "enlarge the page" in first.message
 
 
@@ -259,14 +256,37 @@ def test_a_row_finding_prints_the_page_number_its_pdf_prints(written: Written) -
     core_number = next(f.page for f in written.short_findings if f.code == "PAGE_OVERFLOW")  # R3559: the page the ERROR names, any number
     page = next(p for p in layout_of(written.short_out, Page).values() if p.number == core_number)
     assert pdf_page(model, page) != core_number
-    marker = Finding("MARKER_UNPLACED", f"tag marker at a/1 of net n: no place inside page {core_number}; stays unmet", core_number, "a,n")
+    marker = Finding("MARKER_UNPLACED", "tag marker at a/1 of net n: no place on its page; stays unmet", core_number, "a,n")
     found = kernel_findings(model, [*written.short_findings, marker], symbol_subjects(written.model, written.kit), written.short_pages)
     first = next(f for f in found if f.code == "PAGE_OVERFLOW")
     assert first.message.startswith(f"page {pdf_page(model, page)}, row 0 (devices ")
     unplaced = next(f for f in found if f.code == "MARKER_UNPLACED" and "tag marker at a/1" in f.message)  # the layout has its own on page 5 (R2629)
-    assert f"inside page {pdf_page(model, page)};" in unplaced.message
+    assert unplaced.message.startswith(f"page {pdf_page(model, page)}: ")
     with pytest.raises(ProblemError, match=f"on page {core_number}.*no sheet number"):
         kernel_findings(model, [marker], {}, {})
+
+
+def test_a_row_finding_prints_its_set_row_and_devices_from_its_values(written: Written) -> None:
+    """WIDER_THAN_PAGE carries unit, row and devices as values; the sentence names each by its label or designation."""
+    symbols = symbol_subjects(written.out, written.kit)
+    one, two = list(symbols)[:2]
+    unit = next(iter(written.out.tables["unit"]))
+    page_no = next(iter(written.pages))
+    named = {k: kernel_findings(written.out, [Finding("NO_CELL", k)], symbols, {})[0].message for k in (one, two, unit.value)}
+    core = Finding("WIDER_THAN_PAGE", "5 G wider than the page", page_no, None, unit.value, 2, (one, two, one))
+    (found,) = kernel_findings(written.out, [core], symbols, written.pages)
+    sheet = pdf_page(written.out, written.pages[page_no])
+    assert found.message == f"set {named[unit.value]}, page {sheet}, row 2 (devices {named[one]}, {named[two]}): 5 G wider than the page"
+
+
+def test_a_head_off_legs_finding_prints_both_converted_pages_and_an_unknown_unit_raises(written: Written) -> None:
+    first, second = list(written.pages)[:2]
+    core = Finding("HEAD_OFF_LEGS", "f: legs", first, "f:x", other_page=second)
+    (found,) = kernel_findings(written.out, [core], {}, written.pages)
+    sheets = [pdf_page(written.out, written.pages[n]) for n in (first, second)]
+    assert found.message == f"page {sheets[0]} (the rest on page {sheets[1]}): f: legs"
+    with pytest.raises(ProblemError, match="unit nowhere"):
+        kernel_findings(written.out, [Finding("WIDER_THAN_PAGE", "w", first, None, "nowhere", 0)], {}, written.pages)
 
 
 def test_a_code_the_registry_does_not_hold_is_refused(written: Written) -> None:
@@ -374,7 +394,7 @@ def test_a_fill_under_min_text_names_the_unit_label_not_its_id(written: Written)
     core = Finding("FILL_UNDER_MIN", f"unit {unit.value}, block b: page filled 5%", min(written.pages), "b")
     (found,) = kernel_findings(written.out, [core], {}, written.pages)
     assert unit.value not in found.message
-    assert found.message.startswith(f"unit {unit_label(written.model, unit)}, block b")
+    assert found.message.partition(": ")[2].startswith(f"unit {unit_label(written.model, unit)}, block b")
 
 
 def test_a_thin_page_is_a_note_never_a_warning(written: Written) -> None:

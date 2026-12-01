@@ -87,7 +87,7 @@ def _again(env: RouteEnv, grid: Occupancy, wire: Wire, net: str) -> tuple[XY, ..
 
 def _warn(env: RouteEnv, wire: Wire, net: str) -> Finding:
     text = (
-        f"net {net} on page {env.page} has a {wire.kind} wire from {wire.points[0]} to "
+        f"net {net} has a {wire.kind} wire from {wire.points[0]} to "
         f"{wire.points[-1]} that meets another net and has no free path, so it stays as "
         "placed: move a symbol or widen the gap beside it"
     )

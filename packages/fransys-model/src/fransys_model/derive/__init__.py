@@ -205,6 +205,7 @@ from .facts.units import crosses_unit, drawn_with
 from .far_pins import far_pins
 from .finding_errors import error_count, errors_of, refuses
 from .finding_marks import finding_marks
+from .finding_where import finding_where
 from .frame_labels import frame_labels
 from .function_scopes import function_abroad, function_replicas, function_scopes
 from .group_role import group_role
@@ -861,6 +862,7 @@ __all__ = [
     "field_fold",
     "figure",
     "finding_marks",
+    "finding_where",
     "first_fit_lanes",
     "first_leg",
     "fold_level",

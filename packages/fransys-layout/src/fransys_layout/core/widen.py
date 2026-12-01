@@ -21,7 +21,7 @@ from .place import place_pages
 from .route_labels import roomed
 from .route_loop import Round, route_round
 from .row_measure import page_rows
-from .row_names import row_where
+from .row_names import row_devices
 from .topology import build_flow
 from .values import Finding, g_text
 from .widen_rounds import asked_of, digits_of, floored, settled, tagged_by, unspent
@@ -116,10 +116,10 @@ def overflows(placement: Placement, cut: CutResult, problem: PlacementProblem, o
         if wide > 0 or tall > 0:
             rows = page_rows(page, plan, (blocks, columns, block_reserves(cut, problem.annexes, options)))
             row = _culprit(rows, tall=tall > 0)
-            where = f"set {plan.unit or 'root'}, page {page.page}" if row is None else row_where(plan, row, blocks, columns)
             by = f"{g_text(max(wide, 0))} G wide and {g_text(max(tall, 0))} G high"
-            msg = f"{where}: the page is over by {by}; enlarge the page, split the unit or shorten the column"
-            out.append(Finding("PAGE_OVERFLOW", msg, page.page, None if row is None else plan.rows[row].blocks[0]))
+            msg = f"the page is over by {by}; enlarge the page, split the unit or shorten the column"
+            devices = () if row is None else row_devices(plan, row, blocks, columns)
+            out.append(Finding("PAGE_OVERFLOW", msg, page.page, None if row is None else plan.rows[row].blocks[0], plan.unit or None, row, devices))
     return tuple(out)
 
 

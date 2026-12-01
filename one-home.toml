@@ -55,6 +55,7 @@
 "fransys_el.connection_findings::kind" = 1
 "fransys_el.block_findings::unit" = 1
 "fransys_el.restrict::unit" = 1
+"fransys_el.write_findings::unit" = 1
 "fransys_el.symbol_kit::kind" = 3
 "fransys_el.symbol_rules::kind" = 3
 "fransys_kernel.checks::kind" = 6
@@ -67,6 +68,7 @@
 "fransys_kernel.model::kind" = 1
 "fransys_kernel.origin::kind" = 3
 "fransys_layout.engines.cable.read::unit" = 1
+"fransys_layout.engines.diagram.read::unit" = 1
 "fransys_layout.engines.diagram.values::unit" = 1
 "fransys_layout.engines.overview.read.column::kind" = 1
 "fransys_layout.engines.overview.read::kind" = 2
@@ -212,7 +214,7 @@
 "fransys_pdf._lists::unit" = 1
 "fransys_pdf._markdown::kind" = 2
 "fransys_render.cables::unit" = 1
-"fransys_render.diagram::unit" = 2
+"fransys_render.diagram::unit" = 1
 "fransys_wago.modules::kind" = 2
 "fransys_wago.modules::unit" = 1
 
@@ -309,9 +311,6 @@
 "fransys_render._diagram_lines::diagram_marker_text" = 1
 "fransys_render.cables::block_brackets" = 1
 "fransys_render.cables::pair_room" = 1
-"fransys_render.diagram::box_lines" = 1
-"fransys_render.diagram::diagram_lines" = 1
-"fransys_render.diagram::diagram_sheet_key" = 1
 
 [render_svg_literals]
 

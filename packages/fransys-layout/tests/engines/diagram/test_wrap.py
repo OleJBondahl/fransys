@@ -20,6 +20,7 @@ def _box(n: int) -> DiagramBox:
     return DiagramBox(
         box=Id(kind="item", value=f"b{n}"),
         dashed=False,
+        texts=(),
         x=16 + n * PITCH,
         y=56,
         width=BOX_W,
@@ -35,6 +36,7 @@ def _line(a: int, b: int) -> DiagramLine:
         cable=Id(kind="item", value=f"c{a}"),
         a=start.box,
         b=end.box,
+        label="",
         points=points,
         text_x=0,
         text_y=0,

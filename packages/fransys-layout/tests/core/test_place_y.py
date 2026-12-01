@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from options_fixtures import core_options
 
+import fransys_layout.core.place_foreign as foreign
 import fransys_layout.core.place_y as home
 from fransys_layout.core import Box, Facts, Options, PlacementProblem
 from fransys_layout.core.constraints import Graph
@@ -25,6 +26,8 @@ from fransys_layout.core.hangings import Hanging
 from fransys_layout.core.marker_flags import pair_steps
 from fransys_layout.core.node_names import box_y_node, col_node
 from fransys_layout.core.pack import cell_node
+from fransys_layout.core.place_align import Align
+from fransys_layout.core.place_trunk import trunk_node
 from fransys_layout.core.place_x import place_x
 from fransys_layout.core.place_y import grid_up, place_y
 from fransys_layout.core.values import PinRef, Ref, RefEnd, RefKind
@@ -222,3 +225,19 @@ def test_a_pair_step_holds_the_measured_box_of_what_hangs_on_its_wire_and_no_res
     beside = Hanging(PinRef("A", "b"), "E", Box(0, 0, 8, 80), "tag")
     assert pair_steps(_pair_env(on_wire)) == {("c", 0, 0): 80}
     assert pair_steps(_pair_env(beside)) == {}
+
+
+@pytest.mark.rule("BUNDLE-LANE-END")
+def test_the_foreign_clearance_reads_the_y_a_level_draws_the_page_at(monkeypatch) -> None:
+    """layout-0554, KI-702: a mate level stands a foreign cell on the trunk's line; the clearance sees that y and pushes, as the base y shows none."""
+    trunk, cell, pin = trunk_node("f", 0), "cell:F:0:0", "cell:P:0:0"
+    g = Graph()
+    g.equal(trunk, pin, 0)
+    g.at_least(cell, 50)  # the base y: the cell stands 50 under the trunk, clear
+    base = g.solve() or {}
+    assert base[cell] - base[trunk] == 50
+    mate = Align("mate", "P", (((cell, 0), (pin, 0)),))
+    monkeypatch.setattr(foreign, "page_aligns", lambda _env: (mate,))
+    monkeypatch.setattr(foreign, "_pushes", lambda _env, _x, y, _span, _held: [(trunk, cell, 10)] if y[cell] - y[trunk] < 10 else [])
+    pushed = foreign.clear_foreign(g, SimpleNamespace(), {}, [SimpleNamespace(fan="f", row=0)])  # ty: ignore[invalid-argument-type] stubbed stages never read the env
+    assert pushed == {cell}

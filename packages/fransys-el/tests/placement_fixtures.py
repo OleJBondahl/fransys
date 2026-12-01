@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Function
 
-__all__ = ["demo_model", "kit_for", "placed", "planted_model", "sid"]
+__all__ = ["demo_model", "fixture_codes", "kit_for", "placed", "planted_model", "sid"]
 
 _FEATURES = ("strip", "relay", "three_pole", "generic", "unit")
 
@@ -42,8 +42,7 @@ def _feed(d: fr.Design) -> _Feed:
     return _Feed(d.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True))
 
 
-def demo_model() -> Model:
-    """A terminal strip, a relay, a 3-pole breaker, a motor and a 16-channel PLC input module."""
+def _demo_design() -> fr.Design:
     d = fr.design("demo_parts")
     g1 = d.device("G1", "DEMO-PSU-24")
     dc = d.dc_supply("24VDC", g1.output)
@@ -58,55 +57,108 @@ def demo_model() -> Model:
         d.series(dc.plus, k1.co_1.no, a1, wire=(BU, 0.75))
     with d.function("POWER", "Motor feed"):
         d.series(x1, q1.element, m1.motor, wire=(BU, 2.5))
-    return fr.build(d).model
+    return d
 
 
-def planted_model(*, crossed: bool = False, **features: bool) -> Model:
-    """A design with each planted feature on or off, all on by default.
+def demo_model() -> Model:
+    """A terminal strip, a relay, a 3-pole breaker, a motor and a 16-channel PLC input module."""
+    return fr.build(_demo_design()).model
 
-    The features are strip, relay, three_pole, generic and unit. `crossed=True` swaps
-    phases 1 and 2 between the two 3-pole breakers of `three_pole`.
-    """
+
+class _Parts(NamedTuple):
+    """What every planted block may use: the design, its supply and supply device, the strip (when on) and the phase crossing."""
+
+    d: fr.Design
+    x1: fr.TerminalStrip | None
+    crossed: bool
+
+
+def _strip(p: _Parts) -> None:
+    assert p.x1 is not None
+    s2 = p.d.device("S2", "DEMO-PB-NO")
+    s3 = p.d.device("S3", "DEMO-PB-NO")
+    with p.d.function("FEED", "Strip feed"):
+        p.d.series(s2.sw["A"], p.x1[1].inner, wire=(BU, 0.75))
+        p.d.series(p.x1[1].outer, s3.sw["A"], wire=(BU, 0.75))
+    with p.d.function("LOAD", "Strip load"):
+        p.d.series(s2.sw["B"], s3.sw["B"], wire=(BU, 0.75))
+
+
+def _relay(p: _Parts) -> None:
+    s1 = p.d.device("S1", "DEMO-PB-NO")
+    k1 = p.d.device("K1", "DEMO-RLY-2CO-24")
+    with p.d.function("RELAY", "Relay"):
+        p.d.series(s1.sw["B"], k1.coil["A1"], wire=(BU, 0.75))
+        p.d.series(k1.coil["A2"], s1.sw["A"], wire=(BU, 0.75))
+        p.d.series(k1.co_1.no, k1.co_2.no, wire=(BU, 0.75))
+
+
+def _three_pole(p: _Parts) -> None:
+    q1 = p.d.device("Q1", "DEMO-MCB-3P")
+    q2 = p.d.device("Q2", "DEMO-MCB-3P")
+    with p.d.function("BREAKERS", "Breaker pair"):
+        if p.crossed:
+            p.d.series(q1.element["2"], q2.element["3"], wire=(BU, 2.5))
+            p.d.series(q1.element["4"], q2.element["1"], wire=(BU, 2.5))
+            p.d.series(q1.element["6"], q2.element["5"], wire=(BU, 2.5))
+        else:
+            p.d.series(q1.element, q2.element, wire=(BU, 2.5))
+
+
+def _generic(p: _Parts) -> None:
+    b1 = p.d.device("B1", "DEMO-SENSOR-2W")
+    a2 = p.d.device("A2", "DEMO-PLC-DI-2")
+    with p.d.function("SENSE", "Two-wire sensor"):
+        p.d.series(b1.sig["2"], a2.di_1["1"], wire=(BU, 0.75))
+
+
+def _unit(p: _Parts) -> None:
+    """Two switches in parallel between the unit's two terminals: each terminal is a net of three pins."""
+    io = p.d.add(_feed, "U1")
+    s4 = p.d.device("S4", "DEMO-PB-NO")
+    s5 = p.d.device("S5", "DEMO-PB-NO")
+    s8 = p.d.device("S8", "DEMO-PB-NO")
+    s9 = p.d.device("S9", "DEMO-PB-NO")
+    with p.d.function("FIELD", "Unit feed"):
+        p.d.series(io.X1[1].inner, s4.sw["A"], wire=(BU, 0.75))
+        p.d.series(io.X1[1].outer, s5.sw["A"], wire=(BU, 0.75))
+        p.d.series(s4.sw["B"], io.X1[2].inner, wire=(BU, 0.75))
+        p.d.series(s5.sw["B"], io.X1[2].outer, wire=(BU, 0.75))
+        p.d.series(s5.sw["A"], s8.sw["A"], wire=(BU, 0.75))
+        p.d.series(s8.sw["B"], s9.sw["A"], wire=(BU, 0.75))
+        p.d.series(s9.sw["B"], s5.sw["A"], wire=(BU, 0.75))
+
+
+_BLOCKS = {"strip": _strip, "relay": _relay, "three_pole": _three_pole, "generic": _generic, "unit": _unit}
+
+
+def _planted_design(*, crossed: bool = False, reverse: bool = False, **features: bool) -> fr.Design:
     unknown = set(features) - set(_FEATURES)
     if unknown:
         msg = f"planted_model has no feature {sorted(unknown)}"
         raise ValueError(msg)
     on = dict.fromkeys(_FEATURES, True) | features
     d = fr.design("demo_parts")
-    g1 = d.device("G1", "DEMO-PSU-24")
-    dc = d.dc_supply("24VDC", g1.output)
-    if on["strip"]:
-        x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
-        with d.function("FEED", "Strip feed"):
-            d.series(dc.plus, x1[1], dc.minus, wire=(BU, 0.75))
-    if on["relay"]:
-        s1 = d.device("S1", "DEMO-PB-NO")
-        k1 = d.device("K1", "DEMO-RLY-2CO-24")
-        with d.function("RELAY", "Relay"):
-            d.series(dc.plus, s1.sw, k1.coil, dc.minus, wire=(BU, 0.75))
-            d.series(dc.plus, k1.co_1.no, k1.co_2.no, dc.minus, wire=(BU, 0.75))
-    if on["three_pole"]:
-        q1 = d.device("Q1", "DEMO-MCB-3P")
-        q2 = d.device("Q2", "DEMO-MCB-3P")
-        with d.function("BREAKERS", "Breaker pair"):
-            if crossed:
-                d.series(q1.element["2"], q2.element["3"], wire=(BU, 2.5))
-                d.series(q1.element["4"], q2.element["1"], wire=(BU, 2.5))
-                d.series(q1.element["6"], q2.element["5"], wire=(BU, 2.5))
-            else:
-                d.series(q1.element, q2.element, wire=(BU, 2.5))
-    if on["generic"]:
-        b1 = d.device("B1", "DEMO-SENSOR-2W")
-        a2 = d.device("A2", "DEMO-PLC-DI-2")
-        with d.function("SENSE", "Two-wire sensor"):
-            d.series(g1.output["+"], b1.sig["1"], wire=(BU, 0.75))
-            d.series(b1.sig["2"], a2.di_1["1"], wire=(BU, 0.75))
-    if on["unit"]:
-        io = d.add(_feed, "U1")
-        with d.function("FIELD", "Unit feed"):
-            d.series(dc.plus, io.X1[1], wire=(BU, 0.75))
-            d.series(dc.minus, io.X1[2], wire=(BU, 0.75))
-    return fr.build(d).model
+    x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3) if on["strip"] else None
+    parts = _Parts(d, x1, crossed)
+    names = [n for n in _FEATURES if on[n]]
+    for name in reversed(names) if reverse else names:
+        _BLOCKS[name](parts)
+    return d
+
+
+def planted_model(*, crossed: bool = False, reverse: bool = False, **features: bool) -> Model:
+    """A design with each of the five features strip, relay, three_pole, generic and unit on or off.
+
+    `crossed=True` swaps phases 1 and 2 between the two breakers; `reverse=True` authors the blocks in reverse. No net joins 24 V to 0 V.
+    """
+    return fr.build(_planted_design(crossed=crossed, reverse=reverse, **features)).model
+
+
+def fixture_codes(**features: bool) -> frozenset[str]:
+    """The finding codes of the planted model under `features` (`demo=True` takes the demo model instead)."""
+    d = _demo_design() if features.pop("demo", False) else _planted_design(**features)
+    return frozenset(str(f.code) for f in fr.build(d).findings)
 
 
 # Function name -> (symbol key, poles, model port name -> symbol port name). A row serves every

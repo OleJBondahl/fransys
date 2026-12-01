@@ -552,7 +552,8 @@ def test_a_pin_is_carried_only_when_every_conductor_leaves_by_a_stub_at_it() -> 
 
     x, y = PinRef("x", "e"), PinRef("y", "e")
     stub, copy = (Ref("m", kind, (RefEnd(1, None, x),)) for kind in (RefKind.STUB, RefKind.COPY))
-    assert [carried_pins([stub], set()), carried_pins([stub], {(x, y)}), carried_pins([copy], set())] == [{x}, set(), set()]
+    assert [carried_pins([stub], set(), ()), carried_pins([stub], {(x, y)}, ()), carried_pins([copy], set(), ())] == [{x}, set(), set()]
+    assert carried_pins([stub], set(), [x]) == set()  # STUB-STAND-CLASS: a mated pin's stub names its mate; its fan tap stays
 
 
 def _lane_legs(poles: int, far: str, *, arrow: bool) -> list[Ref]:
@@ -1018,6 +1019,32 @@ def test_a_lone_lost_fan_pin_whose_conductor_leaves_the_pages_is_a_one_pin_group
     assert [r.ends for r in whole([loss], far_ends, frozenset(), (gone, _placed(far_ends)), [fan])[0]] == [(a,)]
 
 
+@pytest.mark.rule("ROUTE-FALLBACK-REFERENCE")
+def test_a_fan_pin_whose_every_conductor_rides_the_lost_pins_leg_is_withheld_with_it() -> None:
+    """STUB-STAND-CLASS: J1 and J2 reach only the lost driver A over the fan's trunk, so no wire stands there: both taps go, with A."""
+    a, j1, j2 = (PinRef(s, "e") for s in ("A", "J1", "J2"))
+    fan = Fan("f", ("n",), (Attach(None, 0, 0, a, net="n"),), (Attach(None, 0, 0, j1, net="n"), Attach(None, 0, 0, j2, net="n")), None, 1, "S")
+    far_ends = ((a, j1), (j1, a), (a, j2), (j2, a))
+    loss = Refused("n", (a,))
+    gone = withdrawn([loss], far_ends, frozenset(far_ends), [fan])
+    _, down = whole([loss], far_ends, frozenset(far_ends), (gone, _placed(far_ends)), [fan])
+    assert set(down) == {a, j1, j2}
+
+
+@pytest.mark.rule("ROUTE-FALLBACK-REFERENCE")
+def test_a_page_partner_whose_conductors_all_go_is_no_live_partner_so_the_riders_are_named() -> None:
+    """STUB-STAND-CLASS (2x6 U9.C2): the partner J2 of the lost driver A only rode A's leg and goes too; J1, riding an arrow, joins the group."""
+    a, j1, j2 = (PinRef(s, "e") for s in ("A", "J1", "J2"))
+    fan = Fan("f", ("n",), (Attach(None, 0, 0, a, net="n"),), (Attach(None, 0, 0, j1, net="n"), Attach(None, 0, 0, j2, net="n")), None, 1, "S")
+    far_ends = ((a, j1), (j1, a), (a, j2), (j2, a))
+    ink = frozenset({(a, j2), (j2, a)})
+    loss = Refused("n", (a,))
+    gone = withdrawn([loss], far_ends, ink, [fan])
+    groups, down = whole([loss], far_ends, ink, (gone, _placed(far_ends)), [fan])
+    assert [r.ends for r in groups] == [(a, j2, j1)]
+    assert set(down) == {a, j1, j2}
+
+
 def _bundle_loss(loss: Refused) -> tuple[list[Ref], dict[PinRef, str]]:
     """A 3-lane bundle fan (drivers B on page 1, legs X on page 1 and Q on page 2) cut by an arrow and a leg stub, after `loss`."""
     b, x, q = ([PinRef(f"{s}{k}", "e") for k in range(3)] for s in "BXQ")
@@ -1063,3 +1090,37 @@ def test_an_arrow_to_a_page_with_no_pin_left_goes_unless_its_lane_relays(kept: i
         arrows.append(Ref("f", RefKind.ARROW, (RefEnd(2, "a", a, 0, StandClass.PIN), RefEnd(3, "m", m, 0, StandClass.PIN))))
     pages = tuple(PagePlan(i, "u", (RowPlan((c,), ()),), ()) for i, c in enumerate("kam", 1))
     assert len([r for r in arrowed(arrows, [fan], pages, {a}) if r.ends]) == kept
+
+
+def _mated_fan(*, mated: bool) -> tuple[PlacementProblem, Any, dict[str, int], list[PinRef]]:
+    """Two pins x.e, y.e on one plain fan, each wired out to a far pin of its mate; `mated` gives each pin its mating port (STUB-STAND-CLASS)."""
+    pins = [PinRef(s, "e") for s in "xy"]
+    far = [PinRef(s, "e") for s in "uv"]
+    syms = tuple(replace(side(s, 40, 40), pins=(replace(side(s, 40, 40).pins[0], mating="e" if mated else None),)) for s in "xy")
+    fan = Fan("f", ("n",), tuple(Attach(f"c:{p.sym}", 0, 0, p, net="n") for p in pins), (), None, 1, "H")
+    nets = (net("n", "x.e", "y.e", crosses_unit=True),)
+    facts = Facts(far_ends=tuple(zip(pins, far, strict=True)), mates=tuple(zip(pins, far, strict=True)))
+    flow: Any = SimpleNamespace(fans=[fan], columns=())
+    return PlacementProblem(AREA, syms, nets, facts), flow, {"x": 1, "y": 1, "c:x": 1, "c:y": 1}, pins
+
+
+@pytest.mark.parametrize(("mated", "stand"), [(True, StandClass.PIN), (False, StandClass.TRUNK_END)])
+def test_a_mated_pin_of_a_fan_stands_its_crossing_stub_at_its_pin_not_its_trunk_end(stand: StandClass, *, mated: bool) -> None:
+    """MATE-STUB-SIDE (R3716, STUB-STAND-CLASS): a stub naming the mate partner stands at the mating port, so its class is PIN."""
+    from fransys_layout.core.cut_ledger import _crossing
+
+    problem, flow, where, _ = _mated_fan(mated=mated)
+    (ref,) = _crossing(problem, flow, where, frozenset(), frozenset())
+    assert [e.stand for e in ref.ends] == [stand, stand]
+
+
+def test_a_mated_pin_with_a_lead_stub_keeps_its_stub_and_gets_no_leg() -> None:
+    """MATE-STUB-SIDE: a mated pin is no one-sided pin; its stub stays at the mating port and no leg is planned for it."""
+    from fransys_layout.core.cut_ledger import _legs
+
+    problem, flow, where, pins = _mated_fan(mated=True)
+    page = PagePlan(1, "", (RowPlan(("c:x", "c:y"), ()),), ())
+    made = [Ref("n", RefKind.STUB, (RefEnd(1, None, p),)) for p in pins]
+    kept, legs = _legs(problem, flow, where, [page], (set(), made, []))
+    assert [e.pin for r in kept for e in r.ends] == pins
+    assert legs == []

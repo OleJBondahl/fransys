@@ -82,7 +82,7 @@ def test_a_box_is_drawn_from_its_placed_value():
     (sheet,) = diagram.sheets
     k = next(i for i, b in enumerate(sheet.boxes) if not b.dashed)
     boxes = (*sheet.boxes[:k], replace(sheet.boxes[k], dashed=True), *sheet.boxes[k + 1 :])
-    edited = DiagramLayout(diagrams=(replace(diagram, sheets=(replace(sheet, boxes=boxes),)),))
+    edited = DiagramLayout(diagrams=(replace(diagram, sheets=(replace(sheet, boxes=boxes),)),), keys=diagrams.keys)
     assert _dashed(_only((model, edited))) == _dashed(_only((model, diagrams))) + 4
 
 

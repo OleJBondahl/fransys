@@ -10,20 +10,20 @@ member (a body pair, a wire and what it meets, a text).
 """
 
 from itertools import combinations
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from fransys_layout.core import Box, inside, overlaps
 from fransys_layout.drawing import page_texts, struck_texts, text_overlaps
 lazy from fransys_model.kernel import Finding
 
 from .drawn_finding import drawn_finding
-from .drawn_geometry import crooked, dot_on_marker, dot_on_pin, over_markers, stray, through_bodies
+from .drawn_geometry import crooked, dot_on_marker, dot_on_pin, over_markers, stray, through_bodies, wire_name
 from .drawn_netlist import is_marker
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
 
-    from fransys_layout.drawing import Drawing, DrawnSymbol
+    from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText, SlotText
     from fransys_model.kernel import Id, UnionFind
     from fransys_model.layout import Page
 
@@ -38,17 +38,23 @@ def _at(box: Box) -> str:
     return f"({box.x}, {box.y})"
 
 
+def _text_name(t: DrawnText | SlotText, box: Box) -> str:
+    """A text as a member names it: its string, its kind and owner where it has them, and its position."""
+    held = ", ".join(x for x in (t.kind, f"owner {t.owner}" if t.owner else "") if x)
+    return f'text "{t.text}"{f" ({held})" if held else ""} at {_at(box)}'
+
+
 def _mark(symbol: DrawnSymbol) -> str | None:
     """The side a symbol speaks for in a text pair: a marker's id, else none (a body carries no reader text)."""
     return symbol.id if is_marker(symbol) else None
 
 
-def _side(text: object) -> object:
+def _side(text: DrawnText | SlotText) -> object:
     """The side a text speaks for: a slot string folds into its symbol, so a marker's slot ink is the marker."""
-    return getattr(text, "owner", None) if getattr(text, "kind", "") == "SLOT" else id(text)
+    return text.owner if text.kind == "SLOT" else id(text)
 
 
-def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[Any]) -> Iterator[tuple[str, object, object]]:
+def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[DrawnText | SlotText]) -> Iterator[tuple[str, object, object]]:
     """(member, side, side) of each two things that meet; a side is None where the thing carries no reader text.
 
     A dot on a marker is `over_markers`'s; a dot on its symbol's own pin point is a connection.
@@ -59,12 +65,12 @@ def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[Any]) -> I
             yield f"{a.key} / {b.key}", _mark(a), _mark(b)
     for t in texts:
         for s in held:
-            if s.outline and overlaps(t.box, s.outline) and not (getattr(t, "kind", "") == "SLOT" and getattr(t, "owner", "") == s.id):
-                yield f"text at {_at(t.box)} / {s.key}", _side(t), _mark(s)
+            if s.outline and overlaps(t.box, s.outline) and not (t.kind == "SLOT" and t.owner == s.id):
+                yield f"{_text_name(t, t.box)} / {s.key} at {_at(s.outline)}", _side(t), _mark(s)
     for a, b in text_overlaps(texts):
-        yield f"text at {_at(a.box)} / text at {_at(b.box)}", _side(a), _side(b)
+        yield f"{_text_name(a, a.box)} / {_text_name(b, b.box)}", _side(a), _side(b)
     for w, t in struck_texts(drawing.wires, texts):
-        yield f"wire {w.id} / text at {_at(t.box)}", None, _side(t)
+        yield f"{wire_name(w)} / {_text_name(t, t.box)}", None, _side(t)
 
 
 # KI-1142: the stock of corpus:legacy_shape and example:board_cab, which no test file anchors (R2647, R2667).
@@ -84,20 +90,25 @@ def outside(drawing: Drawing) -> list[str]:
     return found + texts
 
 
+def _off_stack(t: DrawnText, stacked: Sequence[DrawnText]) -> bool:
+    """A where-text with no line of its owner's stack within its own extent before it (layout-0623)."""
+    start = t.box.x if t.turned else t.box.y
+    gaps = [start - (p.box.x if p.turned else p.box.y) for p in stacked if p.owner == t.owner and p is not t]
+    return t.kind == "WHERE" and not any(0 < g <= 2 * (t.box.w if t.turned else t.box.h) for g in gaps)
+
+
+def _stacked(texts: Sequence[DrawnText]) -> list[DrawnText]:
+    return [t for t in texts if t.kind in {"TAG", "WHERE"}]
+
+
 def where_far(drawing: Drawing) -> list[str]:
     """The where-texts that stand off their stack: none within the TP6 stack distance (layout-0623) of the line before it.
 
     `write_tables.line_box` stacks line i one `line_pitch` after the tag; the drawn boxes carry no pitch, so the distance is
     the previous text's extent along the stack plus one text height (its own extent), which a pitch never exceeds.
     """
-    texts = [t for t in drawing.texts if getattr(t, "kind", "") in {"TAG", "WHERE"}]
-    found = []
-    for t in texts:
-        start = t.box.x if t.turned else t.box.y
-        gaps = [start - (p.box.x if p.turned else p.box.y) for p in texts if p.owner == t.owner and p is not t]
-        if getattr(t, "kind", "") == "WHERE" and not any(0 < g <= 2 * (t.box.w if t.turned else t.box.h) for g in gaps):
-            found.append(f"text at {_at(t.box)}")
-    return found
+    stacked = _stacked(drawing.texts)
+    return [f"text at {_at(t.box)}" for t in stacked if _off_stack(t, stacked)]
 
 
 def _findings(code: str, page: Id[Page], members: list[str]) -> list[Finding]:

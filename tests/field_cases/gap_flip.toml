@@ -1,10 +1,8 @@
 # The field cases that stay red on the core, each named by its gap row (FLIP-NOW F4, KI-005).
 # `conftest.py` makes each a strict xfail whose reason names the row; a gap closes by deleting its lines.
 [gaps]
-"test_a_bank_of_coils_returned_to_channels_does_not_cross.py::test_the_coils_stand_over_the_controller_in_channel_order" = "GAP-FLIP-413"
 "test_a_cable_to_a_nested_units_interface_on_one_page_draws_its_line.py::test_the_line_ends_on_the_box_edge_facing_its_route_and_never_wraps_round_the_box" = "GAP-FLIP-8"
 "test_a_cable_to_a_nested_units_interface_on_one_page_draws_its_line.py::test_the_line_reaches_the_interface_box" = "GAP-FLIP-35"
-"test_a_coil_driven_by_a_channel_hangs_under_it_on_a_wide_row_spacing.py::test_every_coil_stands_under_its_channel_pin" = "GAP-FLIP-413"
 "test_a_contact_image_lives_at_its_functions_home.py::test_the_contacts_tag_names_a_page_of_its_own_set" = "GAP-FLIP-1"
 "test_a_contained_units_page_routes_when_the_container_lands_cores_on_its_interface.py::test_the_wire_crossing_a_held_label_is_reported" = "GAP-FLIP-3"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
 "test_a_harness_line_through_a_fan_split_draws_no_dip.py::test_a_line_meets_a_fan_split_along_the_row_it_leaves_on" = "GAP-FLIP-18"
@@ -26,9 +24,6 @@
 "test_a_wide_box_cell_does_not_widen_every_lane.py::test_the_contact_lanes_stand_at_their_own_pitch" = "GAP-FLIP-70"
 "test_a_wire_does_not_run_on_a_harness_line.py::test_a_cable_of_two_wired_cores_draws_one_trunk" = "GAP-FLIP-408"  # CABLE-TRUNK: KI-171
 "test_an_external_strip_in_a_unit_is_marked_by_others.py::test_no_harness_line_runs_along_a_routed_wire" = "GAP-FLIP-3"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order.py::test_a_fan_of_contacts_lands_on_pins_in_marking_order" = "GAP-FLIP-415"
-"test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order.py::test_interleaved_groups_hang_six_straight_drops_under_pins_in_order" = "GAP-FLIP-415"  # KI-302: INTERLEAVED-PIN-ORDER
-"test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order.py::test_the_fan_columns_stand_in_pin_order_and_cross_no_more_than_before_the_pins_moved" = "GAP-FLIP-415"
 "test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells[nested plc channel]" = "GAP-FLIP-518"  # KI-518 NESTED-PIN-CELL: no replica page while the widening is parked; with it (78e651c43) the replica prints the card pins 3-8 and a wire/text OVERLAP finding appears
 "test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells[plc channel]" = "GAP-FLIP-517"  # KI-517 NESTED-PIN-CELL: no replica page while the widening is parked; with it (78e651c43) the replica prints the card pins 3-8 and a wire/text OVERLAP finding appears
 "test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells[relay coil]" = "GAP-FLIP-520"  # KI-520 NESTED-PIN-CELL: parked, NESTED-PIN-CELL (KI-004 key 7, AFTER-0.22, R1355)
@@ -39,10 +34,9 @@
 "test_box_over_the_pin_group.py::test_each_supply_stands_over_its_own_pin_group_of_the_redundancy_module" = "GAP-FLIP-26"
 "test_box_over_the_pin_group.py::test_the_pairing_sets_the_x_when_the_supplies_are_authored_in_swapped_order" = "GAP-FLIP-26"
 "test_coil_carries_its_suppressor.py::test_the_coil_stands_in_the_terminals_column_and_the_suppressor_beside_it" = "GAP-FLIP-82"
-"test_coil_under_do_channel.py::test_each_coil_stands_under_its_own_channel_of_the_module_box" = "GAP-FLIP-413"
 "test_coil_under_do_channel.py::test_each_moved_coils_contact_reference_names_the_coils_page" = "GAP-FLIP-DRAWING-SUBJECT"  # the cross-reference text of a contact is not tied to the partner page in the Drawing
 "test_contact_at_far_pin.py::test_channel_pins_stand_one_and_a_half_pole_pitches_apart_and_their_texts_keep_the_gap" = "GAP-FLIP-1"
-"test_contact_at_far_pin.py::test_each_moved_contact_references_its_coil_and_the_coil_lists_it" = "GAP-FLIP-413"
+"test_contact_at_far_pin.py::test_each_moved_contact_references_its_coil_and_the_coil_lists_it" = "GAP-FLIP-DRAWING-SUBJECT"  # KI-469 (GAP-FLIP-DRAWING-SUBJECT): _cross_references raises before any position is read
 "test_contacts_of_one_row_print_one_back_reference.py::test_three_poles_in_one_row_print_one_back_reference" = "GAP-FLIP-87"
 "test_feeder_with_hidden_unused_ports_stands_over_its_box.py::test_output_stands_over_the_module[DEMO-PSU-24-5OUT-+1--1]" = "GAP-FLIP-414"  # KI-144 (XF-FEEDER-STAND)
 "test_feeder_with_hidden_unused_ports_stands_over_its_box.py::test_output_stands_over_the_module[DEMO-PSU-24-+--]" = "GAP-FLIP-414"  # KI-144 (XF-FEEDER-STAND)

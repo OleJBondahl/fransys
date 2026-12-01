@@ -1,6 +1,4 @@
 """Symbol ids are Id text (S1); pin names come from the Pick's ports."""
-# NET_POTENTIAL_CONFLICT 4 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# NET_SHORTED 4 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
 
 import dataclasses
 import re

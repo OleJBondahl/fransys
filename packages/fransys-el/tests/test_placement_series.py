@@ -2,7 +2,6 @@
 
 import fransys as fr
 import pytest
-from _expected_codes import expect_codes
 from conventions_fixtures import SHEET, drawn_options
 from fransys.colours import BU
 from fransys_el import build, house_conventions, symbol_kit
@@ -59,7 +58,7 @@ def test_a_bridge_in_a_build_is_skipped_once_and_its_symbols_stay_drawn() -> Non
 def _control_build() -> fr.BuildResult:
     """`d.series(s1, d.parallel(s2, d.series(s3, s4)), h1)` as wires: the spec's control circuit.
 
-    S1:A and H1:2 stay open on purpose: a wire to either breaks the series the circuit checks.
+    S1:A and H1:2 end on a 24 V supply's terminals, so no end is open and the series stays as the spec draws it.
     """
     d = fr.design("demo_parts")
     d.location("L0", "Workshop")
@@ -69,25 +68,19 @@ def _control_build() -> fr.BuildResult:
         pairs = ((s["1"]["B"], s["2"]["A"]), (s["1"]["B"], s["3"]["A"]), (s["3"]["B"], s["4"]["A"]))
         for a, b in (*pairs, (s["2"]["B"], h1["1"]), (s["4"]["B"], h1["1"])):
             d.series(a, b, wire=(BU, 0.5))
+    plus, minus = d.terminal_strip("X24", "DEMO-TB-2.5", 1), d.terminal_strip("X0", "DEMO-TB-2.5", 1, rail=True)
+    d.dc_supply("S", plus=plus[1], minus=minus[1], voltage=24)
+    with d.function("P", "Supply"):
+        d.series(plus[1].outer, s["1"]["A"], wire=(BU, 0.5))
+        d.series(h1["2"], minus[1].outer, wire=(BU, 0.5))
     return fr.build(d)
-
-
-def test_the_control_circuit_has_exactly_its_two_open_ends() -> None:
-    """R1736.2: S1:A and H1:2 are the deliberate open legs, asserted and not anchored."""
-    built = _control_build()
-    expect_codes(built, "FUNCTION_HALF_CONNECTED")
-    found = [f for f in built.findings if f.code == "FUNCTION_HALF_CONNECTED"]
-    assert sorted(f.message for f in found) == [
-        "-H1 is connected at one port and open at -H1:2",
-        "-S1 is connected at one port and open at -S1:A",
-    ]
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
 def test_a_nested_control_circuit_stands_as_one_column_source_first() -> None:
     """Acceptance 2: S1, S2 and H1 in one lane, S3 and S4 in the lane beside S2, H1 below both."""
     built = _control_build()
-    expect_codes(built, "FUNCTION_HALF_CONNECTED")  # open ends; valid fixture is KI-657 (R1745)
+    assert [f for f in built.findings if f.code == "FUNCTION_HALF_CONNECTED"] == []  # a valid fixture: no open end (KI-657)
     model = built.model
     conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET)
     kit = symbol_kit(model, LIBRARY)

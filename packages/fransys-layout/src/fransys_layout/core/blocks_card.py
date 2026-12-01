@@ -107,7 +107,8 @@ def _spill(trial: _Trial, edges: PinEdges, cols: Sequence[str], col_pin: Mapping
     a column of the other edge sharing a net with its kept columns has no path: it stands on a later page (CROSS-HALF-TAGS).
     """
     edge_of = dict(edges)
-    north, south = ([c for c in cols if edge_of.get(col_pin[c], "S") == e] for e in ("N", "S"))
+    head, foot = trial.options.card_edges
+    north, south = ([c for c in cols if edge_of.get(col_pin[c], foot) == e] for e in (head, foot))
     kept_n = _prefix(trial, north, page)
     kept_s = _prefix(trial, south, page, kept_n)
     if len(kept_n) < len(north):

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from .cut_drawn import cut_stands
 from .errors import CoreError
 from .hang_build import fold_page, page_owners
-from .pack import Attached, PlacedColumn, attachments, placed_columns
+from .pack import Attached, Faces, PlacedColumn, attachments, placed_columns
 from .ref_kind import kind_of
 from .values import RefKind
 
@@ -63,12 +63,12 @@ def _env(plan: PagePlan, cut: CutResult, problem: PlacementProblem, options: Opt
     plain = {s.id: s for s in problem.symbols}
     columns = {c.id: c for c in cut.flow.columns}
     blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
-    owners = page_owners(plan, placed_columns(plan, columns, blocks, attach, plain), blocks)
+    owners = page_owners(plan, placed_columns(plan, columns, attach, Faces(blocks, plain, options.card_edges[1])), blocks)
     refs = cut.spec.reference_plan
     stands = cut_stands(problem, cut)
     hangings, syms = fold_page(plain, refs, problem, (plan.page, owners, stands), (cut.spec.leads, options))
     page = replace(problem, symbols=tuple(syms[s.id] for s in problem.symbols))
-    pcs = placed_columns(plan, columns, blocks, attach, syms)
+    pcs = placed_columns(plan, columns, attach, Faces(blocks, syms, options.card_edges[1]))
     return PageEnv(
         plan,
         pcs,

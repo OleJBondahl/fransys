@@ -37,7 +37,8 @@ _CORE: tuple[CodeInfo, ...] = (
         cause=(
             "Two drawn boxes (symbol bodies, and symbols drawn at a pin end such as a power "
             "symbol), a text and a body, or a wire and a text meet on one page; the "
-            "message names the page and the first of them."
+            "message names the page and each member: a text by its string, kind, owner and place, "
+            "a wire by its id and net, a body by its key and place."
         ),
         fix="No call clears this: every fact is drawn and only the looks suffer. Report it with the smallest model that shows it.",
         page="findings-render",
@@ -128,7 +129,7 @@ _CORE: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=(
             "A row of one block is taller than the page, so it stands on a page of its own. "
-            "The message names the drawing set, the page and the devices standing in the row."
+            "The message names the drawing set, the page, the row and the devices standing in it, and the overflow in G."
         ),
         fix=(
             "Split <block> into smaller function blocks, or use a taller sheet. "
@@ -242,7 +243,7 @@ _CORE: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=(
             "A row of columns is wider than the page even at its closest spacing. "
-            "The message names the drawing set, the page and the devices standing in the row."
+            "The message names the drawing set, the page, the row and the devices standing in it, and the overflow in G."
         ),
         fix=(
             "Split the device over two units, or choose paper A2. "

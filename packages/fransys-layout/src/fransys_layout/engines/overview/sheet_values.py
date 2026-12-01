@@ -13,6 +13,7 @@ class BoxFacts:
     """One box: its subject, the width of each text line it prints, and whether it is dashed."""
 
     box: Ident
+    texts: tuple[str, ...]
     text_widths: tuple[int, ...]
     dashed: bool
 
@@ -24,9 +25,12 @@ class LineFacts:
     cable: Ident
     a: Ident
     b: Ident
+    label: str
     label_width: int
     tab_a: int | None
     tab_b: int | None
+    tab_a_text: str | None
+    tab_b_text: str | None
 
 
 @value
@@ -59,6 +63,7 @@ class DiagramTab:
     cable: Ident
     side: Facing
     y: int
+    text: str
     text_width: int
 
 
@@ -68,6 +73,7 @@ class DiagramBox:
 
     box: Ident
     dashed: bool
+    texts: tuple[str, ...]
     x: int
     y: int
     width: int
@@ -86,6 +92,7 @@ class DiagramLine:
     cable: Ident
     a: Ident
     b: Ident
+    label: str
     points: tuple[Point, ...]
     text_x: int
     text_y: int

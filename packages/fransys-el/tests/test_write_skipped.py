@@ -1,6 +1,4 @@
 """`skipped_findings` (model-0314): one finding per `Skipped`, at its code's registered level."""
-# NET_POTENTIAL_CONFLICT 4 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# NET_SHORTED 4 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
 
 import pytest
 from fransys_el import ProblemError, skipped_findings

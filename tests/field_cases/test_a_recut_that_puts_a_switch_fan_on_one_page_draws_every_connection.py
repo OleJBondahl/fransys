@@ -1,12 +1,13 @@
-"""Field case (KI-1491, closed): the widen loop's measured re-cut of a 17+17 switch-pole fan puts all 34 terminals on one page in five rows.
-32 connections are then not drawn. The in-tree shape never re-cuts, so the case forces the first re-cut; origin/main gives the same cut and miss."""
+"""Field case (KI-1491, closed): the widen loop's re-cut of a 17+17 switch-pole fan puts all 34 terminals on one page; 32 connections are not drawn.
+Field case (KI-412, KI-537, closed): a supply cabled to a cabinet whose three phases fan from one breaker to five starters.
+The repro is valid (X1 marks the supply only, the pumps' PE points sit on X5): no 3-piece net at six salts."""
 
 from collections import Counter
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
-from _model_build_cover import unit_document
-from fransys.colours import RD
+from _model_build_cover import cabinet_document, unit_document
+from fransys.colours import BK, BN, GNYE, GY, RD
 
 from fransys_layout.core import widen
 
@@ -40,3 +41,119 @@ def test_a_forced_recut_of_a_switch_fan_draws_every_connection(monkeypatch: pyte
     d.add(_fan, "U1", place=None)
     found = Counter(f.code for f in fr.build(d, unit_document("fan")).findings)
     assert found["CONNECTION_NOT_DRAWN"] == 0
+
+
+_PH = (BN, BK, GY)
+_PUMPS = 5
+
+
+class _FanIo(NamedTuple):
+    L1: fr.Run
+    L2: fr.Run
+    L3: fr.Run
+    PE: fr.Run
+    U: fr.Run
+    V: fr.Run
+    W: fr.Run
+    PE_LOAD: fr.Run
+
+
+def _supply_fan(u: Any, *, motors_inside: bool) -> _FanIo:
+    with u.function("SUP", "Supply"):
+        x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
+        l1, l2, l3 = (x1.run(k, 1) for k in ("L1", "L2", "L3"))
+        pe_in = x1.run("PE", 1)
+        pe = u.terminal_strip("X5", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", _PUMPS, bridged=True)  # one point a pump (R1266)
+        u.ac_supply("mains", 230, l1[1], l2[1], l3[1])
+        q1 = u.device("Q1", "DEMO-MCB-3P")
+        for run, pin, colour in ((l1, "1", BN), (l2, "3", BK), (l3, "5", GY)):
+            u.series(run[1].inner, q1.element[pin], wire=(colour, 2.5))
+        x4 = u.terminal_strip("X4", "DEMO-TB-2.5-TWIN")
+        rails = [x4.run(k, _PUMPS, bridged=True) for k in ("L1", "L2", "L3")]
+        for rail, pin, colour in zip(rails, ("2", "4", "6"), _PH, strict=True):
+            u.series(q1.element[pin], rail[1].inner, wire=(colour, 2.5))
+    x3 = u.terminal_strip("X3", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=not motors_inside)
+    mu, mv, mw, mpe = (x3.run(k, _PUMPS) for k in ("U", "V", "W", "PE"))
+    for n in range(1, _PUMPS + 1):
+        with u.function(f"P{n}", f"Pump {n}"):
+            ct, ov = u.device(f"Q{n}1", "DEMO-CTR-3P-24"), u.device(f"B{n}2", "DEMO-OVERLOAD-3P")
+            for i in range(3):
+                u.series(rails[i][n].inner, ct.main[str(2 * i + 1)], wire=(_PH[i], 1.5))
+                u.series(ct.main[str(2 * i + 2)], ov.main[str(2 * i + 1)], wire=(_PH[i], 1.5))
+                u.series(ov.main[str(2 * i + 2)], (mu, mv, mw)[i][n].inner, wire=(_PH[i], 1.5))
+            u.series(pe[n].inner, mpe[n].inner, wire=(GNYE, 1.5))
+    u.earth(pe_in[1], pe[1], *(mpe[n] for n in range(1, _PUMPS + 1)))
+    if motors_inside:
+        _motors(u, (mu, mv, mw, mpe))
+    return _FanIo(l1, l2, l3, pe_in, mu, mv, mw, mpe)
+
+
+def _motors(u: Any, runs: tuple[fr.Run, ...]) -> None:
+    """The five motors and their cables, authored inside the unit."""
+    for n in range(1, _PUMPS + 1):
+        with u.function(f"P{n}", f"Pump {n}"):
+            m, cable = u.device(f"M{n}", "DEMO-MOTOR-4KW"), u.cable(f"W{n}1", "DEMO-CBL-4G1.5", length_m=15)
+            for core, (run, pin) in enumerate(zip(runs, ("U", "V", "W", "PE"), strict=True), start=1):
+                cable.core(core, run[n], m.motor[pin])
+
+
+@fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Cabinet")
+def _cabinet(u: Any) -> _FanIo:
+    return _supply_fan(u, motors_inside=False)
+
+
+@fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Cabinet")
+def _cabinet_in(u: Any) -> _FanIo:
+    return _supply_fan(u, motors_inside=True)
+
+
+def _built(*, motors_inside: bool = False) -> Any:
+    d = fr.design("demo_parts", place="EXT")
+    d.location("EXT", "External")
+    cab = d.add(_cabinet_in if motors_inside else _cabinet, "U1", place=None)
+    with d.function("SUP", "Supply"):
+        x0 = d.terminal_strip("X2", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
+        w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=10)
+        for core, (outside, inside) in enumerate(zip((x0.run(k, 1) for k in ("L1", "L2", "L3", "PE")), cab[:4], strict=True), start=1):
+            w1.core(core, outside[1], inside[1])
+    if not motors_inside:
+        _motors(d, cab[4:])
+    return fr.build(d, cabinet_document(cab))
+
+
+def test_no_net_of_a_cut_fan_draws_as_three_pieces() -> None:
+    """KI-412: the fan's phases each stay one net on the drawing, whatever page the cut falls on."""
+    findings = _built().findings
+    assert not [f.message for f in findings if f.severity.name == "ERROR"], "the drawing must be made for the check to mean anything"
+    assert not [f.message for f in findings if f.code in ("CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END")]
+
+
+def test_motors_inside_the_unit_draw_without_an_error() -> None:
+    """KI-918, KI-919: the same fan with the motors authored inside the unit draws with no SHORT, no wire-meets-net, no JUNCTION ERROR."""
+    errors = [f"{f.code}: {f.message}" for f in _built(motors_inside=True).findings if f.severity.name == "ERROR"]
+    assert not errors
+
+
+def test_the_route_and_reference_loop_settles_on_a_cut_fan(monkeypatch: Any) -> None:
+    """R3829: each loop is bounded and its last round stands its labels where the round before did (no oscillation)."""
+    from fransys_layout.core import route_loop
+
+    loops: list[list[Any]] = []
+    stand = route_loop._stand
+
+    def spy(plan: Any, *args: Any) -> Any:
+        rnd = stand(plan, *args)
+        if not plan.lost:
+            loops.append([])
+        loops[-1].append((rnd.asks, rnd.markers, rnd.routes.labels))
+        return rnd
+
+    monkeypatch.setattr(route_loop, "_stand", spy)
+    _built(motors_inside=True)
+    assert any(len(rounds) > 2 for rounds in loops), "a loop whose second round stands labels for a third is the one that can oscillate"
+    for rounds in loops:
+        assert len(rounds) <= 11
+        assert len(rounds) < 3 or rounds[-1][2] == rounds[-2][2], "the last round stands every label where the round before did"
+
+
+# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).

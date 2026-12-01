@@ -95,7 +95,7 @@ def unit_hulls(placement: Placement, problem: PlacementProblem, options: Options
                 if inside(box, problem.area, edge="closed") and not any(overlaps(box, f) for f in foreign):
                     out.append(Outline(unit, page.page, box, run))
                 else:
-                    found.append(Finding("OUTLINE_NO_ROOM", f"unit {unit}: no room for its frame on page {page.page}", page.page, unit))
+                    found.append(Finding("OUTLINE_NO_ROOM", f"unit {unit}: no room for its frame", page.page, unit))
     return tuple(out), tuple(found)
 
 

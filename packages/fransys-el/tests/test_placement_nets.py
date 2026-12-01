@@ -1,7 +1,4 @@
 """`nets_of`: each drawn wiring net with its bundle and whether it crosses a unit."""
-# NET_POTENTIAL_CONFLICT 2 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# NET_SHORTED 2 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# WIRE_ROW_UNRESOLVED 6 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
 
 import re
 from dataclasses import replace
@@ -111,7 +108,7 @@ def test_a_two_end_net_with_an_undrawn_end_is_one_skipped_and_one_error(
 
 
 def _spelled(salt: str) -> tuple[list[str], list[str | None]]:
-    """The net ids and bundle ids of the planted model (no strip, no unit: no KI-461 short) built under `salt`, 32-hex Id texts removed."""
+    """The net ids and bundle ids of the planted model built under `salt`, 32-hex Id texts removed."""
     with id_namespace(salt):
         model = planted_model(strip=False, unit=False)
         env = make_env(model, kit_for(model), house(), LIBRARY)

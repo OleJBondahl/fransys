@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from fransys_layout.core import Box
-    from fransys_layout.drawing import DrawnSymbol
+    from fransys_layout.drawing import DrawnSymbol, DrawnWire
 
     from .drawn_netlist import PagePart
 
@@ -51,6 +51,11 @@ def _runs(points: Sequence[XY], box: Box, ports: Sequence[XY]) -> bool:
     return any(through(a, b, box, (points[0], points[-1]), ports) for a, b in pairwise(points))
 
 
+def wire_name(w: DrawnWire) -> str:
+    """A wire as a member names it: its id, and the net it draws where it carries one."""
+    return f"wire {w.id} (net {w.net})" if w.net else f"wire {w.id}"
+
+
 def through_bodies(part: PagePart) -> list[str]:
     """One member per (wire, box) sharing interior where the wire ends at none of the box's own ports.
 
@@ -63,7 +68,7 @@ def through_bodies(part: PagePart) -> list[str]:
             continue
         box = symbol.outline
         ports = [(symbol.x, symbol.y), *(part.ports[p] for p in symbol.ports if p in part.ports)]
-        found += [f"wire / {symbol.key}" for w in part.drawing.wires if _runs(w.points, box, ports)]
+        found += [f"{wire_name(w)} / {symbol.key} at ({box.x}, {box.y})" for w in part.drawing.wires if _runs(w.points, box, ports)]
     return found
 
 

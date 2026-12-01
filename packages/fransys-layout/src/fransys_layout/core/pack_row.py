@@ -148,7 +148,7 @@ def _card(g: Graph, spec: RowSpec, block: Block, cols: Sequence[str]) -> None:
     """Pins in marking order per edge at least the pitch apart; each attached column on its pin."""
     box = block.anchor or ""
     edge_of = dict(block.pin_edges)
-    for edge in ("N", "S"):
+    for edge in spec.options.card_edges:
         _pin_chain(g, spec, box, [p for p, e in block.pin_edges if e == edge], 0)
         _run(
             g,
@@ -167,18 +167,15 @@ def _card(g: Graph, spec: RowSpec, block: Block, cols: Sequence[str]) -> None:
 
 
 def _pair_pins(g: Graph, spec: RowSpec, box: str, block: Block) -> None:
-    """The k-th held pin of one edge and of its paired edge share one x, whatever each column's extent.
+    """The k-th held pin of the head edge and of the foot edge share one x, up to the shorter edge (BOX-SIDES).
 
     A held pin is one a one-pin column stands on; no other pin counts, so hiding idle pins moves no
-    pair. Only edges with as many held pins each pair. Pairing is a preference (layout-0341).
+    pair. Pairing is a preference (layout-0341).
     """
     held = {spec.attach[c][1] for c in block.columns if c in spec.attach and c not in spec.more_pins}
-    for first, second in spec.options.pin_pairs:
-        pins = [[p for p, e in block.pin_edges if e == edge and p in held] for edge in (first, second)]
-        if len(pins[0]) != len(pins[1]):
-            continue
-        for a, b in zip(*pins, strict=True):
-            g.equal(pin_node(box, a), pin_node(box, b))
+    rows = [[p for p, e in block.pin_edges if e == edge and p in held] for edge in spec.options.card_edges]
+    for a, b in zip(*rows, strict=False):
+        g.equal(pin_node(box, a), pin_node(box, b))
 
 
 def _card_columns(g: Graph, spec: RowSpec, block: str, box: str, cols: Sequence[str]) -> None:
@@ -213,7 +210,7 @@ def pin_pitches(spec: RowSpec) -> dict[tuple[str, str, str], int]:
         box = block.anchor or ""
         held = {pin: col for col, (b, pin, _) in spec.attach.items() if b == box}
         dx = {p.id: p.dx for p in spec.syms[box].pins} if block.anchor else {}
-        for edge in ("N", "S"):
+        for edge in spec.options.card_edges:
             for a, b in pairwise([p for p, e in block.pin_edges if e == edge]):
                 out[box, a, b] = dx[b] - dx[a]
                 if (a in held) != (b in held):

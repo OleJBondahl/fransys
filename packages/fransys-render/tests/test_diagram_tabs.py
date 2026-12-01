@@ -24,7 +24,7 @@ def _mm(g: int) -> str:
 
 
 def _box(*, x=40, width=24) -> DiagramBox:
-    return DiagramBox(box=_BOX, dashed=False, x=x, y=8, width=width, height=32, tabs=())
+    return DiagramBox(box=_BOX, dashed=False, texts=(), x=x, y=8, width=width, height=32, tabs=())
 
 
 def _line(cable, xs, y) -> DiagramLine:
@@ -32,14 +32,15 @@ def _line(cable, xs, y) -> DiagramLine:
         cable=cable,
         a=_BOX,
         b=_BOX,
+        label="",
         points=tuple(Point(x=x, y=y) for x in xs),
         text_x=0,
         text_y=0,
     )
 
 
-def _tab_cell(side, *, line=_CABLE, y=20, text_width=10) -> DiagramTab:
-    return DiagramTab(cable=line, side=side, y=y, text_width=text_width)
+def _tab_cell(side, *, line=_CABLE, y=20, text="", text_width=10) -> DiagramTab:
+    return DiagramTab(cable=line, side=side, y=y, text=text, text_width=text_width)
 
 
 def test_a_tab_reaches_the_nearest_point_of_its_own_line_past_the_edge() -> None:
@@ -56,11 +57,11 @@ def test_a_tab_whose_line_has_no_point_at_its_height_has_no_outer_end() -> None:
 
 def test_a_tab_with_no_line_is_its_text_width_and_two_pads_wide_on_the_outside() -> None:
     reach = 10 + 2 * DIAGRAM_TAB_PAD_G
-    east = _tab(_PEN, _box(), _tab_cell(Facing.E), [], "")
+    east = _tab(_PEN, _box(), _tab_cell(Facing.E), [])
     assert f'x="{_mm(64)}" y="' in east
     assert f'width="{_mm(reach)}"' in east
     assert "<text" not in east
-    west = _tab(_PEN, _box(), _tab_cell(Facing.W), [], "A1")
+    west = _tab(_PEN, _box(), _tab_cell(Facing.W, text="A1"), [])
     assert f'x="{_mm(40 - reach)}" y="' in west
     assert f'width="{_mm(reach)}"' in west
     assert west.endswith(">A1</text>")

@@ -17,6 +17,7 @@ from fransys_model.derive import (
     conductor_ends,
     function_scopes,
     is_bridge,
+    mate_pairs,
     port_function,
     set_unit,
 )
@@ -223,7 +224,9 @@ def drawn_netlist(
     pages = {page: _part(inked(drawing, library), by, library) for page, drawing in drawings.items()}
     union = _join(pages)
     records = {m.id.value: m for m in links}
-    read = join_references(model, pages, library, union)
+    read = join_references(
+        model, pages, library, union, frozenset(p for _, a, b in mate_pairs(model) for p in ((a.value, b.value), (b.value, a.value)))
+    )
     placed = _placed(pages)
     nets = port_nets(model, ids)
     lanes = join_lanes(union, pages, read, nets)

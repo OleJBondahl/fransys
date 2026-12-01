@@ -5,8 +5,8 @@ import tomllib
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
 from _gap_flip import EXCEPTIONS, GAP_PREFIX, field_raises, gaps, mark_gaps, other_gaps
-lazy import pytest
 
 ROW = re.compile(r"GAP-(?:FLIP-(?:\d+|DRAWING-SUBJECT)|OTHER-(?:CYCLE|SALT-GROUP|SALT-FAN))")
 HERE = Path(__file__).parent
@@ -89,11 +89,13 @@ def _strict_xfail_sites(root: Path) -> list[str]:
     return found
 
 
+@pytest.mark.internal_source  # reads internal/ source (R4160)
 def test_no_test_file_carries_a_strict_xfail_of_its_own() -> None:
     """R272: an xfail has one home, the gap tables the hook reads."""
     assert _strict_xfail_sites(HERE.parents[1]) == []
 
 
+@pytest.mark.internal_source  # reads internal/ source (R4160)
 def test_the_xfail_scan_can_fail(tmp_path: Path) -> None:
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_x.py").write_text(

@@ -2,19 +2,20 @@
 The bug: CONNECTION_NOT_DRAWN on the plugs' pins and the device pin, though each mated pin owes an OFF stub. Anchors KI-1090: INK_WITHOUT_CONDUCTOR.
 Fixed at the root (R2578): `cut_loss.whole` and `restood`, called from `widen._stand` after the losses; up to three sibling plugs (R2580)."""
 
+from dataclasses import replace
 from functools import cache
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
-from _expected_codes import expect_codes
 from _field_designs import fc_unit
 from _model_build_cover import unit_document
 from fransys.colours import BU
-from fransys_el import symbol_kit
-from fransys_el.drawn_netlist import drawn_netlist
+from fransys_el import lay_out_core, symbol_kit
+from fransys_el.drawn_netlist import drawn_netlist, with_lines
+from fransys_el.drawn_nets import not_drawn_findings
 
-from electrical_symbols import LIBRARY
+from electrical_symbols import LIBRARY, MARKER_SLOT
 from fransys_model.derive import port_designation
 from fransys_model.kernel import UnionFind
 
@@ -96,9 +97,26 @@ def test_the_child_page_joins_only_the_pins_its_own_conductors_join() -> None:
     assert root["X1"] == root["X2"] != root["X4"] == root["X5"]
 
 
-@pytest.mark.rule("TEXT-HIDES-TEXT")
-def test_two_plugs_wired_to_six_pins_stack_flags_that_hide_each_other() -> None:
-    """TEXT-WIRE P0 (R2647, KI-1133): the stacked flags of the (2, 6) build are TEXT_HIDES_TEXT, none OVERLAP."""
-    result = _built(plugs=2, pins=6)
-    expect_codes(result, "TEXT_HIDES_TEXT")
-    assert "OVERLAP" not in {f.code for f in result.findings}
+@pytest.mark.rule("MATE-REFERENCE")
+def test_a_mate_stub_moved_onto_another_pins_mating_point_leaves_its_pin_undrawn(monkeypatch: pytest.MonkeyPatch) -> None:
+    """KI-1534 (R4134): J2:2's stub on J1:2's mating point is on ink of its net, yet stands at no mating port of J2:2: its end is not drawn."""
+    caught: list[Any] = []
+    original, lines_of = lay_out_core.drawn_netlist, lay_out_core.with_lines
+    monkeypatch.setattr(lay_out_core, "drawn_netlist", lambda *args: caught.append(args) or original(*args))
+    monkeypatch.setattr(lay_out_core, "with_lines", lambda net, laid, kit, lines: caught.append(lines) or lines_of(net, laid, kit, lines))
+    result = _built.__wrapped__(plugs=2, pins=4)
+    (laid, kit, _, markers, _), lines = caught
+
+    def undrawn(drawings: Any) -> int:
+        net = with_lines(drawn_netlist(laid, kit, drawings, markers, LIBRARY), laid, kit, lines)
+        return len(not_drawn_findings(laid, net))
+
+    net = drawn_netlist(laid, kit, result.drawings, markers, LIBRARY)
+    named = {page: {port_designation(laid, net.ids[k]): xy for k, xy in part.mating.items()} for page, part in net.pages.items()}
+    page = next(p for p, mating in named.items() if "-U1-J2:2" in mating)
+    here, there = named[page]["-U1-J2:2"], named[page]["-U1-J1:2"]
+    drawing = result.drawings[page]
+    moved = tuple(replace(s, x=there[0], y=there[1]) if (s.x, s.y) == here and dict(s.slots).get(MARKER_SLOT) else s for s in drawing.symbols)
+    assert moved != drawing.symbols
+    assert undrawn(result.drawings) == 0
+    assert undrawn({**result.drawings, page: replace(drawing, symbols=moved)}) == 1

@@ -19,7 +19,7 @@ WIRING_GRID = 8  # G: ports and wire segments sit on multiples of this (the libr
 PORT_PITCH = 2.0  # M: a box's port every PORT_PITCH, and its body's left edge that far from pin 0
 PORT_PITCH_G = int(PORT_PITCH * G_PER_MODULE)
 
-NORTH, SOUTH = "n", "s"
+NORTH, SOUTH, EAST, WEST = "n", "s", "e", "w"
 
 
 def is_generic_box(key: str) -> bool:

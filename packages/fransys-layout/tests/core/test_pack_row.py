@@ -143,17 +143,19 @@ def _pin_xs(spec: RowSpec) -> list[int]:
 
 
 def test_paired_edges_put_pin_k_of_each_over_one_x() -> None:
-    """The S columns are wider on the left, which alone pushes the S pins right of the N pins."""
-    apart, _ = _two_edge_card()
-    p1, p2, p3, p4 = _pin_xs(apart)
-    assert (p3 - p1, p4 - p2) != (0, 0)
-    paired, _ = _two_edge_card(pin_pairs=(("N", "S"),))
-    p1, p2, p3, p4 = _pin_xs(paired)
+    """The S columns are wider on the left, which alone would push the S pins right of the N pins."""
+    p1, p2, p3, p4 = _pin_xs(_two_edge_card()[0])
     assert (p1, p2) == (p3, p4)
 
 
+def test_only_the_edges_of_the_option_pair() -> None:
+    """card_edges names the edges: with S not among them, p1 and p3 no longer share an x."""
+    p1, _, p3, _ = _pin_xs(_two_edge_card(card_edges=("N", "E"))[0])
+    assert p1 != p3
+
+
 def test_a_justified_row_keeps_the_card_pitch_at_the_footprint_minimum() -> None:
-    spec, _ = _two_edge_card(pin_pairs=(("N", "S"),))
+    spec, _ = _two_edge_card()
     spread = solve_row(spec, 1312)[0]
     spread_pins = [spread[pin_node("box", p)] for p in ("p1", "p2", "p3", "p4")]
     packed_pins = _pin_xs(spec)
@@ -162,7 +164,7 @@ def test_a_justified_row_keeps_the_card_pitch_at_the_footprint_minimum() -> None
 
 def test_a_pin_of_a_column_on_two_pins_is_not_paired() -> None:
     """p3 stands on a column that also holds p4: p1 and p3 do not share an x, and nothing raises."""
-    spec, _ = _two_edge_card(pin_pairs=(("N", "S"),))
+    spec, _ = _two_edge_card()
     attach = {c: v for c, v in spec.attach.items() if c in ("p1", "p3")}
     pcs = {c: spec.pcs[c] for c in attach}
     two_pin = replace(spec, cols=tuple(attach), pcs=pcs, attach=attach)
@@ -172,19 +174,20 @@ def test_a_pin_of_a_column_on_two_pins_is_not_paired() -> None:
     assert x[pin_node("box", "p1")] == x[pin_node("box", "p3")]
 
 
-def test_edges_with_unequal_pin_counts_are_not_paired() -> None:
-    """One N pin against three S pins is no half split: p3 keeps the x its own column gives it."""
-    spec, _ = _two_edge_card(pin_pairs=(("N", "S"),))
+def test_edges_with_unequal_pin_counts_pair_up_to_the_shorter_edge() -> None:
+    """One N pin against three S pins: p3 stands over the first S pin p1, the rest keep their own x."""
+    spec, _ = _two_edge_card()
     edges = (("p3", "N"), ("p1", "S"), ("p2", "S"), ("p4", "S"))
     block = replace(spec.blocks[0], pin_edges=edges)
     x = _packed(with_pitches(replace(spec, blocks=(block,))))
-    assert x[pin_node("box", "p3")] != x[pin_node("box", "p1")]
+    assert x[pin_node("box", "p3")] == x[pin_node("box", "p1")]
+    assert x[pin_node("box", "p2")] != x[pin_node("box", "p3")]
 
 
 @pytest.mark.rule("CARD-PIN-PAIR")
 def test_a_pin_no_column_holds_is_not_counted_or_paired() -> None:
     """p1 on N and p3 on S hold columns; an idle p4 on S neither counts nor unpairs them, as when it is hidden (KI-1500)."""
-    spec, _ = _two_edge_card(pin_pairs=(("N", "S"),))
+    spec, _ = _two_edge_card()
     attach = {c: v for c, v in spec.attach.items() if c in ("p1", "p3")}
     for edges in ((("p1", "N"), ("p3", "S"), ("p4", "S")), (("p1", "N"), ("p3", "S"))):
         row = replace(spec, cols=tuple(attach), pcs={c: spec.pcs[c] for c in attach}, attach=attach)

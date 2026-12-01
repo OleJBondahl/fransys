@@ -72,7 +72,7 @@ def test_the_sheet_backgrounds_are_set_in_the_given_font(built) -> None:
 
 def test_a_diagram_without_sheets_and_the_bridge_pieces_take_the_library(built) -> None:
     model, other = built
-    assert not diagram_sheets(model, other, DiagramLayout(diagrams=()))
+    assert not diagram_sheets(model, other, DiagramLayout(diagrams=(), keys=()))
     assert set(bridge_pieces(other)) == set(bridge_pieces(LIBRARY))
 
 

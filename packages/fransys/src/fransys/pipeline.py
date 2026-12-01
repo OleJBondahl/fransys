@@ -108,7 +108,7 @@ class BuildResult:
     drawings: Mapping[Id[Page], Drawing] = dataclasses.field(default=MappingProxyType({}), compare=False, repr=False)
     page_svgs: Mapping[str, str] = dataclasses.field(default=MappingProxyType({}), compare=False, repr=False)
     library: electrical_symbols.Library = dataclasses.field(compare=False, repr=False)
-    diagrams: DiagramLayout = dataclasses.field(default=DiagramLayout(diagrams=()), compare=False, repr=False)
+    diagrams: DiagramLayout = dataclasses.field(default=DiagramLayout(diagrams=(), keys=()), compare=False, repr=False)
 
     def __post_init__(self) -> None:
         """Refuse a result `fr.build` did not make (0640)."""

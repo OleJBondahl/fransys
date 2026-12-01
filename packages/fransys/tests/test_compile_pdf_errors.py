@@ -21,7 +21,7 @@ def _compile(monkeypatch: pytest.MonkeyPatch, tmp_path, source_text: str):
     model = fr.build(d, doc).model
     (document_id,) = documents(model)
     monkeypatch.setattr(fransys_pdf, "source", lambda *_args, **_kwargs: source_text)
-    return _exports._compile_pdf(pipeline._Drawn(model, {}, DiagramLayout(diagrams=()), LIBRARY, {}), document_id, fr.settings())
+    return _exports._compile_pdf(pipeline._Drawn(model, {}, DiagramLayout(diagrams=(), keys=()), LIBRARY, {}), document_id, fr.settings())
 
 
 def test_another_typst_error_is_re_raised_untouched(monkeypatch, tmp_path):

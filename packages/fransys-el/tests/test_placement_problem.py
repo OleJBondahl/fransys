@@ -1,31 +1,28 @@
 """`build`: the problem round-trips, is repeatable, and names only symbols it draws."""
-# NET_POTENTIAL_CONFLICT 2 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# NET_SHORTED 2 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# WIRE_ROW_UNRESOLVED 6 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
 
 import dataclasses
 import os
 import subprocess
 import sys
 
-import fransys as fr
 import pytest
 from conventions_fixtures import house
-from fransys.colours import BU
 from fransys_el import ProblemError, build, placement_syms, placement_where
 from fransys_el.kit_keys import PickKey, function_of
-from fransys_el.placement_annexes import label_annexes
+from fransys_el.placement_annexes import _ladder, label_annexes, turned_size
 from fransys_el.placement_env import make_env
 from fransys_el.placement_ids import symbol_key
 from fransys_el.placement_syms import strip_tags, syms_of
 from fransys_el.placement_where import where_room
 from fransys_el.restrict import restriction
 from fransys_el.scopes import drawing_scopes
-from placement_fixtures import _feed, demo_model, kit_for, planted_model, sid
+from hypothesis import given
+from hypothesis import strategies as st
+from placement_fixtures import demo_model, fixture_codes, kit_for, planted_model, sid
 from symdef import from_divisions, text_footprint
 
 from electrical_symbols import LIBRARY
-from fransys_layout.core import PlacementProblem, Size, from_plain, to_plain
+from fransys_layout.core import PlacementProblem, Size, Spot, from_plain, to_plain
 from fransys_layout.symbols import text_width_g
 from fransys_model.derive import function_role, function_scopes, port_designation, position_room, run_point_text, tag_text
 from fransys_model.derive.order import functions_in_order
@@ -48,35 +45,6 @@ def demo() -> PlacementProblem:
     return build(model, kit_for(model), house(), LIBRARY)[0]
 
 
-def _reversed_model() -> Model:
-    """The all-features planted design with its functions and devices authored in reverse."""
-    d = fr.design("demo_parts")
-    g1 = d.device("G1", "DEMO-PSU-24")
-    dc = d.dc_supply("24VDC", g1.output)
-    x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
-    io = d.add(_feed, "U1")
-    with d.function("FIELD", "Unit feed"):
-        d.series(dc.plus, io.X1[1], wire=(BU, 0.75))
-        d.series(dc.minus, io.X1[2], wire=(BU, 0.75))
-    a2 = d.device("A2", "DEMO-PLC-DI-2")
-    b1 = d.device("B1", "DEMO-SENSOR-2W")
-    with d.function("SENSE", "Two-wire sensor"):
-        d.series(g1.output["+"], b1.sig["1"], wire=(BU, 0.75))
-        d.series(b1.sig["2"], a2.di_1["1"], wire=(BU, 0.75))
-    q2 = d.device("Q2", "DEMO-MCB-3P")
-    q1 = d.device("Q1", "DEMO-MCB-3P")
-    with d.function("BREAKERS", "Breaker pair"):
-        d.series(q1.element, q2.element, wire=(BU, 2.5))
-    s1 = d.device("S1", "DEMO-PB-NO")
-    k1 = d.device("K1", "DEMO-RLY-2CO-24")
-    with d.function("RELAY", "Relay"):
-        d.series(dc.plus, k1.co_1.no, k1.co_2.no, dc.minus, wire=(BU, 0.75))
-        d.series(dc.plus, s1.sw, k1.coil, dc.minus, wire=(BU, 0.75))
-    with d.function("FEED", "Strip feed"):
-        d.series(dc.plus, x1[1], dc.minus, wire=(BU, 0.75))
-    return fr.build(d).model
-
-
 def test_round_trip_demo(demo: PlacementProblem) -> None:
     """The demo problem survives `to_plain` and `from_plain` unchanged."""
     assert from_plain(PlacementProblem, to_plain(demo)) == demo
@@ -97,7 +65,7 @@ def test_build_twice_gives_equal_problems(planted: tuple[Model, PlacementProblem
 def test_authoring_order_does_not_change_problem(planted: tuple[Model, PlacementProblem]) -> None:
     """The same design authored in reverse order gives an equal problem."""
     _, problem = planted
-    model = _reversed_model()
+    model = planted_model(reverse=True)
     assert build(model, kit_for(model), house(), LIBRARY)[0] == problem
 
 
@@ -284,3 +252,36 @@ def test_the_where_reserve_picks_the_widest_row_and_far_document_by_text_width_n
     monkeypatch.setattr(placement_where, "position_room", lambda _m, _n, frame, _d, *, far: texts[tuple(far), frame[1]])
     assert placement_where._widest_line(env, 1, (5, 3), "1", []) == "WWW"
     assert placement_where._widest_line(env, 1, (5, 1), "1", ["d1", "d2"]) == "WWW"  # ty: ignore[invalid-argument-type] - document ids as plain strings
+
+
+@pytest.mark.parametrize(
+    "features", [{}, {"crossed": True}, {"reverse": True}, {"demo": True}, *({k: False} for k in ("strip", "relay", "three_pole", "generic", "unit"))]
+)
+def test_the_fixtures_plant_no_short_and_no_unresolved_wire_row(features: dict[str, bool]) -> None:
+    """R1525: the shared models build with no 24 V to 0 V short and no unresolved wire row."""
+    assert not fixture_codes(**features) & {"NET_SHORTED", "NET_POTENTIAL_CONFLICT", "WIRE_ROW_UNRESOLVED"}
+
+
+def _gap_to_body(spot: Spot, size: Size, body: tuple[int, int]) -> int:
+    """The larger of the two axis gaps between the box `spot` places (on a body at the origin) and the body; 0 when they overlap on an axis."""
+    right, below = spot.corner[1] == "R", spot.corner[0] == "B"
+    x = (body[0] if right else 0) + spot.dx
+    y = (body[1] if below else 0) + spot.dy
+    return max(-x - size.w, x - body[0], 0, -y - size.h, y - body[1], 0)
+
+
+@given(
+    label=st.builds(Size, st.integers(4, 60), st.integers(4, 24)),
+    body=st.tuples(st.integers(4, 80), st.integers(4, 80)),
+    knobs=st.tuples(st.sampled_from([2, 4, 8]), st.sampled_from([4, 8, 12])),
+    order=st.permutations(["TL", "BL", "TR", "BR"]),
+    strip=st.booleans(),
+)
+def test_every_spot_of_the_ladder_stands_within_one_label_gap_of_the_body(label, body, knobs, order, strip) -> None:
+    """R4182 (KI-1015): a tag stands within one `label_gap` of its body, a strip rung of R4008 within one label height more; no spot is further."""
+    grid, gap = knobs
+    options = dataclasses.replace(house().options, wiring_grid=grid, label_gap=gap, corner_order=tuple(order))
+    reach = max(gap, grid, label.h if strip else 0)
+    for spot in _ladder(label, options, body[1], strip=strip):
+        size = turned_size(label) if spot.turned else label
+        assert _gap_to_body(spot, size, body) <= reach, spot

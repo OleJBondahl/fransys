@@ -1,6 +1,6 @@
 """`write_layout` writes one `Membership` per function, port, conductor end and item per page (F7).
 
-The planted model of `test_write` (known: NET_SHORTED, NET_POTENTIAL_CONFLICT KI-461) solves once; rows are read back from the written model.
+The planted model of `test_write` solves once; rows are read back from the written model.
 """
 
 from collections import Counter

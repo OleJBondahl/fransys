@@ -74,6 +74,7 @@ def tracked_texts() -> dict[str, str]:
     return texts
 
 
+@pytest.mark.internal_source  # reads internal/ source (R4160)
 def test_no_old_name_outside_the_allowed_places():
     texts = tracked_texts()
     assert "packages/fransys/pyproject.toml" in texts

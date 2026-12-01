@@ -529,10 +529,8 @@ def test_a_pin_whose_power_symbol_is_removed_leaves_its_conductor_undrawn_while_
     ends = [(n.value, f.value) for n, f in far_pins(relay_loop.model, [net.ids[p] for p in net.placed if net.at_home(p)])]
     bare = next(f for n, f in ends if n in powered and f in powered and all(m in powered for m, g in ends if g == f))
     page, part = next((pg, pt) for pg, pt in net.pages.items() if bare in pt.powers)
-    sym, pin = part.powers[bare], part.ports[bare]
-    leads = {w.id for w in part.drawing.wires if {w.points[0], w.points[-1]} == {pin, sym}}
     kept = tuple(s for s in part.drawing.symbols if not (s.key in drawn_power.POWER_KEYS and s.ports[:1] == (bare,)))
-    wires = tuple(w for w in part.drawing.wires if w.id not in leads)
+    wires = tuple(w for w in part.drawing.wires if w.id not in _power_lead(part, bare))
     planted = relay_loop.patched(page, symbols=kept, wires=wires)
     assert relay_loop.count("CONNECTION_NOT_DRAWN", planted) > relay_loop.count("CONNECTION_NOT_DRAWN")
 
@@ -547,11 +545,25 @@ def test_a_rail_fed_pin_whose_power_symbol_is_removed_raises_connection_not_draw
     fed = {pin.value for pins in rail_drawn_by(model).values() for pin in pins}
     page, part = next((pg, pt) for pg, pt in net.pages.items() if fed & pt.powers.keys())
     port = next(iter(fed & part.powers.keys()))
-    sym, pin = part.powers[port], part.ports[port]
-    leads = {w.id for w in part.drawing.wires if {w.points[0], w.points[-1]} == {pin, sym}}
     kept = tuple(s for s in part.drawing.symbols if not (s.key in drawn_power.POWER_KEYS and s.ports[:1] == (port,)))
-    planted = built.patched(page, symbols=kept, wires=tuple(w for w in part.drawing.wires if w.id not in leads))
+    planted = built.patched(page, symbols=kept, wires=tuple(w for w in part.drawing.wires if w.id not in _power_lead(part, port)))
     assert built.count("CONNECTION_NOT_DRAWN", planted) > built.count("CONNECTION_NOT_DRAWN")
+
+
+def _power_lead(part: Any, port: Any) -> set[Any]:
+    """The ids of the wires that run from `port`'s pin to its power symbol's port point, when the two differ."""
+    sym, pin = part.powers[port], part.ports[port]
+    return {w.id for w in part.drawing.wires if sym != pin and {w.points[0], w.points[-1]} == {pin, sym}}
+
+
+@pytest.mark.rule("READ-POWER-INK")
+def test_a_power_symbol_kept_without_its_lead_raises_power_symbol_not_joined(relay_loop):
+    """KI-1284: a Drawing value with a power symbol kept and its pin-to-symbol lead dropped is flagged; the clean build has none."""
+    net = relay_loop.netlist()
+    page, part, port = next((pg, pt, p) for pg, pt in net.pages.items() for p in pt.powers if _power_lead(pt, p))
+    planted = relay_loop.patched(page, wires=tuple(w for w in part.drawing.wires if w.id not in _power_lead(part, port)))
+    assert relay_loop.count("POWER_SYMBOL_NOT_JOINED") == 0
+    assert relay_loop.count("POWER_SYMBOL_NOT_JOINED", planted) > 0
 
 
 def _page(wires: tuple[DrawnWire, ...], ports: dict[str, tuple[int, int]], anchors: set[tuple[int, int]]) -> Any:
@@ -654,6 +666,23 @@ def test_an_off_stub_whose_printed_text_differs_by_one_character_is_not_read(ban
             assert record.id.value not in bank40._net(planted).markers
             return
     pytest.fail("no read off stub in the bank of 40")
+
+
+@pytest.mark.rule("READ-REFERENCES")
+def test_a_conductor_stub_read_on_another_nets_ink_is_unreadable(bank40):
+    """R4134: a stub moved onto another net's wire is REFERENCE_NOT_READABLE, naming both nets."""
+    net = bank40.netlist()
+    assert drawn_references.reference_findings(net) == ()
+    key, record = next((k, r) for k, r in net.records.items() if r.star is StarKind.OFF and net.markers.get(k) and r.pairs)
+    page, port = net.markers[key][0], record.port.value
+    own = {net.union.find(at) for at in net.placed[port] if at[0] == page}
+    node = next(at for ats in net.placed.values() for at in ats if at[0] == page and at[1] in net.pages[page].nodes and net.union.find(at) not in own)
+    planted = replace(net, markers={**net.markers, key: node})
+    (found,) = drawn_references.reference_findings(planted)
+    assert found.code == "REFERENCE_NOT_READABLE"
+    assert port in found.message
+    assert net.nets[port] in found.message
+    assert next(net.nets[p] for p, ats in net.placed.items() if node in ats) in found.message
 
 
 _Stands = dict[str, tuple[str, str | None, str | None, str]]
@@ -838,7 +867,8 @@ def test_two_pins_with_their_marking_texts_swapped_are_printed_text_wrong(card16
 def test_a_pin_the_sheets_leave_off_is_not_read_for_its_marking(card16, monkeypatch):
     monkeypatch.setattr(drawn_printed, "hidden_pins", lambda _model: set(card16.netlist().ids.values()))
     page, symbol, (a, _) = _marked(card16)
-    gone = replace(symbol, slots=tuple(s for i, s in enumerate(symbol.slots) if i != a))
+    kept = tuple(s for i, s in enumerate(symbol.slots) if i != a)
+    gone = replace(symbol, slots=kept, slot_ink=tuple(k for k in symbol.slot_ink if k[0] in {s for s, _ in kept}))
     drawing = card16.drawings[page]
     patched = card16.patched(page, symbols=tuple(gone if s.id == symbol.id else s for s in drawing.symbols))
     assert card16.count("PRINTED_TEXT_WRONG", patched) == 0
@@ -1055,7 +1085,7 @@ def test_one_number_naming_two_groups_in_one_drawing_set_is_reference_not_readab
 def _group_roots(built: Built) -> dict[Any, list[Any]]:
     """The roots of the drawn reference markers on a node, by reference group, in a union holding only `join_references`' joins."""
     net, markers, union = built.netlist(), layout_of(built.model, LinkMarker), UnionFind()
-    drawn_references.join_references(built.model, net.pages, LIBRARY, union)
+    drawn_references.join_references(built.model, net.pages, LIBRARY, union, frozenset())
     found: dict[Any, list[Any]] = {}
     for (page, _), ends in reference_targets(built.model).items():
         for marker, _, group, text in ends:
@@ -1323,9 +1353,36 @@ def test_an_off_stub_drawn_on_no_ink_is_reference_not_readable(monkeypatch: pyte
     monkeypatch.setattr(drawn_references, "_lexicon", lambda *_: {(P1, "p", "T"): [stub]})
     for nodes, faulty in (({}, True), ({(1, 1): 0}, False)):
         pages = cast("Any", {P1: SimpleNamespace(nodes=nodes)})
-        read = drawn_references._read_stubs(cast("Any", None), {(P1, "p", "T"): [(1, 1)]}, pages, set())
+        read = drawn_references._read_stubs(cast("Any", None), {(P1, "p", "T"): [(1, 1)]}, pages, set(), frozenset())
         assert [m for _, _, m in read.faults] == (["stub prints 'T': on no wire of its net"] if faulty else [])
         assert ("k" in read.markers) is not faulty
+
+
+class _Name(NamedTuple):
+    value: str
+
+
+@pytest.mark.rule("MATE-REFERENCE")
+@pytest.mark.parametrize(
+    ("mates", "at", "read_at"),
+    [
+        (frozenset({("p", "f")}), (1, 1), True),
+        (frozenset({("p", "f")}), (2, 2), False),
+        (frozenset(), (2, 2), True),
+    ],
+    ids=["mate-stub-at-its-mating-point", "mate-stub-at-another-node", "conductor-stub-at-a-non-mating-node"],
+)
+def test_a_mate_stub_is_read_only_at_its_pins_mating_point(
+    monkeypatch: pytest.MonkeyPatch, mates: frozenset[tuple[str, str]], at: tuple[int, int], *, read_at: bool
+):
+    """R3717: a mate stub is read at its pin's mating point alone, elsewhere a fault; a conductor stub at any node."""
+    pair = SimpleNamespace(far=_Name("f"), port=_Name("p"))
+    stub = SimpleNamespace(id=SimpleNamespace(value="k"), pairs=[pair])
+    monkeypatch.setattr(drawn_references, "_lexicon", lambda *_: {(P1, "p", "T"): [stub]})
+    pages = cast("Any", {P1: SimpleNamespace(nodes={(1, 1): 0, (2, 2): 0}, mating={"p": (1, 1)})})
+    read = drawn_references._read_stubs(cast("Any", None), {(P1, "p", "T"): [at]}, pages, set(), mates)
+    assert [m for _, _, m in read.faults] == ([] if read_at else ["stub prints 'T': not at its pin's mating port"])
+    assert ("k" in read.markers) is read_at
 
 
 @pytest.mark.rule("MATE-REFERENCE")

@@ -108,9 +108,11 @@ def designation_refusal(
     """The `SchemaError` `item_designation(model, item, relative_to=, unit=)` raises, else `None`.
 
     The one home of "does `item` print": `item_designation` raises it; `can_print_designation` asks.
-    Probes the chain via `ancestor_label`, `own_label`, catching their raise; never raises.
+    Probes the chain via `ancestor_label`, `own_label`; a terminal prints behind its strip, so its strip is probed too.
     """
     try:
+        if (strip := strip_of(model, item)) is not None:
+            plain_segments(model, strip, PrintContext(reading=unit, board=relative_to))
         plain_segments(model, item, PrintContext(reading=unit, board=relative_to))
     except SchemaError as error:
         return error

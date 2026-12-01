@@ -30,4 +30,4 @@ def test_a_box_prints_each_pin_name_in_its_slot_ink_and_no_two_overprint() -> No
         for box in (s for s in drawing.symbols if s.key == GENERIC_BOX_KEY):
             assert len(box.slot_ink) == len(pins)
             assert {ink for _, ink in box.slot_ink} <= read
-            assert not text_overlaps([SlotText(ink, box.id) for _, ink in box.slot_ink])
+            assert not text_overlaps([SlotText(ink, box.id, dict(box.slots)[slot]) for slot, ink in box.slot_ink])

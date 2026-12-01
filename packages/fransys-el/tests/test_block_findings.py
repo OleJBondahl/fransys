@@ -7,12 +7,18 @@ import pytest
 from fransys_el import block_wire_findings
 
 from fransys_layout import CableLayout
-from fransys_model.kernel import Finding, Severity
+from fransys_model.derive.cable_drawing import block_cables
+from fransys_model.kernel import Finding, ModelError, Severity
 
 
 def _first(built):
     key, block = next(iter(built.layout.blocks.items()))
     return key, block
+
+
+def _subject(built):
+    _, block = _first(built)
+    return block.subject, block.unit
 
 
 def _with(built, block_edit) -> tuple[Finding, ...]:
@@ -81,3 +87,33 @@ def test_a_dropped_pin_cell_is_an_error() -> None:
     assert found
     assert {f.code for f in found} == {"HARNESS_WIRE_MISMATCH"}
     assert all(f.severity is Severity.ERROR for f in found)
+
+
+def test_a_link_text_naming_another_cable_is_an_error() -> None:
+    """A row link reaches no cable box; its drawn text names its cable (R4157).
+
+    Probe: `_differs` dropping the cable and text compare (this test and the wrong-cable test fail).
+    """
+    built = cm.l1_picture()
+    _, block = _first(built)
+    link = next(w for w in block.wires if w.text.startswith("-W"))
+    assert link.text.startswith("-W1:"), link.text
+    other = replace(link, text=link.text.replace("-W1:", "-W2:", 1))
+    wires = tuple(other if w is link else w for w in block.wires)
+    found = _with(built, lambda b: replace(b, wires=wires))
+    assert [f.code for f in found] == ["HARNESS_WIRE_MISMATCH"]
+    assert "-W2:" in found[0].message
+
+
+def test_a_link_row_with_no_cable_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A single wire is never a row link (R4159, model-0166): the row raises, naming it.
+
+    Probe: dropping the `stray` raise in `_rows` (this test fails).
+    """
+    built = cm.flat()
+    subject, unit = _subject(built)
+    core = block_cables(built.frozen, subject, unit)[0].cores[0]
+    monkeypatch.setattr("fransys_el.block_findings.block_wires", lambda *_: (core,))
+    monkeypatch.setattr("fransys_el.block_findings.row_links", lambda *_: (core.conductor,))
+    with pytest.raises(ModelError, match="has no cable"):
+        block_wire_findings(built.frozen, built.layout)

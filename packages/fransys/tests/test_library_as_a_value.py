@@ -52,7 +52,7 @@ def built(tmp_path_factory: pytest.TempPathFactory):
 
 def test_cable_blocks_are_set_in_the_given_font(built) -> None:
     model, other = built
-    laid = lay_out_cables(model, LIBRARY)
+    laid = lay_out_cables(model, LIBRARY)[0]
     house = "".join(cable_blocks(model, laid, LIBRARY).values())
     mine = "".join(cable_blocks(model, laid, other).values())
     assert HOUSE_FAMILY in house

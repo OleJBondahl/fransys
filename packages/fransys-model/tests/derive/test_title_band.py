@@ -35,12 +35,10 @@ def _need(text_height: str) -> float:
     return title_band_need(_model_at(text_height))
 
 
-def test_title_band_at_the_house_sizes_is_20():
-    assert _need("1.8") == 20
-
-
-def test_title_band_never_falls_under_the_authored_20_below_the_house_height():
-    assert _need("1.0") == 20
+@pytest.mark.parametrize("text_height", ["1.8", "1.0"])
+def test_title_band_at_the_house_sizes_and_below_is_20(text_height):
+    """The authored 20 holds at the house height and below it."""
+    assert _need(text_height) == 20
 
 
 def test_title_band_grows_with_the_text_height():

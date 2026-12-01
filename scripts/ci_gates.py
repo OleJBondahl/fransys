@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 # the ratchets run in the cheap phase, apart from `just cov` (R2270): a red stock stops the run in seconds
-RATCHETS = ("uv", "run", "pytest", "-q", "--override-ini=python_files=test_ratchet_*.py", "tests")
+RATCHETS = ("uv", "run", "pytest", "-q", "-n", "4", "--override-ini=python_files=test_ratchet_*.py", "tests")
 
 # the gate stops at its first failed test (FAIL-FAST, R3100.2); the daily sweep never runs through here and keeps every failure
 COV = ("just", "cov")
@@ -38,11 +38,9 @@ _GROUPS: tuple[tuple[tuple[str, ...], ...], ...] = (
             "coverage-floors.toml",
         ),
     ),
-    (
-        ("uv", "run", "python", "scripts/lean_check.py", "hard"),
-        ("uv", "run", "python", "scripts/lean_check.py", "enforce"),
-        ("uv", "run", "python", "scripts/lean_check.py", "report"),
-    ),
+    (("uv", "run", "python", "scripts/lean_check.py", "hard"),),
+    (("uv", "run", "python", "scripts/lean_check.py", "enforce"),),
+    (("uv", "run", "python", "scripts/lean_check.py", "report"),),
 )
 
 Block = tuple[int, bytes]

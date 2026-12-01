@@ -66,11 +66,8 @@
 "fransys_kernel.ids::kind" = 6
 "fransys_kernel.model::kind" = 1
 "fransys_kernel.origin::kind" = 3
-"fransys_layout.engines.cable.place::unit" = 1
 "fransys_layout.engines.cable.read::unit" = 1
 "fransys_layout.engines.diagram.values::unit" = 1
-"fransys_layout.engines.overview.compose::unit" = 1
-"fransys_layout.engines.overview.pieces::unit" = 2
 "fransys_layout.engines.overview.read.column::kind" = 1
 "fransys_layout.engines.overview.read::kind" = 2
 "fransys_layout.engines.overview.read::unit" = 2
@@ -255,7 +252,7 @@
 "fransys_author.surface._contacts::FunctionKind" = 1
 "fransys_author.surface._ends::FunctionKind" = 1
 "fransys_author.surface._signals::NetClass" = 3
-"fransys_author.wiring::ConductorKind" = 4
+"fransys_author.wiring::ConductorKind" = 5
 "fransys_el.connection_findings::ConductorKind" = 1
 "fransys_el.symbol_kit::FunctionKind" = 2
 "fransys_el.symbol_kit::LinkKind" = 1

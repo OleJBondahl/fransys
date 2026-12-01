@@ -496,9 +496,6 @@ def test_the_pdf_with_its_links_is_the_same_bytes_on_every_build_and_its_landing
     assert sorted((index, round(top, 3)) for page in salted for _, index, top in page) == landings
 
 
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).
-
-
 @pytest.mark.rule("PDF-LINKS")
 def test_a_marker_whose_partner_is_in_another_pdf_has_no_link(tmp_path) -> None:
     """KI-879: no design reaches a marker whose partner is in another PDF, so the model is hand-built. Breaks if `reference_links` links it."""

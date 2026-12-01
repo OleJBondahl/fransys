@@ -79,7 +79,16 @@ def cut_pages(
         *unplaced(blocks, done.pages, problem.area.w - 2 * options.margin.w, options),
     )
     return CutResult(
-        PageSpec(tuple(done.pages), tuple(refs), findings, drawn=ledger.ink, stubbed=ledger.stubbed, leads=ledger.leads, unjoined=ledger.unjoined),
+        PageSpec(
+            tuple(done.pages),
+            tuple(refs),
+            findings,
+            drawn=ledger.ink,
+            stubbed=ledger.stubbed,
+            carried=ledger.carried,
+            leads=ledger.leads,
+            unjoined=ledger.unjoined,
+        ),
         flow,
         blocks,
         frozenset(done.tags),

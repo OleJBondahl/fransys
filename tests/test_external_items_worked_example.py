@@ -187,13 +187,13 @@ def test_a_round_trip_of_the_unflagged_design_has_no_external_item(unflagged_mod
 def _end_boxes(model, cable_key):
     """The end boxes of `cable_key`'s block in the absolute reading, by end item."""
     cable = _by_key(model, cable_key)
-    block = lay_out_cables(model, LIBRARY).blocks[cable_block_key(None, cable)]
+    block = lay_out_cables(model, LIBRARY)[0].blocks[cable_block_key(None, cable)]
     return {e.item: e for e in block.ends}
 
 
 def _block_svg(model, cable_key):
     """The SVG `fransys_render` draws for `cable_key`'s block in the absolute reading."""
-    return fransys_render.cable_blocks(model, lay_out_cables(model, LIBRARY), LIBRARY)[cable_block_key(None, _by_key(model, cable_key))]
+    return fransys_render.cable_blocks(model, lay_out_cables(model, LIBRARY)[0], LIBRARY)[cable_block_key(None, _by_key(model, cable_key))]
 
 
 def _dashed(model, cable_key):

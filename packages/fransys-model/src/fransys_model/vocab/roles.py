@@ -117,6 +117,8 @@ _CONDUCTOR_ROWS: frozendict[ConductorKind, ConductorRole] = frozendict(
         # wiring.py:74 and unused.py:65 bridge; G-POT-20 link, never a wire
         _C.JUMPER: ConductorRole(joins_net=True, bridge=True),
         _C.BUSBAR: ConductorRole(joins_net=True),
+        # board copper between two pins: a link like a busbar
+        _C.TRACE: ConductorRole(joins_net=True),
         # enums.py:157 plug-on contacts
         _C.MOUNT: ConductorRole(joins_net=True),
         # leads.py:28 a device's own lead; contact_lines.py:12 _LANDING lands it

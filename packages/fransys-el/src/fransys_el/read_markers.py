@@ -9,14 +9,14 @@ from electrical_symbols import (
     MARKER_TURNED,
     marker_symbol,
 )
-from fransys_layout.core import Box
+from fransys_layout.core import LONE_KINDS, Box
 from fransys_layout.drawing import DrawnSymbol
 from fransys_layout.symbols import library_symbol, marker_rule
 from fransys_model.derive.drawing_text import marker_text, reference_slot
 from fransys_model.kernel import render_id
 
 from .drawn_identity import net_text
-from .placement_markers import ARROW, LONE
+from .placement_markers import ARROW
 from .placement_views import marker_boxes
 from .ref_tints import REF_TINTS
 
@@ -38,7 +38,7 @@ def drawn_marker(model: Model, record: LinkMarker, library: Library) -> DrawnSym
     orient = cast("Orientation", (MARKER_TURN_FACING if along else MARKER_FACING)[side])
     text = marker_text(model, record)
     size = (record.width, record.height)  # the reserve; a stub or copy is already fitted by `stub_fit`
-    if record.key[3] not in LONE:
+    if record.key[3] not in LONE_KINDS:
         own = marker_boxes(library, text)[cast("Orientation", MARKER_FACING[side])]  # keyed by the record's core orientation
         size = (
             own.w,

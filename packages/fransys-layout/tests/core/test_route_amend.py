@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from itertools import pairwise
 
+import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import Box, PinRef
@@ -16,7 +17,7 @@ from fransys_layout.core.route import _grid, route_page, route_pages
 from fransys_layout.core.route_astar import Leg, astar
 from fransys_layout.core.route_counts import collinear, demand
 from fransys_layout.core.route_env import route_envs
-from fransys_layout.core.route_tree import end_anchors, rise_wire, tree
+from fransys_layout.core.route_tree import _meet, end_anchors, rise_wire, tree
 from fransys_layout.core.route_trunk import trunk_wires
 
 from .pipeline_fixtures import cut_of, placed_from
@@ -223,3 +224,14 @@ def test_an_end_that_already_stands_on_the_tree_is_no_wire() -> None:
     assert wires is not None
     assert len(wires) == 1
     assert all(len(w.points) >= 2 for w in wires)
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_a_further_end_is_cut_where_it_first_meets_the_tree_so_it_runs_along_none() -> None:
+    """KI-1530: A* ends at the held cell's origin, 3 short of the tree's corner; the last segment stops at the tree's first point instead."""
+
+    tree_run = [(451, 665), (451, 672), (483, 672), (483, 665)]
+    assert _meet([(515, 665), (515, 672), (480, 672)], [tree_run])[-1] == (483, 672)
+    assert _meet([(515, 665), (515, 672), (460, 672)], [tree_run])[-1] == (483, 672)
+    assert _meet([(515, 665), (515, 672), (440, 672)], [tree_run])[-1] == (483, 672)  # the run's first point, not the far one
+    assert _meet([(515, 600), (515, 640)], [tree_run])[-1] == (515, 640)  # no tree on its way: unchanged

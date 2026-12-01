@@ -18,6 +18,7 @@ def test_a_jumper_busbar_and_mount_is_a_link_never_a_wire() -> None:
     for kind in (
         ConductorKind.JUMPER,
         ConductorKind.BUSBAR,
+        ConductorKind.TRACE,
         ConductorKind.MOUNT,
     ):
         assert CONDUCTOR_ROLES[kind].joins_net
@@ -42,7 +43,7 @@ def test_only_the_jumper_bridges() -> None:
 
 
 def test_earth_is_the_pe_class_alone() -> None:
-    """Only `PE` is earth."""
+    """Only `PE` is earth, and PE is protective, not a supply conductor (designer ruling 2026-10-16)."""
     assert {k for k, r in NET_CLASS_ROLES.items() if r.earth} == {NetClass.PE}
 
 
@@ -51,11 +52,6 @@ def test_item_kind_is_one_enum_in_vocab_and_derive() -> None:
     assert derive.ItemKind is enums.ItemKind
 
 
-def test_pe_is_earth_and_not_power() -> None:
-    """PE is protective, not a supply conductor (designer ruling 2026-10-16)."""
-    assert NET_CLASS_ROLES[NetClass.PE].earth
-
-
 def test_no_conductor_kind_is_a_rail() -> None:
     """R885, RAIL-FLAG D1: a rail is a flagged `RailGroup`, never a conductor kind the author writes."""
-    assert {k.value for k in ConductorKind} == {"wire", "core", "jumper", "busbar", "mount", "lead"}
+    assert {k.value for k in ConductorKind} == {"wire", "core", "jumper", "busbar", "trace", "mount", "lead"}

@@ -36,7 +36,7 @@ _CORE: tuple[CodeInfo, ...] = (
         who="Fransys",
         cause=(
             "Two drawn boxes (symbol bodies, and symbols drawn at a pin end such as a power "
-            "symbol), a text and a body, two texts, or a wire and a text meet on one page; the "
+            "symbol), a text and a body, or a wire and a text meet on one page; the "
             "message names the page and the first of them."
         ),
         fix="No call clears this: every fact is drawn and only the looks suffer. Report it with the smallest model that shows it.",

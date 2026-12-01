@@ -10,7 +10,7 @@ from fransys_layout.core import route_loop
 from fransys_layout.core.anchors import _fit, _marker_keeps, anchor_misses, anchor_pages
 from fransys_layout.core.outputs import Anchored, Marker, PagePlacement, PinXY, Placed, Placement, Routes
 from fransys_layout.core.route_fixed import Laid
-from fransys_layout.core.values import Anchor, Box, PinRef, PlacementProblem, Pose, RefKind
+from fransys_layout.core.values import Anchor, Box, Net, PinRef, PlacementProblem, Pose, RefKind
 
 from .test_solve_anchor_rounds import _options, _problem
 
@@ -81,3 +81,16 @@ def test_an_anchor_that_fits_nowhere_is_a_finding_that_names_it(monkeypatch: pyt
     assert len(posed) == 1
     monkeypatch.setattr(route_loop, "route_pages", lambda *_: Routes((), (), ()))
     assert [f.code for f in route_loop.routed(placement, None, problem, OPTIONS, Laid((), {})).findings] == ["PLACEMENT_PROBLEM"]  # ty: ignore[invalid-argument-type] - the stub never reads the cut
+
+
+@pytest.mark.rule("G06-WIRES")
+@pytest.mark.parametrize(("netted", "reach"), [(True, 16), (False, 8)])
+def test_an_anchored_pin_that_ends_a_net_takes_the_first_pose_with_a_free_lead_point(*, netted: bool, reach: int) -> None:
+    """STAND-TAP: a lead of one step leaves no grid point for the pin's wire; a pin with no net takes pose 0."""
+    near, far = (Pose("R90", (0, -r), Box(-8, -r - 16, 16, 16), (0, -r)) for r in (8, 16))
+    problem, placement = _anchors_over(("K1", 300))
+    nets = (Net("n", (PinRef("K1", "1"), PinRef("K2", "1"))),) if netted else ()
+    problem = replace(problem, nets=nets, anchors=(Anchor(PinRef("K1", "1"), (("N", near), ("N", far))),))
+    (posed,), found = anchor_pages(placement, problem, OPTIONS)
+    assert found == ()
+    assert posed.port == (108, 300 - reach)

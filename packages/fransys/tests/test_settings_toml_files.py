@@ -62,7 +62,6 @@ LAYOUT_VALUES = {
     "share_penalty": 64,
     "history_step": 16,
     "ripup_worst": 3,
-    "recut_rounds": 4,
     "where_digit_rounds": 2,
     "label_moves": 2,
     "label_recut_limit": 5,

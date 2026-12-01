@@ -10,6 +10,7 @@ from itertools import chain as _chain
 from itertools import product
 from typing import TYPE_CHECKING
 
+import pytest
 from current_plant import device, hub, wire
 from current_plant import fuse as plant_fuse
 from hypothesis import event, example, given, seed, settings
@@ -662,11 +663,12 @@ def test_the_oracle_can_fail() -> None:
     }
 
 
-def test_the_hand_made_values_are_the_laws() -> None:
-    """The fixed drawings' hand-made bounds equal the brute-force oracle's."""
+@pytest.mark.parametrize("bounds", [law_bounds, chain_bounds])
+def test_the_fixed_drawings_get_the_hand_made_bounds(bounds) -> None:
+    """(a) to (e): the brute-force oracle and `current_chains` give exactly the hand-made value for every device."""
     for name, drawing in _FIXED.items():
         hand = {i: None if v is None else Decimal(v) for i, v in _HAND[name].items()}
-        assert law_bounds(drawing) == hand, name
+        assert bounds(drawing) == hand, name
 
 
 def test_two_open_ends_leave_the_device_without_a_bound() -> None:
@@ -676,13 +678,6 @@ def test_two_open_ends_leave_the_device_without_a_bound() -> None:
     assert (both[2], both[3]) == (None, None)
     assert (both[0], both[1]) == (Decimal(186), Decimal(186))
     assert [twin[i] for i in range(3)] == [Decimal(186)] * 3
-
-
-def test_the_fixed_drawings_get_the_hand_made_bounds() -> None:
-    """(a) to (e): `current_chains` gives exactly the hand-made value for every device."""
-    for name, drawing in _FIXED.items():
-        hand = {i: None if v is None else Decimal(v) for i, v in _HAND[name].items()}
-        assert chain_bounds(drawing) == hand, name
 
 
 def test_every_device_is_in_a_chain() -> None:
@@ -884,10 +879,11 @@ def test_the_state_oracle_by_hand() -> None:
     assert all_closed_bounds(drawing)[5] == Decimal(400)
 
 
-def test_the_state_hand_values_are_the_laws() -> None:
-    """The fixed stateful drawings' hand-made bounds equal the oracle's."""
+@pytest.mark.parametrize("bounds", [law_bounds, chain_bounds])
+def test_the_stateful_fixed_drawings_get_the_hand_made_bounds(bounds) -> None:
+    """(a) to (c) and the wire: the oracle and `current_chains` give exactly the hand-made value."""
     for name, drawing in _STATE_FIXED.items():
-        assert law_bounds(drawing) == _hand(name), name
+        assert bounds(drawing) == _hand(name), name
 
 
 def test_a_held_item_gives_the_all_closed_result() -> None:
@@ -902,12 +898,6 @@ def test_the_changeover_example_is_not_400() -> None:
     got = chain_bounds(_STATE_FIXED["changeover_3i"])
     assert got[5] == Decimal(120)
     assert got[4] == Decimal(120)
-
-
-def test_the_stateful_fixed_drawings_get_the_hand_made_bounds() -> None:
-    """(a) to (c) and the wire: `current_chains` gives exactly the hand-made value."""
-    for name, drawing in _STATE_FIXED.items():
-        assert chain_bounds(drawing) == _hand(name), name
 
 
 def test_the_held_item_cases_get_the_laws_bound() -> None:

@@ -8,7 +8,7 @@ from plant import Plant
 
 from fransys_model import checks
 from fransys_model.checks.revisions import REVISION_CURRENT_MISSING, check_revisions
-from fransys_model.derive.drawing_text import outline_title
+from fransys_model.derive.drawing_text import frame_title, outline_title
 from fransys_model.derive.numbering_pins import name_findings, name_of
 from fransys_model.kernel import Finding, Id, Severity
 from fransys_model.vocab.finding_ref import REF, ref
@@ -91,3 +91,12 @@ def test_a_missing_current_revision_names_the_release_as_its_title_block_prints_
     assert outline_title(model, unit) == "Relay Board rev 1.1"
     assert named.message.startswith(f"{outline_title(model, unit)}: ")
     assert "relay-board" not in named.message
+
+
+def test_a_frame_title_prints_the_instance_designation_before_the_outline_title() -> None:
+    plant = Plant()
+    untagged = plant.unit("a-key", name="relay-board")
+    tagged = plant.unit("b-key", name="io-board", tag="U1")
+    model = plant.model()
+    assert frame_title(model, tagged) == f"-U1  {outline_title(model, tagged)}"
+    assert frame_title(model, untagged) == outline_title(model, untagged)

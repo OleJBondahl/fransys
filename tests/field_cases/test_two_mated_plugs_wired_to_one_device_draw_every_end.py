@@ -7,6 +7,7 @@ from typing import NamedTuple
 
 import fransys as fr
 import pytest
+from _expected_codes import expect_codes
 from _field_designs import fc_unit
 from _model_build_cover import unit_document
 from fransys.colours import BU
@@ -93,3 +94,11 @@ def test_the_child_page_joins_only_the_pins_its_own_conductors_join() -> None:
         ink.union(*edge)
     root = {name: ink.find(at[f"-U1-U2-{name}:1"][page]) for name in ("X1", "X2", "X4", "X5")}
     assert root["X1"] == root["X2"] != root["X4"] == root["X5"]
+
+
+@pytest.mark.rule("TEXT-HIDES-TEXT")
+def test_two_plugs_wired_to_six_pins_stack_flags_that_hide_each_other() -> None:
+    """TEXT-WIRE P0 (R2647, KI-1133): the stacked flags of the (2, 6) build are TEXT_HIDES_TEXT, none OVERLAP."""
+    result = _built(plugs=2, pins=6)
+    expect_codes(result, "TEXT_HIDES_TEXT")
+    assert "OVERLAP" not in {f.code for f in result.findings}

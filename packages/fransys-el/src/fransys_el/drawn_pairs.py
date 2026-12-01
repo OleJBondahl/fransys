@@ -80,30 +80,8 @@ def _stands(part: PagePart) -> dict[XY, set[str]]:
     return found
 
 
-def _on_run(dot: XY, a: XY, b: XY) -> bool:
-    """True when `dot` lies on the segment a-b, not at a."""
-    (x, y), (ax, ay), (bx, by) = dot, a, b
-    return dot != a and (bx - ax) * (y - ay) == (by - ay) * (x - ax) and min(ax, bx) <= x <= max(ax, bx) and min(ay, by) <= y <= max(ay, by)
-
-
-def _dotted_run(part: PagePart, at: XY, wire: int, ways: set[tuple[int, int]]) -> bool:
-    """True when a junction dot lies on a run from `at` that `wire` shares with another wire: the overlap is joined at the dot."""
-    dots = [(s.x, s.y) for s in part.drawing.symbols if s.key == "junction-dot"]
-    shared = [(edge, ids) for edge, ids in part.graph.edges.items() if wire in ids and len(ids) > 1]
-    for way in ways:
-        here = at
-        while step := next((q for e, _ in shared for q in e - {here} if here in e and _sign(here, q) == way), None):
-            if any(_on_run(d, here, step) for d in dots):
-                return True
-            here = step
-    return False
-
-
 def dangling_findings(net: Netlist) -> tuple[Finding, ...]:
-    """DANGLING_WIRE_END per wire end that meets no port, dot, wire or marker of its own net, and per lane foot whose piece holds no port.
-
-    An overlap along a wire is met only where a dot lies on the run.
-    """
+    """DANGLING_WIRE_END per wire end that meets no port, dot, wire or marker of its own net, and per lane foot whose piece holds no port."""
     found = []
     for page, part in net.pages.items():
         met, leaving, stands = _met(part) | {at for there, at in net.lanes.joined if there == page}, _leaving(part), _stands(part)
@@ -116,7 +94,6 @@ def dangling_findings(net: Netlist) -> tuple[Finding, ...]:
                     at not in met
                     and wire.net not in stands.get(at, ())
                     and not any(j != i and not ways & leaving.get(at, {}).get(i, set()) for j, ways in leaving.get(at, {}).items())
-                    and not _dotted_run(part, at, i, leaving.get(at, {}).get(i, set()))
                 )
             )
     return tuple(found)

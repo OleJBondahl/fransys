@@ -5,11 +5,21 @@ Fixed by layout-0120, the container's page draws the child's boundary terminal a
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
+import pytest
 from _drawn_pages import drawn_pages, markers_in, ref_texts, tag_texts
 from _expected_codes import expect_codes
 
 from electrical_symbols import power_symbol_key
-from fransys_model.derive import boundary_rail_wires, conductor_ends, item_of_port, item_unit, power_ends_split, rail_source_unit
+from fransys_model.derive import (
+    boundary_rail_wires,
+    conductor_ends,
+    item_of_port,
+    item_unit,
+    port_designation,
+    power_ends_split,
+    rail_drawn_by,
+    rail_source_unit,
+)
 from fransys_model.derive import unit_system_designation as tag
 from fransys_model.derive.stands import stands
 from fransys_model.layout import DrawingSet, Page, PowerSymbol, layout_of
@@ -17,8 +27,6 @@ from fransys_model.vocab.tables import ports, unit_releases, units
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 
 class _Io(NamedTuple):
@@ -299,3 +307,45 @@ def test_bare_grounds_of_one_unit_with_no_flagged_0v_rail_are_one_piece_and_no_c
     (tmp_path / "u.md").write_text("# Unit\n", encoding="utf-8")
     result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-bare-grounds", cover=tmp_path / "u.md"))
     assert [f for f in result.findings if f.code == "CONNECTION_NOT_DRAWN"] == []
+
+
+# Third case (KI-1453, R3718, STAND-TAP): a board pin on a busbar with a mated connector pin, its own wire running to a flagged rail terminal,
+# raised CONNECTION_NOT_DRAWN; the pin stands its ground symbol, and its wire leaves the lead at a tap.
+class _Board(NamedTuple):
+    x: fr.Device
+    w: fr.Device
+
+
+@fr.unit("demo-busbar-board", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
+def _busbar_board(u: fr.Design) -> _Board:
+    x, w = (u.device(name, "MATE-CONN-6", interface=True) for name in ("X", "W"))
+    u.series(x["2"], w["2"], wire=fr.BUSBAR)
+    return _Board(x, w)
+
+
+def _busbar_cabinet(tmp_path: Path) -> fr.BuildResult:
+    @fr.unit("demo-busbar-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
+    def cab(c: fr.Design) -> _Board:
+        board = c.add(_busbar_board, "BOARD1")
+        c.mate(c.device(None, "MATE-CONN-6", name="plug"), board.x)
+        strip = c.terminal_strip("T1", "DEMO-TB-2.5")
+        live, zero = strip.run("24V", 2, bridged=True, rail=True), strip.run("0V", 3, bridged=True, rail=True)
+        c.dc_supply("0V-SRC", plus=live[1], minus=zero[1], voltage=24, names=("24V", "GND"))
+        c.series(board.w["2"], zero[2], wire=("WH", 0.25))
+        return _Board(board.x, board.w)
+
+    d = fr.design("demo_parts", "mate_parts")
+    d.add(cab, "CABINET1")
+    (tmp_path / "cover.md").write_text("# Busbar\n", encoding="utf-8")
+    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-busbar-cab", cover=tmp_path / "cover.md"))
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_a_board_pin_on_a_busbar_stands_its_rail_symbol_and_its_wire_leaves_the_lead_at_a_tap(tmp_path: Path) -> None:
+    """CND 0 and no reference pair for the busbar; `-BOARD1-W:2` stands the ground symbol of `-T1:0V:2`, the wire to W:2 drawn."""
+    result = _busbar_cabinet(tmp_path)
+    codes = {f.code for f in fr.check(result) if f.severity is not fr.Severity.INFO}
+    assert not codes & {"CONNECTION_NOT_DRAWN", "WIRE_AS_REFERENCE", "OVERLAP", "WIRE_OVER_MARKER"}
+    model = result.model
+    (w2,) = (p for p in stands(model) if port_designation(model, p).endswith("BOARD1-W:2"))
+    assert {port_designation(model, t): drawn for t, drawn in rail_drawn_by(model).items()}["-CABINET1-T1:0V:2"] == (w2,)

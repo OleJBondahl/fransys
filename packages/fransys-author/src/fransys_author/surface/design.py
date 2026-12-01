@@ -13,7 +13,6 @@ lazy from fransys_model.kernel import Draft, Id, natural_join
 lazy from fransys_model.vocab import AspectNode, Function
 
 from ._coverage import Coverage
-from ._detail import Details
 from ._device import Devices
 from ._pair import Pairs
 from ._rows import IEC, table
@@ -25,7 +24,7 @@ lazy from ._potential import Given, PortId
 lazy from ._rows import RowValue, WiringRow
 
 
-class Design(Devices, Details, Strips, Series, Pairs, Coverage, Units):
+class Design(Devices, Strips, Series, Pairs, Coverage, Units):
     """One circuit under construction, built through one engine `Design`.
 
     Does not start a design: call fr.design.

@@ -1,19 +1,21 @@
-"""Validator: a document's `unit_name` resolves to one unit (spec unit-subject-by-name)."""
+"""Validators on a document: its `unit_name` resolves to one unit (spec unit-subject-by-name); its export names hold no folded sign."""
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from fransys_model.checks._finding import ordered
+from fransys_model.derive.facts.export_signs import export_name_unfit
 from fransys_model.derive.facts.system_document import is_system_document
 from fransys_model.derive.facts.unit_names import unit_name_unresolved, units_named
 from fransys_model.vocab.codes import finding
-from fransys_model.vocab.tables import documents, projects
+from fransys_model.vocab.tables import documents, projects, unit_releases
 lazy from fransys_model.kernel import Finding
 
 if TYPE_CHECKING:
-    from fransys_model.kernel import Model
+    from fransys_model.kernel import Id, Model
 
 DOCUMENT_UNIT_UNRESOLVED: Final[str] = "DOCUMENT_UNIT_UNRESOLVED"
 SYSTEM_DOCUMENT_NO_PROJECT: Final[str] = "SYSTEM_DOCUMENT_NO_PROJECT"
+EXPORT_NAME_CHARACTER: Final[str] = "EXPORT_NAME_CHARACTER"
 
 
 def check_documents(model: Model) -> tuple[Finding, ...]:
@@ -40,3 +42,28 @@ def _system_without_project(model: Model) -> list[Finding]:
         return []
     message = "A SYSTEM document names the project title, and this design declares no Project."
     return [finding(SYSTEM_DOCUMENT_NO_PROJECT, (doc.id,), message) for doc in documents(model).values() if is_system_document(model, doc.id)]
+
+
+def check_export_names(model: Model) -> tuple[Finding, ...]:
+    """Refuse a project number, release name or document stem that the export file name would rewrite.
+
+    A sign character other than the export `ref_sign` (`=`, `+` by default) would become the `ref_sign`, so two names could collide
+    unseen: `EXPORT_NAME_CHARACTER` (`ERROR`), subject the record.
+    """
+    named = [
+        *((r.id, "project number", r.number, 'd.project(title=..., number="P-1001", ...)') for r in projects(model).values()),
+        *((r.id, "release name", r.name, '@fr.unit("pump-skid", revision=1, ...)') for r in unit_releases(model).values()),
+        *((r.id, "document cover stem", r.key[1], 'fr.document(preset, subject, cover=Path("cover.md"))') for r in documents(model).values()),
+    ]
+    found = [_unfit(model, *entry) for entry in named]
+    return ordered(item for item in found if item is not None)
+
+
+def _unfit(model: Model, record: Id[Any], what: str, text: str, write: str) -> Finding | None:
+    char = export_name_unfit(model, text)
+    if char is None:
+        return None
+    message = (
+        f"{what} {text!r} holds {char!r}, which the export file name would turn into the reference sign. Rename it without {char!r}. Write: {write}"
+    )
+    return finding(EXPORT_NAME_CHARACTER, (record,), message)

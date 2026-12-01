@@ -82,7 +82,8 @@ def tag_texts(drawing: Drawing, designation: str) -> list[DrawnText]:
     A point belongs to the run tag nearest it among those that stand left of it (or within `RUN_TAG_REACH` right of it).
     """
     tags = [t for t in drawing.texts if t.kind == "TAG"]
-    runs = [t for t in tags if t.owner is None]
+    ids = {s.id for s in drawing.symbols}
+    runs = [t for t in tags if t.owner not in ids]  # a run's strip tag is owned by its strip, no symbol (N3)
     strip, _, point = designation.partition(":")
 
     def run_of(text: DrawnText) -> DrawnText | None:
@@ -90,7 +91,7 @@ def tag_texts(drawing: Drawing, designation: str) -> list[DrawnText]:
         return min(left, key=lambda r: abs(text.box.x - r.box.x) + abs(text.box.y - r.box.y), default=None)
 
     return [t for t in tags if t.text == designation] + [
-        t for t in tags if point and t.owner and t.text == point and getattr(run_of(t), "text", None) == strip
+        t for t in tags if point and t.owner in ids and t.text == point and getattr(run_of(t), "text", None) == strip
     ]
 
 

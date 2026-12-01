@@ -38,8 +38,8 @@ def _reading(page: Id[Page], unit: Id[Unit] | None, drawing: Drawing) -> DrawnPa
         wire_crossings=wire_crossings(drawing.wires),
         wire_bends=wire_bends(drawing.wires),
         wire_length_g=wire_length(drawing.wires),
-        struck_labels=struck_texts(drawing.wires, texts),
-        text_overlaps=text_overlaps(texts),
+        struck_labels=len(struck_texts(drawing.wires, texts)),
+        text_overlaps=len(text_overlaps(texts)),
     )
 
 

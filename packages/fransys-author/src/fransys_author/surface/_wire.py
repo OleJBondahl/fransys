@@ -2,14 +2,15 @@
 
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Port, Terminal
 from fransys_author.surface._strip import TerminalStrip
 from fransys_author.surface._unit_strip import is_unit_strip
+from fransys_author.wiring import BUSBAR, TRACE
 from fransys_model.elecdef import core_colour
-from fransys_model.vocab import COLOUR_GRAMMAR
+from fransys_model.vocab import COLOUR_GRAMMAR, ConductorKind
 
 if TYPE_CHECKING:
     from fransys_author.surface._rows import RowValue, WiringRow
@@ -21,7 +22,9 @@ _TUPLE_LEN = 2
 
 type Colour = str  # an IEC 60757 code from `colours`, such as BU or GNYE
 type Spec = tuple[Colour, float]
-type WireArg = Spec | tuple[Spec, ...] | float | str | Decimal | Mapping[WiringRow, RowValue] | None
+type WireArg = Spec | tuple[Spec, ...] | float | str | Decimal | Mapping[WiringRow, RowValue] | ConductorKind | None
+
+_LINK_NAMES: Final = {BUSBAR: "bus", TRACE: "trace"}
 
 
 class RowWire(NamedTuple):
@@ -35,6 +38,12 @@ class PoleWire(NamedTuple):
     """A `wire=` of one `(colour, size)` per pole, in pole order (author-0060)."""
 
     wirings: "tuple[Wiring, ...]"
+
+
+class LinkWire(NamedTuple):
+    """A `wire=` of `BUSBAR` or `TRACE`: each join is a link of that kind, never a wire."""
+
+    link: str
 
 
 def _gauge(mm2: object) -> Decimal:
@@ -78,8 +87,13 @@ def _per_pole(design: Design, wire: tuple[object, ...]) -> PoleWire:
     return PoleWire(tuple(wiring_for(design, spec) for spec in wire))
 
 
-def read_wire(design: Design, wire: WireArg) -> Wiring | RowWire | PoleWire:
-    """`wire=` read once: a `(colour, mm2)` is fixed wiring, a tuple of them one per pole."""
+def read_wire(design: Design, wire: WireArg) -> Wiring | RowWire | PoleWire | LinkWire:
+    """`wire=` read once: a `(colour, mm2)` is fixed wiring, a tuple of them one per pole, `BUSBAR` or `TRACE` a link."""
+    if isinstance(wire, ConductorKind):
+        if wire not in _LINK_NAMES:
+            msg = f"wire= takes fr.BUSBAR or fr.TRACE among the conductor kinds, got {wire}"
+            raise AuthorError(msg)
+        return LinkWire(_LINK_NAMES[wire])
     if isinstance(wire, tuple):
         if any(isinstance(spec, tuple) for spec in wire):
             return _per_pole(design, wire)
@@ -90,7 +104,7 @@ def read_wire(design: Design, wire: WireArg) -> Wiring | RowWire | PoleWire:
         return RowWire(None, wire)
     if isinstance(wire, int | float | str | Decimal) and not isinstance(wire, bool):
         return RowWire(_size(wire), None)
-    msg = f"wire= is a size, a table of rows, a (colour, mm2) tuple, or one such tuple per pole, got {wire!r}"
+    msg = f"wire= is a size, a table of rows, a (colour, mm2) tuple, one such tuple per pole, fr.BUSBAR or fr.TRACE, got {wire!r}"
     raise AuthorError(msg)
 
 

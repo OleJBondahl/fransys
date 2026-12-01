@@ -173,7 +173,7 @@ def _lone_lanes(trunk: Trunk, placed: Sequence[Held]) -> frozenset[int]:
 
 def _lost_taps(env: RouteEnv) -> set[tuple[str, PinRef]]:
     """The (net, pin) pair of each pin of each lost conductor."""
-    return {(net, p) for net, pins in env.lost for p in pins}
+    return {(net, p) for net, pins in env.lost for p in pins} | {(env.net_of[p], p) for p in env.carried if p in env.net_of}
 
 
 def _lines(env: RouteEnv, line: Line) -> tuple[Drawn, set[tuple[str, PinRef]]]:

@@ -5,7 +5,7 @@ lazy from collections.abc import Callable
 
 from fransys_reports import changes_csv
 
-from fransys_model.derive import export_bytes, export_form_of, export_path
+from fransys_model.derive import export_bytes, export_form_of, export_path, name_key
 lazy from fransys_model.derive.baseline import ListingDiff
 
 from ._codes import finding
@@ -28,12 +28,16 @@ class ExportNameClashError(Exception):
     """Two subjects resolve to the same export file name in `out_dir`."""
 
 
-def _export_name_clash(name: str, a: Id[Any], b: Id[Any], model: Model, *, hint: str | None = None) -> ExportNameClashError:
+def _export_name_clash(
+    name: str, subjects: tuple[Id[Any] | None, Id[Any] | None], model: Model, *, hint: str | None = None, kinds: tuple[str, str] | None = None
+) -> ExportNameClashError:
     if hint is None:
-        message = f"two subjects both resolve to the export name {name!r}"
+        message = f"two subjects both resolve to the export name {name!r}" + (f" (the {kinds[0]!r} and the {kinds[1]!r} export)" if kinds else "")
     else:
         message = f"two units, both instances of release {hint!r}, both export the file {name!r}; keep one document per release."
-    return ExportNameClashError(described(finding("EXPORT_NAME_CLASH", (a, b), message), model))
+    return ExportNameClashError(
+        described(finding("EXPORT_NAME_CLASH", tuple(subject for subject in subjects if subject is not None), message), model)
+    )
 
 
 class _ExportLedger:
@@ -49,7 +53,7 @@ class _ExportLedger:
         self._names_only = names_only
         self.exports: dict[str, bytes] = {}
         self.names: dict[tuple[str, Id[Any] | None], str] = {}
-        self._subjects_by_name: dict[str, Id[Any] | None] = {}
+        self._holders: dict[str, tuple[str, Id[Any] | None]] = {}
 
     def add(
         self,
@@ -62,11 +66,12 @@ class _ExportLedger:
     ) -> None:
         form = export_form_of(self._model)
         name = export_path(form, name)
-        held = self._subjects_by_name.get(name)
-        if held is not None and subject is not None and held != subject:
-            raise _export_name_clash(name, held, subject, self._model, hint=hint)
+        key = name_key(self._model, name)
+        held = self._holders.get(key)
+        if held is not None and held != (kind, subject):
+            raise _export_name_clash(name, (held[1], subject), self._model, hint=hint, kinds=(held[0], kind))
         self.names[(kind, subject)] = name
-        self._subjects_by_name[name] = subject
+        self._holders[key] = (kind, subject)
         if not self._names_only:
             made = self._timer.run(name, data)
             self.exports[name] = export_bytes(form, name, made) if isinstance(made, str) else made

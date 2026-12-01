@@ -224,17 +224,12 @@ def _conditions(model: Model, port: Id[Port], rail_name: str) -> set[frozenset[t
     return {frozenset((items(model)[item].key[0], state) for item, state in c) for c in found}
 
 
-def test_a_no_and_an_nc_contact_of_one_item_do_not_pass_two_rails_to_one_load() -> None:
-    """(a) The item is at rest or operated, never both: A and B never reach the load together."""
-    model, load = _no_nc(same_item=True)
-    assert rail_pairs(model, load.function) == frozenset()
+@pytest.mark.parametrize(("same_item", "want"), [(True, frozenset()), (False, _AB)])
+def test_a_no_and_an_nc_contact_pass_two_rails_to_one_load_only_from_two_items(want: frozenset[str], *, same_item: bool) -> None:
+    """(a) One item is at rest or operated, never both: A and B never reach the load together; two items do pass both."""
+    model, load = _no_nc(same_item=same_item)
+    assert rail_pairs(model, load.function) == want
     # (f) `port_rails` still counts every contact closed
-    assert closure.port_rails(model, load.p0) == {"A", "B"}
-
-
-def test_the_same_two_contacts_on_two_items_do_pass_both_rails_to_one_load() -> None:
-    model, load = _no_nc(same_item=False)
-    assert rail_pairs(model, load.function) == _AB
     assert closure.port_rails(model, load.p0) == {"A", "B"}
 
 

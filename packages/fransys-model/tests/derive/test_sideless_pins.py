@@ -1,5 +1,7 @@
 """`derive.sideless_pins`: pin order of a sideless end, and the equal-names verdict (model-0242)."""
 
+import pytest
+
 from fransys_model.derive import sideless_pins
 from fransys_model.kernel import make_id
 from fransys_model.vocab import FunctionTemplate, PortBoundary, PortTemplate
@@ -21,17 +23,18 @@ def _names(pins: tuple[PortTemplate, ...]) -> list[str]:
     return [pin.name for pin in pins]
 
 
-def test_pins_come_in_marking_order_by_value() -> None:
-    out = sideless_pins("X1.a", (_pin("p", "10"), _pin("q", "9")), "X2.a", (_pin("r", "2"), _pin("s", "1")))
-    assert _names(out.first) == ["q", "p"]
-    assert _names(out.second) == ["s", "r"]
-    assert out.problem is None
-
-
-def test_unmarked_pins_sort_by_name() -> None:
-    out = sideless_pins("X1.a", (_pin("B"), _pin("A")), "X2.a", (_pin("D"), _pin("C")))
-    assert _names(out.first) == ["A", "B"]
-    assert _names(out.second) == ["C", "D"]
+@pytest.mark.parametrize(
+    ("first", "second", "want_first", "want_second"),
+    [
+        ((_pin("p", "10"), _pin("q", "9")), (_pin("r", "2"), _pin("s", "1")), ["q", "p"], ["s", "r"]),
+        ((_pin("B"), _pin("A")), (_pin("D"), _pin("C")), ["A", "B"], ["C", "D"]),
+    ],
+    ids=["marking order by value", "unmarked by name"],
+)
+def test_pins_come_in_marking_order_else_by_name(first, second, want_first, want_second) -> None:
+    out = sideless_pins("X1.a", first, "X2.a", second)
+    assert _names(out.first) == want_first
+    assert _names(out.second) == want_second
     assert out.problem is None
 
 

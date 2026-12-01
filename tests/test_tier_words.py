@@ -1,6 +1,6 @@
 """Tier words (API-CLARITY C1, A1): each `fr.*` function and handle method opens with one.
 
-The namespaces `d.*`, `d.detail.*`, `d.layout.*` and `fr.derive.*` set their tier and carry none.
+The namespaces `d.*`, `d.layout.*` and `fr.derive.*` set their tier and carry none.
 """
 
 import inspect
@@ -74,7 +74,6 @@ def tiered() -> dict[str, object]:
 def namespaced() -> dict[str, object]:
     """Every callable a namespace tiers: it carries no word."""
     found = {f"d.{n}": f for n, f in _functions(fr.Design).items()}
-    found |= {f"d.detail.{n}": f for n, f in _functions(fr.Detail).items()}
     found |= {f"d.layout.{n}": f for n, f in _functions(fr.Layout).items()}
     found |= {f"fr.derive.{n}": getattr(fr.derive, n) for n in fr.derive.__all__}
     return {k: v for k, v in found.items() if callable(v)}
@@ -104,5 +103,5 @@ def test_a_namespaced_call_carries_no_tier_word():
 
 def test_the_collectors_see_calls():
     assert {"fr.build", "Fn.plc", "Cable.core"} <= set(tiered())
-    assert {"d.device", "d.detail.busbar", "d.layout.order"} <= set(namespaced())
+    assert {"d.device", "d.series", "d.layout.order"} <= set(namespaced())
     assert any(k.startswith("fr.derive.") for k in namespaced())

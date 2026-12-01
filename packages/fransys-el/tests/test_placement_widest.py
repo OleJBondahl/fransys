@@ -10,7 +10,7 @@ import pytest
 from conventions_fixtures import house
 from fransys_el import build, lay_out_drawn, symbol_kit
 from fransys_el.placement_ids import symbol_ids
-from fransys_el.placement_markers import LONE, marker_boxes_value
+from fransys_el.placement_markers import marker_boxes_value
 from fransys_el.placement_views import marker_boxes
 from fransys_el.read_markers import drawn_marker
 from fransys_el.scopes import drawing_scopes
@@ -18,6 +18,7 @@ from kit_instances import INSTANCES
 from ring_cases import box_kit, channels_model
 
 from electrical_symbols import LIBRARY, MARKER_FACING, MARKER_TURN_FACING, MARKER_TURNED, marker_symbol
+from fransys_layout.core import LONE_KINDS
 from fransys_layout.symbols import library_symbol, marker_rule
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.layout import LinkMarker, layout_of
@@ -122,7 +123,7 @@ def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_ke
     """R2175: tags of different texts draw different lengths, each the measured box of its text and inside the arrow's reserve."""
     model = channels_model(23)
     laid, records = _laid_markers(model, box_kit(model))
-    tags = [r for r in records if r.key[3] not in LONE]
+    tags = [r for r in records if r.key[3] not in LONE_KINDS]
     assert tags
     lengths = set()
     for rec in tags:
@@ -138,7 +139,7 @@ def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_ke
     assert len(lengths) > 1
     model = INSTANCES["w07"]()
     laid, records = _laid_markers(model, symbol_kit(model, LIBRARY))
-    stubs = [r for r in records if r.key[3] in LONE]
+    stubs = [r for r in records if r.key[3] in LONE_KINDS]
     assert stubs
     for rec in stubs:
         out = drawn_marker(laid, rec, LIBRARY).outline

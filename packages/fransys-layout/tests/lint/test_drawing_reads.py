@@ -53,30 +53,30 @@ def test_length() -> None:
 
 
 def test_text_overlaps() -> None:
-    assert text_overlaps([_text(0, 0), _text(5, 2), _text(100, 100)]) == 1
+    assert len(text_overlaps([_text(0, 0), _text(5, 2), _text(100, 100)])) == 1
 
 
 def test_text_touching_does_not_overlap() -> None:
-    assert text_overlaps([_text(0, 0), _text(10, 0), _text(0, 4)]) == 0
+    assert len(text_overlaps([_text(0, 0), _text(10, 0), _text(0, 4)])) == 0
 
 
 def test_struck() -> None:
     text = _text(0, 0)
-    assert struck_texts([_wire("a", (-5, 2), (20, 2))], [text]) == 1
-    assert struck_texts([_wire("a", (5, -5), (5, 20))], [text]) == 1
+    assert len(struck_texts([_wire("a", (-5, 2), (20, 2))], [text])) == 1
+    assert len(struck_texts([_wire("a", (5, -5), (5, 20))], [text])) == 1
 
 
 def test_struck_negatives() -> None:
     text = _text(0, 0)
-    assert struck_texts([_wire("a", (-5, 2), (0, 2))], [text]) == 0
-    assert struck_texts([_wire("a", (-5, 9), (20, 9))], [text]) == 0
-    assert struck_texts([_wire("a", (-4, 8), (0, 4))], [text]) == 0  # a diagonal touching one corner only
+    assert len(struck_texts([_wire("a", (-5, 2), (0, 2))], [text])) == 0
+    assert len(struck_texts([_wire("a", (-5, 9), (20, 9))], [text])) == 0
+    assert len(struck_texts([_wire("a", (-4, 8), (0, 4))], [text])) == 0  # a diagonal touching one corner only
 
 
 def test_struck_by_an_edge_run_and_a_diagonal() -> None:
     text = _text(0, 0)
-    assert struck_texts([_wire("a", (-5, 4), (20, 4))], [text]) == 1  # along the bottom edge
-    assert struck_texts([_wire("a", (-5, -5), (15, 9))], [text]) == 1  # a diagonal across it
+    assert len(struck_texts([_wire("a", (-5, 4), (20, 4))], [text])) == 1  # along the bottom edge
+    assert len(struck_texts([_wire("a", (-5, -5), (15, 9))], [text])) == 1  # a diagonal across it
 
 
 def test_page_texts_ends_with_the_ink_of_each_slot_string() -> None:

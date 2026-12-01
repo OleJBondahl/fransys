@@ -546,6 +546,15 @@ def test_a_fan_pin_drawn_to_every_far_end_keeps_no_stub_and_no_leg() -> None:
     assert legs == []
 
 
+def test_a_pin_is_carried_only_when_every_conductor_leaves_by_a_stub_at_it() -> None:
+    """CUTNET-INK-ONLY: a stub at the pin carries it; a pair of ink at the pin, or a copy standing there, does not."""
+    from fransys_layout.core.cut_drawn import carried_pins
+
+    x, y = PinRef("x", "e"), PinRef("y", "e")
+    stub, copy = (Ref("m", kind, (RefEnd(1, None, x),)) for kind in (RefKind.STUB, RefKind.COPY))
+    assert [carried_pins([stub], set()), carried_pins([stub], {(x, y)}), carried_pins([copy], set())] == [{x}, set(), set()]
+
+
 def _lane_legs(poles: int, far: str, *, arrow: bool) -> list[Ref]:
     """`_legs` on `poles` driver pins x.e* with conductors to y.e* on page 2; `far`: y is on x's fan, on another fan or on none."""
     from fransys_layout.core.cut_ledger import _legs

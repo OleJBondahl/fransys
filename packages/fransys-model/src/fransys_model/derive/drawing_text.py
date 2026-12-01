@@ -30,6 +30,7 @@ from fransys_model.derive.frame_position import (
     position_text,
     row_letter,
 )
+from fransys_model.derive.instance_tag import instance_name, unit_tag
 from fransys_model.derive.location_text import (
     product_location,
     stub_far_end,
@@ -98,6 +99,12 @@ def outline_title(model: Model, unit: Id[Unit] | None) -> str:
     return release_title(revision_form_of(model), unit_release(model, unit))
 
 
+def frame_title(model: Model, unit: Id[Unit]) -> str:
+    """A nested unit's frame title: `"-U1  <label> rev <revision_text>"`, the instance designation first when it has one (R2485)."""
+    tag = unit_tag(model, unit)
+    return outline_title(model, unit) if tag is None else f"{instance_name((tag,))}  {outline_title(model, unit)}"
+
+
 def external_frame_title() -> str:
     """The corner text of every by-others frame: empty by default (R2127); KI-910 adds the consumer's text and the arguments it reads."""
     return ""
@@ -125,6 +132,7 @@ __all__ = [
     "content_extent",
     "external_frame_title",
     "external_note",
+    "frame_title",
     "heads_group",
     "is_device_terminal",
     "item_tag_text",

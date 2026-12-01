@@ -10,20 +10,13 @@ from scale_counter import BuildCounts, check_passes, count_pair, flagged
 _METRICS = ("jumps", "calls", "resumes")
 
 
-def test_linear_growth_is_not_flagged():
-    assert flagged({"a": 100}, {"a": 200}) == {}
+@pytest.mark.parametrize(("small", "big"), [({"a": 100}, {"a": 200}), ({"a": 100}, {"a": 250}), ({"a": 24}, {"a": 96})])
+def test_linear_threshold_and_below_floor_growth_are_not_flagged(small, big):
+    assert flagged(small, big) == {}
 
 
 def test_quadratic_growth_is_flagged():
     assert flagged({"a": 100}, {"a": 400}) == {"a": 4.0}
-
-
-def test_exactly_the_threshold_is_not_flagged():
-    assert flagged({"a": 100}, {"a": 250}) == {}
-
-
-def test_growth_below_the_floor_is_not_flagged():
-    assert flagged({"a": 24}, {"a": 96}) == {}
 
 
 def test_zero_at_n_and_over_the_floor_at_2n_is_flagged():

@@ -43,7 +43,7 @@ def view_facts(
     tuning = tuning_of(model)
     height = text_room_on(model, sheet_format_of(model, None), library)
     diagram = DiagramFacts(
-        unit=unit,
+        scope=unit,
         boxes=tuple(measured_box(b.box, b.lines, height, dashed=b.dashed) for b in boxes),
         # an empty text measures as one space, as the diagram's does
         lines=tuple(measured_line((ln.carrier, ln.a, ln.b), ln.text or " ", (ln.tab_a, ln.tab_b), height) for ln in lines),

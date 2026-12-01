@@ -7,6 +7,7 @@ from itertools import pairwise
 
 import fransys as fr
 from _drawn_facts import Placed, pin_turn, symbol_subjects, wire_nets
+from _drawn_pages import drawn_pages
 from _field_shared import Point, join
 from _model_build_cover import cabinet_document
 from fransys.colours import BK, BU
@@ -114,3 +115,11 @@ def test_the_guide_motor_starter_in_a_cabinet_builds_without_an_error() -> None:
     d.series(dc.plus, s1.nc, d.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
     errors = [f"{f.code}: {f.message[:160]}" for f in _cabinet(d).findings if f.severity.value == "error"]
     assert errors == [], f"the build shows ERROR findings: {errors}"
+
+
+def test_a_runs_strip_tag_is_owned_by_its_strip() -> None:
+    """READBACK-N3: the tag text no symbol owns (the run's strip tag) names its strip as owner, never `None`."""
+    # UNDO: fransys_el draw_layout.py `_labels`: the owner of a strip tag is `None` again
+    tags = [t for dr in drawn_pages(_built().model).values() for t in dr.texts if t.kind == "TAG" and t.owner not in {s.id for s in dr.symbols}]
+    assert [t.text for t in tags] != []
+    assert all(t.owner for t in tags)

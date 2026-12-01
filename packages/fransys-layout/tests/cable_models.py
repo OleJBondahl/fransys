@@ -40,7 +40,7 @@ def design(project: dict[str, Any] = _PROJECT):
 def lay(parts, draft_of) -> tuple[Any, Any]:
     """`(frozen, cable layout)` of `draft_of`'s design, numbered."""
     frozen, _ = number_pass(freeze(merge(parts, draft_of.draft())))
-    return frozen, lay_out_cables(frozen, LIBRARY)
+    return frozen, lay_out_cables(frozen, LIBRARY)[0]
 
 
 def _built(parts, d, **ids: Any) -> SimpleNamespace:

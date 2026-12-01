@@ -59,12 +59,9 @@ def test_unionfind_is_a_real_mutable_hit(real_names):
     assert "UnionFind" in {hit.rsplit(".", 1)[1] for hit in mutable_hits(real_names)}
 
 
-def test_a_dict_constant_is_a_hit():
-    assert mutable_hits({"m": {"X": {}}}) == ["m.X"]
-
-
-def test_a_list_constant_is_a_hit():
-    assert mutable_hits({"m": {"X": []}}) == ["m.X"]
+@pytest.mark.parametrize("value", [{}, []])
+def test_a_dict_or_list_constant_is_a_hit(value):
+    assert mutable_hits({"m": {"X": value}}) == ["m.X"]
 
 
 def test_an_unfrozen_dataclass_is_a_hit():

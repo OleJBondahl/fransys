@@ -298,6 +298,3 @@ def test_every_printed_position_fits_the_marker_box_placement_reserves(tmp_path)
         for row in range(sheet_format_of(model, partner.sheet_format).frame_rows)
     ]
     assert max(marker_boxes(LIBRARY, line)["R0"].w for line in lines) <= reserved
-
-
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).

@@ -13,14 +13,14 @@ from conventions_fixtures import drawn_options, house
 from fransys import colours
 from fransys_el import build, lay_out_drawn, symbol_kit
 from fransys_el.placement_ids import symbol_key
-from fransys_el.placement_markers import ARROW, KINDS, LONE, marker_boxes_value
+from fransys_el.placement_markers import ARROW, KINDS, marker_boxes_value
 from ring_cases import bank_model, box_kit, channels_model
 from symdef import repeat
 
 from electrical_symbols import LIBRARY
-from fransys_layout.core import PinRef, solve
+from fransys_layout.core import LONE_KINDS, PinRef, solve
 from fransys_layout.core.geometry import marker_box_at
-from fransys_model.derive import function_item, printed_strip_tag, printed_tag, strip_of
+from fransys_model.derive import function_item, printed_tag
 from fransys_model.derive.drawing_text import port_marking
 from fransys_model.derive.marker_text import marker_text
 from fransys_model.layout import LinkMarker, layout_of
@@ -49,11 +49,17 @@ def _texts(fixture, kind):
     return [t for d in drawn.values() for t in d.texts if t.kind == kind]
 
 
+def _symbol_tags(fixture):
+    """The TAG texts a symbol owns: a run's strip tag is owned by its strip (N3)."""
+    strips = {r.strip for page in fixture[2].placement.pages for r in page.runs}
+    return [t for t in _texts(fixture, "TAG") if t.owner and t.owner not in strips]
+
+
 def test_every_placed_symbol_has_one_designation_text(fixture) -> None:
     core = fixture[2]
     placed = [p for page in core.placement.pages for p in page.placed]
     assert len(placed) > 0
-    assert len([t for t in _texts(fixture, "TAG") if t.owner]) == len(placed)  # a run's strip tag has no owner (STRIP-TAG-ONCE)
+    assert len(_symbol_tags(fixture)) == len(placed)
 
 
 def test_the_designation_texts_are_the_tag_text_of_the_placed_functions(fixture) -> None:
@@ -65,21 +71,7 @@ def test_the_designation_texts_are_the_tag_text_of_the_placed_functions(fixture)
         for f in kit
         if symbol_key(model, f) in placed
     )
-    assert sorted(t.text for t in _texts(fixture, "TAG") if t.owner) == want
-
-
-@pytest.mark.rule("STRIP-TAG-ONCE")
-def test_a_strip_terminals_run_prints_its_strip_tag_over_the_points(fixture) -> None:
-    """STRIP-TAG-ONCE: a run of two or more prints its strip's tag as a text of no symbol, once per run; a terminal alone has none."""
-    model, kit, core, *_ = fixture
-    heads = {r.members[0] for page in core.placement.pages for r in page.runs if len(r.members) > 1}
-    want = [
-        printed_strip_tag(model, f, unit=items(model)[function_item(model, f)].unit)
-        for f in kit
-        if symbol_key(model, f) in heads and strip_of(model, function_item(model, f))
-    ]
-    got = [t.text for t in _texts(fixture, "TAG") if t.owner is None]
-    assert sorted(got) == sorted(want)
+    assert sorted(t.text for t in _symbol_tags(fixture)) == want
 
 
 def test_no_text_overlaps_and_every_text_box_is_inside_the_content_box(fixture) -> None:
@@ -239,7 +231,7 @@ def test_a_stub_text_wider_than_the_plain_flag_gets_a_fitted_box_for_the_core_to
     pins = [PinRef(s.id, p.id) for s in problem.symbols for p in s.pins]
     boxes, _, _ = marker_boxes_value(model, kit, (None, LIBRARY), pins)
     plain = boxes[None, "stub"].footprint
-    assert any(b.footprint != plain for (pin, kind), b in boxes.items() if pin is not None and kind in LONE)
+    assert any(b.footprint != plain for (pin, kind), b in boxes.items() if pin is not None and kind in LONE_KINDS)
 
 
 def test_the_built_options_hold_a_fitted_box_for_every_marker_kind(monkeypatch) -> None:
@@ -293,7 +285,6 @@ def _row_band(page, sym):
     ("kind", "generic", "size"),
     [
         ("arrow", False, 0),
-        ("tag", True, 23),
         # KI-1087: 97 s alone, >180 s under xdist load (decision 0222); plan SPEED-TAG-BUILD at CLEANUP-ROUND-0.23
         pytest.param("tag", True, 32, marks=pytest.mark.timeout(600)),
     ],

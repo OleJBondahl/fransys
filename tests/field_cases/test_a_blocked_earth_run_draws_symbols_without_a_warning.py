@@ -38,7 +38,7 @@ def _cabinet(phases: int, *, rail: bool) -> Any:
             with u.function(f"P{n}", f"Pump {n}"):
                 outgoing.append(pe3[n])
         for pe in outgoing:
-            u.detail.busbar(pe1[1], pe)
+            u.series(pe1[1], pe, wire=fr.BUSBAR)
         u.earth(pe1[1], *outgoing)
         return _Io(ls, pe1, pe3)
 

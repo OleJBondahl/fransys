@@ -2,6 +2,7 @@
 The bug (KI-779, consumer 0.23.1): after KI-773 any layout ERROR skipped every drawn-page check, so a real CONNECTION_NOT_DRAWN went unreported.
 Fixed (R1977, R1978, R1991): the checks run on every set with a complete drawing, the skipped set's ERROR says so; fr.write still refuses."""
 
+import dataclasses
 from typing import TYPE_CHECKING, Any
 
 import fransys as fr
@@ -82,3 +83,16 @@ def test_a_set_whose_write_skipped_its_output_steps_is_not_checked(tmp_path: Pat
     assert all(s.key != "marker" for s in wide[0][0].symbols)
     with pytest.raises(fr.BuildFailedError):
         fr.write(result, tmp_path / "out")
+
+
+def test_a_render_class_finding_on_a_good_set_is_reported_beside_a_layout_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """KI-780: the render checks run beside a layout ERROR (pipeline._laid_out); a seeded render-class finding must reach `check`."""
+    import fransys_render
+
+    failed = _build(tmp_path, crash=True)
+    expect_codes(failed, "DRAWING_SET_REFUSED", "WIDER_THAN_PAGE", "PAGE_OVERFLOW", "DRAWN_READ_INCOMPLETE")
+    assert failed.drawings
+    seeded = dataclasses.replace(failed.findings[0], code="DOCUMENT_MIXED_SHEET_FORMATS")
+    real = fransys_render.sheet_check
+    monkeypatch.setattr(fransys_render, "sheet_check", lambda model, sheets: (*real(model, sheets), seeded))
+    assert "DOCUMENT_MIXED_SHEET_FORMATS" in {f.code for f in fr.check(failed)}

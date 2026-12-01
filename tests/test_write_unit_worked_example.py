@@ -391,6 +391,3 @@ def test_write_by_name_of_a_unit_placed_twice_has_no_reference_and_no_placed_pdf
     (designations,) = (p for p in written if p.name.endswith("designations.csv"))
     assert "reference" not in designations.read_text(encoding="utf-8").splitlines()[0].lower()
     assert not [p for p in written if p.suffix == ".pdf"]
-
-
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).

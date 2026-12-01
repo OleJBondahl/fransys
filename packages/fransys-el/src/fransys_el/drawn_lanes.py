@@ -21,12 +21,10 @@ if TYPE_CHECKING:
     from .drawn_netlist import PagePart
     from .drawn_references import References
 
-__all__ = ["Lanes", "join_lanes", "lane_chain", "on_flag_edge"]
+__all__ = ["Lanes", "join_lanes", "on_flag_edge"]
 
 XY = tuple[int, int]
 type _Node = tuple[Id[Page], XY]
-_TRUNK = "trunk"  # the layout's only fact for a lane wire (DrawnWire has no role field): a Core candidate
-_STEP = 2  # pitches between two lanes of one bundle: a net with no lane leaves a row empty (R3372)
 
 
 @dataclass(frozen=True)
@@ -37,36 +35,23 @@ class Lanes:
     bare: set[_Node] = field(default_factory=set)
 
 
-def on_flag_edge(box: Box, at: XY, point: XY) -> bool:
-    """True when `point` lies on the flat edge of the flag at `at` (its port) with outline `box` (R3568).
+def on_flag_edge(box: Box, at: XY, point: XY, piece: Callable[[XY], object]) -> bool:
+    """True when `point` lies on the flat edge of the marker at `at` (its port), `piece` giving a point's piece of ink (R3568, R4057, R4066).
 
-    On the port's x, at the port or strictly in its y span: a point on the outline's end other than the port is off it.
+    The edge is the vertical side the port stands on. A turned arrow's port is mid top or bottom: an end inside the body on
+    its column counts only when joined to the port's own drawn wire, never a foreign lane's.
     """
-    return point[0] == at[0] and (point == at or box.y < point[1] < box.y + box.h)
+    return point == at or (point[0] == at[0] and box.y < point[1] < box.y + box.h and (at[0] in (box.x, box.x + box.w) or piece(point) == piece(at)))
 
 
-def lane_chain(part: PagePart, at: XY, pitch: int) -> set[int]:
-    """The rows of the lanes that end at the arrow's x, in a chain of at most two pitches from row `at[1]`: the lanes one arrow stands for (R3372).
+def _feet(part: PagePart, at: XY, piece: Callable[[XY], object]) -> list[XY]:
+    """The wire ends on the flat edge of the marker at `at`, top to bottom: the lanes one arrow stands for (R903, R1664, R3372, R4057).
 
-    A lane another bundle runs elsewhere on the page, or that stops short of this x, is not in it.
+    The marker's outline bounds them: a lane another bundle runs elsewhere, or that stops short of this x, is not on it.
     """
-    rows = {end[1] for w in part.drawing.wires if w.style == _TRUNK for end in (w.points[0], w.points[-1]) if end[0] == at[0]}
-    chain, grown = {at[1]}, True
-    while grown:
-        near = {r for r in rows if any(abs(r - row) <= _STEP * pitch for row in chain)} - chain
-        chain, grown = chain | near, bool(near)
-    return chain
-
-
-def _feet(part: PagePart, at: XY, pitch: int) -> list[XY]:
-    """The end of each lane in the arrow's chain at its x, then each other wire end on its column; each group top to bottom (R903, R1664, R3372).
-
-    A lane that stops short of its arrow has no foot there: it is not read as passing.
-    """
-    chain = lane_chain(part, at, pitch)
-    ends = [(end, wire.style == _TRUNK) for wire in part.drawing.wires for end in (wire.points[0], wire.points[-1]) if end[0] == at[0]]
-    lanes = {end for end, trunk in ends if trunk and end[1] in chain}
-    return sorted(lanes | {end for end, trunk in ends if not trunk}, key=lambda e: (e not in lanes, e[1], e[0]))
+    boxes = [s.outline for s in part.drawing.symbols if MARKER_SLOT in dict(s.slots) and s.outline is not None and (s.x, s.y) == at]
+    ends = {end for w in part.drawing.wires for end in (w.points[0], w.points[-1]) if any(on_flag_edge(b, at, end, piece) for b in boxes)}
+    return sorted(ends, key=lambda e: (e[1], e[0]))
 
 
 def _held(page: Id[Page], part: PagePart, union: UnionFind[_Node]) -> dict[object, set[str]]:
@@ -142,23 +127,26 @@ def _one_net(read: list[str | None]) -> str | None:
 
 @dataclass(frozen=True)
 class _Reader:
-    """What reads a foot: the pages, the piece each page's ports are in, the union and the pitch."""
+    """What reads a foot: the pages, the piece each page's ports are in, and the union."""
 
     pages: Mapping[Id[Page], PagePart]
     held: Mapping[Id[Page], Mapping[object, set[str]]]
     union: UnionFind[_Node]
-    pitch: int
+
+    def piece(self, page: Id[Page]) -> Callable[[XY], object]:
+        """A point of `page` to its piece of drawn ink in the union."""
+        return lambda point: self.union.find((page, point))
 
     def on_ink(self, node: _Node) -> bool:
         """True when the foot lies on the ink of a reference marker's flat edge (R3541, R3568)."""
         return any(
-            MARKER_SLOT in dict(s.slots) and s.outline is not None and on_flag_edge(s.outline, (s.x, s.y), node[1])
+            MARKER_SLOT in dict(s.slots) and s.outline is not None and on_flag_edge(s.outline, (s.x, s.y), node[1], self.piece(node[0]))
             for s in self.pages[node[0]].drawing.symbols
         )
 
     def feet(self, page: Id[Page], at: XY) -> list[tuple[XY, set[str]]]:
         """The feet of the arrow at `at` with the ports of their pieces."""
-        return _read(self.held[page], self.union, page, _feet(self.pages[page], at, self.pitch))
+        return _read(self.held[page], self.union, page, _feet(self.pages[page], at, self.piece(page)))
 
     def targets(self, refs: References) -> dict[_Node, tuple[_Node, list[_Kth]]]:
         """Each portless foot under an arrow whose reference is read at both ends: the arrow, and the k-th lane at its other ends."""
@@ -191,13 +179,13 @@ class _Reader:
         return {foot: net for foot in found if len(arrows[c := chain[piece[foot]]]) > 1 and (net := _one_net(read[c])) is not None}
 
 
-def join_lanes(union: UnionFind[_Node], pages: Mapping[Id[Page], PagePart], refs: References, nets: Mapping[str, str], pitch: int) -> Lanes:
+def join_lanes(union: UnionFind[_Node], pages: Mapping[Id[Page], PagePart], refs: References, nets: Mapping[str, str]) -> Lanes:
     """Join, across each read reference, the lane feet whose nets stand in one order on both sides; meet the feet a read stub lists (R1957).
 
     A pair or star side that reads other nets in the other order joins nothing: its feet stay unmet. A stub meets the feet whose
     piece holds a port its text lists. A foot with no port is a fault.
     """
-    reader = _Reader(pages, {page: _held(page, part, union) for page, part in pages.items()}, union, pitch)
+    reader = _Reader(pages, {page: _held(page, part, union) for page, part in pages.items()}, union)
     read = [[(page, reader.feet(page, at)) for page, at in nodes] for nodes in refs.groups.values()]
     passing = reader.passing(refs, nets)
     pairs = [pair for sides in read if len(sides) > 1 for pair in _pairs(sides, nets, passing, reader.on_ink)]

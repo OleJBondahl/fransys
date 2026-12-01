@@ -92,7 +92,7 @@ def test_the_strips_terminals_stand_in_dashed_outlines_with_one_note() -> None:
 
 def test_the_cable_end_box_of_the_strip_is_dashed() -> None:
     """In the unit's own cable block the end box of `X90` is dashed; the relays' are not."""
-    laid = lay_out_cables(_built().model, LIBRARY)
+    laid = lay_out_cables(_built().model, LIBRARY)[0]
     dashed = [e.dashed for b in laid.blocks.values() if b.unit is not None for e in b.ends]
     assert dashed.count(True) == 1
 

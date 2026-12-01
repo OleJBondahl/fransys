@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from .values import Ref, RefKind
 
+#: The reference kinds whose ends stand and fail alone; any other kind keeps all its ends or none (R1566, R4042).
+#: In declaration order, so a consumer that iterates it gets one fixed order.
+LONE_KINDS: tuple[RefKind, ...] = (RefKind.STUB, RefKind.COPY)
+
 
 def kind_of(ref: Ref) -> RefKind:
     """A class pattern, so no `.kind` attribute read is spread about the stages."""

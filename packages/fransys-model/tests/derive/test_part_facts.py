@@ -169,21 +169,14 @@ def test_sideless_keeps_a_lone_pin_and_a_line_load_pair() -> None:
     assert poles_of_template(FunctionKind.GENERIC, no_side, [], sideless=True) == ()
 
 
-def test_marked_pins_of_a_sideless_part_are_one_pole_each() -> None:
-    """Pins U, V, W carrying L1, L2, L3 and no link: sideless gives three one-pin poles."""
+@pytest.mark.parametrize("sideless", [True, False])
+def test_marked_pins_of_a_load_are_one_pole_each(*, sideless: bool) -> None:
+    """Pins U, V, W carrying L1, L2, L3 and no link: sideless or a load (NS-2b), three one-pin poles."""
     marks = (ConductorMark.L1, ConductorMark.L2, ConductorMark.L3)
     pins = [_pin(n, mark=m) for n, m in zip("WVU", reversed(marks), strict=True)]
-    poles = poles_of_template(FunctionKind.LOAD, pins, [], sideless=True)
+    poles = poles_of_template(FunctionKind.LOAD, pins, [], sideless=sideless)
     assert _names(poles) == [("U", "U"), ("V", "V"), ("W", "W")]
     assert pole_count(poles) == 3
-
-
-def test_marked_pins_of_a_load_are_one_pin_poles() -> None:
-    """A load's pins U, V, W name conductors and have no side: three one-pin poles (NS-2b)."""
-    marks = (ConductorMark.L1, ConductorMark.L2, ConductorMark.L3)
-    pins = [_pin(n, mark=m) for n, m in zip("WVU", reversed(marks), strict=True)]
-    poles = poles_of_template(FunctionKind.LOAD, pins, [])
-    assert _names(poles) == [("U", "U"), ("V", "V"), ("W", "W")]
 
 
 def test_pin_side_stated_wins_then_parity_then_coil() -> None:

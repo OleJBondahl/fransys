@@ -128,7 +128,7 @@ def test_a_page_wider_than_the_page_routes_without_an_index_error() -> None:
 
 def test_a_boxed_in_link_is_refused_with_no_wire_and_the_others_still_route() -> None:
     (env,) = envs_of(link_across_box())
-    wall = Box(0, 0, 2000, 400)
+    wall = Box(0, 220, 2000, 180)  # below every footprint: it boxes in n3 (its exit cell at y 224) and none of the gap wires
     placed = {**env.placed, "wall": Placed("wall", 1, 0, 0, "R0", wall, wall, ())}
     page, failed, _ = route_page(replace(env, placed=placed))
     assert [r.net for r in failed] == ["n3"]

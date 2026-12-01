@@ -24,7 +24,7 @@ from fransys_model.vocab.enums import PageKind
 def test_the_station_system_reading_has_four_lines_over_five_boxes():
     """Only the system reading has lines; the cabinet's own reading has none, so one fact set."""
     (facts,) = read_diagrams(station(), LIBRARY)
-    assert facts.unit is None
+    assert facts.scope is None
     assert (len(facts.lines), len(facts.boxes)) == (4, 5)
 
 

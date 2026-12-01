@@ -141,4 +141,28 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         fix=('Declare the project and its title. Write: d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="OJB")'),
         page="findings-validators",
     ),
+    CodeInfo(
+        code="EXPORT_NAME_CHARACTER",
+        severity=Severity.ERROR,
+        stage="validators",
+        who="consumer",
+        cause=(
+            "A project number, release name or document cover stem holds a sign character the export file name "
+            "would turn into the reference sign, so two names could become one file."
+        ),
+        fix='Rename it without "=" or "+". Write: d.project(title="Demo plant", number="P-1001", customer="Demo Co", revision=1, author="OJB")',
+        page="findings-build",
+    ),
+    CodeInfo(
+        code="NAME_KEY_TWICE",
+        severity=Severity.ERROR,
+        stage="validators",
+        who="consumer",
+        cause=(
+            "Two nets of one scope, or two items of one scope with an explicit name=, differ only in case or in the designation signs "
+            "the export folds, so they would be one name in a file, a net or a signal."
+        ),
+        fix='Rename one so they differ by more than case or a designation sign. Write: d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))',
+        page="findings-build",
+    ),
 )

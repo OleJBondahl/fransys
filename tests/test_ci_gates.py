@@ -79,3 +79,11 @@ def test_every_tier_session_reports_its_xpass_ids() -> None:
     both = [argv for group in ci_gates.tiered(((ci_gates.COV,),)) for argv in group]
     assert len(both) == 2
     assert all("-rX" in argv[1].split() for argv in both)
+
+
+def test_each_lean_check_is_its_own_group_and_the_ratchets_use_four_workers() -> None:
+    """CI-PHASE1 (R3168): hard, enforce and report run side by side; the ratchets run on -n 4."""
+    lean = [g for g in ci_gates._GROUPS if any("lean_check.py" in a for a in g[0])]
+    assert [g[0][-1] for g in lean] == ["hard", "enforce", "report"]
+    assert all(len(g) == 1 for g in lean)
+    assert ci_gates.RATCHETS[ci_gates.RATCHETS.index("-n") + 1] == "4"

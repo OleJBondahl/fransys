@@ -49,7 +49,7 @@ def test_a_cell_stacks_its_boxes_in_the_rank_the_reader_gave() -> None:
         boxes=specs,
         lines=(),
         diagram=DiagramFacts(
-            unit=None,
+            scope=None,
             boxes=(),
             lines=(),
             text_height=1,

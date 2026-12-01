@@ -4,15 +4,24 @@
 
 This page lists what 0.23 adds, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases.
 
+## New in 0.23.50
+
+- BREAKING: `d.detail.busbar(a, b)`, `d.detail` and `fr.Detail` are removed; use `d.series(a, b, wire=fr.BUSBAR)`, or `wire=fr.TRACE` for board copper (new `fr.BUSBAR`, `fr.TRACE`; series.md).
+- `fr.colours.<NAME>` works after `import fransys as fr`.
+- `UNUSED_CONTRADICTED` is gone: `UNUSED_POINT_WIRED` covers a wired function, point or port declared unused.
+- New ERRORs `EXPORT_NAME_CHARACTER` and `NAME_KEY_TWICE`: a name the export would fold to another name, or holding `=` or `+`, is refused.
+- New render findings: ERROR `CABLE_UNPLACED` and `DIAGRAM_UNPLACED` (no page for that unit), WARNING `TEXT_HIDES_TEXT`.
+- Fixed: a wire that ends along a run of its own net is drawn to its end (KI-1530).
+
 ## New in 0.23.49
 
 - BREAKING: `fr.SignalType` is removed; use `fr.elecdef.Signal`. `fr.DI`, `fr.DO`, `fr.AI` and `fr.AO` stay.
 - BREAKING: saved signal values are upper case ("rtd" becomes "RTD"); a release folder saved before this does not load (schema 38).
-- A device function of `kind = "signal"` with a `[function.signal]` table states a control input or status output. It draws as a generic box pin and is never a PLC channel. A DO wired to a non-DI raises the WARNING `SIGNAL_MISMATCH`.
-- A contact figure may state its use category in `at`, such as `["AC", "AC-15"]`; `derive.part_function_rows` rows gain a `signal` field.
-- `BuildResult` is made only by `fr.build`; constructing one, or `dataclasses.replace` with another `model` or `findings`, raises `TypeError`.
-- A strip terminal's tag has more rungs to find room, and its `LABEL_NO_ROOM` now names the strip.
-- Drawings move: a page-cut marker stands at its first slot inside the page, and a mate stub no longer reserves length on a wire it does not stand on.
+- A `kind = "signal"` function with `[function.signal]` states a control input or status output: a generic box pin, no PLC channel. A DO to a non-DI warns `SIGNAL_MISMATCH`.
+- A contact figure may give a use category in `at` (`["AC", "AC-15"]`); `derive.part_function_rows` rows gain `signal`.
+- Only `fr.build` makes a `BuildResult`; building one or `dataclasses.replace` of its `model` or `findings` raises `TypeError`.
+- A strip terminal's tag tries more rungs for room; its `LABEL_NO_ROOM` names the strip.
+- Drawings move: a page-cut marker stands at its first slot in the page; a mate stub reserves no length on others' wires.
 
 ## New in 0.23.48
 
@@ -194,18 +203,6 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives `Sch
 - A new export kind `ring_out` writes a ring-out sheet for each unit document. It is off by default.
 - A page routed again with equal inputs is reused, which speeds up large builds (KI-815 closed).
 - Known issue KI-777: see 0.23.7.
-
-## New in 0.23.3
-
-- A far end whose home set failed layout is judged by its drawn copies, so it no longer raises a false missing connection (KI-812).
-- Two views of one power pin count as one piece, which removes a false `CONNECTION_NOT_DRAWN` on a power net (KI-813).
-- A drawn set is checked exactly when its drawing is complete, so a failed set does not hide findings on the others.
-- `HARNESS_WIRE_MISMATCH` compares each cable block with the harness-wire rows.
-- Known issue KI-777: see 0.23.7.
-
-## New in 0.23.2
-
-- After a layout ERROR in one drawing set, the drawn-page checks (CONNECTION_NOT_DRAWN, OVERLAP and the rest) still run on the other sets; 0.23.1 skipped them all. The ERROR says its set is not drawn. `fr.write` still refuses.
 
 ## New in 0.23.1
 

@@ -79,14 +79,10 @@ def test_function_item_is_the_item_a_function_belongs_to(model: Model) -> None:
     assert function_item(model, RAIL_FN) == RAIL_ITEM
 
 
-def test_has_function_is_true_for_a_planted_function(model: Model) -> None:
-    """A planted function is a function of the model."""
-    assert has_function(model, CAB_FN)
-
-
-def test_has_function_is_false_for_an_unknown_function(model: Model) -> None:
-    """An id that was never planted is not a function."""
-    assert not has_function(model, MISSING_FN)
+@pytest.mark.parametrize(("function", "want"), [(CAB_FN, True), (MISSING_FN, False)])
+def test_has_function_is_true_for_a_planted_function_only(model: Model, function, want) -> None:
+    """A planted function is a function of the model; an id that was never planted is not."""
+    assert has_function(model, function) is want
 
 
 def test_item_functions_maps_each_item_with_functions_to_its_set(model: Model) -> None:
@@ -114,14 +110,10 @@ def test_function_ports_are_the_ports_of_the_function_in_table_order(model: Mode
     assert sorted(function_ports(model, CAB_FN)) == sorted((CAB_P1, CAB_P2))
 
 
-def test_function_ports_of_a_function_with_one_port(model: Model) -> None:
-    """The rail function has exactly its one port."""
-    assert function_ports(model, RAIL_FN) == (RAIL_P1,)
-
-
-def test_function_ports_of_a_function_without_ports_is_empty(model: Model) -> None:
-    """The pump function has no ports."""
-    assert function_ports(model, PUMP_FN) == ()
+@pytest.mark.parametrize(("function", "want"), [(RAIL_FN, (RAIL_P1,)), (PUMP_FN, ())])
+def test_function_ports_of_a_function_with_one_or_no_port(model: Model, function, want) -> None:
+    """The rail function has exactly its one port; the pump function has none."""
+    assert function_ports(model, function) == want
 
 
 def test_port_name_is_the_name_the_port_was_planted_with(model: Model) -> None:
@@ -143,15 +135,10 @@ def test_node_label_is_the_aspect_node_label(model: Model) -> None:
     assert node_label(model, LOCATION) == "P1"
 
 
-def test_item_unit_is_the_unit_the_item_is_recorded_in(model: Model) -> None:
-    """The cabinet item is in the cabinet unit; the panel item in the panel unit."""
-    assert item_unit(model, CAB_ITEM) == CABINET
-    assert item_unit(model, PANEL_ITEM) == PANEL
-
-
-def test_item_unit_is_none_for_an_item_with_no_unit(model: Model) -> None:
-    """The bare item was planted with no unit."""
-    assert item_unit(model, BARE_ITEM) is None
+@pytest.mark.parametrize(("item", "want"), [(CAB_ITEM, CABINET), (PANEL_ITEM, PANEL), (BARE_ITEM, None)])
+def test_item_unit_is_the_unit_the_item_is_recorded_in(model: Model, item, want) -> None:
+    """The cabinet item is in the cabinet unit, the panel item in the panel unit; the bare item has none."""
+    assert item_unit(model, item) == want
 
 
 def test_item_parents_maps_each_child_to_its_parent(model: Model) -> None:

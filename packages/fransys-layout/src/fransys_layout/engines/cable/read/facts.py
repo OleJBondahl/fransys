@@ -164,7 +164,7 @@ def block_facts(model: Model, subject: Id[Any], unit: Id[Any] | None, library: S
     harness = _harness_label(model, subject, unit)
     return BlockFacts(
         subject=subject,
-        unit=unit,
+        scope=unit,
         text_height=height,
         turn_penalty=tuning.route_turn_penalty,
         crossing_penalty=tuning.route_crossing_penalty,

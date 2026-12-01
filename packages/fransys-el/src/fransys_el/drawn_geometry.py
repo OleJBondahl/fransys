@@ -15,7 +15,7 @@ from .drawn_lanes import on_flag_edge
 from .drawn_netlist import is_marker
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from fransys_layout.core import Box
     from fransys_layout.drawing import DrawnSymbol
@@ -102,7 +102,7 @@ def _meets_box(points: Sequence[XY], box: Box, ports: Sequence[XY]) -> bool:
     return any(_in(p, box) for p in free) or _runs(kept, box, ports)
 
 
-def over_markers(part: PagePart) -> list[str]:
+def over_markers(part: PagePart, piece: Callable[[XY], object]) -> list[str]:
     """One member per (wire or dot, marker): `wire / <key> at (x, y)` or `dot / <key> at (x, y)`, the marker's point, in drawing order.
 
     A wire with a point in the marker's box (its edge included) or crossing it counts. Only the end
@@ -117,7 +117,7 @@ def over_markers(part: PagePart) -> list[str]:
             end
             for w in part.drawing.wires
             for end, prev in ((w.points[0], w.points[1]), (w.points[-1], w.points[-2]))
-            if on_flag_edge(box, (marker.x, marker.y), end) and not _in(prev, box)
+            if on_flag_edge(box, (marker.x, marker.y), end, piece) and not _in(prev, box)
         ]  # a lane ends on the flat edge, approaching from outside the box
         ports = [(marker.x, marker.y), *(part.ports[p] for p in marker.ports if p in part.ports), *edge]
         found += [f"wire / {marker.key} at ({marker.x}, {marker.y})" for w in part.drawing.wires if _meets_box(w.points, box, ports)]

@@ -1,5 +1,5 @@
 """Field case: an io-board unit with a 4-terminal strip whose terminals 1 and 2 are wired through a lamp, and 3 and 4 declared unused.
-The bug: the container skipped terminal 1 and took spare terminal 3, giving BOUNDARY_UNCONNECTED (ERROR) on 1 and UNUSED_CONTRADICTED on 3.
+The bug: the container skipped terminal 1 and took spare terminal 3, giving BOUNDARY_UNCONNECTED (ERROR) on 1 and UNUSED_POINT_WIRED on 3.
 Fixed by author-0040, a strip passed across a unit boundary takes the first terminal wired inside and free outside, never a spare."""
 
 from functools import cache
@@ -40,4 +40,4 @@ def test_the_boundary_terminals_are_connected_across() -> None:
 
 def test_a_declared_spare_is_not_taken() -> None:
     """Terminals 3 and 4 stay unused, so nothing contradicts a declaration."""
-    assert "UNUSED_CONTRADICTED" not in _codes()
+    assert "UNUSED_POINT_WIRED" not in _codes()

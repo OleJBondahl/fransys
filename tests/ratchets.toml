@@ -22,7 +22,7 @@ stock = 171
 # WIRE_LABELS. The rest are author handles (Cable, Fn, Throw, ...), which fall with API-AUTHOR,
 # fransys_model.derive.TopLevelScope, and UnionFind.
 [mutable_surface]
-stock = 15
+stock = 14
 
 # KI-058 (decision 0423): fransys_parts keeps the importlib ModuleNotFoundError of a missing library (KI-058); every other package holds 0 and has no table.
 [own_errors_fransys_parts]
@@ -51,14 +51,14 @@ stock = 15
 # C3 (spec CONSOLIDATE; root-0356): `# noqa` codes and `# ty: ignore` rules in packages/*/src. The total is
 # the sum of the per-code table. What is left is kept with a reason on its line (decisions 0111, 0414, 0444, KI-125; KI-044).
 [escape_hatches]
-total = 34  # 36 -> 34 batch 1125b (two PLR0913 fell); was: 33 + the two PLR0913 above (R2369, R2420); the five ty overrides fell with R25
+total = 33  # 36 -> 34 batch 1125b (two PLR0913 fell); was: 33 + the two PLR0913 above (R2369, R2420); the five ty overrides fell with R25
 
 [escape_hatches_codes]
 # 30 -> 32: Scope.strip and Scope.harness gain drawn_with, a sixth keyword of a public call (R2369, R2420); stock 32 stays: the scope methods' arguments carry no unit; option (C) does not exist (R2420, R2431)
 PLR0913 = 30  # 32 -> 30: two PLR0913 sites fell in batch 1125b (measured)
 PLR0917 = 1
 ANN401 = 1
-UP037 = 2
+UP037 = 1
 
 # DRAWN-NETLIST (el-0052, R388, R412) with DRAWING-INVARIANTS (el-0048, R360): what the finished-drawing
 # sweep finds on the six corpus cases (tests/test_corpus_drawing_invariants.py). OVERLAP and
@@ -89,6 +89,15 @@ panel_di16p = 0  # ONE-PAGE (R1830): as machine_panel; was 3. R1771 (looks class
 remote_io = 0  # B3 merged tree: falls from 1 (R2090); TRUNK-Y-SHARE (R2090): trunks of one row keep apart, 7 -> 1; ONE-PAGE (R1830, looks class): the widest reference text now names the far document; was 6, before R1822 0; R1822 (looks class, KI-711): the leg stands past a footprint edge on its lane, its tag meets a reference marker; was 0
 skid = 0
 
+# TEXT-HIDES-TEXT (el-0134, R2648, TEXT-WIRE P0): the members that moved out of drawing_overlap, a stock that only falls
+[text_hides_text]
+distribution_board = 0
+machine_panel = 0
+mcc = 0
+panel_di16p = 0
+remote_io = 0
+skid = 0
+
 # MARKER-FREE-SIDE (spec 4.4, note 6): the wire and dot members that meet a reference marker's box,
 # split out of drawing_overlap in MF-WO1 and counted as WIRE_OVER_MARKER members. The sum exceeds
 # the old OVERLAP stock because through_bodies skipped a wire with an end inside a box (the hole of
@@ -112,20 +121,6 @@ mcc = 0  # R3568 CUT-CONT-D1X: a lane ending on the arrow's flat edge is no wire
 # R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_MARKER +1)
 panel_di16p = 0  # R1693 and R1715 (looks falls, KI-636): was 1
 remote_io = 0  # R2101 REF-OFF-OWN-WIRE-A (KI-900): the checker counts the pin's own wire through its marker box, was 2; ONE-PAGE (R1830, looks class): the wider reserved marker meets two wires; was 0
-skid = 0
-
-# KI-017 (R867, R873): the OVERLAP members that name a marker (marker over marker, symbol or text), counted once per pair.
-# Each is also in drawing_overlap. P4d and MARKER-KEEP re-measure it; it only falls.
-# RAIL-FLAG stack (R949): machine_panel back to 1, the same member as drawing_overlap
-[drawing_marker_overlap]
-# R1193 LEDGER-INTEGRATION: mcc 0 -> 9, the PE copy stubs stack over one another (KI-457)
-distribution_board = 0
-# SUPPLY-SLOT (R1619): slot ink seen by OVERLAP, machine_panel 0 -> 1
-machine_panel = 0  # R1730 (looks class): the cut flags the handed link it plans a tag for; was 3
-mcc = 0  # R1730 (looks class): as machine_panel; was 3
-# R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_MARKER +1)
-panel_di16p = 0
-remote_io = 0  # B3 merged tree: falls from 1 (R2090); TRUNK-Y-SHARE (R2090): trunks of one row keep apart, 7 -> 1; ONE-PAGE (R1830, looks class): the widest reference text now names the far document; was 6, before R1822 0; R1822 (looks class, KI-711): the leg stands past a footprint edge on its lane, its tag meets a reference marker; was 0
 skid = 0
 
 [drawing_connection_not_drawn]
@@ -174,7 +169,7 @@ skid = 0
 # field-case builds hold drops to a one-tap bundle lane (KI-266, R909); mcc_small_four_feeders measured 0 on the RAIL-FLAG stack (R949; was three trunk lanes, KI-267).
 distribution_board = 0  # R1668: lane ends stop short of the cut end; 4 before R1676, 1 before R1681 (a leg starts at its lane end, BUNDLE-LEGS)
 machine_panel = 0
-mcc = 0
+mcc = 0  # R4113: was 2 ALONG ends the S0-R6 reader revealed (U1-Q22, U1-Q62, KI-1530); ALONG-END (R4124) cut them at the tree
 panel_di16p = 0
 remote_io = 0
 skid = 0
@@ -239,3 +234,7 @@ distribution_board_lane_end_faults = 0  # KI-386 (BLOCK-0.23, designer R2646, R1
 
 [table_scans]
 stock = 0
+
+[fallback_property]
+# R4121: failing cases of the lost-pin property (test_drawn_netlist, 143 cases over 8 pool shapes) per finding code; a case counts once per code. Every other code holds 0. It only falls.
+TEXT_HIDES_TEXT = 74  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX

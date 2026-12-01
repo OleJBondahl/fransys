@@ -51,7 +51,7 @@ def _built():
     cable = inner.cable("DEMO-CBL-4G1.5", name="w", at=cab)
     cable.core(1, terminals[1].inner, p9["2"])
     model, _ = number_pass(freeze(merge(parts, d.draft())))
-    layout = lay_out_cables(model, LIBRARY)
+    layout = lay_out_cables(model, LIBRARY)[0]
     return model, layout, _unit(model, "inner"), _unit(model, "outer"), strip.id, p9.id, cable.id
 
 

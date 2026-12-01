@@ -126,7 +126,7 @@ def build(d: fr.Design) -> Interface:
         ports = [_pin(devices[tag], tag, pin) for tag, pin in (p.split(".") for p in pins)]
         if net in COPPER_NETS:
             for a, b in pairwise(ports):
-                d.detail.busbar(a, b)
+                d.series(a, b, wire=fr.TRACE)
         if net not in FED_NETS:
             d.series(*ports, wire=COPPER)
     return interface

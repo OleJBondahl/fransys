@@ -166,8 +166,9 @@ class ConductorKind(Enum):
 
     Example: a panel wire is `WIRE`; one core of the invented cable `W012` example
     is `CORE`; a bridge between two terminals is `JUMPER`.
-    `JUMPER`, `MOUNT`, `BUSBAR` and `LEAD` are links: a bridge between terminals,
-    plug-on contacts, a rack's power jumper, a device's own lead ending in a pin of a fitted connector.
+    `JUMPER`, `MOUNT`, `BUSBAR`, `TRACE` and `LEAD` are links: a bridge between terminals,
+    plug-on contacts, a rack's power jumper, board copper between two pins,
+    a device's own lead ending in a pin of a fitted connector.
     A link joins its net and is never a wire: it has no `WireFacet`.
     """
 
@@ -175,6 +176,7 @@ class ConductorKind(Enum):
     CORE = "core"
     JUMPER = "jumper"
     BUSBAR = "busbar"
+    TRACE = "trace"
     MOUNT = "mount"
     LEAD = "lead"
 

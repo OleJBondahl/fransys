@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from .anchors import folded
+from .anchors import folded, posed
 from .place_assemble import placed_at
 
 if TYPE_CHECKING:
@@ -33,6 +33,6 @@ def _rows(env: PageEnv) -> dict[tuple[str, str], tuple[int, str]]:
 
 def refolded(env: PageEnv, x: Mapping[str, int]) -> PageEnv:
     """The env whose symbols hold the flags staggered across their row at the solved x."""
-    syms = folded(env.bare, env.hangings, env.problem.anchors, placed_at(env, x), _rows(env))
+    syms = folded(env.bare, env.hangings, posed(env.problem), placed_at(env, x), _rows(env))
     page = replace(env.problem, symbols=tuple(syms[s.id] for s in env.problem.symbols))
     return replace(env, syms=syms, problem=page)

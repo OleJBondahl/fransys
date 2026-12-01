@@ -36,7 +36,7 @@ def _svg() -> str:
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, motor[pin])
     built = fr.build(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
-    (svg,) = dict(cable_blocks(built.model, lay_out_cables(built.model, LIBRARY), LIBRARY)).values()
+    (svg,) = dict(cable_blocks(built.model, lay_out_cables(built.model, LIBRARY)[0], LIBRARY)).values()
     return svg
 
 
@@ -100,6 +100,6 @@ def test_equal_colours_read_number_then_colour_in_core_order(tmp_path_factory, m
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, motor[pin])
     built = fr.build(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
-    (svg,) = dict(cable_blocks(built.model, lay_out_cables(built.model, LIBRARY), LIBRARY)).values()
+    (svg,) = dict(cable_blocks(built.model, lay_out_cables(built.model, LIBRARY)[0], LIBRARY)).values()
     texts = _TEXT.findall(svg)
     assert texts[texts.index("-W1, 5000 mm") + 1 : -4] == ["1 BK", "2 BK", "3 BK"]

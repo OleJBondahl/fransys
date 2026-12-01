@@ -244,11 +244,11 @@ def test_the_leg_of_a_one_lane_bundle_drops_at_the_arrow_one_marker_width_back_f
     grid = OPTIONS.wiring_grid
     legs = ((0, PinRef("a", "out")),)
     assert leg_line(trunk, 0, legs, OPTIONS, ((), (), ARROWED, (), None)) == (
-        (468, 100),
+        (500 - grid, 100),
         (500 - grid, 100 + 0),
         (500 - grid, 100 + grid),
-    )  # the leg starts at the last tap (468), BUNDLE
-    pushed = Box(500 - grid - 20, 100 + grid, 60, 60)  # a footprint pushes the arrowed leg past the trunk end: it still starts at the last tap
+    )  # the leg stands inside the trunk span: it starts at its own stand, a T (BUNDLE, R4122)
+    pushed = Box(500 - grid - 20, 100 + grid, 60, 60)  # a footprint pushes the arrowed leg past the trunk end: it starts at the trunk end
     line = _must(trunk, 0, legs, OPTIONS, ([pushed], (), ARROWED, (), None))
     assert line[1][0] > 500
     assert line[0] == (500, 100)
@@ -605,3 +605,13 @@ def test_a_legs_run_along_a_body_outline_is_refused_and_a_corner_touch_is_free()
     assert _clear(60, Box(60, 60, 10, 10), start, room)  # stops short of the body
     assert _clear(100, Box(100, 60, 10, 10), start, room)  # run and drop touch the body's corner (100, 40) only
     assert not _clear(120, Box(120, 60, 10, 10), start, room)  # the run lies along the outline from x 100 to 120
+
+
+@pytest.mark.rule("MARKER-FREE-SIDE")
+def test_a_one_lane_leg_that_stands_inside_the_trunk_span_starts_at_its_own_stand() -> None:
+    """R4122: the stand lies inside the trunk span, so the leg is a T onto the trunk, with no run along it (KI-1530)."""
+
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    line = _must(trunk, 0, ((0, PinRef("a", "out")),), OPTIONS, ((), (), ARROWED, (), None))
+    assert trunk.x0 <= line[1][0] < trunk.x1
+    assert line[0] == (line[1][0], 100)

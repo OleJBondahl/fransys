@@ -52,12 +52,25 @@ def tidy(points: Sequence[XY]) -> tuple[XY, ...]:
     return tuple(out)
 
 
-def anchor(pin: XY, fp: Box, step: int, side: Side) -> tuple[XY, ...]:
+def _tap_run(pin: XY, lead: XY, fp: Box, step: int) -> tuple[XY, ...]:
+    """From a pin to its tap, one step along its own lead, then the tap row to the nearer footprint side (west, north on a tie)."""
+    (px, py), (lx, ly) = pin, lead
+    tap = (px + step * ((lx > px) - (lx < px)), py + step * ((ly > py) - (ly < py)))
+    if lx != px:
+        lo, hi = (fp.y // step - 1) * step, ((fp.y + fp.h) // step + 1) * step
+        return tidy((pin, tap, (tap[0], lo if tap[1] - lo <= hi - tap[1] else hi)))
+    lo, hi = (fp.x // step - 1) * step, ((fp.x + fp.w) // step + 1) * step
+    return tidy((pin, tap, (lo if tap[0] - lo <= hi - tap[0] else hi, tap[1])))
+
+
+def anchor(pin: XY, fp: Box, step: int, side: Side, lead: XY | None = None) -> tuple[XY, ...]:
     """From a pin to the grid point just outside the footprint edge on the pin's own `side`.
 
     The wire leaves along that edge's normal for at least one step, then steps to the grid. A*
-    starts and ends at the last point.
+    starts and ends at the last point. A pin given its tapped `lead` leaves by its tap (STAND-TAP).
     """
+    if lead is not None:
+        return _tap_run(pin, lead, fp, step)
     px, py = pin
     gx, gy = round(px / step) * step, round(py / step) * step
     if side == "S":

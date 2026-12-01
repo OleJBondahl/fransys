@@ -106,7 +106,7 @@ def rail_drawn_by(model: Model) -> frozendict[Id[Port], tuple[Id[Port], ...]]:
 def power_ends_split(model: Model) -> Groups:
     """The pins of each group of power conductors that no drawing set draws as one potential: drawn as nets, never as symbols.
 
-    Conductors that share a port are one group, so no pin keeps a symbol for one conductor and a wire for another.
+    Conductors that share a port are one group.
     A mate pair is a connection like a conductor. Both are carried by symbols only when some set unit draws both ends under one `power_identity`.
     A mated pin whose partner stands in another set is a net: it draws the mate's OFF stub, never a bare power symbol.
     A pin whose conductor ends at a flagged rail terminal stays a stand beside it: the stand draws that wire.

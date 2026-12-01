@@ -272,6 +272,3 @@ def test_a_multi_unit_set_prints_only_the_line_widths_and_the_one_face(units_pdf
         widths = stroke_widths(pdf)
         assert [w for w in widths if all(abs(w - one) > 0.005 for one in allowed)] == []
         assert _faces(pdf) <= {"DejaVuSansCondensed", "DejaVuSansCondensed-Bold"}
-
-
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).

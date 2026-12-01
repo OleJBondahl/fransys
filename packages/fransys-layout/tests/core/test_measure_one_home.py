@@ -46,7 +46,7 @@ def test_the_measure_and_the_recut_name_no_kind() -> None:
 
 
 def test_the_recut_stops_on_a_repeated_cut(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A page still over whose next round gives the same cut is not cut a third time."""
+    """A page still over whose cut keeps repeating takes more lanes, each count twice at most, and stops where the lanes can rise no more."""
     same = (object(), object())
     calls: list[int] = []
     monkeypatch.setattr(widen_module, "_attempt", lambda *a: (calls.append(a[3]), same)[1])
@@ -54,7 +54,10 @@ def test_the_recut_stops_on_a_repeated_cut(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(widen_module, "_spans_of", lambda measured, *_: measured)
     prob = PlacementProblem(Size(100, 4000), (elem("e", 40, 32),), (), facts=Facts(far_ends=()))
     widen_module._recut((), cast("Any", None), prob, OPTS, Measured())
-    assert len(calls) == 2, calls
+    lanes = sorted(set(calls))
+    assert all(calls.count(k) == 2 for k in lanes), calls
+    assert calls == sorted(calls), calls
+    assert lanes[-1] * OPTS.wiring_grid < prob.area.h - OPTS.page_headroom, calls
 
 
 def test_the_lanes_stop_where_the_page_would_fall_under_the_tallest_block_that_fits_it() -> None:

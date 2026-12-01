@@ -382,13 +382,33 @@ def _pair_ref() -> Ref:
     return Ref("n", RefKind.TAG, (RefEnd(1, "c", PinRef("S", "p")), RefEnd(1, "c", PinRef("S", "q"))))
 
 
+def _fed_by(pairs: Sequence[tuple[Marker, Stand]]) -> dict[int, list[Keep]]:
+    """One fixed wire for each marker, arriving at it from behind (R879): the marker never moves."""
+    wires = []
+    for m, st in pairs:
+        far = m.x + (40 if st.side == "W" else -40)
+        wires.append(Keep("", Box(min(m.x, far), m.y, 40, 0), "wire", "f", None, None, ((m.x, m.y), (far, m.y))))
+    return {pairs[0][0].page: wires}
+
+
 def test_an_arrow_and_a_copy_of_two_sides_that_meet_stay_at_their_anchors() -> None:
     arrow = Marker("f", RefKind.ARROW, 1, 120, 500, PIN, "R180")  # box west of x 120
     copy = Marker("f", RefKind.COPY, 1, 96, 500, PIN)  # box east of x 96
     pairs = [(arrow, Stand(120, 500, PIN, "R180", "W")), (copy, Stand(96, 500, PIN, "R0", "E"))]
     assert overlaps(_box_of(arrow), _box_of(copy))
-    got = _all(_stag(pairs, OPTIONS, AREA, {}, {}))
+    got = _all(_stag(pairs, OPTIONS, AREA, _fed_by(pairs), {}))
     assert got == [arrow, copy]  # the overlap is counted, a step would leave the wire (R453)
+
+
+def test_two_markers_of_different_nets_on_different_sides_of_one_corner_cell_do_not_overlap() -> None:
+    """KI-1006 (R4030): a placed marker's box is a keep for the markers after it, so text never prints over text (R2647)."""
+    up = Marker("a", RefKind.TAG, 1, 100, 200, PIN, "R270")  # box above its pin
+    beside = Marker("b", RefKind.STUB, 1, 96, 160, PinRef("S", "q"), "R0")  # box east of its pin, across the tag's box
+    pairs = [(up, Stand(100, 200, PIN, "R270", "N")), (beside, Stand(96, 160, beside.end, "R0", "E"))]
+    assert overlaps(_box_of(up), _box_of(beside))
+    got = _stag(pairs, OPTIONS, AREA, {}, {})
+    assert all(isinstance(k, Marker) for k in got)
+    assert not overlaps(_box_of(got[0]), _box_of(got[1]))
 
 
 def test_a_crowded_wall_leaves_every_marker_at_its_anchor_inside_the_page() -> None:
@@ -397,7 +417,7 @@ def test_a_crowded_wall_leaves_every_marker_at_its_anchor_inside_the_page() -> N
     late = Marker("late", RefKind.COPY, 3, 120, 500, PIN)
     pairs = [(m, Stand(m.x, m.y, PIN, "R180", "W")) for m in wall] + [(late, Stand(120, 500, PIN, "R0", "E"))]
     assert not any(overlaps(_box_of(a), _box_of(b)) for a, b in itertools.pairwise(wall))
-    got = _all(_stag(pairs, OPTIONS, AREA, {}, {}))
+    got = _all(_stag(pairs, OPTIONS, AREA, _fed_by(pairs), {}))
     assert [(m.x, m.y) for m in got] == [(m.x, m.y) for m, _ in pairs]  # each at its anchor
     assert all(inside(_box_of(m), AREA) for m in got)
     assert any(overlaps(_box_of(a), _box_of(b)) for a, b in itertools.combinations(got, 2))
@@ -876,3 +896,11 @@ def test_a_mating_stub_keeps_its_port_beside_a_tag_on_its_side() -> None:
     assert st.mating
     got = _stag([(tag, replace(st, mating=False)), (stub, st)], OPTIONS, AREA, {}, {})
     assert got[1] == stub
+
+
+def test_the_lone_kinds_are_the_one_end_references_in_a_fixed_order() -> None:
+    """R4042: the surface name holds the kinds whose ends stand alone; a pair or star keeps all its ends or none."""
+    from fransys_layout.core import LONE_KINDS
+
+    assert LONE_KINDS == (RefKind.STUB, RefKind.COPY)
+    assert {RefKind.TAG, RefKind.ARROW, RefKind.STAR}.isdisjoint(LONE_KINDS)

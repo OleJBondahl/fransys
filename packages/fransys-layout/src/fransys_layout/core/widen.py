@@ -167,6 +167,30 @@ def _keep(
     return (excess, cut, placed) if best is None or sum(excess) <= sum(best[0]) else best
 
 
+def _again(
+    lists: tuple[BlockList, ...],
+    flow: FlowGraph,
+    env: tuple[PlacementProblem, Options, Measured],
+    state: tuple[int, list[CutResult], int],
+) -> tuple[CutResult, Placement, int] | None:
+    """The next cut at the same lanes; only its repeat of a cut seen at these lanes takes more, to the cap of `_lanes`.
+
+    None where no lane can be added or no page height is left to cut into: the page stays over, PAGE_OVERFLOW names it.
+    """
+    problem, options, measured = env
+    lanes, seen, excess = state
+    cut, placed = _attempt(lists, flow, env, lanes)
+    if cut in seen:
+        more = _lanes(lanes, excess, measured, problem, options)
+        if more == lanes or _room(problem, options) - more * options.wiring_grid <= 0:
+            return None
+        lanes = more
+        seen.clear()
+        cut, placed = _attempt(lists, flow, env, lanes)
+    seen.append(cut)
+    return cut, placed, lanes
+
+
 def _recut(
     lists: tuple[BlockList, ...],
     flow: FlowGraph,
@@ -174,23 +198,23 @@ def _recut(
     options: Options,
     measured: Measured,
 ) -> tuple[CutResult, Placement]:
-    """Cut and place with the measures; a page still over is cut again with less room. Returns the least-excess attempt (R1714)."""
-    lanes, best = 0, None
-    cut, placed = _attempt(lists, flow, (problem, options, measured), lanes)
-    for _ in range(options.recut_rounds):
-        excess, wide = _excess(placed, problem, options)
-        best = _keep(best, (excess, wide), cut, placed)
-        if not excess and not wide:
+    """Cut and place with the measures, then cut again with the fresh measure until the page fits or `_again` ends.
+
+    Lanes only rise and, at one count, the cuts are finitely many and a repeat of any ends the count.
+    Returns the least-excess attempt (R1714).
+    """
+    cut, placed = _attempt(lists, flow, (problem, options, measured), 0)
+    lanes, best, seen = 0, None, [cut]
+    while True:
+        excess = _excess(placed, problem, options)
+        best = _keep(best, excess, cut, placed)
+        if not any(excess):
             break
-        lanes = _lanes(lanes, excess, measured := _spans_of(measured, cut, placed, (problem, options)), problem, options)
-        if _room(problem, options) - lanes * options.wiring_grid <= 0:
-            break  # no page height is left to cut into: the page stays over, PAGE_OVERFLOW names it
-        again, replaced = _attempt(lists, flow, (problem, options, measured), lanes)
-        if again == cut:
-            break  # the same cut as the round before: more lanes will not move it
-        cut, placed = again, replaced
-    else:
-        best = _keep(best, _excess(placed, problem, options), cut, placed)
+        measured = _spans_of(measured, cut, placed, (problem, options))
+        step = _again(lists, flow, (problem, options, measured), (lanes, seen, excess[0]))
+        if step is None:
+            break
+        cut, placed, lanes = step
     return best[1], best[2]
 
 

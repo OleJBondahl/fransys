@@ -43,7 +43,7 @@ container reaches only the boundary terminals.
 so the build does not ask for it to be wired. `unused=` works on a boundary device and on an
 internal one. On an internal device it declares its functions open on purpose. No unused-pin
 finding is raised, and the device is no interface field. A device the unit returns is a boundary
-too. A function declared unused but wired gives `UNUSED_CONTRADICTED`. The tuple the function returns names the devices a
+too. A function declared unused but wired gives `UNUSED_POINT_WIRED`. The tuple the function returns names the devices a
 container can reach: `io.X1` is the field `X1`. A misspelt field is a type-checker error. A field may hold a nested unit's interface field. That connector, strip, run or terminal becomes this unit's interface too, one level at a time, and prints its full path. The black box a page draws for a nested unit is the unit directly in the page's unit that holds it. A field that holds a strip, a run or a terminal is
 typed `fr.TerminalStrip`, `fr.Run` or `fr.Terminal`.
 `d.series` from a container reach the unit strip's free boundary terminals, the PE core the unit's PE run, and never add one.

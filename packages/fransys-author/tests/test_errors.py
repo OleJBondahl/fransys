@@ -14,43 +14,32 @@ from fransys_model.kernel import make_id
 from fransys_model.vocab import Revision, UnitRelease, UnusedBoundary
 
 
-def test_unknown_mpn_names_the_closest_matches(parts):
+@pytest.mark.parametrize(
+    ("mpn", "tag", "pattern"),
+    [
+        ("TEST-RLY-2C0", "K1", r"TEST-RLY-2C0.*closest.*TEST-RLY-2CO"),
+        ("zzz-nothing-alike-000000", "K1", r"in the loaded libraries$"),
+        (("Gamma", "TEST-RLY-2CO"), "K1", r"TEST-RLY-2CO.*Gamma"),
+        ("TEST-SHARED", "A1", r"ambiguous.*Alpha.*Beta"),
+    ],
+)
+def test_a_bad_item_mpn_is_refused(parts, mpn, tag, pattern):
     d = Design(parts)
-    with pytest.raises(AuthorError, match=r"TEST-RLY-2C0.*closest.*TEST-RLY-2CO"):
-        d.item("TEST-RLY-2C0", tag="K1")
+    with pytest.raises(AuthorError, match=pattern):
+        d.item(mpn, tag=tag)
 
 
-def test_a_known_mpn_is_not_an_error(parts):
+@pytest.mark.parametrize(
+    ("mpn", "tag"),
+    [
+        ("TEST-RLY-2CO", "K1"),
+        (("TestCo", "TEST-RLY-2CO"), "K1"),
+        (("Alpha", "TEST-SHARED"), "A1"),
+    ],
+)
+def test_a_known_mpn_is_not_an_error(parts, mpn, tag):
     d = Design(parts)
-    d.item("TEST-RLY-2CO", tag="K1")
-
-
-def test_unknown_mpn_with_no_close_match_names_none(parts):
-    d = Design(parts)
-    with pytest.raises(AuthorError, match=r"in the loaded libraries$"):
-        d.item("zzz-nothing-alike-000000", tag="K1")
-
-
-def test_unknown_manufacturer_mpn_pair(parts):
-    d = Design(parts)
-    with pytest.raises(AuthorError, match=r"TEST-RLY-2CO.*Gamma"):
-        d.item(("Gamma", "TEST-RLY-2CO"), tag="K1")
-
-
-def test_a_known_manufacturer_mpn_pair_is_not_an_error(parts):
-    d = Design(parts)
-    d.item(("TestCo", "TEST-RLY-2CO"), tag="K1")
-
-
-def test_ambiguous_mpn_asks_for_the_manufacturer_tuple(parts):
-    d = Design(parts)
-    with pytest.raises(AuthorError, match=r"ambiguous.*Alpha.*Beta"):
-        d.item("TEST-SHARED", tag="A1")
-
-
-def test_the_manufacturer_tuple_disambiguates_the_same_mpn(parts):
-    d = Design(parts)
-    d.item(("Alpha", "TEST-SHARED"), tag="A1")
+    d.item(mpn, tag=tag)
 
 
 def test_a_part_with_no_cable_product_facet_is_not_a_cable(parts):
@@ -488,13 +477,6 @@ def test_a_units_revision_key_does_not_collide_with_the_projects_own(parts):
     assert unit_record.key != project_record.key
     assert unit_record.key == ("unit_release", "demo-unit", "1", "1", "revision", "1", "1")
     assert project_record.key == ("revision", "1", "1")
-
-
-def test_profile_with_an_unknown_number_is_refused(parts):
-
-    d = Design(parts)
-    with pytest.raises(AuthorError, match="does not have"):
-        d.profile(wobble_factor=9)
 
 
 class _Skid(NamedTuple):

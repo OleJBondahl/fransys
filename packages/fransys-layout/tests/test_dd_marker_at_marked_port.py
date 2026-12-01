@@ -90,10 +90,11 @@ def _point_under(drawing, tag: str):
     """The text of the terminal printed `tag` (`-X3:1`): its full tag when alone, else its point `1` nearest the strip tag `-X3`."""
     strip, _, point = tag.partition(":")
     texts = [t for t in drawing.texts if t.kind == "TAG"]
-    if alone := next((t for t in texts if t.owner and t.text == tag), None):
+    ids = {s.id for s in drawing.symbols}
+    if alone := next((t for t in texts if t.owner in ids and t.text == tag), None):
         return alone
-    runs = [t for t in texts if t.owner is None and t.text == strip]
-    points = [t for t in texts if t.owner and t.text == point]
+    runs = [t for t in texts if t.owner not in ids and t.text == strip]
+    points = [t for t in texts if t.owner in ids and t.text == point]
     return min(points, key=lambda p: min(abs(p.box.x - r.box.x) + abs(p.box.y - r.box.y) for r in runs), default=None) if runs else None
 
 

@@ -94,7 +94,7 @@ def _refuse_repeated_stems(model: Model, stems: tuple[tuple[Id[Any], str], ...])
     for document_id, stem in stems:
         if stem in held:
             name = f"{stem}.typ"
-            raise _export_name_clash(name, held[stem], document_id, model)
+            raise _export_name_clash(name, (held[stem], document_id), model)
         held[stem] = document_id
 
 

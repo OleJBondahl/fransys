@@ -13,8 +13,9 @@ from pathlib import Path
 import fransys as fr
 import fransys_parts
 import pytest
+from _expected_codes import expect_codes
 from _model_build_cover import system_document, unit_document
-from fransys._export_ledger import ExportNameClashError
+from fransys._export_ledger import ExportNameClashError, _ExportLedger
 from fransys_author.design import Design
 
 # `test_declared_dependencies.py`'s own pattern for importing a sibling root test module by name.
@@ -35,8 +36,10 @@ from fransys_model.derive import (
     export_prefix,
     export_set,
     export_set_name,
+    name_key,
     stale_patterns,
 )
+from fransys_model.derive.facts.export_signs import fold_signs
 from fransys_model.kernel import Draft, Origin, make_id
 from fransys_model.vocab import (
     Item,
@@ -670,4 +673,72 @@ def test_two_units_of_one_release_give_the_second_document_the_keep_one_hint(tmp
     assert [r.hint for r in rows] == [None, "shared-cabinet"]
 
 
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).
+# -- EXPORT-NAMES R2771, R2773: one name key for the ledger, a report is a subject, a stem folds its signs -----
+
+
+def test_two_release_names_that_differ_only_in_case_are_one_file_on_a_folding_filesystem(tmp_path):
+    result, _units = _released_units_with_documents(tmp_path, (("a", "Cabinet", 1, 1), ("b", "cabinet", 1, 1)))
+    with pytest.raises(ExportNameClashError):
+        fr.write(result, tmp_path / "out", unit=None)
+
+
+def test_name_key_folds_signs_then_case_and_a_document_stem_folds_its_signs(tmp_path):
+    result, _units = _released_units_with_documents(tmp_path, (), system_cover="a+b")
+    expect_codes(result, "EXPORT_NAME_CHARACTER", "SYSTEM_DOCUMENT_NO_PROJECT")
+    model = result.model
+    assert name_key(model, "A+B.pdf") == name_key(model, "a-b.pdf")
+    assert fold_signs(model, "a+b") == "a-b"
+    assert "a-b.pdf" in fr.export_names(result).values()
+
+
+def test_a_report_without_a_subject_clashes_with_another_export_of_its_name(tmp_path):
+    result, _units = _released_units_with_documents(tmp_path, (), system_cover="s", project_number="P")
+    ledger = _ExportLedger(result.model, names_only=True)
+    ledger.add("bom", "x.csv", None, lambda: "")
+    ledger.add("bom", "x.csv", None, lambda: "")
+    with pytest.raises(ExportNameClashError, match="the 'bom' and the 'wires' export"):
+        ledger.add("wires", "X.csv", None, lambda: "")
+
+
+def test_a_project_number_release_name_or_cover_stem_with_a_folded_sign_is_refused(tmp_path):
+    expect_codes(_released_units_with_documents(tmp_path, (), system_cover="s", project_number="P+1")[0], "EXPORT_NAME_CHARACTER")
+    expect_codes(_released_units_with_documents(tmp_path, (("a", "a=b", 1, 1),))[0], "EXPORT_NAME_CHARACTER")
+    expect_codes(_released_units_with_documents(tmp_path, (), system_cover="a+b")[0], "EXPORT_NAME_CHARACTER", "SYSTEM_DOCUMENT_NO_PROJECT")
+    clean = _released_units_with_documents(tmp_path, (("a", "a-b", 1, 1),), system_cover="s", project_number="P-1001")[0]
+    assert "EXPORT_NAME_CHARACTER" not in {found.code for found in clean.findings}
+
+
+def _two_lamps(names):
+    parts = fransys_parts.load("demo_parts")
+    d = Design(parts)
+    return parts, d, [d.item("DEMO-LAMP-24", name=name) for name in names]
+
+
+def test_two_nets_or_two_named_items_of_one_scope_that_differ_only_in_case_are_refused():
+    parts, d, (first, second) = _two_lamps(("h1", "h2"))
+    d.net("VCC", first["1"], cls="power")
+    d.net("vcc", second["1"], cls="power")
+    expect_codes(fr.build(parts, d.draft()), "NAME_KEY_TWICE", "FUNCTION_HALF_CONNECTED")
+    parts, d, _lamps = _two_lamps(("relay-a", "Relay-A"))
+    expect_codes(fr.build(parts, d.draft()), "NAME_KEY_TWICE")
+
+
+def test_distinct_names_in_one_scope_are_not_refused():
+    parts, d, (first, second) = _two_lamps(("h1", "h2"))
+    d.net("VCC", first["1"], cls="power")
+    d.net("GND", second["1"], cls="power")
+    built = fr.build(parts, d.draft())
+    expect_codes(built, "FUNCTION_HALF_CONNECTED")
+    assert "NAME_KEY_TWICE" not in {found.code for found in built.findings}
+
+
+def test_a_net_keeps_its_polarity_signs_and_an_item_name_folds_them():
+    """R4090: a net's key folds what its exports drop, not `+` and `-`; an item name folds every designation sign."""
+    parts, d, (first, second) = _two_lamps(("h1", "h2"))
+    d.net("LOOP+", first["1"], cls="power")
+    d.net("LOOP-", second["1"], cls="power")
+    built = fr.build(parts, d.draft())
+    expect_codes(built, "FUNCTION_HALF_CONNECTED")
+    assert "NAME_KEY_TWICE" not in {found.code for found in built.findings}
+    parts, d, _lamps = _two_lamps(("relay+a", "relay-a"))
+    expect_codes(fr.build(parts, d.draft()), "NAME_KEY_TWICE")

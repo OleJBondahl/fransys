@@ -9,8 +9,8 @@ from fransys_model.kernel import natural_key
 
 from .occupancy import cells_between
 from .outputs import Wire
-from .route_astar import Leg, anchor, astar, simplify, tidy
-from .route_env import own_syms, pin_point, pin_side
+from .route_astar import Leg, astar, simplify, tidy
+from .route_env import own_syms, pin_exit, pin_point
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -28,10 +28,9 @@ def end_anchors(env: RouteEnv, link: CrossLink) -> list[tuple[XY, ...]]:
 
     The first two ends keep the link's order; every further end follows in `natural_key` order.
     """
-    step = env.options.wiring_grid
     found = [(a, pin) for a in link.ends if (pin := pin_point(env, a.pin.sym, a.pin.pin)) is not None]
     rest = sorted(found[2:], key=lambda e: natural_key(f"{e[0].pin.sym}.{e[0].pin.pin}"))
-    return [anchor(pin, env.placed[a.pin.sym].footprint, step, pin_side(env, a.pin.sym, a.pin.pin)) for a, pin in [*found[:2], *rest]]
+    return [pin_exit(env, a.pin.sym, a.pin.pin, pin) for a, pin in [*found[:2], *rest]]
 
 
 def mark_anchors(env: RouteEnv, grid: Occupancy, link: CrossLink) -> None:
@@ -59,14 +58,43 @@ def _held(path: Sequence[XY], wire: Sequence[XY], step: int) -> set[XY]:
     }
 
 
+def _meets(a: XY, tree_seg: tuple[XY, XY], i: int, sign: int, reach: int) -> list[int]:
+    """The distances from `a` along axis `i` (direction `sign`, to `reach`) where the tree segment touches the run; an overlap gives its near end."""
+    p, q = tree_seg
+    tp, tq = (p[i] - a[i]) * sign, (q[i] - a[i]) * sign
+    if p[1 - i] == q[1 - i] == a[1 - i]:
+        near, far = max(0, min(tp, tq)), min(reach, max(tp, tq))
+        return [] if near > far else [near]
+    across = tp == tq and 0 <= tp <= reach and min(p[1 - i], q[1 - i]) <= a[1 - i] <= max(p[1 - i], q[1 - i])
+    return [tp] if across else []
+
+
+def _meet(wire: Sequence[XY], tree: Sequence[Sequence[XY]]) -> list[XY]:
+    """The wire with its last segment cut at the first point of the net's tree it meets, so it ends on the tree, never along it (KI-1530).
+
+    A* ends at the cell the tree holds, whose origin may lie past the drawn tree point the wire meets first.
+    """
+    a, b = wire[-2], wire[-1]
+    i = 0 if a[1] == b[1] else 1
+    sign, reach = (1 if b[i] >= a[i] else -1), abs(b[i] - a[i])
+    hits = [h for t in tree for seg in pairwise(t) for h in _meets(a, seg, i, sign, reach) if h > 0]
+    cut = a[i] + sign * min(hits, default=reach)
+    return [*wire[:-1], (cut, b[1]) if i == 0 else (b[0], cut)]
+
+
+def _joined(wire: Sequence[XY], tree: Sequence[Sequence[XY]]) -> tuple[XY, ...]:
+    """The wire met onto the tree (`_meet`); a wire already shorter than two ends stands on the tree and stays."""
+    return tuple(wire) if len(wire) < MIN_ENDS else tuple(tidy(_meet(wire, tree)))
+
+
 def _further(
     env: RouteEnv,
     grid: Occupancy,
     link: CrossLink,
-    ctx: tuple[Sequence[tuple[XY, ...]], Collection[XY]],
+    ctx: tuple[Sequence[tuple[XY, ...]], Collection[XY], Sequence[XY]],
 ) -> tuple[Wire, ...] | None:
     """The ends past the second, each by A* to the cells the pair holds; None on a dead end."""
-    ends, first = ctx
+    ends, first, tree = ctx
     step, held = env.options.wiring_grid, set(first)
     out: list[Wire] = []
     for end in ends:
@@ -77,7 +105,7 @@ def _further(
             return None
         pts = simplify(path, step)
         grid.mark_wire(link.key, pts)
-        wire = tidy([*end, *pts])
+        wire = _joined(tidy([*end, *pts]), [tree, *(w.points for w in out)])
         if len(wire) < MIN_ENDS:
             continue  # the end already stands on the tree: the junction joins it, there is no wire to draw
         held.update(_held(path, wire, step))
@@ -105,14 +133,14 @@ def tree(env: RouteEnv, grid: Occupancy, link: CrossLink, anchors: Sequence[tupl
     pts = simplify(path, step)
     grid.mark_wire(link.key, pts)
     ends = tidy([*anchors[0][:-1], *pts, *reversed(anchors[1][:-1])])
-    more = _further(env, grid, link, (anchors[2:], _held(path, ends, step)))
+    more = _further(env, grid, link, (anchors[2:], _held(path, ends, step), ends))
     return None if more is None else (Wire(link.net, env.page, ends, "routed"), *more)
 
 
 def rise_wire(env: RouteEnv, grid: Occupancy, r: Rise) -> Wire | None:
     """A rise to its trunk cell, the grid point nearest its target, then along the line to it; None when A* finds no path."""
     step = env.options.wiring_grid
-    pin = anchor(r.start, env.placed[r.pin.sym].footprint, step, pin_side(env, r.pin.sym, r.pin.pin))
+    pin = pin_exit(env, r.pin.sym, r.pin.pin, r.start)
     if _on_text(grid, pin):
         return None
     start, goal = _cell(pin[-1], step), _cell((r.target[0] + step // 2, r.target[1] + step // 2), step)

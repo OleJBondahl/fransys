@@ -140,19 +140,13 @@ def test_unit_key_is_the_authoring_key(model: Model) -> None:
     assert unit_key(model, CABINET) == ("cabinet",)
 
 
-def test_unit_chain_below_stops_at_the_given_unit(model: Model) -> None:
-    """The rail, its panel, and no cabinet: the chain stops before the given unit."""
-    assert unit_chain_below(model, CABINET, RAIL) == [RAIL, PANEL]
-
-
-def test_unit_chain_below_none_goes_to_the_top(model: Model) -> None:
-    """With no unit, the chain of the rail runs to the top-level cabinet."""
-    assert unit_chain_below(model, None, RAIL) == [RAIL, PANEL, CABINET]
-
-
-def test_unit_chain_below_the_subject_itself_is_empty(model: Model) -> None:
-    """A subject that is the given unit has an empty chain below it."""
-    assert unit_chain_below(model, RAIL, RAIL) == []
+@pytest.mark.parametrize(
+    ("below", "start", "want"),
+    [(CABINET, RAIL, [RAIL, PANEL]), (None, RAIL, [RAIL, PANEL, CABINET]), (RAIL, RAIL, [])],
+)
+def test_unit_chain_below_ends_before_the_given_unit(model: Model, below, start, want) -> None:
+    """The chain stops before the given unit, runs to the top for none, and is empty for the subject itself."""
+    assert unit_chain_below(model, below, start) == want
 
 
 def test_unit_owned_ids_of_the_cabinet_hold_its_subtree_not_a_sibling(model: Model) -> None:
@@ -204,15 +198,10 @@ def test_release_names_are_one_per_planted_unit(model: Model) -> None:
     assert sorted(release_names(model)) == ["cabinet", "other", "panel", "rail"]
 
 
-def test_subject_part_mpn_of_an_item_and_of_its_function(model: Model) -> None:
-    """The pump item and its function both give the pump's mpn."""
-    assert subject_part_mpn(model, PUMP_ITEM) == "EXAMPLE-P"
-    assert subject_part_mpn(model, PUMP_FN) == "EXAMPLE-P"
-
-
-def test_subject_part_mpn_is_none_without_a_part(model: Model) -> None:
-    """The bare function's item has no part, so no mpn."""
-    assert subject_part_mpn(model, BARE_FN) is None
+@pytest.mark.parametrize(("subject", "want"), [(PUMP_ITEM, "EXAMPLE-P"), (PUMP_FN, "EXAMPLE-P"), (BARE_FN, None)])
+def test_subject_part_mpn_of_an_item_and_of_its_function(model: Model, subject, want) -> None:
+    """The pump item and its function give the pump's mpn; the bare function's item has no part, so none."""
+    assert subject_part_mpn(model, subject) == want
 
 
 def test_part_records_are_the_plants_parts(model: Model) -> None:

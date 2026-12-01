@@ -22,7 +22,7 @@ Every `fr.*` function and handle method opens its docstring with one of four tie
 - `Read:` reads a built model or a part library and changes nothing.
 - `Output:` builds, checks, reports, writes or releases.
 
-A namespace sets the tier of the names under it, so they carry no word: `d.*` is core, `d.detail.*` and `d.layout.*` are detail, and `fr.derive.*` is read.
+A namespace sets the tier of the names under it, so they carry no word: `d.*` is core, `d.layout.*` is detail, and `fr.derive.*` is read.
 Types, constants, colours and exceptions have no tier.
 
 ## Which call first
@@ -50,7 +50,6 @@ and give layout the structure it draws. The detail calls in the table are for th
 |---|---|
 | `X1[3]`, `.inner`, `.outer` | a terminal whose number or side is fixed: a published pinout, or several wires on one terminal |
 | `W1.core(BN, a, b)` | a core whose colour or number a termination plan fixes |
-| `d.detail.busbar(a, b)` | a rack's internal jumper |
 
 `d.series` raises `has no pole pair: its part states no line side` when a part does not say which pin is the line
 side. Fix the part file (`side = "line"`, parts.md), or name the pins one by one in `d.series`. A real circuit that no
@@ -89,7 +88,7 @@ from `fransys.colours`.
 | colour wires by what they carry | `fr.design(..., wiring=)` or `wire={row: ...}` | series.md, Wire colours |
 | a changeover throw in a series | `k1.co_1.no`, `.nc` | series.md, A changeover in a series |
 | earth pins | `d.earth(*pins)` | series.md, earth pins |
-| a busbar | `d.detail.busbar(a, b)` | detail.md |
+| a busbar or a board trace | `d.series(a, b, wire=fr.BUSBAR)` or `wire=fr.TRACE` | series.md, A busbar or a trace |
 | AC or DC supply and rails | `d.ac_supply(...)`, `d.dc_supply(...)` | authoring.md, AC or DC supply and rails |
 | name a place inside a place | `d.location("BATT", text, within="HOLD")` | authoring.md, A place inside a place |
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
@@ -191,7 +190,7 @@ fr.write(result, Path("out"))
 
 ### Detail and edge cases
 
-- `detail.md`: each `d.detail` call, `W1.core`, fixed terminals and `d.layout` advice, with the cases they are for.
+- `detail.md`: `W1.core`, fixed terminals and `d.layout` advice, with the cases they are for.
 - `drawing.md`: what layout reads, a checklist for a readable cabinet, printed sizes and grid pitch.
 - `drawn-ledger.md`: `fr.derive.required_drawn`, the rows a drawing must show and the reasons a row may be carried.
 - `layout-numbers.md`: every `d.layout.profile` keyword.

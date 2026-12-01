@@ -110,7 +110,7 @@ def loose() -> Model:
 def diagram_facts(boxes, lines, width: int = 1868, height: int = 1248) -> DiagramFacts:
     """Hand-built facts for the placer: the boxes and lines on a page of this size."""
     return DiagramFacts(
-        unit=None,
+        scope=None,
         boxes=tuple(boxes),
         lines=tuple(lines),
         text_height=8,

@@ -99,24 +99,20 @@ def test_each_moved_call_builds_the_model_it_built_on_d():
     strip = d.terminal_strip("X1", "DEMO-TB-2.5", 6)
     k1 = d.device("K1", "DEMO-CTR-3P-24")
     t = [strip[i] for i in range(1, 7)]
-    d.detail.busbar(t[0], t[1])
+    d.series(t[0], t[1], wire=fr.BUSBAR)
     d.series(k1.main["1"], t[0].outer, wire=(BK, 1.5))
     assert fr.build(d).model.digest == _DIGEST_BEFORE_THE_MOVE
 
 
 def _owner(name: str):
     d = fr.design("demo_parts")
-    handles = {"fr": fr, "Design": d, "Detail": d.detail, "Layout": d.layout}
+    handles = {"fr": fr, "Design": d, "Layout": d.layout}
     handles["Fn"] = d.device("S1", "DEMO-PB-NC").sw
     handles["Terminal"] = d.terminal_strip("X4", "DEMO-TB-2.5", 2)[1]
     return handles[name]
 
 
-def test_the_moved_busbar_still_lives_on_detail():
-    assert callable(fr.design("demo_parts").detail.busbar)
-
-
-@pytest.mark.parametrize("owner", ["fr", "Design", "Detail", "Layout", "Terminal"])
+@pytest.mark.parametrize("owner", ["fr", "Design", "Layout", "Terminal"])
 def test_an_unknown_or_private_name_names_no_removal(owner):
     for name in ("no_such_name", "__wrapped__"):
         with pytest.raises(AttributeError) as raised:

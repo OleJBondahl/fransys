@@ -37,7 +37,7 @@ class DiagramFacts:
     each column box's least height; `share_tracks` lets disjoint same-column lines share a track.
     """
 
-    unit: Ident | None
+    scope: Ident | None
     boxes: tuple[BoxFacts, ...]
     lines: tuple[LineFacts, ...]
     text_height: int

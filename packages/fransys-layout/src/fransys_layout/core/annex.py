@@ -181,7 +181,7 @@ def _greedy(
 
 def _unplaced(annex: Annex, page: int, ask: Demand) -> Finding:
     text = (
-        f"label of {annex.owner} on page {page} found no room: it needs {ask.box} free beside its owner and no recut gave it; "
+        f"label of {annex.owner} found no room: it needs {ask.box} free beside its owner and no recut gave it; "
         "this is a Fransys defect, report it: no setting changes the layout"
     )
     return Finding("LABEL_NO_ROOM", text, page, annex.owner)

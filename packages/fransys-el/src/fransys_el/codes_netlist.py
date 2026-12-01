@@ -147,7 +147,8 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="Fransys",
         cause=(
             "A reference marker is not drawn as the model gives it: it prints a text other than the one derived, "
-            "stands in another cell than the stored one, stands on no wire of its net, or one reference number names two groups in one drawing set."
+            "stands in another cell than the stored one, stands on no wire of its net, or a stub stands on the wire of another net, "
+            "or one reference number names two groups in one drawing set."
         ),
         fix=_REPORT,
         page="findings-render",

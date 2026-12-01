@@ -59,12 +59,13 @@ def test_returns_to_channels_do_not_cross() -> None:
     assert crossings == 0
 
 
-def test_the_coils_stand_over_the_controller_in_channel_order() -> None:
-    """Every coil over the box, in channel order: none hangs below on a pin of no fixed side."""
+def test_the_coils_stand_in_halves_above_and_below_the_controller_in_channel_order() -> None:
+    """BOX-SIDES, owner 2026-10-18 "circuits above and below": the first half of the channels has its coils over the box, the rest under it,
+    each half in channel order (R467 Q17)."""
     model = _built()
     symbols = [(page, s) for page, drawing in drawn_pages(model).items() for s in drawing.symbols]
-    coils = sorted((ps for ps in symbols if ps[1].key == "operating-device"), key=lambda ps: ps[1].x)
     ((box_page, box),) = ((page, s) for page, s in symbols if s.key == GENERIC_BOX_KEY)
-    assert all(page == box_page and s.y < box.y for page, s in coils)
+    coils = sorted((ps for ps in symbols if ps[1].key == "operating-device"), key=lambda ps: (ps[1].y > box.y, ps[1].x))
+    assert [(page, s.y < box.y) for page, s in coils] == [(box_page, True)] * (COUNT // 2) + [(box_page, False)] * (COUNT // 2)
     coil_tags = [s.tag for s in symbol_subjects(model) if s.key == "operating-device"]
     assert coil_tags == [f"K{i + 1}" for i in range(COUNT)]

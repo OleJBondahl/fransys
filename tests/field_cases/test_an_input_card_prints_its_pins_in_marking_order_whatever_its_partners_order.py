@@ -1,6 +1,6 @@
 """Field case: a 16-channel input module whose wired contacts come interleaved in groups, or fanned from one connector (R11).
 The bug: the box ordered a wired pin by its partners' x, so the interleaved shape printed 1 3 2 5 4 6 and the fan printed 2 3 4 5 6 1.
-Fixed by layout-0264 (amending layout-0250), a box's pins follow marking order and the columns hung under them follow those pins."""
+Fixed by layout-0264 (pins follow marking order) and BT-3 (BOX-SIDES: pin k of the foot edge stands under pin k of the head edge)."""
 
 from functools import cache
 from itertools import combinations, pairwise
@@ -76,18 +76,32 @@ def _cross(a: tuple[tuple[float, float], tuple[float, float]], b: tuple[tuple[fl
     return min(ax0, ax1) < bx0 < max(ax0, ax1) and min(by0, by1) < ay0 < max(by0, by1)
 
 
-def _each_side_in_order(pins: dict[str, Any]) -> None:
+def _each_side_in_order(pins: dict[int, Any]) -> None:
     for side in {y for _, y in pins.values()}:
         row = [n for n in sorted(pins) if pins[n][1] == side]
         assert sorted(row, key=lambda n: pins[n][0]) == row, side
         assert len({pins[n][0] for n in row}) == len(row), side
 
 
+def _pin_over_pin(pins: dict[int, Any]) -> None:
+    """Each edge in marking order; channel k on the head edge and channel k + 3 on the foot edge share one pin x (BOX-SIDES)."""
+    _each_side_in_order(pins)
+    assert {pins[n][1] for n in (1, 2, 3)} == {"n"}
+    assert {pins[n][1] for n in (4, 5, 6)} == {"s"}
+    assert [pins[n][0] for n in (1, 2, 3)] == [pins[n + 3][0] for n in (1, 2, 3)]
+
+
+@pytest.mark.rule("BOX-SIDES")
+@pytest.mark.parametrize("shape", ["interleaved", "fan"])
+def test_a_cards_foot_pins_stand_under_its_head_pins_in_both_shapes(shape: str) -> None:
+    _pin_over_pin(_box_pins(_built(shape))[1])
+
+
 def test_interleaved_groups_hang_six_straight_drops_under_pins_in_order() -> None:
     model = _built("interleaved")
     box, pins = _box_pins(model)
     _each_side_in_order(pins)
-    assert [pins[n][0] for n in range(1, 7)] == sorted(pins[n][0] for n in range(1, 7))
+    _pin_over_pin(pins)
     contacts = _contacts(model, "aux")
     assert sorted(contacts) == list(range(1, 7))
     for n, contact in contacts.items():
@@ -101,21 +115,11 @@ def test_the_interleaved_build_has_no_half_connected_function_and_no_wire_over_a
     assert codes.isdisjoint({"FUNCTION_HALF_CONNECTED", "DRAWING_SHORTS_NETS", "WIRE_MEETS_NET"})
 
 
-def test_a_fan_of_contacts_lands_on_pins_in_marking_order() -> None:
-    model = _built("fan")
-    _, pins = _box_pins(model)
-    _each_side_in_order(pins)
-    wired = [n for n in sorted(pins) if n <= 6]
-    assert {pins[n][1] for n in wired} == {pins[1][1]}
-    assert sorted(wired, key=lambda n: pins[n][0]) == [1, 2, 3, 4, 5, 6]
-    assert sorted(_contacts(model, "no")) == [1, 2, 3, 4, 5, 6]
-
-
 def test_the_fan_columns_stand_in_pin_order_and_cross_no_more_than_before_the_pins_moved() -> None:
     """Acceptance R11-COLUMNS: S1 sorted after S6 (its column took the card's group); 17 crossed."""
     model = _built("fan")
     contacts = _contacts(model, "no")
-    assert sorted(contacts, key=lambda n: contacts[n].x) == [1, 2, 3, 4, 5, 6]
+    assert sorted(contacts, key=lambda n: (contacts[n].x, n)) == [1, 4, 2, 5, 3, 6]
     assert sum(len(d.wires) for d in drawn_pages(model).values()) == 12, "every wire is drawn"
     assert _page_crossings(model) <= 4
 

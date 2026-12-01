@@ -249,7 +249,7 @@ def export_names(result: BuildResult, *, unit: object = None) -> dict[tuple[str,
     Does not write a file, compile a PDF or run `check`.
     """
     model = result.model
-    drawn = _Drawn(model, {}, DiagramLayout(diagrams=()), result.library, {})
+    drawn = _Drawn(model, {}, DiagramLayout(diagrams=(), keys=()), result.library, {})
     resolved = _resolve_unit(model, unit)
     names = _ledger(_Export(drawn, result.settings, resolved, design=_design(model, unit, resolved)), names_only=True).names
     if unit is None:

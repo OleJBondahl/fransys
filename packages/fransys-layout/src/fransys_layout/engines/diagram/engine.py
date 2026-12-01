@@ -1,6 +1,6 @@
 """The diagram engine: one pass from a model to its placed block diagrams."""
 
-from fransys_layout.engines.diagram.read import read_diagrams, read_findings
+from fransys_layout.engines.diagram.read import read_diagrams, read_findings, sheet_keys
 from fransys_layout.engines.diagram.values import DiagramLayout
 from fransys_layout.engines.overview.compose import place_diagram
 from fransys_layout.engines.overview.scene import scene_of
@@ -32,4 +32,5 @@ def lay_out_diagrams(model: Model, library: SymbolLibrary) -> tuple[DiagramLayou
     lint = [lint_diagram(scene_of(f, s)) for f, p in drawn for s in p.sheets]
     found = (*(x for part in lint for x in part), *lost, *read_findings(model))
     ordered = findings_sorted(found, by_message=False)
-    return DiagramLayout(diagrams=tuple(p for _, p in drawn)), ordered
+    placed_diagrams = tuple(p for _, p in drawn)
+    return DiagramLayout(diagrams=placed_diagrams, keys=sheet_keys(placed_diagrams)), ordered

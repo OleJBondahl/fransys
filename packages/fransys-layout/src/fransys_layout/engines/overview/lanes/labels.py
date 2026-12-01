@@ -79,5 +79,5 @@ def label_lines(
         x, y = label_clear(pts, text_height, ln.label_width, runs, taken)
         made = label_box(x, y, ln.label_width, text_height)
         taken.add(made, made)
-        lines.append(DiagramLine(cable=ln.cable, a=ln.a, b=ln.b, points=pts, text_x=x, text_y=y))
+        lines.append(DiagramLine(cable=ln.cable, a=ln.a, b=ln.b, label=ln.label, points=pts, text_x=x, text_y=y))
     return tuple(lines)

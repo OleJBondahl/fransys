@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 import pytest
 from plant import Plant
 
-from fransys_model.derive.designation import location_node_designation
+from fransys_model.checks import check_strip_without_tag
+from fransys_model.derive.designation import designation_refusal, location_node_designation
 from fransys_model.derive.rows_designation import Segment
 from fransys_model.derive.texts.context import PrintContext
 from fransys_model.derive.texts.designation_render import aspect_text, designation_text, node_text
@@ -15,6 +16,8 @@ from fransys_model.refdef import Aspect
 from fransys_model.vocab import DESIGNATION_SCHEME
 from fransys_model.vocab.aspects import AspectNode, Placement
 from fransys_model.vocab.core import Item, Unit
+from fransys_model.vocab.facets.terminal import TerminalFacet
+from fransys_model.vocab.finding_ref import ref
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
@@ -130,3 +133,17 @@ def test_a_product_node_prints_its_dash_designation() -> None:
     plant = Plant()
     product = _node(plant, "jb1-product", Aspect.PRODUCT, "JB1", None)
     assert location_node_designation(plant.model(), product) == "-JB1"
+
+
+def test_a_terminal_of_an_undesignated_strip_is_refused_naming_the_strip() -> None:
+    """KI-1228 tripwire (NUMBERING-CRASH): the refusal asks the terminal's strip too, so it names the strip, not a bare crash."""
+    plant = Plant()
+    strip = plant.item("spare")
+    term = plant.item("spare-t1", parent=strip)
+    plant.add(TerminalFacet(id=make_id(TerminalFacet, ("spare", "1")), key=("spare", "1"), subject=term, group="", index=1))
+    model = plant.model()
+    refusal = designation_refusal(model, term)
+    assert refusal is not None
+    assert str(refusal) == str(designation_refusal(model, strip))
+    (finding,) = check_strip_without_tag(model)
+    assert ref(strip) in finding.message

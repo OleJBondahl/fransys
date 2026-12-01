@@ -7,6 +7,8 @@ import gate_scan
 import pytest
 from surface_census import census, door_census
 
+pytestmark = pytest.mark.internal_source  # reads internal/ source (R4160)
+
 
 def _synthetic(tmp_path):
     """A package `synthpkg` and one reader file; returns the scan dirs and the census root."""

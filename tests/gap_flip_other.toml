@@ -15,7 +15,6 @@
 "tests/test_dd_mates_fanout.py::test_a_black_box_pin_carries_no_star_marker" = "GAP-FLIP-420"
 "tests/test_dd_rack_boxes.py::test_a_module_tag_is_shown_once_on_its_box" = "GAP-FLIP-420"
 # XF-STALE-TESTS (R467, decision 0370): no partner-facing rule in the BOX-SIDES row; the first wired port is N (root reason).
-"tests/test_dd_rack_boxes.py::test_box_ports_face_their_placed_partners[partner below turns V2 south]" = "GAP-FLIP-433"
 "tests/test_dd_stability.py::test_a_derived_key_never_changes_because_of_another_group[B]" = "GAP-FLIP-421"
 "tests/test_dd_stability.py::test_a_derived_key_never_changes_because_of_another_group[C]" = "GAP-FLIP-421"
 "tests/test_dd_stability.py::test_a_derived_key_never_changes_because_of_another_group[D]" = "GAP-FLIP-421"

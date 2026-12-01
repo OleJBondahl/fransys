@@ -146,8 +146,8 @@ def test_no_written_file_has_a_name_windows_forbids(fixture, request, tmp_path, 
     monkeypatch.undo()
     names |= {path.name for path in written}
     _svgs_cache.cache_clear()
-    svgs = _svgs(_Drawn(model, result.drawings, DiagramLayout(diagrams=()), LIBRARY, result.page_svgs))
-    drawn = _Drawn(model, result.drawings, DiagramLayout(diagrams=()), LIBRARY, svgs)
+    svgs = _svgs(_Drawn(model, result.drawings, DiagramLayout(diagrams=(), keys=()), LIBRARY, result.page_svgs))
+    drawn = _Drawn(model, result.drawings, DiagramLayout(diagrams=(), keys=()), LIBRARY, svgs)
     names |= {Path(n).name for n in _exports(_Export(drawn, result.settings))}
     assert names
     assert [name for name in sorted(names) if _windows_forbidden(name)] == []
@@ -169,7 +169,7 @@ def test_the_colon_bug_can_fail_the_naive_way(demo_cabinet, tmp_path, demo_cabin
         _Drawn(
             demo_cabinet,
             board.drawings,
-            DiagramLayout(diagrams=()),
+            DiagramLayout(diagrams=(), keys=()),
             LIBRARY,
             board.page_svgs,
         )

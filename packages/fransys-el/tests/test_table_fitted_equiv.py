@@ -3,9 +3,6 @@
 Today's engine draws one table per coil, `14 + rows * 8` G high (titles, rule, rows,
 closing pad). The layer's `symdef.fitted_table` must give that height and the old width, at R0
 """
-# NET_POTENTIAL_CONFLICT 2 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# NET_SHORTED 2 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
-# WIRE_ROW_UNRESOLVED 6 per default-salt build set (KI-461): planted_model or demo_model 24 V to 0 V short through strip and mate.
 
 import pytest
 from conventions_fixtures import house

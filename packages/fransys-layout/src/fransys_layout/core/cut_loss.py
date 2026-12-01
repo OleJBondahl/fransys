@@ -55,6 +55,26 @@ def _grown(r: Refused, held: Mapping[PinRef, list[Pair]], ink: Collection[Pair],
     return replace(r, ends=tuple(dict.fromkeys((*pins, *(far for p in pins for far in _reach(held.get(p, ()), ink, down))))))
 
 
+def _spent(
+    groups: Iterable[Refused],
+    withheld: Mapping[PinRef, str],
+    fans: tuple[Mapping[PinRef, AbstractSet[PinRef]], Collection[Pair]],
+    conductors: tuple[Iterable[Pair], AbstractSet[Pair]],
+) -> dict[PinRef, str]:
+    """The fan pins a group names over no wire of their own whose fan conductors all go, with their nets (`whole`)."""
+    fan_of, ink = fans
+    far_ends, pairs = conductors
+    return {
+        x: g.net
+        for g in groups
+        for x in g.ends or ()
+        if x not in withheld
+        and x in fan_of
+        and all(_rides(x, p, fan_of, ink) for p in g.ends or ())
+        and all((x, y) in pairs for a, y in far_ends if a == x and y in fan_of[x])
+    }
+
+
 def whole(
     lost: Iterable[Refused], far_ends: Iterable[Pair], ink: Collection[Pair], gone: tuple[AbstractSet[Pair], AbstractSet[str]], fans: Iterable[Fan]
 ) -> tuple[tuple[Refused, ...], dict[PinRef, str]]:
@@ -70,19 +90,15 @@ def whole(
     lost = list(lost)
     named = [r for r in lost if len(r.ends or ()) > 1 or any(p in held for p in r.ends or ())]
     down = {p for r in named for p in r.ends or ()}
-    groups = tuple(_grown(r, held, ink, down) for r in named)
-    fan_of = fan_pins(fans)
     withheld = {p: r.net for r in lost for p in r.ends or ()}
-    spent = {
-        x: g.net
-        for g in groups
-        for x in g.ends or ()
-        if x not in withheld
-        and x in fan_of
-        and not any((p, x) in ink for p in g.ends or ())
-        and all((x, y) in pairs for a, y in far_ends if a == x and y in fan_of[x])
-    }
-    return groups, withheld | spent
+    fan_of = fan_pins(fans)
+    spent: dict[PinRef, str] = {}
+    while True:  # a spent pin is no live partner: its lost pin's riders are named too, which can spend more; the set only grows
+        groups = tuple(_grown(r, held, ink, down | spent.keys()) for r in named)
+        more = _spent(groups, withheld, (fan_of, ink), (far_ends, pairs))
+        if more.keys() <= spent.keys():
+            return groups, withheld | spent
+        spent |= more
 
 
 def _end(

@@ -19,7 +19,7 @@ def test_same_model_with_other_drawings_is_not_served_the_earlier_drawing(demo_c
     assert real  # examined: the cabinet really has drawn pages
     pipeline._svgs_cache.cache_clear()
     pipeline._result_svgs(replace(demo_cabinet_result, drawings={}, page_svgs={}))
-    none = DiagramLayout(diagrams=())
+    none = DiagramLayout(diagrams=(), keys=())
     after = pipeline._svgs(pipeline._Drawn(model, real, none, LIBRARY, pages))
     pipeline._svgs_cache.cache_clear()
     assert after == pipeline._svgs(pipeline._Drawn(model, real, none, LIBRARY, pages))

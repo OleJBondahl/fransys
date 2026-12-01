@@ -180,13 +180,14 @@ def _crossing(
     boundary = {p for u in problem.facts.units for p in u.boundary}
     unit_of = {s.id: s.unit for s in problem.symbols}
     on = {a.pin: _attached_on(f, where) for f in flow.fans for a in (*f.drivers, *f.legs)}
+    mated = mating_stands(problem)  # its stub stands at the mating port, whatever its fan
     out: list[Ref] = []
     for net in (n for n in problem.nets if n.crosses_unit):
         placed = [p for p in net.pins if p.sym in where]
         pages = [where[p.sym] for p in placed]
         in_units = {unit_of[p.sym] for p in placed if p in boundary}
         ends = tuple(
-            RefEnd(where[p.sym], None, p, stand=stand_class(on[p][where[p.sym]] if p in on else 0))
+            RefEnd(where[p.sym], None, p, stand=StandClass.PIN if p in mated else stand_class(on[p][where[p.sym]] if p in on else 0))
             for p in placed
             if (p in wired_out and p not in carried)
             or (p not in held and (p in boundary or (pages.count(where[p.sym]) == 1 and unit_of[p.sym] not in in_units)))
@@ -323,7 +324,7 @@ def account(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int]
     kept, legs = _legs(problem, flow, where, pages, (ink | carried, made, planned))
     refs = _named([*_merged([*kept, *fanned]), *legs], far_ends, ink)
     stubbed = frozenset(e.pin for r in made for e in r.ends if e.pin)
-    return Account(ink, tuple(refs), stubbed, carried_pins([*planned, *refs], ink), frozenset(lead), tuple(unjoined))
+    return Account(ink, tuple(refs), stubbed, carried_pins([*planned, *refs], ink, mating_stands(problem)), frozenset(lead), tuple(unjoined))
 
 
 def _named(refs: Sequence[Ref], far_ends: Collection[Pair], ink: Collection[Pair]) -> list[Ref]:
@@ -407,7 +408,9 @@ def _legs(
     rows = {(plan.page, c): r for plan in pages for r, row in enumerate(plan.rows) for c in row.columns}
     drawn = {*ink, *_on_lane(problem, flow, where, (ink, arrows))}
     undrawn = {a for a, b in problem.facts.far_ends if (a, b) not in drawn}
-    legged = sided & undrawn  # MARKER-FREE-SIDE (R1308, R1541): a leg stands only at a pin with an undrawn conductor
+    legged = (sided & undrawn) - mating_stands(
+        problem
+    ).keys()  # MARKER-FREE-SIDE (R1308, R1541): a leg stands only at a pin with an undrawn conductor; MATE-STUB-SIDE: a mated pin has none
     held = (legged, {p for n in problem.nets for p in n.legless}, arrows, {plan.page: plan for plan in pages})  # legless: no leg line, a trunk end
     legs: list[Ref] = []
     carried: set[PinRef | None] = set()

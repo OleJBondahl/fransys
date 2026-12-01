@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from .pack import attachments, lane_pins, placed_columns
+from .pack import Faces, attachments, lane_pins, placed_columns
 from .pack_row import RowSpec, pin_pitches
 from .values import PagePlan, RowPlan
 
@@ -39,7 +39,7 @@ def _window(
     plan = PagePlan(0, unit, (RowPlan(tuple(cols), tuple(by_id)),), groups=())
     here = tuple(columns[c] for c in cols)
     attach = attachments(here, by_id)
-    pcs = placed_columns(plan, columns, by_id, attach, syms)
+    pcs = placed_columns(plan, columns, attach, Faces(by_id, syms, options.card_edges[1]))
     return RowSpec(tuple(cols), tuple(blocks), pcs, syms, options, attach, {}, more_pins=lane_pins(here, by_id))
 
 

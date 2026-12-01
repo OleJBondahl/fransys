@@ -262,7 +262,7 @@ def _join_both(monkeypatch: pytest.MonkeyPatch, union: UnionFind[Any], *numbered
     monkeypatch.setattr(drawn_references, "_stands", lambda *_: True)
     pages = {name: part for _, (name, part, _) in numbered}
     nets = {k: v for _, (_, _, found) in numbered for k, v in found.items()}
-    refs = join_references(None, pages, None, union)  # ty: ignore[invalid-argument-type] - doubles
+    refs = join_references(None, pages, None, union, frozenset())  # ty: ignore[invalid-argument-type] - doubles
     return refs, join_lanes(union, pages, refs, nets)  # ty: ignore[invalid-argument-type] - doubles
 
 

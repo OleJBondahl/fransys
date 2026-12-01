@@ -179,6 +179,7 @@ def test_a_bad_ruff_exit_code_raises_instead_of_returning_empty_sections(monkeyp
 # --- limits/checker drift guard --------------------------------------------------------------
 
 
+@pytest.mark.internal_source  # reads internal/ source (R4160)
 def test_assert_limits_match_checkers_passes_for_the_real_starting_limits():
     """The hand-authored `STARTING_LIMITS` agree with every checker's own hardcoded default."""
     lean_check._assert_limits_match_checkers(lean_check.STARTING_LIMITS)

@@ -101,7 +101,7 @@ def test_a_page_over_its_room_gets_page_overflow_naming_page_overflow_and_fix() 
     assert found[0].subject == cut2.blocks[0].blocks[0].id
     assert "5 G wide" in found[0].text
     assert "enlarge the page" in found[0].text
-    assert found[0].text.startswith(f"{'set ' + cut2.spec.pages[0].unit + ', ' if cut2.spec.pages[0].unit else ''}page 1, row 0 (devices ")
+    assert (found[0].unit, found[0].row) == (cut2.spec.pages[0].unit or None, 0)
     assert len(after.pages) == 1
 
 
@@ -111,7 +111,7 @@ def test_a_measured_row_gives_the_figures_and_the_culprit_the_finding_names() ->
     rows = row_measures(after, cut2, prob, OPTS)
     wide = max(rows, key=lambda m: (m.width, m.row))
     assert (wide.width - (prob.area.w - 2 * OPTS.margin.w)) // 8 == int(found[0].text.partition(" G wide")[0].rpartition(" ")[2])
-    assert f"row {wide.row} (devices {', '.join(wide.devices)})" in found[0].text
+    assert (found[0].row, found[0].devices) == (wide.row, wide.devices)
     assert (wide.height, wide.width) == after.pages[0].rows[wide.row]
     assert wide.term == RowTerm.BODY
 

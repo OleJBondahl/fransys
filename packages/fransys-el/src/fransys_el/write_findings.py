@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 from fransys_layout import FINDING_CODES as LAYOUT_CODES
 from fransys_model.kernel import CodeBook
-lazy from fransys_model.derive import item_designation, pdf_page, tag_text, unit_label
+lazy from fransys_model.derive import finding_where, item_designation, pdf_page, tag_text, unit_label
 lazy from fransys_model.kernel import Finding as KernelFinding
 
 from .codes import FINDING_CODES
@@ -26,8 +26,6 @@ if TYPE_CHECKING:
     from fransys_model.vocab import Function, Item
 
 __all__ = ["kernel_findings"]
-
-_DEVICES = re.compile(r"\(devices ([^)]*)\)")  # a row's devices as designations: a relay's contacts print its tag once
 
 _BY_CODE = CodeBook(*LAYOUT_CODES, *FINDING_CODES)
 
@@ -46,26 +44,41 @@ def _subjects(known: Mapping[str, Id[object]], text: str | None) -> tuple[tuple[
     return mapped, tuple(t for t, h in zip(tokens, heads, strict=True) if mapped and h not in known)
 
 
-def _named(model: Model, symbols: Mapping[str, Id[object]], text: str) -> str:
-    """`text` with each core symbol key and unit id it prints replaced by its designation or label: a key is internal."""
+def _names(model: Model, symbols: Mapping[str, Id[object]]) -> dict[str, str]:
+    """The designation or label of each core symbol key and unit id: a key is internal."""
     functions = model.tables.get("function", {})
     names = {
         k: tag_text(model, cast("Id[Function]", f)) if f in functions else item_designation(model, cast("Id[Item]", f)) for k, f in symbols.items()
     }
-    names |= {u.value: unit_label(model, u) for u in model.tables.get("unit", {})}
+    return names | {u.value: unit_label(model, u) for u in model.tables.get("unit", {})}
+
+
+def _named(names: Mapping[str, str], text: str) -> str:
+    """`text` with each core key it prints replaced by its name."""
     if not names:
         return text
-    keys = re.compile("|".join(re.escape(k) for k in names))
-    named = keys.sub(lambda m: names[m.group()], text)
-    return _DEVICES.sub(lambda m: f"(devices {', '.join(dict.fromkeys(m[1].split(', ')))})", named)
+    return re.compile("|".join(re.escape(k) for k in names)).sub(lambda m: names[m.group()], text)
 
 
-def _printed_page(model: Model, pages: Mapping[int, Page], found: CoreFinding) -> str:
-    """The text of `found` with its own set-local page number replaced by the sheet number the PDF prints (`derive.pdf_page`)."""
+def _sheet(model: Model, pages: Mapping[int, Page], found: CoreFinding, number: int) -> int:
+    """The sheet number the PDF prints for core page `number`."""
+    page = pages.get(number) or refuse(f"finding {found.code} on page {number}", "pass the written layout's pages: it has no sheet number")
+    return pdf_page(model, page)
+
+
+def _unit_label(names: Mapping[str, str], code: str, unit: str | None) -> str | None:
+    """The set's label; None is the root set, an unknown unit is refused."""
+    return None if unit is None else names.get(unit) or refuse(f"finding {code} in unit {unit}", "name the unit: it is not a model unit")
+
+
+def _located(model: Model, pages: Mapping[int, Page], names: Mapping[str, str], found: CoreFinding, text: str) -> str:
+    """`text` after where `found` stands: the sheet number the PDF prints (`derive.pdf_page`), its set, row and devices by name."""
     if found.page is None:
-        return found.text
-    page = pages.get(found.page) or refuse(f"finding {found.code} on page {found.page}", "pass the written layout's pages: it has no sheet number")
-    return re.sub(rf"\bpage {found.page}\b", f"page {pdf_page(model, page)}", found.text)
+        return text
+    unit = _unit_label(names, found.code, found.unit)
+    other = None if found.other_page is None else _sheet(model, pages, found, found.other_page)
+    where = finding_where(_sheet(model, pages, found, found.page), unit, found.row, (names[d] for d in found.devices), other)
+    return f"{where}: {text}"
 
 
 def _message(text: str, unmapped: tuple[str, ...]) -> str:
@@ -80,6 +93,7 @@ def kernel_findings(
     `symbols` maps a core symbol id to its function; `pages` (core number to `Page`) gives a row finding its PDF page number.
     """
     known = {**net_ports(model), **id_texts(model), **symbols}
+    names = _names(model, symbols)
     out = []
     for found in findings:
         info = _BY_CODE.get(found.code)
@@ -91,7 +105,7 @@ def kernel_findings(
         subjects, unmapped = _subjects(known, found.subject)
         out.append(
             info.finding(
-                subjects, _message(_named(model, symbols, _printed_page(model, pages, found)), unmapped)
+                subjects, _message(_located(model, pages, names, found, _named(names, found.text)), unmapped)
             )  # the code is registry-checked above
         )
     return tuple(out)

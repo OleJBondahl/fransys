@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from .arrow_reserve import lead_reserve, row_arrows, row_legs
 from .pack_row import solve_row
-from .row_names import row_where
+from .row_names import row_devices
 from .rowspec import one_row
 from .values import Finding, g_text
 
@@ -36,10 +36,10 @@ def row_specs(env: PageEnv) -> tuple[RowSpec, ...]:
 def _wider(env: PageEnv, index: int, overflow: int) -> Finding:
     first = env.plan.rows[index].blocks[0]
     text = (
-        f"{row_where(env.plan, index, env.blocks, env.columns)}: {g_text(overflow)} G wider than the page; shorten the row, "
+        f"{g_text(overflow)} G wider than the page; shorten the row, "
         "lower the column count of the block, split the device over two units or choose paper A2 in the settings"
     )
-    return Finding("WIDER_THAN_PAGE", text, env.plan.page, first)
+    return Finding("WIDER_THAN_PAGE", text, env.plan.page, first, env.plan.unit or None, index, row_devices(env.plan, index, env.blocks, env.columns))
 
 
 def place_x(env: PageEnv) -> tuple[dict[str, int], tuple[Finding, ...]]:

@@ -237,4 +237,4 @@ stock = 0
 
 [fallback_property]
 # R4121: failing cases of the lost-pin property (test_drawn_netlist, 143 cases over 8 pool shapes) per finding code; a case counts once per code. Every other code holds 0. It only falls.
-TEXT_HIDES_TEXT = 74  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX
+TEXT_HIDES_TEXT = 16  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured)

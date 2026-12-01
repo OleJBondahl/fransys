@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from uuid import NAMESPACE_URL, uuid5
 
 import pytest
 
@@ -22,7 +23,7 @@ from fransys_layout.core.topology_fans import (
 from fransys_layout.core.topology_nets import FanEnv, fans_of
 from fransys_layout.core.values import PinRef
 
-from .flow_builders import elem, free, net
+from .flow_builders import elem, flow_of, free, net
 from .topology_fixtures import box, read
 
 
@@ -181,3 +182,27 @@ def test_an_element_wired_to_a_cross_net_by_one_pin_and_a_fan_by_the_other_is_de
     lanes = {id(lane): lane for lane in (*env.lanes, *(v[0] for v in slot.values()))}
     standing = [c.sym for lane in lanes.values() for c in lane.cells]
     assert (len(links), len(fans), standing.count("h")) == (1, 1, 1)
+
+
+def _salted_fans(salt: str) -> str:
+    """Three fans (hubs and legs) under `salt`: symbol ids are designation + hex, net ids hex, as in a build; the flow with each id read back."""
+    names = [*(f"S{i}" for i in range(3)), *(f"C{i}" for i in range(6)), *(f"H{i}" for i in range(3)), *(f"N{i}" for i in range(3))]
+    ids = {n: uuid5(NAMESPACE_URL, f"salt-{salt}{n}").hex for n in names}
+    ids = {n: h if n[0] == "N" else f"{n}@{h}" for n, h in ids.items()}
+    syms = [*(elem(ids[n]) for n in names if n[0] in "SC"), *(free(ids[n]) for n in names if n[0] == "H")]
+    nets = [
+        net(ids["N0"], f"{ids['S0']}.s", f"{ids['H0']}.n", f"{ids['C0']}.n", f"{ids['C1']}.n"),
+        net(ids["N1"], f"{ids['S1']}.s", f"{ids['H1']}.n", f"{ids['H2']}.n", f"{ids['C3']}.n", f"{ids['C4']}.n"),
+        net(ids["N2"], f"{ids['S2']}.s", f"{ids['C5']}.n", f"{ids['C2']}.n"),
+    ]
+    out = repr(flow_of(syms, nets))
+    for name, one in ids.items():
+        out = out.replace(one, name)
+    return out
+
+
+@pytest.mark.rule("BUNDLE")
+@pytest.mark.parametrize("id_set", ["a", "b", "c", "d", "e"])  # not named `salt`: that name marks a test salted, left out of `just ci`
+def test_a_fan_deals_the_same_lanes_at_every_id_salt(id_set: str) -> None:
+    """NUMBER-SORT, layout-0465: nets, hubs and legs are dealt in the order given, so a salt moves no lane."""
+    assert _salted_fans(id_set) == _salted_fans("-")

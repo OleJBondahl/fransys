@@ -37,12 +37,22 @@ def _id(name: str) -> Id[Any]:
 
 
 def _box(name: str, *texts: int) -> BoxFacts:
-    return BoxFacts(box=_id(name), text_widths=texts or (40,), dashed=False)
+    return BoxFacts(box=_id(name), texts=("t",) * len(texts or (40,)), text_widths=texts or (40,), dashed=False)
 
 
 def _line(a: str, b: str, label: int = 20, tab_a: int | None = None, tab_b: int | None = None):
     cable = Id(kind="item", value=f"w-{a}{b}")
-    return LineFacts(cable=cable, a=_id(a), b=_id(b), label_width=label, tab_a=tab_a, tab_b=tab_b)
+    return LineFacts(
+        cable=cable,
+        a=_id(a),
+        b=_id(b),
+        label="l",
+        label_width=label,
+        tab_a=tab_a,
+        tab_b=tab_b,
+        tab_a_text=None if tab_a is None else "t",
+        tab_b_text=None if tab_b is None else "t",
+    )
 
 
 def _build(facts: DiagramFacts) -> Frame:

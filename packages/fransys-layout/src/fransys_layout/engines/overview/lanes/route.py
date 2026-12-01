@@ -15,7 +15,7 @@ from fransys_layout.engines.overview.sheet_values import (
     PlacedSheet,
     PlacedText,
 )
-from fransys_layout.engines.overview.sizes import TRACK_PITCH, tab_reach
+from fransys_layout.engines.overview.sizes import TRACK_PITCH, tab_reach, tab_text
 from fransys_layout.geometry import PAGE_PAD, Box, Point
 lazy from fransys_layout.engines.overview.lanes.channels import Channel
 
@@ -93,11 +93,13 @@ def sheet(
     tabs: dict[Ident, list[DiagramTab]] = {b: [] for b in rect}
     for (line, box), e in sorted(by.items(), key=lambda kv: (kv[1].y, kv[0][0])):
         if e.tab is not None:
-            tabs[box].append(DiagramTab(cable=facts.diagram.lines[line].cable, side=e.side, y=e.y, text_width=e.tab))
+            ln = facts.diagram.lines[line]
+            tabs[box].append(DiagramTab(cable=ln.cable, side=e.side, y=e.y, text=tab_text(ln, box), text_width=e.tab))
     boxes = tuple(
         DiagramBox(
             box=b.box,
             dashed=b.dashed,
+            texts=b.texts,
             x=r.x,
             y=r.y,
             width=r.width,

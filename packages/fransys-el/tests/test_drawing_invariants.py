@@ -69,12 +69,12 @@ def test_a_text_on_a_body_raises_overlap():
 
 def test_a_slot_text_on_a_neighbours_body_or_beyond_the_page_is_seen():
     """TEXT-BOX-MEASURED: the box symdef measured around a slot string is ink the page checks read."""
-    owner = replace(_symbol("a", Box(1, 1, 10, 10)), slot_ink=(("marking.x", Box(20, 20, 6, 2)),))
+    owner = replace(_symbol("a", Box(1, 1, 10, 10)), slots=(("marking.x", "X"),), slot_ink=(("marking.x", Box(20, 20, 6, 2)),))
     clear = _drawing(owner, _symbol("b", Box(40, 40, 10, 10)))
     assert _codes(clear) == []
     over = _drawing(owner, _symbol("b", Box(22, 19, 10, 10)))
     assert _codes(over) == ["OVERLAP"]
-    out = _drawing(replace(_symbol("a", Box(1, 1, 10, 10)), slot_ink=(("marking.x", Box(97, 20, 6, 2)),)))
+    out = _drawing(replace(_symbol("a", Box(1, 1, 10, 10)), slots=(("marking.x", "X"),), slot_ink=(("marking.x", Box(97, 20, 6, 2)),)))
     assert _codes(out) == ["OUT_OF_PAGE"]
 
 
@@ -82,7 +82,9 @@ def test_two_slot_texts_of_one_symbol_that_share_area_raise_text_hides_text_and_
     """TEXT-BOX-MEASURED, R2667: two pin names of one box that overprint hide each other; names that only touch do not; two bodies are OVERLAP."""
     names = (("marking.a", Box(20, 20, 40, 8)), ("marking.b", Box(36, 20, 40, 8)))
     apart = (("marking.a", Box(20, 20, 16, 8)), ("marking.b", Box(36, 20, 40, 8)))
-    assert [_codes(_drawing(replace(_symbol("a", Box(1, 1, 10, 10)), slot_ink=ink))) for ink in (names, apart)] == [["TEXT_HIDES_TEXT"], []]
+    assert [
+        _codes(_drawing(replace(_symbol("a", Box(1, 1, 10, 10)), slots=tuple((n, "X") for n, _ in ink), slot_ink=ink))) for ink in (names, apart)
+    ] == [["TEXT_HIDES_TEXT"], []]
     assert _codes(_drawing(_symbol("a", Box(1, 1, 10, 10)), _symbol("b", Box(5, 5, 10, 10)))) == ["OVERLAP"]
 
 
@@ -364,8 +366,33 @@ def test_the_drawn_netlist_hands_the_checks_the_ink_of_every_symbol(laid):
 @pytest.mark.rule("TEXT-HIDES-TEXT")
 def test_two_markers_that_meet_are_one_text_hides_text_member_and_a_marker_over_a_plain_body_is_overlap():
     def marker(sid: str, ink: tuple[tuple[str, Box], ...] = ()) -> DrawnSymbol:
-        return replace(_symbol(sid, Box(1 if sid == "a" else 6, 1, 10, 10)), key="reference-marker", ports=("P",), net="n", slot_ink=ink)
+        return replace(
+            _symbol(sid, Box(1 if sid == "a" else 6, 1, 10, 10)),
+            key="reference-marker",
+            ports=("P",),
+            net="n",
+            slots=tuple((n, "X") for n, _ in ink),
+            slot_ink=ink,
+        )
 
     slot = (("marking.x", Box(8, 1, 6, 2)),)  # the slot ink of "a" lies on "b": it folds into the pair of the two bodies
     assert _codes(_drawing(marker("a", slot), marker("b"))) == ["TEXT_HIDES_TEXT"]
     assert _codes(_drawing(marker("a"), _symbol("c", Box(6, 1, 10, 10)))) == ["OVERLAP"]
+
+
+def test_an_overlap_message_names_each_text_string_and_owner_the_wire_id_and_a_position():
+    """R1885 (b): the text's string and owner, the wire's id and net, the body's key and place, never the pair kind alone."""
+    body = _symbol("a", Box(1, 1, 10, 10))
+    text = DrawnText("T1", Box(2, 2, 4, 2), "TAG", "NW", "own-1")
+    (on_body,) = page_overlaps(_drawing(body, texts=(text,))[PAGE])[0]
+    assert on_body == 'text "T1" (TAG, owner own-1) at (2, 2) / k-a at (1, 1)'
+    struck = DrawnText("T2", Box(20, 20, 20, 10), "designation", "NW")
+    wire = DrawnWire("w9", ((0, 0), (60, 60)), "signal", net="n-5")
+    drawing = Drawing(Size(100, 100), (), (wire,), (struck,), (), "v")
+    assert page_overlaps(drawing)[0] == ['wire w9 (net n-5) / text "T2" (designation) at (20, 20)']
+    through = Drawing(Size(100, 100), (body,), (replace(wire, points=((0, 5), (30, 5))),), (), (), "v")
+    (member,) = (f.message for f in drawing_invariant_findings(Netlist({PAGE: _portless_part(through)}, UnionFind(), {}, {}, {}, {})))
+    assert "wire w9 (net n-5) / k-a at (1, 1)" in member
+    owner = replace(_symbol("a", Box(1, 1, 10, 10)), slots=(("marking.x", "PE1"),), slot_ink=(("marking.x", Box(20, 20, 6, 2)),))
+    (slot_member,) = page_overlaps(_drawing(owner, _symbol("b", Box(22, 19, 10, 10)))[PAGE])[0]
+    assert slot_member == 'text "PE1" (SLOT, owner a) at (20, 20) / k-b at (22, 19)'

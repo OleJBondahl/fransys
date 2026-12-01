@@ -19,12 +19,17 @@ class DiagramLayout:
     """The placed diagram of each reading that could be drawn, in the engine's order.
 
     A reading that cannot be placed is absent. Every marker has a line of its cable and ends.
+    `keys` are the sheets' `diagram_sheet_key`, parallel to `sheet_places`.
     """
 
     diagrams: tuple[PlacedDiagram, ...]
+    keys: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        """Check every sheet's markers."""
+        """Check every sheet's markers and that each sheet has its key."""
+        if len(self.keys) != len(self.sheet_places()):
+            msg = "a diagram layout needs one key per sheet"
+            raise LayoutError(msg)
         for diagram in self.diagrams:
             for sheet in diagram.sheets:
                 _check_markers(sheet)

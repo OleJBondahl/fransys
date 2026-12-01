@@ -121,6 +121,7 @@ _.terminal_strip  # TESTS fransys-author/tests/surface/test_terminal_strip.py:18
 _.sheet_places  # OTHER fransys/src/fransys/_layout_need.py:72
 _.at_sheet  # OTHER fransys-render/src/fransys_render/diagram.py:36
 _.where_digit_rounds  # OTHER fransys-el/src/fransys_el/placement_syms.py:94
+_.other_page  # OTHER fransys-el/src/fransys_el/write_findings.py:79
 
 # PlacedWire.run_a/run_b (layout-0408): read only by fransys_render.cables, which draws them.
 _.run_a  # FIELDS fransys-layout/src/fransys_layout/engines/cable/values.py:147

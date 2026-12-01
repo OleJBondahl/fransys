@@ -17,11 +17,11 @@ if TYPE_CHECKING:
     from ._cable_pen import Pen
 
 
-def line_parts(pen: Pen, line: DiagramLine, designation: str) -> str:
-    """One line as a polyline, its designation centred on its text place."""
+def line_parts(pen: Pen, line: DiagramLine) -> str:
+    """One line as a polyline, its label centred on its text place."""
     points = tuple((p.x, p.y) for p in line.points)
     top = line.text_y - pen.font_g // 2
-    return pen.wire("diagram_line", points) + pen.text("line", (line.text_x, top), designation, middle=True)
+    return pen.wire("diagram_line", points) + pen.text("line", (line.text_x, top), line.label, middle=True)
 
 
 def marker_parts(

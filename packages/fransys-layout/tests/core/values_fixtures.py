@@ -189,7 +189,7 @@ def layout() -> CoreLayout:
                     (StripRun("RG", ("K1",), "RG run at K1"),),
                 ),
             ),
-            (Finding("PAGE_OVERFLOW", "too tall", 1, "K1"),),
+            (Finding("PAGE_OVERFLOW", "too tall", 1, "K1", "u1", 0, ("K1", "K2"), 2),),
             (Outline("u", 1, BOX, 0),),
         ),
         routes=Routes(

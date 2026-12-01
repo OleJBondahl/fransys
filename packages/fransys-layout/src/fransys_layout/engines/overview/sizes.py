@@ -46,11 +46,27 @@ def label_room(label_width: int) -> int:
 
 
 def measured_box(box: Ident, texts: Iterable[str], height: int, *, dashed: bool) -> BoxFacts:
-    """A box's facts: the width of each text line at `height`."""
-    return BoxFacts(box=box, text_widths=tuple(text_width_g(t, height=height) for t in texts), dashed=dashed)
+    """A box's facts: each text line and its width at `height`."""
+    lines = tuple(texts)
+    return BoxFacts(box=box, texts=lines, text_widths=tuple(text_width_g(t, height=height) for t in lines), dashed=dashed)
 
 
 def measured_line(ends: tuple[Ident, Ident, Ident], label: str, tabs: tuple[str | None, str | None], height: int) -> LineFacts:
-    """A line `(cable, a, b)`'s facts: its label's width and the width of each tab it has (None for no tab)."""
+    """A line `(cable, a, b)`'s facts: its label and the text of each tab it has (None for no tab), each with its width."""
     tab_a, tab_b = (None if t is None else text_width_g(t, height=height) for t in tabs)
-    return LineFacts(cable=ends[0], a=ends[1], b=ends[2], label_width=text_width_g(label, height=height), tab_a=tab_a, tab_b=tab_b)
+    return LineFacts(
+        cable=ends[0],
+        a=ends[1],
+        b=ends[2],
+        label=label,
+        label_width=text_width_g(label, height=height),
+        tab_a=tab_a,
+        tab_b=tab_b,
+        tab_a_text=tabs[0],
+        tab_b_text=tabs[1],
+    )
+
+
+def tab_text(line: LineFacts, box: Ident) -> str:
+    """The text of the tab `line` has on `box`: its `b` end's when both ends are the box, as the render dict was."""
+    return (line.tab_b_text if line.b == box else line.tab_a_text) or ""

@@ -1,5 +1,9 @@
 """Known answers for the pure reads of a Drawing (R218)."""
 
+import ast
+from pathlib import Path
+
+from fransys_layout import drawing_reads
 from fransys_layout.core.values import Box, Size
 from fransys_layout.drawing import (
     Drawing,
@@ -80,7 +84,7 @@ def test_struck_by_an_edge_run_and_a_diagonal() -> None:
 
 
 def test_page_texts_ends_with_the_ink_of_each_slot_string() -> None:
-    owner = DrawnSymbol("s", "k", 0, 0, "R0", slot_ink=(("marking.a", Box(3, 3, 6, 2)),))
+    owner = DrawnSymbol("s", "k", 0, 0, "R0", slots=(("marking.a", "A1"),), slot_ink=(("marking.a", Box(3, 3, 6, 2)),))
     drawing = Drawing(Size(100, 100), (owner,), (), (_text(0, 0),), (), "v")
     assert [t.box for t in page_texts(drawing)] == [Box(0, 0, 10, 4), Box(3, 3, 6, 2)]
 
@@ -96,3 +100,16 @@ def test_page_texts_order() -> None:
         "v",
     )
     assert page_texts(drawing) == (free, outlined)
+
+
+def test_slot_text_carries_the_slot_string() -> None:
+    owner = DrawnSymbol("s", "k", 0, 0, "R0", slots=(("marking.a", "A1"), ("marking.b", "B2")), slot_ink=(("marking.b", Box(3, 3, 6, 2)),))
+    drawing = Drawing(Size(100, 100), (owner,), (), (), (), "v")
+    assert [(t.text, t.kind, t.owner) for t in page_texts(drawing)] == [("B2", "SLOT", "s")]
+
+
+def test_drawing_reads_defines_no_protocol_class() -> None:
+    """The reads take the drawing's own values, so no class in drawing_reads subclasses Protocol."""
+    tree = ast.parse(Path(drawing_reads.__file__).read_text())
+    bases = [ast.unparse(b).rsplit(".", 1)[-1] for n in ast.walk(tree) if isinstance(n, ast.ClassDef) for b in n.bases]
+    assert "Protocol" not in bases

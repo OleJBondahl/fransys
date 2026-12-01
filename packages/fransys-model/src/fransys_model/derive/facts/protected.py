@@ -11,7 +11,6 @@ if TYPE_CHECKING:
 
     from fransys_model.derive.facts.closure import LinkGroup
     from fransys_model.vocab import Item, Port
-    from fransys_model.vocab.roles_types import LinkRole
 
 __all__ = ["protected_by"]
 
@@ -20,10 +19,6 @@ def _roots(first: Mapping[Id[Port], Id[Port]], model: Model, behind: frozenset[I
     """The nets of the supplies' pins that sit on no protective device: a supply's own net."""
     pins = (pin for supply in supply_systems(model).values() for pin in supply.pins)
     return frozenset(first[pin] for pin in pins if functions(model)[ports(model)[pin].function].item not in behind)
-
-
-def _protective(role: LinkRole) -> bool:
-    return role.protective
 
 
 def _walk(roots: frozenset[Id[Port]], edges: tuple[tuple[Id[Item], frozenset[Id[Port]]], ...]) -> dict[Id[Port], set[Id[Item]]]:
@@ -48,7 +43,7 @@ def protected_by(model: Model) -> frozendict[Id[Port], Id[Item]]:
 
     The walk starts at the supplies' own nets and crosses one protective link per step, so supply -> F1 -> F2 -> load maps the load to F2.
     """
-    groups: tuple[LinkGroup, ...] = tuple(link_groups(model, _protective))
+    groups: tuple[LinkGroup, ...] = tuple(link_groups(model, lambda role: role.protective))
     first = {p: net.ports[0] for net in physical_nets(model) for p in net.ports}
     edges = tuple((g.item, frozenset(first[p] for p in g.ports)) for g in groups)
     found = _walk(_roots(first, model, frozenset(g.item for g in groups)), edges)

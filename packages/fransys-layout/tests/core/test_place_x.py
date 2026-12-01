@@ -93,8 +93,8 @@ def test_a_row_wider_than_the_page_is_left_packed_and_named() -> None:
     assert finding.code == "WIDER_THAN_PAGE"
     assert finding.subject == env.plan.rows[0].blocks[0]
     assert finding.page == env.plan.page
+    assert (finding.unit, finding.row, finding.devices) == (env.plan.unit or None, 0, ("e", "wide"))
     for word in (
-        f"{'set ' + env.plan.unit + ', ' if env.plan.unit else ''}page {env.plan.page}, row 0 (devices e, wide)",
         "wider than the page",
         f"{overflow // 8} G",
         "choose paper A2",

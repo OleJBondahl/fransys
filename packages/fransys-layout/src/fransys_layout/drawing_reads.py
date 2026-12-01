@@ -1,18 +1,20 @@
 """Pure reads of a `Drawing`: counts a reader's eye would make, in G (R218).
 
 Each takes the drawn values and returns an int, a tuple or a list of pairs. Crossing and bend counts read orthogonal
-segments only; `struck_texts` reads any segment. Imports the standard library and the core's plain values only: the
-parameters are structural protocols that `fransys_layout.drawing`'s values satisfy.
+segments only; `struck_texts` reads any segment. The parameters are the drawing's own values from `fransys_layout.drawing`.
 """
 
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import Protocol
+from typing import TYPE_CHECKING
 lazy from collections.abc import Sequence
 
 lazy from .core.clearance import through
 lazy from .core.geometry import overlaps
-lazy from .core.values import XY, Box, Size
+lazy from .core.values import XY, Box
+
+if TYPE_CHECKING:
+    from .drawing import Drawing, DrawnText, DrawnWire
 
 __all__ = (
     "SlotText",
@@ -24,57 +26,6 @@ __all__ = (
     "wire_crossings",
     "wire_length",
 )
-
-
-class DrawnText(Protocol):
-    """What a read needs of a text: its box."""
-
-    @property
-    def box(self) -> Box: ...
-
-
-class DrawnWire(Protocol):
-    """What a read needs of a wire: id, points."""
-
-    @property
-    def id(self) -> str: ...
-    @property
-    def points(self) -> Sequence[XY]: ...
-
-
-class DrawnSymbol(Protocol):
-    """What a read needs of a symbol: its id, its placed body box, if the producer knew one, and its slot ink."""
-
-    @property
-    def id(self) -> str: ...
-    @property
-    def outline(self) -> Box | None: ...
-    @property
-    def slot_ink(self) -> Sequence[tuple[str, Box]]: ...
-
-
-class DrawnOutline(Protocol):
-    """What a read needs of an outline: its points and its label."""
-
-    @property
-    def points(self) -> Sequence[XY]: ...
-    @property
-    def label(self) -> DrawnText | None: ...
-
-
-class Drawing(Protocol):
-    """What a read needs of a drawing: its area, symbols, texts, wires, outlines."""
-
-    @property
-    def area(self) -> Size: ...
-    @property
-    def symbols(self) -> Sequence[DrawnSymbol]: ...
-    @property
-    def texts(self) -> tuple[DrawnText, ...]: ...
-    @property
-    def wires(self) -> Sequence[DrawnWire]: ...
-    @property
-    def outlines(self) -> Sequence[DrawnOutline]: ...
 
 
 def _segments(points: Sequence[XY]) -> list[tuple[XY, XY]]:
@@ -124,12 +75,12 @@ def wire_length(wires: Sequence[DrawnWire]) -> int:
     return sum(abs(b[0] - a[0]) + abs(b[1] - a[1]) for w in wires for a, b in _segments(w.points))
 
 
-def text_overlaps(texts: Sequence[DrawnText]) -> list[tuple[DrawnText, DrawnText]]:
+def text_overlaps(texts: Sequence[DrawnText | SlotText]) -> list[tuple[DrawnText | SlotText, DrawnText | SlotText]]:
     """The pairs of texts whose boxes overlap with positive area, each once; touching edges do not."""
     return [(a, b) for i, a in enumerate(texts) for b in texts[i + 1 :] if overlaps(a.box, b.box)]
 
 
-def struck_texts(wires: Sequence[DrawnWire], texts: Sequence[DrawnText]) -> list[tuple[DrawnWire, DrawnText]]:
+def struck_texts(wires: Sequence[DrawnWire], texts: Sequence[DrawnText | SlotText]) -> list[tuple[DrawnWire, DrawnText | SlotText]]:
     """Each text with the first wire that passes through it or runs along it with a segment, orthogonal or not (`core.through`)."""
     first = [(next((w for w in wires if any(through(a, b, t.box, (), ()) for a, b in _segments(w.points))), None), t) for t in texts]
     return [(w, t) for w, t in first if w is not None]
@@ -137,16 +88,17 @@ def struck_texts(wires: Sequence[DrawnWire], texts: Sequence[DrawnText]) -> list
 
 @dataclass(frozen=True, slots=True)
 class SlotText:
-    """A string drawn in a symbol's slot: the box symdef measured from it, and the id of its symbol."""
+    """A string drawn in a symbol's slot: the box symdef measured from it, the id of its symbol and the string."""
 
     box: Box
     owner: str
+    text: str
     kind: str = "SLOT"
 
 
-def page_texts(drawing: Drawing) -> tuple[DrawnText, ...]:
+def page_texts(drawing: Drawing) -> tuple[DrawnText | SlotText, ...]:
     """Every text a drawing carries: its texts, then each outline label, then each string in a symbol's slot (TEXT-BOX-MEASURED)."""
-    slots = tuple(SlotText(box, s.id) for s in drawing.symbols for _, box in s.slot_ink)
+    slots = tuple(SlotText(box, s.id, dict(s.slots)[slot]) for s in drawing.symbols for slot, box in s.slot_ink)
     return drawing.texts + tuple(o.label for o in drawing.outlines if o.label is not None) + slots
 
 

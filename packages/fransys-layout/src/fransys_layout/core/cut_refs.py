@@ -170,9 +170,9 @@ def head_off_legs(flow: FlowGraph, where: Mapping[str, int]) -> tuple[Finding, .
             continue
         legs = [where[n] for a in fan.legs if (n := a.column or a.pin.sym) in where]
         if (short := head_short({page}, legs)) is not None:
-            text = f"{fan.id}: head on page {page} holds {short[0]} of its legs, "
-            text += f"page {short[1]} holds {short[2]}"
-            out.append(Finding("HEAD_OFF_LEGS", text, page, fan.id))
+            text = f"{fan.id}: the head's page holds {short[0]} of its legs, "
+            text += f"another page holds {short[2]}"
+            out.append(Finding("HEAD_OFF_LEGS", text, page, fan.id, other_page=short[1]))
     return tuple(out)
 
 

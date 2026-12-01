@@ -1,6 +1,6 @@
 """The release bar's standing witness (R1462, R1568): CONNECTION_NOT_DRAWN as an ERROR makes `fr.write` raise and write nothing.
 The finding is forced, so this file's one build carries it by its input (R1708); it was in test_layout_core_failures."""
-# CONNECTION_NOT_DRAWN once per conductor end of the build (FORCED_FAILURES): forced core failure, asserted through expect_codes.
+# CONNECTION_NOT_DRAWN once per conductor end of the build: forced core failure, asserted through expect_codes (the bar subtracts it per build).
 
 from typing import Any
 

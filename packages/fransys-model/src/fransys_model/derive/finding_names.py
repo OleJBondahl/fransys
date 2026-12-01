@@ -27,7 +27,6 @@ from fransys_model.vocab.tables import conductors, nets, unit_releases
 from fransys_model.vocab.tables import units as units_table
 
 if TYPE_CHECKING:
-    import re
     from collections.abc import Callable
 
 
@@ -112,12 +111,8 @@ def subject_text(model: Model, target: Id[Record]) -> str | None:
     return name_of(model, target) if target.kind in _NAMERS else None
 
 
-def _replace(model: Model, match: re.Match[str]) -> str:
-    return name_of(model, Id(kind=match.group(1), value=match.group(2)))
-
-
 def _printed(model: Model, text: str) -> str:
-    return REF.sub(lambda m: _replace(model, m), text)
+    return REF.sub(lambda m: name_of(model, Id(kind=m.group(1), value=m.group(2))), text)
 
 
 def name_findings(model: Model, findings: tuple[Finding, ...]) -> tuple[Finding, ...]:

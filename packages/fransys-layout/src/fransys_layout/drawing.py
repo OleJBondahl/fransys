@@ -10,6 +10,7 @@ from typing import Literal
 
 lazy from .core.values import XY, Box, Orientation, RowTerm, Size
 lazy from .drawing_reads import (
+    SlotText,
     fill_percent,
     page_texts,
     struck_texts,
@@ -29,6 +30,7 @@ __all__ = (
     "DrawnText",
     "DrawnWire",
     "RowTerm",
+    "SlotText",
     "Style",
     "TextStyle",
     "WireStyle",

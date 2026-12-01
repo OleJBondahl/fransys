@@ -116,12 +116,12 @@ def _read(exports, prefix):
 
 def _unit_exports(built):
     m, unit_id, *_ = built
-    return _exports(_Export(fr.pipeline._Drawn(m, {}, DiagramLayout(diagrams=()), LIBRARY, {}), fr.settings(), unit_id))
+    return _exports(_Export(fr.pipeline._Drawn(m, {}, DiagramLayout(diagrams=(), keys=()), LIBRARY, {}), fr.settings(), unit_id))
 
 
 def _all_exports(built):
     m, *_ = built
-    return _exports(_Export(fr.pipeline._Drawn(m, {}, DiagramLayout(diagrams=()), LIBRARY, {}), fr.settings()))
+    return _exports(_Export(fr.pipeline._Drawn(m, {}, DiagramLayout(diagrams=(), keys=()), LIBRARY, {}), fr.settings()))
 
 
 def _pdf_terminal_cells(built):

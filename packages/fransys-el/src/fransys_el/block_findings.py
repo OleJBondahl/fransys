@@ -8,8 +8,8 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.derive.cable_drawing import block_cables, block_wires, drawn_pins, row_links
-from fransys_model.kernel import render_id
+from fransys_model.derive.cable_drawing import block_cables, block_wires, core_texts, drawn_pins, row_links
+from fransys_model.kernel import ModelError, render_id
 
 from .drawn_finding import drawn_finding
 
@@ -26,13 +26,13 @@ __all__ = ["block_wire_findings"]
 class _Wire:
     """One core or single wire as a row says it or as the block draws it.
 
-    `cable` is None for a single wire; `ends` holds its ports in drawn ends. A row link reaches no cable box,
-    so its cable is not compared.
+    `cable` is None for a single wire; `ends` holds its ports in drawn ends. A row link reaches no cable box:
+    its `text` names its cable (R4157), so the row's text is compared with the drawn one; other rows have none.
     """
 
     cable: Id[Any] | None
     ends: tuple[Id[Any], ...]
-    link: bool = False
+    text: str | None = None
 
 
 def _rows(model: Model, block: PlacedBlock) -> dict[Id[Any], _Wire]:
@@ -44,15 +44,19 @@ def _rows(model: Model, block: PlacedBlock) -> dict[Id[Any], _Wire]:
     subject, unit = block.subject, block.unit
     seen = {pin.port for end in block.ends if not end.blank for pin in drawn_pins(model, subject, end.item, unit)}
     links = set(row_links(model, subject, unit))
+    texts = core_texts(model, subject, unit)
     found = {
-        core.conductor: _Wire(cable.cable, tuple(port for port in (core.end_a, core.end_b) if port in seen), core.conductor in links)
+        core.conductor: _Wire(
+            cable.cable, tuple(port for port in (core.end_a, core.end_b) if port in seen), texts[core.conductor] if core.conductor in links else None
+        )
         for cable in block_cables(model, subject, unit)
         for core in cable.cores
     }
-    found |= {
-        wire.conductor: _Wire(None, tuple(port for port in (wire.end_a, wire.end_b) if port in seen), wire.conductor in links)
-        for wire in block_wires(model, subject, unit)
-    }
+    wires = block_wires(model, subject, unit)
+    if stray := [wire for wire in wires if wire.conductor in links]:
+        msg = f"row link {render_id(stray[0].conductor)} has no cable: a row link is always a cable core (model-0166); put the wire in a cable"
+        raise ModelError(msg)
+    found |= {wire.conductor: _Wire(None, tuple(port for port in (wire.end_a, wire.end_b) if port in seen)) for wire in wires}
     return found
 
 
@@ -87,7 +91,7 @@ def _drawn(block: PlacedBlock) -> Iterator[tuple[Id[Any], _Wire | None]]:
         if len(touched) > 1:
             yield wire.conductor, None
         else:
-            yield wire.conductor, _Wire(next(iter(touched), None), ends)
+            yield wire.conductor, _Wire(next(iter(touched), None), ends, wire.text)
 
 
 def _ports(ends: tuple[Id[Any], ...]) -> str:
@@ -96,11 +100,12 @@ def _ports(ends: tuple[Id[Any], ...]) -> str:
 
 def _says(wire: _Wire) -> str:
     cable = "cable " + render_id(wire.cable) if wire.cable else "no cable"
-    return f"{cable}, ends {_ports(wire.ends)}"
+    named = f", text {wire.text}" if wire.text else ""
+    return f"{cable}, ends {_ports(wire.ends)}{named}"
 
 
 def _differs(drawn: _Wire | None, row: _Wire) -> bool:
-    return drawn is None or set(drawn.ends) != set(row.ends) or (not row.link and drawn.cable != row.cable)
+    return drawn is None or set(drawn.ends) != set(row.ends) or (drawn.cable != row.cable if row.text is None else drawn.text != row.text)
 
 
 def _finding(block: PlacedBlock, conductor: Id[Any], row: _Wire | None, text: str) -> Finding:

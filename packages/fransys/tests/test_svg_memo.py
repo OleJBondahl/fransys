@@ -103,12 +103,12 @@ def test_svgs_hands_out_a_fresh_copy_every_call(result):
     """`_svgs` returns `dict(_svgs_cache(model))`, a copy, every call: a caller that mutates
     what it got back must never affect the memo's held value or a later caller's dict.
     """
-    svgs1 = pipeline._svgs(pipeline._Drawn(result.model, result.drawings, DiagramLayout(diagrams=()), LIBRARY, result.page_svgs))
+    svgs1 = pipeline._svgs(pipeline._Drawn(result.model, result.drawings, DiagramLayout(diagrams=(), keys=()), LIBRARY, result.page_svgs))
     real_keys = set(svgs1)
     svgs1["bogus"] = "x"
     svgs1.clear()
 
-    svgs2 = pipeline._svgs(pipeline._Drawn(result.model, result.drawings, DiagramLayout(diagrams=()), LIBRARY, result.page_svgs))
+    svgs2 = pipeline._svgs(pipeline._Drawn(result.model, result.drawings, DiagramLayout(diagrams=(), keys=()), LIBRARY, result.page_svgs))
 
     assert svgs2 is not svgs1
     assert set(svgs2) == real_keys

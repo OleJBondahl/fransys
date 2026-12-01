@@ -267,6 +267,36 @@ def _is_non_fact_value(node: ast.Attribute, receivers: frozenset[str]) -> bool:
     return node.attr == "kind" and isinstance(node.value, ast.Name) and node.value.id in receivers
 
 
+DRAWING_READS = frozenset(["DrawnText", "DrawnWire", "SlotText"])
+
+
+def _is_read_annotation(node: ast.expr | None) -> bool:
+    """An annotation that names a `fransys_layout.drawing` read type: `DrawnText`, `Sequence[DrawnText]`, `DrawnText | None`."""
+    return node is not None and any(isinstance(n, ast.Name) and n.id in DRAWING_READS for n in ast.walk(node))
+
+
+def _read_typed_names(func: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Names of a function's read-typed parameters, and of loop or comprehension variables over one (R4150)."""
+    args = func.args
+    names = {a.arg for a in [*args.posonlyargs, *args.args, *args.kwonlyargs] if _is_read_annotation(a.annotation)}
+    loops = [n for n in ast.walk(func) if isinstance(n, ast.For | ast.comprehension)]
+    for _ in loops:
+        for n in loops:
+            if isinstance(n.target, ast.Name) and isinstance(n.iter, ast.Name) and n.iter.id in names:
+                names.add(n.target.id)
+    return names
+
+
+def _read_receivers(tree: ast.AST) -> frozenset[int]:
+    """The ids of attribute reads whose receiver is a drawing read type, by parameter or loop variable (R4150, R4151)."""
+    skipped: set[int] = set()
+    for func in ast.walk(tree):
+        if isinstance(func, ast.FunctionDef | ast.AsyncFunctionDef):
+            names = _read_typed_names(func)
+            skipped |= {id(n) for n in ast.walk(func) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in names}
+    return frozenset(skipped)
+
+
 def _model_match_args() -> dict[str, tuple[str, ...]]:
     """Class name -> `__match_args__` for every class `fransys_model` defines, by a module walk."""
     import fransys_model
@@ -305,9 +335,10 @@ def field_reads(tree: ast.AST, module: str) -> list[tuple[str, int]]:
         return []
     found = []
     skip = _non_fact_receivers(tree, module)
+    typed = _read_receivers(tree)
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
-            if not (_is_non_fact_value(node, skip)):
+            if id(node) not in typed and not _is_non_fact_value(node, skip):
                 found.append((node.attr, node.lineno))
         elif isinstance(node, ast.MatchClass):
             found.extend((kw, node.lineno) for kw in node.kwd_attrs)
@@ -374,15 +405,15 @@ def _is_str_operand(node: ast.AST) -> bool:
     return isinstance(node, ast.Tuple | ast.List | ast.Set) and all(_is_str_operand(e) for e in node.elts)
 
 
-def _is_kind_compare(node: ast.AST) -> bool:
-    """`x.kind == "unit"`, `!=`, `in`, `not in`, either order."""
+def _is_kind_compare(node: ast.AST, typed: frozenset[int] = frozenset()) -> bool:
+    """`x.kind == "unit"`, `!=`, `in`, `not in`, either order; not on a drawing read receiver (`typed`)."""
     if not isinstance(node, ast.Compare):
         return False
     operands = [node.left, *node.comparators]
     ops = (ast.Eq, ast.NotEq, ast.In, ast.NotIn)
     if not all(isinstance(op, ops) for op in node.ops):
         return False
-    has_kind = any(isinstance(o, ast.Attribute) and o.attr == "kind" for o in operands)
+    has_kind = any(isinstance(o, ast.Attribute) and o.attr == "kind" and id(o) not in typed for o in operands)
     return has_kind and any(_is_str_operand(o) for o in operands)
 
 
@@ -392,11 +423,12 @@ def _kind_reads(tree: ast.AST, module: str, *, legacy: bool) -> list[tuple[str, 
     if module in KIND_HOMES or in_layout != legacy or _in_core(module):
         return []
     found: list[tuple[str, int]] = []
+    typed = _read_receivers(tree)
     for node in ast.walk(tree):
         name = _enum_name(node)
         if name and isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
             found.append((name, getattr(node, "lineno", 0)))
-        elif _is_kind_compare(node):
+        elif _is_kind_compare(node, typed):
             found.append(("kind==str", getattr(node, "lineno", 0)))
     return found
 
@@ -1411,3 +1443,23 @@ def test_a_box_grows_to_the_grid_in_grid_out_only():
 def test_the_box_rounding_gate_can_fail():
     assert _box_roundings("Box(grid_up(a, 8), 0, 1, 1)\n") == [1]
     assert _box_roundings("Box(a, 0, 1, 1)\ngrid_up(a, 8)\n") == []
+
+
+_READ_SOURCE = (
+    "def f(t: DrawnText, w: Fn, ts: Sequence[DrawnWire], ms: list[Fn]):\n"
+    "    a = t.kind\n    b = w.kind\n    c = [x.kind for x in ts]\n    d = [m.kind for m in ms]\n"
+    "    for y in ts:\n        e = y.kind\n"
+)
+
+
+def test_the_field_gate_skips_drawing_read_receivers_only():
+    module = "fransys_model.derive.bom"
+    assert sorted(scan(field_reads, _READ_SOURCE, module)[f"{module}::kind"]) == [3, 5]
+    assert scan(field_reads, "def f(t: DrawnText | None):\n    return t.kind\n", module) == {}
+    assert scan(field_reads, "def f(t: SlotText):\n    return t.kind\n", module) == {}
+
+
+def test_the_kind_gate_skips_drawing_read_receivers_only():
+    module = "fransys_el.x"
+    source = "def f(t: DrawnText, w: Fn):\n    a = t.kind == 'SLOT'\n    b = w.kind == 'x'\n"
+    assert scan(kind_reads, source, module) == {f"{module}::kind==str": [3]}

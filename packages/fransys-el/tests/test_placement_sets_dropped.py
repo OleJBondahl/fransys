@@ -9,12 +9,16 @@ import fransys as fr
 import pytest
 from _model_build_cover import unit_document
 from conventions_fixtures import house
+from fransys_el import build, symbol_kit
+from fransys_el.placement_env import make_env, pin_ref
 from fransys_el.restrict import restriction
 from fransys_el.scopes import DrawingScope
 from hypothesis import given
 from hypothesis import strategies as st
+from ring_cases import bank_model
 from test_placement_sets_annexes import _problem
 
+from electrical_symbols import LIBRARY
 from fransys_model import derive
 from fransys_model.vocab.tables import functions
 
@@ -142,3 +146,80 @@ def test_a_terminal_a_cut_reaches_is_drawn_with_its_reference_and_a_spare_is_lis
     spare = [r for k, r in reached.items() if "SPARE" in k]
     assert spare == [False]
     assert all(r for k, r in reached.items() if "SIG" in k)
+
+
+def _wired_rail_ends(model: Any) -> list[tuple[Any, ...]]:
+    """The ends of each boundary rail wire, the wires of one rail terminal merged, then the split power groups (public `derive` facts)."""
+    by_terminal: dict[Any, set[Any]] = {}
+    for wire in sorted(derive.boundary_rail_wires(model)):
+        ends = derive.conductor_ends(model, wire)
+        rail = [p for p in ends if derive.is_rail_terminal(model, derive.item_of_port(model, p))]
+        by_terminal.setdefault(derive.port_function(model, rail[0]) if rail else wire, set()).update(ends)
+    return [*(tuple(g) for g in by_terminal.values()), *derive.power_ends_split(model)]
+
+
+def _groups(model: Any, env: Any) -> list[tuple[tuple[Any, ...], frozenset[Any]]]:
+    """Each non-power group of ends the model owes, with the pins of the ones a symbol draws (read from `derive`, not `nets_of`)."""
+    plain = [ph.ports for ph in derive.drawn_physical_nets(model) if derive.port_power_kind(model, ph.ports[0]).name == "NONE"]
+    return [(g, frozenset(pin_ref(env, p) for p in g if p not in env.undrawn)) for g in [*plain, *_wired_rail_ends(model)]]
+
+
+class _Rail(NamedTuple):
+    terminals: tuple[fr.Terminal, ...]
+
+
+@fr.unit("demo-rail-box", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
+def _rail_box(u: fr.Design) -> _Rail:
+    u.location("C1", "Cabinet")
+    psu = u.device("T1", "DEMO-PSU-24")
+    lamp = u.device("P1", "DEMO-LAMP-24")
+    x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
+    plus, minus = x1.run("24V", 2, bridged=True, rail=True), x1.run("GND", 2, bridged=True, rail=True)
+    dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
+    u.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
+    u.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
+    u.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
+    u.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    return _Rail((plus[1], plus[2], minus[1], minus[2]))
+
+
+def _rail_model() -> Any:
+    """A unit whose boundary is a bridged 24V and GND rail run, wired from lamps outside: boundary rail wires exist."""
+    d = fr.design("demo_parts", place="C1")
+    d.location("C1", "Cabinet")
+    io = d.add(_rail_box, "U1")
+    lamps = (d.device("H1", "DEMO-LAMP-24"), d.device("H2", "DEMO-LAMP-24"))
+    for pair, pole in ((io.terminals[:2], "1"), (io.terminals[2:], "2")):
+        for terminal, lamp in zip(pair, lamps, strict=True):
+            d.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
+    return fr.build(d, unit_document("demo-rail-box")).model
+
+
+def _built(model: Any) -> tuple[Any, Any, Any, Any]:
+    kit = symbol_kit(model, LIBRARY)
+    problem, skipped = build(model, kit, house(), LIBRARY)
+    env = make_env(model, kit, house(), LIBRARY)
+    return problem, skipped, env, _groups(model, env)
+
+
+@pytest.fixture(scope="module")
+def bank_build() -> tuple[Any, Any, Any, Any]:
+    """One build of the 8-relay bank for the module (the 1 s shared-build rule)."""
+    return _built(bank_model(8))
+
+
+@pytest.fixture(scope="module")
+def rail_build() -> tuple[Any, Any, Any, Any]:
+    """One build of the boundary-rail unit for the module: the wired-rail groups the bank has none of."""
+    return _built(_rail_model())
+
+
+@pytest.mark.parametrize("which", ["bank_build", "rail_build"])
+def test_every_required_end_is_a_pin_of_one_net_or_named_by_a_skip(which: str, request: pytest.FixtureRequest) -> None:
+    """SG-EL C2 half 1: a group of drawn ends is exactly one net, or a net skip names it; no pin is in two nets."""
+    problem, skipped, env, groups = request.getfixturevalue(which)
+    net_pins = [frozenset(n.pins) for n in problem.nets]
+    assert sum(len(p) for p in net_pins) == len(frozenset().union(*net_pins))  # no pin in two nets
+    assert sorted(map(sorted, (p for _, p in groups if len(p) >= 2))) == sorted(map(sorted, net_pins))
+    owed = [g for g, p in groups if len(p) < 2 <= len(g) and not all(derive.port_function(env.model, x) in env.spare for x in g)]
+    assert len([s for s in skipped if s.what == "net"]) == len(owed)

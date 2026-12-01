@@ -21,7 +21,7 @@ def test_default_options_are_the_layout_toml_with_the_placement_conventions() ->
     got = options(house(), LIBRARY)
     assert got.box_pins == "spread"
     assert got.bundle_direction is True
-    assert got.pin_pairs == (("N", "S"),)
+    assert got.card_edges == ("N", "S")
     for key, value in LAYOUT.items():
         if key in GENERAL:
             continue  # the conventions' own keys: test_the_general_keys_stay_out_of_the_core_options

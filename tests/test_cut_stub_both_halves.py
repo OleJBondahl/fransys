@@ -68,6 +68,3 @@ def test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag(solved) -> Non
                 odd.append((ref.net[:8], ref.kind.value, ref.cut))
     assert odd == [], name
     assert wraps == WRAPS[name], name
-
-
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).

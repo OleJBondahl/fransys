@@ -1,6 +1,6 @@
 """Pure reads of a `Drawing`: counts a reader's eye would make, in G (R218).
 
-Each takes the drawn values and returns an int or a tuple. Crossing and bend counts read orthogonal
+Each takes the drawn values and returns an int, a tuple or a list of pairs. Crossing and bend counts read orthogonal
 segments only; `struck_texts` reads any segment. Imports the standard library and the core's plain values only: the
 parameters are structural protocols that `fransys_layout.drawing`'s values satisfy.
 """
@@ -124,14 +124,15 @@ def wire_length(wires: Sequence[DrawnWire]) -> int:
     return sum(abs(b[0] - a[0]) + abs(b[1] - a[1]) for w in wires for a, b in _segments(w.points))
 
 
-def text_overlaps(texts: Sequence[DrawnText]) -> int:
-    """Unordered pairs of texts whose boxes overlap with positive area; touching edges do not."""
-    return sum(overlaps(a.box, b.box) for i, a in enumerate(texts) for b in texts[i + 1 :])
+def text_overlaps(texts: Sequence[DrawnText]) -> list[tuple[DrawnText, DrawnText]]:
+    """The pairs of texts whose boxes overlap with positive area, each once; touching edges do not."""
+    return [(a, b) for i, a in enumerate(texts) for b in texts[i + 1 :] if overlaps(a.box, b.box)]
 
 
-def struck_texts(wires: Sequence[DrawnWire], texts: Sequence[DrawnText]) -> int:
-    """Texts that a wire segment, orthogonal or not, passes through or runs along (`core.through`)."""
-    return sum(any(through(a, b, text.box, (), ()) for w in wires for a, b in _segments(w.points)) for text in texts)
+def struck_texts(wires: Sequence[DrawnWire], texts: Sequence[DrawnText]) -> list[tuple[DrawnWire, DrawnText]]:
+    """Each text with the first wire that passes through it or runs along it with a segment, orthogonal or not (`core.through`)."""
+    first = [(next((w for w in wires if any(through(a, b, t.box, (), ()) for a, b in _segments(w.points))), None), t) for t in texts]
+    return [(w, t) for w, t in first if w is not None]
 
 
 @dataclass(frozen=True, slots=True)

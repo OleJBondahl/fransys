@@ -125,7 +125,10 @@ def _labels(w: Written, keys: Mapping[str, PickKey]) -> list[tuple[Id[Page], Dra
         turned = label.turned
         box = line_box(label.box, text_width_g(w.library.font, text, height=height), height, turned=turned)
         found.append(
-            (page.id, DrawnText(text, box, "TAG", "SW" if turned else "NW", core_symbol_id(label.owner) if label.owner in keys else None, turned))
+            (
+                page.id,
+                DrawnText(text, box, "TAG", "SW" if turned else "NW", core_symbol_id(label.owner) if label.owner in keys else label.owner, turned),
+            )
         )
     return found
 

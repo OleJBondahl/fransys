@@ -96,7 +96,11 @@ def leg_line(
     return (
         None
         if x is None
-        else ((trunk.x1 if len(trunk.lane_ends) <= 1 and x >= trunk.x1 else min(end, x), y), (x, y), (x, low))  # R1861: no run inside the trunk
+        else (
+            (min(x, trunk.x1) if len(trunk.lane_ends) <= 1 else min(end, x), y),
+            (x, y),
+            (x, low),
+        )  # R1861, R4122: a one-lane leg starts at its stand
     )
 
 

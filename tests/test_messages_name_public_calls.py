@@ -21,12 +21,11 @@ def _methods(cls: type) -> set[str]:
     return {name for name, _ in inspect.getmembers(cls) if not name.startswith("_")}
 
 
-_DETAIL = _methods(fr.Detail) - _methods(object)
 _LAYOUT = _methods(fr.Layout)
 _HANDLES = set().union(*(_methods(getattr(fr, n)) for n in ("Device", "Fn", "Pin", "Run")))
 _HANDLES |= _methods(fr.Terminal) | _methods(fr.TerminalStrip)
-_DESIGN = _methods(fr.Design) - _DETAIL
-_BARE_OK = set(fr.__all__) | _DESIGN | _DETAIL | _LAYOUT | _HANDLES
+_DESIGN = _methods(fr.Design)
+_BARE_OK = set(fr.__all__) | _DESIGN | _LAYOUT | _HANDLES
 
 
 def _named_offence(owner: str, tail: str) -> bool:
@@ -37,11 +36,9 @@ def _named_offence(owner: str, tail: str) -> bool:
     if owner == "fr":
         found = getattr(fr, first, None)
         return found is None or (second is not None and not hasattr(found, second))
-    if first == "detail":
-        return second is not None and second not in _DETAIL
     if first == "layout":
         return second is not None and second not in _LAYOUT
-    return first not in _DESIGN or (second is not None and second not in _HANDLES | _DETAIL)
+    return first not in _DESIGN or (second is not None and second not in _HANDLES)
 
 
 def offences(text: str) -> list[str]:
@@ -94,6 +91,6 @@ def test_the_scan_can_fail():
 
 
 def test_the_scan_passes_public_names():
-    assert offences("run d.series(a, b); a fixed terminal is d.detail.busbar") == []
+    assert offences("run d.series(a, b); a fixed terminal is x1[3].outer") == []
     assert offences("d.layout.order(g1, g2) and fr.unit and fr.build") == []
-    assert offences("d.wire moved to d.detail.busbar in 0.19.0") == []
+    assert offences("d.wire moved to d.series in 0.19.0") == []

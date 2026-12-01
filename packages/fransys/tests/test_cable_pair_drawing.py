@@ -28,11 +28,11 @@ def _model():
 
 
 def _open_wires(model):
-    return [w for b in lay_out_cables(model, LIBRARY).blocks.values() for w in b.wires if w.open]
+    return [w for b in lay_out_cables(model, LIBRARY)[0].blocks.values() for w in b.wires if w.open]
 
 
 def _svg() -> str:
-    (svg,) = dict(cable_blocks(_model(), lay_out_cables(_model(), LIBRARY), LIBRARY)).values()
+    (svg,) = dict(cable_blocks(_model(), lay_out_cables(_model(), LIBRARY)[0], LIBRARY)).values()
     return svg
 
 
@@ -60,7 +60,7 @@ def test_a_cable_with_no_open_core_writes_no_open_core_wire():
     w1.core(1, x1[1], h1[1])
     w1.core(2, x1[2], h1[2])
     model = fr.build(d).model
-    cables = lay_out_cables(model, LIBRARY)
+    cables = lay_out_cables(model, LIBRARY)[0]
     assert not _open_wires(model)
     assert ">spare<" not in dict(cable_blocks(model, cables, LIBRARY)).popitem()[1]
 

@@ -7,7 +7,7 @@ its slot, and the core reserves that box. A text that fits the plain marker adds
 from typing import TYPE_CHECKING, cast
 
 from electrical_symbols import MARKER_FACING
-from fransys_layout.core import MarkerBoxes
+from fransys_layout.core import LONE_KINDS, MarkerBoxes
 from fransys_model.derive import far_pins, stub_far, stub_text_at
 
 from .placement_ids import pin_ports
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from .placement_kit import SymbolKit
 
-__all__ = ["ARROW", "KINDS", "LONE", "TAG", "facing_views", "marker_boxes_value"]
+__all__ = ["ARROW", "KINDS", "TAG", "facing_views", "marker_boxes_value"]
 
 #: The reference kind whose box is fitted to the widest line it can print (R350).
 ARROW = "arrow"
@@ -32,11 +32,8 @@ ARROW = "arrow"
 #: The reference kind placed by its plain box and drawn as wide as the widest line (R350, R543).
 TAG = "tag"
 
-#: The reference kinds that have one end: each is an off stub, its box fitted to its text.
-LONE = ("stub", "copy")
-
 #: Every reference kind; a kind with no fitted symbol of its own gets the plain marker's box.
-KINDS = (TAG, ARROW, "star", *LONE)
+KINDS = (TAG, ARROW, "star", *LONE_KINDS)
 
 type Boxes = Mapping[tuple[PinRef | None, str], MarkerBoxes]
 type StubLines = Mapping[tuple[PinRef, PinRef], tuple[int, ...]]
@@ -130,5 +127,7 @@ def marker_boxes_value(
         pin_text = _texts(model, unit, ports[pin]) if pin in ports else []
         if pin_text:
             fits[pin_text[0]] = fits.get(pin_text[0]) or marker_boxes(library, pin_text[0])
-            found.update({(pin, kind): _boxes(plain, wide, kind, fits[pin_text[0]] if kind in LONE else plain) for kind in KINDS if kind != ARROW})
+            found.update(
+                {(pin, kind): _boxes(plain, wide, kind, fits[pin_text[0]] if kind in LONE_KINDS else plain) for kind in KINDS if kind != ARROW}
+            )
     return frozendict(found), lines, table

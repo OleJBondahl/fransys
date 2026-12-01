@@ -36,8 +36,11 @@ from fransys_model.vocab.tables import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab.core import Item
+    from fransys_model.vocab.core import Function, Item, Unit
+    from fransys_model.vocab.units import UnusedBoundary
 
 BOUNDARY_UNCONNECTED: Final[str] = "BOUNDARY_UNCONNECTED"
 NET_ACROSS_UNIT_BOUNDARY_OPEN: Final[str] = "NET_ACROSS_UNIT_BOUNDARY_OPEN"
@@ -45,7 +48,6 @@ NET_ACROSS_UNIT_BOUNDARY_JOINED: Final[str] = "NET_ACROSS_UNIT_BOUNDARY_JOINED"
 UNIT_BOUNDARY_BYPASSED: Final[str] = "UNIT_BOUNDARY_BYPASSED"
 MATE_PORT_MISMATCH: Final[str] = "MATE_PORT_MISMATCH"
 CONNECTOR_WIRED_WITHOUT_MATE: Final[str] = "CONNECTOR_WIRED_WITHOUT_MATE"
-UNUSED_CONTRADICTED: Final[str] = "UNUSED_CONTRADICTED"
 BOUNDARY_NOT_IN_UNIT: Final[str] = "BOUNDARY_NOT_IN_UNIT"
 MATE_NOT_CONNECTOR: Final[str] = "MATE_NOT_CONNECTOR"
 UNUSED_NOT_BOUNDARY: Final[str] = "UNUSED_NOT_BOUNDARY"
@@ -143,52 +145,40 @@ def _connector_wired_without_mate(model: Model) -> list[Finding]:
     return found
 
 
-def _unused_contradicted(model: Model) -> list[Finding]:
+def _unused_boundary_wired(
+    model: Model, unused: UnusedBoundary, owners_of: Mapping[Id[Function], tuple[Id[Unit], ...]], wired: set[Id[Function]]
+) -> list[Finding]:
+    """One `d.unused` boundary record, a carrier's (R1761) or the unit's own `unused=`; wired across its unit is `UNUSED_POINT_WIRED`."""
+    function, inner = unused.function, carried_unit(model, unused)
+    owners = list(owners_of.get(function, ()))
+    if not owners:
+        if inner is not None:
+            return [finding(UNUSED_NOT_BOUNDARY, (inner, function), f"d.unused names {ref(function)}, which is no boundary point of {ref(inner)}")]
+        return (
+            [finding(UNUSED_POINT_WIRED, (function,), f"d.unused names {ref(function)}, which is wired, so not unused")] if function in wired else []
+        )
+    if inner is not None:
+        crossed = [inner] if any(crosses_out_of(model, unit, function) for unit in owners) else []
+    else:
+        crossed = [unit for unit in declared_owners(model, unused, owners) if crosses_out_of(model, unit, function)]
+    return [
+        finding(UNUSED_POINT_WIRED, (unit, function), f"d.unused names {ref(function)}, which is wired across {ref(unit)}, so not unused")
+        for unit in crossed
+    ]
+
+
+def _unused_wired(model: Model) -> list[Finding]:
+    """A point or port named in `d.unused` or `unused=` that is wired is contradicted (R1762, R1766, KI-662)."""
     owners_of = boundary_owners(model)
     wired = {function for function, *_ in ends(model)}
-    found = []
-    for unused in (u for u in unused_boundaries(model).values() if carried_unit(model, u) is None):  # a carrier's: `_carrier_unused`
-        function = unused.function
-        owners = list(owners_of.get(function, ()))
-        if not owners:
-            if function in wired:
-                message = f"UnusedBoundary names {ref(function)}, which is wired, so not unused"
-                found.append(finding(UNUSED_CONTRADICTED, (function,), message))
-            continue
-        for unit in declared_owners(model, unused, owners):
-            if not crosses_out_of(model, unit, function):
-                continue
-            message = f"UnusedBoundary names {ref(function)}, which is connected across {ref(unit)} it is a boundary of"
-            found.append(finding(UNUSED_CONTRADICTED, (unit, function), message))
-    return found
-
-
-def _carrier_unused(model: Model) -> list[Finding]:
-    """A carrier's `d.unused` point must be a boundary point of a nested unit that nothing wires across (R1761, R1762)."""
-    owners_of = boundary_owners(model)
-    found = []
-    for unused in unused_boundaries(model).values():
-        inner, function = carried_unit(model, unused), unused.function
-        if inner is None:
-            continue
-        owners = owners_of.get(function, ())
-        if not owners:
-            message = f"d.unused names {ref(function)}, which is no boundary point of {ref(inner)}"
-            found.append(finding(UNUSED_NOT_BOUNDARY, (inner, function), message))
-        elif any(crosses_out_of(model, unit, function) for unit in owners):
-            message = f"d.unused names {ref(function)}, which is wired across {ref(inner)}, so not unused"
-            found.append(finding(UNUSED_POINT_WIRED, (inner, function), message))
-    return found
-
-
-def _unused_ports_wired(model: Model) -> list[Finding]:
-    """A port named in `d.unused` that a conductor, join or mate lands on is contradicted (R1764, R1766)."""
+    found = [f for unused in unused_boundaries(model).values() for f in _unused_boundary_wired(model, unused, owners_of, wired)]
     used = wired_ports(model) | mated_ports(model)
-    return [
+    found += [
         finding(UNUSED_POINT_WIRED, (record.port,), f"d.unused names {ref(ports(model)[record.port])}, which is wired, so not unused")
         for record in unused_ports(model).values()
         if record.port in used
     ]
+    return found
 
 
 def _boundary_membership(model: Model) -> list[Finding]:
@@ -256,9 +246,7 @@ def check_units(model: Model) -> tuple[Finding, ...]:
             *_mate_port_mismatch(model),
             *_mate_not_connector(model),
             *_connector_wired_without_mate(model),
-            *_unused_contradicted(model),
-            *_carrier_unused(model),
-            *_unused_ports_wired(model),
+            *_unused_wired(model),
             *_boundary_membership(model),
             *_drawn_with_unwired(model),
             *_board_shares_unit(model),

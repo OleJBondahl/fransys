@@ -69,12 +69,9 @@ def test_synthetic_identity_with_terminal_attribute_counts_one():
     assert terminal_cases("if kind is ItemKind.TERMINAL:\n    pass\n") == [1]
 
 
-def test_synthetic_docstring_mentioning_terminal_counts_zero():
-    assert terminal_cases('def f(kind):\n    """A terminal, or a strip."""\n    return kind\n') == []
-
-
-def test_synthetic_other_kind_string_counts_zero():
-    assert terminal_cases('if kind == "box":\n    pass\n') == []
+@pytest.mark.parametrize("source", ['def f(kind):\n    """A terminal, or a strip."""\n    return kind\n', 'if kind == "box":\n    pass\n'])
+def test_synthetic_docstring_or_other_kind_counts_zero(source):
+    assert terminal_cases(source) == []
 
 
 def test_synthetic_match_case_strip_counts_one():

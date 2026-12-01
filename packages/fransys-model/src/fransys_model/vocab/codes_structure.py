@@ -273,21 +273,8 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
-        cause="A boundary point or a port named in d.unused is wired.",
+        cause="A function, boundary point or port declared unused (`d.unused` or `unused=`) is wired, or a boundary is connected across its unit.",
         fix="Drop the pin from d.unused, or its wire; list an interface pin in the carrier, not the unit. Write: d.unused(pc.x3[4])",
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="UNUSED_CONTRADICTED",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause=("A function declared unused is wired, or is a unit boundary connected across the unit the declaration is on."),
-        fix=(
-            "Declare unused only a function that is wired nowhere, and for a boundary not across "
-            "its unit. "
-            'Write: d.device("X2", "DEMO-CONN-2P", interface=True, unused=True)'
-        ),
         page="findings-validators",
     ),
     CodeInfo(

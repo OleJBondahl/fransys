@@ -138,8 +138,8 @@ def _codes_wiring_terminal(number: int) -> set[str]:
 
 
 def test_unused_on_a_strip_names_only_its_named_terminals() -> None:
-    assert "UNUSED_CONTRADICTED" in _codes_wiring_terminal(1)
-    assert "UNUSED_CONTRADICTED" not in _codes_wiring_terminal(3)
+    assert "UNUSED_POINT_WIRED" in _codes_wiring_terminal(1)
+    assert "UNUSED_POINT_WIRED" not in _codes_wiring_terminal(3)
 
 
 def _rails(d: Design) -> list[RailGroup]:

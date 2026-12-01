@@ -1,6 +1,6 @@
 """Surface mixin for `series` and `parallel`; supplies and cables are its two bases."""
 
-from functools import cached_property
+from functools import cached_property, partial
 from typing import TYPE_CHECKING
 lazy from collections.abc import Callable
 
@@ -26,7 +26,7 @@ from fransys_author.surface._supplies import Supplies
 from fransys_author.surface._supply_rails import _Rails
 from fransys_author.surface._throws import turn_throws
 from fransys_author.surface._unit_strip import is_unit_strip
-from fransys_author.surface._wire import PoleWire, RowWire, WireArg, read_wire
+from fransys_author.surface._wire import LinkWire, PoleWire, RowWire, WireArg, read_wire
 from fransys_model.derive import crosses_unit, item_of_port
 
 if TYPE_CHECKING:
@@ -176,7 +176,7 @@ def _row_makers(design: Design, wire: RowWire, rows: dict[Wire, WiringRow]) -> _
     return lambda a, b, _p: makers[rows[a.id, b.id]] if (a.id, b.id) in rows else hinted
 
 
-def _read(design: Design, wire: WireArg, width: int) -> Wiring | RowWire | PoleWire:
+def _read(design: Design, wire: WireArg, width: int) -> Wiring | RowWire | PoleWire | LinkWire:
     """`wire=` read once; a per-pole tuple must give one spec for each of the `width` poles."""
     read = read_wire(design, wire)
     if isinstance(read, PoleWire) and len(read.wirings) != width:
@@ -185,8 +185,10 @@ def _read(design: Design, wire: WireArg, width: int) -> Wiring | RowWire | PoleW
     return read
 
 
-def _maker(design: Design, wire: Wiring | RowWire | PoleWire, walked: Walked | None) -> _Maker:
-    """One `(colour, size)` for all wires, one per pole, else each made wire's row, else a hint."""
+def _maker(design: Design, wire: Wiring | RowWire | PoleWire | LinkWire, walked: Walked | None) -> _Maker:
+    """One `(colour, size)` for all wires, one per pole, else each made wire's row, else a hint; a link kind makes links."""
+    if isinstance(wire, LinkWire):
+        return lambda _a, _b, _p: partial(design._engine.link, kind=wire.link)
     if isinstance(wire, PoleWire):
         return lambda _a, _b, pole: wire.wirings[pole % len(wire.wirings)]  # parallel: next branch
     if not isinstance(wire, RowWire):
@@ -214,7 +216,8 @@ class Series(Supplies, Cables):
     def series(self: "Design", *elements: object, wire: WireArg = None, net: str | None = None) -> None:
         """Wire the elements end to end: each one's load to the next one's line, one wire per pole.
 
-        `wire=` is a size, a table of rows, one `(colour, size)`, or one per pole in a tuple.
+        `wire=` is a size, a table of rows, one `(colour, size)`, or one per pole in a tuple;
+        `fr.BUSBAR` or `fr.TRACE` joins by a link of that kind: no wire, the pins share a net.
         `net=` names the net the wired pins belong to; every call naming it adds to the one net.
         Does not create devices or decide the drawing.
         """

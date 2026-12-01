@@ -9,6 +9,7 @@ from .order import order_blocks
 from .outline import outline_hull
 from .outputs import Anchored, CoreLayout, Marker, Placed, Placement, Wire
 from .page_graph import PageGraph, page_graph
+from .ref_kind import LONE_KINDS
 from .row_extent import grid_out, grid_up
 from .series_tree import leaves_of
 from .series_values import Parallel, Series, SeriesPart
@@ -40,6 +41,7 @@ from .values import (
 )
 
 __all__ = (
+    "LONE_KINDS",
     "SIDE_STEP",
     "Anchor",
     "Anchored",

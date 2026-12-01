@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from functools import reduce
 from typing import TYPE_CHECKING
 
-from .anchors import folded
+from .anchors import deepest, folded, posed
 from .band import arrow_box
 from .cut_drawn import mating_stands
 from .geometry import shift, union
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
     from .flow_values import Block
     from .pack import PlacedColumn
     from .sym_values import Sym
-    from .values import Anchor, Options, Orientation, PagePlan, PinRef, PlacementProblem, Ref, Side
+    from .values import Options, Orientation, PagePlan, PinRef, PlacementProblem, Ref, Side
 
     Key = tuple[str, str, Orientation]
 
@@ -46,12 +45,6 @@ def _ends(refs: Iterable[Ref], page: int) -> Iterable[tuple[PinRef, str]]:
             for end in ref.ends:
                 if end.pin is not None and end.page == page and end.stand is StandClass.PIN:
                     yield end.pin, str(kind)
-
-
-def _anchor_rel(anchor: Anchor, side: Side) -> Box | None:
-    """The deepest outline of the anchor's poses for `side`, from its pin (as `anchors._anchored` folds it)."""
-    boxes = [pose.outline for s, pose in anchor.poses if s == side]
-    return reduce(union, boxes) if boxes else None
 
 
 def page_hangings(
@@ -78,9 +71,9 @@ def page_hangings(
             pin = mating[end] if end in mating and kind == "stub" else (stands or {}).get(end, {}).get(orient) or end
             at = sides[pin.sym, pin.pin, orient]
             out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, _marker_rel(options, at, end, kind), kind))
-    for anchor in (a for a in problem.anchors if a.pin.sym in owners):
+    for anchor in (a for a in posed(problem) if a.pin.sym in owners):
         for orient, side in by_pin.get((anchor.pin.sym, anchor.pin.pin), ()):
-            if (rel := _anchor_rel(anchor, side)) is not None:
+            if (rel := deepest(anchor, side)) is not None:
                 hanging = Hanging(anchor.pin, side, rel, "anchor")
                 out.setdefault((anchor.pin.sym, anchor.pin.pin, orient), []).append(hanging)
     return {key: tuple(hs) for key, hs in out.items()}
@@ -137,4 +130,4 @@ def fold_page(
     """The page's hangings and the symbols that hold them: the one fold chain, read by the cut and the placement."""
     options = leads[1]
     hangings = led(page_hangings(refs, problem, options, page[:2], *page[2:]), leads[0], options)
-    return hangings, folded(plain, hangings, problem.anchors)
+    return hangings, folded(plain, hangings, posed(problem))

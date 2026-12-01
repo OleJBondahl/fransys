@@ -13,7 +13,7 @@ from itertools import permutations
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 from .cut_bundle import bundled
-from .cut_drawn import mating_stands, stand_pins
+from .cut_drawn import carried_pins, mating_stands, stand_pins
 from .cut_end_rooms import cut_ends, pole_of
 from .cut_pieces import fan_pins, hole_pin, join, joined, key, pairs, split, trunked
 from .net_keys import is_lone_cut
@@ -42,6 +42,7 @@ class Account:
     ink: frozenset[Pair]
     refs: tuple[Ref, ...]
     stubbed: frozenset[PinRef] = frozenset()
+    carried: frozenset[PinRef] = frozenset()  # CUTNET-INK-ONLY: the pins every conductor of which a stub at the pin carries
     leads: frozenset[PinRef] = frozenset()  # no field holds lead membership: `stubbed` lacks the held lead pins and holds crossing pins (R1577)
     unjoined: tuple[tuple[str, Pair], ...] = ()  # (net, (near, far)): pieces the loop must join, handed to the cut by `widen.tagged_by` (layout-0634)
 
@@ -321,7 +322,8 @@ def account(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int]
     carried = {p for _, (a, b) in unjoined for p in ((a, b), (b, a))}  # a join the loop stands carries its conductor: no leg beside it (KI-710)
     kept, legs = _legs(problem, flow, where, pages, (ink | carried, made, planned))
     refs = _named([*_merged([*kept, *fanned]), *legs], far_ends, ink)
-    return Account(ink, tuple(refs), frozenset(e.pin for r in made for e in r.ends if e.pin), frozenset(lead), tuple(unjoined))
+    stubbed = frozenset(e.pin for r in made for e in r.ends if e.pin)
+    return Account(ink, tuple(refs), stubbed, carried_pins([*planned, *refs], ink), frozenset(lead), tuple(unjoined))
 
 
 def _named(refs: Sequence[Ref], far_ends: Collection[Pair], ink: Collection[Pair]) -> list[Ref]:

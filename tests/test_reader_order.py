@@ -78,7 +78,7 @@ def _board(salt: str):
     )
     def board(u: fr.Design) -> _Io:
         pcb = u.device("A1", "DEMO-PCB-IO", name=f"{salt}pcb")
-        j1 = u.device("X1", "DEMO-CONN-4P-MIXED", parent=pcb, unused=True, name=f"{salt}j1")
+        j1 = u.device("X1", "DEMO-CONN-4P-MIXED", parent=pcb, interface=True, name=f"{salt}j1")
         u.series(j1["2"], j1["10"], wire=(BK, 0.5))
         return _Io(j1.x1)
 
@@ -138,6 +138,7 @@ def _design_and_rest(salt: str) -> tuple[fr.Design, Any, tuple[Any, ...]]:
     }  # one part, so the BOM keeps one tag run
     board = _board(salt)
     boards = {n: d.add(board, f"U{n}", name=f"{salt}u{n}") for n in _NS}
+    d.unused(*(boards[n].J1 for n in _NS[2:]))  # the units the link leaves open
     link = d.cable("W9", "DEMO-CBL-4G1.5", place="C1", name=f"{salt}w9")
     link.core(1, boards[_NS[0]].J1["1"], boards[_NS[1]].J1["1"])  # the system level holds a line
     b1 = d.device("B1", None, external=True, pins=("10", "1", "11", "2"), place="C1", name=f"{salt}box")
@@ -600,6 +601,3 @@ def test_a_mixed_modules_channels_list_in_natural_order_of_the_part_function_nam
     (csv_path,) = (p for p in written if p.name.endswith("plc.csv"))
     rows = csv_path.read_text(encoding="utf-8").splitlines()[1:]
     assert [row.split(",")[0].split(":")[1] for row in rows] == ["I1", "O1", "I2", "O2", "I10"]
-
-
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).

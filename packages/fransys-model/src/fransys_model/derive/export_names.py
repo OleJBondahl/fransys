@@ -3,9 +3,6 @@
 A function of the model alone, so `write` and the overview page name a file the same way.
 """
 
-import re
-
-from fransys_model.vocab.designation_scheme import DESIGNATION_SCHEME
 from fransys_model.vocab.tables import projects
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
@@ -18,6 +15,7 @@ from .designation import (
     reference_designation,
 )
 from .document_unit import document_unit, record_unit
+from .facts.export_signs import fold_signs, name_key
 from .facts.house_settings import export_form_of
 from .instance_tag import unit_system_designation
 from .release_identity import release_identity
@@ -30,10 +28,9 @@ __all__ = [
     "export_prefix",
     "export_ref",
     "export_set_name",
+    "name_key",
     "reference_fragment",
 ]
-
-_REF_SPECIAL = re.compile("[" + re.escape(DESIGNATION_SCHEME.sign_characters()) + "]")
 
 
 def export_fragment(model: Model, designation: str) -> str:
@@ -41,8 +38,7 @@ def export_fragment(model: Model, designation: str) -> str:
 
     With the default `-`, `=A1+C1-K1` gives `A1-C1-K1`.
     """
-    sign = export_form_of(model).ref_sign
-    return _REF_SPECIAL.sub(lambda _match: sign, designation[1:])
+    return fold_signs(model, designation[1:])
 
 
 def reference_fragment(model: Model, item: Id[Item]) -> str:
@@ -131,7 +127,7 @@ def document_export_name(model: Model, unit: Id[Unit] | None, record: Document, 
     if document_own_unit is not None:
         return export_name(model, document_own_unit, extension, fragment=_placement_fragment(model, record, unit))
     if not export_prefix(model, unit):
-        return export_name(model, unit, extension, fragment=record.key[1])
+        return export_name(model, unit, extension, fragment=fold_signs(model, record.key[1]))
     if record.location is not None:
         fragment = export_fragment(model, location_node_designation(model, record.location))
         return export_name(model, unit, extension, fragment=fragment)

@@ -56,12 +56,9 @@ def test_core_callables_are_zero():
     assert core_callable_count() == 0
 
 
-def test_synthetic_bare_callable_annotation_counts_one():
-    assert callable_params("def f(g: Callable[[int], int]): ...") == [(1, "g")]
-
-
-def test_synthetic_quoted_callable_annotation_counts_one():
-    assert callable_params('def f(g: "Callable[[int], int]"): ...') == [(1, "g")]
+@pytest.mark.parametrize("source", ["def f(g: Callable[[int], int]): ...", 'def f(g: "Callable[[int], int]"): ...'])
+def test_synthetic_callable_annotation_counts_one(source):
+    assert callable_params(source) == [(1, "g")]
 
 
 def test_synthetic_plain_annotation_counts_zero():

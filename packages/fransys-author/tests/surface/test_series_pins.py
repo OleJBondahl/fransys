@@ -78,3 +78,25 @@ def test_a_wire_carries_the_function_block_it_was_written_in() -> None:
     d.series(j1["2"], h2.lamp["1"], wire=0.75)
     blocks = {c.block for c in d.draft().records() if isinstance(c, Conductor) and c.kind.value == "wire"}
     assert blocks == {block.id, None}
+
+
+@pytest.mark.parametrize("kind", ["BUSBAR", "TRACE"])
+def test_a_link_wire_writes_one_link_of_its_kind_and_no_wire(kind: str) -> None:
+    """Can-fail: reading `wire=fr.TRACE` as `BUSBAR` fails the kind assert."""
+    from fransys_author import surface
+
+    from fransys_model.vocab import ConductorKind
+
+    d, j1, h1, _ = _devices()
+    d.series(j1["1"], h1["1"], wire=getattr(surface, kind))
+    (conductor,) = (r for r in d._engine._design._draft._records.values() if isinstance(r, Conductor))
+    assert conductor.kind is ConductorKind[kind]
+    assert not any(isinstance(r, WireFacet | WireRowHint) for r in d._engine._design._draft._records.values())
+
+
+def test_a_wire_of_another_conductor_kind_is_refused() -> None:
+    from fransys_model.vocab import ConductorKind
+
+    d, j1, h1, _ = _devices()
+    with pytest.raises(AuthorError, match=r"fr\.BUSBAR or fr\.TRACE"):
+        d.series(j1["1"], h1["1"], wire=ConductorKind.MOUNT)

@@ -14,13 +14,13 @@ from typing import TYPE_CHECKING, NamedTuple
 from fransys_model.kernel import natural_key
 
 from .anchors import MARKED, Stood, anchor_pages, page_keeps
-from .clearance import clear, own_end, through_keeps
+from .clearance import Keep, clear, own_end, through_keeps
 from .errors import CoreError
 from .geometry import inset, inside, marker_box, overlaps
 from .hang_levels import staggered
 from .net_keys import net_of_key
 from .outputs import Demand, Marker
-from .ref_kind import kind_of
+from .ref_kind import LONE_KINDS, kind_of
 from .stand_fit import Limits, fit
 from .text_ends import bundle_nets, end_stand, legless_pins, mark_env, pin_keeps, who
 from .values import Box, Finding, RefKind
@@ -28,7 +28,6 @@ from .values import Box, Finding, RefKind
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from .clearance import Keep
     from .flow_values import CutResult
     from .outputs import Placement
     from .route_fixed import Fixed
@@ -36,7 +35,6 @@ if TYPE_CHECKING:
     from .values import Options, PinRef, PlacementProblem, Ref, RefEnd, Size
 
 _MOVED_BY_ROOM = frozenset({"footprint", "body", "keepout"})  # the keeps a room grant moves away; every other keep stays where the slot meets it
-_LONE = frozenset({RefKind.STUB, RefKind.COPY})  # kinds whose ends stand and fail alone; any other keeps all its ends or none (R1566)
 
 
 def _order(env: MarkEnv, ref: Ref, end: RefEnd) -> tuple[object, ...]:
@@ -94,7 +92,8 @@ def _room(m: Marker, st: Stand, options: Options) -> Demand:
     The room is a vertical reach: a marker beside its end (E, W) asks above, as every room did before R1961.
     """
     box = marker_box(m, options, drawn=True)
-    return Demand("", 0, max(st.y - box.y, box.y + box.h - st.y, 0) + options.label_gap, m.end.sym, side=st.side if st.side in "NS" else "N")
+    ask = Demand("", 0, max(st.y - box.y, box.y + box.h - st.y, 0) + options.label_gap, m.end.sym)
+    return replace(ask, side=st.side) if st.side in "NS" else ask  # E and W take Demand.side's default
 
 
 def _lead_hit(m: Marker, st: Stand, keeps: Sequence[Keep]) -> tuple[Keep, ...]:
@@ -178,17 +177,20 @@ def stagger(
     A slot off the page (R436) or on another net's pin or lead end (R845) is refused; none left stands at the first when its drawn box is
     inside the page, and its room Demand goes on (layout-0559, R2411). A stub at its pin's mating port takes no level, off it it stands on no node.
     """
-    ctx = (options, area, keeps, own)
     got = staggered(
         [marker_box(m, options, drawn=True) for m, _ in pairs],
         [(m.page, st.side) for m, st in pairs],
         [m.x if _along_x(st) else m.y for m, st in pairs],
         [_along_x(st) for _, st in pairs],
     )
-    return [
-        _slot(_moved(m, st, 0 if st.mating or _fed(m, st, keeps) else lv, step), st, step, ctx)
-        for (m, st), (lv, step) in zip(pairs, got, strict=True)
-    ]
+    stood = {pg: list(ks) for pg, ks in keeps.items()}
+    out: list[Standing] = []
+    for (m, st), (lv, step) in zip(pairs, got, strict=True):
+        put = _slot(_moved(m, st, 0 if st.mating or _fed(m, st, keeps) else lv, step), st, step, (options, area, stood, own))
+        out.append(put)
+        if placed := put.marker:  # a placed box is a keep for every marker after it, owned by its net (KI-1006, R4030)
+            stood.setdefault(placed.page, []).append(Keep("", marker_box(placed, options, drawn=True), "marker", placed.net, placed.net))
+    return out
 
 
 def _all_keeps(env: MarkEnv, placement: Placement, problem: PlacementProblem, options: Options, fixed: Mapping[int, Fixed]) -> dict[int, list[Keep]]:
@@ -225,15 +227,15 @@ def placed_marks(
     for ref, ps in zip(cut.spec.reference_plan, per_ref, strict=True):
         got = [next(out) for _ in ps]
         missed += _missed(ref, ps, got)
-        if kind_of(ref) in _LONE or all(k.marker for k in got):
+        if kind_of(ref) in LONE_KINDS or all(k.marker for k in got):
             kept += [k.marker for k in got if k.marker]
     return tuple(kept), tuple(missed), tuple(k.ask for k in placed if k.ask), legless_pins(env, cut.spec.reference_plan)
 
 
 def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Standing]) -> list[Finding]:
     """MARKER_UNPLACED for each end of a stub or copy that found no slot, and one for an arrow or star (R1488)."""
-    lone = [_unplaced(m, k.ask, alone=kind_of(ref) in _LONE) for (m, _), k in zip(ps, got, strict=True) if k.marker is None and k.ask]
-    return lone if kind_of(ref) in _LONE else lone[:1]
+    lone = [_unplaced(m, k.ask, alone=kind_of(ref) in LONE_KINDS) for (m, _), k in zip(ps, got, strict=True) if k.marker is None and k.ask]
+    return lone if kind_of(ref) in LONE_KINDS else lone[:1]
 
 
 def _unplaced(m: Marker, ask: Demand, *, alone: bool) -> Finding:

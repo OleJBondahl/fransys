@@ -9,16 +9,16 @@ from typing import TYPE_CHECKING
 
 from .sides import VERTICAL
 from .topology_elements import is_free_sided
-from .values import PinRef
+from .values import PinRef, RefKind, StandClass
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
     from .flow_values import CutResult, Fan
     from .sym_values import Sym
-    from .values import Orientation, PlacementProblem
+    from .values import Orientation, PlacementProblem, Ref
 
-__all__ = ("cut_stands", "mating_stands", "stand_pins")
+__all__ = ("carried_pins", "cut_stands", "mating_stands", "stand_pins")
 
 
 type Pair = tuple[PinRef, PinRef]
@@ -64,3 +64,13 @@ def stand_pins(
 def cut_stands(problem: PlacementProblem, cut: CutResult) -> dict[PinRef, dict[Orientation, PinRef | None]]:
     """`stand_pins` of a finished cut, on the one `stubbed` fact `stubs` settled."""
     return stand_pins(problem.facts.far_ends, (cut.spec.drawn, cut.flow.fans, cut.spec.stubbed), problem.symbols)
+
+
+def carried_pins(refs: Sequence[Ref], ink: Collection[Pair]) -> frozenset[PinRef]:
+    """The pins whose every conductor leaves by a stub standing at the pin (CUTNET-INK-ONLY): no trunk taps them.
+
+    A stub names each undrawn conductor of its pin, so a pair of `ink` at the pin is the one that does not leave. The cut ledger
+    computes this once (`Account.carried`); the router reads it.
+    """
+    inked = {p for pair in ink for p in pair}
+    return frozenset(e.pin for r in refs if r.kind is RefKind.STUB for e in r.ends if e.stand is StandClass.PIN and e.pin and e.pin not in inked)

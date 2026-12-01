@@ -21,7 +21,7 @@ from fransys_model.derive import (
     unit_location,
     unit_parent,
 )
-from fransys_model.derive.drawing_text import external_frame_title, outline_title
+from fransys_model.derive.drawing_text import external_frame_title, frame_title
 from fransys_model.derive.order import locations_in_order, units_in_order
 from fransys_model.kernel import render_id
 
@@ -97,7 +97,7 @@ def frame_titles(model: Model, kit: SymbolKit) -> dict[str, tuple[str, str]]:
     found: dict[str, tuple[str, str]] = {}
     for function in kit:
         if (home := home_unit(model, function)) is not None:
-            found[render_id(home)] = ("unit-outline", outline_title(model, home))
+            found[render_id(home)] = ("unit-outline", frame_title(model, home))
         if (root := roots.get(function_item(model, function_of(model, function)))) is not None:
             found[render_id(root)] = ("unit-outline-by-others", external_frame_title())
     return found

@@ -26,9 +26,6 @@ from fransys_model.vocab.enums import FunctionKind
 # ---- MATE_NOT_CONNECTOR -----------------------------------------------------------------------
 
 
-# ---- UNUSED_CONTRADICTED ---------------------------------------------------------------------
-
-
 # ---- any function may be a boundary (model-0188) ---------------------------------------
 
 

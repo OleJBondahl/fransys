@@ -48,6 +48,32 @@ def _poses(anchor: Anchor, side: str) -> list[Pose]:
     return [p for s, p in anchor.poses if s == side]
 
 
+def deepest(anchor: Anchor, side: str) -> Box | None:
+    """The deepest outline of the anchor's poses for `side`, from its pin: the one fold, read by `_anchored` and the hangings."""
+    boxes = [p.outline for p in _poses(anchor, side)]
+    return reduce(union, boxes) if boxes else None
+
+
+def _lead(pose: Pose) -> int:
+    return max(map(abs, pose.port))
+
+
+def _tapped(anchor: Anchor) -> Anchor:
+    """The anchor with each side's poses of the shortest lead dropped: a grid point then lies on the lead, the tap (STAND-TAP)."""
+    kept: list[tuple[str, Pose]] = []
+    for side in dict.fromkeys(s for s, _ in anchor.poses):
+        mine = [(s, p) for s, p in anchor.poses if s == side]
+        shortest = min(_lead(p) for _, p in mine)
+        kept += [sp for sp in mine if _lead(sp[1]) > shortest] or mine
+    return replace(anchor, poses=tuple(kept))
+
+
+def posed(problem: PlacementProblem) -> tuple[Anchor, ...]:
+    """The problem's anchors as every reader of their poses takes them: a pin that also ends a net is tapped. Never filter twice."""
+    ends = {ref for n in problem.nets for ref in n.pins}
+    return tuple(_tapped(a) if a.pin in ends else a for a in problem.anchors)
+
+
 def _unfit(a: Anchor, page: int) -> Finding:
     text = f"{a.pin.sym}/{a.pin.pin}: its item fits no pose clear of its surroundings; enlarge the page or split the unit"
     return Finding("PLACEMENT_PROBLEM", text, page, a.pin.sym)
@@ -150,8 +176,7 @@ def _anchored(syms: Mapping[str, Sym], anchors: Sequence[Anchor]) -> dict[str, S
         index, views = _index(sym, a.pin.pin), dict(sym.views)
         for orient, view in views.items():
             turn = view.pins[index]
-            if poses := _poses(a, turn.side):
-                deep = reduce(union, (p.outline for p in poses))
+            if (deep := deepest(a, turn.side)) is not None:
                 tall = Box(view.footprint.x - turn.dx, deep.y, view.footprint.w, deep.h)
                 views[orient] = _hung(view, (turn.dx, turn.dy), tall)
         out[a.pin.sym] = replace(sym, views=views)
@@ -227,7 +252,7 @@ def _owned(problem: PlacementProblem, missed: AbstractSet[tuple[str, str]]) -> d
     """The anchors an owner holds: all of a non-card's, a card's only of `missed`."""
     cards = {s.id for s in problem.symbols if s.box is not None}
     by_sym: dict[str, list[Anchor]] = {}
-    for a in problem.anchors:
+    for a in posed(problem):
         if a.pin.sym not in cards or (a.pin.sym, a.pin.pin) in missed:
             by_sym.setdefault(a.pin.sym, []).append(a)
     return by_sym
@@ -264,10 +289,11 @@ def anchor_pages(
     """
     syms = {s.id: s for s in problem.symbols}
     placed = {p.sym: (pg, p) for pg in placement.pages for p in pg.placed}
-    pins = {a.pin: (xy.x, xy.y) for a in problem.anchors if a.pin.sym in placed for xy in placed[a.pin.sym][1].pin_xy if xy.pin == a.pin.pin}
+    anchors = posed(problem)
+    pins = {a.pin: (xy.x, xy.y) for a in anchors if a.pin.sym in placed for xy in placed[a.pin.sym][1].pin_xy if xy.pin == a.pin.pin}
     out: list[Anchored] = []
     found: list[Finding] = []
-    for a in sorted((a for a in problem.anchors if a.pin in pins), key=lambda a: (pins[a.pin][1], pins[a.pin][0])):
+    for a in sorted((a for a in anchors if a.pin in pins), key=lambda a: (pins[a.pin][1], pins[a.pin][0])):
         page, at = placed[a.pin.sym]
         sym = syms[a.pin.sym]
         if poses := _poses(a, sym.views[at.orient].pins[_index(sym, a.pin.pin)].side):

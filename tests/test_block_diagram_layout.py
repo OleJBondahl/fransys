@@ -10,6 +10,8 @@ from test_units_worked_example import _build_cabinet_own
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_diagrams
+from fransys_layout.engines.diagram import engine
+from fransys_layout.engines.diagram.read import read_diagrams
 
 _GEOMETRY = {
     "DIAGRAM_BOX_OVERLAP",
@@ -31,3 +33,18 @@ def test_a_worked_example_lays_out_without_geometry_findings(build):
     assert not _GEOMETRY & {f.code for f in findings}
     assert layout.sheet_places()
     assert all(sheet.lines for d in layout.diagrams for sheet in d.sheets)
+
+
+def test_a_reading_the_placer_cannot_place_is_an_error_naming_the_unit(monkeypatch):
+    """KI-1521 (DIAGRAM-UNPLACED, R2856): an unplaced reading gives a DIAGRAM_UNPLACED ERROR.
+
+    Probe: `lay_out_diagrams` drops an unplaced reading with no finding, this test fails.
+    """
+    monkeypatch.setattr(engine, "place_diagram", lambda _facts: None)
+    layout, findings = lay_out_diagrams(_cabinet(), LIBRARY)
+    assert not layout.diagrams
+    unplaced = [f for f in findings if f.code == "DIAGRAM_UNPLACED"]
+    facts = read_diagrams(_cabinet(), LIBRARY)
+    assert len(unplaced) == len(facts)
+    assert all(f.severity.name == "ERROR" for f in unplaced)
+    assert {frozenset((g.scope, g.boxes[0].box)) for g in facts} == {frozenset(f.subjects) for f in unplaced}

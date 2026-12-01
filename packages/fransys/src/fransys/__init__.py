@@ -15,6 +15,7 @@ from fransys_author.surface import (
     AC_N,
     AI,
     AO,
+    BUSBAR,
     CONTROL,
     DC_CONTROL,
     DC_GROUND,
@@ -24,11 +25,11 @@ from fransys_author.surface import (
     DO,
     GENERIC,
     SIGNAL,
+    TRACE,
     AcSupply,
     Cable,
     DcSupply,
     Design,
-    Detail,
     Device,
     Fn,
     Layout,
@@ -52,6 +53,7 @@ from fransys_model.derive.docs_site import version_url
 from fransys_model.kernel import Draft, Finding, FreezeError, MergeConflictError, Model, Severity
 from fransys_model.vocab import DocumentPreset, PageKind
 
+from . import colours as colours
 from ._exports import export_names, write
 from ._release_cmds import diff, rebaseline, release, verify
 from ._release_reader import Release, releases
@@ -81,6 +83,7 @@ __all__ = [
     "AC_N",
     "AI",
     "AO",
+    "BUSBAR",
     "CONTROL",
     "DC_CONTROL",
     "DC_GROUND",
@@ -90,6 +93,7 @@ __all__ = [
     "DO",
     "GENERIC",
     "SIGNAL",
+    "TRACE",
     "AcSupply",
     "AuthorError",
     "BuildFailedError",
@@ -97,7 +101,6 @@ __all__ = [
     "Cable",
     "DcSupply",
     "Design",
-    "Detail",
     "Device",
     "DocumentPreset",
     "Draft",

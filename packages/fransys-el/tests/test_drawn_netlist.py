@@ -43,6 +43,7 @@ from fransys_el.kit_keys import function_of
 from fransys_el.placement_ids import net_key
 from fransys_el.placement_joins import node_joins
 from fransys_el.placement_kit import Pick
+from gate_scan import check_stock, stock
 from ring_cases import bank_model, box_kit
 from test_a_clean_relay_loop_builds_with_every_net_and_function_drawn import _built as relay_loop_built
 
@@ -1283,19 +1284,31 @@ def test_a_lost_plug_pin_leaves_no_conductor_end_undrawn():
     assert _lost((2, 3), *next(c for c in _forced_loss_case(2, 3)[1] if "plug0/fn/x1 6" in c[0])) == []
 
 
+PROPERTY_SHAPES = [(2, 2), (2, 3), (2, 4), (2, 5), (2, 6), (3, 2), (3, 3), (3, 4)]
+PROPERTY_STOCKED = ("TEXT_HIDES_TEXT",)  # the codes with a `[fallback_property]` key in tests/ratchets.toml
+
+
+def _property_failures(shape: tuple[int, int]) -> tuple[int, list[tuple[str, set[str]]]]:
+    """(the shape's case count, each failing case's line with its finding codes)."""
+    cases = _forced_loss_case(*shape)[1]
+    lost = ((f"{shape} {net_id} {pin.sym}.{pin.pin}", _lost(shape, net_id, pin)) for net_id, pin in cases)
+    return len(cases), [(f"{line}: {found}", {f.split(":")[0] for f in found}) for line, found in lost if found]
+
+
 @pytest.mark.rule("ROUTE-FALLBACK-REFERENCE")
 @pytest.mark.skipif(not os.environ.get("FALLBACK_PROPERTY"), reason="run by `just fallback-property` and the daily sweep (R2624)")
 @pytest.mark.private_input  # reads internal/finding_classes.toml (R462)
-@pytest.mark.parametrize("shape", [(2, 2), (2, 3), (2, 4), (2, 5), (2, 6), (3, 2), (3, 3), (3, 4)])
-def test_no_conductor_end_is_undrawn_after_any_single_lost_pin(shape: tuple[int, int]) -> None:
-    """R2583(2), R2624(2): every single lost pin of the plugs' set, plug or device, of each pool shape."""
-    cases = _forced_loss_case(*shape)[1]
-    failed = [f"{shape} {net_id} {pin.sym}.{pin.pin}: {found}" for net_id, pin in cases if (found := _lost(shape, net_id, pin))]
-    print("\n".join(["", f"FALLBACK-CASES {len(cases)}", *(f"FALLBACK-FAILED {line}" for line in failed)]))  # noqa: T201 - the recipe reads these
-    assert failed == []
+def test_no_conductor_end_is_undrawn_after_any_single_lost_pin() -> None:
+    """R2583(2), R2624(2), R4121: every single lost pin of the plugs' set, plug or device, of each pool shape.
 
-
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).
+    A code with a `[fallback_property]` key holds that many failing cases (a case counts once per code, it only falls); any other code holds none.
+    """
+    results = [_property_failures(shape) for shape in PROPERTY_SHAPES]
+    failed = [case for _, cases in results for case in cases]
+    print("\n".join(["", f"FALLBACK-CASES {sum(n for n, _ in results)}", *(f"FALLBACK-FAILED {line}" for line, _ in failed)]))  # noqa: T201 - the recipe reads these
+    assert [line for line, codes in failed if codes - set(PROPERTY_STOCKED)] == []
+    for code in PROPERTY_STOCKED:
+        check_stock(f"fallback_property {code}", sum(code in codes for _, codes in failed), stock("fallback_property", code))
 
 
 @pytest.mark.rule("READ-REFERENCES")

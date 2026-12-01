@@ -62,4 +62,4 @@ def place_diagram(facts: DiagramFacts) -> PlacedDiagram | None:
         return None
     halves = [_halves(frame, facts, i) for i in range(len(facts.lines))]
     sheets = tuple(_sheet(s.number, frame, facts, halves) for s in frame.sheets)
-    return PlacedDiagram(unit=facts.unit, sheets=sheets)
+    return PlacedDiagram(unit=facts.scope, sheets=sheets)

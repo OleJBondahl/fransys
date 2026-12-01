@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, Any
 
+import fransys as fr
 from fransys_author.design import Design
 from fransys_author.surface import design
 
@@ -72,7 +73,7 @@ def test_earth_net_and_busbar_pair(library: Draft, same_model) -> None:
         k2 = d.device("K2", _RLY)
         x1 = d.terminal_strip("X1", "TEST-TB")
         d.earth(x1[1], k1.coil.A2)
-        d.detail.busbar(k1.coil.A1, k2.coil.A1)
+        d.series(k1.coil.A1, k2.coil.A1, wire=fr.BUSBAR)
         return d.draft()
 
     same_model(library, engine, surface)

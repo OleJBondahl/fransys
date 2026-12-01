@@ -101,6 +101,6 @@ def place_packed(facts: DiagramFacts, shape: tuple[int, int]) -> PlacedDiagram |
     width = shape[0] - 2 * PAGE_PAD
     sheets = [_wrapped(p.sheets[0], part, width) for (part, _), p in zip(parts, placed, strict=True) if p is not None]
     if len(parts) == 1:
-        return PlacedDiagram(unit=facts.unit, sheets=(sheets[0],))
+        return PlacedDiagram(unit=facts.scope, sheets=(sheets[0],))
     moved = [_moved(s, dx, dy) for s, (dx, dy) in zip(sheets, _slots(sheets, shape), strict=True)]
-    return PlacedDiagram(unit=facts.unit, sheets=(_merged(moved, [idx for _, idx in parts]),))
+    return PlacedDiagram(unit=facts.scope, sheets=(_merged(moved, [idx for _, idx in parts]),))

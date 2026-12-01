@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+import pytest
 from plant import Plant
 
 from fransys_model.checks.connectivity import check_connectivity
@@ -54,14 +55,10 @@ def test_a_net_inside_one_unit_gives_no_crossing_finding() -> None:
     assert not {c for c in _codes(_plant(net_inside=True)[0]) if c.startswith("NET_ACROSS_UNIT_BOUNDARY")}
 
 
-def test_a_net_inside_one_unit_in_two_pieces_is_still_unrealised() -> None:
-    """Can-fail partner of the NET_UNREALISED suppression."""
-    assert "NET_UNREALISED" in _codes(_plant(net_inside=True)[0])
-
-
-def test_the_boundary_is_unconnected_when_no_crossing_net_carries_it() -> None:
-    """Can-fail partner of the BOUNDARY_UNCONNECTED suppression."""
-    assert "BOUNDARY_UNCONNECTED" in _codes(_plant(net_inside=True)[0])
+@pytest.mark.parametrize("code", ["NET_UNREALISED", "BOUNDARY_UNCONNECTED"])
+def test_a_net_inside_one_unit_in_two_pieces_still_gives_the_finding(code: str) -> None:
+    """Can-fail partner of the NET_UNREALISED and BOUNDARY_UNCONNECTED suppressions."""
+    assert code in _codes(_plant(net_inside=True)[0])
 
 
 def _shorted_plant(*, crossing: bool) -> Plant:
@@ -73,9 +70,10 @@ def _shorted_plant(*, crossing: bool) -> Plant:
     return plant
 
 
-def test_a_crossing_net_wired_to_a_differently_named_net_is_still_shorted() -> None:
-    """A real short is never hidden by the crossing finding (layout-0322)."""
-    assert "NET_SHORTED" in _codes(_shorted_plant(crossing=True))
+@pytest.mark.parametrize("crossing", [True, False])
+def test_a_wire_to_a_differently_named_net_is_shorted_crossing_or_not(*, crossing: bool) -> None:
+    """A real short is never hidden by the crossing finding (layout-0322); the False row is the can-fail partner of the NET_SHORTED suppression."""
+    assert "NET_SHORTED" in _codes(_shorted_plant(crossing=crossing))
 
 
 def test_a_crossing_net_wired_to_an_unnamed_net_is_not_shorted() -> None:
@@ -85,11 +83,6 @@ def test_a_crossing_net_wired_to_an_unnamed_net_is_not_shorted() -> None:
     plant.net("m", (k,))
     plant.wire(j, k, key="w")
     assert "NET_SHORTED" not in _codes(plant)
-
-
-def test_a_physical_net_without_a_crossing_net_is_shorted() -> None:
-    """Can-fail partner of the NET_SHORTED suppression."""
-    assert "NET_SHORTED" in _codes(_shorted_plant(crossing=False))
 
 
 def test_a_joined_boundary_pin_makes_the_crossing_a_warning() -> None:

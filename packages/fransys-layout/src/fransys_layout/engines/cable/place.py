@@ -303,7 +303,7 @@ def _place_at(facts: BlockFacts, pitch: int, x0: int, tracks: int, plan: Plan) -
     edges = [*shape, *([harness] if harness else [])]
     return PlacedBlock(
         subject=facts.subject,
-        unit=facts.unit,
+        unit=facts.scope,
         width=_right(facts, ends, tuple(edges), wires),
         height=height,
         pitch=pitch,

@@ -2,7 +2,7 @@
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
-This page has one table for each `d.*` and `d.detail.*` call: each keyword, its default, its effect and an example.
+This page has one table for each `d.*` call: each keyword, its default, its effect and an example.
 A call that takes only `*args` has no table; one sentence says what it takes.
 
 `place=` is the same on every call that takes it: see its table in `authoring.md`.
@@ -156,7 +156,7 @@ Refused in 0.22 (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`wire`](series.md#colour-by-what-a-wire-carries) | `None` | The wire of every pole: a size, a table of rows that replaces only those rows, one `(colour, size)`, or a tuple of them in pole order. `None` uses the rows' defaults; a row with no size is `WIRE_ROW_UNRESOLVED`. A series through a cable whose part has a core table needs no `wire=`. | `d.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))`; `d.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))` |
+| [`wire`](series.md#colour-by-what-a-wire-carries) | `None` | The wire of every pole: a size, a table of rows that replaces only those rows, one `(colour, size)`, or a tuple of them in pole order; `fr.BUSBAR` or `fr.TRACE` joins by a link and makes no wire. `None` uses the rows' defaults; a row with no size is `WIRE_ROW_UNRESOLVED`. A series through a cable whose part has a core table needs no `wire=`. | `d.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))`; `d.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))` |
 | [`net`](series.md#wire-along-a-current-path) | `None` | The name of the net the wired pins belong to. Every series in one scope that names it adds its pins to that one net; two scopes that each name it have two nets. `None` leaves the net unnamed. | `d.series(a, b, wire=(BU, 0.5), net="SDA")` |
 
 ## `d.pair`
@@ -212,9 +212,3 @@ Example: `d.pair(x8[1:3], w3, b1.sig)`.
 `d.draft()` takes nothing. It returns the records written so far, without freezing or merging the library: `fr.build` does both.
 
 
-## `d.detail.busbar`
-
-| keyword | default | effect | example |
-|---|---|---|---|
-| [`a`](detail.md#ddetailbusbar) | required | The first pin of the busbar. | `d.detail.busbar(x1[1], x1[2])` |
-| [`b`](detail.md#ddetailbusbar) | required | The second pin. The same pin twice raises. | `d.detail.busbar(x1[1], x1[2])` |

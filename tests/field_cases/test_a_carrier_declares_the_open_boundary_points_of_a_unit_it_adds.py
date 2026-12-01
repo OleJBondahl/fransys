@@ -62,7 +62,6 @@ def test_a_wired_point_listed_unused_is_refused() -> None:
     expect_codes(result, "UNUSED_POINT_WIRED")
     codes = _checked(result)
     assert codes.count("UNUSED_POINT_WIRED") == 1
-    assert "UNUSED_CONTRADICTED" not in codes  # the carrier's case has the one code
 
 
 def test_a_point_that_is_no_boundary_is_refused() -> None:

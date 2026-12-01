@@ -23,7 +23,7 @@ def diagram_reading(model: Model, unit: Id[Any] | None, library: SymbolLibrary) 
     reached = {box for line in lines for box in (line.a, line.b)}
     boxes = sorted(reached, key=lambda box: box_order(model, box, unit))
     return DiagramFacts(
-        unit=unit,
+        scope=unit,
         boxes=tuple(measured_box(box, box_lines(model, box, unit), height, dashed=box_dashed(model, box)) for box in boxes),
         lines=tuple(measured_line((ln.cable, ln.a, ln.b), ln.designation, (ln.tab_a, ln.tab_b), height) for ln in lines),
         text_height=height,

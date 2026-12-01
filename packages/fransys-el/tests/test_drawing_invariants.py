@@ -78,11 +78,12 @@ def test_a_slot_text_on_a_neighbours_body_or_beyond_the_page_is_seen():
     assert _codes(out) == ["OUT_OF_PAGE"]
 
 
-def test_two_slot_texts_of_one_symbol_that_share_area_raise_overlap():
-    """TEXT-BOX-MEASURED: two pin names of one box that overprint are reported; names that only touch are not."""
+def test_two_slot_texts_of_one_symbol_that_share_area_raise_text_hides_text_and_two_bodies_stay_overlap():
+    """TEXT-BOX-MEASURED, R2667: two pin names of one box that overprint hide each other; names that only touch do not; two bodies are OVERLAP."""
     names = (("marking.a", Box(20, 20, 40, 8)), ("marking.b", Box(36, 20, 40, 8)))
     apart = (("marking.a", Box(20, 20, 16, 8)), ("marking.b", Box(36, 20, 40, 8)))
-    assert [_codes(_drawing(replace(_symbol("a", Box(1, 1, 10, 10)), slot_ink=ink))) for ink in (names, apart)] == [["OVERLAP"], []]
+    assert [_codes(_drawing(replace(_symbol("a", Box(1, 1, 10, 10)), slot_ink=ink))) for ink in (names, apart)] == [["TEXT_HIDES_TEXT"], []]
+    assert _codes(_drawing(_symbol("a", Box(1, 1, 10, 10)), _symbol("b", Box(5, 5, 10, 10)))) == ["OVERLAP"]
 
 
 def test_a_body_beyond_the_content_box_raises_out_of_page():
@@ -114,7 +115,7 @@ def laid():
 @pytest.mark.rule("KEEP-OUT")
 def test_keep_out_bank8_overlaps_do_not_rise(laid):
     """Whole class, ratcheted: members of OVERLAP on bank8 may only fall (pinned at 10)."""
-    members = sum(len(page_overlaps(d)) for d in laid[1].values())
+    members = sum(len(page_overlaps(d)[0]) for d in laid[1].values())
     assert members <= 10
 
 
@@ -257,7 +258,7 @@ def _dot_page(dot_at: tuple[int, int], pin_at: tuple[int, int]) -> list[str]:
     """OVERLAP members of a terminal body whose pin is at `pin_at` and a dot at `dot_at`."""
     body = DrawnSymbol("t", "terminal", 0, 0, "R0", outline=Box(0, 0, 10, 10), ports=("P",))
     dot = DrawnSymbol("d", "junction-dot", *dot_at, "R0", outline=Box(dot_at[0] - 1, dot_at[1] - 1, 2, 2))
-    return page_overlaps(_drawing(body, dot)[PAGE], {"P": pin_at})
+    return page_overlaps(_drawing(body, dot)[PAGE], {"P": pin_at})[0]
 
 
 @pytest.mark.rule("DRAWN-NETLIST")
@@ -358,3 +359,13 @@ def test_the_drawn_netlist_hands_the_checks_the_ink_of_every_symbol(laid):
     held = [s for part in net.pages.values() for s in part.drawing.symbols if s.outline]
     assert held
     assert all(s.outline == _ink(s) for s in held if s.key in {"lamp", "operating-device", "change-over-contact"})
+
+
+@pytest.mark.rule("TEXT-HIDES-TEXT")
+def test_two_markers_that_meet_are_one_text_hides_text_member_and_a_marker_over_a_plain_body_is_overlap():
+    def marker(sid: str, ink: tuple[tuple[str, Box], ...] = ()) -> DrawnSymbol:
+        return replace(_symbol(sid, Box(1 if sid == "a" else 6, 1, 10, 10)), key="reference-marker", ports=("P",), net="n", slot_ink=ink)
+
+    slot = (("marking.x", Box(8, 1, 6, 2)),)  # the slot ink of "a" lies on "b": it folds into the pair of the two bodies
+    assert _codes(_drawing(marker("a", slot), marker("b"))) == ["TEXT_HIDES_TEXT"]
+    assert _codes(_drawing(marker("a"), _symbol("c", Box(6, 1, 10, 10)))) == ["OVERLAP"]

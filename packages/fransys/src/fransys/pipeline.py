@@ -329,7 +329,7 @@ class _Read:
         return f"{self.model.digest}/{id(self.library)}"
 
 
-def _lay_cables(read: _Read) -> CableLayout:
+def _lay_cables(read: _Read) -> tuple[CableLayout, tuple[Finding, ...]]:
     return lay_out_cables(read.model, read.library)
 
 
@@ -342,7 +342,7 @@ def _draw_svgs(drawn: _Drawn) -> dict[str, str]:
     model = drawn.model
     return {
         **drawn.page_svgs,
-        **fransys_render.cable_blocks(model, _cables(_Read(model, drawn.library)), drawn.library),
+        **fransys_render.cable_blocks(model, _cables(_Read(model, drawn.library))[0], drawn.library),
         **fransys_render.diagram_sheets(model, drawn.library, drawn.diagrams),
     }
 
@@ -388,7 +388,7 @@ def _svgs(drawn: _Drawn) -> dict[str, str]:
 
 def _cable_sizes(model: Model, library: Library) -> dict[str, tuple[int, int]]:
     """Each laid-out cable block's `(width, height)` in G, for the pdf check."""
-    return {key: (b.width, b.height) for key, b in _cables(_Read(model, library)).blocks.items()}
+    return {key: (b.width, b.height) for key, b in _cables(_Read(model, library))[0].blocks.items()}
 
 
 def _laid_out(result: BuildResult) -> bool:
@@ -423,7 +423,8 @@ def _raw_findings(result: BuildResult, svgs: dict[str, str]) -> tuple[Finding, .
             )
         )
         raw.extend(fransys_render.sheet_check(model, document_sheets_of(model, sheets)))
-        raw.extend(block_wire_findings(model, _cables(_Read(model, result.library))))
+        cables, unplaced = _cables(_Read(model, result.library))
+        raw.extend((*unplaced, *block_wire_findings(model, cables)))
         if needs_schematic_layout(model):
             raw.extend(check_references_off_document(model))
     return tuple(raw)

@@ -153,8 +153,6 @@ _.REFERENCE  # TESTS fransys-model/tests/layout/test_membership.py:157
 # --- fransys_author surface: coverage (EA-COVERAGE) ---------------------------------------
 # Surface calls off `fransys_author.__all__` until EA-SWAP (KI-048); their tests call them.
 _.layout  # TESTS fransys-author/tests/surface/test_coverage_layout.py:46
-_.busbar  # TESTS fransys-author/tests/equivalence/test_coverage_pairs.py:119
-_.detail  # TESTS fransys-author/tests/equivalence/test_coverage_pairs.py:75
 
 # --- fransys_author surface: series, supplies (EA-SERIES) ----------------------------------
 # Surface calls off `fransys_author.__all__` until EA-SWAP (KI-048); their tests call them.

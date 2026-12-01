@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 from dataclasses import replace
 from itertools import count, pairwise
+from typing import Any
 
 import pytest
 
@@ -208,16 +209,25 @@ def test_a_routed_wire_never_runs_through_a_hanging_the_placement_holds() -> Non
     assert not {c for w in wires for a, b in pairwise(w.points) for c in cells_between(a, b, GRID)} & inside
 
 
+def _recut_with(monkeypatch, attempts: list[tuple[str, str]], excess: dict[str, int], more_lanes: int) -> tuple[Any, list[int]]:
+    """`_recut` over planted attempts; returns its answer and the lane counts `_attempt` was given."""
+    seen, queue = [], iter(attempts)
+    monkeypatch.setattr(widen_module, "_attempt", lambda *a: (seen.append(a[3]), next(queue))[1])
+    monkeypatch.setattr(widen_module, "_excess", lambda placed, *_: (excess[placed], 0))
+    monkeypatch.setattr(widen_module, "_spans_of", lambda *_: None)
+    monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes + more_lanes)
+    return widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()), seen
+
+
 def test_the_recut_returns_the_least_excess_attempt_the_latest_among_equals(monkeypatch) -> None:
-    """R1714: attempts of excess 0, 9, 0, 142 return the third, never the last iterate of the bounded loop."""
-    attempts = iter([(f"cut{i}", f"placed{i}") for i in range(4)])
-    excess = {"placed0": 0, "placed1": 9, "placed2": 0, "placed3": 142}
+    """R1714: attempts of excess 9, 5, 5, 142 return the third, never the last iterate; the repeat of a cut ends the loop."""
+    attempts = iter([(f"cut{i}", f"placed{i}") for i in range(4)] + [("cut3", "placed4")])
+    excess = {"placed0": 9, "placed1": 5, "placed2": 5, "placed3": 142}
     monkeypatch.setattr(widen_module, "_attempt", lambda *_: next(attempts))
     monkeypatch.setattr(widen_module, "_excess", lambda placed, *_: (excess[placed], 1))  # width over: the loop goes on
     monkeypatch.setattr(widen_module, "_spans_of", lambda *_: None)
-    monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes + 1)
-    options = replace(OPTS, recut_rounds=3)
-    assert widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), options, Measured()) == ("cut2", "placed2")
+    monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes)  # no lane to add: the repeat of cut3 ends the loop
+    assert widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
 
 
 def _wide_prob() -> PlacementProblem:

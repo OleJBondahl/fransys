@@ -61,6 +61,3 @@ def test_a_reintroduced_dot_call_fails_the_test_above(monkeypatch):
     monkeypatch.setattr(subprocess.Popen, "__init__", _no_spawn_init)
     with pytest.raises(SpawnAttemptedError):
         subprocess.run(["dot", "-V"], capture_output=True, check=False)  # noqa: S607
-
-
-# TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1132 (R2647, TEXT-WIRE P0).

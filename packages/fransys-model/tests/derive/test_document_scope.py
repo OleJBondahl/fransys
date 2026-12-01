@@ -59,34 +59,13 @@ def models():
     return {"loose_design": fr.build(d).model}
 
 
-@pytest.mark.parametrize(("model_name", "label", "want"), cases(EXPECTED, "unit", BUILT))
-def test_unit_matches_the_old_pdf_selection(models, model_name, label, want):
-    """`DocumentScope.unit` equals the pdf sites' former selection (RO-1 part A)."""
-    check(models, model_name, label, "unit", want)
-
-
-@pytest.mark.parametrize(("model_name", "label", "want"), cases(EXPECTED, "cables", BUILT))
-def test_cables_matches_the_old_pdf_selection(models, model_name, label, want):
-    """`DocumentScope.cables` equals the pdf sites' former selection (RO-1 part A)."""
-    check(models, model_name, label, "cables", want)
-
-
-@pytest.mark.parametrize(("model_name", "label", "want"), cases(EXPECTED, "bom_scope", BUILT))
-def test_bom_scope_matches_the_old_pdf_selection(models, model_name, label, want):
-    """`DocumentScope.bom_scope` equals the pdf sites' former selection (RO-1 part A)."""
-    check(models, model_name, label, "bom_scope", want)
-
-
-@pytest.mark.parametrize(("model_name", "label", "want"), cases(EXPECTED, "strips", BUILT))
-def test_strips_matches_the_old_pdf_selection(models, model_name, label, want):
-    """`DocumentScope.strips` equals the pdf sites' former selection (RO-1 part A)."""
-    check(models, model_name, label, "strips", want)
-
-
-@pytest.mark.parametrize(("model_name", "label", "want"), cases(EXPECTED, "connector_items", BUILT))
-def test_connector_items_matches_the_old_pdf_selection(models, model_name, label, want):
-    """`DocumentScope.connector_items` equals the pdf sites' former selection (RO-1 part A)."""
-    check(models, model_name, label, "connector_items", want)
+@pytest.mark.parametrize(
+    ("model_name", "label", "field_name", "want"),
+    [(m, d, f, w) for f in ("unit", "cables", "bom_scope", "strips", "connector_items") for (m, d, w) in cases(EXPECTED, f, BUILT)],
+)
+def test_the_field_matches_the_old_pdf_selection(models, model_name, label, field_name, want):
+    """`DocumentScope.<field>` equals the pdf sites' former selection (RO-1 part A)."""
+    check(models, model_name, label, field_name, want)
 
 
 def test_a_system_document_has_no_unit_and_the_top_level_scope(models):

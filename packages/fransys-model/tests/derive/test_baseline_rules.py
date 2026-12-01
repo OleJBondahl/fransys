@@ -24,32 +24,20 @@ def test_the_oldest_verifiable_release_has_not_the_holder_rule() -> None:
     assert rules == ListingRules(holder_designation=False)
 
 
-def test_0_18_2_has_the_holder_rule_only() -> None:
-    assert listing_rules(10, "0.18.2") == ListingRules()
+@pytest.mark.parametrize("version", ["0.18.2", "0.18.4", "0.19.10"])
+def test_the_holder_rule_release_and_later_are_todays_rules(version: str) -> None:
+    assert listing_rules(10, version) == ListingRules()
 
 
-def test_0_18_4_and_later_are_todays_rules() -> None:
-    assert listing_rules(10, "0.18.4") == ListingRules()
-
-
-def test_0_19_10_and_later_are_todays_rules() -> None:
-    assert listing_rules(10, "0.19.10") == ListingRules()
-
-
-@pytest.mark.parametrize("version", ["0.13.7", "0.9.0", "", "unreadable"])
-def test_a_release_older_than_the_table_has_no_rules(version: str) -> None:
-    assert listing_rules(10, version) is None
+@pytest.mark.parametrize(("listing_version", "version"), [(10, "0.13.7"), (10, "0.9.0"), (10, ""), (10, "unreadable"), (5, "0.19.8"), (12, "0.19.8")])
+def test_a_release_older_than_the_table_or_another_listing_version_has_no_rules(listing_version: int, version: str) -> None:
+    assert listing_rules(listing_version, version) is None
 
 
 def test_versions_compare_as_numbers_not_text() -> None:
     assert listing_rules(10, "0.13.14") == listing_rules(10, "0.13.8")
     assert listing_rules(10, "0.13.8") is not None
     assert version_key("0.13.14") > version_key("0.13.8")
-
-
-@pytest.mark.parametrize("listing_version", [5, 12])
-def test_another_listing_version_has_no_rules(listing_version: int) -> None:
-    assert listing_rules(listing_version, "0.19.8") is None
 
 
 def test_listing_versions_6_and_7_are_one_rule_set() -> None:

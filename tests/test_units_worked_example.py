@@ -24,7 +24,7 @@ from fransys_model.checks.units import (
     BOUNDARY_UNCONNECTED,
     MATE_PORT_MISMATCH,
     UNIT_BOUNDARY_BYPASSED,
-    UNUSED_CONTRADICTED,
+    UNUSED_POINT_WIRED,
 )
 from fransys_model.derive import boundary as unit_boundary
 from fransys_model.derive import (
@@ -230,7 +230,7 @@ def test_numbering_without_unit_in_the_sibling_group_diverges_on_the_second_boar
 _OTHER_U5_CODES = (
     UNIT_BOUNDARY_BYPASSED,
     MATE_PORT_MISMATCH,
-    UNUSED_CONTRADICTED,
+    UNUSED_POINT_WIRED,
     BOUNDARY_NOT_IN_UNIT,
 )
 

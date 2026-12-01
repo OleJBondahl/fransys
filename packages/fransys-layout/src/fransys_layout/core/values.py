@@ -301,7 +301,6 @@ class Options:
     share_penalty: int = field(kw_only=True)  # a negotiated round's price of a cell another net holds
     history_step: int = field(kw_only=True)  # added to a shared cell's history after each round
     ripup_worst: int = field(kw_only=True)  # links laid alone again after a negotiation, most crossings first
-    recut_rounds: int = field(kw_only=True)
     where_digit_rounds: int = field(kw_only=True)  # rises of the where-text page number's digit count `widen` follows (R1883)
     label_moves: int = field(kw_only=True)  # standing labels a blocked label may move before the recut (R1479)
     label_recut_limit: int = field(kw_only=True)  # recuts one blocked label asks for before the loop stops asking (R2486)
@@ -429,6 +428,7 @@ class PageSpec:
     findings: tuple[Finding, ...] = ()
     drawn: frozenset[tuple[PinRef, PinRef]] = field(kw_only=True)
     stubbed: frozenset[PinRef] = field(kw_only=True, default=frozenset())
+    carried: frozenset[PinRef] = field(kw_only=True, default=frozenset())
     leads: frozenset[PinRef] = field(kw_only=True, default=frozenset())
     unjoined: tuple[tuple[str, tuple[PinRef, PinRef]], ...] = field(
         kw_only=True, default=()

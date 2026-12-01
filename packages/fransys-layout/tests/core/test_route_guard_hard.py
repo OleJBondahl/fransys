@@ -174,7 +174,9 @@ def test_a_met_trunk_with_no_tree_hands_every_tap_to_the_reference_loop() -> Non
     assert out.lost == (Refused("n", (PinRef("A", "p"), PinRef("B", "p"), PinRef("C", "p"))),)
     own = {"n": (PinRef("A", "p"), PinRef("B", "p")), "m": (PinRef("C", "p"),)}  # KI-947: a pin of another net is no end of this net
     assert guard(replace(env, net_pins=own), grid, drawn).lost == (Refused("n", (PinRef("A", "p"), PinRef("B", "p"))),)
-    assert [f.code for f in guard(replace(env, net_pins={"n": ()}), grid, drawn).findings] == ["WIRE_MEETS_NET"]  # none of its own left: warned
+    assert [f.code for f in guard(replace(env, net_pins={"n": ()}), grid, drawn).findings] == [
+        "WIRE_MEETS_NET"
+    ] * 4  # none of its own left: one warning per stuck wire
 
 
 def test_a_met_trunk_with_one_tap_and_no_tree_is_handed_to_the_reference_loop_not_kept() -> None:
@@ -227,16 +229,21 @@ def test_a_met_drop_with_no_way_is_handed_with_its_trunk(xs: tuple[int, ...]) ->
     assert [w for w in out.wires if w.net == "n"] == []
 
 
-def _zero_length_lane(*, riser: bool):
-    """A drop from T to (80, 52) and M's way up to the same point across a wall: the lane has no trunk wire (KI-1401)."""
-    env = link_env({"T": (80, 28, "N"), "M": (80, 100, "S")}, {})
+def _zero_length_lane(*, riser: bool, taps: int = 2):
+    """A drop from T to (80, 52) and M's way up to the same point across a wall: the lane has no trunk wire (KI-1401).
+
+    `taps` 3 adds a second drop, from U above T, to the same point.
+    """
+    pins = {"T": (80, 28, "N"), "M": (80, 100, "S"), **({"U": (80, 4, "N")} if taps == 3 else {})}
+    env = link_env(pins, {})
     wall = Box(0, 60, 320, 20)
     placed = {**env.placed, "wall": Placed("wall", 1, 0, 60, "R0", wall, wall, ())}
-    env = replace(env, area=Size(320, 200), placed=placed, net_pins={"n": (PinRef("T", "p"), PinRef("M", "p"))})
+    env = replace(env, area=Size(320, 200), placed=placed, net_pins={"n": tuple(PinRef(k, "p") for k in pins)})
     drop = Wire("n", 1, ((80, 28), (80, 52)), "drop")
     up = Wire("n", 1, ((80, 100), (80, 52)), "riser")
     rise = Rise("n", PinRef("M", "p"), (80, 100), (80, 52), "riser")
-    return env, Drawn(wires=(drop, up) if riser else (drop,), rises=() if riser else (rise,))
+    drops = (drop, Wire("n", 1, ((80, 4), (80, 52)), "drop")) if taps == 3 else (drop,)
+    return env, Drawn(wires=(*drops, up) if riser else drops, rises=() if riser else (rise,))
 
 
 def test_a_blocked_rise_on_a_zero_length_trunk_lane_hands_the_opposite_pin_and_the_next_round_lays_no_drop() -> None:
@@ -256,3 +263,56 @@ def test_a_blocked_riser_on_a_zero_length_trunk_lane_removes_the_opposite_drop()
     page, lost, _ = route_page(env, Fixed(drawn))
     assert {p for r in lost for p in r.ends or ()} >= {PinRef("T", "p"), PinRef("M", "p")}, "the riser was not handed with the lane's other pin"
     assert not page.wires, "a wire stays whose end at (80, 52) joins nothing"
+
+
+def test_a_reroute_that_meets_the_keep_the_first_route_met_is_not_kept() -> None:
+    """PIN-EXIT: A* never sees an anchor keep, so `_settle` checks its own output against the hard keeps."""
+    env, grid = link_env({}, {}), Occupancy(40, 20, 8)
+    env = replace(env, obstacles=(Keep("", Box(96, 0, 16, 160), "anchor", "T"),))
+    wire = Wire("n", 1, ((16, 40), (200, 40)), "straight")
+    drawn = guard(env, grid, Drawn(wires=(wire,)))
+    assert drawn.wires == (wire,)
+    assert [f.code for f in drawn.findings] == ["WIRE_MEETS_NET"]
+
+
+def _stand_env():
+    """Pin B.2 on the footprint's south edge with its stand's lead two steps long, and a far pin Q.p below (STAND-TAP)."""
+    fp, q_fp = Box(40, 0, 48, 72), Box(56, 160, 16, 16)
+    placed = {
+        "B": Placed("B", 1, 40, 0, "R0", Box(48, 0, 32, 40), fp, (PinXY("2", 64, 40),)),
+        "Q": Placed("Q", 1, 56, 160, "R0", q_fp, q_fp, (PinXY("p", 64, 160),)),
+    }
+    sides = {("B", "2", "R0"): "S", ("Q", "p", "R0"): "N"}
+    keep, lead = Keep("", Box(56, 56, 16, 16), "anchor", "B", "n", (64, 56)), Wire("B", 1, ((64, 40), (64, 56)), "straight")
+    env = replace(
+        link_env({}, {}), placed=placed, sides=sides, obstacles=(keep,), anchor_leads=(lead,), net_pins={"n": (PinRef("B", "2"), PinRef("Q", "p"))}
+    )
+    grid = Occupancy(100, 40, 8)
+    for p in placed.values():
+        grid.mark_box(p.footprint)
+    return env, grid
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_a_fixed_straight_wire_of_a_tapped_pin_laid_through_its_stand_comes_back_routed_and_turns_at_the_tap() -> None:
+    """STAND-TAP: the pin's own stand never seals it; the wire leaves its lead at the first grid point, along the tap row."""
+    env, grid = _stand_env()
+    drawn = guard(env, grid, Drawn(wires=(Wire("n", 1, ((64, 40), (64, 160)), "straight"),)))
+    (wire,) = drawn.wires
+    assert wire.kind == "routed"
+    assert wire.points[:3] == ((64, 40), (64, 48), (32, 48))
+    assert drawn.lost == ()
+    assert not drawn.findings
+
+
+def test_a_lost_rise_on_a_zero_length_lane_of_three_taps_hands_every_pin_never_its_own_alone(monkeypatch) -> None:
+    """KI-1000: hand_rise is reached, and what it hands holds the rise's pin and both opposite pins (no `(rise.pin,)` fallback)."""
+    from fransys_layout.core import route as route_mod
+
+    env, drawn = _zero_length_lane(riser=False, taps=3)
+    handed: list[Refused] = []
+    real = route_mod.hand_rise
+    monkeypatch.setattr(route_mod, "hand_rise", lambda *a: handed.append(real(*a)) or handed[-1])
+    route_page(env, Fixed(drawn))
+    assert handed, "no rise was handed: the witness does not reach hand_rise"
+    assert all(set(r.ends or ()) == {PinRef(k, "p") for k in "TMU"} for r in handed)

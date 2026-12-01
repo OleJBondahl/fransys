@@ -154,5 +154,5 @@ def test_a_unit_nested_in_a_skid_draws_its_frame_where_its_terminals_are_replica
     docs = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, n, cover=tmp_path / "c.md") for n in ("demo-skid", "demo-cab")]
     result = fr.build(design, *docs)
     frames = [o for d in drawn_pages(result.model).values() for o in d.outlines]
-    assert [o.label.text for o in frames if o.label] == ["demo-cab rev 1.1"]
+    assert [o.label.text for o in frames if o.label] == ["-N  demo-cab rev 1.1"]
     assert "OUTLINE_NO_ROOM" not in {f.code for f in result.findings}

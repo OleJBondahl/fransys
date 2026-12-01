@@ -10,14 +10,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from electrical_symbols import MARKER_FACING
-from fransys_layout.core import stub_views
+from fransys_layout.core import LONE_KINDS, stub_views
 from fransys_model.derive import stub_far
 from fransys_model.kernel import make_id
 from fransys_model.layout import LinkMarker, MarkerPair, MarkerSide, Side, StarKind
 
 from .placement_ids import pin_names, pin_ports, symbol_ids
 from .placement_kit import refuse
-from .placement_markers import ARROW, LONE, TAG, marker_boxes_value
+from .placement_markers import ARROW, TAG, marker_boxes_value
 from .write_pages import STAMP
 from .write_stubs import far_port
 
@@ -129,7 +129,7 @@ def _record(
     views = boxes.drawn if kind in (ARROW, TAG) else _stub_views(ctx.fit, marker) or boxes.footprint  # a tag record holds the wide box
     box, page, port = views[marker.orient], ctx.pages[marker.page], ctx.ports[marker.end]
     facing = _FACES[marker.orient]
-    lone = kind in LONE
+    lone = kind in LONE_KINDS
     ends = _ends(ctx, marker) if lone else ((port, port, None),)  # `far` is read only for a lone stub (pairs)
     return LinkMarker(
         id=ids[index],

@@ -204,11 +204,26 @@ d.series(dc.plus, x1, w1, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(B
 A core with a fixed colour or number is `W1.core(BN, a, b)`: see `detail.md`.
 Use `d.pair(x8[1:3], w1, b1.sig)` rather than `d.series` when the ends state no line or load side: core `i` joins pin `i` to pin `i`.
 
+### A busbar or a trace
+
+`wire=fr.BUSBAR` joins each pair as a bolted path, a rack's internal jumper or a fuse holder's bar. `wire=fr.TRACE` joins
+each pair as copper on a board. Each is a conductor that closes the net and has no wire-list row, colour or size.
+It takes the same elements as any series, so a contactor branch and a fuse can be one series. The same pin twice raises.
+
+```python
+import fransys as fr
+
+d = fr.design("demo_parts")
+x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
+d.series(x1[1], x1[2], wire=fr.BUSBAR)
+d.series(x1[3], x1[4], wire=fr.TRACE)
+```
+
 ## Wire colours
 
 A colour is an IEC 60757 code imported from `fransys.colours`: `BK`, `BN`, `RD`, `OG`, `YE`, `GN`,
 `BU`, `VT`, `GY`, `WH`, `PK`, `GD`, `SR`, `TQ`, and the two-colour `GNYE`. Write `wire=(BU, 0.75)` for
-a blue 0.75 mm2 wire.
+a blue 0.75 mm2 wire. After `import fransys as fr`, `fr.colours.<NAME>` works too.
 
 ### Colour by what a wire carries
 
@@ -219,11 +234,12 @@ A design has nine wire rows: `fr.DC_SUPPLY`, `fr.DC_GROUND`, `fr.DC_CONTROL`, `f
 `fr.design(library, wiring={row: value})` sets rows for the design. A unit never inherits its parent's rows:
 it draws the IEC 60204-1 default: AC phases `BK`, `AC_N` `BU`, `AC_CONTROL` `RD`, every DC row `BU`, no sizes.
 
-`d.series(..., wire=)` takes three shapes:
+`d.series(..., wire=)` takes four shapes:
 
 - a size, `wire=0.75`: every wire takes its row's colour at that size.
 - a table, `wire={fr.DC_CONTROL: (WH, 0.75)}`: replaces only those rows for this series.
 - a spec, `wire=(BU, 0.75)`: every wire gets that colour and size, and the rows are ignored.
+- a link, `wire=fr.BUSBAR` or `wire=fr.TRACE`: no wire is made (see A busbar or a trace).
 
 A wire whose row has no size and no size on the series is `WIRE_ROW_UNRESOLVED`. A size alone, `wire=0.75`, leaves the colour to the row and gives the same error when no row resolves; write `wire=(BU, 0.75)`. A net has a row when the wire ends on a rail of its own unit, on a pin that states `source_row`, or on a PLC channel. A wire that ends only on strips, devices or the other unit's pins has none, so give it `wire=(colour, size)`. A rail never crosses a unit boundary.
 
@@ -234,7 +250,7 @@ each pole keeps its conductor's row through every element. On a supply with `n=`
 element with poles decides: as many as the phases leaves N unwired, one more takes N. A series that
 starts on no rail takes the rows the earlier series gave its net.
 
-A wire with no row when written is resolved at build end (`d.detail` page, "A wire with no row").
+A wire with no row when written is resolved at build end (`detail.md`, "A wire with no row").
 
 ```python
 import fransys as fr

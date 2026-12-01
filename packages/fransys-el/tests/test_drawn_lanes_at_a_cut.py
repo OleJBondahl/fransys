@@ -8,9 +8,10 @@ from typing import Any
 
 import pytest
 from fransys_el import drawn_references
-from fransys_el.drawn_lanes import join_lanes
+from fransys_el.drawn_lanes import join_lanes, on_flag_edge
 from fransys_el.drawn_references import join_references
 
+from fransys_layout.core import Box
 from fransys_model.kernel import Id, UnionFind
 from fransys_model.layout import StarKind
 
@@ -34,7 +35,7 @@ def _join(
 ):
     pages = {name: part for name, part, _ in sides}
     refs = SimpleNamespace(groups=groups or {0: at}, stubs=stubs or {})
-    return join_lanes(union, pages, refs, {k: v for _, _, nets in sides for k, v in nets.items()}, 8)  # ty: ignore[invalid-argument-type] - doubles
+    return join_lanes(union, pages, refs, {k: v for _, _, nets in sides for k, v in nets.items()})  # ty: ignore[invalid-argument-type] - doubles
 
 
 def test_lanes_pair_across_the_ends_of_a_star_though_one_page_lacks_a_lane() -> None:
@@ -75,14 +76,43 @@ def test_lanes_the_other_side_reads_in_another_order_pair_nothing() -> None:
 
 
 def test_the_lanes_of_the_arrows_trunk_pair_at_the_arrows_x() -> None:
-    """R903, R2714: the lanes of the arrow trunk end at the arrow's x, one pitch apart; a far trunk is not read."""
+    """R903, R2714: the lanes on the flag's edge pair at the arrow's x; a lane below the flag's outline is not read."""
     union = UnionFind()
-    a = _side(union, "A", ("L1", 8, 100), ("L2", 16, 100), ("L3", 24, 100), ("L9", 80, 100))
-    b = _side(union, "B", ("L1", 8, 50), ("L2", 16, 50), ("L3", 24, 50), ("L9", 80, 50))
+    a = _side(union, "A", ("L1", 8, 100), ("L2", 16, 100), ("L3", 24, 100), ("L9", 80, 100), inked=3)
+    b = _side(union, "B", ("L1", 8, 50), ("L2", 16, 50), ("L3", 24, 50), ("L9", 80, 50), inked=3)
     _join(a, b, at=[("A", (100, 8)), ("B", (50, 8))], union=union)
     assert union.find(("A", (100, 16))) == union.find(("B", (50, 16)))
     assert union.find(("A", (100, 24))) == union.find(("B", (50, 24)))
     assert union.find(("A", (100, 80))) != union.find(("B", (50, 80)))
+
+
+@pytest.mark.parametrize(
+    ("port", "foot", "own", "on_edge"),
+    [
+        ((32, 88), (32, 80), False, False),
+        ((32, 61), (32, 70), False, False),
+        ((32, 88), (32, 72), True, True),
+        ((32, 61), (32, 70), True, True),
+        ((18, 40), (18, 48), False, True),
+        ((38, 40), (38, 48), False, True),
+        ((32, 88), (32, 88), False, True),
+    ],
+    ids=[
+        "turned arrow, port bottom, foreign",
+        "turned arrow, port top, foreign",
+        "turned arrow, own stem bottom",
+        "turned arrow, own stem top",
+        "flag, left side",
+        "flag, right side",
+        "the port itself",
+    ],
+)
+def test_a_foot_on_the_port_column_is_on_the_edge_only_on_a_vertical_side_or_at_the_ports_own_wire(
+    port: tuple[int, int], foot: tuple[int, int], *, own: bool, on_edge: bool
+) -> None:
+    """R4057, R4066: a turned arrow's port is mid top or bottom, so its column is on the edge only for its own wire; a flag's port is on its side."""
+    box = Box(x=18, w=20, y=61, h=27) if port[0] == 32 else Box(x=18, w=20, y=32, h=40)
+    assert on_flag_edge(box, port, foot, (lambda _: 0) if own else (lambda p: p)) is on_edge
 
 
 def test_a_foot_whose_piece_holds_no_port_is_bare_and_pairs_nothing() -> None:
@@ -110,7 +140,7 @@ def test_a_stub_meets_the_feet_whose_piece_holds_a_port_its_text_lists() -> None
     union = UnionFind()
     a = _side(union, "A", ("L1", 8, 100), ("L2", 16, 100), ("L3", 24, 100))
     refs = SimpleNamespace(groups={}, stubs={("A", (100, 8)): {"AL1", "AL2"}})
-    lanes = join_lanes(union, {"A": a[1]}, refs, a[2], 8)  # ty: ignore[invalid-argument-type] - doubles
+    lanes = join_lanes(union, {"A": a[1]}, refs, a[2])  # ty: ignore[invalid-argument-type] - doubles
     assert lanes.joined == {("A", (100, 8)), ("A", (100, 16))}
 
 
@@ -119,7 +149,7 @@ def _pass_through(near: str, far: str, *, far_read: bool = True):
     union = UnionFind()
     t = _side(union, "T", ("L", 16, 100), ports=False)
     p1, p2 = _side(union, "P1", (near, 16, 50)), _side(union, "P2", (far, 16, 50))
-    groups = {1: [("T", (0, 8)), ("P1", (0, 8))], 2: [("T", (100, 8)), ("P2", (0, 8))] if far_read else [("T", (100, 8))]}
+    groups = {1: [("T", (0, 16)), ("P1", (0, 16))], 2: [("T", (100, 16)), ("P2", (0, 16))] if far_read else [("T", (100, 16))]}
     return union, _join(t, p1, p2, groups=groups, union=union)
 
 
@@ -147,7 +177,7 @@ def _short(chain: int, reach: int):
     union = UnionFind()
     ts = [_side(union, f"T{i}", ("L", 16, 100), ports=False) for i in range(chain)]
     p1, p2 = _side(union, "P1", ("L", 16, reach)), _side(union, "P2", ("L", 16, 50))
-    stops = [("P1", (100, 8)), *((f"T{i}", x) for i in range(chain) for x in ((0, 8), (100, 8))), ("P2", (0, 8))]
+    stops = [("P1", (100, 16)), *((f"T{i}", x) for i in range(chain) for x in ((0, 16), (100, 16))), ("P2", (0, 16))]
     groups = {i: [stops[2 * i], stops[2 * i + 1]] for i in range(chain + 1)}
     return _join(*ts, p1, p2, groups=groups, union=union)
 
@@ -164,7 +194,7 @@ def test_a_lane_that_stops_short_of_its_arrow_leaves_its_chain_bare_and_one_that
 def _bundle_beside(*other: tuple[str, int, int], own: tuple[tuple[str, int], ...] = (("L1", 8),), drop: tuple[str, ...] = ()):
     """Page A holds the arrow's own lanes and `other` lanes of a second bundle (portless where named in `drop`); page B holds the own lanes."""
     union = UnionFind()
-    a = _side(union, "A", *((n, y, 100) for n, y in own), *other)
+    a = _side(union, "A", *((n, y, 100) for n, y in own), *other, inked=len(own))
     b = _side(union, "B", *((n, y, 50) for n, y in own))
     for net in drop:
         a[1].ports.pop(f"A{net}")
@@ -190,19 +220,19 @@ def test_a_really_dropped_lane_stays_bare_beside_a_flush_neighbour_three_pitches
     assert union.find(("A", (100, 24))) != union.find(("B", (50, 24)))
 
 
-def test_a_flush_neighbour_one_pitch_away_is_read_in_the_documented_limit() -> None:
-    """READ-LANES-2 C1, C2: a lane of another bundle flush at one pitch is the arrow's by ink; the P1 check (bundle_of) reports it."""
+def test_a_flush_neighbour_below_the_flags_outline_is_not_read() -> None:
+    """R4057: the flag's outline bounds the arrow's lanes; a lane of another bundle flush below it is no foot."""
     _, lanes = _bundle_beside(("M1", 16, 100), drop=("M1",))
-    assert lanes.bare == {("A", (100, 16))}
+    assert not lanes.bare
 
 
 def test_a_portless_chain_beside_a_far_flush_neighbour_keeps_its_k() -> None:
     """R2065: a lane of another bundle far above the arrow's on the page does not shift the k-th lane of a pass-through chain."""
     union = UnionFind()
-    t = _side(union, "T", ("L", 16, 100), ("M", -40, 100), ports=False)
+    t = _side(union, "T", ("L", 16, 100), ("M", -40, 100), ports=False, inked=1)
     t[1].ports["TM"] = (0, -40)
     p1, p2 = _side(union, "P1", ("L", 16, 50)), _side(union, "P2", ("L", 16, 50))
-    groups = {1: [("T", (0, 8)), ("P1", (0, 8))], 2: [("T", (100, 8)), ("P2", (0, 8))]}
+    groups = {1: [("T", (0, 16)), ("P1", (0, 16))], 2: [("T", (100, 16)), ("P2", (0, 16))]}
     lanes = _join(t, p1, p2, groups=groups, union=union)
     assert not lanes.bare
     assert union.find(("T", (0, 16))) == union.find(("P1", (0, 16))) == union.find(("P2", (0, 16)))
@@ -233,7 +263,7 @@ def _join_both(monkeypatch: pytest.MonkeyPatch, union: UnionFind[Any], *numbered
     pages = {name: part for _, (name, part, _) in numbered}
     nets = {k: v for _, (_, _, found) in numbered for k, v in found.items()}
     refs = join_references(None, pages, None, union)  # ty: ignore[invalid-argument-type] - doubles
-    return refs, join_lanes(union, pages, refs, nets, 8)  # ty: ignore[invalid-argument-type] - doubles
+    return refs, join_lanes(union, pages, refs, nets)  # ty: ignore[invalid-argument-type] - doubles
 
 
 @pytest.mark.rule("READ-REFERENCES")

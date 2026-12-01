@@ -226,7 +226,7 @@ def drawn_netlist(
     read = join_references(model, pages, library, union)
     placed = _placed(pages)
     nets = port_nets(model, ids)
-    lanes = join_lanes(union, pages, read, nets, library.grid.wire_pitch)
+    lanes = join_lanes(union, pages, read, nets)
     found = Netlist(
         pages,
         union,

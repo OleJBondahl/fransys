@@ -51,6 +51,11 @@ if TYPE_CHECKING:
 _WIRE = (BU, 0.5)
 
 
+class _Pair(NamedTuple):
+    x: Any
+    w: Any
+
+
 class _Nothing(NamedTuple):
     pass
 
@@ -536,3 +541,37 @@ def test_a_pin_wired_to_a_bridged_terminal_prints_the_potential_of_the_whole_net
     model = _bridged_model(d, cab)
     texts = {port_designation(model, p): port_power_text(model, p) for p in stands(model)}
     assert [texts.get("-H1:1"), texts.get("-H2:1")] == ["24V", "24V"], texts
+
+
+@fr.unit("demo-busbar-board", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
+def _busbar_board(u: fr.Design) -> _Pair:
+    x, w = (u.device(name, "DEMO-CONN-4P", interface=True) for name in ("X", "W"))
+    u.series(x["2"], w["2"], wire=fr.BUSBAR)
+    return _Pair(x, w)
+
+
+@pytest.mark.rule("G08-POWER")
+def test_every_rail_terminal_a_split_group_pin_wires_to_has_a_drawer(tmp_path: Path) -> None:
+    """R3718 (KI-1453): a board pin on a busbar with a mated pin keeps its stand when its own wire lands on a flagged rail terminal."""
+
+    @fr.unit("demo-busbar-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
+    def cab(c: fr.Design) -> _Pair:
+        board = c.add(_busbar_board, "BOARD1")
+        c.mate(c.device(None, "DEMO-CONN-4P", name="plug"), board.x)
+        strip = c.terminal_strip("T1", "DEMO-TB-2.5")
+        live, zero = strip.run("24V", 2, bridged=True, rail=True), strip.run("0V", 3, bridged=True, rail=True)
+        c.dc_supply("0V-SRC", plus=live[1], minus=zero[1], voltage=24, names=("24V", "GND"))
+        c.series(board.w["2"], zero[2], wire=_WIRE)
+        return _Pair(board.x, board.w)
+
+    d = fr.design("demo_parts")
+    d.add(cab, "CABINET1")
+    (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
+    model = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-busbar-cab", cover=tmp_path / "c.md")).model
+    split = {p for group in power_ends_split(model) for p in group}
+    landed = {q for c in drawn_conductors(model) for p, q in (conductor_ends(model, c), conductor_ends(model, c)[::-1]) if p in split}
+    rails = {q for q in landed if is_rail_terminal(model, item_of_port(model, q))}
+    assert split, power_ends_split(model)
+    assert rails
+    assert rails <= rail_drawn_by(model).keys()
+    assert all(rail_drawn_by(model)[q] for q in rails)

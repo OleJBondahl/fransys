@@ -237,7 +237,7 @@ def test_adding_one_top_level_cable_draws_the_section_and_clears_the_info():
         origin=_ORIGIN,
     )
 
-    cables = lay_out_cables(model, LIBRARY)  # as the facade does after the schematic layout
+    cables = lay_out_cables(model, LIBRARY)[0]  # as the facade does after the schematic layout
     svgs = dict(render_cable_blocks(model, cables, LIBRARY))
 
     findings = check(model, svgs, diagrams=(), laid=frozendict(), pdf=PDF)

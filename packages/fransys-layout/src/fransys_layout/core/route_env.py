@@ -16,6 +16,7 @@ from .errors import CoreError
 from .leg_lines import leg_feet, leg_lines
 from .net_keys import net_of_key, port_key
 from .outputs import Marker, Refused, Wire
+from .route_astar import anchor
 from .sides import step_out
 from .values import Box, Finding, PinRef
 
@@ -133,6 +134,8 @@ class RouteEnv:
     ledger: tuple[Keep, ...] = ()
     # the cut's drawn conductors: a link's wire joins only ends they join (layout-0634)
     ink: frozenset[tuple[PinRef, PinRef]] = frozenset()
+    # CUTNET-INK-ONLY: the pins every conductor of which a stub at the pin carries: the trunk taps none of them
+    carried: frozenset[PinRef] = frozenset()
 
 
 type LostKey = tuple[str, frozenset[PinRef]]
@@ -158,6 +161,24 @@ def pin_side(env: RouteEnv, sym: str, pin: str) -> Side:
         msg = f"the placed pin {sym}.{pin} turned {key[2]} has no side in the symdef layer's table; measure every orientation of every placed pin"
         raise CoreError(msg)
     return env.sides[key]
+
+
+def _tap_lead(env: RouteEnv, sym: str, at: XY) -> XY | None:
+    """The port of the pin's own anchored lead when it is longer than a step, so a tap lies on it (STAND-TAP)."""
+    for w in env.anchor_leads:
+        if w.net == sym and w.points[0] == at and max(abs(a - b) for a, b in zip(w.points[-1], at, strict=True)) > env.options.wiring_grid:
+            return w.points[-1]
+    return None
+
+
+def is_tapped(env: RouteEnv, sym: str, at: XY) -> bool:
+    """Whether the pin at `at` leaves by a tap on its own lead."""
+    return _tap_lead(env, sym, at) is not None
+
+
+def pin_exit(env: RouteEnv, sym: str, pin: str, at: XY) -> tuple[XY, ...]:
+    """The one exit of a placed pin: its run out of the footprint to the grid point A* starts at, by its tap where it has one."""
+    return anchor(at, env.placed[sym].footprint, env.options.wiring_grid, pin_side(env, sym, pin), _tap_lead(env, sym, at))
 
 
 def body_keeps(placed: Iterable[Placed]) -> tuple[Keep, ...]:
@@ -275,6 +296,7 @@ def _page_env(
         lines,
         cut.flow.joined,
         ink=cut.spec.drawn,
+        carried=cut.spec.carried,
     )
 
 

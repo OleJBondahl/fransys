@@ -5,11 +5,12 @@ from typing import TYPE_CHECKING
 from .cables import check_cables
 from .colours import check_colours
 from .connectivity import check_connectivity
-from .documents import check_documents
+from .documents import check_documents, check_export_names
 from .earth import check_earth
 from .harness_holds_plc_module import check_harness_holds_plc_module
 from .harness_without_tag import check_harness_without_tag
 from .mates_disabled import check_mates_disabled
+from .name_keys import check_equal_names
 from .part_conformance import check_part_conformance
 from .part_library import check_part_library
 from .plc import check_plc, check_plc_names, check_plc_wiring, check_signal_wiring
@@ -58,6 +59,8 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
     check_breaking,
     check_revisions,
     check_documents,
+    check_export_names,
+    check_equal_names,
     check_potential_without_supply,
     check_rails,
     check_mates_disabled,
@@ -73,6 +76,8 @@ __all__ = [
     "check_connectivity",
     "check_documents",
     "check_earth",
+    "check_equal_names",
+    "check_export_names",
     "check_harness_holds_plc_module",
     "check_harness_without_tag",
     "check_load_draw",

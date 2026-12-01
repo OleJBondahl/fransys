@@ -39,7 +39,6 @@ def test_the_docstring_first_line_is_printed(text_of, key):
 
 def test_a_method_signature_leaves_out_self(text_of):
     assert "self" not in text_of("d.device").splitlines()[0]
-    assert "self" not in text_of("d.detail.busbar").splitlines()[0]
 
 
 def test_a_constant_and_an_unknown_name():

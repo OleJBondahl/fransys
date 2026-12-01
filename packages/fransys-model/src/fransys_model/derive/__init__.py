@@ -128,6 +128,7 @@ from .export_names import (
     export_prefix,
     export_ref,
     export_set_name,
+    name_key,
     reference_fragment,
 )
 from .export_set import REPORT_KINDS, export_set, stale_patterns
@@ -962,6 +963,7 @@ __all__ = [
     "mixed_sheet_groups",
     "mm_per_division",
     "moved_findings",
+    "name_key",
     "natural_key",
     "nested_boundary_functions",
     "nested_units",

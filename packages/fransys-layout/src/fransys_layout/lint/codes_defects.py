@@ -6,6 +6,21 @@ COULD_NOT_DRAW = "Fransys could not draw this cleanly; please report it with the
 
 FINDING_CODES: tuple[CodeInfo, ...] = (
     CodeInfo(
+        code="CABLE_UNPLACED",
+        severity=Severity.ERROR,
+        stage="render",
+        who="Fransys",
+        cause=(
+            "The cable placer found no route for the cores of one cable block between its end rows, or its boxes would cross a wire, "
+            "so its drawing has no page. The subjects name the unit and the cable."
+        ),
+        fix=(
+            "No call clears this: give the cable fewer cores by splitting them over two d.cable(...) calls, "
+            "or end the cores so that they do not cross, then rebuild."
+        ),
+        page="findings-render",
+    ),
+    CodeInfo(
         code="DIAGRAM_BOX_OVERLAP",
         severity=Severity.ERROR,
         stage="render",
@@ -57,6 +72,21 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="Fransys",
         cause="Two texts of a block diagram or an overview view overlap.",
         fix="No call clears this: send the smallest model that shows it.",
+        page="findings-render",
+    ),
+    CodeInfo(
+        code="DIAGRAM_UNPLACED",
+        severity=Severity.ERROR,
+        stage="render",
+        who="Fransys",
+        cause=(
+            "The diagram placer found one reading of the unit too tall or too wide for its sheet, or with no track plan for its lines, "
+            "so its page has no positions. The subjects name the unit and its first box."
+        ),
+        fix=(
+            "No call clears this: split the unit's boxes over two units, "
+            "so that each reading has fewer boxes in a column and fewer lines, then rebuild."
+        ),
         page="findings-render",
     ),
     CodeInfo(

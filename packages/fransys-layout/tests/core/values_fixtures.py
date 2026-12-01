@@ -281,6 +281,7 @@ def flow_values() -> tuple[object, ...]:
             (finding,),
             drawn=frozenset({(PinRef("K1", "1"), PinRef("K2", "1"))}),
             stubbed=frozenset({PinRef("K1", "1")}),
+            carried=frozenset({PinRef("K1", "1")}),
             leads=frozenset({PinRef("K1", "1")}),
             unjoined=(("N1", (PinRef("K1", "1"), PinRef("K2", "1"))),),
         ),

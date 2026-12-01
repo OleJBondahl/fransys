@@ -16,24 +16,18 @@ def _scan(body: str, module: str = REPORTS) -> list[tuple[str, int]]:
     return text_joins(ast.parse(body), module)
 
 
-def test_an_fstring_of_two_row_fields_is_a_site() -> None:
-    assert _scan('def f(row):\n    return f"{row.a} {row.b}"') == [("f", 2)]
+_SITE_BODIES = [
+    'def f(row):\n    return f"{row.a} {row.b}"',
+    'def f(row):\n    return f"{row.a} pcs"',
+    'def f(row):\n    return " ".join((row.a, row.b))',
+    'def f(row):\n    return row.a + " " + row.b',
+    'def f(rows):\n    return [f"{r.a}/{r.b}" for r in rows]',
+]
 
 
-def test_an_fstring_of_a_row_field_and_a_literal_is_a_site() -> None:
-    assert _scan('def f(row):\n    return f"{row.a} pcs"') == [("f", 2)]
-
-
-def test_a_join_of_two_row_fields_is_a_site() -> None:
-    assert _scan('def f(row):\n    return " ".join((row.a, row.b))') == [("f", 2)]
-
-
-def test_a_plus_chain_counts_once() -> None:
-    assert _scan('def f(row):\n    return row.a + " " + row.b') == [("f", 2)]
-
-
-def test_a_loop_variable_is_a_row() -> None:
-    assert _scan('def f(rows):\n    return [f"{r.a}/{r.b}" for r in rows]') == [("f", 2)]
+@pytest.mark.parametrize("body", _SITE_BODIES)
+def test_a_text_built_from_row_fields_is_a_site(body: str) -> None:
+    assert _scan(body) == [("f", 2)]
 
 
 def test_a_join_of_two_locals_is_no_site() -> None:

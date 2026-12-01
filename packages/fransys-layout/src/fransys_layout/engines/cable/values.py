@@ -81,7 +81,7 @@ class BlockFacts:
     """
 
     subject: Id[Any]
-    unit: Id[Any] | None
+    scope: Id[Any] | None
     text_height: int
     turn_penalty: int
     crossing_penalty: int

@@ -101,7 +101,7 @@ def block_facts(
     ) + tuple(links)
     return BlockFacts(
         subject=make_id(Item, ("w",)),
-        unit=None,
+        scope=None,
         text_height=TEXT_HEIGHT,
         turn_penalty=4,
         crossing_penalty=16,

@@ -13,6 +13,12 @@ DIAGRAM_LINE_OFF_BOX = "DIAGRAM_LINE_OFF_BOX"
 DIAGRAM_LINE_THROUGH_BOX = "DIAGRAM_LINE_THROUGH_BOX"
 DIAGRAM_TEXT_OVERLAP = "DIAGRAM_TEXT_OVERLAP"
 
+# engines/cable/engine.py, ERROR: a cable block the placer finds no room plan for
+CABLE_UNPLACED = "CABLE_UNPLACED"
+
+# engines/diagram/engine.py, ERROR: a block-diagram reading the placer finds no room plan for
+DIAGRAM_UNPLACED = "DIAGRAM_UNPLACED"
+
 # engines/overview/engine.py, ERROR: a view the diagram placer finds no room plan for
 OVERVIEW_UNPLACED = "OVERVIEW_UNPLACED"
 

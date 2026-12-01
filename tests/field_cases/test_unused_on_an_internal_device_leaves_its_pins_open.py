@@ -5,6 +5,7 @@ Fixed by author-0066 (designer ruling 18), `unused=` on any device declares thos
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
+from _expected_codes import expect_codes
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,8 +46,9 @@ def test_the_open_pins_of_an_internal_device_are_declared_quiet() -> None:
 
 def test_a_function_declared_unused_but_wired_is_contradicted() -> None:
     result = _sense(unused=True, wired=True)
-    assert _codes(result).count("UNUSED_CONTRADICTED") == 1
-    assert "UNUSED_CONTRADICTED" not in _codes(_sense(unused=False, wired=True))
+    expect_codes(result, "UNUSED_POINT_WIRED")
+    assert _codes(result).count("UNUSED_POINT_WIRED") == 1
+    assert "UNUSED_POINT_WIRED" not in _codes(_sense(unused=False, wired=True))
 
 
 def _lone_lamp(cover: Path, *, unused: bool) -> Any:

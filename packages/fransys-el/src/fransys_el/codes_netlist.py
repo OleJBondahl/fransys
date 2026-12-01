@@ -102,6 +102,15 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-render",
     ),
     CodeInfo(
+        code="TEXT_HIDES_TEXT",
+        severity=Severity.WARNING,
+        stage="render",
+        who="Fransys",
+        cause="Two things that each carry reader text (a marker, a text, a label, a slot string) overlap on a page.",
+        fix=_REPORT,
+        page="findings-render",
+    ),
+    CodeInfo(
         code="POWER_SYMBOL_NOT_JOINED",
         severity=Severity.ERROR,
         stage="render",

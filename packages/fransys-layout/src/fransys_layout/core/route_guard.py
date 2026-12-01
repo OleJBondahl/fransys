@@ -11,8 +11,8 @@ from .errors import CoreError
 from .flow_values import CrossLink
 from .net_keys import net_of_key
 from .outputs import Refused, Wire
-from .route_astar import Leg, anchor, astar, simplify, tidy
-from .route_env import hard_keeps, own_syms, pin_point, pin_side
+from .route_astar import Leg, astar, simplify, tidy
+from .route_env import hard_keeps, is_tapped, own_syms, pin_exit, pin_point
 from .route_tree import tree
 from .values import Box, Finding, PinRef
 
@@ -52,17 +52,17 @@ def _inside(box: Box, end: XY) -> bool:
 def _reach(env: RouteEnv, end: XY, toward: XY) -> tuple[XY, ...] | None:
     """From a wire's end to a wiring-grid point: along its own run, else out of its footprint."""
     step = env.options.wiring_grid
-    snapped = _snap(end, toward, step)
-    if not (snapped[0] % step or snapped[1] % step):
-        return (end, snapped)
     hit = next(((p, q.pin) for p in env.placed.values() for q in p.pin_xy if (q.x, q.y) == end), None)
+    snapped = _snap(end, toward, step)
+    if not (snapped[0] % step or snapped[1] % step) and not (hit and is_tapped(env, hit[0].sym, end)):
+        return (end, snapped)
     if hit is None:
         body = next((p for p in env.placed.values() if _inside(p.body, end)), None)
         if body is not None:
             msg = f"a wire end at {end} is inside the body of {body.sym} at none of its pins; end it at a pin or outside its body"
             raise CoreError(msg)
         return None
-    out = anchor(end, hit[0].footprint, step, pin_side(env, hit[0].sym, hit[1]))
+    out = pin_exit(env, hit[0].sym, hit[1], end)
     blocked = {(x // step, y // step) for pts in env.blocked_ends.values() for x, y in pts}
     return None if (out[-1][0] // step, out[-1][1] // step) in blocked else out  # R482, R472
 
@@ -123,6 +123,8 @@ def _settle(
         return wire, False
     grid.unmark_wire(net, wire.points)
     points = _again(env, grid, wire, net)
+    if points is not None and _meets(env, grid, replace(wire, points=points, kind="routed"), net, hard):
+        points = None
     routed = wire if points is None else replace(wire, points=points, kind="routed")
     grid.mark_wire(net, routed.points)
     return routed, points is None
@@ -199,7 +201,7 @@ def hand_rise(env: RouteEnv, drawn: Drawn, rise: Rise) -> Refused:
     """A rise no path was found for hands the trunk it aims at (layout-0610); a lane with no trunk wire is a trunk of no length at its target."""
     trunk = next((w for w in drawn.wires if w.kind == "trunk" and w.net == rise.net and _on_line(w, rise.target)), None)
     pins = _pins(env, drawn, trunk or _no_length(rise.net, rise.target))[0]
-    return Refused(rise.net, pins or (rise.pin,))
+    return Refused(rise.net, pins)
 
 
 def _settled(env: RouteEnv, grid: Occupancy, drawn: Drawn, hard: tuple[Keep, ...]) -> tuple[dict[int, tuple[Wire, ...]], list[int]]:

@@ -57,11 +57,18 @@ def test_a_report_kind_that_is_not_one_is_refused_naming_the_kinds(tmp_path: Pat
 
 
 def test_the_name_signs_are_the_consumers(tmp_path: Path) -> None:
-    text = '[export]\nname_join = "_"\nversion_sign = "_r"\nref_sign = "~"\n'
+    text = '[export]\nname_join = "_"\nversion_sign = "_r"\n'
     names = set(_written(tmp_path, text))
     assert "data/P-1_r1.1_bom.csv" in names
     assert "data/P-1_r1.1_terminals.csv" in names
     assert "demo-skid_r1.1.pdf" in names
+
+
+def test_a_ref_sign_that_folds_a_name_sign_refuses_the_names_that_hold_it(tmp_path: Path) -> None:
+    """`~` folds `-`: the skid's project number `P-1` and release name `demo-skid` hold it, so the build refuses (EXPORT-NAMES R2771)."""
+    with pytest.raises(fr.BuildFailedError, match="EXPORT_NAME_CHARACTER") as raised:
+        _written(tmp_path, '[export]\nref_sign = "~"\n')
+    assert "project number 'P-1'" in str(raised.value)
 
 
 @pytest.mark.rule("EXPORT-FILES")

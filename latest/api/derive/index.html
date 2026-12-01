@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.50/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.51/api/derive/">
       
       
       
@@ -3323,6 +3323,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         finding_marks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#finding_where" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        finding_where
       </span>
     </span>
   </a>
@@ -10577,6 +10588,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#finding_where" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        finding_where
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#first_fit_lanes" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -17258,6 +17280,12 @@ has at least one connection; every far end sits in the same top-level unit. Noth
 <p>One <code>FindingMark</code> per box, then per line, of the view <code>rows</code> that <code>findings</code> name.</p>
 <p>A subject not drawn on the view counts on its nearest drawn ancestor box; one with none is
 left out. A finding holds its index in <code>findings</code> and counts once per box or line.</p>
+<h3 id="finding_where">finding_where</h3>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">finding_where</span><span class="p">(</span><span class="n">page</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">devices</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span><span class="o">=</span><span class="p">(),</span> <span class="n">other_page</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
+</code></pre></div>
+<p><code>[set U, ]page P[ (the rest on page Q)][, row I (devices a, b)]</code>: where a finding stands, as printed.</p>
+<p><code>page</code> and <code>other_page</code> are printed sheet numbers, <code>unit</code> the set's label, the devices their designations.
+A relay's contacts print its designation once, so each device is named once.</p>
 <h3 id="first_fit_lanes">first_fit_lanes</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">first_fit_lanes</span><span class="p">(</span><span class="n">spans</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -20487,7 +20515,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.50 documentation
+      Fransys 0.23.51 documentation
     </div>
   
   

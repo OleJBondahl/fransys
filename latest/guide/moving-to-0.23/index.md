@@ -2,6 +2,15 @@
 
 This page lists what 0.23 adds, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases.
 
+## New in 0.23.51
+
+- A part without a symbol draws as a generic box with pins on all four sides and a two-line tag.
+- An input card prints its foot pins under its head pins, pin over pin, whatever the partner order.
+- A terminal whose strip has no printable designation is a finding, never a crash.
+- A designation tag stands within the ladder bound of its body.
+- A row link between two cores of one cable names its cable in its text.
+- A mate or conductor stub is read by its ink, on its port's net.
+
 ## New in 0.23.50
 
 - BREAKING: `d.detail.busbar(a, b)`, `d.detail` and `fr.Detail` are removed; use `d.series(a, b, wire=fr.BUSBAR)`, or `wire=fr.TRACE` for board copper (new `fr.BUSBAR`, `fr.TRACE`; series.md).
@@ -68,14 +77,6 @@ BREAKING (typing only): `fr.Device` and `fr.Fn` are generic, so the generated pa
 - Power conductors between drawing sets are drawn as wires or reference pairs, never as two lone power symbols.
 - A bridged terminal's potential text reads the whole net.
 - Fault currents walk every switching item of the chain.
-
-## New in 0.23.41
-
-- `write(unit=...)` of a unit placed once writes its placed documents again, `reference` included; a unit placed several times writes the unit alone. Skip 0.23.39 and 0.23.40.
-
-## New in 0.23.40
-
-- listing_version 11: a unit's placed documents print the `reference` column again; only the unit's own set under `units/<name>/` leaves it out. Skip 0.23.39.
 
 ## New in 0.23.34
 
@@ -232,7 +233,6 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives `Sch
 - KI-757: a wide marker on a page that does not overflow can leave `CONNECTION_NOT_DRAWN`.
 - KI-759: a very large two-pole switch fan (24 or more chains per pole) can leave `CONNECTION_NOT_DRAWN` and `DANGLING_WIRE_END`.
 - KI-746, KI-747: a tag or `WHERE` marker text can overlap a wire or a slot text (`OVERLAP`, looks only).
-- KI-748: the `OVERLAP` message does not name both elements yet.
 
 ## A fused terminal part names no symbol
 

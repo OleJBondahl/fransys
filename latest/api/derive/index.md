@@ -1553,6 +1553,17 @@ One `FindingMark` per box, then per line, of the view `rows` that `findings` nam
 A subject not drawn on the view counts on its nearest drawn ancestor box; one with none is
 left out. A finding holds its index in `findings` and counts once per box or line.
 
+### finding_where
+
+```python
+def finding_where(page: int, unit: str | None=None, row: int | None=None, devices: Iterable[str]=(), other_page: int | None=None) -> str
+```
+
+`[set U, ]page P[ (the rest on page Q)][, row I (devices a, b)]`: where a finding stands, as printed.
+
+`page` and `other_page` are printed sheet numbers, `unit` the set's label, the devices their designations.
+A relay's contacts print its designation once, so each device is named once.
+
 ### first_fit_lanes
 
 ```python

@@ -1787,8 +1787,8 @@ def function_rating(model: Model, function: Id[Function]) -> Rating | None
 
 The rating of `function`: its template's, else its part's; `None` when neither has one.
 
-The part is the template's part when the function has a template, else its item's part. A
-template rating replaces the part's whole. Use this on a built model; before a build use d.rating.
+The part is the template's part when the function has a template, else its item's part. Use this on a
+built model; before a build use d.rating.
 
 ### function_replicas
 
@@ -2657,6 +2657,14 @@ The identity, history, part libraries and nested releases of `unit`'s manifest.
 
 `unit=None` is the system. Each nested row carries the sha256 of the nested listing's
 canonical text, hashed once here. Warning texts and package versions stay with the facade.
+
+### mate_carried_by_copy
+
+```python
+def mate_carried_by_copy(model: Model, mate: Mate) -> bool
+```
+
+True when the halves of `mate` have different own sets and both print in one document: one half is drawn as a copy beside the other.
 
 ### mate_pairs
 
@@ -3763,7 +3771,7 @@ def power_text(model: Model, net: Id[Net]) -> str | None
 The text a power symbol of declared `net` prints, or `None` when it prints none.
 
 `SUPPLY` prints `Net.name`, else `Net.potential`, with the nearest protective device's tag (`24V -F2`).
-Where the cabinet of the net's first port is fed that potential by two or more unbonded supplies, the
+Where the reading scope of the net's first port is fed that potential by two or more unbonded supplies, the
 symbol adds the tag of the declaring unit (`24V -U1`), and `GROUND` prints it too (`GND -U1`, R2589).
 Otherwise `GROUND`, `PE` and `NONE` print none.
 
@@ -3982,7 +3990,7 @@ New because `rails_by_potential` is a supply-rail map keyed by potential, read b
 def rail_source_unit(model: Model, port: Id[Port]) -> Id[Unit] | None
 ```
 
-The unit declaring the supply `port`'s potential comes from, where its cabinet is fed it by two or more unbonded supplies, else `None`.
+The unit declaring the supply `port`'s potential comes from, where a set that draws it has two or more unbonded supplies of it, else `None`.
 
 Two supplies are bonded when their pins' physical nets are one. A port that two supplies reach has no one source: `None`.
 The text a power symbol prints (`power_text`) and the join class of a ground symbol both read it, never a printed text.
@@ -6473,7 +6481,9 @@ One function a part declares, with the rating it has.
 
 A part with no function template has one row: `template` is `None`, `name` is `""`, `kind` is
 `None`, and `rating` is the part's own. Otherwise `rating` is the template's, else
-the part's. `signal` is the elecdef `Signal` of a PLC channel or `signal` function, else `None`.
+the part's. `rating_from` says which (a `RatingFrom`, `None` with no rating) and
+`rating_origin` is where that rating was authored. `operating` is the template's operating envelope, `None`
+with none. `signal` is the elecdef `Signal` of a PLC channel or `signal` function, else `None`.
 
 ### PhysicalNet
 
@@ -6654,6 +6664,14 @@ Cable resistance is ignored and parallel runs add, so it errs high; an undeclare
 as no source. `time_constant_ms` is the largest DC time constant of the sources counted, over
 the states: `None` for AC, or when a counted source states none. `functions` are the
 source functions counted, sorted.
+
+### RatingFrom
+
+```python
+class RatingFrom
+```
+
+Which record states a function's rating: its template (`FUNCTION`) or its part (`PART`).
 
 ### ReplicaOnlySet
 
@@ -6938,14 +6956,14 @@ class Throws
 One pole of a changeover: its common port and the throws a switched link joins to it.
 
 `breaks` are the ports the common closes to at rest, `makes` those it closes to when
-operated; both sorted by id, so two computations over the same model compare equal.
+operated; both in natural marking order (`throw_key`), so two computations over the same model compare equal.
 Example: the invented relay's `co_1` with `11` common, `12` break and `14` make gives
 `Throws(common=<11>, breaks=(<12>,), makes=(<14>,))`.
 
 Attributes:
     common: The pole's common port.
-    breaks: The ports the common closes to at rest, sorted by id.
-    makes: The ports the common closes to when operated, sorted by id.
+    breaks: The ports the common closes to at rest, in natural marking order.
+    makes: The ports the common closes to when operated, in natural marking order.
 
 ### TitleBlockFields
 

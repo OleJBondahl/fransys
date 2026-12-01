@@ -74,6 +74,7 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 | `kind` | string | A `FunctionKind` value: `"coil"`, `"contact_no"`, `"contact_nc"`, `"contact_co"`, `"protection"`, `"switch"`, `"terminal"`, `"connector"`, `"plc_channel"`, `"supply"`, `"load"`, `"sensor"`, `"signal"`, `"actuator"`, `"generic"` |
 | `symbol` | string | Optional. Symbol key: a lowercase, hyphenated slug naming a symbol in `electrical-symbols`. A function with no `symbol` gets no authored `layout.symbol_choice`, and the layout engine's rules by kind apply |
 | `energy` | string | Optional, on a supply or load function only: `"in"` or `"out"`. Default: load in, supply out. Any other kind fails lint (`ENERGY_ON_NON_POWER`) |
+| `potential` | string | `"PE"` on a PE terminal; `role = "pe"` there fails lint (`PE_ROLE_ON_TERMINAL`) |
 | `ports` | array of tables | See below. At least one entry |
 | `links` | array of tables | See below. Optional; omit for a function with no internal connectivity |
 
@@ -103,7 +104,7 @@ A `protective` link is a fuse or breaker, closed in service. It ends the physica
 supply rail (decision model-0122). An overload's main path is `conductive`.
 
 In a `contact_co` function, every `switched` link joins the `common` port to a `break` or a
-`make` port (`CHANGEOVER_LINK`).
+`make` port (`CHANGEOVER_LINK`). Two `make` ports and no `break`: `two-make-contact` (`no`, `no2`).
 
 Rest state (decision parts-0008): a `contact_no` or `contact_nc` may omit `rest` and must agree
 if it writes it. A `switch` or `generic` function must write `rest`. Lint, all
@@ -208,13 +209,13 @@ A `kind = "signal"` function: `signal` (as above), optional `output` (`"transist
 ### `[rating]`, `[function.rating]` and `[function.operating]`
 
 `[rating]` (top level, at most one per file) is the part's own rating, e.g. a cable's rated
-voltage or a fuse link in its holder; it maps to the `part_rating` facet (subject: `Part`).
-`[function.rating]` and `[function.operating]` are sub-tables of a `[[function]]` entry (P1); they
-map to the `rating` and `operating` facets (subject: `FunctionTemplate`). `power_loss` is the heat given off at the rated load. `resistance`, `nominal_power` and
-`nominal_current` are stated at the nominal `voltage`. No check reads the first two (model-0125, parts-0009).
+voltage; it maps to the `part_rating` facet (subject: `Part`). `[function.rating]` and
+`[function.operating]` are sub-tables of a `[[function]]` entry; they map to the `rating` and
+`operating` facets (subject: `FunctionTemplate`). `power_loss` is the heat given off at the rated load. `resistance`, `nominal_power` and
+`nominal_current` are stated at the nominal `voltage`; no check reads the first two (model-0125, parts-0009).
 A part states `power_loss` once, in `[rating]` or per function: both is `POWER_LOSS_TWICE` (`ERROR`).
-A function takes its template's rating, else its part's, as a whole record: a template rating with only an AC value
-hides the part's DC value (decisions model-0079, parts-0004).
+A function takes its template's rating, else its part's, as a whole record: a template rating with only an AC value hides the part's DC value
+(model-0079, parts-0004).
 
 ```toml
 [[function]]
@@ -250,10 +251,8 @@ A breaking figure with no voltage must state `min`: the lowest current a partial
 (an aBat link) breaks. It bounds no continuous current. `max_current` is a source's continuous current limit, charging included (decision model-0088). Breaking figures live in a function's block; a part-level `[rating]` has none.
 
 A rating figure is above 0; a `[function.operating]` quantity may also be 0 (`"0 V"`: a source's minimum voltage),
-decision parts-0006. A bare TOML float is `FLOAT_FORBIDDEN` and an integer is `FIELD_TYPE`. The lint refuses, as
-`ERROR`, a table with no field (`RATING_TABLE_EMPTY`) and a figure or quantity written otherwise
-(`RATING_VALUE_INVALID`, naming the reason). The `RATING_VOLTAGE_BELOW_CIRCUIT` and
-`RATING_CURRENT_BELOW_BRANCH` checks read a rating. Of the operating values, only `max_current`, `nominal_current` and `fault_current` are read. A part
+decision parts-0006. A bare TOML float is `FLOAT_FORBIDDEN` and an integer is `FIELD_TYPE`. The rating lint codes
+(`RATING_TABLE_EMPTY`, `RATING_VALUE_INVALID` and the two checks that read a rating) are in the findings guide. Only `max_current`, `nominal_current` and `fault_current` of the operating values are read. A part
 with no current rating limits no branch (model-0088). The loader stores a rating as an elecdef `Rating`.
 It stores a block with a breaking figure as a `Fuse` or `Breaker` in a `block` facet (model-0381).
 

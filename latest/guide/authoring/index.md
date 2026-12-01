@@ -29,7 +29,7 @@ What `place=` changes, on every call that takes it.
 | value | effect |
 |---|---|
 | `...` (the default) | The item takes the design's place, the one `fr.design(place=)` named. With none named, it has no place. |
-| `"HOLD"` | The item stands in that place. Its designation gains the prefix `+HOLD`, or `+HOLD+BATT` in a nested place. The place must exist. |
+| `"HOLD"` | The item stands in that place. Its designation gains the prefix `+HOLD`, or `+HOLD+BATT` in a nested place. The place must be declared with `d.location` or named by `fr.design(place=)`; any other name raises an error listing the declared places. |
 | `None` | The item has no place, even when the design names one. |
 
 A place sorts the lists by place and sets the `+` part of the printed designation. It does not move a cell on a drawing: `d.series` does.

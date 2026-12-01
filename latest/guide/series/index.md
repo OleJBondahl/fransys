@@ -177,7 +177,7 @@ A refusal starts with one of these texts. Each has one fix.
 | `conductors L1, L2 into L1, L3: name the pins` | pass elements whose conductor marks agree |
 | `<element> has N poles; a path from S takes` | pass the supply's phases, or the phases and N |
 | `row <row> value <n> is a bare number, a size` | give the colour and the size as a tuple, such as `("BK", 1.5)` |
-| `<a> leaves with N poles but <b> takes M` | `<a>` has one pin: give `<b>` one pin for this connector, or use a part that models its contacts; `<b>` has one pin: use a function of N poles there, or wire the poles one by one with `d.series(pin, pin, wire=...)`; both have several: name as many pins as the neighbours have poles, or wire them with `d.series(pin, pin, wire=...)` |
+| `<a> leaves with N poles but <b> takes M` | `<a>` has one pin: give `<b>` one pin for this connector, or use a part that models its contacts; `<b>` has one pin: use a function of N poles there, or, only for a pinout the plan fixes, wire the poles one by one with `d.series(pin, pin, wire=...)`; both have several: name as many pins as the neighbours have poles, or, only for a pinout the plan fixes, wire them with `d.series(pin, pin, wire=...)` |
 | `a changeover is two throws` | pass `K1.co_1.no` or `K1.co_1.nc` |
 | `a cable sits between two elements that are not cables` | put a plain element on each side of the cable |
 | `<run a> and <run b> both take poles`, `<run> takes poles` | a bridged run in a series, alone or in a parallel, shorts its poles: give each pole its own sized run and take `(x1.run("L1", n, bridged=True)[1], ...)` as a tuple, one terminal per pole |
@@ -268,7 +268,7 @@ d.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)  # RD, WH, BK, each 0.75 
 `d.earth(*pins)` declares the `PE` net; a wire to the PE terminal builds it. A unit has one `PE` net: each further `d.earth` call in it adds its pins to that net.
 Call d.earth before draft(); a later call raises.
 Every pin joined by `d.earth` draws the PE symbol, wired or not, a PE terminal included: a terminal that only `d.earth` joins is no spare. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
-It names the cable and both counts; pick a cable with that many non-earth cores. A load with no PE port leaves the far end open, the near end on the strip's PE terminal. A single wire to a PE terminal is `d.series(pin, pe[1], wire=...)`: see `detail.md`.
+It names the cable and both counts; pick a cable with that many non-earth cores. A load with no PE port leaves the far end open, the near end on the strip's PE terminal. Connect PE with `d.earth`; the mechanical drawing or the electrician decides where the wire runs physically. A single wire to a PE terminal is `d.series(pin, pe[1], wire=...)`: see `detail.md`.
 
 ```python
 import fransys as fr

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.51/guide/parts/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.52/guide/parts/">
       
       
       
@@ -490,10 +490,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-parts-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A part's value
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-contact-a-person-or-a-machine-operates" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         A contact a person or a machine operates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-valve-with-two-end-switches-on-one-common" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A valve with two end switches on one common
       </span>
     </span>
   </a>
@@ -567,6 +589,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-pe-terminal-part-states-that-it-is-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A PE terminal part states that it is one
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-marking-printed-for-a-port" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -582,6 +615,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         One side of the box for every pin
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-expressible-in-a-part-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Not expressible in a part file
       </span>
     </span>
   </a>
@@ -2222,10 +2266,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-parts-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A part's value
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-contact-a-person-or-a-machine-operates" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         A contact a person or a machine operates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-valve-with-two-end-switches-on-one-common" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A valve with two end switches on one common
       </span>
     </span>
   </a>
@@ -2299,6 +2365,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-pe-terminal-part-states-that-it-is-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A PE terminal part states that it is one
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-marking-printed-for-a-port" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2314,6 +2391,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         One side of the box for every pin
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-expressible-in-a-part-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Not expressible in a part file
       </span>
     </span>
   </a>
@@ -2538,6 +2626,8 @@ finding the failed load collected, not only the one that raised. You can then re
 whole set of problems at once instead of fixing them one exception at a time.</p>
 <h2 id="a-modules-catalogue-wording">A module's catalogue wording</h2>
 <p>A PLC module part may state <code>catalogue_description = "2-channel analog input; For Pt100/RTD resistance sensors"</code> in <code>[part]</code>: the maker's catalogue text, apart from <code>description</code>, which stays BOM text. The Wago rack XML writes it as the module's <code>Description</code>; a part without it writes <code>description</code>.</p>
+<h2 id="a-parts-value">A part's value</h2>
+<p>A part may state <code>value = "10k"</code> in <code>[part]</code> (text, default empty): a resistor's resistance or a capacitor's capacitance. A symbol of that part prints it as the second line of its tag, under the designation (<code>-R1</code> over <code>10k</code>). A number is refused with <code>FIELD_TYPE</code>; write it in quotes.</p>
 <h2 id="a-contact-a-person-or-a-machine-operates">A contact a person or a machine operates</h2>
 <p>A push button, an emergency stop, a selector or a limit switch states what operates its
 contacts in <code>[part]</code>: <code>operated_by = "push"</code>, <code>"mushroom"</code>, <code>"turn"</code> or <code>"position"</code>. Its
@@ -2552,6 +2642,19 @@ with <code>parent=</code>:</p>
 <span class="n">second</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"DEMO-BLOCK-1NC-21"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"nc-2"</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">s1</span><span class="p">)</span>
 </code></pre></div>
 <p>Both blocks print <code>-S1</code>, and each draws the emergency-stop symbol.</p>
+<h2 id="a-valve-with-two-end-switches-on-one-common">A valve with two end switches on one common</h2>
+<p>A part whose one common closes to either of two throws states one <code>contact_co</code> function with a <code>common</code> port and two <code>make</code> ports, and a <code>switched</code> link from the common to each throw. The drawing picks <code>two-make-contact</code>: two make contacts with their upper ends joined at a dot. The first throw in marking order (<code>B2</code>) draws on the left, the second (<code>B3</code>) on the right.</p>
+<div class="highlight"><pre><span></span><code><span class="k">[[function]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sw"</span>
+<span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"contact_co"</span>
+<span class="n">ports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"B1"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"common"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"B2"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"make"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"B3"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"make"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">]</span>
+<span class="n">links</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"B1"</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"B2"</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"switched"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"B1"</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"B3"</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"switched"</span><span class="w"> </span><span class="p">}]</span>
+</code></pre></div>
+<p>A throw with a <code>break</code> role beside the common draws the change-over symbol instead.</p>
 <h2 id="a-transformer-drawn-as-a-box">A transformer drawn as a box</h2>
 <p>A transformer part states <code>symbol = "transformer-box"</code> on its primary and its secondary function. Each function names only its own pins with <code>symbol_port</code>: <code>p1</code> and <code>p2</code> for the primary, <code>s1</code> and <code>s2</code> for the secondary. The item then draws as one box with a two-winding sign, the primary pins above and the secondary pins below. A part without <code>symbol</code> draws as before.</p>
 <h2 id="a-devices-signal-input-or-output">A device's signal input or output</h2>
@@ -2641,6 +2744,17 @@ It prints its holder's designation and has no row or netlist line, and draws not
 <div class="highlight"><pre><span></span><code><span class="k">[connection]</span>
 <span class="n">conductors_per_clamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
 </code></pre></div>
+<h2 id="a-pe-terminal-part-states-that-it-is-one">A PE terminal part states that it is one</h2>
+<p>A protective earth terminal part says so on its <code>terminal</code> function, <code>potential = "PE"</code>. Both ports then read as protective earth pins, and a core that is not GNYE on them is refused. Keep <code>role = "internal"</code> and <code>role = "external"</code> on the ports: <code>role = "pe"</code> on a terminal port is the lint error <code>PE_ROLE_ON_TERMINAL</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">[[function]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"terminal"</span>
+<span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"terminal"</span>
+<span class="n">potential</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"PE"</span>
+<span class="n">ports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"internal"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"internal"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"n"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"external"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"external"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"s"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">]</span>
+</code></pre></div>
 <h2 id="the-marking-printed-for-a-port">The marking printed for a port</h2>
 <p>A <code>[[function.port]]</code> has a <code>name</code> and may state a <code>marking</code>. The marking is the text printed for the port; from 0.22.5 it prints on the drawing and in every list. A port without <code>marking</code> prints its <code>name</code>, here <code>port_4_1</code>. A short label on the as-built part is a <code>marking</code>; set it on every port that has one.</p>
 <div class="highlight"><pre><span></span><code><span class="k">[[function.port]]</span>
@@ -2664,6 +2778,13 @@ It prints its holder's designation and has no row or netlist line, and draws not
 </code></pre></div>
 <p><code>box_side</code> is <code>top</code> or <code>bottom</code>. Any other value is an <code>ENUM_VALUE</code> error that names the function.</p>
 <p>It decides before the power rule and the halves. A function without it keeps them.</p>
+<h2 id="not-expressible-in-a-part-file">Not expressible in a part file</h2>
+<p>A part file has no key for three things. Author each on the design, or leave it out.</p>
+<ul>
+<li>Cross-function pass-through: a part cannot state a path that runs from one function to another.</li>
+<li>Standby current: a part cannot state the current it draws while idle.</li>
+<li>Heat capacity: a part cannot state how much heat it stores.</li>
+</ul>
 
 
 
@@ -2699,7 +2820,7 @@ It prints its holder's designation and has no row or netlist line, and draws not
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.51 documentation
+      Fransys 0.23.52 documentation
     </div>
   
   

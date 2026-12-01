@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.51/guide/findings-render/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.52/guide/findings-render/">
       
       
       
@@ -2267,6 +2267,14 @@
 <td>Wire the parts to the box pins in one path. Write: d.series(<subject>, <other>)</td>
 </tr>
 <tr>
+<td><a id="terminal_off_page"></a>TERMINAL_OFF_PAGE</td>
+<td>WARNING</td>
+<td>render</td>
+<td>Fransys</td>
+<td>A terminal's conductor ends at a pin drawn on a page of the terminal's set where no point of the terminal stands.</td>
+<td>No call clears this: a Fransys layout limit, tracked in KI-647 (the terminal is drawn once and the far page carries a reference).</td>
+</tr>
+<tr>
 <td><a id="text_hides_text"></a>TEXT_HIDES_TEXT</td>
 <td>WARNING</td>
 <td>render</td>
@@ -2375,7 +2383,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.51 documentation
+      Fransys 0.23.52 documentation
     </div>
   
   

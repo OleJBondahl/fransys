@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.51/guide/reading/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.52/guide/reading/">
       
       
       
@@ -2227,7 +2227,7 @@ of the unit's current revision. Any other document's are the project's.</p>
 <code>frozenset[str]</code> of potential names: empty for a port that carries none, or is not in
 <code>model</code>. A rail only exists once some <code>SupplySystem</code> declares the potential and some <code>Net</code>
 carries it; wiring alone declares no rail.</p>
-<p><code>fransys.derive.rail_source_unit(model, port)</code> names the unit declaring the supply a port's potential comes from, where its cabinet has two or more unbonded supplies of it; else <code>None</code>.</p>
+<p><code>fransys.derive.rail_source_unit(model, port)</code> names the unit declaring the supply a port's potential comes from, where its set has two or more unbonded supplies of it; else <code>None</code>.</p>
 <p><code>fransys.derive.port_potential_rank(model, port)</code> is the rank of the potential a pin carries, or <code>None</code>.
 A smaller rank is drawn higher up. It reads the supply's facts, never a rail's name. The order is AC phases,
 DC above 0 V, AC at 0 V, DC at 0 V, DC below 0 V, then PE. A pin behind a switch keeps its
@@ -2342,9 +2342,9 @@ the model after the build. The functions below read back what the part file stat
 <p><code>fransys.derive.function_rating(model, function)</code> returns the rating a function's template
 states, else its part's. <code>None</code> when neither states one.</p>
 <p><code>fransys.derive.part_function_rows(model)</code> returns one <code>PartFunctionRow</code> per function a part
-declares: its <code>part</code>, <code>mpn</code>, <code>template</code>, <code>name</code>, <code>kind</code>, <code>rating</code> and <code>signal</code>, sorted by MPN. A part with
-no function, such as a fuse link, has one row with <code>template</code> and <code>kind</code> <code>None</code>, <code>name</code> empty. <code>rating</code> is the function's own, else the part's. It
-needs no design. <code>signal</code> is the <code>Signal</code> of a PLC channel or <code>signal</code> function, else <code>None</code>.</p>
+declares, sorted by MPN. A part with no function, such as a fuse link, has one row with <code>template</code> and
+<code>kind</code> <code>None</code>. <code>rating</code> is the function's own, else the part's; the row's docstring says what <code>rating_from</code> (a <code>RatingFrom</code>),
+<code>rating_origin</code>, <code>operating</code> and <code>signal</code> hold. No design is needed.</p>
 <p><code>fransys.derive.function_operating(model, function)</code> returns the operating envelope a
 function's template states. <code>None</code> with no template or no such facet.</p>
 <h2 id="checking-a-branchs-current">Checking a branch's current</h2>
@@ -2487,7 +2487,7 @@ A pin handle such as <code>housing[1]</code> has an <code>.id</code>; an item is
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.51 documentation
+      Fransys 0.23.52 documentation
     </div>
   
   

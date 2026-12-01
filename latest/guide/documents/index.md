@@ -23,7 +23,7 @@ The page kinds each preset holds, in the order of the PDF: the cover, the drawin
 |---|---|---|
 | `COVER` | yes | yes |
 | `BLOCK_DIAGRAM` | no | yes |
-| `SCHEMATIC` | yes | no |
+| `SCHEMATIC` | yes | yes |
 | `HARNESS_DRAWING` | no | yes |
 | `NOTES` | yes | yes |
 | `SHEET_INDEX` | yes | yes |

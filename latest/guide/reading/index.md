@@ -50,7 +50,7 @@ of the unit's current revision. Any other document's are the project's.
 `model`. A rail only exists once some `SupplySystem` declares the potential and some `Net`
 carries it; wiring alone declares no rail.
 
-`fransys.derive.rail_source_unit(model, port)` names the unit declaring the supply a port's potential comes from, where its cabinet has two or more unbonded supplies of it; else `None`.
+`fransys.derive.rail_source_unit(model, port)` names the unit declaring the supply a port's potential comes from, where its set has two or more unbonded supplies of it; else `None`.
 
 `fransys.derive.port_potential_rank(model, port)` is the rank of the potential a pin carries, or `None`.
 A smaller rank is drawn higher up. It reads the supply's facts, never a rail's name. The order is AC phases,
@@ -205,9 +205,9 @@ the model after the build. The functions below read back what the part file stat
 states, else its part's. `None` when neither states one.
 
 `fransys.derive.part_function_rows(model)` returns one `PartFunctionRow` per function a part
-declares: its `part`, `mpn`, `template`, `name`, `kind`, `rating` and `signal`, sorted by MPN. A part with
-no function, such as a fuse link, has one row with `template` and `kind` `None`, `name` empty. `rating` is the function's own, else the part's. It
-needs no design. `signal` is the `Signal` of a PLC channel or `signal` function, else `None`.
+declares, sorted by MPN. A part with no function, such as a fuse link, has one row with `template` and
+`kind` `None`. `rating` is the function's own, else the part's; the row's docstring says what `rating_from` (a `RatingFrom`),
+`rating_origin`, `operating` and `signal` hold. No design is needed.
 
 `fransys.derive.function_operating(model, function)` returns the operating envelope a
 function's template states. `None` with no template or no such facet.

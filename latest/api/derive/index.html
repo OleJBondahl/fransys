@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.51/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.52/api/derive/">
       
       
       
@@ -4397,6 +4397,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mate_carried_by_copy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mate_carried_by_copy
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mate_pairs" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8356,6 +8367,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         ProspectiveFault
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ratingfrom" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RatingFrom
       </span>
     </span>
   </a>
@@ -11655,6 +11677,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mate_carried_by_copy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mate_carried_by_copy
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mate_pairs" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -15621,6 +15654,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ratingfrom" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RatingFrom
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#replicaonlyset" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -17410,8 +17454,8 @@ a spare in its coil's contact table.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">function_rating</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">function</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Function</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Rating</span> <span class="o">|</span> <span class="kc">None</span>
 </code></pre></div>
 <p>The rating of <code>function</code>: its template's, else its part's; <code>None</code> when neither has one.</p>
-<p>The part is the template's part when the function has a template, else its item's part. A
-template rating replaces the part's whole. Use this on a built model; before a build use d.rating.</p>
+<p>The part is the template's part when the function has a template, else its item's part. Use this on a
+built model; before a build use d.rating.</p>
 <h3 id="function_replicas">function_replicas</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">function_replicas</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">function</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Function</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">frozenset</span><span class="p">[</span><span class="n">ScopeKey</span><span class="p">]</span>
 </code></pre></div>
@@ -17901,6 +17945,10 @@ so a title block's scope cell prints the same full path (<code>+R+S1</code>).</p
 <p>The identity, history, part libraries and nested releases of <code>unit</code>'s manifest.</p>
 <p><code>unit=None</code> is the system. Each nested row carries the sha256 of the nested listing's
 canonical text, hashed once here. Warning texts and package versions stay with the facade.</p>
+<h3 id="mate_carried_by_copy">mate_carried_by_copy</h3>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mate_carried_by_copy</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">mate</span><span class="p">:</span> <span class="n">Mate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</code></pre></div>
+<p>True when the halves of <code>mate</code> have different own sets and both print in one document: one half is drawn as a copy beside the other.</p>
 <h3 id="mate_pairs">mate_pairs</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mate_pairs</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">HasTables</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Id</span><span class="p">[</span><span class="n">Mate</span><span class="p">],</span> <span class="n">Id</span><span class="p">[</span><span class="n">Port</span><span class="p">],</span> <span class="n">Id</span><span class="p">[</span><span class="n">Port</span><span class="p">]],</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -18526,7 +18574,7 @@ A DC supply that declares no 0 V rail leaves its 0 V net <code>NONE</code>: decl
 </code></pre></div>
 <p>The text a power symbol of declared <code>net</code> prints, or <code>None</code> when it prints none.</p>
 <p><code>SUPPLY</code> prints <code>Net.name</code>, else <code>Net.potential</code>, with the nearest protective device's tag (<code>24V -F2</code>).
-Where the cabinet of the net's first port is fed that potential by two or more unbonded supplies, the
+Where the reading scope of the net's first port is fed that potential by two or more unbonded supplies, the
 symbol adds the tag of the declaring unit (<code>24V -U1</code>), and <code>GROUND</code> prints it too (<code>GND -U1</code>, R2589).
 Otherwise <code>GROUND</code>, <code>PE</code> and <code>NONE</code> print none.</p>
 <h3 id="preset_headings">preset_headings</h3>
@@ -18649,7 +18697,7 @@ calls this before it builds the record. A <code>phase</code> of the wrong type g
 <h3 id="rail_source_unit">rail_source_unit</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">rail_source_unit</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Port</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
 </code></pre></div>
-<p>The unit declaring the supply <code>port</code>'s potential comes from, where its cabinet is fed it by two or more unbonded supplies, else <code>None</code>.</p>
+<p>The unit declaring the supply <code>port</code>'s potential comes from, where a set that draws it has two or more unbonded supplies of it, else <code>None</code>.</p>
 <p>Two supplies are bonded when their pins' physical nets are one. A port that two supplies reach has no one source: <code>None</code>.
 The text a power symbol prints (<code>power_text</code>) and the join class of a ground symbol both read it, never a printed text.
 Cost: O(1) once per model digest.</p>
@@ -20057,7 +20105,9 @@ own page frame; every other page gets the section margin and background.</p>
 <p>One function a part declares, with the rating it has.</p>
 <p>A part with no function template has one row: <code>template</code> is <code>None</code>, <code>name</code> is <code>""</code>, <code>kind</code> is
 <code>None</code>, and <code>rating</code> is the part's own. Otherwise <code>rating</code> is the template's, else
-the part's. <code>signal</code> is the elecdef <code>Signal</code> of a PLC channel or <code>signal</code> function, else <code>None</code>.</p>
+the part's. <code>rating_from</code> says which (a <code>RatingFrom</code>, <code>None</code> with no rating) and
+<code>rating_origin</code> is where that rating was authored. <code>operating</code> is the template's operating envelope, <code>None</code>
+with none. <code>signal</code> is the elecdef <code>Signal</code> of a PLC channel or <code>signal</code> function, else <code>None</code>.</p>
 <h3 id="physicalnet">PhysicalNet</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">PhysicalNet</span>
 </code></pre></div>
@@ -20161,6 +20211,10 @@ Cable resistance is ignored and parallel runs add, so it errs high; an undeclare
 as no source. <code>time_constant_ms</code> is the largest DC time constant of the sources counted, over
 the states: <code>None</code> for AC, or when a counted source states none. <code>functions</code> are the
 source functions counted, sorted.</p>
+<h3 id="ratingfrom">RatingFrom</h3>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">RatingFrom</span>
+</code></pre></div>
+<p>Which record states a function's rating: its template (<code>FUNCTION</code>) or its part (<code>PART</code>).</p>
 <h3 id="replicaonlyset">ReplicaOnlySet</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ReplicaOnlySet</span>
 </code></pre></div>
@@ -20314,13 +20368,13 @@ front (<code>+EXT-M1:U1</code>) and one inside it short (<code>-B12:2/T1</code>)
 </code></pre></div>
 <p>One pole of a changeover: its common port and the throws a switched link joins to it.</p>
 <p><code>breaks</code> are the ports the common closes to at rest, <code>makes</code> those it closes to when
-operated; both sorted by id, so two computations over the same model compare equal.
+operated; both in natural marking order (<code>throw_key</code>), so two computations over the same model compare equal.
 Example: the invented relay's <code>co_1</code> with <code>11</code> common, <code>12</code> break and <code>14</code> make gives
 <code>Throws(common=&lt;11&gt;, breaks=(&lt;12&gt;,), makes=(&lt;14&gt;,))</code>.</p>
 <p>Attributes:
     common: The pole's common port.
-    breaks: The ports the common closes to at rest, sorted by id.
-    makes: The ports the common closes to when operated, sorted by id.</p>
+    breaks: The ports the common closes to at rest, in natural marking order.
+    makes: The ports the common closes to when operated, in natural marking order.</p>
 <h3 id="titleblockfields">TitleBlockFields</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">TitleBlockFields</span>
 </code></pre></div>
@@ -20515,7 +20569,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.51 documentation
+      Fransys 0.23.52 documentation
     </div>
   
   

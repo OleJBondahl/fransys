@@ -193,6 +193,10 @@ whole set of problems at once instead of fixing them one exception at a time.
 
 A PLC module part may state `catalogue_description = "2-channel analog input; For Pt100/RTD resistance sensors"` in `[part]`: the maker's catalogue text, apart from `description`, which stays BOM text. The Wago rack XML writes it as the module's `Description`; a part without it writes `description`.
 
+## A part's value
+
+A part may state `value = "10k"` in `[part]` (text, default empty): a resistor's resistance or a capacitor's capacitance. A symbol of that part prints it as the second line of its tag, under the designation (`-R1` over `10k`). A number is refused with `FIELD_TYPE`; write it in quotes.
+
 ## A contact a person or a machine operates
 
 A push button, an emergency stop, a selector or a limit switch states what operates its
@@ -212,6 +216,24 @@ second = d.device(None, "DEMO-BLOCK-1NC-21", name="nc-2", parent=s1)
 ```
 
 Both blocks print `-S1`, and each draws the emergency-stop symbol.
+
+## A valve with two end switches on one common
+
+A part whose one common closes to either of two throws states one `contact_co` function with a `common` port and two `make` ports, and a `switched` link from the common to each throw. The drawing picks `two-make-contact`: two make contacts with their upper ends joined at a dot. The first throw in marking order (`B2`) draws on the left, the second (`B3`) on the right.
+
+```toml
+[[function]]
+name = "sw"
+kind = "contact_co"
+ports = [
+    { name = "B1", role = "common" },
+    { name = "B2", role = "make" },
+    { name = "B3", role = "make" },
+]
+links = [{ a = "B1", b = "B2", kind = "switched" }, { a = "B1", b = "B3", kind = "switched" }]
+```
+
+A throw with a `break` role beside the common draws the change-over symbol instead.
 
 ## A transformer drawn as a box
 
@@ -334,6 +356,21 @@ A point with more wires and cable cores than that is an ERROR, `TERMINAL_POINT_O
 conductors_per_clamp = 2
 ```
 
+## A PE terminal part states that it is one
+
+A protective earth terminal part says so on its `terminal` function, `potential = "PE"`. Both ports then read as protective earth pins, and a core that is not GNYE on them is refused. Keep `role = "internal"` and `role = "external"` on the ports: `role = "pe"` on a terminal port is the lint error `PE_ROLE_ON_TERMINAL`.
+
+```toml
+[[function]]
+name = "terminal"
+kind = "terminal"
+potential = "PE"
+ports = [
+    { name = "internal", role = "internal", symbol_port = "n" },
+    { name = "external", role = "external", symbol_port = "s" },
+]
+```
+
 ## The marking printed for a port
 
 A `[[function.port]]` has a `name` and may state a `marking`. The marking is the text printed for the port; from 0.22.5 it prints on the drawing and in every list. A port without `marking` prints its `name`, here `port_4_1`. A short label on the as-built part is a `marking`; set it on every port that has one.
@@ -371,3 +408,11 @@ ports = [{ name = "p1", role = "generic" }, { name = "p2", role = "generic" }]
 `box_side` is `top` or `bottom`. Any other value is an `ENUM_VALUE` error that names the function.
 
 It decides before the power rule and the halves. A function without it keeps them.
+
+## Not expressible in a part file
+
+A part file has no key for three things. Author each on the design, or leave it out.
+
+- Cross-function pass-through: a part cannot state a path that runs from one function to another.
+- Standby current: a part cannot state the current it draws while idle.
+- Heat capacity: a part cannot state how much heat it stores.

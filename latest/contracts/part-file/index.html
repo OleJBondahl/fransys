@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.51/contracts/part-file/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.52/contracts/part-file/">
       
       
       
@@ -2587,6 +2587,11 @@ contract are copied from it and can go stale, the module cannot.</p>
 <td>Optional, on a supply or load function only: <code>"in"</code> or <code>"out"</code>. Default: load in, supply out. Any other kind fails lint (<code>ENERGY_ON_NON_POWER</code>)</td>
 </tr>
 <tr>
+<td><code>potential</code></td>
+<td>string</td>
+<td><code>"PE"</code> on a PE terminal; <code>role = "pe"</code> there fails lint (<code>PE_ROLE_ON_TERMINAL</code>)</td>
+</tr>
+<tr>
 <td><code>ports</code></td>
 <td>array of tables</td>
 <td>See below. At least one entry</td>
@@ -2685,7 +2690,7 @@ contract are copied from it and can go stale, the module cannot.</p>
 <p>A <code>protective</code> link is a fuse or breaker, closed in service. It ends the physical net but not the
 supply rail (decision model-0122). An overload's main path is <code>conductive</code>.</p>
 <p>In a <code>contact_co</code> function, every <code>switched</code> link joins the <code>common</code> port to a <code>break</code> or a
-<code>make</code> port (<code>CHANGEOVER_LINK</code>).</p>
+<code>make</code> port (<code>CHANGEOVER_LINK</code>). Two <code>make</code> ports and no <code>break</code>: <code>two-make-contact</code> (<code>no</code>, <code>no2</code>).</p>
 <p>Rest state (decision parts-0008): a <code>contact_no</code> or <code>contact_nc</code> may omit <code>rest</code> and must agree
 if it writes it. A <code>switch</code> or <code>generic</code> function must write <code>rest</code>. Lint, all
 <code>ERROR</code>: <code>SWITCHED_LINK_WITHOUT_REST</code>, <code>REST_DISAGREES_WITH_KIND</code>, <code>REST_ON_UNSWITCHED_LINK</code>,
@@ -2887,13 +2892,13 @@ one <code>[[function]]</code>, and one <code>[function.plc_channel]</code>, per 
 <p>A <code>kind = "signal"</code> function: <code>signal</code> (as above), optional <code>output</code> (<code>"transistor"</code>, <code>"relay"</code>, <code>"triac"</code>).</p>
 <h3 id="rating-functionrating-and-functionoperating"><code>[rating]</code>, <code>[function.rating]</code> and <code>[function.operating]</code></h3>
 <p><code>[rating]</code> (top level, at most one per file) is the part's own rating, e.g. a cable's rated
-voltage or a fuse link in its holder; it maps to the <code>part_rating</code> facet (subject: <code>Part</code>).
-<code>[function.rating]</code> and <code>[function.operating]</code> are sub-tables of a <code>[[function]]</code> entry (P1); they
-map to the <code>rating</code> and <code>operating</code> facets (subject: <code>FunctionTemplate</code>). <code>power_loss</code> is the heat given off at the rated load. <code>resistance</code>, <code>nominal_power</code> and
-<code>nominal_current</code> are stated at the nominal <code>voltage</code>. No check reads the first two (model-0125, parts-0009).
+voltage; it maps to the <code>part_rating</code> facet (subject: <code>Part</code>). <code>[function.rating]</code> and
+<code>[function.operating]</code> are sub-tables of a <code>[[function]]</code> entry; they map to the <code>rating</code> and
+<code>operating</code> facets (subject: <code>FunctionTemplate</code>). <code>power_loss</code> is the heat given off at the rated load. <code>resistance</code>, <code>nominal_power</code> and
+<code>nominal_current</code> are stated at the nominal <code>voltage</code>; no check reads the first two (model-0125, parts-0009).
 A part states <code>power_loss</code> once, in <code>[rating]</code> or per function: both is <code>POWER_LOSS_TWICE</code> (<code>ERROR</code>).
-A function takes its template's rating, else its part's, as a whole record: a template rating with only an AC value
-hides the part's DC value (decisions model-0079, parts-0004).</p>
+A function takes its template's rating, else its part's, as a whole record: a template rating with only an AC value hides the part's DC value
+(model-0079, parts-0004).</p>
 <div class="highlight"><pre><span></span><code><span class="k">[[function]]</span>
 <span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"coil"</span>
 <span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"coil"</span>
@@ -2938,10 +2943,8 @@ A DC breaking figure keeps its time constant as a condition:</p>
 <p>A breaking figure with no voltage must state <code>min</code>: the lowest current a partial-range fuse
 (an aBat link) breaks. It bounds no continuous current. <code>max_current</code> is a source's continuous current limit, charging included (decision model-0088). Breaking figures live in a function's block; a part-level <code>[rating]</code> has none.</p>
 <p>A rating figure is above 0; a <code>[function.operating]</code> quantity may also be 0 (<code>"0 V"</code>: a source's minimum voltage),
-decision parts-0006. A bare TOML float is <code>FLOAT_FORBIDDEN</code> and an integer is <code>FIELD_TYPE</code>. The lint refuses, as
-<code>ERROR</code>, a table with no field (<code>RATING_TABLE_EMPTY</code>) and a figure or quantity written otherwise
-(<code>RATING_VALUE_INVALID</code>, naming the reason). The <code>RATING_VOLTAGE_BELOW_CIRCUIT</code> and
-<code>RATING_CURRENT_BELOW_BRANCH</code> checks read a rating. Of the operating values, only <code>max_current</code>, <code>nominal_current</code> and <code>fault_current</code> are read. A part
+decision parts-0006. A bare TOML float is <code>FLOAT_FORBIDDEN</code> and an integer is <code>FIELD_TYPE</code>. The rating lint codes
+(<code>RATING_TABLE_EMPTY</code>, <code>RATING_VALUE_INVALID</code> and the two checks that read a rating) are in the findings guide. Only <code>max_current</code>, <code>nominal_current</code> and <code>fault_current</code> of the operating values are read. A part
 with no current rating limits no branch (model-0088). The loader stores a rating as an elecdef <code>Rating</code>.
 It stores a block with a breaking figure as a <code>Fuse</code> or <code>Breaker</code> in a <code>block</code> facet (model-0381).</p>
 <h3 id="block"><code>[block]</code></h3>
@@ -3073,7 +3076,7 @@ files, no Fransys code inside it.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.51 documentation
+      Fransys 0.23.52 documentation
     </div>
   
   

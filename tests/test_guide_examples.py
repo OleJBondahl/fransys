@@ -8,9 +8,11 @@ import importlib
 import re
 import sys
 from importlib.resources import files
+from pathlib import Path
 from typing import Any
 
 import fransys as fr
+import pytest
 from _expected_codes import expect_codes
 from first_party_imports import first_party_violations
 
@@ -172,3 +174,15 @@ def test_all_twelve_guide_pages_and_agents_exist():
     extra = found - _EXPECTED_GUIDE_FILES
     assert not missing, f"guide/ is missing: {sorted(missing)}"
     assert not extra, f"guide/ has unexpected files: {sorted(extra)}"
+
+
+@pytest.mark.private_input  # reads docs/FUTURE.md, which the export leaves out (R462)
+def test_not_expressible_list_and_fieldbus_row():
+    """parts.md lists what a part file cannot state; FUTURE.md keeps FIELDBUS-KIND, which no guide page names."""
+    parts = files("fransys").joinpath("guide", "parts.md").read_text(encoding="utf-8")
+    assert "## Not expressible in a part file" in parts
+    for phrase in ("Cross-function pass-through", "Standby current", "Heat capacity"):
+        assert phrase in parts, phrase
+    future = (Path(__file__).resolve().parent.parent / "docs" / "FUTURE.md").read_text(encoding="utf-8")
+    assert "`FIELDBUS-KIND`" in future
+    assert not any("FIELDBUS" in files("fransys").joinpath("guide", f"{p}.md").read_text(encoding="utf-8") for p in GUIDE_PAGES)

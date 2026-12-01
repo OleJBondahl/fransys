@@ -54,6 +54,7 @@ RULED = frozenset(
         "OpenCoreRow",
         "Operating",
         "PartFunctionRow",
+        "RatingFrom",
         "PhysicalNet",
         "Placement",
         "PlcChannelRow",

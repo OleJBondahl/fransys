@@ -11,7 +11,7 @@ from .draw_write import ORIGIN, write_layout_drawn
 from .drawn_ids import core_symbol_id
 from .drawn_netlist import drawn_netlist, with_lines
 from .drawn_sweep import drawing_sweep
-from .drawn_where import where_joined, where_named
+from .drawn_where import terminal_off_page, where_joined, where_named
 from .placement_env import make_env
 from .placement_joins import node_joins
 from .placement_kit import ProblemError, refuse
@@ -182,6 +182,7 @@ def lay_out_drawn(
             *set_without_page_findings(laid, kit, net, sink.pageless),
             *drawing_sweep(laid, net),
             *unread,
+            *terminal_off_page(laid, net),
         ),
         drawings,
     )

@@ -1,0 +1,140 @@
+{
+  "anchors": [],
+  "body_box": [
+    [
+      -2,
+      -2
+    ],
+    [
+      2,
+      2
+    ]
+  ],
+  "elements": [
+    {
+      "closed": true,
+      "fill": "none",
+      "polyline": [
+        [
+          -2,
+          -2
+        ],
+        [
+          2,
+          -2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          -2,
+          2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    }
+  ],
+  "keepout_box": [
+    [
+      -2,
+      -2
+    ],
+    [
+      2,
+      2
+    ]
+  ],
+  "kind": "symbol",
+  "lint_allow": [
+    {
+      "reason": "a box has no through path: its connections end at the box and none continues across it",
+      "rule": "through-missing"
+    },
+    {
+      "reason": "a box ends its connections at the box; no path of this symbol joins two of them",
+      "rule": "port-isolated"
+    },
+    {
+      "reason": "the marking slots are the offsets a box's markings keep from a port, each about a port of its own; the box is made per call, so turned about the origin they stand where no box has them",
+      "rule": "slot-overlap-slot"
+    }
+  ],
+  "name": "Generic box frame",
+  "nodes": [
+    {
+      "ports": [
+        "a"
+      ]
+    },
+    {
+      "ports": [
+        "b"
+      ]
+    }
+  ],
+  "paths": [],
+  "ports": [
+    {
+      "at": [
+        0,
+        -2
+      ],
+      "description": "",
+      "dir": "N",
+      "id": "a"
+    },
+    {
+      "at": [
+        2,
+        -2
+      ],
+      "description": "",
+      "dir": "N",
+      "id": "b"
+    }
+  ],
+  "reference": {
+    "number": "generic-box-frame",
+    "standard": "IEC 60617"
+  },
+  "schema": 1,
+  "slots": {
+    "marking.a": {
+      "at": [
+        0.25,
+        -1.25
+      ],
+      "box": [
+        0.5,
+        1
+      ],
+      "side": "E"
+    },
+    "marking.b": {
+      "at": [
+        2.75,
+        -1.75
+      ],
+      "box": [
+        1,
+        0.5
+      ],
+      "side": "S",
+      "turn": true
+    },
+    "tag": {
+      "at": [
+        2.5,
+        0
+      ],
+      "box": [
+        6,
+        1
+      ],
+      "side": "E"
+    }
+  },
+  "status": "unverified"
+}

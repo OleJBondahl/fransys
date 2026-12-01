@@ -8,29 +8,28 @@ costs O(F) and every later call O(1). A function's rating is its template's, els
 import dataclasses
 from typing import Final
 
-from fransys_model.derive.facts.rating_index import rating_index
+from fransys_model.derive.facts.rating_index import rating_index, rating_source, template_operating
 from fransys_model.vocab.tables import function_templates, functions, items
 lazy from fransys_model.derive.facts.roles import function_role
 lazy from fransys_model.elecdef import Block, Rating
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Function
 lazy from fransys_model.vocab.operating import Operating
-lazy from fransys_model.vocab.templates import FunctionTemplate, Part
+lazy from fransys_model.vocab.templates import Part
 
 
 def function_rating(model: Model, function: Id[Function]) -> Rating | None:
     """The rating of `function`: its template's, else its part's; `None` when neither has one.
 
-    The part is the template's part when the function has a template, else its item's part. A
-    template rating replaces the part's whole. Use this on a built model; before a build use d.rating.
+    The part is the template's part when the function has a template, else its item's part. Use this on a
+    built model; before a build use d.rating.
     """
     record = functions(model).get(function)
     if record is None:
         return None
-    index = rating_index(model)
-    own = None if record.template is None else index.template_ratings.get(record.template)
     part = items(model)[record.item].part if record.template is None else function_templates(model)[record.template].part
-    return own if own is not None else None if part is None else index.part_ratings.get(part)
+    found = rating_source(model, record.template, part)
+    return None if found is None else found.rating
 
 
 RATING_SOURCE_LABEL: Final = "part or template rating"
@@ -53,12 +52,7 @@ class FunctionRating:
 def function_operating(model: Model, function: Id[Function]) -> Operating | None:
     """The operating envelope of `function`'s template; `None` with no template or no facet (no part fallback)."""
     record = functions(model).get(function)
-    return None if record is None or record.template is None else rating_index(model).operating.get(record.template)
-
-
-def template_rating(model: Model, template: Id[FunctionTemplate]) -> Rating | None:
-    """The rating a function template states itself, with no fallback to its part."""
-    return rating_index(model).template_ratings.get(template)
+    return None if record is None else template_operating(model, record.template)
 
 
 def part_rating(model: Model, part: Id[Part]) -> Rating | None:

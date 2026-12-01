@@ -91,6 +91,7 @@ def build_field(d: fr.Design, supply: Supply, plc: Plc, strings: int) -> Field:
 
 def build_estop(d: fr.Design, strings: tuple[String, ...], supply: Supply, plc: Plc) -> Estop:
     with d.function("ESTOP", "Emergency stop"):
+        d.location("DOOR", "Door")
         s1 = d.device("S1", typed.PRT38, place="DOOR")
         d.device(None, typed.PRT37, name="head", parent=s1)
         x3 = d.terminal_strip("X3", TERMINAL, interface=True)

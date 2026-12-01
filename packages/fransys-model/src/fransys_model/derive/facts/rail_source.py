@@ -1,4 +1,4 @@
-"""Where a rail's potential comes from: the declaring unit of its supply, when one cabinet is fed that potential by several (R2589)."""
+"""Where a rail's potential comes from: the declaring unit of its supply, when a drawing set is fed that potential by several (R2589)."""
 
 from fransys_model.derive.facts.closure import _adjacency, _rail_sources, net_of, rail_reach
 from fransys_model.derive.facts.net_facts import net_potential
@@ -7,6 +7,7 @@ from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.lookups import item_of_port
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
+lazy from fransys_model.derive.function_scopes import port_scopes
 lazy from fransys_model.vocab import Port, Unit
 lazy from fransys_model.vocab.supply_system import SupplySystem
 
@@ -39,19 +40,20 @@ def _sources_of(model: Model, potential: str, supplies: tuple[SupplySystem, ...]
 
 
 def _qualified(model: Model, reach: dict[frozenset[Id[Port]], frozenset[Id[Port]]]) -> dict[Id[Port], frozenset[Id[Port]]]:
-    """Each port that exactly one source reaches, in a cabinet that two or more reach, with that source's own ports."""
+    """Each port that exactly one source reaches, drawn in a scope that two or more reach, with that source's own ports."""
     fed: dict[Id[Unit] | None, set[frozenset[Id[Port]]]] = {}
     sole: dict[Id[Port], list[frozenset[Id[Port]]]] = {}
-    for own, ports in reach.items():
-        for port in ports:
-            fed.setdefault(_cabinet(model, port), set()).add(own)
+    for own, held in reach.items():
+        for port in held:
+            for scope in port_scopes(model, port):
+                fed.setdefault(scope, set()).add(own)
             sole.setdefault(port, []).append(own)
-    return {port: owns[0] for port, owns in sole.items() if len(owns) == 1 and len(fed[_cabinet(model, port)]) > 1}
+    return {port: owns[0] for port, owns in sole.items() if len(owns) == 1 and any(len(fed[scope]) > 1 for scope in port_scopes(model, port))}
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def _sources(model: Model) -> frozendict[Id[Port], Id[Unit]]:
-    """Each port's declaring unit where its cabinet is fed one potential by two or more unbonded supplies."""
+    """Each port's declaring unit where its reading scope is fed one potential by two or more unbonded supplies."""
     shared = {potential: supplies for potential, supplies in supplies_by_potential(model).items() if len(supplies) > 1}
     found: dict[Id[Port], Id[Unit]] = {}
     declared = frozenset(port for start in _rail_sources(model).values() for port in start) if shared else frozenset()
@@ -65,7 +67,7 @@ def _sources(model: Model) -> frozendict[Id[Port], Id[Unit]]:
 
 
 def rail_source_unit(model: Model, port: Id[Port]) -> Id[Unit] | None:
-    """The unit declaring the supply `port`'s potential comes from, where its cabinet is fed it by two or more unbonded supplies, else `None`.
+    """The unit declaring the supply `port`'s potential comes from, where a set that draws it has two or more unbonded supplies of it, else `None`.
 
     Two supplies are bonded when their pins' physical nets are one. A port that two supplies reach has no one source: `None`.
     The text a power symbol prints (`power_text`) and the join class of a ground symbol both read it, never a printed text.

@@ -44,7 +44,7 @@ from .symbol_apart import link_fact, refuse_joined
 from .symbol_bind import Part, Shape, Target, member_of, port_of, through_ports
 from .symbol_boxes import box_picks, named_picks
 from .symbol_pins import Choice, pin_picks
-from .symbol_rules import Facts, port_shape, symbol_for
+from .symbol_rules import TWO_MAKE_THROWS, Facts, port_shape, symbol_for
 from .symbol_unknown import is_unknown
 
 if TYPE_CHECKING:
@@ -59,6 +59,7 @@ if TYPE_CHECKING:
 __all__ = ["drawn_functions", "symbol_kit", "unknown_symbols"]
 
 _PAIR_NAMES = 2  # a pair is two names
+_TWO_MAKES = 2
 
 # Drawn as a pin view or a channel of a module box, never alone: the view facts are KIT-FACTS.
 PIN, CHANNEL = "pin", "channel"
@@ -75,6 +76,12 @@ def _rest(model: Model, function: Function) -> str | None:
     return link_state(model, function.id, switched[pairs.index(ends)].id)
 
 
+def _throw_shape(model: Model, function: Function) -> str:
+    """`make+make` when a pole's common closes to two make throws and no break throw, else `break+make`."""
+    two_makes = any(len(t.makes) == _TWO_MAKES and not t.breaks for t in changeover_throws(model, function.id))
+    return TWO_MAKE_THROWS if two_makes else "break+make"
+
+
 def _facts(model: Model, function: Function) -> Facts:
     template = function.template
     protection = None if template is None else function_templates(model)[template].protection_type
@@ -87,6 +94,7 @@ def _facts(model: Model, function: Function) -> Facts:
         None if operator is None else operator.value,
         port_shape([port_name(model, p) for p in function_ports(model, function.id)]),
         link_fact(model, function),
+        _throw_shape(model, function),
     )
 
 
@@ -103,19 +111,19 @@ def _shape(model: Model, function: Function, found: tuple[Pole, ...]) -> Shape:
     return Shape(len(groups) or 1, pairs, _throws(model, function, found))
 
 
-def _throws(model: Model, function: Function, found: tuple[Pole, ...]) -> dict[str, tuple[str, int]]:
-    """Each changeover port name to its throw and the pole of its common."""
+def _throws(model: Model, function: Function, found: tuple[Pole, ...]) -> dict[str, tuple[str, int, int]]:
+    """Each changeover port name to its throw, the pole of its common and its place among that pole's throws of the role."""
     names = {pid: p.name for pid, p in ports(model).items()}
     first: dict[str, int] = {}
     for index, pole in enumerate(found):
         for end in pole.ends:
             first.setdefault(end.name, index)
     poles = sorted(changeover_throws(model, function.id), key=lambda t: first[names[t.common]])
-    thrown: dict[str, tuple[str, int]] = {}
+    thrown: dict[str, tuple[str, int, int]] = {}
     for index, pole in enumerate(poles):
-        thrown[names[pole.common]] = ("common", index)
-        thrown.update((names[p], ("break", index)) for p in pole.breaks)
-        thrown.update((names[p], ("make", index)) for p in pole.makes)
+        thrown[names[pole.common]] = ("common", index, 0)
+        thrown.update((names[p], ("break", index, nth)) for nth, p in enumerate(pole.breaks))
+        thrown.update((names[p], ("make", index, nth)) for nth, p in enumerate(pole.makes))
     return thrown
 
 

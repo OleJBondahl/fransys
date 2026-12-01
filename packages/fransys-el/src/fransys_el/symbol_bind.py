@@ -42,7 +42,7 @@ class Shape(NamedTuple):
 
     poles: int
     pairs: tuple[tuple[int, str, str], ...]
-    thrown: dict[str, tuple[str, int]]
+    thrown: dict[str, tuple[str, int, int]]
 
 
 def through_ports(drawn: LibrarySymbol, poles: int) -> tuple[str, str] | None:
@@ -57,17 +57,17 @@ def through_ports(drawn: LibrarySymbol, poles: int) -> tuple[str, str] | None:
 def member_of(shape: Shape, pole: int, poles: int) -> Shape:
     """A one-pole member's shape as pole `pole` of a gang of `poles`."""
     pairs = tuple((pole, first, second) for _, first, second in shape.pairs)
-    thrown = {name: (throw, pole) for name, (throw, _) in shape.thrown.items()}
+    thrown = {name: (throw, pole, nth) for name, (throw, _, nth) in shape.thrown.items()}
     return Shape(poles, pairs, thrown)
 
 
 def port_of(name: str, shape: Shape, port_map: frozendict[str, str], at: Target) -> str | None:
     """The symbol port of model port `name`: its throw, the port map, its name, its pole pair."""
     if name in shape.thrown:
-        throw, pole = shape.thrown[name]
+        throw, pole, nth = shape.thrown[name]
         if name in port_map:
             refuse(f"port {name}", "a changeover port is bound by its throw, not a port map")
-        return pole_prefix(pole, shape.poles) + _THROWS[throw]
+        return pole_prefix(pole, shape.poles) + _THROWS[throw] + ("" if nth == 0 else str(nth + 1))
     if name in port_map:
         return port_map[name]
     if name in at.symbol_ports:

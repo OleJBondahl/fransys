@@ -73,6 +73,7 @@ copied from the standard.
 | `earth` | Earth, general symbol | symbol |
 | `emergency-stop` | Emergency stop, mushroom push-button with latching break contact | symbol |
 | `fuse` | Fuse | symbol |
+| `generic-box-frame` | Generic box frame | symbol |
 | `ground` | Ground, reference (0 V) symbol | symbol |
 | `group-frame` | Group frame | element |
 | `harness-frame` | Harness frame | element |
@@ -121,6 +122,7 @@ copied from the standard.
 | `title-block-notice-line` | Title block notice line | element |
 | `transformer` | Transformer with two windings, general symbol | symbol |
 | `transformer-box` | Transformer with two windings, boxed | symbol |
+| `two-make-contact` | Two make contacts on a common | symbol |
 | `unit-outline` | Unit outline | element |
 | `unit-outline-by-others` | Unit outline, by others | element |
 

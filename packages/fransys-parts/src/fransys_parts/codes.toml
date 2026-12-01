@@ -161,6 +161,15 @@ fix = "Rewrite each part file and `library.toml` to schema 2 by hand; the guide'
 page = "findings-parts"
 
 [[code]]
+code = "PE_ROLE_ON_TERMINAL"
+severity = "ERROR"
+stage = "library load"
+who = "part author"
+cause = "A port of a `terminal` function has `role = \"pe\"`, which makes its boundary generic, so the terminal has no internal or external port."
+fix = "Keep `role = \"internal\"` and `role = \"external\"` and state the PE terminal on its function. Write: potential = \"PE\""
+page = "findings-parts"
+
+[[code]]
 code = "SCHEMA_MIXED"
 severity = "ERROR"
 stage = "library load"

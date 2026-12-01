@@ -4,8 +4,8 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 # 6 test workers unless PYTEST_WORKERS is set; scripts/ci_gates.py sets it from the load (R2270)
 pytest_workers := env_var_or_default("PYTEST_WORKERS", "6")
 
-# the cloud recipes run on Google Compute unless FRANSYS_RUNNER says otherwise (designer R2729)
-export FRANSYS_RUNNER := env("FRANSYS_RUNNER", "gce")
+# the cloud recipes ask this PC for a slot first and fall back to Google Compute; FRANSYS_RUNNER=gce forces the cloud (decision 0643, R4200)
+export FRANSYS_RUNNER := env("FRANSYS_RUNNER", "local")
 
 check:
     uv run python internal/scripts/okr_record.py cpu check -- just _check

@@ -85,11 +85,20 @@ def test_a_duplicate_tag_raises_in_one_function_not_across_two(parts: Draft) -> 
 def test_place_defaults_overrides_and_none(parts: Draft) -> None:
     d = design(parts, place="C1")
     d.device("K1", "TEST-RLY-2CO")
+    d.location("EXT", "")
     d.device("K2", "TEST-RLY-2CO", place="EXT")
     d.device("K3", "TEST-RLY-2CO", place=None)
     labels = {n.id: n.label for n in _records(d, AspectNode)}
     where = {i.key[0]: [labels[p.node] for p in _records(d, Placement) if p.item == i.id] for i in _records(d, ModelItem)}
     assert where == {"K1": ["C1"], "K2": ["EXT"], "K3": []}
+
+
+def test_an_undeclared_place_raises_and_lists_the_declared_places(parts: Draft) -> None:
+    d = design(parts, place="C1")
+    d.location("EXT", "")
+    with pytest.raises(AuthorError, match=r"no place 'NOPE'.*places: C1, EXT"):
+        d.device("K1", "TEST-RLY-2CO", place="NOPE")
+    assert not [n for n in _records(d, AspectNode) if n.label == "NOPE"]
 
 
 def test_a_device_in_a_function_block_is_placed_in_the_function(parts: Draft) -> None:

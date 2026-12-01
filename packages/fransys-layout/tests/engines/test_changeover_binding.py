@@ -221,3 +221,52 @@ def test_two_contacts_with_a_wider_column_gap_are_placed(tmp_path: Path, monkeyp
     (tmp_path / "cover.md").write_text("# cover\n", encoding="utf-8")
     document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "fc-co", cover=tmp_path / "cover.md")
     assert "PLACEMENT_PROBLEM" not in {f.code for f in fr.build(d, document).findings}
+
+
+_TWO_MAKE = """schema = 2
+
+[part]
+mpn = "BIND-2MAKE"
+manufacturer = "Demo"
+description = "Valve end switches: one common, two make throws"
+category = "electromechanical"
+class_code = "B"
+
+[[function]]
+name = "sw"
+kind = "contact_co"
+ports = [
+    {{ name = "B1", role = "common" }},
+    {{ name = "{first}", role = "make" }},
+    {{ name = "{second}", role = "make" }},
+]
+links = [{{ a = "B1", b = "{first}", kind = "switched" }}, {{ a = "B1", b = "{second}", kind = "switched" }}]
+"""
+
+
+@pytest.mark.rule("COMMON-TWO-MAKE")
+@pytest.mark.parametrize("makes", [("B2", "B3"), ("B3", "B2"), ("B10", "B9")], ids=["in-order", "file-reversed", "natural-not-text"])
+def test_a_common_with_two_makes_binds_no_and_no2_in_marking_order(tmp_path, makes) -> None:
+    """The two-make symbol's `no` carries the first make in natural marking order, `no2` the second, whatever the part file lists first."""
+    (tmp_path / "library.toml").write_text(_LIBRARY, encoding="utf-8")
+    (tmp_path / "parts").mkdir()
+    (tmp_path / "parts" / "terminal.toml").write_text(_DEMO_TERMINAL.read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "parts" / "valve.toml").write_text(_TWO_MAKE.format(first=makes[0], second=makes[1]), encoding="utf-8")
+    parts = fransys_parts.load_path(tmp_path)
+    d = Design(parts)
+    d.project(title="Bind", number="P-1", customer="Example Co", revision=1, author="OJB")
+    d.revision(1, date="2026-09-26", text="First issue", created="XX")
+    c1, group = d.location("C1", "Cabinet"), d.group("CTL", "Control")
+    strip = d.strip("X1", at=c1)
+    terminals = [strip.terminal("DEMO-TB-2.5", group=group) for _ in range(3)]
+    b1 = d.item("BIND-2MAKE", tag="B1", at=c1, group=group)
+    wire = d.wiring(colour="BU", gauge="0.5")
+    for terminal, port in zip(terminals, ("B1", *makes), strict=True):
+        wire(terminal.inner, b1.fn("sw")[port])
+    result = fr.build(parts, d.draft(), cabinet_document(c1))
+    assert not [f for f in result.findings if f.code.startswith("SYMBOL")]
+    ((_, symbol),) = [(w, s) for w in drawn_pages(result.model).values() for s in w.symbols if s.key == "two-make-contact"]
+    slots = dict(symbol.slots)
+    first, second = sorted(makes, key=lambda n: int(n[1:]))
+    assert (slots["marking.com"], slots["marking.no"], slots["marking.no2"]) == ("B1", first, second)
+    assert symbol.poles == 1

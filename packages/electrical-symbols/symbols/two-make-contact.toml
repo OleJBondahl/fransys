@@ -1,0 +1,38 @@
+schema = 1
+name = "Two make contacts on a common"
+kind = "symbol"
+status = "unverified"
+# our own: two make contacts whose upper ends are joined, a dot at the join (look A1, designer R3972)
+reference = { standard = "IEC 60617", number = "two-make-contact" }
+pole_pitch = 8          # as change-over-contact: 6 M wide with its markings
+
+ports = [
+  { id = "com", at = [0, -2], dir = "N", description = "common" },
+  { id = "no",  at = [0, 2],  dir = "S", description = "first throw, closes on actuation" },
+  { id = "no2", at = [2, 2],  dir = "S", description = "second throw, closes on actuation" },
+]
+
+paths = [
+  { from = "com", to = "no", kind = "switch_open", through = true },
+  { from = "com", to = "no2", kind = "switch_open" },
+]
+
+anchors = [
+  { id = "link", at = [-0.5, 0], dir = "W" },
+]
+
+elements = [
+  { line = [[0, -2], [0, -1]] },
+  { line = [[0, -1], [2, -1]] },
+  { circle = [0, -1], r = 0.25, fill = "solid" },
+  { line = [[0, 2], [0, 1]] },
+  { line = [[0, 1], [-1, -1]] },
+  { line = [[2, 2], [2, 1]] },
+  { line = [[2, 1], [3, -1]] },
+]
+
+[slots]
+tag           = { at = [-2, 0],      side = "W", box = [6, 1] }
+"marking.com" = { at = [-0.25, -1.75], side = "W", box = [1.5, 0.5] }
+"marking.no"  = { at = [0.25, 1.5],  side = "E", box = [1.5, 0.5] }
+"marking.no2" = { at = [2.25, 1.5],  side = "E", box = [1.5, 0.5] }

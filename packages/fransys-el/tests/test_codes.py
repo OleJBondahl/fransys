@@ -37,6 +37,7 @@ _EL_ONLY = [
     "OVERLAP",  # DRAWING-INVARIANTS: el emits it over the finished drawings
     "OUT_OF_PAGE",
     "WHERE_TEXT_FAR",
+    "TERMINAL_OFF_PAGE",  # TPC C0 (KI-647): el counts a terminal conductor end drawn on a page without the terminal
     "TEXT_HIDES_TEXT",
     "WIRE_OVER_MARKER",  # MARKER-FREE-SIDE: el counts what meets a marker box
     "NOT_SERIES_PARALLEL",  # el emits it for a bridge of derive.series_parallel (0364)

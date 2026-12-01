@@ -22,6 +22,7 @@ from fransys_model.vocab import (
     OperatedBy,
     PartCategory,
     PortBoundary,
+    PowerKind,
     ProtectionType,
     WiringRow,
 )
@@ -70,13 +71,18 @@ PART_FIELDS = {
     "class_code": _Field(str),
     "operated_by": _Field(str, required=False, enum=OperatedBy),
     "catalogue_description": _Field(str, required=False),
+    "value": _Field(str, required=False),
 }
+# The function's `potential` word: the pin role both ports of a terminal state, the boundary staying internal and external
+POTENTIAL_WORDS = {PowerKind.PE.name: PinRole.PE}
 FUNCTION_FIELDS = {
     "name": _Field(str),
     "kind": _Field(str, enum=FunctionKind),
     "symbol": _Field(str, required=False),
     "energy": _Field(str, required=False, enum=Energy),
     "box_side": _Field(str, required=False),
+    # A terminal's potential: both ports state this pin role (a PE terminal part), as a coil's ports state COIL
+    "potential": _Field(str, required=False, enum=POTENTIAL_WORDS),
     "ports": _Field(list),
     "links": _Field(list, required=False),
 }
@@ -99,11 +105,13 @@ ROLE_WORDS = {
 }
 
 
-def port_roles(word: str, kind: str) -> tuple[PortBoundary, PinRole | None]:
-    """The boundary and pin role of a pin whose `role` is `word`, on a function of `kind`: a coil pin is COIL."""
+def port_roles(word: str, entry: _toml.Table) -> tuple[PortBoundary, PinRole | None]:
+    """The boundary and pin role of a pin whose `role` is `word`, on `entry`'s function: a coil pin is COIL, a `potential` pin its role."""
     boundary, pin_role = ROLE_WORDS[word]
-    if word == "generic" and kind == FunctionKind.COIL.value:
+    if word == "generic" and entry["kind"] == FunctionKind.COIL.value:
         return boundary, PinRole.COIL
+    if "potential" in entry:
+        return boundary, POTENTIAL_WORDS[entry["potential"]]
     return boundary, pin_role
 
 

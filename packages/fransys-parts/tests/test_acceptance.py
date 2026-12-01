@@ -98,11 +98,13 @@ def test_demo_library_record_counts_and_keys():
     from fransys_model.vocab import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
-    assert len(parts(model)) == 101
-    assert len(function_templates(model)) == 264
-    assert len(port_templates(model)) == 540
-    assert len(internal_links(model)) == 98
-    assert len(model.tables["layout.symbol_choice"]) == 65  # R91: DEMO-LAMP-24 +1 (was 64); two fused terminals drop `symbol=` (R2084; was 67)
+    assert len(parts(model)) == 102
+    assert len(function_templates(model)) == 265
+    assert len(port_templates(model)) == 542
+    assert len(internal_links(model)) == 99
+    assert (
+        len(model.tables["layout.symbol_choice"]) == 66
+    )  # VALUE-TEXT: DEMO-RES-10K +1 (was 65); R91: DEMO-LAMP-24 +1 (was 64); two fused terminals drop `symbol=` (R2084; was 67)
 
     relay = next(p for p in parts(model).values() if p.mpn == "DEMO-RLY-2CO-24")
     assert relay.key == ("part", "Demo", "DEMO-RLY-2CO-24")
@@ -522,7 +524,7 @@ def test_demo_housings_name_the_parts_they_mate_with():
         "DEMO-HSG-4F": ("DEMO-HSG-4M", "DEMO-CONN-4P"),
         "DEMO-HSG-4M": ("DEMO-HSG-4F",),
     }
-    assert SCHEMA_VERSION == 38
+    assert SCHEMA_VERSION == 39
 
 
 def test_cable_product_gauge_unknown_loads_as_none(tmp_path):

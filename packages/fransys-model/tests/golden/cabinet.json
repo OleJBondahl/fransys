@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 38,
+  "schema_version": 39,
   "tables": {
     "aspect_node": [
       {
@@ -2611,7 +2611,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-PT100-2W",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2626,7 +2627,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-RACK-8",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2641,7 +2643,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-CONTACTOR-9A-1CO",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2656,7 +2659,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-FUSE-2A",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2671,7 +2675,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-PT-4-20MA",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2686,7 +2691,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-TERMINAL-2.5MM",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2701,7 +2707,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-PSU-24VDC-5A",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2716,7 +2723,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-AI4-020",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2731,7 +2739,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-PB-NO",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2746,7 +2755,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-RTD4-PT100",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2761,7 +2771,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-CABLE-2X0.75-SH",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2776,7 +2787,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-DI8-024",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       },
       {
         "catalogue_description": null,
@@ -2791,7 +2803,8 @@
         "library": "part_library:e459878194ff5d2ea5439f65deaad4c8",
         "manufacturer": "Example Co",
         "mpn": "SIM-CONTACTOR-9A-1NO",
-        "operated_by": null
+        "operated_by": null,
+        "value": ""
       }
     ],
     "part_library": [

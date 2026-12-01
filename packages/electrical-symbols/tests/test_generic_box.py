@@ -209,6 +209,8 @@ def test_turned_markings_stand_beside_their_wires_inside_a_body_that_holds_them(
     long, short = symbol.slots[1:]
     assert (long.turn, long.side, long.box) == (True, Direction.S, (1.0, 41 / 8))
     assert (short.turn, short.side) == (True, Direction.N)
+    top, bottom = body_box(symbol).min.y, body_box(symbol).max.y
+    assert (long.position, short.position) == (Point(0.75, top + 0.25), Point(0.75, bottom - 0.25))
     assert body_box(symbol).max.y - body_box(symbol).min.y >= 2 * long.box[1]
     assert [p.position.x for p in symbol.ports] == [0.0, 0.0]
     assert [p.position.x for p in generic_box(("a", "b", "c", "d"), marking_widths=(41,) * 4, turn=True).ports] == [0.0, 0.0, 2.0, 2.0]

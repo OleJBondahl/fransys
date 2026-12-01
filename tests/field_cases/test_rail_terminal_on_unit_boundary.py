@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages, markers_in, ref_texts, tag_texts
-from _expected_codes import expect_codes
 
 from electrical_symbols import power_symbol_key
 from fransys_model.derive import (
@@ -183,14 +182,14 @@ def _ground_texts(model: Any) -> set[str]:
 
 
 def _expect_unbonded_shape(result: fr.BuildResult) -> None:
-    """KI-1407, KI-1408: the receiving page holds both sources' bare grounds, which one scope joins; every conductor end is drawn (R3699)."""
-    expect_codes(result, "DRAWING_SHORTS_NETS", "RAIL_IDENTITY_SHARED")
-    assert [f for f in result.findings if f.code == "CONNECTION_NOT_DRAWN"] == []
+    """KI-1407, KI-1408: every ground of the receiving scope names its source, so no two nets share an identity; every end is drawn (R3699)."""
+    codes = {f.code for f in result.findings}
+    assert not codes & {"RAIL_IDENTITY_SHARED", "DRAWING_SHORTS_NETS", "CONNECTION_NOT_DRAWN"}
     assert len(power_ends_split(result.model)) == 2  # one set draws both ends of each source's wire, under two identities: wired
 
 
-def test_two_unbonded_ground_sources_print_their_unit_tags_and_the_receiving_page_shows_them_as_one_identity(tmp_path: Path) -> None:
-    """R2589: each ground symbol of the receiving cabinet prints its source unit's tag; the bare ones of the page are one identity (KI-1407)."""
+def test_two_unbonded_ground_sources_print_their_unit_tags_on_every_ground_of_the_receiving_scope(tmp_path: Path) -> None:
+    """R2589: each ground symbol of the receiving scope prints its source unit's tag, the sources' own pins too (KI-1407)."""
     result = _build_receiver(tmp_path, bonded=False)
     _expect_unbonded_shape(result)
     assert {"0V -U1-X2", "0V -U1-X3"} <= _ground_texts(result.model)
@@ -213,7 +212,7 @@ def test_two_bonded_ground_sources_print_no_ground_text_and_raise_no_identity_fi
 
 
 def test_rail_source_unit_names_the_declaring_unit_of_each_unbonded_source_and_nothing_else(tmp_path: Path) -> None:
-    """R2589: in the receiving cabinet the fact is the unit of each source; in a source's own cabinet, and when bonded, it is None."""
+    """R2589: where a drawing set is fed by two sources the fact is the unit of each source, on the source's own pins too; when bonded, None."""
     for bonded in (False, True):
         result = _build_receiver(tmp_path, bonded=bonded)
         if not bonded:
@@ -224,12 +223,12 @@ def test_rail_source_unit_names_the_declaring_unit_of_each_unbonded_source_and_n
             source, cabinet = rail_source_unit(model, p), item_unit(model, item_of_port(model, p))
             if source is not None and cabinet is not None:
                 found.add((tag(model, cabinet), tag(model, source)))
-        assert found == (set() if bonded else {("-U1-R1", "-U1-X2"), ("-U1-R1", "-U1-X3")})
+        assert found == (set() if bonded else {("-U1-R1", "-U1-X2"), ("-U1-R1", "-U1-X3"), ("-U1-X2", "-U1-X2"), ("-U1-X3", "-U1-X3")})
 
 
 def test_a_fused_supply_in_a_qualified_cabinet_prints_the_device_then_the_source_unit(monkeypatch: pytest.MonkeyPatch) -> None:
     """R2591: a supply text that carries its protective device's tag takes the declaring unit's tag last: `24V -F2 -U1`."""
-    from fransys_model.derive import power
+    from fransys_model.derive import printed_power as power
     from fransys_model.vocab import PowerKind
 
     monkeypatch.setattr(power, "rail_source_unit", lambda _m, _port: "unit")

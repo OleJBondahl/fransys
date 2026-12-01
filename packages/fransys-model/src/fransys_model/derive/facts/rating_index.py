@@ -10,7 +10,8 @@ lazy from decimal import Decimal
 from fransys_model.derive.facts.children import children_index
 from fransys_model.derive.facts.figures import figure, minimum_breaking
 from fransys_model.elecdef import Current, Unit
-from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
+from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, Origin, digest_cached
+from fransys_model.vocab.enums import RatingFrom
 from fransys_model.vocab.facets.rating import (
     BlockFacet,
     OperatingFacet,
@@ -33,6 +34,7 @@ class _Index:
     blocks: frozendict[Id[FunctionTemplate], Block]
     operating: frozendict[Id[FunctionTemplate], Operating]
     link_of: frozendict[Id[Item], tuple[Rating, Block | None]]
+    rating_facets: frozendict[Id[FunctionTemplate] | Id[Part], Id[RatingFacet] | Id[PartRatingFacet]]
 
 
 def _link_rank(link: tuple[Id[Item], Rating, Block | None]) -> tuple[bool, Decimal, Id[Item]]:
@@ -68,6 +70,7 @@ def rating_index(model: Model) -> _Index:
         part_ratings=frozendict(part_ratings),
         blocks=frozendict(blocks),
         link_of=frozendict(_fitted_by_holder(model, part_ratings, part_blocks)),
+        rating_facets=frozendict({f.subject: f.id for f in (*facets_of(model, PartRatingFacet).values(), *facets_of(model, RatingFacet).values())}),
         operating=frozendict({facet.subject: facet.operating for facet in facets_of(model, OperatingFacet).values()}),
     )
 
@@ -76,3 +79,30 @@ def function_block(model: Model, function: Id[Function]) -> Block | None:
     """The elecdef block of `function`'s template that states breaking figures; `None` for none."""
     record = functions(model).get(function)
     return None if record is None or record.template is None else rating_index(model).blocks.get(record.template)
+
+
+def template_operating(model: Model, template: Id[FunctionTemplate] | None) -> Operating | None:
+    """The operating envelope a function template states; `None` for no template or no facet."""
+    return None if template is None else rating_index(model).operating.get(template)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class RatingSource:
+    """The rating a function has, which record states it, and where that record was authored."""
+
+    rating: Rating
+    rating_from: RatingFrom
+    origin: Origin | None
+
+
+def rating_source(model: Model, template: Id[FunctionTemplate] | None, part: Id[Part] | None) -> RatingSource | None:
+    """The one home of "the template's rating, else the part's"; `None` when neither states one.
+
+    A template rating replaces the part's whole. Rows per template and checks per function both read this.
+    """
+    index = rating_index(model)
+    if template is not None and (rating := index.template_ratings.get(template)) is not None:
+        return RatingSource(rating, RatingFrom.FUNCTION, model.origin_of(index.rating_facets[template]))
+    if part is not None and (rating := index.part_ratings.get(part)) is not None:
+        return RatingSource(rating, RatingFrom.PART, model.origin_of(index.rating_facets[part]))
+    return None

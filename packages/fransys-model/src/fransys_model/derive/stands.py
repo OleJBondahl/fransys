@@ -10,13 +10,13 @@ from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.facts.rail_source import rail_source_unit
 from fransys_model.derive.far_pins import far_pins
-from fransys_model.derive.function_scopes import function_scopes
+from fransys_model.derive.function_scopes import port_scopes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab import Port, PowerKind
-from fransys_model.vocab.tables import ports
 
 from .lookups import item_of_port
-from .power import drawn_conductors, is_rail_terminal, port_power_kind, port_power_text, wire_pieces
+from .power import drawn_conductors, is_rail_terminal, port_power_kind, wire_pieces
+from .printed_power import port_power_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -39,15 +39,10 @@ def power_identity(model: Model, port: Id[Port], kind: PowerKind, text: str | No
     return PowerKind.PE.name if kind is PowerKind.PE else (port_rails(model, port), rail_source_unit(model, port))
 
 
-def _sets(model: Model, port: Id[Port]) -> frozenset[Id[Unit] | None]:
-    """The units of the drawing sets that draw `port`'s function."""
-    return frozenset(unit for unit, _ in function_scopes(model, ports(model)[port].function))
-
-
 def _named(model: Model, kinds: Mapping[Id[Port], PowerKind], one: Id[Port], other: Id[Port]) -> bool:
     """Whether some set unit draws both ends and both print one potential: the symbols carry the conductor (R3699)."""
     ident = [(kinds[p], power_identity(model, p, kinds[p], port_power_text(model, p))) for p in (one, other)]
-    return bool(_sets(model, one) & _sets(model, other)) and ident[0] == ident[1]
+    return bool(port_scopes(model, one) & port_scopes(model, other)) and ident[0] == ident[1]
 
 
 def _split(model: Model, kinds: Mapping[Id[Port], PowerKind]) -> Groups:

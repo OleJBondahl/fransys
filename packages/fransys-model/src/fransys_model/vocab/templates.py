@@ -73,6 +73,7 @@ class Part:
     library: Id[PartLibrary] | None = None
     operated_by: OperatedBy | None = None
     catalogue_description: str | None = None
+    value: str = ""
     ext: frozendict[str, Value] = frozendict()
 
 

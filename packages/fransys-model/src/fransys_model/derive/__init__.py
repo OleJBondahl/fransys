@@ -35,7 +35,7 @@ from fransys_model.vocab import (
     Unit,
     UnitRelease,
 )
-from fransys_model.vocab.enums import ItemKind
+from fransys_model.vocab.enums import ItemKind, RatingFrom
 from fransys_model.vocab.supply_system import rail_phase_problem
 from fransys_model.vocab.tables import (
     aspect_nodes,
@@ -207,7 +207,7 @@ from .finding_errors import error_count, errors_of, refuses
 from .finding_marks import finding_marks
 from .finding_where import finding_where
 from .frame_labels import frame_labels
-from .function_scopes import function_abroad, function_replicas, function_scopes
+from .function_scopes import function_abroad, function_replicas, function_scopes, mate_carried_by_copy
 from .group_role import group_role
 from .harness_blocks import (
     cable_blocks,
@@ -332,7 +332,8 @@ from .plc_tables import plc_tables
 from .plc_words import plc_list_rows, signal_word
 from .pole_gangs import pole_gangs
 from .potential import port_potential_current, port_potential_rank
-from .power import is_pe_conductor, is_rail_terminal, port_power_kind, port_power_text, power_kind, power_text
+from .power import is_pe_conductor, is_rail_terminal, port_power_kind, power_kind
+from .printed_power import port_power_text, power_text
 from .printed_sets import document_drawing_sets, printed_drawing_sets
 from .printed_tag import printed_strip_tag, printed_tag
 from .queries import (
@@ -687,6 +688,7 @@ __all__ = [
     "PortId",
     "PowerKind",
     "ProspectiveFault",
+    "RatingFrom",
     "ReplicaOnlySet",
     "Required",
     "RevisionRow",
@@ -959,6 +961,7 @@ __all__ = [
     "location_place_title",
     "location_texts",
     "manifest_rows",
+    "mate_carried_by_copy",
     "mate_pairs",
     "mate_port_of",
     "mates",

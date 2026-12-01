@@ -311,3 +311,18 @@ def test_draw_error_is_on_the_surface_with_its_docstring():
     assert "DrawError" in fransys_render.__all__
     assert fransys_render.DrawError.__doc__
     assert issubclass(fransys_render.DrawError, ValueError)
+
+
+# render-0025: `svg` draws a junction-dot `DrawnSymbol` through symdef, no element of its own.
+def test_a_junction_dot_symbol_draws_the_librarys_circle_at_its_point() -> None:
+    out = svg(drawing([sym(key="junction-dot", x=96, y=88)]), LIBRARY, style(LIBRARY))
+    assert out.count("<circle") == 1
+    assert 'class="junction"' not in out
+    assert 'transform="translate(' in out
+
+
+# An outline whose symbol cannot be stretched raises a DrawError naming the outline and its key.
+def test_an_outline_key_that_is_not_a_stretchable_frame_raises_naming_it() -> None:
+    outline = DrawnOutline("o", "break-contact", ((0, 0), (64, 0), (64, 32), (0, 32)), None)
+    with pytest.raises(DrawError, match=r"outline 'o' \('break-contact'\).*use a frame es key"):
+        svg(drawing(outlines=(outline,)), LIBRARY, style(LIBRARY))

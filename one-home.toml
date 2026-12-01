@@ -590,7 +590,7 @@
 "fransys_model.derive.plc_rack::_channels" = 1
 "fransys_model.derive.potential::_carried" = 1
 "fransys_model.derive.potential::_ranked" = 1
-"fransys_model.derive.power::_texts" = 1
+"fransys_model.derive.printed_power::_texts" = 1
 "fransys_model.derive.printed_sets::document_drawing_sets" = 1
 "fransys_model.derive.printed_sets::printed_drawing_sets" = 1
 "fransys_model.derive.release_rows::_libraries" = 1
@@ -867,7 +867,7 @@
 "packages/fransys-author/src/fransys_author/surface/_tags.py" = 28
 "packages/fransys-author/src/fransys_author/surface/_unit_tags.py" = 10
 "packages/fransys-model/src/fransys_model/derive/contacts.py" = 41
-"packages/fransys-model/src/fransys_model/derive/facts/function_ratings.py" = 72
+"packages/fransys-model/src/fransys_model/derive/facts/function_ratings.py" = 68
 "packages/fransys-model/src/fransys_model/derive/facts/part_poles.py" = 102
 "packages/fransys-model/src/fransys_model/derive/facts/part_throws.py" = 25
 "packages/fransys-model/src/fransys_model/derive/texts/designation_render.py" = 34

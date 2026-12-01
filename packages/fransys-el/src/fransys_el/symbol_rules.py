@@ -21,6 +21,8 @@ if TYPE_CHECKING:
 
 __all__ = ["Facts", "symbol_for"]
 
+TWO_MAKE_THROWS = "make+make"
+
 
 class Facts(NamedTuple):
     """What the table reads of one function; a missing value is `None`."""
@@ -32,6 +34,7 @@ class Facts(NamedTuple):
     operated_by: str | None
     port_shape: str = "other"
     link: str = "none"
+    throws: str = "break+make"
 
 
 def port_shape(names: Collection[str]) -> str:
@@ -79,6 +82,7 @@ TABLE: tuple[Row, ...] = (
     _kind("contact-female", "connector", ("gender", "female")),
     _kind("contact-male", "connector", ("gender", "male")),
     _kind("contact", "connector"),
+    _kind("two-make-contact", "contact_co", ("throws", TWO_MAKE_THROWS)),
     _kind("change-over-contact", "contact_co"),
     _kind("break-contact", "contact_nc"),
     _kind("make-contact", "contact_no"),
@@ -106,6 +110,7 @@ def _subject(facts: Facts) -> dict[str, str | None]:
         "operated_by": facts.operated_by or "none",
         "port_shape": facts.port_shape,
         "link": facts.link,
+        "throws": facts.throws,
     }
 
 

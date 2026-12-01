@@ -6,15 +6,17 @@ formats them again.
 """
 
 from decimal import Decimal
-lazy from collections.abc import Iterable, Mapping
+lazy from collections.abc import Iterable, Mapping, Sequence
 
 from fransys_model.layout import FrameCell, LinkMarker, Page, layout_of, sheet_format_of
 from fransys_model.vocab.tables import documents
 lazy from fransys_model.kernel import Id, Model
+lazy from fransys_model.vocab import Function, Port
 lazy from fransys_model.vocab.document import Document
 
 from .document_pages import drawn_pages
 from .facts.roles import function_role
+from .far_pins import far_pins
 from .marker_text import marker_cell, marker_line_targets
 from .memo import Memo
 from .order import drawn_on_page
@@ -22,13 +24,28 @@ from .order_placements import function_placements
 from .page_destination import cell_destination, page_destination, sheet_title_text
 from .page_headings import diagram_title
 from .page_titles import page_title
+from .placement_reads import function_ports, port_function
 from .rows_nav import OutlineSheet, PageAnchor, ReferenceLink
 from .rows_sheet import DiagramSheet
+from .stands import drawn_stands, rail_drawn_by
 
-__all__ = ["OutlineSheet", "PageAnchor", "ReferenceLink", "outline_sheets", "page_anchors", "reference_links", "same_pdf"]
+__all__ = ["OutlineSheet", "PageAnchor", "ReferenceLink", "outline_sheets", "page_anchors", "reference_links", "same_pdf", "stand_places"]
 
 
 type Boxes = Mapping[Id[LinkMarker], tuple[int, int, int, int]]
+type Place = tuple[Id[Page], FrameCell]
+
+
+def stand_places(model: Model, function: Id[Function]) -> tuple[tuple[Id[Port], Place], ...]:
+    """Each stand pin, with its device's place, that a rail terminal's own conductors reach: the power symbol its replica stands for (R2993).
+
+    A rail terminal drawn as a replica names where its symbol stands; the boundary wire's far end is no stand, so it gives none.
+    """
+    ports = function_ports(model, function)
+    if not rail_drawn_by(model).keys() & set(ports):
+        return ()
+    rows, stood = function_placements(model), drawn_stands(model)
+    return tuple((far, place) for _, far in far_pins(model, ports) if far in stood for place in rows.get(port_function(model, far), ()))
 
 
 def _printed(model: Model) -> dict[Id[Document], frozenset[Id[Page]]]:
@@ -80,6 +97,12 @@ def _slices(box: tuple[int, int, int, int], count: int) -> list[tuple[int, int, 
     return [(x, y + height * i // count, width, height * (i + 1) // count - height * i // count) for i in range(count)]
 
 
+def _linked_places(model: Model, function: Id[Function], places: Sequence[Place]) -> list[Place]:
+    """The places of `function` a link names: each placement of a terminal placed twice, and each stand of a rail terminal's replica."""
+    twice = places if len(places) > 1 and function_role(model, function).terminal else ()
+    return [*twice, *(place for _, place in stand_places(model, function))]
+
+
 def _target_cells(model: Model, document: Id[Document]) -> dict[Id[Page], dict[FrameCell, None]]:
     """The cells of `document`'s PDF that a link names: a marker line's end, and each placement of a terminal placed twice."""
     pages = layout_of(model, Page)
@@ -89,10 +112,9 @@ def _target_cells(model: Model, document: Id[Document]) -> dict[Id[Page], dict[F
             if end is not None and same_pdf(model, pages[marker.page], pages[end.page], document):
                 found.setdefault(end.page, {})[_end_cell(model, end)] = None
     for function, places in function_placements(model).items():
-        if len(places) > 1 and function_role(model, function).terminal:
-            for page, cell in places:
-                if same_pdf(model, pages[page], pages[page], document):
-                    found.setdefault(page, {})[cell] = None
+        for page, cell in _linked_places(model, function, places):
+            if same_pdf(model, pages[page], pages[page], document):
+                found.setdefault(page, {})[cell] = None
     return found
 
 

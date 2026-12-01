@@ -80,6 +80,7 @@ __all__ = [
     "reading_ranks",
     "series_part_key",
     "stub_far_order",
+    "throw_key",
     "unit_designation_key",
     "units_in_order",
 ]
@@ -175,6 +176,11 @@ def unit_designation_key(model: Model, unit: Id[Unit]) -> NaturalKey:
 def units_in_order(model: Model, units: Iterable[Id[Unit]]) -> tuple[Id[Unit], ...]:
     """`units` as their drawing sets follow the top level: by `unit_designation_key`, then the authoring key."""
     return tuple(sorted(units, key=lambda unit: (unit_designation_key(model, unit), units_table(model)[unit].key)))
+
+
+def throw_key(model: Model, port: Id[Port]) -> NaturalKey:
+    """A throw's place at its common: its marking in natural order (`B2` before `B10`); one function's port names are distinct."""
+    return natural_key(port_name(model, port))
 
 
 def port_designation_key(model: Model, port: Id[Port], *, unit: Id[Unit] | None = None) -> NaturalKey:

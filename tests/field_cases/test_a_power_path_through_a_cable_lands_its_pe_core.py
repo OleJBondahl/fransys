@@ -69,3 +69,31 @@ def test_a_second_wire_onto_the_motors_pe_pin_through_a_cable_names_the_series()
     w2 = d.cable("W2", "DEMO-CBL-4G1.5")
     with pytest.raises(fr.AuthorError, match=r"M1:PE already has the protective core.*d\.series"):
         w2.core(GNYE, m1.motor["PE"], x0[2])
+
+
+def _pe_strips():
+    """Two earthed PE terminals of a PE-only strip."""
+    d = fr.design("demo_parts")
+    pe = d.terminal_strip("PE", "DEMO-TB-PE-2.5", 2)
+    d.earth(pe[1], pe[2])
+    return d, pe
+
+
+def test_a_core_that_is_not_gnye_between_earthed_pe_terminals_is_refused() -> None:
+    """KI-1510: the PE terminal part states `potential = "PE"`, so the PE core rule reaches its terminals."""
+    d, pe = _pe_strips()
+    with pytest.raises(fr.AuthorError, match="the PE core is GNYE"):
+        d.cable("W1", "DEMO-CBL-4G1.5").core(BK, pe[1], pe[2])
+
+
+def test_d_pair_between_two_pe_strips_joins_them_on_the_gnye_core() -> None:
+    """KI-1512 (PAIR-PE-END): `d.pair` puts the protective pair on the GNYE core, as it would on a device PE pin."""
+    d = fr.design("demo_parts")
+    a, b = (d.terminal_strip(tag, "DEMO-TB-PE-2.5", 1) for tag in ("PA", "PB"))
+    try:
+        d.pair((a[1],), d.cable("W1", "DEMO-CBL-4G1.5"), (b[1],))
+    except fr.AuthorError as error:  # the gap row expects an AssertionError
+        raise AssertionError(str(error)) from error
+    model = fr.build(d).model
+    (cable,) = fr.derive.cable_items(model)
+    assert [r.colour for r in fr.derive.cable_rows(model, cable)] == [GNYE]

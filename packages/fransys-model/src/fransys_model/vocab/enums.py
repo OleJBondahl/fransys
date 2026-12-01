@@ -245,3 +245,11 @@ class OperatedBy(Enum):
     MUSHROOM = "mushroom"
     TURN = "turn"
     POSITION = "position"
+
+
+@register_enum
+class RatingFrom(Enum):
+    """Which record states a function's rating: its template (`FUNCTION`) or its part (`PART`)."""
+
+    FUNCTION = "function"
+    PART = "part"

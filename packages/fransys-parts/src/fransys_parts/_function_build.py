@@ -73,7 +73,7 @@ def _add_ports(
         port_id = make_id(PortTemplate, port_key)
         port_ids[port["name"]] = port_id
         connector, connector_pin = _port_connector.of_port(function_key[:-2], port)
-        boundary, pin_role = port_roles(port["role"], entry["kind"])
+        boundary, pin_role = port_roles(port["role"], entry)
         template = PortTemplate(
             id=port_id,
             key=port_key,

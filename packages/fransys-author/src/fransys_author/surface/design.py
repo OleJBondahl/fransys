@@ -47,6 +47,7 @@ class Design(Devices, Strips, Series, Pairs, Coverage, Units):
         self._engine = cast("EngineDesign", EngineDesign(library) if scope is None else scope)  # a unit's Scope serves the calls used here
         self._place = None if place is None else bare(place, "location")
         self._locations: dict[str, tuple[Location, str]] = {}
+        self._declare_default()
         self._function: str | None = None
         self._group: Group | None = None
         self._claimed: set[tuple[str | None, str]] = set()
@@ -71,6 +72,11 @@ class Design(Devices, Strips, Series, Pairs, Coverage, Units):
             self._locations[name] = (node, text)
             return node
         return self._known_place(name, text, known, outer)
+
+    def _declare_default(self) -> None:
+        """Declare the design's default place, if it names one, so a device in it finds it."""
+        if self._place is not None:
+            self._locations[self._place] = (self._engine.location(self._place, ""), "")
 
     def _outer_place(self, name: str, within: str) -> Location:
         """The place `within`, or a raise listing the places made so far."""
@@ -122,11 +128,13 @@ class Design(Devices, Strips, Series, Pairs, Coverage, Units):
         return self._engine._design.draft()
 
     def _place_node(self, place: str | None) -> Location | None:
-        """The engine location for `place`, made on first use; `None` means no place."""
+        """The declared location for `place`, or a raise; `None` means no place."""
         if place is None:
             return None
         if place not in self._locations:
-            self._locations[place] = (self._engine.location(place, ""), "")
+            have = natural_join(self._locations) or "none"
+            msg = f"no place {place!r}; declare it with d.location first; places: {have}"
+            raise AuthorError(msg)
         return self._locations[place][0]
 
     def _claim(self, tag: str, *, per_function: bool) -> str:

@@ -102,6 +102,15 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-render",
     ),
     CodeInfo(
+        code="TERMINAL_OFF_PAGE",
+        severity=Severity.WARNING,
+        stage="render",
+        who="Fransys",
+        cause="A terminal's conductor ends at a pin drawn on a page of the terminal's set where no point of the terminal stands.",
+        fix="No call clears this: a Fransys layout limit, tracked in KI-647 (the terminal is drawn once and the far page carries a reference).",
+        page="findings-render",
+    ),
+    CodeInfo(
         code="TEXT_HIDES_TEXT",
         severity=Severity.WARNING,
         stage="render",

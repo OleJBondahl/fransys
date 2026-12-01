@@ -101,6 +101,8 @@ def _migrate_laid_out() -> None:
         for table, key in ADDED_NULL_KEYS:
             for row in data["tables"].get(table, ()):
                 row.setdefault(key, None)
+        for row in data["tables"].get("part", ()):
+            row.setdefault("value", "")  # schema 39 (R4199): a part's value, "" when unstated
         for row in data["tables"].get("layout.link_marker", ()):
             _migrate_marker(row)
         path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")

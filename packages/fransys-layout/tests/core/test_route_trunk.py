@@ -64,7 +64,7 @@ def test_the_bundle_drops_meet_the_line_of_their_own_pole() -> None:
     trunk = trunk_of(env, "f:bd1")
     pole = {(r.sym, r.pin): n.bundle.pole for n in prob.nets if n.bundle for r in n.pins}
     reached = far_ends(env, drops_of(env, "f:bd1"))
-    assert reached
+    assert len(reached) == 12
     assert reached == {pin: trunk.y + STEP * pole[pin] for pin in reached}
 
 

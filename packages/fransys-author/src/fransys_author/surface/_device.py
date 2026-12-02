@@ -123,7 +123,7 @@ def _one_maker(design: Design, mpn: str) -> None:
     """Raise when `mpn` is made by more than one manufacturer in the catalogue."""
     parts = design._engine._design._catalogue.by_mpn.get(mpn, ())
     if len(parts) > 1:
-        makers = ", ".join(sorted(part.manufacturer for part in parts))
+        makers = natural_join(part.manufacturer for part in parts)
         msg = f"MPN {mpn!r} is ambiguous across manufacturers ({makers}); the engineer API takes one part per MPN"
         raise AuthorError(msg)
 

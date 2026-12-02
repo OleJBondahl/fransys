@@ -12,7 +12,6 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.document import Document
 
 from .memo import Memo
-lazy from .diagram_sheet_order import diagram_unit
 lazy from .document_pages import drawn_pages, ordered_pages
 lazy from .document_sets import set_printers
 lazy from .document_subject import scope_path, unit_label
@@ -68,7 +67,7 @@ _places_of = Memo(_places)
 
 def _diagram_document(model: Model, sheet: DiagramSheet) -> Id[Document] | None:
     """The first document that reads `sheet`: the SYSTEM one for the absolute reading, else its unit's."""
-    unit = diagram_unit(sheet)
+    unit = sheet.unit
     for record in documents(model).values():
         if PageKind.BLOCK_DIAGRAM not in document_page_kinds(model, record.id):
             continue

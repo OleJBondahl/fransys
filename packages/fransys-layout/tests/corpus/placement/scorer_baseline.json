@@ -386,25 +386,25 @@
     },
     "machine_panel_large": {
      "P": {
-      "attached_off_pin": 126,
-      "head_off_legs": 24,
-      "junction_off_line": 488,
-      "loose": 128,
+      "attached_off_pin": 34,
+      "head_off_legs": 63,
+      "junction_off_line": 280,
+      "loose": 0,
       "pair_cut": 0,
-      "row_broken": 1
+      "row_broken": 74
      },
-     "pages": 87,
+     "pages": 30,
      "references": {
-      "star": 291,
-      "stub": 772
+      "stub": 260,
+      "tag_pair": 122
      },
-     "symbols": 943,
+     "symbols": 982,
      "wiring": {
-      "bends": 440,
-      "crossings": 1665,
-      "detour_g": 21056,
-      "excess_bends": 218,
-      "length_g": 114760
+      "bends": 249,
+      "crossings": 899,
+      "detour_g": 1696,
+      "excess_bends": 72,
+      "length_g": 173770
      }
     },
     "mcc_large": {
@@ -433,25 +433,24 @@
     },
     "remote_io_large": {
      "P": {
-      "attached_off_pin": 0,
-      "head_off_legs": 12,
-      "junction_off_line": 117,
-      "loose": 102,
+      "attached_off_pin": 15,
+      "head_off_legs": 30,
+      "junction_off_line": 28,
+      "loose": 0,
       "pair_cut": 0,
-      "row_broken": 7
+      "row_broken": 19
      },
-     "pages": 22,
+     "pages": 9,
      "references": {
-      "star": 48,
-      "stub": 125
+      "stub": 60
      },
-     "symbols": 216,
+     "symbols": 219,
      "wiring": {
-      "bends": 22,
-      "crossings": 0,
-      "detour_g": 688,
-      "excess_bends": 16,
-      "length_g": 3216
+      "bends": 30,
+      "crossings": 12,
+      "detour_g": 0,
+      "excess_bends": 0,
+      "length_g": 15000
      }
     },
     "skid_v48_m6": {
@@ -479,21 +478,21 @@
    },
    "sha": "3593a9667",
    "totals": {
-    "P": 1424,
-    "attached_off_pin": 126,
-    "bends": 1070,
-    "crossings": 1784,
-    "detour_g": 31280,
-    "excess_bends": 602,
-    "head_off_legs": 216,
-    "junction_off_line": 834,
-    "length_g": 216432,
-    "loose": 234,
-    "pages": 191,
+    "P": 962,
+    "attached_off_pin": 49,
+    "bends": 887,
+    "crossings": 1030,
+    "detour_g": 11232,
+    "excess_bends": 440,
+    "head_off_legs": 273,
+    "junction_off_line": 537,
+    "length_g": 287226,
+    "loose": 4,
+    "pages": 121,
     "pair_cut": 0,
-    "references": 2044,
-    "row_broken": 14,
-    "symbols": 2140
+    "references": 1250,
+    "row_broken": 99,
+    "symbols": 2182
    }
   },
   "messy": {
@@ -571,25 +570,25 @@
     },
     "machine_panel": {
      "P": {
-      "attached_off_pin": 30,
-      "head_off_legs": 6,
-      "junction_off_line": 110,
-      "loose": 38,
+      "attached_off_pin": 23,
+      "head_off_legs": 9,
+      "junction_off_line": 64,
+      "loose": 0,
       "pair_cut": 0,
-      "row_broken": 1
+      "row_broken": 24
      },
-     "pages": 24,
+     "pages": 8,
      "references": {
-      "star": 87,
-      "stub": 190
+      "stub": 56,
+      "tag_pair": 48
      },
-     "symbols": 241,
+     "symbols": 256,
      "wiring": {
-      "bends": 80,
-      "crossings": 237,
-      "detour_g": 3552,
-      "excess_bends": 38,
-      "length_g": 20216
+      "bends": 59,
+      "crossings": 153,
+      "detour_g": 144,
+      "excess_bends": 14,
+      "length_g": 34045
      }
     },
     "mcc": {
@@ -618,68 +617,67 @@
     },
     "panel_di16p": {
      "P": {
-      "attached_off_pin": 30,
-      "head_off_legs": 7,
-      "junction_off_line": 103,
-      "loose": 45,
+      "attached_off_pin": 22,
+      "head_off_legs": 8,
+      "junction_off_line": 66,
+      "loose": 0,
       "pair_cut": 0,
-      "row_broken": 4
+      "row_broken": 36
      },
-     "pages": 25,
+     "pages": 8,
      "references": {
-      "star": 88,
-      "stub": 189
+      "stub": 53,
+      "tag_pair": 52
      },
-     "symbols": 242,
+     "symbols": 258,
      "wiring": {
-      "bends": 52,
-      "crossings": 36,
-      "detour_g": 1888,
-      "excess_bends": 22,
-      "length_g": 9784
+      "bends": 66,
+      "crossings": 144,
+      "detour_g": 608,
+      "excess_bends": 18,
+      "length_g": 35637
      }
     },
     "remote_io": {
      "P": {
-      "attached_off_pin": 0,
-      "head_off_legs": 4,
-      "junction_off_line": 57,
-      "loose": 51,
+      "attached_off_pin": 9,
+      "head_off_legs": 15,
+      "junction_off_line": 16,
+      "loose": 0,
       "pair_cut": 0,
-      "row_broken": 4
+      "row_broken": 10
      },
-     "pages": 12,
+     "pages": 5,
      "references": {
-      "star": 24,
-      "stub": 62
+      "stub": 30
      },
-     "symbols": 111,
+     "symbols": 114,
      "wiring": {
-      "bends": 10,
-      "crossings": 0,
-      "detour_g": 352,
-      "excess_bends": 10,
-      "length_g": 1664
+      "bends": 15,
+      "crossings": 6,
+      "detour_g": 0,
+      "excess_bends": 0,
+      "length_g": 7524
      }
     }
    },
    "sha": "3593a9667",
    "totals": {
-    "P": 659,
-    "attached_off_pin": 60,
-    "bends": 364,
-    "crossings": 330,
-    "detour_g": 8880,
-    "excess_bends": 210,
-    "head_off_legs": 82,
-    "junction_off_line": 368,
-    "length_g": 62720,
-    "loose": 138,
-    "pages": 86,
+    "P": 471,
+    "attached_off_pin": 54,
+    "bends": 362,
+    "crossings": 360,
+    "detour_g": 3840,
+    "excess_bends": 172,
+    "head_off_legs": 97,
+    "junction_off_line": 244,
+    "length_g": 108262,
+    "loose": 4,
+    "pages": 46,
     "pair_cut": 0,
-    "references": 922,
-    "row_broken": 11,
-    "symbols": 884
+    "references": 521,
+    "row_broken": 72,
+    "symbols": 918
    }
   }
  },

@@ -40,7 +40,7 @@ def _codes(facts, sheet):
 def test_the_station_pass_has_no_error_and_places_a_diagram():
     layout, findings = lay_out_diagrams(station(), LIBRARY)
     assert not [f for f in findings if f.severity is Severity.ERROR]
-    assert len(layout.diagrams) >= 1
+    assert len(layout.diagrams) == 1
     assert layout.sheet_places()
 
 

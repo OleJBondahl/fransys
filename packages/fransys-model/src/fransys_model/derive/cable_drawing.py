@@ -31,10 +31,11 @@ from .facts.house_settings import word
 from .harness import _facts_of, _pin_marking, all_cables, all_unit_cables
 from .indexes import build_indexes
 from .lone_cable import lone_cable_harness
-from .lookups import item_of_port, pin_order
+from .lookups import item_of_port
 from .open_core_ends import open_core_text
 from .open_drawn import DrawnOpen, drawn_open_cores
 from .order import blocks_in_print_order, far_end_key, port_designation_key
+from .order_ladder import ladder_key
 from .texts.context import PrintContext
 from .texts.core_text import core_text as core_text_of
 from .texts.end_text import DRAWN_END, end_text
@@ -250,7 +251,7 @@ type _Colouring = tuple[list[Id[Item]], set[Id[Item]], tuple[Id[Conductor], ...]
 
 def _pins_of(model: Model, ports: dict[Id[Port], _Key], places: _Places) -> list[Id[Port]]:
     """An end's landed ports in drawing order: `far_end_key` of their top places, then pin order."""
-    return sorted(ports, key=lambda p: (far_end_key(places.get(p, ()), ports[p]), pin_order(_pin_marking(model, p), p)))
+    return sorted(ports, key=lambda p: (far_end_key(places.get(p, ()), ports[p]), ladder_key(model, p)))
 
 
 def _end_key(model: Model, item: Id[Item], ports: dict[Id[Port], _Key], places: _Places) -> tuple[object, ...]:
@@ -325,7 +326,7 @@ def drawn_pins(model: Model, subject: Id[Item], item: Id[Item], unit: Id[Unit] |
 
     A port any core of the block lands on is landed and holds one place per core landing on it;
     the top end's landed ports run by lowest core key, a far end's by the top places their cores land on. A connector end then shows its other pins in
-    `pin_order`; any other end shows landed pins only.
+    ladder order; any other end shows landed pins only.
     """
     keyed = _keyed_cores(model, subject, unit)
     opened = _keyed_open(model, subject, unit)
@@ -335,7 +336,7 @@ def drawn_pins(model: Model, subject: Id[Item], item: Id[Item], unit: Id[Unit] |
     pins = [DrawnPin(port=port, marking=_pin_marking(model, port), landed=True, cores=cores[port]) for port in landed]
     free = sorted(
         (port for port in _connector_ports(model, subject, unit, item) if port not in landed),
-        key=lambda port: pin_order(_pin_marking(model, port), port),
+        key=lambda port: ladder_key(model, port),
     )
     pins.extend(DrawnPin(port=port, marking=_pin_marking(model, port), landed=False) for port in free)
     return tuple(pins)

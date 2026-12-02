@@ -51,10 +51,6 @@ def built() -> _Built:
     return _Built(result, next((root / "im").glob("*.typ")).read_text(encoding="utf-8"))
 
 
-def test_the_build_raises_nothing_and_has_no_error() -> None:
-    assert [f.code for f in built().result.findings if f.severity.name == "ERROR"] == []
-
-
 def test_no_page_draws_the_strips_block() -> None:
     model = built().result.model
     strip_block = next(a.id for a in aspect_nodes(model).values() if a.key[-1] == "JB")

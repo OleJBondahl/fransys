@@ -1,0 +1,9 @@
+# The layout core takes a fact as a value, never as a callback (Fable section 3 row 10): `Callable` is banned here (TID251).
+# A nested config replaces the root `banned-api` table, so the root bans are repeated.
+extend = "../../../../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"sys.path".msg = "Tests get their folders from the root `pythonpath`; a file that must edit `sys.path` is in the TID251 ignores of pyproject.toml with its reason."
+"collections.abc.Callable".msg = "A core function takes a fact as a value, never as a callback."
+"typing.Callable".msg = "A core function takes a fact as a value, never as a callback."
+"typing_extensions.Callable".msg = "A core function takes a fact as a value, never as a callback."

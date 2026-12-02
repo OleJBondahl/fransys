@@ -93,4 +93,6 @@ def test_a_plumbed_first_leg_whose_net_the_ring_cut_takes_goes_with_its_fan() ->
     """Catches a net cut out of its fan that leaves its first leg attached to the box pin, which closes the ring through the box."""
     syms = [_supply_box(), elem("A"), elem("B"), elem("C")]
     nets = [net("p", "X.p", "A.n", "B.n"), net("m", "A.s", "X.m", "C.n"), net("z", "B.s"), net("w", "C.s")]
-    flow_of(problem(syms, nets))
+    flow = flow_of(problem(syms, nets))
+    assert [e.kind for c in flow.columns for e in c.heads] == ["crosslink"] * 3  # no first leg stays attached to the box pin
+    assert {x.net for x in flow.cross_links} == {"p", "w", "z"}

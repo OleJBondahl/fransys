@@ -3,6 +3,7 @@
 import json
 
 from .errors import SchemaError
+from .naturals import natural_sorted
 lazy from .encode import JsonValue
 
 _KIND = "canonical"
@@ -34,7 +35,7 @@ def read_json(text: str) -> JsonValue:
 def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
     keys = [key for key, _ in pairs]
     if len(set(keys)) != len(keys):
-        repeated = sorted({key for key in keys if keys.count(key) > 1})
+        repeated = natural_sorted({key for key in keys if keys.count(key) > 1})
         msg = f"duplicate key in one object: {repeated}"
         raise SchemaError(msg, kind=_KIND)
     return dict(pairs)

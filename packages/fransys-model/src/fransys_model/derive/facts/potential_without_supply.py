@@ -2,6 +2,7 @@
 
 from fransys_model.derive.facts.net_facts import net_potential
 from fransys_model.derive.facts.rail_reach import earth_potentials
+from fransys_model.kernel import natural_sorted
 from fransys_model.vocab.tables import nets, supply_of_potential, supply_systems
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Net
@@ -21,4 +22,4 @@ def potentials_without_supply(model: Model) -> tuple[tuple[Id[Net], str], ...]:
 
 def declared_rails(model: Model) -> tuple[str, ...]:
     """The rail potentials some supply declares, sorted."""
-    return tuple(sorted({name for s in supply_systems(model).values() for name in s.rails}))
+    return tuple(natural_sorted({name for s in supply_systems(model).values() for name in s.rails}))

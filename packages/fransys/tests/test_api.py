@@ -148,7 +148,7 @@ def test_derive_is_the_models_derive_module():
 def test_derive_top_level_cables_runs_on_a_built_model(demo_cabinet):
     rows = fransys.derive.top_level_cables(demo_cabinet)
     assert rows == model_derive.top_level_cables(demo_cabinet)
-    assert rows, "the demo cabinet's field cable is a top-level cable"
+    assert len(rows) == 1, "the demo cabinet's field cable is its one top-level cable"
 
 
 # Named, commented exclusions from the docs/ scan below (default-deny at the root, so a doc

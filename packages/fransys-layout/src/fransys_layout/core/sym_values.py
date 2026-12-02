@@ -35,6 +35,7 @@ class Turned:
     pins: tuple[PinTurn, ...]
     row_footprint: Box | None = None
     ink: Box | None = None  # body and every slot but the designation's, what a label keeps off (TP4)
+    texts: tuple[Box, ...] = ()  # the ink of each pin string (every slot but the designation's), what a marker keeps off
 
 
 @dataclass(frozen=True, slots=True)

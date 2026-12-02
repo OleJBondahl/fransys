@@ -2,8 +2,8 @@
 
 Decision 0101: the one named shape for a golden regeneration, so an order names a recipe and not an
 ad-hoc command chain. It refuses on `main`: agents cannot discard tracked changes there. PKG is
-`model`, `layout`, `render`, `listing` or empty for all four. Layout runs only the test files
-that read the option.
+`model`, `layout`, `kicad`, `reports`, `wago`, `render`, `listing` or empty for all. A package that regenerates through pytest runs only the
+test files that read `--regenerate-golden` (root conftest.py).
 Run via `uv run python scripts/regen_goldens.py [PKG]`.
 """
 
@@ -23,6 +23,12 @@ LAYOUT_DIR = "packages/fransys-layout/tests"
 # written by an engine that is gone, so `_migrate_laid_out` carries them to the current record shape. `overview_html_sha256.txt`
 # has no entry: it is edited by hand.
 LAYOUT_GOLDEN_TESTS = (f"{LAYOUT_DIR}/engines/test_cable_golden.py",)
+GOLDEN_TESTS = {  # package tests dir -> the test files that read `--regenerate-golden`, one list per pytest-regenerated golden tree
+    LAYOUT_DIR: LAYOUT_GOLDEN_TESTS,
+    "packages/fransys-kicad/tests": ("packages/fransys-kicad/tests/test_netlist.py",),
+    "packages/fransys-reports/tests": ("packages/fransys-reports/tests/test_acceptance.py",),
+    "packages/fransys-wago/tests": ("packages/fransys-wago/tests/test_modules.py",),
+}
 REMOVED_TABLES = ("layout.chain", "layout.break_before", "layout.keep_together", "layout.page_title", "layout.pins_below", "layout.side_hint")
 REMOVED_MARKER_KEYS = ("box_x", "lead", "stub_extra", "via_x", "via_y", "vertical", "wrap_at")  # schema 30 (R2228)
 REMOVED_PROFILE_KEYS = ("actuator_each_contact", "marker_padding", "route_crossing_penalty", "route_turn_penalty")
@@ -42,11 +48,23 @@ RUNS = {
         ["uv", "run", "pytest", *LAYOUT_GOLDEN_TESTS, "--regenerate-golden", "-q"],
         "packages/fransys-layout/tests/golden",
     ),
+    "kicad": (
+        ["uv", "run", "pytest", *GOLDEN_TESTS["packages/fransys-kicad/tests"], "--regenerate-golden", "-q"],
+        "packages/fransys-kicad/tests/golden",
+    ),
+    "reports": (
+        ["uv", "run", "pytest", *GOLDEN_TESTS["packages/fransys-reports/tests"], "--regenerate-golden", "-q"],
+        "packages/fransys-reports/tests/golden",
+    ),
+    "wago": (
+        ["uv", "run", "pytest", *GOLDEN_TESTS["packages/fransys-wago/tests"], "--regenerate-golden", "-q"],
+        "packages/fransys-wago/tests/golden",
+    ),
     "render": (
         ["uv", "run", "python", "packages/fransys-render/tests/test_drawing_golden.py"],
         "packages/fransys-render/tests/golden",
     ),
-    "listing": (["uv", "run", "python", "tests/listing_golden_cases.py"], "tests/golden/listing"),
+    "listing": (["uv", "run", "python", "tests/listing_golden_cases.py"], "tests/golden"),
 }
 
 

@@ -72,7 +72,7 @@ def test_a_scope_keeps_every_net_it_touches_cut_exactly_when_it_crosses_or_names
         if net.id in kept:
             assert bool(kept[net.id].cut) == crosses  # 2 cut exactly when it crosses
         if net.id in result.dropped:
-            assert crosses  # 3 a dropped net crosses, its inside pins all bare
+            assert crosses is True  # 3 a dropped net crosses, its inside pins all bare
             assert set(ins) <= bare
     if scope.symbols == frozenset(ids):
         assert result.dropped == frozenset()  # 4 the whole scope cuts and drops nothing

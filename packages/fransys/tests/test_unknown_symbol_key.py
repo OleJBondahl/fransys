@@ -13,6 +13,7 @@ import pytest
 from _expected_codes import expect_codes
 from _model_build_cover import cabinet_document
 from fransys import BuildFailedError, Severity
+from fransys._codes import BY_CODE
 
 _KEY = "no-such-symbol"
 
@@ -44,7 +45,7 @@ def test_an_unknown_key_is_one_error_naming_the_function_and_its_page(tmp_path: 
     assert len(found.subjects) == 1
     assert found.message.startswith(f"symbol {_KEY!r} is not in the library (p2")
     assert found.message.endswith(": K1:coil)")
-    assert found.fix
+    assert found.fix == BY_CODE[found.code].fix
     keys = [s.key for page in result.drawings.values() for s in page.symbols]
     assert "generic-box" in keys
 

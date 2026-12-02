@@ -11,7 +11,7 @@ from .write_findings import kernel_findings
 from .write_ids import group_ids, symbol_subjects
 from .write_markers import link_markers
 from .write_membership import memberships, set_rows
-from .write_pages import STAMP, SetPlace, Written, write_pages
+from .write_pages import STAMP, SetPlace, Written, set_pages, write_pages
 from .write_power import power_symbols
 
 if TYPE_CHECKING:
@@ -53,7 +53,7 @@ def write_layout(  # noqa: PLR0913 - the library and the place join the five inp
     """
     sets, pages = write_pages(model, layout.pages, unit, group_ids(model), where)
     written = Written(model, layout, problem, kit, library, pages, sets[0], unit)
-    own = set_rows(model, sets[0].number, STAMP)
+    own = (*set_rows(model, sets[0].number, STAMP), *set_pages(model, sets[0]))
     paged = evolve(model, put=(*sets, *pages.values()), remove=own, origin=_ORIGIN)
     found = kernel_findings(paged, layout.findings, symbol_subjects(model, kit), pages)
     if refuses(found):  # no output step runs for this set (KI-773, R1945); the other sets are checked (KI-779, R1978)

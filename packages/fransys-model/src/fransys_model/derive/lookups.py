@@ -15,10 +15,8 @@ from fransys_model.kernel import (
     DIGEST_CACHE_SIZE,
     Id,
     Model,
-    NaturalKey,
     digest_cached,
     key_text,
-    natural_key,
     parent_chain,
 )
 from fransys_model.vocab import Aspect
@@ -70,7 +68,6 @@ __all__ = [
     "location_label",
     "net_name",
     "no_conductor_at",
-    "pin_order",
     "position_rank",
     "require",
     "scope_context",
@@ -84,15 +81,6 @@ __all__ = [
 def net_name(net: Net) -> str:
     """The name a net goes by in a netlist: `Net.name`, else its authoring key joined by `/`."""
     return net.name if net.name is not None else key_text(net)
-
-
-def pin_order(marking: str, port: Id[Port]) -> tuple[NaturalKey, str, Id[Port]]:
-    """The sort key of a pin: `natural_key` (digit runs by value, `A2` before `A10`), then the port.
-
-    The marking text and the port id break ties; no designation is parsed. Shared by
-    `connector_rows`, `harness_cables`, `overview_graph` and `fn.pins`.
-    """
-    return (natural_key(marking), marking, port)
 
 
 def connector_facets(model: Model) -> frozendict[Id[FunctionTemplate], ConnectorFacet]:

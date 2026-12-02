@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from fransys_model.derive import group_role
 from fransys_model.kernel import make_id, render_id
-from fransys_model.layout import DrawingSet, Page, PageGroup, PageRole, sheet_for
+from fransys_model.layout import DrawingSet, Page, PageGroup, PageRole, layout_of, sheet_for
 from fransys_model.vocab import PageKind
 
 from .placement_kit import refuse
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from .placement_kit import SymbolKit
 
-__all__ = ["STAMP", "SetPlace", "Written", "write_pages"]
+__all__ = ["STAMP", "SetPlace", "Written", "set_pages", "write_pages"]
 
 STAMP = "fransys-el/write_layout"
 
@@ -76,6 +76,11 @@ def _role(model: Model, plan: PagePlan, texts: Mapping[str, Id[AspectNode]]) -> 
     if not plan.groups:
         return PageRole.CONTROL
     return group_role(model, texts[plan.groups[0]])
+
+
+def set_pages(model: Model, owner: DrawingSet) -> tuple[Id[Page], ...]:
+    """The ids of the pages `owner` wrote before: a set replaces its own pages, so a re-cut set leaves none behind."""
+    return tuple(i for i, p in layout_of(model, Page).items() if p.drawing_set == owner.id and p.produced_by == STAMP)
 
 
 def write_pages(

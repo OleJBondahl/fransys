@@ -38,6 +38,7 @@ from .facts.closure import port_groups
 from .indexes import build_indexes
 from .lookups import descendants, effective_placement, item_of_port, net_name, require
 from .order import in_designation_order, natural_key
+from .order_ladder import ladder_key
 from .rows import BoardNetlist, ExtUsage, NetlistNet, NetlistPart
 
 if TYPE_CHECKING:
@@ -139,29 +140,25 @@ def _board_nets(model: Model, board: Id[Item], on_board: set[Id[Item]]) -> tuple
     found = []
     for group in port_groups([*conductor_pairs, *declared_groups]):
         declared_ids = {net_id for port in group.ports for net_id in declared_by_port.get(port, ())}
-        name = (
-            min((net_name(net_by_id[net_id]), net_id) for net_id in declared_ids)[0]
-            if declared_ids
-            else _undeclared_net_name(model, board, group.ports)
+        pins = tuple(
+            sorted(
+                group.ports,
+                key=lambda port: (natural_key(item_designation(model, item_of_port(model, port), relative_to=board)), *ladder_key(model, port)[2:]),
+            )
         )
-        pins = tuple(sorted(group.ports, key=lambda port: _pin_key(model, board, port)))
+        name = (
+            min((net_name(net_by_id[net_id]), net_id) for net_id in declared_ids)[0] if declared_ids else _undeclared_net_name(model, board, pins[0])
+        )
         found.append(NetlistNet(name=name, pins=pins))
-    return tuple(sorted(found, key=lambda net: (net.name, net.pins)))
+    return tuple(sorted(found, key=lambda net: (natural_key(net.name), ladder_key(model, net.pins[0]))))
 
 
 def _port_on_board(model: Model, on_board: set[Id[Item]], port: Id[Port]) -> bool:
     return item_of_port(model, port) in on_board
 
 
-def _pin_key(model: Model, board: Id[Item], port: Id[Port]) -> tuple[Any, Any, Id[Port]]:
-    """A pin's reader order: its board-relative designation, its name (both natural), its id."""
-    designation = item_designation(model, item_of_port(model, port), relative_to=board)
-    return natural_key(designation), natural_key(ports(model)[port].name), port
-
-
-def _undeclared_net_name(model: Model, board: Id[Item], pins: tuple[Id[Port], ...]) -> str:
+def _undeclared_net_name(model: Model, board: Id[Item], first: Id[Port]) -> str:
     """KiCad's own auto-net form, `Net-(designation-pin)`, from the group's smallest pin."""
-    first = min(pins, key=lambda port: _pin_key(model, board, port))
     designation = item_designation(model, item_of_port(model, first), relative_to=board)
     return f"Net-({designation}-{ports(model)[first].name})"
 

@@ -103,3 +103,9 @@ def test_require_origin_refuses_an_id_with_no_origin() -> None:
     """A missing origin raises rather than returning a placeholder."""
     with pytest.raises(SchemaError, match="no origin is known"):
         require_origin({}, Id(kind="freeze_owner_probe", value="a" * 32))
+
+
+def test_read_json_lists_the_repeated_keys_in_natural_order() -> None:
+    """A refusal that names repeated keys lists `k2` before `k10`."""
+    with pytest.raises(SchemaError, match=r"\['k2', 'k10'\]"):
+        read_json('{"k10": 1, "k10": 2, "k2": 1, "k2": 2}')

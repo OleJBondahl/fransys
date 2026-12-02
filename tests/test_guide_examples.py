@@ -161,11 +161,11 @@ def pytest_generate_tests(metafunc):
 # fixed file list. Only meaningful once every guide file exists, which is why this
 # assertion is not staged disabled inside an earlier commit: written here, at the point
 # in this order's own sequence where all twelve are first committed together.
-_EXPECTED_GUIDE_FILES = frozenset({f"{page}.md" for page in GUIDE_PAGES} | {"AGENTS.md"})
+_EXPECTED_GUIDE_FILES = frozenset({f"{page}.md" for page in GUIDE_PAGES} | {"AGENTS.md", "ordering.md"})
 
 
-def test_all_twelve_guide_pages_and_agents_exist():
-    """The installed package's `guide/` folder holds exactly twelve pages and `AGENTS.md`,
+def test_all_guide_pages_and_agents_exist():
+    """The installed package's `guide/` folder holds exactly the twelve pages, `ordering.md` and `AGENTS.md`,
     no more and no fewer -- a page renamed, dropped or left over from a probe is caught here.
     """
     guide_dir = files("fransys").joinpath("guide")

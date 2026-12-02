@@ -4,6 +4,7 @@ Synthetic one-liner gates stand in for the real ones; the real `just ci` wiring 
 probe (a lint error fails it with ruff's block printed).
 """
 
+import json
 import sys
 lazy from pathlib import Path
 
@@ -87,3 +88,23 @@ def test_each_lean_check_is_its_own_group_and_the_ratchets_use_four_workers() ->
     assert [g[0][-1] for g in lean] == ["hard", "enforce", "report"]
     assert all(len(g) == 1 for g in lean)
     assert ci_gates.RATCHETS[ci_gates.RATCHETS.index("-n") + 1] == "4"
+
+
+def test_each_tier_session_is_measured_by_its_own_child_and_the_marker_names_both(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R4233: a session's CPU is its pytest child's rusage (the busy loop shows), not a process-wide delta; one TSR-RECORD line carries A and B."""
+    busy = "sum(range(3_000_000))"
+    monkeypatch.setattr(ci_gates, "SESSION_CPU", {})
+    for tiers, _ in ci_gates.SESSIONS:
+        code, _out = ci_gates.run_argv(("env", f"{ci_gates.TIERS}={tiers}", sys.executable, "-c", busy))
+        assert code == 0
+    marker = ci_gates.tsr_marker()
+    assert marker is not None
+    record = json.loads(marker.removeprefix(f"{ci_gates.MARKER} "))
+    assert sorted(record["sessions"]) == ["A", "B"]
+    assert all(s["user_s"] + s["sys_s"] > 0 and s["wall_s"] > 0 for s in record["sessions"].values())
+
+
+def test_a_command_that_is_no_session_is_not_measured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ci_gates, "SESSION_CPU", {})
+    assert ci_gates.run_argv(_gate("print('x')")) == (0, b"x\n")
+    assert ci_gates.tsr_marker() is None

@@ -15,4 +15,4 @@ def test_symbol_libraries_load() -> None:
     """foundations.md 11, P2: the symbol libraries install and answer a lookup on Python 3.15."""
     from electrical_symbols import LIBRARY
 
-    assert LIBRARY.get("make-contact").ports
+    assert len(LIBRARY.get("make-contact").ports) == 2

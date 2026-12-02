@@ -60,7 +60,7 @@ def test_a_strap_between_neighbouring_cells_is_drawn_when_a_wire_turns_before_it
     assert not markers_in(one.drawing)
     ports = {pin_at(one, "1.in"), pin_at(two, "1.in")}
     drops = [w for p in ports for w in wires_ending_at(one.drawing, p)]
-    assert drops
+    assert len(drops) == 2
     (net,) = {_net(w) for w in drops}
     net_wires = [w for w in one.drawing.wires if _net(w) == net]
     trunks = [w for w in net_wires if w.points[0][1] == w.points[-1][1]]

@@ -7,13 +7,13 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "hypothesis==6.170.15",
+    "hypothesis==6.170.27",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-timeout==2.4.0",
     "pytest-xdist==3.8.0",
     "ruff==0.17.4",
-    "ty==0.0.99",
+    "ty==1.0.0",
     "fonttools==4.68.0",
     "typst==0.15.2",
     "vulture==2.16",
@@ -27,9 +27,10 @@ dev = [
     "fransys",
     "demo-parts",
     "pillow==13.0.0",
-    "pypdfium2==5.15.1",
+    "pypdfium2==5.15.2",
     "rust-just==1.59.0",
     "ast-grep-cli==0.51.1",
+    "import-linter==2.17",
 ]
 # experimental (like uv audit, decision 0052): in [tool.uv] default-groups so the landing gate runs the built-site tests
 site = [
@@ -134,16 +135,32 @@ runtime-evaluated-decorators = [
     "fransys_model.kernel.record.value",
 ]
 
+# One sys.path home per file (KI-047, decision 0415): every use of `sys.path` is banned, and the files below hold the reason each may touch it.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sys.path".msg = "Tests get their folders from the root `pythonpath`; a file that must edit `sys.path` is in the TID251 ignores of pyproject.toml with its reason."
+
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["ANN", "D", "PLC0415", "PLR2004", "S101", "SLF001", "PLC2701"]  # tests reach into privates and private modules by design; ANN/D/PLR2004/S101 as before; PLC0415 imports inside tests are allowed
 "tests/**" = ["ANN", "D", "PLC0415", "PLR2004", "S101", "SLF001", "PLC2701"]  # same as above, root tests
-"conftest.py" = ["SLF001", "PLC2701"]  # root conftest reaches into private modules by design
+"conftest.py" = ["SLF001", "PLC2701", "TID251"]  # root conftest reaches into private modules by design
 "packages/*/src/**" = ["C901", "PLR0912", "PLR0915"]  # the lean check (decision 0087) owns function size, with ceilings
 "packages/fransys-author/src/**" = ["SLF001"]  # the model's draft builder (`_add`, `_extend`, `_draft`, `_catalogue`) is the author role's by design (invariant 1: an input produces a Draft); public names would put builder methods on `Draft`, which `fransys` re-exports to consumers
 "packages/fransys-author/src/fransys_author/surface/_{cable,device,facts,layout,links,series,strip,supplies,units,wire}.py" = ["UP037"]  # self: 'Design' is quoted on purpose: Design imports these mixins, and inspect.signature must not resolve it (decision 0111)
 # These two fransys-model tests build a backwards order on purpose: reversed(sorted(...)).
 "packages/fransys-model/tests/vocab/examples.py" = ["C413"]
 "packages/fransys-model/tests/vocab/test_core_vocabulary.py" = ["C413"]
+# sys.path edits (TID251), each with its reason; the tests get their folders from the root `pythonpath`.
+"tests/test_guide_examples.py" = ["TID251"]  # restores `sys.path` after a guide example that edits it; the test checks that restore
+"internal/placement_corpus/run.py" = ["TID251"]  # standalone runner `python run.py`: the corpus folders are the behaviour
+"tests/rules_register.py" = ["TID251"]  # runs a checked-out tree's `src` in-process
+"internal/scripts/hotspots.py" = ["TID251"]  # puts the profiled script's folder on the path, as `python script.py` would
+"internal/scripts/overview_synth.py" = ["TID251"]  # standalone developer tool run as `python file.py`; `pythonpath` does not reach it
+"internal/scripts/scrub_shape.py" = ["TID251"]  # standalone tool run as `python scrub_shape.py`; imports its sibling scrub_names
+"internal/scripts/look.py" = ["TID251"]  # standalone tool; a named sweep build imports the bank builder and corpus runner from tests and internal
+"internal/scripts/rel_sweep.py" = ["TID251"]  # standalone tool run as `python file.py`; puts the repo folders and the pump-station copy on the path
+"internal/scripts/land_quick.py" = ["TID251"]  # imports main's extracted scripts from a temp folder, then restores `sys.path`
+"internal/scripts/preflight.py" = ["TID251"]  # the corpus-import step loads placement_corpus/run.py and its circuit modules, which need the corpus folders on the path
+"internal/tests/test_land_prep.py" = ["TID251"]  # imports count_rise, loc_count and rule_trailer from internal/scripts, which the root `pythonpath` does not hold
 # CLI scripts report through stdout.
 "packages/*/scripts/**" = ["T20"]  # CLI scripts report through stdout
 # whitelist.py: vulture's own documented whitelist pattern is a bare attribute access with no
@@ -218,7 +235,7 @@ truthiness-test-of-none-union = "ignore"  # `if x` on str | None means None or e
 # Every suppression is precise, used and valid (docs/archive/specs/2026-09-27-lean-codebase.md, LC6).
 blanket-ignore-comment = "error"
 unused-ignore-comment = "error"
-ignore-comment-unknown-rule = "error"
+unknown-rule-in-ignore-comment = "error"
 invalid-ignore-comment = "error"
 
 [tool.vulture]
@@ -230,3 +247,238 @@ ignore_names = [
     "ELECTROMECHANICAL",
 ]
 ignore_decorators = ["@fact"]
+
+# The import table of CLAUDE.md invariant 2 (decision 0658): its one home. A package with no table-<name> contract (fransys) may import every package.
+# tests/test_boundaries.py reads these contracts with tomllib.
+[tool.importlinter]
+root_packages = ["fransys_kernel", "fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_kernel"
+name = "fransys_kernel imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_kernel"]
+forbidden_modules = ["fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_model"
+name = "fransys_model imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model"]
+forbidden_modules = ["electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-electrical_symbols"
+name = "electrical_symbols imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["electrical_symbols"]
+forbidden_modules = ["fransys_kernel", "fransys_model", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_parts"
+name = "fransys_parts imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_parts"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_author"
+name = "fransys_author imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_author"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_layout"
+name = "fransys_layout imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_layout"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_el"
+name = "fransys_el imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_el"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_render"
+name = "fransys_render imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_render"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_reports"
+name = "fransys_reports imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_reports"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_pdf"
+name = "fransys_pdf imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_pdf"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_kicad"
+name = "fransys_kicad imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_kicad"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_wago"
+name = "fransys_wago imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_wago"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_overview", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_overview"
+name = "fransys_overview imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_overview"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys", "symdef"]
+[[tool.importlinter.contracts]]
+id = "table-fransys"
+name = "fransys imports every workspace package and no symbol library of its own"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys"]
+forbidden_modules = ["symdef"]
+
+# The layers inside fransys_model (design 1.2): each row names the rows it must not import.
+[[tool.importlinter.contracts]]
+id = "model-kernel"
+name = "model kernel imports no vocab, layout or derive"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.kernel"]
+forbidden_modules = ["fransys_model.vocab", "fransys_model.layout", "fransys_model.derive"]
+
+[[tool.importlinter.contracts]]
+id = "model-vocab"
+name = "model vocab imports no layout, derive or checks"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.vocab"]
+forbidden_modules = ["fransys_model.layout", "fransys_model.derive", "fransys_model.checks"]
+
+[[tool.importlinter.contracts]]
+id = "model-layout"
+name = "model layout imports no derive or checks"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.layout"]
+forbidden_modules = ["fransys_model.derive", "fransys_model.checks"]
+
+[[tool.importlinter.contracts]]
+id = "model-facts"
+name = "model derive facts import no checks, passes, texts or rows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.derive.facts"]
+forbidden_modules = ["fransys_model.checks", "fransys_model.derive.passes", "fransys_model.derive.texts", "fransys_model.derive.rows"]
+
+[[tool.importlinter.contracts]]
+id = "model-checks"
+name = "model checks read derive through facts only"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.checks"]
+forbidden_modules = ["fransys_model.derive"]
+ignore_imports = ["fransys_model.checks.** -> fransys_model.derive.facts.**"]
+
+[[tool.importlinter.contracts]]
+id = "model-passes"
+name = "model derive passes import no checks, texts or rows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.derive.passes"]
+forbidden_modules = ["fransys_model.checks", "fransys_model.derive.texts", "fransys_model.derive.rows"]
+
+[[tool.importlinter.contracts]]
+id = "model-texts"
+name = "model derive texts import no checks, passes or rows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.derive.texts"]
+forbidden_modules = ["fransys_model.checks", "fransys_model.derive.passes", "fransys_model.derive.rows"]
+
+[[tool.importlinter.contracts]]
+id = "model-rows"
+name = "model derive rows import no checks or passes"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.derive.rows"]
+forbidden_modules = ["fransys_model.checks", "fransys_model.derive.passes"]
+
+[[tool.importlinter.contracts]]
+id = "model-roles"
+name = "vocab roles tables import only vocab, the kernel and the elecdef door"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_model.vocab.roles", "fransys_model.vocab.roles_types"]
+forbidden_modules = ["fransys_model"]
+ignore_imports = ["fransys_model.vocab.* -> fransys_model.vocab.**", "fransys_model.vocab.* -> fransys_model.kernel", "fransys_model.vocab.* -> fransys_model.elecdef"]
+
+# The layers inside fransys_layout (decision layout-0111): engines > lint > routing > geometry.
+[[tool.importlinter.contracts]]
+id = "layout-layers"
+name = "a layout layer imports only the layers to its right"
+type = "layers"
+layers = ["fransys_layout.engines", "fransys_layout.lint", "fransys_layout.routing", "fransys_layout.geometry"]
+
+[[tool.importlinter.contracts]]
+id = "layout-kernel-only"
+name = "layout geometry, routing and lint import nothing of the model but its kernel and the drawing text formatters"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_layout.geometry", "fransys_layout.routing", "fransys_layout.lint"]
+forbidden_modules = ["fransys_model"]
+ignore_imports = ["fransys_layout.** -> fransys_model.kernel", "fransys_layout.** -> fransys_model.derive.drawing_text"]
+
+[[tool.importlinter.contracts]]
+id = "layout-symbol-adapter"
+name = "only the symbol adapter, units and the symbols layer import the symbol libraries"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_layout"]
+forbidden_modules = ["symdef", "electrical_symbols"]
+ignore_imports = ["fransys_layout.geometry.adapter -> symdef", "fransys_layout.geometry.adapter -> electrical_symbols", "fransys_layout.geometry.adapter -> electrical_symbols.**", "fransys_layout.geometry.units -> electrical_symbols", "fransys_layout.symbols.** -> symdef", "fransys_layout.symbols.** -> symdef.**"]
+
+# layout-0269 E2 as amended by R3668: the placement core and drawing.py import the standard library and fransys_model.kernel only.
+[[tool.importlinter.contracts]]
+id = "layout-core"
+name = "the placement core imports nothing of the workspace or the symbol libraries but fransys_model.kernel"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_layout.core", "fransys_layout.drawing"]
+forbidden_modules = ["fransys_layout", "fransys_model", "symdef", "electrical_symbols"]
+ignore_imports = ["fransys_layout.core.** -> fransys_layout.core.**", "fransys_layout.** -> fransys_model.kernel"]
+
+[[tool.importlinter.contracts]]
+id = "render-draw"
+name = "render draw.py knows no model"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_render.draw"]
+forbidden_modules = ["fransys_model"]

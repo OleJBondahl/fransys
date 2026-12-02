@@ -38,13 +38,13 @@ from .facts.house_settings import word
 from .lookups import (
     connector_facets,
     item_of_port,
-    pin_order,
     require,
     terminal_strip,
 )
 from .memo import Memo
 from .open_cores import open_core_rows
 from .order import natural_key
+from .order_ladder import ladder_key
 from .rows import CableListRow, ContentsRow, HarnessCable, HarnessCore, HarnessEnd, HarnessPin
 from .texts.context import PrintContext
 from .texts.core_text import cross_section_text
@@ -122,8 +122,7 @@ def _end(model: Model, item: Id[Item], landed: list[Id[Port]], facts: _Facts) ->
         gender=None if outside or shape is None else shape.connector.gender,
         mpn=None if outside or part_id is None else parts(model)[part_id].mpn,
         pins=tuple(
-            HarnessPin(port=port, marking="" if outside else _pin_marking(model, port))
-            for port in sorted(landed, key=lambda p: pin_order(_pin_marking(model, p), p))
+            HarnessPin(port=port, marking="" if outside else _pin_marking(model, port)) for port in sorted(landed, key=lambda p: ladder_key(model, p))
         ),
     )
 

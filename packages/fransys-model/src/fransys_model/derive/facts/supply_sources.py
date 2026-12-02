@@ -3,7 +3,7 @@
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from fransys_kernel import decimal_text
+from fransys_kernel import decimal_text, natural_sorted
 from fransys_model.vocab.tables import supply_systems
 
 if TYPE_CHECKING:
@@ -32,7 +32,7 @@ def supplies_by_potential(model: Model) -> dict[str, tuple[SupplySystem, ...]]:
 
 def _rails_detail(members: Sequence[SupplySystem]) -> str | None:
     """Which potentials differ or are missing among the declarations; `None` when they agree."""
-    potentials = sorted({potential for supply in members for potential in supply.rails})
+    potentials = natural_sorted({potential for supply in members for potential in supply.rails})
     notes = []
     for potential in potentials:
         seen = [supply.rails.get(potential) for supply in members]
@@ -55,7 +55,7 @@ def _differing(members: Sequence[SupplySystem], fields: Iterable[str]) -> dict[s
     """The compared `fields` whose values differ among `members`, each with its values as text."""
     details: dict[str, str] = {}
     for field in fields:
-        values = sorted({_field_text(supply, field) for supply in members})
+        values = natural_sorted({_field_text(supply, field) for supply in members})
         if len(values) > 1:
             details[field] = ", ".join(map(repr, values))
     return details

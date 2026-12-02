@@ -5,6 +5,7 @@ import fransys_parts
 from _expected_codes import expect_codes
 from _model_build_cover import cabinet_document
 from demo_designs import cabinet_design
+from fransys._codes import BY_CODE
 from fransys._layout_core import lay_out_on_core
 from fransys_author.design import Design
 from fransys_render import DrawError
@@ -26,4 +27,4 @@ def test_a_draw_error_is_one_error_per_set_and_build_never_raises(monkeypatch: p
     (found,) = (f for f in lay_out_on_core(built.model, LIBRARY)[1] if f.severity is Severity.ERROR)
     assert "drawing set 1" in found.message
     assert "marker 'm' faces 'Q'" in found.message
-    assert found.fix
+    assert found.fix == BY_CODE[found.code].fix

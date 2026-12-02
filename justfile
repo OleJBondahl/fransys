@@ -13,6 +13,7 @@ check:
 _check:
     uv run ruff check .
     uv run ruff format --check .
+    uv run lint-imports
     # ty keyed by the cwd's real case, resolved in Python so no recipe needs sh
     uv run python scripts/ty_check.py
 

@@ -79,7 +79,7 @@ def test_functions_naming_one_symbol_with_distinct_ports_are_a_named_box() -> No
     one = _Item()
     named = [one.candidate(n, boxed=False, symbol="s", symbol_ports=(p,)) for n, p in (("a", "1"), ("b", "2"))]
     (view,) = item_box_views(one.model, named, frozenset())
-    assert view.named
+    assert view.named is True
     clash = [one.candidate(n, boxed=False, symbol="s", symbol_ports=("1",)) for n in "ab"]
     assert item_box_views(one.model, clash, frozenset()) == ()
     pinned = [

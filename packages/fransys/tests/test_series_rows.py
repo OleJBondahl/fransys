@@ -230,6 +230,7 @@ def test_a_series_of_only_a_cable_and_loads_with_no_supply_wires_no_series_wire(
     k1, k2 = d.device("K1", "DEMO-CTR-3P-24"), d.device("K2", "DEMO-CTR-3P-24")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
     d.series(k1.coil, w1, k2.coil)  # no made hop and no supply: nothing to raise about
+    assert fr.derive.wire_rows(fr.build(d).model) == ()
 
 
 def test_a_wiring_table_value_that_is_a_bare_number_raises_and_shows_the_pair_form() -> None:

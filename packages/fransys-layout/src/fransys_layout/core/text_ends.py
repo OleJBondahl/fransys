@@ -183,7 +183,7 @@ def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
         raise CoreError(msg)
     at, x, y, orient = env.pins[(xy.sym, xy.pin)]
     if at != page:
-        msg = f"marks: {who(ref)} names {xy.sym}.{xy.pin} on page {page}, not {at}"
+        msg = f"marks: {who(ref)} names {xy.sym}.{xy.pin}, which is placed on another page of the set"
         raise CoreError(msg)
     side = env.sides[(xy.sym, xy.pin, orient)]
     x, y = step_out(side, x, y, env.options.wiring_grid if xy in env.leads else 0)
@@ -195,7 +195,7 @@ def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
 
 def _trunk_of(env: MarkEnv, fan: str, end: RefEnd, ref: Ref) -> tuple[Trunk, ...]:
     if not (found := env.trunks.get((end.page, fan), ())):
-        msg = f"marks: {who(ref)} page {end.page}: fan {fan} has no trunk"
+        msg = f"marks: {who(ref)}: fan {fan} has no trunk"
         raise CoreError(msg)
     return found
 
@@ -203,7 +203,7 @@ def _trunk_of(env: MarkEnv, fan: str, end: RefEnd, ref: Ref) -> tuple[Trunk, ...
 def _named(ref: Ref, end: RefEnd) -> PinRef:
     """The pin an arrow, copy or stub end names; stage 4 fills it, so none is a plan it cannot make."""
     if end.pin is None:
-        msg = f"marks: {who(ref)} page {end.page}: the end names no pin; stage 4 fills it"
+        msg = f"marks: {who(ref)}: the end names no pin; stage 4 fills it"
         raise CoreError(msg)
     return end.pin
 
@@ -212,7 +212,7 @@ def arrow_stand(env: MarkEnv, ref: Ref, end: RefEnd, index: int) -> Stand:
     """The right end of the fan's trunk in the end's row for the first end, else its left end."""
     trunks = [t for t in _trunk_of(env, ref.net, end, ref) if t.row == end.row]
     if not trunks:
-        msg = f"marks: {who(ref)} page {end.page}: no trunk in row {end.row}"
+        msg = f"marks: {who(ref)}: no trunk in row {end.row}"
         raise CoreError(msg)
     return _lane_stand(env, trunks[0], (_named(ref, end), str(kind_of(ref))), int(index != 0))
 
@@ -233,22 +233,15 @@ def _lane_stand(env: MarkEnv, t: Trunk, key: tuple[PinRef, str], index: int) -> 
     return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], span=max(span, 0))
 
 
-def _own_lane_stand(env: MarkEnv, ref: Ref, end: RefEnd, trunk: Trunk, key: tuple[PinRef, str]) -> Stand:
+def _own_lane_stand(env: MarkEnv, ref: Ref, trunk: Trunk, key: tuple[PinRef, str]) -> Stand:
     """A bundled stub with no leg line stands at the end of its own pole's lane (R1938); a pole with no lane end is an error."""
     fan = env.fans[next(f.id for f in env.fans.values() if ref.net in f.nets)]
     pole = pole_of(fan, key[0])
     if not trunk.lane_ends[pole]:
-        msg = f"marks: {who(ref)} page {end.page}: pole {pole} of the bundle has no lane end for the stub at {key[0].sym}.{key[0].pin}; "
+        msg = f"marks: {who(ref)}: pole {pole} of the bundle has no lane end for the stub at {key[0].sym}.{key[0].pin}; "
         msg += "give the pole a pin on this page"
         raise CoreError(msg)
     return _lane_stand(env, trunk, key, 0)
-
-
-def _trunk_end_stand(env: MarkEnv, trunk: Trunk, key: tuple[PinRef, str]) -> Stand:
-    """The stand at the first `arrow_sides` end of the trunk: its lane end was walked clear at placement (R1331)."""
-    side = env.options.arrow_sides[0]
-    lane = pole_of(fan, key[0]) if (fan := env.fans.get(trunk.fan)) is not None and fan.lanes > 1 else 0
-    return abut(env.options, side, _reach_x(trunk, key[0], lane, int(side == "E"), trunk.x1 if side == "E" else trunk.x0), trunk.y, key)
 
 
 def leg_stand(env: MarkEnv, ref: Ref, end: RefEnd, row: int) -> Stand:
@@ -256,7 +249,7 @@ def leg_stand(env: MarkEnv, ref: Ref, end: RefEnd, row: int) -> Stand:
     fan = next(f.id for f in env.fans.values() if ref.net in f.nets)
     trunks = [t for t in _trunk_of(env, fan, end, ref) if t.row == row]
     if not trunks:
-        msg = f"marks: {who(ref)} page {end.page}: no trunk in row {row}"
+        msg = f"marks: {who(ref)}: no trunk in row {row}"
         raise CoreError(msg)
     pin = _named(ref, end)
     x, y = env.leg_lines[end.page][fan, row, pin][-1]
@@ -278,7 +271,7 @@ def pinned_stand(env: MarkEnv, ref: Ref, end: RefEnd) -> Stand:
             return leg_stand(env, ref, end, end.row)
         case StandClass.TRUNK_END if (trunk := _end_trunk(env, (end.page, fan), end.row)) is not None and end.pin not in env.leads:
             key = (_named(ref, end), str(kind_of(ref)))
-            return _own_lane_stand(env, ref, end, trunk, key) if bundled else _trunk_end_stand(env, trunk, key)
+            return _own_lane_stand(env, ref, trunk, key) if bundled else _lane_stand(env, trunk, key, 0)
     return pin_stand(env, _named(ref, end), end.page, ref)
 
 

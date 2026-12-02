@@ -45,7 +45,7 @@ def test_the_group_is_one_record_in_the_authors_pole_order() -> None:
     model = fr.build(d).model
     (group,) = layout_of(model, PoleGroup).values()
     assert [functions(model)[f].key[-1] for f in group.functions] == ["co_3", "co_1"]
-    assert group.selector
+    assert group.selector is True
 
 
 def _refusal(make) -> str:

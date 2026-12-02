@@ -40,6 +40,8 @@ SORT_NAMES = frozenset(["sorted", "reversed", "nsmallest", "nlargest"])
 PICK_NAMES = frozenset(["min", "max"])
 SORT_METHODS = frozenset(["sort", "reverse", "nsmallest", "nlargest"])
 STR_METHODS = frozenset(dir(str)) - frozenset(dir(object))
+KEY_SUFFIXES = ("_key", "_order", "_rank", "_tie")
+ID_ATTRS = frozenset(["value", "function"])
 Hit = tuple[str, int]
 
 
@@ -262,15 +264,62 @@ def _tuple_elements(body: ast.AST) -> Iterator[ast.expr]:
             yield from node.elts
 
 
+def _is_id_tie(element: ast.expr, ids: set[str]) -> bool:
+    """A tuple element that is an Id: a parameter, its `.value` or `.function`, or its `[0]`."""
+    if isinstance(element, ast.Name):
+        return element.id in ids
+    if isinstance(element, ast.Attribute):
+        return element.attr in ID_ATTRS
+    return (
+        isinstance(element, ast.Subscript)
+        and isinstance(element.value, ast.Name)
+        and element.value.id in ids
+        and isinstance(element.slice, ast.Constant)
+        and element.slice.value == 0
+    )
+
+
+def _is_id_read(node: ast.AST) -> bool:
+    """A `.id` read, or a `render_id(...)` call."""
+    if isinstance(node, ast.Attribute):
+        return node.attr == "id" and isinstance(node.ctx, ast.Load)
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "render_id"
+
+
 def order_id_reads(tree: ast.AST, module: str) -> list[Hit]:
-    """A read of `.id`, or a bare `Id` value as a tuple element, in a key body of the home."""
+    """A read of an Id in a key body of the home: `.id`, `render_id`, or a tuple tie by `.value`, `.function` or `[0]`."""
     if not _is_order_module(module):
         return []
     found: list[Hit] = []
     for body, ids, name in _key_bodies(tree):
-        found += [(name, n.lineno) for n in ast.walk(body) if isinstance(n, ast.Attribute) and n.attr == "id" and isinstance(n.ctx, ast.Load)]
-        found += [(name, e.lineno) for e in _tuple_elements(body) if isinstance(e, ast.Name) and e.id in ids]
+        found += [(name, n.lineno) for n in ast.walk(body) if isinstance(n, ast.Attribute | ast.Call) and _is_id_read(n)]
+        found += [(name, e.lineno) for e in _tuple_elements(body) if _is_id_tie(e, ids)]
     return found
+
+
+def _called_name(node: ast.expr) -> str:
+    fn = node.func if isinstance(node, ast.Call) else None
+    return fn.id if isinstance(fn, ast.Name) else fn.attr if isinstance(fn, ast.Attribute) else ""
+
+
+def order_comparison_sites(tree: ast.AST, module: str) -> list[Hit]:
+    """`<`, `<=`, `>` or `>=` between two calls of key, order or rank functions, outside the homes."""
+    if is_home(module):
+        return []
+    return [
+        (name, node.lineno)
+        for node, name in _walk_named(tree)
+        if isinstance(node, ast.Compare)
+        and any(isinstance(op, ast.Lt | ast.LtE | ast.Gt | ast.GtE) for op in node.ops)
+        and sum(_called_name(e).endswith(KEY_SUFFIXES) for e in [node.left, *node.comparators]) >= 2
+    ]
+
+
+def order_key_defs(tree: ast.AST, module: str) -> list[Hit]:
+    """Functions named `*_key`, `*_order`, `*_rank` or `*_tie` outside the homes and the layout core (spec NUMBER-SORT K3)."""
+    if is_home(module) or in_core(module):
+        return []
+    return [(n.name, n.lineno) for n in ast.walk(tree) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef) and n.name.endswith(KEY_SUFFIXES)]
 
 
 def callable_param_orders(tree: ast.AST, module: str) -> list[Hit]:

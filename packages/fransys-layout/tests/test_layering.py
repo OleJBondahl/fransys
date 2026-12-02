@@ -1,7 +1,7 @@
-"""Import-layer check via stdlib `ast`, as in fransys-model.
+"""Name-level import checks of fransys_layout via stdlib `ast`.
 
-Enforces the layer table. The layers are `engines` → `lint` → `routing` → `geometry`
-(decision layout-0111), and a layer imports only layers to its right.
+The layer table, the model-kernel limit and the symbol-library limit are `[tool.importlinter]` contracts (decision 0658);
+these tests read the names an import takes, which a contract cannot see.
 """
 
 import ast
@@ -12,21 +12,9 @@ from import_walk import imported_modules, module_name_of, resolve_import
 
 SRC_ROOT = Path(__file__).resolve().parent.parent / "src" / "fransys_layout"
 
-# layer -> the layers it must not import
-FORBIDDEN: dict[str, tuple[str, ...]] = {
-    "geometry": (
-        "fransys_layout.routing",
-        "fransys_layout.lint",
-        "fransys_layout.engines",
-    ),
-    "routing": ("fransys_layout.lint", "fransys_layout.engines"),
-    "lint": ("fransys_layout.engines",),
-}
-
 # layers that may import `fransys_model.kernel` and nothing else of the model
 KERNEL_ONLY_LAYERS = ("geometry", "routing", "lint")
 MODEL = "fransys_model"
-MODEL_KERNEL = "fransys_model.kernel"
 
 # decision layout-0037 (extended by layout-0089): any layer may
 # import this module, but only for its pure formatters; its readers (which take a model) are
@@ -46,10 +34,6 @@ DRAWING_TEXT_FORMATTERS = frozenset(
 )
 
 SYMBOL_LIBRARIES = ("symdef", "electrical_symbols")
-SYMBOL_ADAPTER = SRC_ROOT / "geometry" / "adapter.py"
-SYMBOLS_LAYER = SRC_ROOT / "symbols"  # layout-0316: the symdef layer, gated by tests/symbols
-# `units.py` takes the wiring grid from the library's one home; the symbols layer
-# imports `units`, so the constants cannot come through it. `units.py` may import nothing else.
 UNITS_MODULE = SRC_ROOT / "geometry" / "units.py"
 UNITS_ALLOWED = frozenset({"WIRING_GRID"})
 
@@ -86,15 +70,6 @@ def _under(module: str, package: str) -> bool:
 def _violates(imported: set[str], forbidden: tuple[str, ...]) -> set[str]:
     """The subset of `imported` that names a forbidden module or one of its submodules."""
     return {module for module in imported for banned in forbidden if _under(module, banned)}
-
-
-def _beyond_kernel(imported: set[str]) -> set[str]:
-    """Imports of `fransys_model` that are not `fransys_model.kernel` or `drawing_text`.
-
-    `from fransys_model import vocab` resolves to the bare package name, so the bare
-    name counts as a violation too. `fransys_model.derive.drawing_text` is allowed here
-    """
-    return {m for m in imported if _under(m, MODEL) and not _under(m, MODEL_KERNEL) and not _under(m, DRAWING_TEXT_MODULE)}
 
 
 def _drawing_text_names(module_name: str, source: str, *, is_init: bool) -> set[str]:
@@ -229,38 +204,10 @@ def _engine_problems(found: dict[str, set[str]], allowed: dict[str, frozenset[st
     return problems
 
 
-def test_no_layer_imports_a_layer_to_its_left() -> None:
-    """No layer imports a layer to its left (engines, lint, routing, geometry)."""
+def test_outside_engines_only_the_drawing_text_formatters_come_from_drawing_text() -> None:
+    """`geometry`, `routing` and `lint` take only `DRAWING_TEXT_FORMATTERS` from `drawing_text`."""
     problems = [
-        f"{path}: imports {bad}"
-        for layer, banned in FORBIDDEN.items()
-        for path in _layer_files(layer)
-        for bad in sorted(_violates(_imports_of(path), banned))
-    ]
-    assert problems == []
-
-
-@pytest.mark.parametrize(
-    "offences",
-    [lambda path: _beyond_kernel(_imports_of(path)), _drawing_text_readers],
-    ids=["beyond-the-model-kernel", "the-drawing-text-readers"],
-)
-def test_only_engines_import_beyond_the_model_kernel(offences) -> None:
-    """`geometry`, `routing` and `lint` import nothing of the model but its kernel.
-
-    Outside `engines`, only `DRAWING_TEXT_FORMATTERS` may come from `drawing_text`.
-    """
-    problems = [f"{path}: imports {bad}" for layer in KERNEL_ONLY_LAYERS for path in _layer_files(layer) for bad in sorted(offences(path))]
-    assert problems == []
-
-
-def test_only_the_symbol_adapter_imports_the_symbol_libraries() -> None:
-    """No module but `geometry/adapter.py` and the symbols layer (and `units.py`, for two constants) imports them."""
-    problems = [
-        f"{path}: imports {bad}"
-        for path in sorted(SRC_ROOT.rglob("*.py"))
-        if path not in (SYMBOL_ADAPTER, UNITS_MODULE) and SYMBOLS_LAYER not in path.parents
-        for bad in sorted(_symbol_library_imports(_imports_of(path)))
+        f"{path}: imports {bad}" for layer in KERNEL_ONLY_LAYERS for path in _layer_files(layer) for bad in sorted(_drawing_text_readers(path))
     ]
     assert problems == []
 
@@ -313,20 +260,6 @@ def test_checker_reports_exactly_the_engine_imports_that_are_not_allowed(source:
     assert _engine_source_problems(source, {}) == [_NOT_ALLOWED.format(r) for r in reported]
 
 
-@pytest.mark.parametrize(
-    ("layer", "source", "reported"),
-    [
-        ("routing", "from fransys_layout.engines.diagram import engine\n", "fransys_layout.engines.diagram"),
-        ("geometry", "from fransys_layout.routing import space\n", "fransys_layout.routing"),
-        ("geometry", "from ..lint import codes\n", "fransys_layout.lint"),
-    ],
-)
-def test_checker_fails_when_a_layer_imports_a_layer_to_its_left(layer: str, source: str, reported: str) -> None:
-    """The layer check catches an import to the left, absolute or relative, fed as a source string."""
-    imported = _imported_modules(f"fransys_layout.{layer}.bad", source, is_init=False)
-    assert _violates(imported, FORBIDDEN[layer]) == {reported}
-
-
 def test_checker_reports_a_stale_allow_list_entry() -> None:
     """A listed offender that no longer imports the name is reported, so the list only shrinks."""
     source = "from fransys_model.kernel import Id\n"
@@ -360,36 +293,11 @@ def test_checker_exempts_the_writer_package_for_layout_only() -> None:
     )
 
 
-@pytest.mark.parametrize(
-    ("source", "expected"),
-    [
-        (
-            "from fransys_model.kernel import Id\nfrom fransys_model.vocab.enums import FunctionKind\nfrom fransys_model import derive\n",
-            {"fransys_model.vocab.enums", "fransys_model"},
-        ),
-        ("from fransys_model.derive.designation import reference_designation\n", {"fransys_model.derive.designation"}),
-        ("from fransys_model.derive.drawing_text import row_letter, partner_position_text, position_text\n", set()),
-    ],
-    ids=["vocabulary-and-bare-package-fail-kernel-passes", "another-derive-module-fails", "drawing-text-formatters-pass"],
-)
-def test_the_kernel_only_check_for_routing(source: str, expected: set[str]) -> None:
-    """The check catches `vocab` and the bare package but not `kernel`; `drawing_text` itself passes and any other `derive` name fails."""
-    imported = _imported_modules("fransys_layout.routing.bad", source, is_init=False)
-    assert _beyond_kernel(imported) == expected
-
-
 def test_checker_fails_when_routing_imports_a_drawing_text_reader() -> None:
     """A name from `drawing_text` other than the three pure formatters still fails."""
     source = "from fransys_model.derive.drawing_text import row_letter, marker_text\n"
     names = _drawing_text_names("fransys_layout.routing.bad", source, is_init=False)
     assert names - DRAWING_TEXT_FORMATTERS == {"marker_text"}
-
-
-def test_checker_fails_when_routing_imports_a_symbol_library() -> None:
-    """The symbol-library check catches both libraries, in either import form."""
-    source = "import symdef\nfrom electrical_symbols import LIBRARY\n"
-    imported = _imported_modules("fransys_layout.routing.bad", source, is_init=False)
-    assert _symbol_library_imports(imported) == {"symdef", "electrical_symbols"}
 
 
 CABLE_DERIVE = "from fransys_model.derive.cable_drawing import cable_drawing\n"

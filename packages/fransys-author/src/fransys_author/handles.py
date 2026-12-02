@@ -234,7 +234,7 @@ class Item:
         """This item's function handles as the API spells them: `k1.coil`, the tag in lower case."""
         tag = self.key[-1].rsplit("/", 1)[-1].lower() if self.key else ""
         owner = tag if tag.isidentifier() else "<device>"
-        return ", ".join(f"{owner}.{function.name}" for function in sorted(self.functions, key=lambda f: f.name))
+        return natural_join(f"{owner}.{function.name}" for function in self.functions)
 
 
 @dataclass(frozen=True, slots=True)

@@ -672,7 +672,7 @@ def test_a_copy_joins_no_pins_so_a_group_whose_ends_it_touches_is_joined_by_a_pa
 def test_a_pin_the_loop_joins_gets_no_leg_for_the_conductor_the_join_carries() -> None:
     """KI-710 (R1819): b is a fan pin with ink to d and the undrawn conductor to a; the loop's pair a-b carries it, so no leg stands at b."""
     got, (_, b) = _copy_account(fanned=True)
-    assert got.unjoined
+    assert len(got.unjoined) == 1
     assert not [r for r in got.refs if r.kind is RefKind.STUB and b in {e.pin for e in r.ends}]
 
 

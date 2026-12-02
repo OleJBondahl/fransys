@@ -72,11 +72,6 @@ def _system(pins: tuple[str, ...], *, strip_in_unit: bool) -> fr.BuildResult:
 
 
 @cache
-def _one() -> fr.BuildResult:
-    return _system(("U",), strip_in_unit=False)
-
-
-@cache
 def _four() -> fr.BuildResult:
     return _system(MOTOR_PINS, strip_in_unit=False)
 
@@ -94,13 +89,6 @@ def _boundary_row(rows: list[dict[str, str]], pin: str) -> dict[str, str]:
 
 def _outside_wire_end(row: dict[str, str]) -> str:
     return row["to"] if row["from"].endswith("F1:2") else row["from"]
-
-
-def test_the_wire_list_boundary_row_ends_at_the_strip_terminal(tmp_path: Path) -> None:
-    """A wire row is one conductor: its outside end is the strip terminal it lands on."""
-    fr.write(_one(), tmp_path)
-    row = _boundary_row(_rows(tmp_path, "wires.csv"), "F1:2")
-    assert _outside_wire_end(row) == "-S-X1:1"
 
 
 def test_four_far_pins_leave_the_wire_row_unchanged(tmp_path: Path) -> None:

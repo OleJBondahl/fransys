@@ -4,6 +4,12 @@
 
 This page lists what 0.23 adds, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases.
 
+## New in 0.23.53
+
+- BREAKING: `fr.derive.pin_order` and `fr.derive.diagram_sheet_order_key` are removed. Read pins and sheets in the order a row gives them.
+- Every list follows one order ladder: designation, printed text, authoring key. `ordering.md` names the home of each order.
+- A stub stands off its wire, a raised text keeps its set and subject, and a marker stand opens one free side. Some drawings move.
+
 ## New in 0.23.52
 
 - BREAKING: `fr.design(place=X)` and every `place=` take only a declared place. An undeclared name raises AuthorError naming the declared places; declare it first with `d.location("X")`. Before, an unknown name made a new place silently.
@@ -69,14 +75,6 @@ BREAKING (typing only): `fr.Device` and `fr.Fn` are generic, so the generated pa
 - A block-diagram line joins only two boxes that a cable core joins; DIAGRAM_CABLE_FANOUT is gone.
 - Declare a device's PE pin with `d.earth(m1.motor["PE"])`; author a PE terminal strip only when one is built.
 - `BuildFailedError.findings` now holds each finding with its raw message; `str(exc)` prints each one once with its head and subjects. Read a finding's text from `str(exc)`, not from `exc.findings[i].message`.
-
-## New in 0.23.45
-
-- A mated pin's OFF stub stands at the pin's mating face, off its wire (WIRE_OVER_MARKER over stub text is gone), and WIRE_OVER_MARKER names its point.
-
-## New in 0.23.44
-
-- A split power pin whose only conductor stays in its own unit no longer draws a lead with no stub (a DANGLING_WIRE_END in systems of units joined by cables).
 
 ## New in 0.23.34
 

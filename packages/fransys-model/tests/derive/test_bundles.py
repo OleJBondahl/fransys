@@ -14,7 +14,7 @@ from fransys.colours import BU
 from plant import Plant
 
 from fransys_model.derive.bundles import Bundle, bundle_of, bundles
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import conductors, functions, items, ports
 lazy from fransys_model.kernel import Id
 lazy from fransys_model.vocab import Function, Port
 
@@ -204,12 +204,15 @@ def test_a_net_is_in_one_trunk_so_a_cable_sharing_a_net_with_an_earlier_one_stay
     assert len(cables) == 1
 
 
-def test_cores_are_laid_out_by_core_index_then_id() -> None:
-    """Catches a lane order by id alone, which the id salt would shuffle."""
+def test_cores_are_laid_out_by_core_index_then_authoring_key() -> None:
+    """Catches a lane order by id alone, which the id salt would shuffle: equal indexes follow the authoring key."""
     from fransys_model.derive.order import cores_in_lane_order
 
-    a, b, c = (Id(kind="conductor", value=v) for v in ("c", "a", "b"))
-    assert cores_in_lane_order({a: 1, b: 2, c: 2}, [c, b, a]) == [a, b, c]
+    model = _cabled(second_cable_shares_a_net=False)
+    cores = sorted(conductors(model), key=lambda c: conductors(model)[c].key, reverse=True)
+    expected = sorted(cores, key=lambda c: conductors(model)[c].key)
+    assert cores_in_lane_order(model, dict.fromkeys(cores, 1), cores) == expected
+    assert cores_in_lane_order(model, {cores[0]: 2, cores[1]: 1}, cores) == [cores[1], cores[0]]
 
 
 def _crossed_poles() -> dict[tuple[str, str], int]:

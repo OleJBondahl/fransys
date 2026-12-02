@@ -6,9 +6,11 @@ lean hard, enforce, report), so a log reads as before. The exit code is the firs
 gate's; a failure never hides a later block of the same phase.
 """
 
+import json
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Callable, MutableMapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -65,15 +67,55 @@ DATA_GLOBS: tuple[str, ...] = (
 NON_PY_UNDER: tuple[str, ...] = ("packages/*/src/**", "packages/*/tests/**", "tests/**")
 
 
+# TSR-BASELINE (R4233): each tier session's own pytest child, measured by its rusage (a process-wide RUSAGE_CHILDREN delta would also count the
+# internal gate, which runs in a parallel thread); `run_all` prints one `TSR-RECORD` line for the recorder (internal/scripts/tsr_record.py)
+MARKER = "TSR-RECORD"
+SESSION_CPU: dict[str, dict[str, float]] = {}
+
+
+def session_of(argv: tuple[str, ...]) -> str | None:
+    """The tier list of a session's argv (`FRANSYS_TIERS=...`), None for any other command."""
+    return next((a.removeprefix(f"{TIERS}=") for a in argv if a.startswith(f"{TIERS}=")), None)
+
+
+def run_argv(argv: tuple[str, ...]) -> Block:
+    """Run one command; a tier session's children CPU (user, system) and wall seconds are kept in `SESSION_CPU` (where the OS has `wait4`)."""
+    session = session_of(argv)
+    if session is None or not hasattr(os, "wait4"):
+        done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)  # noqa: S603 -- fixed argv
+        return done.returncode, done.stdout
+    start = time.monotonic()
+    with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:  # noqa: S603 -- fixed argv
+        try:
+            output = proc.stdout.read() if proc.stdout else b""
+            _, status, usage = os.wait4(proc.pid, 0)
+        except BaseException:  # an interrupt kills the child, as subprocess.run did
+            proc.kill()
+            proc.wait()
+            raise
+        proc.returncode = os.waitstatus_to_exitcode(status)  # wait4 reaped it; Popen.wait must not look again
+    SESSION_CPU[session] = {"user_s": round(usage.ru_utime, 3), "sys_s": round(usage.ru_stime, 3), "wall_s": round(time.monotonic() - start, 3)}
+    return proc.returncode, output
+
+
 def run_group(group: tuple[tuple[str, ...], ...]) -> list[Block]:
     """Run one group's commands in order; stop the group at its first failure."""
     blocks: list[Block] = []
     for argv in group:
-        done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)  # noqa: S603 -- fixed argv
-        blocks.append((done.returncode, done.stdout))
-        if done.returncode:
+        blocks.append(run_argv(argv))
+        if blocks[-1][0]:
             break
     return blocks
+
+
+def tsr_marker() -> str | None:
+    """The one `TSR-RECORD {json}` line of this run's tier sessions, None when none was measured."""
+    if not SESSION_CPU:
+        return None
+    git = ["git", "rev-parse", "HEAD", "HEAD^{tree}"]
+    sha, tree = subprocess.run(git, capture_output=True, text=True, check=False, cwd=ROOT).stdout.split() or ("", "")  # noqa: S603 -- fixed argv
+    sessions = {name: SESSION_CPU[tiers] for name, (tiers, _) in zip("AB", SESSIONS, strict=True) if tiers in SESSION_CPU}
+    return f"{MARKER} " + json.dumps({"sha": sha, "tree": tree, "cpus": os.cpu_count(), "sessions": sessions}, sort_keys=True)
 
 
 def tiered(groups: Groups) -> Groups:
@@ -125,6 +167,8 @@ def run_all(groups: Groups | None = None) -> int:
             sys.stdout.buffer.write(output)
             sys.stdout.buffer.flush()
             code = code or returncode
+    if marker := tsr_marker():
+        sys.stdout.write(marker + "\n")
     if skipped:
         sys.stdout.write("pytest not started: a lint or lean gate failed; fix it and run again\n")
     return code

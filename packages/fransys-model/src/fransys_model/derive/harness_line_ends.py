@@ -13,11 +13,10 @@ from fransys_model.vocab.tables import conductors, items, ports
 lazy from fransys_model.vocab.core import Function, Item, Port
 
 from .cable_end_rank import cable_end_owner
-from .designation import connector_designation
 from .harness import harness_cables, reading_cables
 from .lookups import item_of_port, require
 from .mate_rows import mate_partners
-from .order import natural_key, port_designation_key
+from .order_ladder import ladder_key
 from .rows import HarnessLineEnd
 from .wire_harness import harness_of_wire
 
@@ -93,12 +92,6 @@ def plug_of(
     return connector if is_cable(model, parent) or is_harness(model, parent) else None
 
 
-def _sort_key(model: Model, end: _End, plug: Id[Function] | None) -> tuple[object, ...]:
-    if plug is not None:
-        return (0, natural_key(connector_designation(model, plug)), end.item)
-    return (1, port_designation_key(model, end.ports[0]), end.item)
-
-
 def harness_line_ends(model: Model, subject: Id[Item]) -> tuple[HarnessLineEnd, ...]:
     """The ends of `subject`'s line: a harness's cables and wires, or one cable on no harness.
 
@@ -106,8 +99,8 @@ def harness_line_ends(model: Model, subject: Id[Item]) -> tuple[HarnessLineEnd, 
     numbers on its own. A plug is an end whose item is a direct child of `subject` or of one of
     its cables and which a core or wire lands on a connector function of. Cable and wire ends
     merge by end item into one order. Plugs come first, by the natural
-    order of the connector's designation, then fan-out ends by their first pin's designation;
-    an end item's id breaks a tie. So `-W13.k` ends at `-W13-Pk` in the common case.
+    ladder order of the connector function, then fan-out ends by their first pin's; the end item's
+    ladder key breaks a tie. So `-W13.k` ends at `-W13-Pk` in the common case.
 
     Raises:
         SchemaError: `subject` is neither a harness nor a cable.
@@ -115,7 +108,7 @@ def harness_line_ends(model: Model, subject: Id[Item]) -> tuple[HarnessLineEnd, 
     cables = _cables_of(model, subject)
     ends = _merged(model, subject, cables)
     plugs = {end.item: plug_of(model, end.item, end.connector) for end in ends}
-    ordered = sorted(ends, key=lambda end: _sort_key(model, end, plugs[end.item]))
+    ordered = sorted(ends, key=lambda end: (plugs[end.item] is None, ladder_key(model, plugs[end.item] or end.ports[0]), ladder_key(model, end.item)))
     return tuple(
         HarnessLineEnd(
             harness=subject,

@@ -61,7 +61,7 @@ def test_a_bound_channel_and_the_request_it_serves_give_one_kind() -> None:
     assert bindings
     for binding in bindings:
         template = functions(model)[binding.channel].template
-        assert template is not None
+        assert template in channel_facets
         channel = channel_facets[template]
         requested = requests[binding.subject].signal
         assert requested is not None

@@ -73,3 +73,12 @@ def test_the_collector_sees_keywords_and_numbers():
     assert {"hide_unused_pins", "build"} <= names
     assert mentioned("a_name", "see `a_name` here")
     assert not mentioned("a_name", "see a_name")
+
+
+def test_the_ordering_page_names_each_home_order_name() -> None:
+    """ORDER-LADDER K15: `ordering.md`'s table has one row for each name in `derive.order.__all__`, and no other."""
+    from fransys_model.derive import order
+
+    page = files("fransys").joinpath("guide", "ordering.md").read_text(encoding="utf-8")
+    rows = set(re.findall(r"^\| `(\w+)` \|", page, re.MULTILINE))
+    assert rows == set(order.__all__)

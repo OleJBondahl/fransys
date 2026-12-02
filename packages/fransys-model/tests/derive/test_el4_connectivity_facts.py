@@ -93,3 +93,9 @@ def test_supply_facts_group_by_name_and_potential() -> None:
     assert sorted(s.key[0] for s in supplies_by_potential(model)["24V"]) == ["s1", "s2", "s3"]
     assert list(supply_differences(model)) == ["A"]
     assert "rails" in supply_differences(model)["A"]
+
+
+def test_declared_rails_are_in_natural_order() -> None:
+    plant = Plant()
+    plant.add(_supply("s", "S", "24V", "5V"))
+    assert declared_rails(plant.model()) == ("5V", "24V")

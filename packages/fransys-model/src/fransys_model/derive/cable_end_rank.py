@@ -5,16 +5,16 @@ Apart from `designation` so the key can read `in_reading` and stay clear of `har
 
 from typing import TYPE_CHECKING
 
-from fransys_model.derive.designation import product_designation
 from fransys_model.derive.designation_label import designation_holder
 from fransys_model.derive.facts.units import in_reading
 from fransys_model.derive.lookups import effective_placement, terminal_strip
+from fransys_model.derive.order import location_key
+from fransys_model.derive.order_ladder import LadderKey, ladder_key
 from fransys_model.refdef import Aspect
-from fransys_model.vocab.tables import aspect_nodes
 lazy from fransys_model.vocab.core import Item
 
 if TYPE_CHECKING:
-    from fransys_model.kernel import AuthoringKey, Id, Model
+    from fransys_model.kernel import Id, Model, NaturalKey
 
 
 def cable_end_owner(model: Model, item: Id[Item]) -> Id[Item]:
@@ -27,13 +27,12 @@ def cable_end_owner(model: Model, item: Id[Item]) -> Id[Item]:
     return designation_holder(model, item) if strip is None else strip
 
 
-def cable_end_rank(model: Model, item: Id[Item]) -> tuple[int, int, AuthoringKey, str, Id[Item]]:
-    """`item`'s cable-end order key: unit member first, then location, designation text, `item`.
+def cable_end_rank(model: Model, item: Id[Item]) -> tuple[int, int, tuple[NaturalKey, str] | tuple[()], LadderKey]:
+    """`item`'s cable-end order key: unit member first, then location by its label (K9), then the ladder.
 
     An item in a unit (`in_reading`, CD4) sorts before one in none; then a located item (own or
-    inherited placement). Shared by `harness` and `cable_rows`; `item` only breaks identical text.
+    inherited placement). Shared by `harness` and `cable_rows`.
     """
     node = effective_placement(model, item, Aspect.LOCATION)
-    key: AuthoringKey = () if node is None else aspect_nodes(model)[node].key
     unit_first = 0 if in_reading(model, item, None) else 1
-    return (unit_first, 0 if node is not None else 1, key, product_designation(model, item), item)
+    return (unit_first, 0 if node is not None else 1, () if node is None else location_key(model, node), ladder_key(model, item))

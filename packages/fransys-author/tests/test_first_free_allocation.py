@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from author_catalogue import _ORIGIN, _library, _part
 from fransys_author.surface import design
+from fransys_author.surface.colours import GNYE
 from series_parts import core_ends, series_library
 
 from fransys_model.kernel import make_id
@@ -58,3 +59,20 @@ def test_a_gnye_core_in_the_middle_is_skipped_by_the_series() -> None:
     assert sorted(cores) == [1, 2, 3, 4]
     assert [i for i, ends in cores.items() if pe in ends] == [2]
     assert [x1[n].outer.id in cores[i] for i, n in ((1, 1), (3, 2), (4, 3))] == [True] * 3
+
+
+def test_a_gnye_core_wired_before_the_series_is_counted_once() -> None:
+    d = design(series_library(), place="C1")
+    q1, m1, m2 = d.device("Q1", "TEST-MCB-3P"), d.device("M1", "TEST-MOTOR-3P"), d.device("M2", "TEST-MOTOR-3P")
+    w1 = d.cable("W1", "TEST-CBL-4")
+    w1.core(GNYE, m1.load["PE"], m2.load["PE"])
+    d.series(q1.main, w1, d.terminal_strip("X1", "TEST-TERM"), wire=WIRE)
+    assert sorted(core_ends(d)) == [1, 2, 3, 4]
+
+
+def test_the_return_leg_of_a_cable_passed_out_and_back_takes_the_next_core() -> None:
+    d = design(series_library(), place="C1")
+    k1 = d.device("K1", "TEST-KM-3P")
+    x1, w1 = d.terminal_strip("X1", "TEST-TERM"), d.cable("W1", "TEST-CBL-3")
+    d.series(x1, w1, k1.coil, w1, x1, wire=WIRE)
+    assert sorted(core_ends(d)) == [1, 2]

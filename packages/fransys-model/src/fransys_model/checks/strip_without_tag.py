@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Final
 from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.item_predicates import terminal_class_codes
 from fransys_model.derive.facts.strip_without_tag import strips_without_tag
+from fransys_model.kernel import natural_join
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import items
@@ -22,7 +23,7 @@ def _why(model: Model, item: Id[Item]) -> str:
     if not codes:
         return "it has no terminals to take a class code from"
     if len(codes) > 1:
-        return f"its terminals' parts disagree on the class code ({', '.join(sorted(codes))})"
+        return f"its terminals' parts disagree on the class code ({natural_join(codes)})"
     return "its terminals' part has no class code"
 
 

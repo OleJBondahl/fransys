@@ -13,7 +13,7 @@ from fransys_model.derive.facts.closure import net_of, port_rails
 from fransys_model.derive.facts.roles import function_channels
 from fransys_model.derive.lookups import item_of_port, unit_chain
 from fransys_model.elecdef import Signal
-from fransys_model.kernel import Finding, Model, evolve, make_id
+from fransys_model.kernel import Finding, Model, evolve, make_id, natural_join
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.facets.wire import WireFacet
 from fransys_model.vocab.facets.wire_row_hint import WireRowHint
@@ -75,14 +75,14 @@ def _row(model: Model, conductor: Conductor) -> tuple[WiringRow | None, str]:
     net_ports = _on_net(model, conductor)
     stated = _sourced(model, net_ports)
     if len(stated) > 1:
-        return None, f"its net's pins state rows {', '.join(sorted(stated))}"
+        return None, f"its net's pins state rows {natural_join(stated)}"
     if stated:
         return next(iter(stated)), ""
     if _signal_on(model, net_ports):
         return WiringRow.DC_SIGNAL, ""
     rows = _rail_rows(model, conductor)
     if len(rows) > 1:
-        return None, f"its ends carry rails of rows {', '.join(sorted(rows))}"
+        return None, f"its ends carry rails of rows {natural_join(rows)}"
     if rows:
         return next(iter(rows)), ""
     return None, "its net carries no rail of its unit and no pin states a row"

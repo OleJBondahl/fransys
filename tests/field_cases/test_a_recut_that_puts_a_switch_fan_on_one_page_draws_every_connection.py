@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import fransys as fr
 from _model_build_cover import cabinet_document, unit_document
 from fransys.colours import BK, BN, GNYE, GY, RD
+from fransys_el.drawing_invariants import page_overlaps
 
 from fransys_layout.core import widen
 
@@ -129,9 +130,13 @@ def test_no_net_of_a_cut_fan_draws_as_three_pieces() -> None:
 
 
 def test_motors_inside_the_unit_draw_without_an_error() -> None:
-    """KI-918, KI-919: the same fan with the motors authored inside the unit draws with no SHORT, no wire-meets-net, no JUNCTION ERROR."""
-    errors = [f"{f.code}: {f.message}" for f in _built(motors_inside=True).findings if f.severity.name == "ERROR"]
-    assert not errors
+    """KI-918, KI-919: the same fan with the motors authored inside the unit draws with no SHORT, no wire-meets-net, no JUNCTION ERROR.
+
+    R4237: no marker stands on a pin string here (main drew 2 SLOT-against-marker members); one build, so the sweep sees no new instance.
+    """
+    built = _built(motors_inside=True)
+    assert not [f"{f.code}: {f.message}" for f in built.findings if f.severity.name == "ERROR"]
+    assert not [m for drawing in built.drawings.values() for m in page_overlaps(drawing)[1] if "(SLOT" in m and "marker" in m]
 
 
 def test_the_route_and_reference_loop_settles_on_a_cut_fan(monkeypatch: Any) -> None:

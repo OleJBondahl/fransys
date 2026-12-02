@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.children import aspect_parent, aspect_word, parent_item, unit_parent
+from fransys_model.kernel import natural_join
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import aspect_nodes, items, placements, units
@@ -52,7 +53,7 @@ def _aspect_findings(model: Model) -> list[Finding]:
         _finding(
             ASPECT_CYCLE,
             members,
-            "the parent chain of aspect nodes " + ", ".join(sorted(nodes[member].label for member in members)) + " loops",
+            "the parent chain of aspect nodes " + natural_join(nodes[member].label for member in members) + " loops",
         )
         for members in _cycles({node.id: aspect_parent(model, node.id) for node in nodes.values()})
     ]
@@ -88,7 +89,7 @@ def _containment_findings(model: Model) -> list[Finding]:
         _finding(
             CONTAINMENT_CYCLE,
             members,
-            "the parent chain of items " + ", ".join(sorted(ref(member) for member in members)) + " loops",
+            "the parent chain of items " + natural_join(ref(member) for member in members) + " loops",
         )
         for members in _cycles({item.id: parent_item(model, item.id) for item in all_items.values()})
     ]
@@ -100,7 +101,7 @@ def _unit_findings(model: Model) -> list[Finding]:
         _finding(
             UNIT_CYCLE,
             members,
-            "the parent chain of units " + ", ".join(sorted(ref(member) for member in members)) + " loops",
+            "the parent chain of units " + natural_join(ref(member) for member in members) + " loops",
         )
         for members in _cycles({unit.id: unit_parent(model, unit.id) for unit in all_units.values()})
     ]

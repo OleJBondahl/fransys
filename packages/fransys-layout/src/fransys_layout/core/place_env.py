@@ -51,7 +51,7 @@ def _wraps(refs: tuple[Ref, ...], page: int) -> dict[str, tuple[tuple[int, int],
     for r in refs:
         if kind_of(r) is RefKind.ARROW and (a := r.ends[0]).page == (b := r.ends[1]).page == page:
             if a.row is None or b.row is None:
-                msg = f"arrow {r.net} on page {page} has an end with no row: the cut sets the row of every arrow end"
+                msg = f"arrow {r.net} has an end with no row: the cut sets the row of every arrow end"
                 raise CoreError(msg)
             if a.row < b.row:
                 out.setdefault(r.net, []).append((a.row, b.row))

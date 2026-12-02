@@ -21,6 +21,7 @@ from .hang_levels import staggered
 from .net_keys import net_of_key
 from .outputs import Demand, Marker
 from .ref_kind import LONE_KINDS, kind_of
+from .row_extent import grid_up
 from .stand_fit import Limits, fit
 from .text_ends import bundle_nets, end_stand, legless_pins, mark_env, pin_keeps, who
 from .values import Box, Finding, RefKind
@@ -41,7 +42,7 @@ def _order(env: MarkEnv, ref: Ref, end: RefEnd) -> tuple[object, ...]:
     """The sort key of an end; an end with no pin, or an arrow end with no row, is refused."""
     if end.pin is None or (end.row is None and kind_of(ref) is RefKind.ARROW):
         what = "pin" if end.pin is None else "row"
-        msg = f"marks: {who(ref)} page {end.page}: the end names no {what}; stage 4 fills RefEnd.row and pin"
+        msg = f"marks: {who(ref)}: the end names no {what}; stage 4 fills RefEnd.row and pin"
         raise CoreError(msg)
     row = () if end.row is None else (end.row,)  # a stub, copy or spilled tag stands in no row
     column = env.columns[end.column] if end.column else ()
@@ -126,6 +127,21 @@ def _open(m: Marker, options: Options, hit: Sequence[Keep], seen: Sequence[Keep]
     )
 
 
+def _stride(m: Marker, st: Stand, options: Options, seen: Sequence[Keep], step: int) -> int:
+    """The way on to the next slot: just far enough, on the wiring grid, to clear the reader text its drawn box meets; else a whole step (R4237)."""
+    box = marker_box(m, options, drawn=True)
+    texts = [k.box for k in seen if k.kind == "text" and overlaps(box, k.box)]
+    if not texts:
+        return step
+    far = {
+        "N": box.y + box.h - min(t.y for t in texts),
+        "S": max(t.y + t.h for t in texts) - box.y,
+        "W": box.x + box.w - min(t.x for t in texts),
+        "E": max(t.x + t.w for t in texts) - box.x,
+    }[st.side]
+    return min(step, grid_up(far, options.wiring_grid))
+
+
 def _cure(cure: Marker | None, m: Marker, options: Options, seen: Sequence[Keep], owner: frozenset[str]) -> Marker | None:
     """The first slot `m` that only lacks room: no keep a room grant cannot move (wire, pin, text, frame, anchor) is hit (R2411)."""
     if cure is not None:
@@ -143,26 +159,30 @@ def _floor(m: Marker, st: Stand, options: Options, area: Size, ask: Marker | Non
 def _slot(m: Marker, st: Stand, step: int, ctx: tuple[Options, Size, Mapping[int, Sequence[Keep]], Mapping[str, frozenset[str]]]) -> Standing:
     """The first slot from `m` outward on the page and clear of other nets' pins and lead ends (R845); a stub steps out along its side (R920).
 
-    None clear: `m` stands while its drawn box is inside the page (R2411); the room it asks is sized from the first slot that only lacks room.
+    None clear: `m` stands while its drawn box is inside the page (R2411);
+    the room it asks is sized from a cure that fits without room; a cure that needs room asks none (R4247).
     """
     options, area, keeps, own = ctx
     here = keeps.get(m.page, ())
     seen = [k for k in here if k.kind not in ("footprint", "body")]  # the stand itself is as the placement left it
     owner, mine = _owners(m, own)
     fed, first, cure = _fed(m, st, keeps), m, None  # the wire that feeds a marker belongs to its stand
-    bounds = Limits(area, st.band)
     if st.mating:  # a stub at its pin's mating port does not slide; a collision there is a looks finding
         return _floor(m, st, options, area)
     if not st.stood:  # the lane end found no stand at placement: no room (layout-0507)
         return Standing(None, _room(m, st, options))
-    while (hit := fit(marker_box(m, options), seen, owner, bounds._replace(drawn=marker_box(m, options, drawn=True)), (m.x, m.y))) is not None:
+    while (
+        hit := fit(marker_box(m, options), seen, owner, Limits(area, st.band)._replace(drawn=marker_box(m, options, drawn=True)), (m.x, m.y))
+    ) is not None:
         if _open(m, options, hit or _lead_hit(m, st, here), seen, mine):
             return Standing(m, None)
         if fed:  # a fed end always stands (R2210)
             return _floor(m, st, options, area)
         cure = _cure(cure, m, options, seen, owner)
-        m, seen = _moved(m, st, 1, step), here
-    return _floor(first, st, options, area, _cure(cure, m, options, seen, owner) or first)
+        m, seen = _moved(m, st, 1, _stride(m, st, options, seen, step)), here
+    cure = _cure(cure, m, options, seen, owner)
+    clear = cure is not None and fit(marker_box(cure, options), seen, owner, None, (cure.x, cure.y)) == ()  # R4247: the clear slot stays
+    return _floor(first, st, options, area, cure or first if clear or cure is None else None)  # a cure that needs room asks none (layout-0656)
 
 
 def stagger(
@@ -202,7 +222,8 @@ def _all_keeps(env: MarkEnv, placement: Placement, problem: PlacementProblem, op
         pair = fixed.get(pg.page)
         wires, labels = (pair.trunks.wires, pair.labels) if pair else ((), ())
         stood = page_keeps(pg, Stood((), anchored, placement.outlines, wires, labels), problem, options, MARKED)
-        out[pg.page] = [*pins.get(pg.page, []), *stood]
+        texts = [Keep("", t, "text", p.sym) for p in pg.placed for t in p.texts]
+        out[pg.page] = [*pins.get(pg.page, []), *stood, *texts]
     return out
 
 

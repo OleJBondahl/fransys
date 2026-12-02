@@ -18,8 +18,8 @@ def top_level_imports(source: str) -> set[str]:
     return imported
 
 
-def resolve_import(module_name: str, *, is_init: bool, node: ast.ImportFrom, submodules: bool = False) -> list[str]:
-    """Every absolute dotted name `node` could refer to; `submodules` adds each imported name under its module."""
+def resolve_import(module_name: str, *, is_init: bool, node: ast.ImportFrom) -> list[str]:
+    """The absolute dotted name `node` imports from."""
     if node.level == 0:
         base = node.module or ""
     else:
@@ -32,17 +32,17 @@ def resolve_import(module_name: str, *, is_init: bool, node: ast.ImportFrom, sub
             base = f"{base}.{node.module}" if base else node.module
     if not base:
         return [alias.name for alias in node.names]
-    return [base, *(f"{base}.{alias.name}" for alias in node.names)] if submodules else [base]
+    return [base]
 
 
-def imported_modules(module_name: str, source: str, *, is_init: bool, submodules: bool = False) -> set[str]:
+def imported_modules(module_name: str, source: str, *, is_init: bool) -> set[str]:
     """Every module dotted name `source` imports, absolute or resolved-relative."""
     names: set[str] = set()
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
-            names.update(resolve_import(module_name, is_init=is_init, node=node, submodules=submodules))
+            names.update(resolve_import(module_name, is_init=is_init, node=node))
     return names
 
 

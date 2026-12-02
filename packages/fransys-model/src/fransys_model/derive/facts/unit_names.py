@@ -7,7 +7,7 @@ from here.
 lazy from collections.abc import Mapping
 
 from fransys_model.derive.facts.children import unit_parent
-from fransys_model.kernel import Id, Model, ModelError
+from fransys_model.kernel import Id, Model, ModelError, natural_sorted
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.revision_text import revision_text
 from fransys_model.vocab.tables import unit_releases, units
@@ -97,7 +97,7 @@ def unit_name_unresolved(model: Model, name: str) -> str:
 
 def _no_release(releases: Mapping[Id[UnitRelease], UnitRelease], name: str) -> str:
     """The sentence for a name no release has."""
-    available = sorted({release.name for release in releases.values()})
+    available = natural_sorted({release.name for release in releases.values()})
     known = ", ".join(repr(release_name) for release_name in available) if available else "none"
     return f"no unit release is named {name!r}; the model has {known}. {_ADVICE.capitalize()}."
 

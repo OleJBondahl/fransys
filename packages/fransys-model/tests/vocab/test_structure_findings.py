@@ -3,6 +3,7 @@
 from decimal import Decimal
 from typing import Any
 
+import pytest
 from plant import Plant
 
 from fransys_model.checks.scaling import SCALING_NOT_ANALOGUE, SCALING_RANGE_INVALID, check_scaling
@@ -174,6 +175,7 @@ def _wired_terminal(per_clamp: int | None, wires: int, kind: ConductorKind = Con
     return _freeze(item, device, part, template, function, other, port(function, "internal"), external, *pins, *conductors, *facets)
 
 
+@pytest.mark.rule("CONDUCTORS-PER-POINT")
 def test_two_wires_on_a_plain_terminal_point_are_refused_and_on_a_twin_are_clean() -> None:
     (finding,) = check_terminal_point_capacity(_wired_terminal(None, 2))
     assert (finding.code, finding.severity) == (TERMINAL_POINT_OVERFILLED, Severity.ERROR)

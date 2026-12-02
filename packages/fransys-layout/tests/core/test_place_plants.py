@@ -54,7 +54,7 @@ def test_the_ring_raises_the_named_error_with_the_column_and_the_fix() -> None:
     prob = lamp_ring()
     cut = cut_of(prob)
     ring = replace(cut.flow, fans=(ring_fan(cut.flow),), cross_links=())
-    with pytest.raises(YCycleError, match=r"page 1: cyclic y constraints through symbols .*") as caught:
+    with pytest.raises(YCycleError, match=r"^cyclic y constraints through symbols .*") as caught:
         place_pages(
             replace(cut, flow=ring),
             prob,

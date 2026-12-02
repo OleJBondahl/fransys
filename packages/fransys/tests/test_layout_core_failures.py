@@ -7,6 +7,7 @@ import fransys as fr
 import pytest
 from _expected_codes import expect_codes
 from _model_build_cover import cabinet_build
+from fransys._codes import BY_CODE
 from fransys._layout_core import lay_out_on_core
 from fransys_el import ProblemError
 
@@ -41,7 +42,7 @@ def test_a_solve_failure_is_one_error_naming_the_set_and_the_class(error: Except
     expect_codes(built, "PLACEMENT_PROBLEM", "DRAWN_READ_INCOMPLETE")  # R3500: a refused build draws nothing the reader can read
     assert "drawing set 1" in found.message
     assert type(error).__name__ in found.message
-    assert found.fix
+    assert found.fix == BY_CODE[found.code].fix
 
 
 def test_a_problem_error_while_writing_a_set_is_one_error_with_the_known_limit_fix(

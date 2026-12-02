@@ -195,6 +195,7 @@ fr.write(result, Path("out"))
 - `drawn-ledger.md`: `fr.derive.required_drawn`, the rows a drawing must show and the reasons a row may be carried.
 - `layout-numbers.md`: every `d.layout.profile` keyword.
 - `readability.md`: `fr.readability`, the per-page numbers behind the readability findings.
+- `ordering.md`: the ladder every list follows, and the home name of each order.
 
 ### Reading a built model
 

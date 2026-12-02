@@ -186,7 +186,7 @@ def test_every_written_marker_is_drawn_with_its_text() -> None:
     page = _built(channels_model(8), generic=True)
     written, drawn = page[3], {(s.x, s.y): dict(s.slots)["ref"] for s in _drawn_markers(page)}
     markers = layout_of(written, LinkMarker).values()
-    assert len(markers) > 0
+    assert len(markers) == 2
     assert len(drawn) == len(markers)
     for m in markers:
         assert drawn[m.x, m.y] == marker_text(written, m)

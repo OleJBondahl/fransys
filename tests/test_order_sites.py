@@ -8,7 +8,9 @@ from order_sites_scan import (
     callable_param_orders,
     core_order_sites,
     core_text_keys,
+    order_comparison_sites,
     order_id_reads,
+    order_key_defs,
     order_sites,
 )
 from test_one_home import (
@@ -172,7 +174,7 @@ def test_order_id_reads_needs_an_id_read_and_the_home_module():
     assert _sites(order_id_reads, tie, "fransys_model.derive.order_lists") == {"fransys_model.derive.order_lists::plc_channel_tie": [2]}
 
 
-SECTIONS = ("order_sites", "core_order_sites", "core_text_keys", "order_id_reads")
+SECTIONS = ("order_sites", "core_order_sites", "core_text_keys", "order_id_reads", "order_comparison_sites", "order_key_defs")
 
 
 @pytest.fixture(scope="module")
@@ -221,10 +223,10 @@ def test_the_layout_core_text_keys_only_fall(tree_sites):
     assert _problems("core_text_keys", tree_sites) == []
 
 
-def test_no_order_key_of_the_home_reads_an_id(tree_sites):
-    """KI-384: the stock is zero, so a read of an id in a home key is a site with no allowance."""
-    assert tree_sites["order_id_reads"] == {}
-    assert load_allowlist()["order_id_reads"] == {}
+@pytest.mark.parametrize("section", ["order_id_reads", "order_comparison_sites", "order_key_defs"])
+def test_the_ladder_gates_only_fall(tree_sites, section):
+    """ORDER-LADDER OL-0: each table starts at its measured stock; a new read, comparison or key def is a rise."""
+    assert _rises(section, tree_sites) == []
 
 
 def test_the_order_gate_can_fail():
@@ -270,3 +272,39 @@ def test_an_order_sibling_with_another_key_is_no_site(key):
 def test_the_order_module_itself_may_sort_by_an_attribute_lambda():
     source = "def f(xs):\n    return sorted(xs, key=lambda f: f.origin)\n"
     assert _sites(order_sites, source, "fransys_model.derive.order") == {}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "return (c.value,)",
+        "return (n, c.function)",
+        "return (rank[e[0]], e[0])",
+        "return (render_id(c), n)",
+        "return (n, c.id)",
+    ],
+)
+def test_order_id_reads_finds_each_id_tie(body):
+    source = f"def x_key(c, e: Id, n, rank):\n    {body}\n"
+    assert _sites(order_id_reads, source, ORDER) == {f"{ORDER}::x_key": [2]}
+
+
+def test_order_id_reads_ignores_a_lookup_by_id_and_a_slice():
+    source = "def x_key(c, e, rank):\n    return (rank[c.conductor], e[:2], e[1])\n"
+    assert _sites(order_id_reads, source, ORDER) == {}
+
+
+def test_a_comparison_between_key_calls_is_a_site():
+    source = "def pick(a, b):\n    return a if f_key(a) <= f_key(b) else b\n"
+    assert _sites(order_comparison_sites, source, REPORTS) == {"fransys_reports.x::pick": [2]}
+    assert _sites(order_comparison_sites, source, "fransys_model.derive.order") == {}
+    assert _sites(order_comparison_sites, "def f(a, b):\n    return a < b, f_key(a) == f_key(b), n(a) < n(b)\n", REPORTS) == {}
+
+
+@pytest.mark.parametrize("name", ["row_key", "line_order", "end_rank", "a_tie"])
+def test_a_key_def_outside_the_home_is_a_site(name):
+    source = f"def {name}(x):\n    return x\n"
+    assert _sites(order_key_defs, source, REPORTS) == {f"fransys_reports.x::{name}": [1]}
+    assert _sites(order_key_defs, source, "fransys_model.derive.order_lists") == {}
+    assert _sites(order_key_defs, source, "fransys_layout.core.keys") == {}
+    assert _sites(order_key_defs, "def keyed(x):\n    return x\n", REPORTS) == {}

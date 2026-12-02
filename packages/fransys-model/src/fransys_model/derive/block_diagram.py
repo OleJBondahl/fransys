@@ -15,6 +15,7 @@ from fransys_model.kernel import Id, Model, value
 from fransys_model.layout import sheet_for
 from fransys_model.vocab.enums import PageKind
 from fransys_model.vocab.tables import conductors, functions, items, ports
+from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.vocab.core import Function, Item, Port, Unit
 
 from .cable_drawing import end_by_others, end_label
@@ -33,7 +34,8 @@ from .harness import reading_cables
 from .harness_line_ends import mate_of, plug_of
 from .instance_tag import instance_name, instance_tags
 from .lookups import item_of_port, terminal_strip, unit_chain
-from .order import NaturalKey, natural_key
+from .order import NaturalKey, natural_key, unit_designation_key
+from .order_ladder import ladder_key
 from .page_reference_text import pdf_page
 lazy from .rows import HarnessCable
 lazy from .rows_sheet import DiagramSheet
@@ -149,9 +151,12 @@ def end_box(model: Model, port: Id[Port], unit: Id[Unit] | None) -> BoxEnd | Non
     return None if box is None else BoxEnd(box=box, landed=landed, anchored=anchored)
 
 
-def box_order(model: Model, box: BoxKey, unit: Id[Unit] | None) -> tuple[tuple[NaturalKey, ...], str]:
-    """Boxes in text order: by the lines a box prints, then by id."""
-    return (tuple(natural_key(line) for line in box_lines(model, box, unit)), render_id(box))
+def box_order(model: Model, box: BoxKey, unit: Id[Unit] | None) -> tuple[tuple[NaturalKey, ...], bool, tuple[object, ...]]:
+    """Boxes in text order: by the lines a box prints, then a unit instance by its designation and key, an item by its ladder key."""
+    lines = tuple(natural_key(line) for line in box_lines(model, box, unit))
+    if is_unit_boundary(box):
+        return lines, True, (unit_designation_key(model, cast("Id[Unit]", box)), units_table(model)[cast("Id[Unit]", box)].key)
+    return lines, False, ladder_key(model, cast("Id[Item]", box))
 
 
 def _cable_ends(model: Model, cable: HarnessCable, unit: Id[Unit] | None) -> dict[Id[Any], list[BoxEnd]]:

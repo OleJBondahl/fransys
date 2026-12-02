@@ -37,6 +37,7 @@ class Placed:
     footprint: Box
     pin_xy: tuple[PinXY, ...]
     keepout: Box | None = None  # the view's slot ink, absolute: what a label keeps off, its own symbol's included (TP4)
+    texts: tuple[Box, ...] = ()  # the view's pin strings' ink, absolute: what a marker keeps off
 
 
 @dataclass(frozen=True, slots=True)

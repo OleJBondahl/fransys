@@ -21,19 +21,19 @@ def test_a_jumper_busbar_and_mount_is_a_link_never_a_wire() -> None:
         ConductorKind.TRACE,
         ConductorKind.MOUNT,
     ):
-        assert CONDUCTOR_ROLES[kind].joins_net
+        assert CONDUCTOR_ROLES[kind].joins_net is True
         assert not CONDUCTOR_ROLES[kind].carries
     for kind in (ConductorKind.WIRE, ConductorKind.CORE):
-        assert CONDUCTOR_ROLES[kind].carries
+        assert CONDUCTOR_ROLES[kind].carries is True
         assert not CONDUCTOR_ROLES[kind].joins_net
 
 
 def test_a_lead_is_a_link_that_lands_a_line_by_its_docstring() -> None:
     """enums.py 157-165 names LEAD a link; `contact_lines` lands it, `overview_conns` does not."""
     lead = CONDUCTOR_ROLES[ConductorKind.LEAD]
-    assert lead.joins_net
-    assert lead.lead
-    assert lead.lands
+    assert lead.joins_net is True
+    assert lead.lead is True
+    assert lead.lands is True
     assert not lead.carries
 
 

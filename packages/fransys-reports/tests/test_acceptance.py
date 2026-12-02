@@ -76,11 +76,15 @@ def test_bom_counts_the_same_item_once_it_is_installed(cabinet_k3_installed):
         ("designations.csv", designations_csv),
     ],
 )
-def test_csv_matches_golden_bytes(cabinet, golden, make):
+def test_csv_matches_golden_bytes(cabinet, golden, make, *, regenerate):
+    if regenerate:
+        (GOLDEN / golden).write_bytes(make(cabinet).encode("utf-8"))
     assert make(cabinet) == _golden(golden)
 
 
-def test_connectors_csv_matches_golden_bytes(board_model):
+def test_connectors_csv_matches_golden_bytes(board_model, *, regenerate):
+    if regenerate:
+        (GOLDEN / "connectors.csv").write_bytes(connectors_csv(board_model).encode("utf-8"))
     assert connectors_csv(board_model) == _golden("connectors.csv")
 
 

@@ -5,14 +5,14 @@ lazy from collections.abc import Callable
 
 from fransys_author.errors import AuthorError
 from fransys_author.surface._pairing import NO_SIDE_FIX
-from fransys_model.kernel import natural_join
+from fransys_model.kernel import natural_join, natural_sorted
 
 if TYPE_CHECKING:
     from fransys_author.handles import Fn
 
 
 def _device_error(label: str, k: int | None, counts: list[tuple[Fn, int]]) -> str:
-    fit = " and ".join(sorted(fn.name for fn, count in counts if count == k))
+    fit = " and ".join(natural_sorted(fn.name for fn, count in counts if count == k))
     have = [f"{fn.name} ({count})" for fn, count in counts if count]
     if fit:
         return f"{label}: {fit} both have poles, say which: {label}.<function> in the series"
@@ -26,7 +26,7 @@ def _device_error(label: str, k: int | None, counts: list[tuple[Fn, int]]) -> st
 
 
 def _mount_error(label: str, k: int | None, counts: list[tuple[Fn, int]], where: str) -> str:
-    fit = " and ".join(sorted(fn.name for fn, count in counts if count == k))
+    fit = " and ".join(natural_sorted(fn.name for fn, count in counts if count == k))
     if fit:
         return f"{where} has {k} poles; {label} has {fit} with {k} poles: say which"
     has = natural_join(f"{fn.name} ({count})" for fn, count in counts) or "none"

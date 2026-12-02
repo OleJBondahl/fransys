@@ -10,6 +10,7 @@ from fransys_layout.core.sym_values import PinTurn, Turned
 from fransys_layout.core.values import Box, Size
 
 from ._grid import symdef_orientation, to_box, to_reach
+from .slots import ink_boxes
 from .table import TableAsk, placed_table
 from .text import label_sizes
 
@@ -77,7 +78,9 @@ def _view(
     ink = to_reach(GridBox.union(bare.body, *others), pitch)
     ports = [bare.ports[p] for p in ask.order]
     pins = tuple(PinTurn(p.x, p.y, p.direction.name) for p in ports)
-    view = Turned(to_box(bare.body), footprint, footprint, pins, ink if ask.strip else None, ink)
+    marks = {name: text for name, text in ask.marks.items() if name != ask.text_slot}
+    texts = tuple(ink_boxes(symbol, orient, marks, library, ask.text_height).values()) if marks else ()
+    view = Turned(to_box(bare.body), footprint, footprint, pins, ink if ask.strip else None, ink, texts)
     return view, None if kept is None else to_box(kept)
 
 

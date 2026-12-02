@@ -10,7 +10,6 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.layout import Page
 lazy from fransys_model.vocab import Document
 
-from .diagram_sheet_order import diagram_sheet_order_key
 from .document_pages import drawn_pages
 from .document_unit import document_unit
 lazy from .rows_sheet import DiagramSheet
@@ -28,7 +27,7 @@ def diagram_sheets(model: Model, document: Id[Document], diagrams: tuple[Diagram
         unit = None
     elif (unit := document_unit(model, document)) is None:
         return ()
-    return tuple(sorted((d for d in diagrams if d.unit == unit), key=diagram_sheet_order_key))
+    return tuple(sorted((d for d in diagrams if d.unit == unit), key=lambda d: d.number))
 
 
 def sheets(

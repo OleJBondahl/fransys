@@ -88,7 +88,9 @@ def problem() -> PlacementProblem:
         labels={"": Size(24, 8)},
         pins=pins,
         nodes=(("1",), ("2",)),
-        views=views_of(BOX, BOX, BOX, pins, ("R0", "R180"), row_footprint=row_footprint),
+        views={
+            o: dataclasses.replace(v, texts=(BOX,)) for o, v in views_of(BOX, BOX, BOX, pins, ("R0", "R180"), row_footprint=row_footprint).items()
+        },
         box=BoxSpec(("1", "2"), 8, 8),
         row_group="RG",
         band=1,
@@ -165,7 +167,7 @@ def layout() -> CoreLayout:
             (
                 PagePlacement(
                     1,
-                    (Placed("K1", 1, 8, 8, "R0", BOX, BOX, (PinXY("1", 16, 8),), BOX),),
+                    (Placed("K1", 1, 8, 8, "R0", BOX, BOX, (PinXY("1", 16, 8),), BOX, (BOX,)),),
                     (Gap("g1", 1, "C1", "C2", 0, 8, 2, 0, 64),),
                     (
                         Trunk(

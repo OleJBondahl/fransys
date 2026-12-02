@@ -61,7 +61,6 @@ def test_error_finding_blocks_every_export_and_raises_build_errors(tmp_path):
 def test_warning_finding_does_not_block_any_export(tmp_path, demo_cabinet_result):
     assert any(f.severity is Severity.WARNING for f in demo_cabinet_result.findings)  # examined: the build holds a WARNING
     written = fr.write(demo_cabinet_result, tmp_path / "out")
-    assert written
     assert {"DEMO-1-v1.1-bom.csv", "DEMO-1-v1.1-overview.html"} <= {p.name for p in written}
 
 
@@ -149,7 +148,7 @@ def test_no_written_file_has_a_name_windows_forbids(fixture, request, tmp_path, 
     svgs = _svgs(_Drawn(model, result.drawings, DiagramLayout(diagrams=(), keys=()), LIBRARY, result.page_svgs))
     drawn = _Drawn(model, result.drawings, DiagramLayout(diagrams=(), keys=()), LIBRARY, svgs)
     names |= {Path(n).name for n in _exports(_Export(drawn, result.settings))}
-    assert names
+    assert "DEMO-1-v1.1-bom.csv" in names
     assert [name for name in sorted(names) if _windows_forbidden(name)] == []
 
 
@@ -257,7 +256,7 @@ def test_out_dir_never_receives_an_svg(tmp_path, demo_cabinet_result):
     result = demo_cabinet_result
     out_dir, intermediates = tmp_path / "out", tmp_path / "intermediates"
     written = fr.write(result, out_dir, intermediates=intermediates)
-    assert written
+    assert "DEMO-1-v1.1-bom.csv" in {path.name for path in written}
     assert not any(path.suffix == ".svg" for path in written)
     assert not list(out_dir.glob("*.svg"))
     assert list(intermediates.glob("*.svg"))

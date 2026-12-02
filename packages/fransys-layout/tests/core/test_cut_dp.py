@@ -29,7 +29,7 @@ def test_wide_fan_wraps_to_a_second_row_of_the_same_page() -> None:
     syms = [elem("src", 150), *(elem(leg, 150) for leg in legs)]
     result = cut_of(syms, [net("bus", "src.s", *(f"{leg}.n" for leg in legs))])
     (page,) = result.spec.pages
-    assert len(page.rows) >= 2
+    assert len(page.rows) == 2
 
 
 def test_card_block_is_never_split_across_rows() -> None:

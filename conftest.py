@@ -78,6 +78,24 @@ def _recording_screens(model: object) -> list[Any]:
 _refuse._connected_screens = _recording_screens  # and every SCREEN_DISABLED (R1799)
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """`--regenerate-golden` rewrites the golden files a test reads from the current output (`just regen-goldens`, R4230)."""
+    parser.addoption("--regenerate-golden", action="store_true", default=False, help="rewrite the golden files instead of comparing to them")
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """Refuse `--regenerate-golden` under pytest-xdist: parallel workers would overwrite the golden files concurrently."""
+    if session.config.getoption("--regenerate-golden") and session.config.getoption("numprocesses", None):
+        message = "--regenerate-golden must be run single-process (no -n): parallel workers would overwrite the golden files concurrently."
+        raise pytest.UsageError(message)
+
+
+@pytest.fixture
+def regenerate(request: pytest.FixtureRequest) -> bool:
+    """True under `--regenerate-golden`: the golden is rewritten instead of compared."""
+    return bool(request.config.getoption("--regenerate-golden"))
+
+
 @pytest.hookimpl(tryfirst=True, wrapper=True)
 def pytest_runtest_setup() -> Generator[None, object, object]:
     """Start each test with no refused build; module fixtures build inside this phase."""

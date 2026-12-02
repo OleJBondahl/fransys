@@ -7,7 +7,7 @@ import dataclasses
 from collections import Counter
 from typing import TYPE_CHECKING, Final
 
-from fransys_kernel import require_origin
+from fransys_kernel import natural_join, require_origin
 from fransys_model.derive.designation import (
     can_print_designation,
     connector_segment,
@@ -232,7 +232,7 @@ def _port_duplicates(model: Model, terminals: frozenset[Id[Item]]) -> list[Findi
                 PORT_DESIGNATION_DUPLICATE,
                 tuple(port for port, _ in group),
                 f"item {ref(item)} prints {text!r} for the ports of functions "
-                f"{', '.join(sorted({name for _, name in group}))}; the same text names "
+                f"{natural_join({name for _, name in group})}; the same text names "
                 "two pins in every list and drawing, so the part's pin markings must "
                 "tell them apart",
             )

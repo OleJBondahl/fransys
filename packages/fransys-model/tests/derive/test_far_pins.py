@@ -133,6 +133,16 @@ def test_two_ports_naming_one_pin_number_on_two_connectors_print_under_their_own
     assert port_designation(model, ports["b"]) == "-U1-J2:P01"
 
 
+@pytest.mark.rule("DESIGNATION-SCHEME")
+def test_a_marking_repeated_across_connectors_prints_behind_each_connectors_prefix() -> None:
+    """R1799(3): a marking is unique among the ports under one printed prefix, so `P01` on J1 and on J2 both print."""
+    model, ports = _named_pins(head_markings=("P01", "P02"))
+    assert port_designation(model, ports["j1.P02"]) == "-U1-J1:P02"
+    assert port_designation(model, ports["j2.P01"]) == "-U1-J2:P01"
+    assert [port_marking(model, ports[f"{c}.{m}"], list_end=True) for c in ("j1", "j2") for m in ("P01", "P02")] == ["P01", "P02"] * 2
+    assert {key: _marking_counts(model)[key] for key in (("-U1-J1", "P01"), ("-U1-J2", "P01"))} == {("-U1-J1", "P01"): 1, ("-U1-J2", "P01"): 1}
+
+
 def test_a_port_naming_a_header_pin_prints_the_headers_text_and_is_counted_once_under_it() -> None:
     """GAP-7: a port naming `j1.1` prints as the header port `j1.1` does, and the pin is counted once."""
     model, ports = _named_pins(("a", "j1", "1"))

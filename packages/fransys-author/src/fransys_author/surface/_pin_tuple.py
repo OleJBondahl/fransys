@@ -10,6 +10,7 @@ from fransys_author.handles import Port
 from fransys_author.surface._fixed import take
 from fransys_author.surface._handles import Fn
 from fransys_author.surface._pairing import End, Ends, SeriesElement
+from fransys_model.kernel import natural_sorted
 
 if TYPE_CHECKING:
     from fransys_author.surface.design import Design
@@ -75,7 +76,7 @@ def _one_device(pins: tuple[Port, ...]) -> None:
     if len(owners) > 1:
         msg = (
             "a tuple in a series holds the pins of one device, not "
-            f"{' and '.join(sorted(owners))}: "
+            f"{' and '.join(natural_sorted(owners))}: "
             "name one device's pins in pole order, or wire the others with "
             "d.series(pin, pin, wire=...)"
         )

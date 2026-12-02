@@ -49,7 +49,7 @@ class Catalogue:
         if not matches:
             raise AuthorError(_unknown_mpn_message(mpn, self.by_mpn))
         if len(matches) > 1:
-            manufacturers = ", ".join(sorted(part.manufacturer for part in matches))
+            manufacturers = natural_join(part.manufacturer for part in matches)
             msg = f'MPN {mpn!r} is ambiguous across manufacturers ({manufacturers}); write the part as ("<manufacturer>", {mpn!r})'
             raise AuthorError(msg)
         return matches[0]

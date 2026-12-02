@@ -94,7 +94,6 @@ from .designation import (
 )
 from .designation_connector import connector_label, connector_segments
 from .designation_label import designation_holder, item_label, takes_parents_designation
-from .diagram_sheet_order import diagram_sheet_order_key
 from .document_pages import (
     drawn_pages,
     is_replica_only_undrawn,
@@ -255,7 +254,6 @@ from .lookups import (
     black_box_unit,
     connector_facets,
     item_of_port,
-    pin_order,
     terminal_items,
     unit_chain,
 )
@@ -814,7 +812,6 @@ __all__ = [
     "designation_list",
     "designation_moves",
     "diagram_sheet_key",
-    "diagram_sheet_order_key",
     "diagram_sheets",
     "diff_marks",
     "diff_rest",
@@ -1022,7 +1019,6 @@ __all__ = [
     "pdf_texts",
     "physical_nets",
     "pin_lines",
-    "pin_order",
     "pin_positions",
     "pin_side",
     "pin_source",

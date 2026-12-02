@@ -39,7 +39,7 @@ def test_the_fixture_font_is_the_pdf_font_and_the_house_font_is_not(tmp_path: Pa
     )
     ours = {name for name in _faces(_pdf(tmp_path, fr.settings())) if name.startswith("DejaVu")}
     theirs = {name for name in _faces(_pdf(tmp_path, fr.settings(toml))) if name.startswith("DejaVu")}
-    assert ours
-    assert theirs
+    assert ours == {"DejaVuSansCondensed", "DejaVuSansCondensed-Bold"}
+    assert theirs == {"DejaVuSans", "DejaVuSans-Bold"}
     assert all("Condensed" in name for name in ours)
     assert not any("Condensed" in name for name in theirs)

@@ -20,7 +20,7 @@ import library_twins_scan
 import pytest
 from gate_scan import load_script, src_modules
 from library_twins_scan import library_twins
-from order_sites_scan import core_order_sites, core_text_keys, order_id_reads, order_sites
+from order_sites_scan import core_order_sites, core_text_keys, order_comparison_sites, order_id_reads, order_key_defs, order_sites
 from text_joins_scan import text_joins
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,10 +56,20 @@ HEADER = """\
 # [core_order_sites]: the same sites in `fransys_layout.core`. Only refuses a rise.
 # [core_text_keys]: `natural_key`, a `str` method, a `re` call or a string literal in a core sort
 # key. Falls to zero with NS-7.
-# [order_id_reads]: an `Id` read in a key body of `derive/order*.py`. Falls to zero in NS-4.
+# [order_id_reads]: an `Id` read in a key body of `derive/order*.py` (`.id`, `render_id`, a tuple tie by `.value`, `.function` or `[0]`).
+# Only falls; zero after ORDER-LADDER OL-3.
+# [order_comparison_sites]: `<`, `<=`, `>` or `>=` between two key, order or rank calls outside the homes. Only falls (ORDER-LADDER OL-0).
+# [order_key_defs]: "module::name" = a def named `*_key`, `*_order`, `*_rank` or `*_tie` outside the homes, the core. Only falls (ORDER-LADDER OL-0).
 # [library_twins]: "path" = code lines of a file that copies `symdef`, `elecdef` or `refdef`;
-# "name:module::name" = a top-level def, class or assignment named as a library `__all__` name.
-# Only falls; lower it in the order that deletes (root-0409, LIB-ADOPT).
+# "name:module::name" = a top-level def, class or assignment named as a library `__all__` name (the
+# top-level one and every public submodule's); "enum:module::name" = an enum whose members repeat a
+# library enum's (library_twins_scan.ENUM_MIN_SHARED). Only falls; lower it in the order that deletes
+# (root-0409, LIB-ADOPT). Waiting rows: enum SignalType (8 of 9 members of elecdef.vocab.Signal) and
+# enum OperatedBy (4 of 8 of elecdef.vocab.ActuatorKind) wait for ADOPT-DES (R2650): the pass must hold
+# Levels and the model's signal rows must move onto elecdef `Signal`. enum Facing repeats symdef
+# `Orientation` and waits with the layout Orientation/Side/Corner rows for piece LIBRARY-TWIN-ORIENT (R3821 C3).
+# Pole (fransys_model.vocab.markings) is a partial twin of elecdef `Pole`: line plus pins, built from links in
+# poles_by_links; replace with elecdef Pole (piece LIBRARY-TWIN-POLE). Layout Side waits with LIBRARY-TWIN-ORIENT.
 """
 
 # Record field -> the one module that may read it (design 7.1). The home modules do not exist
@@ -910,6 +920,8 @@ SCANNERS: dict[str, Scanner] = {
     "core_order_sites": core_order_sites,
     "core_text_keys": core_text_keys,
     "order_id_reads": order_id_reads,
+    "order_comparison_sites": order_comparison_sites,
+    "order_key_defs": order_key_defs,
     "text_joins": text_joins,
 }
 
@@ -967,6 +979,43 @@ def gate(section: str, *, done: bool = False) -> list[str]:
 
 def test_no_library_twin_grows_or_stays_after_its_deletion():
     assert compare(library_twins(), load_allowlist()["library_twins"]) == []
+
+
+def _fake_library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, src: str) -> dict[str, list[int | str]]:
+    """A one-module library `fakelib` (a submodule `sub` with an `__all__` and an enum) against one source module `src`."""
+    lib = tmp_path / "fakelib"
+    lib.mkdir()
+    (lib / "__init__.py").write_text("__all__ = []\n", encoding="utf-8")
+    (lib / "sub.py").write_text(
+        'from enum import Enum\n__all__ = ["Thing", "Mode"]\nclass Thing: ...\n'
+        'class Mode(Enum):\n    A = "a"\n    B = "b"\n    C = "c"\n    D = "d"\n    E = "e"\n',
+        encoding="utf-8",
+    )
+    source = tmp_path / "mod.py"
+    source.write_text(src, encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setattr(library_twins_scan, "LIBRARIES", ("fakelib",))
+    monkeypatch.setattr(library_twins_scan, "src_modules", lambda: [("mod", source)])
+    return library_twins()
+
+
+def test_a_library_submodule_surface_is_scanned(tmp_path, monkeypatch):
+    assert "name:mod::Thing" in _fake_library(tmp_path, monkeypatch, "class Thing: ...\n")
+
+
+def test_an_enum_repeating_a_library_enum_is_a_twin(tmp_path, monkeypatch):
+    src = "from enum import Enum\nclass Twin(Enum):\n    A = 'a'\n    B = 'b'\n    C = 'c'\n    D = 'd'\n"
+    assert "enum:mod::Twin" in _fake_library(tmp_path, monkeypatch, src)
+
+
+def test_an_enum_sharing_two_members_is_no_twin(tmp_path, monkeypatch):
+    src = "from enum import Enum\nclass Other(Enum):\n    A = 'a'\n    B = 'b'\n    X = 'x'\n    Y = 'y'\n"
+    assert not [k for k in _fake_library(tmp_path, monkeypatch, src) if k.startswith("enum:")]
+
+
+def test_the_widened_gate_reports_the_adopt_des_enum():
+    sites = library_twins()
+    assert "enum:fransys_model.vocab.enums::OperatedBy" in sites
 
 
 def test_the_library_twin_gate_catches_a_re_added_enum(tmp_path, monkeypatch):

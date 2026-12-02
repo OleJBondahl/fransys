@@ -15,10 +15,10 @@ from fransys_model.vocab.tables import aspect_nodes
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 
-__all__ = ["function_groups_in_order"]
+__all__ = ["authoring_rung", "function_groups_in_order"]
 
 
-def _key_text(key: tuple[Any, ...]) -> tuple[Any, ...]:
+def authoring_rung(key: tuple[Any, ...]) -> tuple[Any, ...]:
     """An authoring key's parts in natural order, part by part (`F2` before `F10`)."""
     return tuple(natural_key(str(part)) for part in key)
 
@@ -58,8 +58,8 @@ def function_groups_in_order(model: Model, used: AbstractSet[Id[Any]]) -> tuple[
         (n for n in aspect_nodes(model).values() if n.aspect is Aspect.FUNCTION),
         key=lambda n: n.key,
     )
-    place = {text: rank for rank, text in enumerate(sorted({_key_text(n.key) for n in nodes}))}
-    ranked = sorted((n for n in nodes if n.id in used), key=lambda n: (place[_key_text(n.key)], n.key))
+    place = {text: rank for rank, text in enumerate(sorted({authoring_rung(n.key) for n in nodes}))}
+    ranked = sorted((n for n in nodes if n.id in used), key=lambda n: (place[authoring_rung(n.key)], n.key))
     heads = [n.id for n in ranked]
     blockers = _blockers(heads, tuple(layout_of(model, OrderHint).values()))
     order = None if blockers is None else _unblocked(len(heads), blockers)

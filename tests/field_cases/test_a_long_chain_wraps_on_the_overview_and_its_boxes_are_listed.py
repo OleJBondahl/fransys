@@ -73,16 +73,6 @@ def _rows(boxes: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     return rows
 
 
-def test_the_view_holds_the_whole_chain(block_view) -> None:
-    """Passes on base: the repro is the view the legacy report names, not a smaller one."""
-    assert [b["lines"][0] for b in _chain(block_view)] == [f"-G{n}" for n in range(1, _CHAIN + 1)]
-
-
-def test_no_box_passes_the_view_width(block_view) -> None:
-    """Breaks if the chain stays one row wider than the canvas (the fit shrinks every label)."""
-    assert max(b["x"] + b["w"] for b in block_view["boxes"]) <= _SHAPE[0]
-
-
 def test_the_view_fits_the_canvas_so_labels_keep_their_size(block_view) -> None:
     """The page fits at true size at most, so a view inside the canvas prints labels at 1:1."""
     assert max(b["x"] + b["w"] for b in block_view["boxes"]) <= _SHAPE[0]

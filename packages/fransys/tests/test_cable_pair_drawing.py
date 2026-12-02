@@ -69,7 +69,7 @@ def test_a_stub_stands_one_grid_unit_long_and_clear_of_the_tracks():
     """Every open wire has a run of one grid unit or a routed lower run, none of zero length."""
     for wire in _open_wires(_model()):
         stubs = [run for run in (wire.run_a, wire.run_b) if run]
-        assert stubs
+        assert len(stubs) == 2
         for run in stubs:
             assert len({p.x for p in run}) == 1
             assert abs(run[-1].y - run[0].y) > 0

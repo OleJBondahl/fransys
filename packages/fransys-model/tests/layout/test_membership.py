@@ -123,7 +123,7 @@ def test_a_membership_with_a_missing_holder_or_subject_is_refused_by_freeze() ->
 def test_a_conductor_only_subject_is_accepted() -> None:
     """A conductor end is a subject by its conductor id alone."""
     rec = _membership(on_page=True, on_sheet=False, function=False, port=False, conductor=True)
-    assert rec.conductor is not None
+    assert rec.conductor == Id(kind="conductor", value="2" * 32)
     assert rec.function is None
     assert rec.port is None
 
@@ -137,7 +137,7 @@ def test_a_port_and_conductor_subject_is_refused() -> None:
 def test_an_item_only_subject_is_accepted() -> None:
     """A unit outline or a connector box is a subject by its item id alone."""
     rec = _membership(on_page=True, on_sheet=False, function=False, port=False, item=True)
-    assert rec.item is not None
+    assert rec.item == Id(kind="item", value="3" * 32)
     assert (rec.function, rec.port, rec.conductor) == (None, None, None)
 
 

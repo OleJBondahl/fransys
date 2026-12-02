@@ -3,6 +3,8 @@
 import re
 from typing import TYPE_CHECKING, Final
 
+from fransys_model.kernel import natural_sorted
+
 from .errors import OverviewError
 
 if TYPE_CHECKING:
@@ -135,8 +137,8 @@ def fill(template: str, values: Mapping[str, str]) -> str:
     """`template` with each `@@NAME@@` filled from `values` in one pass (rules: README)."""
     tokens = set(_TOKEN.findall(template))
     if tokens != set(values):
-        missing = sorted(tokens - set(values))
-        unused = sorted(set(values) - tokens)
+        missing = natural_sorted(tokens - set(values))
+        unused = natural_sorted(set(values) - tokens)
         msg = f"the template and the values disagree: no value for {missing}, no token for {unused}"
         raise OverviewError(msg)
     return _TOKEN.sub(lambda match: values[match[1]], template)

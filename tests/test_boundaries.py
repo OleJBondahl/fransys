@@ -1,4 +1,4 @@
-"""First-party import boundaries of the workspace (the import table), checked with stdlib ast."""
+"""Import boundaries the `[tool.importlinter]` contracts cannot see (they own the table, decision 0658): surface, third-party, purity, render."""
 
 import ast
 import sys
@@ -27,25 +27,10 @@ PACKAGES_ROOT = ROOT / "packages"
 # `lean_surface` is the one home of "the surface"; the scripts are not a package, so `load_script` loads it.
 lean_surface = load_script("fransys_lean_surface", "lean_surface.py")
 
-# import name -> first-party packages it may import (itself is always allowed)
-ALLOWED: dict[str, frozenset[str]] = {
-    "fransys_kernel": frozenset({"refdef", "elecdef"}),
-    "fransys_model": frozenset({"fransys_kernel"}),
-    "electrical_symbols": frozenset(),
-    "fransys_parts": frozenset({"fransys_model"}),
-    "fransys_author": frozenset({"fransys_model"}),
-    "fransys_layout": frozenset({"fransys_model", "electrical_symbols"}),
-    "fransys_el": frozenset({"fransys_model", "fransys_layout", "electrical_symbols"}),
-    "fransys_render": frozenset({"fransys_model", "fransys_layout", "electrical_symbols"}),
-    "fransys_reports": frozenset({"fransys_model"}),
-    "fransys_pdf": frozenset({"fransys_model"}),
-    "fransys_kicad": frozenset({"fransys_model"}),
-    "fransys_wago": frozenset({"fransys_model"}),
-    "fransys_overview": frozenset({"fransys_model", "fransys_layout"}),
-}
-ALLOWED["fransys"] = frozenset(ALLOWED)
+# import name -> first-party packages it may import: `[tool.importlinter]` in the root pyproject.toml is the one home (decision 0658)
+ALLOWED = cast("dict[str, frozenset[str]]", load_script("fransys_import_table", "import_table.py").allowed_table(ROOT))
 
-FIRST_PARTY = frozenset(ALLOWED) | {"fransys"}
+FIRST_PARTY = frozenset(ALLOWED)
 
 # Every source package gets an entry: packages that import no third-party package, except the
 # ones named here. This must cover every package (not just the ones with an exception) because
@@ -73,11 +58,6 @@ THIRD_PARTY: dict[str, frozenset[str]] = {
 TYPE_CHECKER_ONLY = frozenset({"_typeshed"})
 
 
-def violations(package: str, source: str) -> set[str]:
-    """First-party top-level packages that `source` imports and `package` may not."""
-    return (top_level_imports(source) & FIRST_PARTY) - ALLOWED[package] - {package}
-
-
 def third_party_violations(package: str, source: str) -> set[str]:
     """Third-party top-level packages that `source` imports and `package` may not."""
     outside = top_level_imports(source) - FIRST_PARTY - sys.stdlib_module_names - TYPE_CHECKER_ONLY
@@ -102,16 +82,6 @@ def test_every_source_package_is_in_the_table():
     assert len(packages) == len(ALLOWED)
 
 
-@pytest.mark.parametrize("package_dir", _source_packages(), ids=lambda p: p.name)
-def test_package_imports_only_what_the_table_allows(package_dir: Path):
-    found = {
-        f"{path.relative_to(PACKAGES_ROOT)}: {name}"
-        for path in package_dir.rglob("*.py")
-        for name in violations(package_dir.name, path.read_text(encoding="utf-8"))
-    }
-    assert found == set()
-
-
 @pytest.mark.parametrize("package_dir", [p for p in _source_packages() if p.name in THIRD_PARTY], ids=lambda p: p.name)
 def test_package_imports_no_third_party_beyond_its_exceptions(package_dir: Path):
     found = {
@@ -122,11 +92,12 @@ def test_package_imports_no_third_party_beyond_its_exceptions(package_dir: Path)
     assert found == set()
 
 
-def test_the_check_can_fail():
-    assert violations("fransys_reports", "import fransys_render") == {"fransys_render"}
-    assert violations("fransys_author", "from fransys_parts.loader import load") == {"fransys_parts"}
-    assert violations("fransys_render", "from fransys_model.kernel import Model") == set()
-    assert violations("fransys_pdf", "from . import presets\nimport tomllib") == set()
+def test_the_table_is_read_from_the_importlinter_contracts(tmp_path: Path):
+    contract = '[[tool.importlinter.contracts]]\nid = "table-{}"\nsource_modules = ["{}"]\nforbidden_modules = {}\n'
+    config = "[tool.importlinter]\n" + contract.format("a", "a", '["c"]') + contract.format("b", "b", '["a", "c"]') + contract.format("c", "c", "[]")
+    (tmp_path / "pyproject.toml").write_text(config, encoding="utf-8")
+    table = load_script("fransys_import_table", "import_table.py").allowed_table(tmp_path)
+    assert table == {"a": frozenset({"b"}), "b": frozenset(), "c": frozenset({"a", "b"})}
 
 
 def extra_layout_names(source: str) -> list[tuple[int, str]]:
@@ -160,48 +131,6 @@ def test_the_frozen_layout_list_check_can_fail():
     assert extra_layout_names("from fransys_model import layout\n") == [(1, "layout")]
     assert extra_layout_names("import fransys_model.layout as lay\n") == [(1, "fransys_model.layout")]
     assert extra_layout_names("from fransys_model.vocab import Page\n") == []
-
-
-def test_layout_and_render_never_import_fransys_el():
-    """Seam 1 (layout-0192): the electrical package depends on the core, never the reverse."""
-    for core in ("fransys_layout", "fransys_render"):
-        assert "fransys_el" not in ALLOWED[core]
-        assert violations(core, "import fransys_el") == {"fransys_el"}
-
-
-CORE_DIR = PACKAGES_ROOT / "fransys-layout" / "src" / "fransys_layout" / "core"
-
-
-CORE_MAY_IMPORT = "fransys_model.kernel"
-
-
-def core_violations(source: str) -> set[str]:
-    """Absolute imports of `fransys_layout.core` source outside the standard library and `fransys_model.kernel` (E2, R3668)."""
-    found: set[str] = set()
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Import):
-            found.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            found.add(node.module)
-    return {name for name in found if name.split(".")[0] not in sys.stdlib_module_names and name != CORE_MAY_IMPORT}
-
-
-def test_the_placement_core_imports_nothing_outside_the_standard_library():
-    """layout-0269, E2 as amended by R3668: the core and `drawing.py` (layout-0315) import only the standard library and `fransys_model.kernel`."""
-    files = [*sorted(CORE_DIR.glob("*.py")), CORE_DIR.parent / "drawing.py"]
-    assert len(files) > 2
-    found = {f"{path.name}: {name}" for path in files for name in core_violations(path.read_text(encoding="utf-8"))}
-    assert found == set()
-
-
-def test_the_core_import_check_can_fail():
-    assert core_violations("import fransys_model") == {"fransys_model"}
-    assert core_violations("from fransys_model.derive import x") == {"fransys_model.derive"}
-    assert core_violations("from fransys_model import kernel") == {"fransys_model"}
-    assert core_violations("from fransys_model.kernel import natural_key") == set()
-    assert core_violations("from symdef import x") == {"symdef"}
-    assert core_violations("from fransys_layout import options") == {"fransys_layout"}
-    assert core_violations("from . import values\nimport typing\nimport dataclasses") == set()
 
 
 def test_the_third_party_check_can_fail():
@@ -872,12 +801,3 @@ def test_the_row_type_gate_can_fail():
     )
     assert row_types(source) == {"A", "B", "C"}
     assert row_types("class P(Protocol): ...\n") == set()
-
-
-DRAW_SOURCE = RENDER_SRC / "fransys_render" / "draw.py"
-
-
-def test_draw_imports_no_fransys_model():
-    """layout-0315: `svg` takes values and a library; render's new `draw.py` knows no model."""
-    assert {n for n in top_level_imports(DRAW_SOURCE.read_text(encoding="utf-8")) if "model" in n} == set()
-    assert top_level_imports("from fransys_model import Model\n") == {"fransys_model"}

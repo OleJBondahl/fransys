@@ -84,7 +84,7 @@ def test_a_misspelt_rail_raises_and_a_private_name_is_an_attribute_error(lib: Dr
     pin = d.device("A1", "TEST-PSU-24V").out["+"]
     ac = d.ac_supply("mains", "230", pin, pin, pin)
     with pytest.raises(AuthorError, match=r"no rail 'L4'; rails: L1, L2, L3"):
-        _ = ac.L4  # ty: ignore[unresolved-attribute] -- a misspelt rail is a ty error too
+        _ = ac.L4  # ty: ignore[missing-attribute] -- a misspelt rail is a ty error too
     with pytest.raises(AttributeError):
         getattr(ac, "_" + "nothing")
     dc = d.dc_supply("psu", d.device("G1", "TEST-PSU-24V").out)

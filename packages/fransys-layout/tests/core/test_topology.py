@@ -66,7 +66,7 @@ def test_a_symbol_with_the_terminal_structure_is_placed_the_same_whatever_it_is(
 
     terminal = build("t", item="terminal", unit="X1", group="terminals", child_of="strip")
     plain = build("p")
-    assert terminal.fans
+    assert len(terminal.fans) == 1
     assert _anon(terminal, "t") == _anon(plain, "p")
 
 

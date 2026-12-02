@@ -225,7 +225,7 @@ skid = 0
 distribution_board = 0
 machine_panel = 0
 mcc = 0
-panel_di16p = 4
+panel_di16p = 6  # R4312 (looks class, was 4): the door_inputs input of P2C (PIN-CAP-P2C) draws two more off-page terminal ends; KI-647 keeps the root
 remote_io = 0
 skid = 0
 
@@ -246,4 +246,4 @@ stock = 0
 
 [fallback_property]
 # R4121: failing cases of the lost-pin property (test_drawn_netlist, 143 cases over 8 pool shapes) per finding code; a case counts once per code. Every other code holds 0. It only falls.
-TEXT_HIDES_TEXT = 16  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured)
+TEXT_HIDES_TEXT = 7  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured)

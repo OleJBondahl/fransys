@@ -20,7 +20,7 @@ def test_units_come_before_items_and_strips_last_under_a_unit() -> None:
     top = next(i for i, r in enumerate(rows) if r.unit == outer)
     kids = _children(rows, top)
     labels = [r.label for r in kids]
-    assert kids[0].unit is not None
+    assert kids[0].unit == next(u for u, r in units(model).items() if r.parent == outer)
     assert labels[-3:] == ["-X1", "-X2", "-X9"]
     assert {"-D1", "-K1", "-K2", "-P1"} <= set(labels[1:-3])
 
@@ -34,7 +34,7 @@ def test_a_terminal_hangs_under_its_strip_and_rows_print_relative_to_their_unit(
     assert {r.label for r in _children(rows, x1)} == {"-X1:L:1", "-X1:L:2", "-X1:L:3"}
     up = by_label["-Z1"][1].parent
     assert up is not None
-    assert rows[up].unit is not None
+    assert rows[up].unit == next(u for u, r in units(model).items() if r.parent == outer)
     assert rows[up].unit != outer
 
 

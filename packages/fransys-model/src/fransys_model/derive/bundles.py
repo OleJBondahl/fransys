@@ -111,7 +111,7 @@ def _line_bundles(model: Model) -> list[Bundle]:
     found: list[Bundle] = []
     taken: set[Id[Port]] = set()
     for ids in line_conductors(model).values():
-        keys = [net.ports[0] for c in cores_in_lane_order(index, ids) if (net := drawn_net_of(model, conductors(model)[c].a)) is not None]
+        keys = [net.ports[0] for c in cores_in_lane_order(model, index, ids) if (net := drawn_net_of(model, conductors(model)[c].a)) is not None]
         if len(set(keys)) == len(keys) >= _MULTI and taken.isdisjoint(keys):
             taken.update(keys)
             found.append(Bundle(id=keys[0], nets=tuple(BundleNet(net=k, pole=i) for i, k in enumerate(keys)), form="line"))

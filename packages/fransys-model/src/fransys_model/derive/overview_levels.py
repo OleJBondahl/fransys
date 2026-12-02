@@ -44,7 +44,7 @@ from .rows import (
 
 __all__ = ["level_box", "open_strips", "overview_level", "strip_view"]
 
-type _Order = Callable[[BoxKey], tuple[tuple[Any, ...], str]]
+type _Order = Callable[[BoxKey], tuple[Any, ...]]
 
 # The block diagram's box text and order, read once per box for the whole engine run (O25).
 level_box_lines = Memo(box_lines)

@@ -48,6 +48,6 @@ def sets(request):
 
 def test_a_marker_of_two_sets_has_two_keys(sets) -> None:
     _, (first, second) = sets
-    assert len(first) > 0
+    assert len(first) == len(second)
     assert not {m.key for m in first} & {m.key for m in second}
     assert not {m.id for m in first} & {m.id for m in second}

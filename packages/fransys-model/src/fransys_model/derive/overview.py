@@ -16,11 +16,11 @@ from .lookups import (
     item_description,
     item_of_port,
     location_label,
-    pin_order,
     terminal_items,
 )
 from .memo import Memo
 from .order import NaturalKey, natural_key
+from .order_ladder import ladder_key
 from .rows import (
     OverviewGraph,
     OverviewLink,
@@ -154,7 +154,7 @@ def _signals(model: Model) -> tuple[OverviewSignal, ...]:
                 )
                 for port in net.ports
             ),
-            key=lambda one: (ends[one.item], pin_order(one.marking, one.port)),
+            key=lambda one: (ends[one.item], ladder_key(model, one.port)),
         )
         if len({one.item for one in found}) >= _SIGNAL_ITEMS:
             signals.append(OverviewSignal(ports=tuple(found)))
@@ -163,7 +163,7 @@ def _signals(model: Model) -> tuple[OverviewSignal, ...]:
             signals,
             key=lambda s: (
                 ends[s.ports[0].item],
-                pin_order(s.ports[0].marking, s.ports[0].port),
+                ladder_key(model, s.ports[0].port),
             ),
         )
     )

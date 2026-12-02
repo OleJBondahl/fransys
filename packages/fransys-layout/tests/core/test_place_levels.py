@@ -42,7 +42,7 @@ def levels(spelled: dict[str, str]) -> list[str]:
 
 @pytest.mark.parametrize("form", ["{}", "T{:04d}"])
 def test_nine_overlapping_trunks_do_not_depend_on_how_fan_ids_are_spelled(form: str) -> None:
-    assert len(TRUNKS) > EXACT_LIMIT  # the greedy order runs: it breaks ties by natural fan order
+    assert len(TRUNKS) == 9 > EXACT_LIMIT  # the greedy order runs: it breaks ties by natural fan order
     ranked = sorted((t[0] for t in TRUNKS), key=natural_key)
     spelled = {f: form.format(n) for n, f in enumerate(ranked, 1)}
     same = {f: f for f, *_ in TRUNKS}

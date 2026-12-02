@@ -6,6 +6,7 @@ Nothing here writes a record; `Design` and `Scope` call these and own the writes
 import dataclasses
 from typing import TYPE_CHECKING, Any
 
+from fransys_model.kernel import natural_join
 from fransys_model.layout import Profile as ModelProfile
 from fransys_model.vocab import Item as ModelItem
 from fransys_model.vocab import Unit as ModelUnit
@@ -73,13 +74,13 @@ def _stamped(records: tuple[Record, ...], *, unit: Id[ModelUnit] | None, externa
 
 def _validated_fields(given: dict[str, Any], required: tuple[str, ...], defaults: dict[str, Any], *, what: str) -> dict[str, Any]:
     allowed = set(required) | set(defaults)
-    unknown = sorted(set(given) - allowed)
+    unknown = set(given) - allowed
     if unknown:
-        msg = f"{what}() does not have {', '.join(unknown)}; valid: {', '.join(sorted(allowed))}"
+        msg = f"{what}() does not have {natural_join(unknown)}; valid: {natural_join(allowed)}"
         raise AuthorError(msg)
-    missing = sorted(set(required) - set(given))
+    missing = set(required) - set(given)
     if missing:
-        msg = f"{what}() is missing {', '.join(missing)}"
+        msg = f"{what}() is missing {natural_join(missing)}"
         raise AuthorError(msg)
     return {**defaults, **given}
 

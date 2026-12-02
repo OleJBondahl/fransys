@@ -29,10 +29,12 @@ def _reached(layout: Any, net_id: str) -> set[tuple[str, str]]:
 def test_every_device_end_of_the_card_supply_net_is_wired() -> None:
     from placement_corpus.run import observed
 
-    found = []
+    seen: set[tuple[str, str]] = set()
+    unwired: set[tuple[str, str]] = set()
     for problem, _, layout in observed("panel_di16p").caught("solves"):
-        for net in problem.nets:
-            ends = {(p.sym.split()[0], p.pin) for p in net.pins}
-            if ends >= DEVICE_ENDS:
-                found.append(DEVICE_ENDS - _reached(layout, net.id))
-    assert found == [set()]
+        for net in problem.nets:  # a drawn net never joins across a strip bridge: each end sits on its own strip point's net
+            here = {(p.sym.split()[0], p.pin) for p in net.pins} & DEVICE_ENDS
+            seen |= here
+            unwired |= here - _reached(layout, net.id)
+    assert seen == DEVICE_ENDS
+    assert unwired == set()

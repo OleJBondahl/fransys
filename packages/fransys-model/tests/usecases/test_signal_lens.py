@@ -11,7 +11,7 @@ from fransys_model.kernel import freeze
 
 
 def test_the_lens_lists_every_channel_with_its_kind_and_field_device() -> None:
-    """Channels and bound devices agree with the PLC list; every kind appears on this design."""
+    """Channels and bound devices agree with the PLC list; the cabinet's modules give digital in and analogue in."""
     model = freeze(build_cabinet())
     lens = signal_lens(model)
     channels = [c for module in lens for c in module.channels]
@@ -21,7 +21,7 @@ def test_the_lens_lists_every_channel_with_its_kind_and_field_device() -> None:
     assert sorted(str(c.signal_name) for c in bound) == sorted(str(r.signal_name) for r in rows if r.field_device)
     assert all(c.device_item is not None and c.device_designation for c in bound)
     assert {c.kind for c in channels} <= set(SignalKind)
-    assert len({c.kind for c in channels}) > 1
+    assert {c.kind for c in channels} == {SignalKind.DIGITAL_IN, SignalKind.ANALOGUE_IN}
 
 
 def test_the_lens_lists_no_module_without_a_channel() -> None:

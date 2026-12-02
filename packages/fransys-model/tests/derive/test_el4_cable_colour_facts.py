@@ -64,7 +64,9 @@ def _core(plant: Plant, index: int) -> Id[Conductor]:
 def test_cable_product_is_the_product_of_the_items_part() -> None:
     # MUTATION: `cable_product` keys the product by item, not by part
     model = _plant(("BN",)).model()
-    assert cable_product(model, make_id(Item, ("w1",))) is not None
+    product = cable_product(model, make_id(Item, ("w1",)))
+    assert product is not None
+    assert product.core_colours == ("BN",)
     assert cable_product(model, make_id(Item, ("nobody",))) is None
 
 

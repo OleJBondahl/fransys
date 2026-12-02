@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from fransys_model.kernel import natural_join
 from fransys_model.vocab import THROW_ROLES
 
 from . import _toml
@@ -38,7 +39,7 @@ def _check_changeover_roles(entry: _toml.Table, path: str, line: int) -> list[Fi
             "CHANGEOVER_ROLE",
             path,
             line,
-            f"port {port.get('name')!r} of a contact_co function has role {port['role']!r}, not one of {', '.join(sorted(_THROW_ROLES))}",
+            f"port {port.get('name')!r} of a contact_co function has role {port['role']!r}, not one of {natural_join(_THROW_ROLES)}",
         )
         for port in ports
         if type(port) is dict and type(port.get("role")) is str and port["role"] not in _THROW_ROLES

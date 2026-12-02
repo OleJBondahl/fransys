@@ -117,7 +117,7 @@ def test_a_group_on_a_net_with_a_hub_stays_a_fan() -> None:
     syms = [free("h"), elem("a"), elem("b"), elem("tail", stand_s="GROUND")]
     flow = flow_of(syms, [net("x", "h.s", "a.n", "b.n"), net("y", "a.s", "b.s", "tail.n")])
     assert all(len(column.lanes) == 1 for column in flow.columns)
-    assert flow.fans
+    assert len(flow.fans) == 2
 
 
 @pytest.mark.parametrize(

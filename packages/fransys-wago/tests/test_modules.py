@@ -55,8 +55,10 @@ def test_the_fragment_has_the_shape_of_the_spec(demo_rack):
     assert all((len(line) - len(line.lstrip(" "))) % 2 == 0 for line in text.splitlines())
 
 
-def test_the_golden_is_exact_bytes(demo_rack):
+def test_the_golden_is_exact_bytes(demo_rack, *, regenerate):
     text = modules_xml(demo_rack.freeze(), demo_rack.rack)
+    if regenerate:
+        GOLDEN.write_bytes(text.encode("utf-8"))
     assert GOLDEN.read_bytes() == text.encode("utf-8")
     assert b"\r" not in GOLDEN.read_bytes()
 

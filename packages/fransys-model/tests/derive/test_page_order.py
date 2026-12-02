@@ -1,4 +1,4 @@
-"""One page order, one diagram sheet order and one installed test (render-0015, model-0270)."""
+"""One page order and one installed test (render-0015, model-0270)."""
 
 from typing import TYPE_CHECKING
 
@@ -7,15 +7,11 @@ from derive_helpers import numbered_page as _page
 from plant import Plant
 
 from fransys_model.derive import (
-    DiagramSheet,
-    diagram_sheet_order_key,
     document_pages,
     ordered_pages,
 )
-lazy from fransys_model.vocab.core import Unit
 
 if TYPE_CHECKING:
-    from fransys_model.kernel import Id
     from fransys_model.layout import DrawingSet
 
 _PLANT = Plant()
@@ -47,11 +43,3 @@ def test_pages_can_leave_out_a_replica_only_set(monkeypatch) -> None:
     monkeypatch.setattr(document_pages, "is_replica_only_undrawn", lambda _m, s: s.number == 2)
     assert [p.id for p in ordered_pages(model, include_replica_only=False)] == [pages[0].id]
     assert [p.id for p in ordered_pages(model)] == [pages[0].id, pages[1].id]
-
-
-def test_diagram_sheets_run_absolute_reading_first_then_by_number() -> None:
-    def sheet(number: int, unit: Id[Unit] | None) -> DiagramSheet:
-        return DiagramSheet(unit=unit, number=number)
-
-    a, b, c = sheet(2, _UNIT), sheet(1, _UNIT), sheet(3, None)
-    assert sorted((a, b, c), key=diagram_sheet_order_key) == [c, b, a]

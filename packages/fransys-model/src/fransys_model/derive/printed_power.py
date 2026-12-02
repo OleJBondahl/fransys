@@ -10,7 +10,7 @@ from fransys_model.vocab.tables import nets
 
 from .facts.net_facts import net_potential
 from .instance_tag import unit_system_designation
-from .order import NaturalKey, natural_key
+from .order_ladder import ladder_key
 from .power import net_whole_kind, port_power_kind, power_kind
 from .tag_text import item_tag_text
 
@@ -60,16 +60,11 @@ def power_text(model: Model, net: Id[Net]) -> str | None:
     return None if text is None else _printed(model, text, kind, nets(model)[net].ports[0])
 
 
-def _text_order(model: Model, net: Net) -> tuple[NaturalKey, Id[Net]]:
-    """First-wins order of declared nets: printed name or potential, naturally, then id."""
-    return natural_key(net.name or net_potential(model, net.id) or ""), net.id
-
-
 @digest_cached(DIGEST_CACHE_SIZE)
 def _texts(model: Model) -> frozendict[Id[Port], str | None]:
-    """Each power physical net (the whole, bridges joined) base text by its first port: the first declared net's, by net id."""
+    """Each power physical net (the whole, bridges joined) base text by its first port: the first declared net's, by ladder order."""
     texts: dict[Id[Port], str | None] = {}
-    for net in sorted(nets(model).values(), key=lambda n: _text_order(model, n)):
+    for net in sorted(nets(model).values(), key=lambda n: ladder_key(model, n.id)):
         if net_whole_kind(model, net) is PowerKind.NONE:
             continue
         for port in net.ports:

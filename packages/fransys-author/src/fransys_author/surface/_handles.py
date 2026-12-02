@@ -10,7 +10,7 @@ lazy from fransys_author.design import Scope
 lazy from fransys_author.handles import Fn as EngineFn
 lazy from fransys_author.surface import _fn_pole, _throws
 lazy from fransys_author.surface._removed import refuse
-lazy from fransys_model.derive import pin_order
+lazy from fransys_model.derive.order import pin_rungs
 lazy from fransys_model.elecdef import Signal
 lazy from fransys_model.kernel import Id, natural_join
 lazy from fransys_model.vocab import Function as ModelFunction
@@ -80,7 +80,7 @@ class Fn[P: str | int = Any]:
 
         Does not follow the part file's order. `a.pins[i]` is the i-th pin, counted from 0.
         """
-        return tuple(sorted(self._fn.ports, key=lambda pin: pin_order(pin.name, pin.id)))
+        return tuple(sorted(self._fn.ports, key=lambda pin: pin_rungs(pin.name, pin.key)))
 
     def _pins(self) -> list[tuple[str, Pin]]:
         return [(self._fn.name, pin) for pin in self._fn.ports]

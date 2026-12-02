@@ -18,9 +18,9 @@ def test_readers_expose_the_table_values():
 def test_the_library_reads_both_reserved_codes():
     earth, screen = core_colour(RESERVED_CODES["protective earth"]), core_colour(RESERVED_CODES["shield"])
     assert earth is not None
-    assert earth.protective
+    assert earth.protective is True
     assert screen is not None
-    assert screen.screen
+    assert screen.screen is True
     assert RESERVED_CODES["shield"] not in Colour.__members__
 
 

@@ -8,6 +8,7 @@ from fransys_model.derive.facts.supply_sources import (
     supplies_by_potential,
     supply_differences,
 )
+from fransys_model.kernel import natural_sorted
 from fransys_model.vocab.codes import finding
 lazy from fransys_model.kernel import Finding
 
@@ -42,7 +43,7 @@ def _supply_differs(model: Model) -> list[Finding]:
 def _potential_in_two_supplies(model: Model) -> list[Finding]:
     found = []
     for potential, members in supplies_by_potential(model).items():
-        names = sorted({supply.name for supply in members})
+        names = natural_sorted({supply.name for supply in members})
         if len(names) <= 1:
             continue
         message = f"potential {potential!r} is a rail of more than one supply: {', '.join(map(repr, names))}"

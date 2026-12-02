@@ -3,6 +3,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, Final
 
+from fransys_model.kernel import natural_join
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.tables import part_libraries
 lazy from fransys_model.kernel import Finding, findings_sorted
@@ -27,7 +28,7 @@ def check_part_library(model: Model) -> tuple[Finding, ...]:
         finding(
             PART_LIBRARY_VERSION_CONFLICT,
             tuple(library.id for library in libraries),
-            f"part library {name} is recorded with versions " + ", ".join(sorted({library.version for library in libraries})),
+            f"part library {name} is recorded with versions " + natural_join({library.version for library in libraries}),
         )
         for name, libraries in by_name.items()
         if len({library.version for library in libraries}) > 1

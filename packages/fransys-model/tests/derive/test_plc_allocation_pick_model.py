@@ -14,6 +14,7 @@ from fransys_model.checks.plc import PLC_BINDING_SIGNAL_MISMATCH, check_plc
 from fransys_model.derive.passes._plc_ambiguous import PLC_REQUEST_AMBIGUOUS
 from fransys_model.derive.passes.plc_allocation import allocate_plc
 from fransys_model.elecdef import Signal
+from fransys_model.vocab.finding_ref import ref
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
@@ -69,6 +70,9 @@ def test_w2_with_no_channel_of_the_asked_kind_it_binds_and_the_mismatch_names_bo
     assert _bound(model) == {request: channel}
     (mismatch,) = check_plc(model)
     assert mismatch.code == PLC_BINDING_SIGNAL_MISMATCH
+    assert "asks for di but its channel" in mismatch.message
+    assert f"its channel {ref(channel)} is do" in mismatch.message
+    assert " is do: rewire" in mismatch.message
     assert "rewire it to a di channel, or ask for do" in mismatch.message
 
 

@@ -75,8 +75,10 @@ def test_nets_match_the_rows(demo_board, sexpr):
     assert [_one(net, "name")[1] for net in nets] == ["GND", "SIG", "VCC"]
 
 
-def test_golden_is_exact_bytes(demo_board):
+def test_golden_is_exact_bytes(demo_board, *, regenerate):
     text = netlist(demo_board.freeze(), demo_board.board.item)
+    if regenerate:
+        GOLDEN.write_bytes(text.encode("utf-8"))
     assert GOLDEN.read_bytes() == text.encode("utf-8")
     assert b"\r" not in GOLDEN.read_bytes()
     assert text.endswith(")\n")
@@ -114,8 +116,10 @@ def test_a_part_not_installed_is_still_emitted_marked_dnp(demo_board, sexpr, edi
     assert _stamps(root) == _stamps(installed)
 
 
-def test_the_dnp_golden_is_exact_bytes(demo_board, edit):
+def test_the_dnp_golden_is_exact_bytes(demo_board, edit, *, regenerate):
     text = netlist(_without_r2(demo_board, edit), demo_board.board.item)
+    if regenerate:
+        GOLDEN_DNP.write_bytes(text.encode("utf-8"))
     assert GOLDEN_DNP.read_bytes() == text.encode("utf-8")
     assert text.count('(property (name "dnp"))') == 1
 

@@ -57,5 +57,5 @@ def test_trunks_of_different_nets_never_share_a_track(fans: int, width: int) -> 
     """Whole class: every pair of trunks on a page, wrapped rows and box-pin spans included."""
     layout = solved_of(wrapped_box_fans(fans, width))
     trunks = [w for p in layout.routes.pages for w in p.wires if w.kind == "trunk"]
-    assert len({w.net for w in trunks}) >= fans  # every fan draws a trunk line
+    assert len({w.net for w in trunks}) == fans  # every fan draws a trunk line
     assert trunk_touches(layout.routes) == []

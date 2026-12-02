@@ -96,13 +96,13 @@ def test_one_label_holds_on_lone() -> None:
 
 def test_one_label_flags_duplicate() -> None:
     msgs = check_one_label(lone().placement, [OVER_WIRE, OVER_WIRE])
-    assert msgs
+    assert len(msgs) == 1
     assert "S1" in msgs[0]
 
 
 def test_one_label_flags_missing() -> None:
     msgs = check_one_label(lone().placement, [])
-    assert msgs
+    assert len(msgs) == 1
     assert "S1" in msgs[0]
 
 
@@ -113,7 +113,7 @@ def test_conflicts_hold_on_lone() -> None:
 
 def test_conflicts_flags_label_over_wire() -> None:
     msgs = _conflicts(under_wire(), [OVER_WIRE])
-    assert msgs
+    assert len(msgs) == 1
     assert "S1" in msgs[0]
 
 
@@ -139,7 +139,7 @@ def test_first_free_flags_a_label_off_its_candidates() -> None:
     corner, box = _cands(case)[1]
     assert _first_free(case, [AnnexBox("S1", 1, box, corner)]) == []
     msgs = _first_free(case, [AnnexBox("S1", 1, Box(box.x + 1, box.y, box.w, box.h), corner)])
-    assert msgs
+    assert len(msgs) == 1
     assert "S1" in msgs[0]
 
 
@@ -158,7 +158,7 @@ def test_label_order_flags_reverse() -> None:
         AnnexBox("S2", 1, Box(0, 0, 16, 8), "BL"),
     ]
     msgs = check_label_order(lone().placement, labels)
-    assert msgs
+    assert len(msgs) == 1
     assert "S2" in msgs[0]
 
 

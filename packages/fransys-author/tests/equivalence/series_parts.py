@@ -200,6 +200,7 @@ def _terminals_and_cables(draft: Draft, lib) -> None:
     for mpn, colours in (
         ("TEST-CBL-4", ("BN", "BU", "BK", "GNYE")),
         ("TEST-CBL-3", ("BN", "BU", "BK")),
+        ("TEST-CBL-4N", ("BN", "BU", "BK", "GY")),
     ):
         cable = _part(
             draft, lib, manufacturer="TestCo", mpn=mpn,

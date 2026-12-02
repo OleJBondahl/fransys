@@ -6,7 +6,7 @@ lazy from collections.abc import Mapping
 from fransys_author._keys import scoped, spliced
 from fransys_author._origin import caller_origin
 from fransys_author.errors import AuthorError
-from fransys_model.kernel import make_id
+from fransys_model.kernel import make_id, natural_sorted
 from fransys_model.vocab import ContactFit, ContactsFacet, FunctionKind
 
 if TYPE_CHECKING:
@@ -20,7 +20,7 @@ def _pins(design: Design, mpn: str) -> list[str]:
     bundle = catalogue.bundle(catalogue.find(mpn))
     kinds = {f.id: f.kind for f in bundle.function_templates}
     ports = bundle.port_templates
-    pins = sorted(p.name for p in ports if kinds[p.function] is FunctionKind.CONNECTOR)
+    pins = natural_sorted(p.name for p in ports if kinds[p.function] is FunctionKind.CONNECTOR)
     if not pins:
         msg = f"contacts= needs a connector part; {mpn!r} has no connector function"
         raise AuthorError(msg)
@@ -39,7 +39,7 @@ def validate(design: Design, mpn: str, contacts: str | Mapping[str, str] | None)
     if not contacts:
         msg = "contacts= is an empty mapping; give an MPN, or a pin to MPN mapping"
         raise AuthorError(msg)
-    bad = sorted(set(contacts) - set(pins))
+    bad = natural_sorted(set(contacts) - set(pins))
     if bad:
         msg = f"contacts= names pin {bad[0]!r}, which {mpn!r} lacks; pins: {', '.join(pins)}"
         raise AuthorError(msg)

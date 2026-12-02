@@ -20,6 +20,7 @@ from fransys_model.derive.facts.subjects import subject_kind
 from fransys_model.derive.instance_tag import instance_name, instance_tags
 from fransys_model.derive.lookups import position_rank
 from fransys_model.derive.order_authoring import functions_by_authoring_key
+from fransys_model.derive.order_ladder import designation_key, ladder_key, pin_rungs
 from fransys_model.derive.placement_reads import has_function, port_function, port_name
 from fransys_model.kernel import (
     DIGEST_CACHE_SIZE,
@@ -65,10 +66,12 @@ __all__ = [
     "functions_in_order",
     "in_designation_order",
     "in_place_order",
+    "ladder_key",
     "location_key",
     "locations_in_order",
     "natural_key",
     "order_hint_key",
+    "pin_rungs",
     "placement_key",
     "plc_channel_key",
     "plc_channel_tie",
@@ -101,11 +104,6 @@ def change_key(change: Change) -> tuple[NaturalKey, str]:
     return natural_key(change.subject), change.field
 
 
-def designation_key(model: Model, item: Id[Item]) -> NaturalKey:
-    """`natural_key` of `item`'s printed designation: the one spelling of "by designation"."""
-    return natural_key(item_designation(model, item))
-
-
 def widest_text(texts: Iterable[str]) -> str:
     """The longest of `texts` (the first on a tie); "" when there are none."""
     return max(texts, key=len, default="")
@@ -129,16 +127,17 @@ def _function_key(model: Model, function: Id[Function]) -> NaturalKey:
     return memo[function] if function in memo else memo.setdefault(function, natural_key(function_order_text(model, function)))
 
 
-def _function_rank(model: Model, key: Id[Function] | Id[Port]) -> tuple[NaturalKey, NaturalKey, Id[Any]]:
+def _function_rank(model: Model, key: Id[Function] | Id[Port]) -> tuple[NaturalKey, NaturalKey, tuple[Any, ...]]:
+    tie = ladder_key(model, key)[3]
     as_function = cast("Id[Function]", key)
     if has_function(model, as_function):
-        return _function_key(model, as_function), (), key
+        return _function_key(model, as_function), (), tie
     port = cast("Id[Port]", key)
-    return _function_key(model, cast("Id[Function]", port_function(model, port))), natural_key(port_name(model, port)), key
+    return _function_key(model, cast("Id[Function]", port_function(model, port))), natural_key(port_name(model, port)), tie
 
 
 def functions_in_order(model: Model, keys: Iterable[Id[Function] | Id[Port]]) -> tuple[Id[Function] | Id[Port], ...]:
-    """Function keys (or a pin view's port) in `function_order_text` order, a port by its name; the Id ends a full tie."""
+    """Function keys (or a pin view's port) in `function_order_text` order, a port by its name; the authoring key ends a full tie."""
     return tuple(sorted(keys, key=lambda key: _function_rank(model, key)))
 
 
@@ -393,9 +392,9 @@ def _end_key(model: Model, end: ConductorEnd | MateEnd) -> tuple[str, ...]:
     return (end.mate.value,) if isinstance(end, MateEnd) else conductors(model)[end.conductor].key
 
 
-def cores_in_lane_order(index: Mapping[Id[Conductor], int], conductors: Iterable[Id[Conductor]]) -> list[Id[Conductor]]:
-    """A line's conductors by core index (a wire past the cores has none and goes first), then id."""
-    return sorted(conductors, key=lambda c: (index.get(c, 0), c.value))
+def cores_in_lane_order(model: Model, index: Mapping[Id[Conductor], int], found: Iterable[Id[Conductor]]) -> list[Id[Conductor]]:
+    """A line's conductors by core index (a wire past the cores has none and goes first), then the ladder."""
+    return sorted(found, key=lambda c: (index.get(c, 0), ladder_key(model, c)))
 
 
 def order_hint_key(hint: OrderHint) -> AuthoringKey:

@@ -63,6 +63,13 @@ def test_two_four_pin_connectors_pair_one_to_one_in_pin_order(lib: Draft) -> Non
     assert _wires(d) == _pairs(j1.x, j2.x, [(n, n) for n in "1234"])
 
 
+def test_two_four_pin_connectors_pair_one_to_one_in_pin_order_through_a_four_core_cable(lib: Draft) -> None:
+    d = design(lib, place="C1")
+    j1, j2 = d.device("J1", "TEST-CONN-4"), d.device("J2", "TEST-CONN-4")
+    d.series(j1.x, d.cable("W5", "TEST-CBL-4N"), j2.x, wire=WIRE)
+    assert _wires(d) == _pairs(j1.x, j2.x, [(n, n) for n in "1234"])
+
+
 def test_pins_with_other_names_pair_in_pin_order_through_a_cable(lib: Draft) -> None:
     d = design(lib, place="C1")
     j1, j2 = d.device("X2", "TEST-CONN-NAMED"), d.device("X3", "TEST-CONN-OTHER")

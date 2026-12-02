@@ -39,9 +39,9 @@ def test_rows_are_frozen_and_slotted() -> None:
 def test_contact_kinds_are_contacts_and_only_the_changeover_changes_over() -> None:
     """NO, NC, CO and SWITCH are contacts; `plain_contact` leaves `SWITCH` out."""
     for kind in _CONTACTS:
-        assert function_role_of(kind).contact
-        assert function_role_of(kind).plain_contact
-    assert function_role_of(FunctionKind.SWITCH).contact
+        assert function_role_of(kind).contact is True
+        assert function_role_of(kind).plain_contact is True
+    assert function_role_of(FunctionKind.SWITCH).contact is True
     assert not function_role_of(FunctionKind.SWITCH).plain_contact
     changing = {kind for kind, row in _ROWS.items() if row.changeover}
     assert changing == {FunctionKind.CONTACT_CO}
@@ -84,9 +84,9 @@ def test_the_switched_link_does_not_join_the_net() -> None:
     """A switched link is a pole, switched, and outside the physical net; a protective one too."""
     assert LINK_ROLES[LinkKind.SWITCHED] == LinkRole(pole=True, switched=True, passes_rail=True)
     assert all(row.passes_rail for row in LINK_ROLES.values())
-    assert LINK_ROLES[LinkKind.CONDUCTIVE].joins_net
+    assert LINK_ROLES[LinkKind.CONDUCTIVE].joins_net is True
     assert not LINK_ROLES[LinkKind.PROTECTIVE].joins_net
-    assert LINK_ROLES[LinkKind.PROTECTIVE].protective
+    assert LINK_ROLES[LinkKind.PROTECTIVE].protective is True
 
 
 def test_a_kind_added_without_a_row_fails_at_import() -> None:
@@ -98,9 +98,9 @@ def test_a_kind_added_without_a_row_fails_at_import() -> None:
 
 def test_function_role_of_returns_the_row_of_the_kind() -> None:
     """The kind-taking fact gives each kind its own row, not a neighbour's."""
-    assert function_role_of(FunctionKind.PROTECTION).protects
+    assert function_role_of(FunctionKind.PROTECTION).protects is True
     assert function_role_of(FunctionKind.CONTACT_NO).closed_at_rest is False
-    assert function_role_of(FunctionKind.TERMINAL).terminal
+    assert function_role_of(FunctionKind.TERMINAL).terminal is True
     assert not function_role_of(FunctionKind.GENERIC).protects
 
 

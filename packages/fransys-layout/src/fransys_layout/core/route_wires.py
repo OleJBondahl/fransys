@@ -148,7 +148,7 @@ def _box_wire(env: RouteEnv, col: Column, slot: tuple[bool, int], end: End) -> D
         return _refused(text)
     if net in env.referenced and box.sym not in env.placed:
         return Drawn()  # a spilled column's box stands on another page: the tag pair is the join
-    return _box_pair(env, net, box, PinRef(cell.sym, pin)) or _refused(f"box {box.sym} is not placed on page {env.page}; place it or cut its net")
+    return _box_pair(env, net, box, PinRef(cell.sym, pin)) or _refused(f"box {box.sym} is not placed in this set; place it or cut its net")
 
 
 def _end_wires(env: RouteEnv, col: Column) -> Drawn:

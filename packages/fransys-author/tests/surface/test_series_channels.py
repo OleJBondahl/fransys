@@ -84,6 +84,14 @@ def test_a_fixed_channel_is_taken_and_a_later_call_skips_it(lib: Draft) -> None:
     assert _wired(d, a1.di_2["I2"])
 
 
+def test_a_fixed_channel_inside_a_parallel_is_taken(lib: Draft) -> None:
+    d = design(lib, place="C1")
+    a1, k1 = d.device("A1", "TEST-PLC-IO"), d.device("K1", "TEST-KM-3P")
+    d.series(_button(d, "S1").contact, d.parallel(a1.di_1, k1.coil), wire=WIRE)
+    d.series(_button(d, "S2").contact, a1, wire=WIRE)
+    assert _wired(d, a1.di_2["I2"])
+
+
 def test_a_module_with_every_channel_taken_raises(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1 = d.device("A1", "TEST-PLC-IN")

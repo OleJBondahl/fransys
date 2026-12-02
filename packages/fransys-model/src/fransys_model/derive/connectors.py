@@ -23,9 +23,10 @@ from .facts.mates import mate_port_of
 from .far_ends import far_ends
 from .indexes import build_indexes
 from .location_text import port_designation_in, product_designation_in
-from .lookups import connector_facets, descendants, net_name, pin_order, require, scope_context
+from .lookups import connector_facets, descendants, net_name, require, scope_context
 from .mate_rows import mate_partners
 from .order import in_designation_order, natural_key
+from .order_ladder import ladder_key
 from .report_scope import unit_boards
 from .rows import ConnectorPin, ConnectorRow
 from .structure import boards
@@ -183,7 +184,7 @@ def _pins(
                 ends=_pin_ends(model, port, mate_port, unit=unit, context=context),
             )
         )
-    return tuple(sorted(pins, key=lambda pin: pin_order(pin.marking, pin.port)))
+    return tuple(sorted(pins, key=lambda pin: ladder_key(model, pin.port)))
 
 
 def _pin_ends(

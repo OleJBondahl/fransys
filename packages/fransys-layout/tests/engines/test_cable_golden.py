@@ -8,7 +8,6 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import Any
 
-import pytest
 from cable_models import MODELS
 
 from fransys_model.derive.cable_drawing import cable_block_key, drawn_blocks
@@ -16,12 +15,6 @@ from fransys_model.kernel import Id, Model
 lazy from fransys_layout import CableLayout
 
 _GOLDEN = Path(__file__).resolve().parent.parent / "golden" / "cable_blocks.txt"
-
-
-@pytest.fixture
-def regenerate(request: pytest.FixtureRequest) -> bool:
-    """True under `--regenerate-golden`: the golden is rewritten instead of compared."""
-    return bool(request.config.getoption("--regenerate-golden"))
 
 
 def _name(model: Model, found: Id[Any]) -> str:

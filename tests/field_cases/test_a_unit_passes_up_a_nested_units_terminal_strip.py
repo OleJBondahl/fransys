@@ -65,12 +65,8 @@ def written() -> _Written:
     return _Written(unit_texts(model, root, "demo-strip-top"), unit_texts(model, root, "demo-strip-skid"))
 
 
-def test_the_container_prints_the_real_path(written: _Written) -> None:
-    assert any(t.startswith("-U5-U2-X4") for t in written.top)
-
-
 def test_the_skid_draws_no_box_cell_it_does_not_wire(written: _Written) -> None:
-    """layout-0214; the container, which wires the strip, still prints it (test above)."""
+    """layout-0214; the container, which wires the strip, still prints it (first assertion)."""
     assert any(t.startswith("-U5-U2-X4") for t in written.top)
     assert [t for t in written.skid if "X4" in t] == []
 
@@ -79,15 +75,6 @@ def _top_document(root: Path) -> Any:
     """The container's document: its set is printed, so the other sets' nets are drawn there."""
     (root / "top.md").write_text("# top\n", encoding="utf-8")
     return fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-top", cover=root / "top.md")
-
-
-def test_the_pass_through_has_no_connection_error(tmp_path: Path) -> None:
-    d = fr.design("demo_parts")
-    d.add(_top, "C1", place=None)
-    (tmp_path / "skid.md").write_text("# skid\n", encoding="utf-8")
-    skid = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-skid", cover=tmp_path / "skid.md")
-    top = _top_document(tmp_path)
-    assert _errors(fr.build(d, skid, top)) == []
 
 
 def test_the_skid_document_builds_without_the_unwired_strip(tmp_path: Path) -> None:

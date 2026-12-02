@@ -133,7 +133,6 @@ RULED = frozenset(
         "open_core_rows",
         "part_function_rows",
         "part_rating",
-        "pin_order",
         "placements",
         "plc_channel_rows",
         "plc_rack_modules",

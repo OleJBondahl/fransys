@@ -99,6 +99,7 @@ def test_a_part_box_side_pins_every_pin_of_its_function_over_the_power_rule() ->
     (output,) = (f for f in functions(model).values() if f.name == "output")
     tmpl = function_templates(model)
     assert output.template is not None
+    assert output.template in tmpl
     own = [p.id for p in ports(model).values() if p.function == output.id]
     assert set(pinned_box_sides(model, own).values()) == {"n"}
     for word, side in (("top", "n"), ("bottom", "s")):

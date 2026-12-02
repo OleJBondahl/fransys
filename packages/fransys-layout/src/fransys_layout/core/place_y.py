@@ -266,10 +266,10 @@ def _loosened(env: PageEnv, trunks: AbstractSet[str]) -> list[Finding]:
 
 
 def _cycle_text(env: PageEnv, base: Graph) -> str:
-    """Name the page and the symbols of the ring (their problem keys), and the fix."""
+    """Name the symbols of the ring (their problem keys), and the fix."""
     keys = ", ".join(sorted(ring_symbols(env, base), key=natural_key)) or "none found"
     return (
-        f"page {env.plan.page}: cyclic y constraints through symbols {keys}: a column feeds its "
+        f"cyclic y constraints through symbols {keys}: a column feeds its "
         "own head through a fan, or a card box ties fans into a ring (split it in stage 1), "
         "or a stage 5 foreign clearance contradicts the hard order (a place_foreign defect: report it)"
     )

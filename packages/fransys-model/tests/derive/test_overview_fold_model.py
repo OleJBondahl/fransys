@@ -32,7 +32,7 @@ def test_each_group_folds_to_one_box_with_its_counts() -> None:
     model, unit, _ = fold_plant()
     level = fold_level(model, unit)
     boxes = _boxes(level)
-    assert level.folded
+    assert level.folded is True
     assert set(boxes) == {"=SUP", "=CTL", "Terminal strips (1)"}
     sup, ctl = boxes["=SUP"], boxes["=CTL"]
     assert (sup.items, sup.units, sup.strips, sup.inner_lines) == (2, 0, 2, 8)

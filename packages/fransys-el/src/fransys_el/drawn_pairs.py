@@ -13,7 +13,8 @@ from .drawn_finding import drawn_finding
 from .drawn_netlist import is_marker
 
 if TYPE_CHECKING:
-    from fransys_model.kernel import Finding
+    from fransys_model.kernel import Finding, Id
+    from fransys_model.layout import Page
 
     from .drawn_netlist import Netlist, PagePart
 
@@ -49,10 +50,16 @@ def loop_findings(net: Netlist) -> tuple[Finding, ...]:
     return tuple(found)
 
 
-def _met(part: PagePart) -> set[XY]:
-    """The points of one page a wire end may stand on: a symbol point, a dotless T."""
+def _pinned(net: Netlist, page: Id[Page]) -> set[XY]:
+    """The nodes of one page whose piece holds a port: ink that joins no pin meets nothing (R4326.2)."""
+    pins = {net.union.find(place) for places in net.placed.values() for place in places}
+    return {at for at in net.pages[page].nodes if net.union.find((page, at)) in pins}
+
+
+def _met(part: PagePart, pinned: set[XY]) -> set[XY]:
+    """The points of one page a wire end may stand on: a symbol point, a dotless T on a piece with a pin."""
     found = set(part.anchors)
-    found.update(at for at, _, _ in part.graph.tees)
+    found.update(at for at, _, _ in part.graph.tees if at in pinned)
     return found
 
 
@@ -71,11 +78,11 @@ def _sign(a: XY, b: XY) -> tuple[int, int]:
     return ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))
 
 
-def _stands(part: PagePart) -> dict[XY, set[str]]:
-    """The nets of the reference markers standing at each point of one page."""
+def _stands(part: PagePart, pinned: set[XY]) -> dict[XY, set[str]]:
+    """The nets of the reference markers standing at each point of one page, on a piece with a pin."""
     found: dict[XY, set[str]] = defaultdict(set)
     for s in part.drawing.symbols:
-        if is_marker(s):
+        if is_marker(s) and (s.x, s.y) in pinned:
             found[(s.x, s.y)].add(s.net)
     return found
 
@@ -84,7 +91,8 @@ def dangling_findings(net: Netlist) -> tuple[Finding, ...]:
     """DANGLING_WIRE_END per wire end that meets no port, dot, wire or marker of its own net, and per lane foot whose piece holds no port."""
     found = []
     for page, part in net.pages.items():
-        met, leaving, stands = _met(part) | {at for there, at in net.lanes.joined if there == page}, _leaving(part), _stands(part)
+        pinned = _pinned(net, page)
+        met, leaving, stands = _met(part, pinned) | {at for there, at in net.lanes.joined if there == page}, _leaving(part), _stands(part, pinned)
         for i, wire in enumerate(part.drawing.wires):
             found.extend(
                 drawn_finding("DANGLING_WIRE_END", (page,), f"wire end at {at[0]}, {at[1]}")

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.52/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/api/derive/">
       
       
       
@@ -2780,17 +2780,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#diagram_sheet_order_key" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        diagram_sheet_order_key
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#diagram_sheets" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -5061,17 +5050,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         pin_lines
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#pin_order" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        pin_order
       </span>
     </span>
   </a>
@@ -10060,17 +10038,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#diagram_sheet_order_key" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        diagram_sheet_order_key
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#diagram_sheets" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -12341,17 +12308,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         pin_lines
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#pin_order" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        pin_order
       </span>
     </span>
   </a>
@@ -17020,10 +16976,6 @@ Pure: <code>REVISION_CURRENT_MISSING</code> reports the gap.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">diagram_sheet_key</span><span class="p">(</span><span class="n">sheet</span><span class="p">:</span> <span class="n">DiagramSheet</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
 </code></pre></div>
 <p>The key of a diagram sheet's SVG: render writes it, pdf looks it up.</p>
-<h3 id="diagram_sheet_order_key">diagram_sheet_order_key</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">diagram_sheet_order_key</span><span class="p">(</span><span class="n">sheet</span><span class="p">:</span> <span class="n">DiagramSheet</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
-</code></pre></div>
-<p>Sort key of a sheet: its reading's render id (<code>""</code> for the absolute one), then number.</p>
 <h3 id="diagram_sheets">diagram_sheets</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">diagram_sheets</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">document</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Document</span><span class="p">],</span> <span class="n">diagrams</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DiagramSheet</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DiagramSheet</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -17547,8 +17499,8 @@ The old engine's page role differs on some pages: it is a packing artefact.</p>
 numbers on its own. A plug is an end whose item is a direct child of <code>subject</code> or of one of
 its cables and which a core or wire lands on a connector function of. Cable and wire ends
 merge by end item into one order. Plugs come first, by the natural
-order of the connector's designation, then fan-out ends by their first pin's designation;
-an end item's id breaks a tie. So <code>-W13.k</code> ends at <code>-W13-Pk</code> in the common case.</p>
+ladder order of the connector function, then fan-out ends by their first pin's; the end item's
+ladder key breaks a tie. So <code>-W13.k</code> ends at <code>-W13-Pk</code> in the common case.</p>
 <p>Raises:
     SchemaError: <code>subject</code> is neither a harness nor a cable.</p>
 <h3 id="harness_wires">harness_wires</h3>
@@ -18291,12 +18243,6 @@ and contact stay separate nets. A port with no connectivity or no template is it
 <p>One line per pin of each connector row, in the <code>connectors</code> column order.</p>
 <p>A column that is one of the connector list's <code>pdf_columns</code> is read from the pin, the rest
 from the connector row.</p>
-<h3 id="pin_order">pin_order</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">pin_order</span><span class="p">(</span><span class="n">marking</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Port</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">NaturalKey</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Id</span><span class="p">[</span><span class="n">Port</span><span class="p">]]</span>
-</code></pre></div>
-<p>The sort key of a pin: <code>natural_key</code> (digit runs by value, <code>A2</code> before <code>A10</code>), then the port.</p>
-<p>The marking text and the port id break ties; no designation is parsed. Shared by
-<code>connector_rows</code>, <code>harness_cables</code>, <code>overview_graph</code> and <code>fn.pins</code>.</p>
 <h3 id="pin_positions">pin_positions</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">pin_positions</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">PinPosition</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -20569,7 +20515,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.52 documentation
+      Fransys 0.23.53 documentation
     </div>
   
   

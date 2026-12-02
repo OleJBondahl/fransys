@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.52/guide/reading/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/reading/">
       
       
       
@@ -2304,9 +2304,7 @@ list prints. Rows sort by those two texts. Reach an item through the function. <
 board connectors only.</p>
 <p><code>fransys.derive.terminal_items(model)</code> returns every item that carries a <code>terminal</code> facet, as a
 <code>frozenset[Id[Item]]</code>. Select terminals through it, so no script rebuilds the set.</p>
-<p><code>fransys.derive.pin_order(marking, port)</code> returns the sort key of a pin: markings of decimal digits
-first by value, the rest after by string (<code>1, 2, 10, A1</code>). The connector list, <code>harness_cables</code> and
-the overview sort by it, and <code>fn.pins</code> follows it. Sort pins through it, so no script keeps a second order.</p>
+<p>The connector list, <code>harness_cables</code> and the overview list pins by marking in natural order (<code>1, 2, 10, A1</code>), and <code>fn.pins</code> follows it. Read pins in the order a row gives them, so no script keeps a second order.</p>
 <p><code>fransys.derive.harness_wires(model, harness)</code> returns the <code>WireRow</code>s of the wires on the harness's plugs.</p>
 <p><code>fransys.derive.cable_list_rows(model, unit=None)</code> returns one <code>CableListRow</code> per top-level cable,
 or per cable of <code>unit</code>, with its product facts. <code>from_label</code> is the first end's designation; <code>to_label</code> lists the others,
@@ -2487,7 +2485,7 @@ A pin handle such as <code>housing[1]</code> has an <code>.id</code>; an item is
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.52 documentation
+      Fransys 0.23.53 documentation
     </div>
   
   

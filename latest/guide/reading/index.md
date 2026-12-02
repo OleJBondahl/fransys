@@ -149,9 +149,7 @@ board connectors only.
 `fransys.derive.terminal_items(model)` returns every item that carries a `terminal` facet, as a
 `frozenset[Id[Item]]`. Select terminals through it, so no script rebuilds the set.
 
-`fransys.derive.pin_order(marking, port)` returns the sort key of a pin: markings of decimal digits
-first by value, the rest after by string (`1, 2, 10, A1`). The connector list, `harness_cables` and
-the overview sort by it, and `fn.pins` follows it. Sort pins through it, so no script keeps a second order.
+The connector list, `harness_cables` and the overview list pins by marking in natural order (`1, 2, 10, A1`), and `fn.pins` follows it. Read pins in the order a row gives them, so no script keeps a second order.
 
 `fransys.derive.harness_wires(model, harness)` returns the `WireRow`s of the wires on the harness's plugs.
 

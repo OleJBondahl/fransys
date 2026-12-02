@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.52/guide/moving-to-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/moving-to-0.23/">
       
       
       
@@ -899,6 +899,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02353" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.53
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02352" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -969,28 +980,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         New in 0.23.46
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#new-in-02345" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New in 0.23.45
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#new-in-02344" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New in 0.23.44
       </span>
     </span>
   </a>
@@ -2387,6 +2376,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02353" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.53
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02352" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2457,28 +2457,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         New in 0.23.46
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#new-in-02345" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New in 0.23.45
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#new-in-02344" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        New in 0.23.44
       </span>
     </span>
   </a>
@@ -2827,6 +2805,12 @@
 
 <h1 id="moving-to-023">Moving to 0.23</h1>
 <p>This page lists what 0.23 adds, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases.</p>
+<h2 id="new-in-02353">New in 0.23.53</h2>
+<ul>
+<li>BREAKING: <code>fr.derive.pin_order</code> and <code>fr.derive.diagram_sheet_order_key</code> are removed. Read pins and sheets in the order a row gives them.</li>
+<li>Every list follows one order ladder: designation, printed text, authoring key. <code>ordering.md</code> names the home of each order.</li>
+<li>A stub stands off its wire, a raised text keeps its set and subject, and a marker stand opens one free side. Some drawings move.</li>
+</ul>
 <h2 id="new-in-02352">New in 0.23.52</h2>
 <ul>
 <li>BREAKING: <code>fr.design(place=X)</code> and every <code>place=</code> take only a declared place. An undeclared name raises AuthorError naming the declared places; declare it first with <code>d.location("X")</code>. Before, an unknown name made a new place silently.</li>
@@ -2891,14 +2875,6 @@
 <li>A block-diagram line joins only two boxes that a cable core joins; DIAGRAM_CABLE_FANOUT is gone.</li>
 <li>Declare a device's PE pin with <code>d.earth(m1.motor["PE"])</code>; author a PE terminal strip only when one is built.</li>
 <li><code>BuildFailedError.findings</code> now holds each finding with its raw message; <code>str(exc)</code> prints each one once with its head and subjects. Read a finding's text from <code>str(exc)</code>, not from <code>exc.findings[i].message</code>.</li>
-</ul>
-<h2 id="new-in-02345">New in 0.23.45</h2>
-<ul>
-<li>A mated pin's OFF stub stands at the pin's mating face, off its wire (WIRE_OVER_MARKER over stub text is gone), and WIRE_OVER_MARKER names its point.</li>
-</ul>
-<h2 id="new-in-02344">New in 0.23.44</h2>
-<ul>
-<li>A split power pin whose only conductor stays in its own unit no longer draws a lead with no stub (a DANGLING_WIRE_END in systems of units joined by cables).</li>
 </ul>
 <h2 id="new-in-02334">New in 0.23.34</h2>
 <p>BREAKING: a document subject is a location, a unit (its release name, an instance, or its id) or <code>None</code>. A device handle, a harness and an item id are no longer accepted and raise <code>TypeError</code>; <code>DocumentRow</code> and <code>DocumentScope</code> lose <code>item</code>, <code>bom_item</code> and <code>boards</code>, and <code>has_schematic_subject</code> is gone.</p>
@@ -3113,7 +3089,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.52 documentation
+      Fransys 0.23.53 documentation
     </div>
   
   

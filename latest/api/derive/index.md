@@ -1004,14 +1004,6 @@ def diagram_sheet_key(sheet: DiagramSheet) -> str
 
 The key of a diagram sheet's SVG: render writes it, pdf looks it up.
 
-### diagram_sheet_order_key
-
-```python
-def diagram_sheet_order_key(sheet: DiagramSheet) -> tuple[str, int]
-```
-
-Sort key of a sheet: its reading's render id (`""` for the absolute one), then number.
-
 ### diagram_sheets
 
 ```python
@@ -1951,8 +1943,8 @@ The one home of branch numbering: the line-text function reads `-W13.n` from `br
 numbers on its own. A plug is an end whose item is a direct child of `subject` or of one of
 its cables and which a core or wire lands on a connector function of. Cable and wire ends
 merge by end item into one order. Plugs come first, by the natural
-order of the connector's designation, then fan-out ends by their first pin's designation;
-an end item's id breaks a tie. So `-W13.k` ends at `-W13-Pk` in the common case.
+ladder order of the connector function, then fan-out ends by their first pin's; the end item's
+ladder key breaks a tie. So `-W13.k` ends at `-W13-Pk` in the common case.
 
 Raises:
     SchemaError: `subject` is neither a harness nor a cable.
@@ -3287,17 +3279,6 @@ One line per pin of each connector row, in the `connectors` column order.
 
 A column that is one of the connector list's `pdf_columns` is read from the pin, the rest
 from the connector row.
-
-### pin_order
-
-```python
-def pin_order(marking: str, port: Id[Port]) -> tuple[NaturalKey, str, Id[Port]]
-```
-
-The sort key of a pin: `natural_key` (digit runs by value, `A2` before `A10`), then the port.
-
-The marking text and the port id break ties; no designation is parsed. Shared by
-`connector_rows`, `harness_cables`, `overview_graph` and `fn.pins`.
 
 ### pin_positions
 

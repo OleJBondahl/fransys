@@ -85,8 +85,8 @@ def test_a_duplicate_tag_raises_in_one_function_not_across_two(parts: Draft) -> 
 def test_place_defaults_overrides_and_none(parts: Draft) -> None:
     d = design(parts, place="C1")
     d.device("K1", "TEST-RLY-2CO")
-    d.location("EXT", "")
-    d.device("K2", "TEST-RLY-2CO", place="EXT")
+    ext = d.location("EXT", "")
+    d.device("K2", "TEST-RLY-2CO", place=ext)
     d.device("K3", "TEST-RLY-2CO", place=None)
     labels = {n.id: n.label for n in _records(d, AspectNode)}
     where = {i.key[0]: [labels[p.node] for p in _records(d, Placement) if p.item == i.id] for i in _records(d, ModelItem)}
@@ -96,8 +96,9 @@ def test_place_defaults_overrides_and_none(parts: Draft) -> None:
 def test_an_undeclared_place_raises_and_lists_the_declared_places(parts: Draft) -> None:
     d = design(parts, place="C1")
     d.location("EXT", "")
-    with pytest.raises(AuthorError, match=r"no place 'NOPE'.*places: C1, EXT"):
-        d.device("K1", "TEST-RLY-2CO", place="NOPE")
+    nope = design(parts).location("NOPE", "")
+    with pytest.raises(AuthorError, match=r"no place \+NOPE in this design.*places: C1, EXT"):
+        d.device("K1", "TEST-RLY-2CO", place=nope)
     assert not [n for n in _records(d, AspectNode) if n.label == "NOPE"]
 
 
@@ -206,3 +207,18 @@ def test_unused_outside_a_unit_raises_unless_the_device_is_an_untagged_accessory
     with pytest.raises(AuthorError, match="needs a unit"):
         d.device("K2", "TEST-RLY-2CO", parent=k1, unused=True)  # tagged: no accessory
     d.device(None, "TEST-RLY-2CO", name="link", parent=k1, unused=True)  # untagged accessory
+
+
+def test_a_name_string_for_place_raises(parts: Draft) -> None:
+    d = design(parts, place="C1")
+    name: Any = "C1"  # the deleted str form, past the type checker
+    with pytest.raises(AuthorError, match=r"place= takes a Location from d\.location"):
+        d.device("K1", "TEST-RLY-2CO", place=name)
+
+
+def test_another_designs_handle_for_a_place_this_design_declared_is_that_place(parts: Draft) -> None:
+    d = design(parts)
+    d.location("EXT", "")
+    theirs = design(parts).location("EXT", "")
+    d.device("K1", "TEST-RLY-2CO", place=theirs)
+    assert {n.label for n in _records(d, AspectNode)} == {"EXT"}

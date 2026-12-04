@@ -17,7 +17,7 @@ SKIP_PREFIXES = (
     "docs/archive/",
     "docs/reviews/",
     "docs/plans/",
-    "examples/pump-station/",
+    "examples/staged/",
     "docs/archive/specs/2026-10-05-fransys-rename.md",
     "packages/fransys/src/fransys/guide/moving-to-fransys.md",
     "tests/test_names.py",
@@ -44,6 +44,10 @@ ALLOWED_LINES = {
         "docs/archive/specs/2026-09-26-consumer-guide.md",
         "external consumers of schematika, so when",
     ),
+    # R4543: the three stale 0.23.53 public examples lines, until the examples publish of 0.23.55; drop by TEST-NAMES-ALLOWANCE-DROP
+    ("examples/pump-station/parts/README.md", "Schematika v0.3.4 accepts only these codes"),
+    ("examples/pump-station/tests/test_designation_reference.py", "At Schematika v0.3.1 a terminal's"),
+    ("examples/pump-station/tests/test_structure.py", "(Schematika v0.3.4)"),
 }
 
 
@@ -84,6 +88,13 @@ def test_no_old_name_outside_the_allowed_places():
 def test_the_gate_fails_on_a_planted_import():
     planted = {"packages/fransys/src/fransys/x.py": "import schematika as sk\n"}
     assert hits(planted) == ["packages/fransys/src/fransys/x.py:1: import schematika as sk"]
+
+
+@pytest.mark.parametrize(("stale", "fragment"), [entry for entry in sorted(ALLOWED_LINES) if entry[0].startswith("examples/pump-station/")])
+def test_the_stale_examples_allowance_is_one_line_only(stale, fragment):
+    assert hits({stale: f"x {fragment} y"}) == []
+    assert hits({stale: f"x {fragment.replace('v0.3', 'v0.4')} y"}) != []
+    assert hits({"examples/other.md": f"x {fragment} y"}) != []
 
 
 def count_in(text: str) -> int:

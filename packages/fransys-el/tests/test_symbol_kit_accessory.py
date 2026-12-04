@@ -5,6 +5,7 @@ beside it draws as a box; a sibling device keeps its pick.
 """
 
 import fransys as fr
+from _factory import built
 from fransys.colours import BU
 from fransys_el import symbol_kit
 from placement_fixtures import leads
@@ -24,7 +25,7 @@ def _kit_keys() -> tuple[set[str], set[str]]:
     d.series(f1["2"], holder.lamp["2"], wire=(BU, 0.5))
     d.device(None, _FUSE, name="link-a", parent=holder, unused=True)
     d.device(None, _FUSE, name="link-b", parent=holder, unused=True)
-    model = fr.build(d).model
+    model = built(d).model
     kit = symbol_kit(model, LIBRARY)
     by = {f.id: items(model)[f.item].key[-1] for f in functions(model).values()}
     return {by[f] for f in leads(kit)}, set(by.values())

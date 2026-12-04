@@ -57,7 +57,6 @@ class _Trial:
             None,
             0,
             0,
-            short=False,
             keep_whole=True,
             forced_break_before=False,
             seat="none",

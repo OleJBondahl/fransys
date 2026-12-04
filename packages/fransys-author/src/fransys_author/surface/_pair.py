@@ -7,7 +7,7 @@ from fransys_author.handles import Port, Terminal
 from fransys_author.surface._cable import Cable
 from fransys_author.surface._fixed import FixedTerminals, fixed
 from fransys_author.surface._handles import Fn
-from fransys_author.surface._pairing import End, Ends
+from fransys_author.surface._pairing import End, Ends, label_of, split_pe
 from fransys_author.surface._pin_tuple import is_pin_tuple, pin_tuple
 
 if TYPE_CHECKING:
@@ -41,6 +41,13 @@ def _pins(design: Design, end: object) -> tuple[Port, ...]:
     raise AuthorError(msg)
 
 
+def _ends(pins: tuple[Port, ...], owner: object, *, load: bool) -> Ends:
+    """`pins` as one side's ends: a protective pin is the side's `Ends.pe`, the rest pair pin for pin."""
+    kept, pe = split_pe(pins, label_of(owner))
+    ends = tuple(End(p, None) for p in kept)
+    return Ends((), ends, pe) if load else Ends(ends, (), pe)
+
+
 class Pairs:
     """The `pair` call of `Design`."""
 
@@ -59,7 +66,7 @@ class Pairs:
         first, last = _pins(self, a), _pins(self, b)
         cable._series_between(
             self,
-            (a, Ends((), tuple(End(p, None) for p in first))),
-            (b, Ends(tuple(End(p, None) for p in last), ())),
+            (a, _ends(first, a, load=True)),
+            (b, _ends(last, b, load=False)),
             "d.pair",
         )

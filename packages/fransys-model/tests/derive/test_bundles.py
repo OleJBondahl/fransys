@@ -10,6 +10,7 @@ lazy from collections.abc import Callable
 
 import fransys as fr
 import pytest
+from _factory import built as built_once
 from fransys.colours import BU
 from plant import Plant
 
@@ -45,7 +46,7 @@ def _feed() -> fr.Design:
 @pytest.fixture(scope="module")
 def feed() -> fr.Model:
     """The three-phase feed model."""
-    return fr.build(_feed()).model
+    return built_once(_feed()).model
 
 
 def _lane(model: fr.Model, tag: str, name: str) -> tuple[Id[Port], int]:
@@ -88,7 +89,7 @@ def test_a_feed_through_in_line_terminals_stays_one_trunk() -> None:
     for number, (load, pin) in enumerate(_PHASES, 1):
         d.series(q.element[load], x[number].inner, wire=_WIRE)
         d.series(x[number].inner, m[pin], wire=_WIRE)
-    model = fr.build(d).model
+    model = built_once(d).model
     (trunk,) = {_lane(model, "Q1", load)[0] for load, _ in _PHASES}
     assert [_lane(model, "M1", pin) for _, pin in _PHASES] == [(trunk, n) for n in range(3)]
 
@@ -99,7 +100,7 @@ def _two_breakers(order: tuple[tuple[str, str], ...]) -> fr.Model:
     q1, q2 = d.device("Q1", _MCB), d.device("Q2", _MCB)
     for load, line in order:
         d.series(q1.element[load], q2.element[line], wire=_WIRE)
-    return fr.build(d).model
+    return built_once(d).model
 
 
 def test_crossed_phases_between_two_breakers_are_a_bundle_with_a_permutation() -> None:
@@ -119,7 +120,7 @@ def test_a_trunk_with_two_nets_on_one_pole_is_in_no_bundle() -> None:
     q = [d.device(f"Q{n}", _MCB) for n in (1, 2, 3, 4)]
     for a, pin_a, b, pin_b in ((0, "2", 1, "1"), (1, "3", 2, "4"), (2, "2", 3, "1")):
         d.series(q[a].element[pin_a], q[b].element[pin_b], wire=_WIRE)
-    model = fr.build(d).model
+    model = built_once(d).model
     assert bundle_of(model, _port(model, "Q1", "2")) is None
     assert _lane(model, "Q1", "1")[1] == 0  # a breaker's untouched side is a bundle still
 
@@ -142,7 +143,7 @@ def test_one_wired_pole_is_no_bundle() -> None:
     q = d.device("Q1", _MCB)
     x = d.terminal_strip("X2", "DEMO-TB-2.5")
     d.series(q.element["4"], x[1].inner, wire=_WIRE)
-    model = fr.build(d).model
+    model = built_once(d).model
     assert bundle_of(model, _port(model, "Q1", "4")) is None
     assert bundle_of(model, _port(model, "Q1", "2")) is None
 
@@ -155,7 +156,7 @@ def test_nets_that_part_partway_are_one_bundle_over_the_span_they_share() -> Non
     d.series(q.element["2"], m1["U"], wire=_WIRE)
     d.series(q.element["4"], m1["V"], wire=_WIRE)
     d.series(q.element["6"], m2["W"], wire=_WIRE)
-    model = fr.build(d).model
+    model = built_once(d).model
     lanes = [_lane(model, "Q1", pin) for pin in ("2", "4", "6")]
     assert [pole for _, pole in lanes] == [0, 1, 2]
     assert len({bundle for bundle, _ in lanes}) == 1
@@ -168,7 +169,7 @@ def test_a_function_with_no_declared_pole_link_forms_no_pole_bundle() -> None:
     a, b = d.device("X1", "DEMO-CONN-4P"), d.device("X3", "DEMO-CONN-4P")
     d.series(a[1], b[1], wire=_WIRE)
     d.series(a[3], b[3], wire=_WIRE)
-    model = fr.build(d).model
+    model = built_once(d).model
     assert bundle_of(model, _port(model, "X1", "1")) is None
     assert bundle_of(model, _port(model, "X1", "3")) is None
     assert not [b for b in bundles(model) if b.form == "pole"]
@@ -185,7 +186,7 @@ def _cabled(*, second_cable_shares_a_net: bool) -> fr.Model:
         w2 = d.cable("W2", "DEMO-CBL-4G1.5", length_m=1)
         w2.core(1, j1[1], j3[1])
         w2.core(2, j1[3], j3[3])
-    return fr.build(d).model
+    return built_once(d).model
 
 
 def test_a_cables_cores_are_one_line_bundle_in_core_order() -> None:
@@ -244,7 +245,7 @@ def test_functions_stand_in_designation_name_order_at_every_salt() -> None:
             d = fr.design("demo_parts")
             d.device("K1", "DEMO-RLY-2CO-24")
             d.device("K2", "DEMO-RLY-2CO-24")
-            model = fr.build(d).model
+            model = built_once(d).model
             return [
                 (function_order_text(model, cast("Id[Function]", f)), functions(model)[cast("Id[Function]", f)].name)
                 for f in functions_in_order(model, functions(model))
@@ -359,7 +360,7 @@ def test_a_relay_lists_its_coil_before_its_contacts_though_the_names_sort_the_ot
 
     d = fr.design("demo_parts")
     d.device("K1", "DEMO-RLY-2CO-24")
-    model = fr.build(d).model
+    model = built_once(d).model
     names = [functions(model)[cast("Id[Function]", f)].name for f in functions_in_order(model, functions(model))]
     assert sorted(names) == ["co_1", "co_2", "coil"]
     assert names == ["coil", "co_1", "co_2"]

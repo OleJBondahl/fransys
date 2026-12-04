@@ -1,10 +1,10 @@
 """The diagram engine's glue: the pass, the lint scene feed and the cut acceptance."""
 
 from dataclasses import replace
-from functools import cache
 from typing import Any
 
 import pytest
+from _factory import folded
 from diagram_models import chain, loose, one_box, plugs, station
 
 from electrical_symbols import LIBRARY
@@ -25,7 +25,7 @@ from fransys_layout.lint.codes import (
 from fransys_model.kernel import Severity
 
 
-@cache
+@folded
 def _station():
     (facts,) = read_diagrams(station(), LIBRARY)
     placed = place_diagram(facts)
@@ -100,7 +100,7 @@ def test_a_line_ending_short_of_its_box_trips_the_off_box_check():
     assert DIAGRAM_LINE_OFF_BOX in _codes(facts, replace(sheet, lines=(moved, *sheet.lines[1:])))
 
 
-@cache
+@folded
 def _first_cut() -> int:
     """The smallest chain length whose A2 diagram needs more than one sheet."""
     for n in range(2, 41):
@@ -111,7 +111,7 @@ def _first_cut() -> int:
     pytest.fail("no chain of up to 40 boxes needs a second sheet")
 
 
-@cache
+@folded
 def _cut_layout():
     return lay_out_diagrams(chain(_first_cut()), LIBRARY)[0]
 
@@ -146,7 +146,7 @@ def test_the_cut_falls_between_columns():
     assert min(b.x for b in second.boxes) >= 0
 
 
-@cache
+@folded
 def _cut_facts():
     (facts,) = read_diagrams(chain(_first_cut()), LIBRARY)
     placed = place_diagram(facts)

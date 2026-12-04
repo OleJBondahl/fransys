@@ -1,4 +1,4 @@
-"""The examples gallery of the docs site (FS4, PM7): one page for the example folder, every export.
+"""The examples gallery of the docs site (FS4, PM7): one page for each example folder, every export.
 
 Every file under `out/` is linked: PDFs page by page, CSVs as tables, the rest as downloads.
 Pictures come from `pypdfium2` (never pymupdf, AGPL). The build stops when a PDF's picture count
@@ -106,14 +106,16 @@ def build_folder_page(folder: Path, src: Path, readme_snippet: str) -> str:
     return f"examples/{folder.name}/index.md"
 
 
-def build_gallery(examples: Path, src: Path, snippets: Path) -> list[tuple[str, str]]:
-    """Stage the gallery of the example folder `examples`; return `(name, page)` for the nav."""
+def build_gallery(folders: tuple[Path, ...], src: Path, snippets: Path) -> list[tuple[str, str]]:
+    """Stage the gallery of every example folder in `folders`; return `(name, page)` for the nav."""
     snippets.mkdir(parents=True, exist_ok=True)
-    readme = (examples / "README.md").read_text(encoding="utf-8").splitlines(keepends=True)
-    if readme and readme[0].startswith("# "):
-        readme = readme[1:]
-    (snippets / "examples-README.md").write_text("".join(readme).lstrip("\n"), encoding="utf-8")
-    pages = [(examples.name, build_folder_page(examples, src, "snippets/examples-README.md"))]
+    pages = []
+    for folder in folders:
+        readme = (folder / "README.md").read_text(encoding="utf-8").splitlines(keepends=True) if (folder / "README.md").is_file() else []
+        if readme and readme[0].startswith("# "):
+            readme = readme[1:]
+        (snippets / f"{folder.name}-README.md").write_text("".join(readme).lstrip("\n"), encoding="utf-8")
+        pages.append((folder.name, build_folder_page(folder, src, f"snippets/{folder.name}-README.md")))
     index = [
         "# Examples",
         "",

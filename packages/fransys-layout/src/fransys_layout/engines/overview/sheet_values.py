@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from fransys_layout.geometry import Facing, Point
+from fransys_layout.geometry import Direction, Point
 from fransys_model.kernel import Id, value
 
 Ident = Id[Any]  # a box subject (a unit instance or an item) or a cable item
@@ -20,7 +20,7 @@ class BoxFacts:
 
 @value
 class LineFacts:
-    """One line `(cable, a, b)`: its label's width and the text width of each end's tab, if any."""
+    """One line `(cable, a, b)`: its label's width, the text width of each end's tab, if any, and the reach of its cut markers."""
 
     cable: Ident
     a: Ident
@@ -29,6 +29,7 @@ class LineFacts:
     label_width: int
     tab_a: int | None
     tab_b: int | None
+    marker_w: int
     tab_a_text: str | None
     tab_b_text: str | None
 
@@ -61,7 +62,7 @@ class DiagramTab:
     """A tab outside a box edge: the line's cable, the edge, the centre `y`, its text's width."""
 
     cable: Ident
-    side: Facing
+    side: Direction
     y: int
     text: str
     text_width: int
@@ -100,7 +101,7 @@ class DiagramLine:
 
 @value
 class PlacedMarker:
-    """The marker ending a cut line's half: the line's identity, the other sheet, its place."""
+    """The marker ending a cut line's half: the line's identity, the other sheet, its place, the side its flag points to."""
 
     cable: Ident
     a: Ident
@@ -108,6 +109,7 @@ class PlacedMarker:
     at_sheet: int
     x: int
     y: int
+    facing: Direction
 
 
 @value

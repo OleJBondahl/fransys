@@ -7,7 +7,8 @@ Every row field a human reads is rendered by `derive.designation`; a missing des
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from fransys_model.derive.facts.plc_wiring import plc_requests
+from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.facts.plc_wiring import plc_settings
 from fransys_model.derive.facts.roles import function_channels
 from fransys_model.vocab.tables import conductors, functions
 lazy from fransys_model.kernel import Id, Model
@@ -17,9 +18,9 @@ lazy from fransys_model.vocab.core import Item, Unit
 from .designation import end_outside_nested_unit, printed_designation, unit_list_context
 from .indexes import Indexes, build_indexes
 from .list_cells import CELL_SEPARATOR
-from .lookups import channel_devices, item_of_port
+from .lookups import channel_devices
 from .order import bom_sort_key, plc_channel_key, plc_racks
-from .plc_channel_text import channel_pin_designations
+from .plc_channel_text import channel_label, channel_pin_designations, channel_requester
 from .report_scope import _item_belongs, _require_unit
 from .rows_plc import PlcChannelRow
 from .texts.context import PrintContext
@@ -71,7 +72,7 @@ def _plc_pin_rows(scope: _PlcScope, function: Function, facet: PlcChannelFacet) 
     model, unit = scope.model, scope.unit
     device = scope.devices.get(function.id)
     device_item = None if device is None else functions(model)[device].item
-    request = None if device is None else scope.requests.get(device)
+    request = scope.requests.get(channel_requester(scope.devices, function.id))
     device_designation = (
         None if device_item is None or end_outside_nested_unit(model, device_item, unit) else printed_designation(model, device_item, unit=unit)
     )
@@ -81,7 +82,7 @@ def _plc_pin_rows(scope: _PlcScope, function: Function, facet: PlcChannelFacet) 
             channel=function.id,
             port=port,
             pin=pin,
-            channel_name=str(facet.channel),
+            channel_name=channel_label(model, scope.idx, function.id),
             signal=facet.signal,
             wired_to=_wired_to(model, scope.idx, port, scope.context, unit),
             field_device=device,
@@ -108,7 +109,7 @@ def plc_channel_pairs(
         context,
         unit,
         channel_devices(model),
-        dict(plc_requests(model)),
+        dict(plc_settings(model)),
     )
     racks = plc_racks(model)
     keyed = []

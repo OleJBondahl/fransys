@@ -1,10 +1,9 @@
 """Geometry layer: units, boxes, the facing sides and text metrics."""
 
-from .adapter import text_width_g
+from .adapter import Direction, text_width_g
 from .boxes import Box, contains, overlaps, translate
 from .errors import GeometryError, LayoutError
 from .exits import FACING_STEP, port_exit
-from .facing import OPPOSITE, Facing
 from .flow import flow
 from .follow import follow
 from .legs import legs
@@ -17,11 +16,10 @@ from .units import (
 
 __all__ = (
     "FACING_STEP",
-    "OPPOSITE",
     "PAGE_PAD",
     "WIRING_GRID",
     "Box",
-    "Facing",
+    "Direction",
     "GeometryError",
     "LayoutError",
     "Point",

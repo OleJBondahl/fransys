@@ -64,12 +64,14 @@ def valves(d: fr.Design, live: Handle, rail: Handle, chans: list[Handle]) -> lis
     with d.function("G4", "Valve relays"):
         f8 = d.device("F8", "DEMO-MCB-C6")
         d.series(live, f8.element, wire=CONTROL)
+        feed = d.terminal_strip("X12", "DEMO-TB-2.5", VALVES + 1).run("V", VALVES + 1, bridged=True)
+        d.series(f8.element, feed, wire=CONTROL)
         relays = [d.device(f"K{i + 4}", "DEMO-RLY-2CO-24") for i in range(VALVES)]
     with d.function("G5", "Valves"):
         lamps = [d.device(f"Y{i + 4}", "DEMO-LAMP-24") for i in range(VALVES)]
     for i, (k, y) in enumerate(zip(relays, lamps, strict=True)):
         d.series(chans[STARTERS + i], k.coil, rail, wire=CONTROL)
-        d.series(f8.element, k.co_1.no, y.lamp, rail, wire=CONTROL)
+        d.series(feed, k.co_1.no, y.lamp, rail, wire=CONTROL)
     return relays
 
 
@@ -113,7 +115,7 @@ def design() -> tuple[fr.Design, fr.Draft]:
     d.project(title="Skid", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-15", text="First issue", created="XX")
     d.location("CAB", "Cabinet")
-    d.add(skid, "U1", place="CAB")
+    d.add(skid, "U1")
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Skid\n", encoding="utf-8")
     return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-skid", cover=cover)

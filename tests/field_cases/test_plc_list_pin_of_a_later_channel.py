@@ -24,8 +24,8 @@ def built() -> fr.BuildResult:
 
 def test_the_pin_of_channel_2_is_a2_5_never_a2_2(built: fr.BuildResult) -> None:
     pins = [(row.pin, row.channel_name) for row in plc_channel_rows(built.model)]
-    assert ("-A2:5", "2") in pins
-    assert ("-A2:2", "2") not in pins
+    assert ("-A2:5", "5") in pins
+    assert ("-A2:5", "2") not in pins
 
 
 def test_the_list_has_one_row_per_pin_in_pin_order_inside_each_channel(

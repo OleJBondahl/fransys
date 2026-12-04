@@ -3,7 +3,7 @@
 w07 (a cabinet of lamps on a board's connectors, nested units) is built once for every check. The
 lone markers are those of every drawing set's own solve: a set stubs the nets it cuts (R468 U1).
 """
-# CONNECTION_NOT_DRAWN 10 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 10 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 from dataclasses import replace
 

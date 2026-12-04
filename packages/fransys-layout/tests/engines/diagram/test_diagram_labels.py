@@ -1,7 +1,10 @@
 """Diagram line labels: a label stands clear of other lines' runs and of taken boxes."""
 
+from symdef import Orientation, measure
+
+from electrical_symbols import LIBRARY
 from fransys_layout.engines.overview.lanes.labels import label_at, label_box, label_clear
-from fransys_layout.engines.overview.sizes import MARKER_W, TEXT_LEAD, stub_reach
+from fransys_layout.engines.overview.sizes import TEXT_LEAD, marker_reach, stub_reach
 from fransys_layout.geometry import Box, Point
 from fransys_layout.routing.cell_index import CellIndex
 from fransys_layout.routing.space import run_of
@@ -44,5 +47,7 @@ def test_a_label_boxed_in_everywhere_keeps_its_default_place() -> None:
 
 
 def test_a_jump_stub_holds_its_label_with_a_lead_either_side() -> None:
-    assert stub_reach(_W) == MARKER_W
-    assert stub_reach(19) >= 19 + 2 * TEXT_LEAD
+    ink = measure(LIBRARY.get("cut-marker"), Orientation.R0, LIBRARY).ink.max.x
+    assert marker_reach(LIBRARY) == ink
+    assert stub_reach(_W, ink) == ink
+    assert stub_reach(19, ink) >= 19 + 2 * TEXT_LEAD

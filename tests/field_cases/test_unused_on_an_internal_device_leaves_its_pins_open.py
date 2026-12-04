@@ -62,7 +62,7 @@ def _lone_lamp(cover: Path, *, unused: bool) -> Any:
 
     d = fr.design("demo_parts", place="C1")
     d.location("C1", "Cabinet")
-    d.add(unit, "U1", place="C1")
+    d.add(unit, "U1")
     cover.write_text("# Cabinet\n", encoding="utf-8")
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-lone", cover=cover))
 

@@ -5,6 +5,7 @@ about `library.toml` itself, one part file under `parts/`. `_codes` reads back t
 """
 
 import itertools
+import string
 
 import fransys_parts
 import pytest
@@ -225,16 +226,14 @@ def test_part_without_operated_by_loads_none(tmp_path):
 
 
 def test_class_code_letter_rules_come_from_the_designation_scheme(tmp_path):
-    """A, I, O are forbidden and D, L, V, Y, Z reserved (IEC 81346-2); X is clean (EL-9 part F)."""
-    for code, rule in (
-        ("A", "forbidden"),
-        ("O", "forbidden"),
-        ("D", "reserved"),
-        ("Z", "reserved"),
-    ):
+    """A, I, O are forbidden and D, L, V, Y, Z reserved on every letter; a bad shape is a count finding (EL-9 part F)."""
+    expected = dict.fromkeys("AIO", "forbidden") | dict.fromkeys("DLVYZ", "reserved")
+    for code in [*string.ascii_uppercase, "", "k", "KKKK", "A1", "K"]:
         part = _CLEAN_PART.replace('class_code = "X"', f'class_code = "{code}"')
-        found = [f for f in _findings(_root(tmp_path, parts={"p.toml": part})) if f.code == "CLASS_CODE"]
-        assert [rule in f.message for f in found] == [True], code
+        found = [f.message for f in _findings(_root(tmp_path, parts={"p.toml": part})) if f.code == "CLASS_CODE"]
+        word = expected.get(code) or ("shape" if len(code) != 1 or not code.isupper() else None)
+        needle = {"forbidden": "forbidden by", "reserved": "reserved by", "shape": "must be 1 to 3 uppercase letters", None: None}[word]
+        assert [needle in m for m in found] == [True] * (needle is not None), code
     assert "CLASS_CODE" not in _codes(_root(tmp_path))
 
 

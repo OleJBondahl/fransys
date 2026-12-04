@@ -5,6 +5,7 @@ See design/derive-queries-structure.md.
 
 from typing import TYPE_CHECKING
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.units import unit_items
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Model, digest_cached
 from fransys_model.vocab.tables import conductors, functions, items, mates, parts
@@ -12,12 +13,7 @@ from fransys_model.vocab.tables import conductors, functions, items, mates, part
 from .designation import port_marking, printed_designation
 from .designation_label import designation_holder, own_designation_or_none
 from .facts.closure import physical_nets
-from .lookups import (
-    item_description,
-    item_of_port,
-    location_label,
-    terminal_items,
-)
+from .lookups import item_description, location_label, terminal_items
 from .memo import Memo
 from .order import NaturalKey, natural_key
 from .order_ladder import ladder_key

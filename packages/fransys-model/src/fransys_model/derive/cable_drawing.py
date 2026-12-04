@@ -9,6 +9,7 @@ stay off every `__all__`; layout reads them directly.
 from typing import Any
 
 from fransys_kernel import render_id
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.units import external, in_reading, is_harness
 from fransys_model.kernel import Id, Model, value
 from fransys_model.vocab.tables import items
@@ -31,7 +32,6 @@ from .facts.house_settings import word
 from .harness import _facts_of, _pin_marking, all_cables, all_unit_cables
 from .indexes import build_indexes
 from .lone_cable import lone_cable_harness
-from .lookups import item_of_port
 from .open_core_ends import open_core_text
 from .open_drawn import DrawnOpen, drawn_open_cores
 from .order import blocks_in_print_order, far_end_key, port_designation_key

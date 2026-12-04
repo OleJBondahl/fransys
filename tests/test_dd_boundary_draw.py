@@ -11,6 +11,7 @@ import fransys_parts
 import pytest
 from _dd_core import pages_of, set_of
 from _drawn_pages import drawn_pages, markers_in, ref_texts
+from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
 
@@ -78,7 +79,7 @@ def _build_top_level_units(*, second_unit: bool, same: bool):
     else:
         far = d.item("DEMO-CONN-2P", name="h", tag="X2", at=where)
     d.wiring(colour="BU", gauge="0.5")(f["1"], far["1"])
-    return fr.build(
+    return built(
         parts,
         d.draft(),
         layout_trigger_document(),
@@ -145,7 +146,7 @@ def _build_pass_through():
     a.boundary(x1)
     h = d.item("DEMO-CONN-2P", name="h", tag="X2", at=c1)
     d.wiring(colour="BU", gauge="0.5")(x1["1"], h["1"])
-    return fr.build(parts, d.draft(), layout_trigger_document(), unit_document(a), cabinet_document(c1))
+    return built(parts, d.draft(), layout_trigger_document(), unit_document(a), cabinet_document(c1))
 
 
 def _build_nested_wire():
@@ -164,7 +165,7 @@ def _build_nested_wire():
     ua.boundary(f)
     h = p.item("DEMO-CONN-2P", name="h", tag="X2", at=box, group=p.group("GP", "Group P"))
     p.wiring(colour="BU", gauge="0.5")(f["1"], h["1"])
-    return fr.build(parts, d.draft(), layout_trigger_document(), unit_document(p))
+    return built(parts, d.draft(), layout_trigger_document(), unit_document(p))
 
 
 def test_a_nested_units_boundary_wire_is_drawn_in_the_parent_set_with_no_stub() -> None:
@@ -205,7 +206,7 @@ def _build_nested_chain(units_count: int):
     wire = p.wiring(colour="BU", gauge="0.5")
     for i in range(len(pins) - 1):
         wire(pins[i], pins[i + 1])
-    return fr.build(parts, d.draft(), layout_trigger_document(), unit_document(p))
+    return built(parts, d.draft(), layout_trigger_document(), unit_document(p))
 
 
 @pytest.mark.parametrize("units_count", [2, 4])

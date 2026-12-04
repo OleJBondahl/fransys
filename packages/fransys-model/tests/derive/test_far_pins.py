@@ -10,6 +10,7 @@ from query_builders import make_part, make_pin
 from fransys_model.derive import drawn_pieces, far_pins, port_designation, stub_far
 from fransys_model.derive.designation import _marking_counts, port_marking
 from fransys_model.derive.designation_connector import connector_ports
+from fransys_model.derive.location_text import far_end
 from fransys_model.kernel import make_id
 from fransys_model.vocab.core import Function
 from fransys_model.vocab.enums import FunctionKind, PortBoundary
@@ -170,3 +171,10 @@ def test_a_port_set_joins_only_what_its_own_conductors_join() -> None:
     assert {frozenset(p) for p in drawn_pieces(model, [plug, dev, socket, far])} == {frozenset((plug, dev)), frozenset((socket, far))}
     assert len(drawn_pieces(model, [dev, far])) == 2  # the conductors' other ends are off the set: nothing joins the two
     assert drawn_pieces(model, [dev, far], [(dev, far)]) == (tuple(sorted((dev, far))),)  # a pair the drawing holds at one point
+
+
+def test_a_far_end_splits_at_the_printed_marking_not_the_port_name() -> None:
+    """R3073: head and tail follow the printer's marking (`-Q1:P01`), not `Port.name`."""
+    model, ports = _marked_item()
+    assert far_end(model, ports["plain"]) == ("-Q1", ":P01")
+    assert far_end(model, ports["line"]) == ("-Q1", ":N1")

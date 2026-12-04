@@ -38,14 +38,13 @@ def template_gender(model: Model, template: Id[FunctionTemplate] | None) -> str 
     return None if shape is None or shape.connector.gender is None else shape.connector.gender.name.lower()
 
 
-def connector_pin_views(model: Model, chained: AbstractSet[Id[Item]], wired: AbstractSet[Id[Port]]) -> tuple[PinView, ...]:
+def connector_pin_views(model: Model, wired: AbstractSet[Id[Port]]) -> tuple[PinView, ...]:
     """One row per pin of each connector function, in port id order.
 
-    A connector of an item in `chained` (a device chain's member) stays whole and has no row.
     A pin is drawn if it or its mate is in `wired`, or it is on a unit boundary whose function
     has no such pin. `wired` is the engine's set of ports on kept connections.
     """
-    pins = _pins(model, chained)
+    pins = _pins(model)
     pairs = connector_pin_mates(model, frozenset(pins))
     mate_of = _mates(pairs)
     edges = _edges(model)
@@ -65,13 +64,13 @@ def connector_pin_views(model: Model, chained: AbstractSet[Id[Item]], wired: Abs
     )
 
 
-def _pins(model: Model, chained: AbstractSet[Id[Item]]) -> dict[Id[Port], Id[Function]]:
-    """Each port of a connector function outside `chained`, with its function."""
+def _pins(model: Model) -> dict[Id[Port], Id[Function]]:
+    """Each port of a connector function, with its function."""
     by_function = build_indexes(model).ports_by_function
     return {
         port: function.id
         for function in functions(model).values()
-        if function_role(model, function.id).pin_group and function.item not in chained
+        if function_role(model, function.id).pin_group
         for port in by_function.get(function.id, ())
     }
 

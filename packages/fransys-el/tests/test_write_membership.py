@@ -7,15 +7,12 @@ from collections import Counter
 from dataclasses import replace
 
 import pytest
-from conventions_fixtures import drawn_options, house
-from fransys_el import build
 from fransys_el.kit_keys import function_of
 from fransys_el.placement_ids import symbol_ids
 from fransys_el.write import write_layout
 from test_write import Written as _Written
 
 from electrical_symbols import LIBRARY
-from fransys_layout.core import solve
 from fransys_layout.symbols import frame_cell as cell
 from fransys_model.kernel import Origin, evolve, make_id, render_id
 from fransys_model.layout import LinkMarker, Membership, Page, Shown, layout_of, sheet_format_of
@@ -117,10 +114,7 @@ def test_a_rerun_replaces_only_its_own_membership_rows(written: Written) -> None
         put=(foreign, stale),
         origin=Origin(file="test_write_membership.py", line=1, note="foreign row"),
     )
-    conventions = house()
-    problem, _ = build(written.model, written.kit, conventions, LIBRARY)
-    layout = solve(problem, drawn_options(written.model, written.kit, problem, conventions))
-    again, _, _ = write_layout(base, None, layout, problem, written.kit, library=LIBRARY)
+    again, _, _ = write_layout(base, None, written.layout, written.problem, written.kit, library=LIBRARY)
     rows = layout_of(again, Membership)
     assert rows[foreign.id] == foreign
     assert stale.id not in rows

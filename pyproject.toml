@@ -153,7 +153,6 @@ runtime-evaluated-decorators = [
 "tests/test_guide_examples.py" = ["TID251"]  # restores `sys.path` after a guide example that edits it; the test checks that restore
 "internal/placement_corpus/run.py" = ["TID251"]  # standalone runner `python run.py`: the corpus folders are the behaviour
 "tests/rules_register.py" = ["TID251"]  # runs a checked-out tree's `src` in-process
-"internal/scripts/hotspots.py" = ["TID251"]  # puts the profiled script's folder on the path, as `python script.py` would
 "internal/scripts/overview_synth.py" = ["TID251"]  # standalone developer tool run as `python file.py`; `pythonpath` does not reach it
 "internal/scripts/scrub_shape.py" = ["TID251"]  # standalone tool run as `python scrub_shape.py`; imports its sibling scrub_names
 "internal/scripts/look.py" = ["TID251"]  # standalone tool; a named sweep build imports the bank builder and corpus runner from tests and internal
@@ -192,7 +191,7 @@ pythonpath = [
     "packages/fransys-pdf/tests",
     "packages/fransys-render/tests",
 ]
-addopts = "-ra --strict-markers --import-mode=importlib -m 'not salted'"
+addopts = "-ra --strict-markers --import-mode=importlib --dist worksteal -m 'not salted'"
 markers = ["wp(name): the work package that implements this acceptance test", "rule(id): the docs/rules.toml row this test holds (RR3)", "private_input: reads internal/ or rules/, skipped in the export (R462)", "internal_source: reads internal/ source; finding_rise's BASE run deselects it (R4160)", "salted: a test run under id salt a to e, left out of the gate and run by the daily sweep (owner 2026-11-16, GATE-TRIM)"]
 # A hung test stops itself (decision 0222): 180 s; a build that needs more carries timeout(600) (slowest call 561.81 s under load ~20, R2270).
 timeout = 180
@@ -405,7 +404,10 @@ type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_model.checks"]
 forbidden_modules = ["fransys_model.derive"]
-ignore_imports = ["fransys_model.checks.** -> fransys_model.derive.facts.**"]
+ignore_imports = [
+    "fransys_model.checks.** -> fransys_model.derive.facts.**",
+    "fransys_model.checks.documents -> fransys_model.derive.export_set",  # R4365: the check reads the one home of the composed names; copies nothing
+]
 
 [[tool.importlinter.contracts]]
 id = "model-passes"

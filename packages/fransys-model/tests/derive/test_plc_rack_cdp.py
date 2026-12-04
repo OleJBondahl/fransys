@@ -1,9 +1,12 @@
 """`rack_modules_for_cdp` keeps channel-bearing modules, counts them per mpn, and gives each channel its CDP kind and nr."""
 
+import dataclasses
+import itertools
+
 import pytest
 from rack_builders import build_racks
 
-from fransys_model.derive import cdp_kind, rack_modules_for_cdp
+from fransys_model.derive import cdp_kind, cdp_module_name, rack_modules_for_cdp
 from fransys_model.derive.cdp_name import cdp_name
 from fransys_model.elecdef import Signal
 
@@ -53,3 +56,32 @@ def test_the_cdp_kind_is_the_form_and_the_direction_of_the_signal(signal, kind):
 )
 def test_the_cdp_name_keeps_letters_digits_and_underscores_only(text, name):
     assert cdp_name(text) == name
+
+
+def _base():
+    racks = build_racks()
+    return rack_modules_for_cdp(racks.model, racks.rack)[0]
+
+
+def _entry(base, mpn, kind, ordinal):
+    return dataclasses.replace(base, module=dataclasses.replace(base.module, mpn=mpn), cdp_kind=kind, ordinal=ordinal)
+
+
+def test_the_module_names_of_a_rack_are_unique_over_every_small_grid():
+    base = _base()
+    for mpns in range(1, 4):
+        for kinds in itertools.product((None, "DI", "DO"), repeat=4):
+            entries = [_entry(base, f"750-{m}", kind, o) for m in range(mpns) for o, kind in enumerate(kinds)]
+            names = [cdp_module_name(entry) for entry in entries]
+            assert len(set(names)) == len(names)
+
+
+def test_a_mixed_module_is_bare_at_ordinal_0_and_lettered_after():
+    base = _base()
+    assert [cdp_module_name(_entry(base, "750-X", None, o)) for o in (0, 1, 26)] == ["750-X", "750-X_b", "750-X_aa"]
+
+
+@pytest.mark.parametrize(("ordinal", "letters"), [(0, "a"), (25, "z"), (26, "aa"), (702, "aaa")])
+def test_the_letters_of_an_ordinal_run_a_to_z_then_aa_then_aaa(ordinal, letters):
+    base = _base()
+    assert cdp_module_name(_entry(base, "750-X", "DI", ordinal)) == f"750-X_{base.size}DI_{letters}"

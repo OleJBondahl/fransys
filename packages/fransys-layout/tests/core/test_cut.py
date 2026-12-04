@@ -18,7 +18,7 @@ from .pipeline_fixtures import blocks_of, flow_of
 
 
 def _block(block_id: str, col: str, group: str | None) -> Block:
-    return replace(free_block(block_id, (col,)), group=group, short=True, height_est=32)
+    return replace(free_block(block_id, (col,)), group=group, height_est=32)
 
 
 def test_page_plan_groups_list_the_groups_of_the_page_in_order() -> None:

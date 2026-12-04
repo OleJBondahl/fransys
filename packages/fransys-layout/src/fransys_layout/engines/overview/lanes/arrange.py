@@ -17,7 +17,7 @@ from fransys_layout.engines.overview.sizes import (
     G,
     attach_pitch,
 )
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Facing
+from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Direction
 lazy from fransys_layout.engines.overview.sheet_values import BoxFacts, DiagramFacts, Ident
 
 
@@ -40,7 +40,7 @@ class RawEnd:
     line: int
     box: Ident
     far: Ident
-    side: Facing
+    side: Direction
     tab: int | None
     same: bool = False
 
@@ -61,8 +61,8 @@ def raw_ends(joints: tuple[Joint, ...]) -> tuple[RawEnd, ...]:
     """Both ends of every joint, in line order."""
     ends = []
     for j in joints:
-        right_side = Facing.E if j.same else Facing.W
-        ends.append(RawEnd(j.line, j.left, j.right, Facing.E, j.left_tab, j.same))
+        right_side = Direction.E if j.same else Direction.W
+        ends.append(RawEnd(j.line, j.left, j.right, Direction.E, j.left_tab, j.same))
         ends.append(RawEnd(j.line, j.right, j.left, right_side, j.right_tab, j.same))
     return tuple(ends)
 
@@ -90,7 +90,7 @@ def heights(facts: DiagramFacts, ends: tuple[RawEnd, ...]) -> dict[Ident, int]:
     floor = end_floor(facts.text_height)
     out = {}
     for b in facts.boxes:
-        busier = max(count[b.box, Facing.E], count[b.box, Facing.W])
+        busier = max(count[b.box, Direction.E], count[b.box, Direction.W])
         if facts.row_height and b.box in facts.column:
             out[b.box] = max(facts.row_height, grid_up((busier + 1) * floor, WIRING_GRID))
         else:
@@ -145,13 +145,13 @@ def place_ends(
     text_height: int,
     *,
     nest: bool = False,
-) -> dict[tuple[Ident, Facing], tuple[FrameEnd, ...]]:
+) -> dict[tuple[Ident, Direction], tuple[FrameEnd, ...]]:
     """The ends of each box side, ordered by the far box's top then line, with their y.
 
     A box too low for its ends at `attach_pitch` spaces them evenly, on the grid, inside it,
     never closer than a text height. `nest` orders same-column ends by `_nested_key`.
     """
-    groups: dict[tuple[Ident, Facing], list[RawEnd]] = {}
+    groups: dict[tuple[Ident, Direction], list[RawEnd]] = {}
     for e in ends:
         groups.setdefault((e.box, e.side), []).append(e)
     pitch, floor = attach_pitch(text_height), end_floor(text_height)

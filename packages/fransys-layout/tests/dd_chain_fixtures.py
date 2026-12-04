@@ -1,7 +1,7 @@
 """Small invented designs and readers for the tests.
 
 Designs are built through the author facade on `examples/demo-parts` (invented parts only), then
-laid out by `fr.build`. The readers look at the page `Drawing`s of the core path
+laid out by `built`. The readers look at the page `Drawing`s of the core path
 """
 
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import fransys as fr
 import fransys_parts
 from _drawn_pages import drawn_pages, markers_in, reads_tag  # noqa: F401 - re-exported to the dd tests
+from _factory import built
 from _model_build_cover import cabinet_document, printed
 from fransys_author.design import Design
 
@@ -46,7 +47,9 @@ def build(parts: Any, d: Any, prints: Any = None) -> fr.BuildResult:
     reads them passes the location whose cabinet schematic prints the design as `prints`.
     """
     drafts = printed(d.draft()) if prints is None else (d.draft(), cabinet_document(prints))
-    return fr.build(parts, *drafts)
+    result = built(parts, *drafts)
+    assert isinstance(result, fr.BuildResult)
+    return result
 
 
 def contactor_with_pole_one_wired(*, relays: bool) -> Any:

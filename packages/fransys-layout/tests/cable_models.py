@@ -4,11 +4,11 @@ Each builder returns a `SimpleNamespace` with `layout` (the `CableLayout` of `la
 `frozen` (the numbered model) and the ids a test names. `MODELS` lists them by name for the
 """
 
-from functools import cache
 from types import SimpleNamespace
 from typing import Any
 
 import fransys_parts
+from _factory import folded
 from demo_designs import cabinet_design
 from fransys_author.design import Design
 from library_records import freeze
@@ -48,14 +48,14 @@ def _built(parts, d, **ids: Any) -> SimpleNamespace:
     return SimpleNamespace(frozen=frozen, layout=layout, **ids)
 
 
-@cache
+@folded
 def demo_cabinet() -> SimpleNamespace:
     """The root demo cabinet: its -W1 joins the two -X1 terminals (a jumper)."""
     parts = fransys_parts.load("demo_parts")
     return _built(parts, cabinet_design(parts))
 
 
-@cache
+@folded
 def flat() -> SimpleNamespace:
     """Strips -X1 (6) and -X2 (3), motors -M1 and -M2: W1 straight, W2 a jumper, W3 out of order."""
     parts, d = design()
@@ -76,7 +76,7 @@ def flat() -> SimpleNamespace:
     return _built(parts, d)
 
 
-@cache
+@folded
 def unit() -> SimpleNamespace:
     """A unit with strip -X5 and its own cable to an external top-level motor."""
     parts, d = design()
@@ -90,7 +90,7 @@ def unit() -> SimpleNamespace:
     return _built(parts, d)
 
 
-@cache
+@folded
 def nested() -> SimpleNamespace:
     """Unit `outer` holds plug -P9 and unit `inner`; `inner`'s cable runs -X5:2 to -P9:2."""
     parts, d = design()
@@ -106,7 +106,7 @@ def nested() -> SimpleNamespace:
     return _built(parts, d)
 
 
-@cache
+@folded
 def fan_out() -> SimpleNamespace:
     """Strip -X1 with three terminals, cores 1 to 3 to the U port of motors -M1, -M2, -M3."""
     parts, d = design()
@@ -121,7 +121,7 @@ def fan_out() -> SimpleNamespace:
     return _built(parts, d, cable=cable.id)
 
 
-@cache
+@folded
 def swap() -> SimpleNamespace:
     """A unit's two strips and two external motors; cores 2 and 3 swap columns (a 2:2 jog)."""
     parts, d = design()
@@ -140,7 +140,7 @@ def swap() -> SimpleNamespace:
     return _built(parts, d, cable=cable.id)
 
 
-@cache
+@folded
 def harness_fan() -> SimpleNamespace:
     """Harness WH1: W1 (M1:U, V to M2:U, V, 5000 mm) and W2 (M1:W to M3:U) share end -M1."""
     parts, d = design()
@@ -154,7 +154,7 @@ def harness_fan() -> SimpleNamespace:
     return _built(parts, d, harness=harness.id)
 
 
-@cache
+@folded
 def chain() -> SimpleNamespace:
     """Harness WH2, a daisy chain: W1 joins -X1 to -X2, W2 joins -X2 to -X3."""
     parts, d = design()
@@ -166,7 +166,7 @@ def chain() -> SimpleNamespace:
     return _built(parts, d, harness=harness.id)
 
 
-@cache
+@folded
 def pair() -> SimpleNamespace:
     """Harness WH3: two independent cables, W1 from -A1 to -B1 and W2 from -A2 to -B2."""
     parts, d = design()
@@ -178,7 +178,7 @@ def pair() -> SimpleNamespace:
     return _built(parts, d, harness=harness.id)
 
 
-@cache
+@folded
 def ring() -> SimpleNamespace:
     """Harness WH7, an odd ring: W1 joins -A to -B, W2 -B to -C, W3 -C to -A (one core each)."""
     parts, d = design()
@@ -192,7 +192,7 @@ def ring() -> SimpleNamespace:
     return _built(parts, d, harness=harness.id, w3=cables[2].id, c=c.id)
 
 
-@cache
+@folded
 def l1_picture() -> SimpleNamespace:
     """Strip -X1 down to -H2; core 3 joins -H2:W and -H2:PE (a looped core)."""
     parts, d = design()

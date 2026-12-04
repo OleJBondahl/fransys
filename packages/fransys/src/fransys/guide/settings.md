@@ -10,7 +10,7 @@ This page holds the settings of one build: `fr.settings`, the consumer's TOML fi
 
 `fr.settings(path=None, *, paper=None)` returns a `fr.Settings`, a frozen value. With no arguments it gives our defaults. `path` names a TOML file of your own settings. `paper` maps a `fr.PageKind` to a paper's name.
 
-`fr.Settings` has six named fields. `paper` holds the paper formats and the default paper. `paper_by_kind` holds the paper for each drawing type. `font` is empty for our font, else the name and the two font files. `pdf`, `look` and `layout` hold our own values, which a file cannot change. Every other table is read with `Settings.table(name)`.
+`fr.Settings` has six named fields. `paper` holds the paper formats and the default paper. `paper_by_kind` holds the paper for each drawing type. `font` is empty for our font, else the name and the two font files. `pdf`, `look` and `layout` hold our own values, which a file cannot change. Every other table is read with `Settings.table(name)`; `Settings.table_names` lists their names in file order.
 
 ```python
 import fransys as fr

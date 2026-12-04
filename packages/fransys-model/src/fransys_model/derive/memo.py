@@ -5,7 +5,7 @@ builds each once per digest and argument; two models with an equal digest share 
 """
 
 import functools
-from typing import Any, Concatenate
+from typing import Concatenate
 lazy from collections.abc import Callable
 
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
@@ -19,17 +19,12 @@ class Memo[**A, T]:
 
     def __init__(self, build: Callable[Concatenate[Model, A], T]) -> None:
         """Wrap `build`, keeping its name and docstring."""
-        self._build = build
-        self._tables = digest_cached(DIGEST_CACHE_SIZE)(lambda _model: dict[Any, T]())
+        self._tables = digest_cached(DIGEST_CACHE_SIZE)(lambda model: functools.cache(lambda key: build(model, *key[0], **dict(key[1]))))
         functools.update_wrapper(self, build)
 
     def __call__(self, model: Model, *args: A.args, **kwargs: A.kwargs) -> T:
         """The result for `model` and `args`: held, or built now (an error is not held)."""
-        table = self._tables(model)
-        key = (args, frozenset(kwargs.items()))
-        if key not in table:
-            table[key] = self._build(model, *args, **kwargs)
-        return table[key]
+        return self._tables(model)((args, frozenset(kwargs.items())))
 
     def cache_clear(self) -> None:
         """Forget every result: the next call of each digest builds again."""

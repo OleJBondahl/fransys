@@ -9,6 +9,7 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 import fransys as fr
+from _factory import built
 from _unit_outline_case import unit_outline_case_drafts
 from conventions_fixtures import drawn_options, house
 from fransys.colours import BU
@@ -38,13 +39,13 @@ def _pilot() -> Model:
         d.series(supply[1], k1.coil, supply[2], wire=(BU, 0.75))
         d.series(supply[1], k2.coil, k1.co_1["11"], wire=(BU, 0.75))
         d.series(k1.co_1["14"], supply[2], wire=(BU, 0.75))
-    return fr.build(d).model
+    return built(d).model
 
 
 CASES = {
     "w04": lambda: field_case(W04)._model(chained=True),
     "p02": lambda: field_case(P02)._built().model,
-    "unit-outline": lambda: fr.build(*unit_outline_case_drafts()).model,
+    "unit-outline": lambda: built(*unit_outline_case_drafts()).model,
     "drawn-supply": drawn_supply_model,
     "pilot": _pilot,
 }

@@ -80,9 +80,13 @@ def test_synthetic_for_loop_filtering_units_on_parent_counts_one():
     assert table_scans(source) == [1]
 
 
-def test_synthetic_index_read_counts_zero():
-    assert table_scans("x = [ports(m)[p] for p in idx.ports_by_function.get(f, ())]\n") == []
-
-
-def test_synthetic_constant_comparand_counts_zero():
-    assert table_scans("x = [i for i in items(m).values() if i.unit == 'a']\n") == []
+@pytest.mark.parametrize(
+    "source",
+    [
+        "x = [ports(m)[p] for p in idx.ports_by_function.get(f, ())]\n",
+        "x = [i for i in items(m).values() if i.unit == 'a']\n",
+    ],
+    ids=["index-read", "constant-comparand"],
+)
+def test_synthetic_non_scan_counts_zero(source):
+    assert table_scans(source) == []

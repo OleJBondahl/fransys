@@ -7,8 +7,8 @@ The generic builder carries the family (bundles, pole lanes), so there is no fam
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
-import fransys as fr
 import pytest
+from _factory import built
 from _motor_feeder_case import motor_feeder_case_drafts
 from conventions_fixtures import drawn_options, house
 from fransys_el import symbol_kit
@@ -27,7 +27,7 @@ CROSSINGS_BELOW = 9
 
 @pytest.fixture(scope="module")
 def model() -> Model:
-    return fr.build(*motor_feeder_case_drafts()).model
+    return built(*motor_feeder_case_drafts()).model
 
 
 @pytest.fixture(scope="module")

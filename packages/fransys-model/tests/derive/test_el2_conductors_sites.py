@@ -21,10 +21,8 @@ from fransys_model.derive.unused import (
     port_is_unused,
 )
 from fransys_model.derive.wiring import (
-    conductors_on_item,
     terminal_rows,
     unconnected_ports,
-    unused_terminals,
 )
 from fransys_model.derive.wiring_ends import strip_side_headings
 from fransys_model.kernel import Id, Model, make_id
@@ -40,18 +38,12 @@ EXPECTED_ROWS = [
 ]
 EXPECTED_HEADINGS = ("Side A", "Side B")
 EXPECTED_UNCONNECTED = ["t3.t3.ext"]
-EXPECTED_UNUSED_TERMINALS: list[str] = []
 EXPECTED_PORT_UNUSED = [False, False, True, False, False, False, False, False, False]
 EXPECTED_PORT_REACHED = [False, True, False, False, True, False, False, True, True]
 EXPECTED_FUNCTION_UNUSED = [False, False, False, False]
 EXPECTED_FUNCTION_REACHED = [True, False, True, True]
 EXPECTED_IDLE_TERMINAL = [False, True, False, False]
 EXPECTED_LOOSE = [False, False, False, False]
-EXPECTED_ON_ITEM = {
-    "t3": [("internal", ["w2"])],
-    "t1": [("external", ["w1"]), ("internal", ["jumper"])],
-    "t2": [("external", ["j2"]), ("internal", ["jumper"])],
-}
 EXPECTED_DESIGNATIONS = [
     ("-K1", "-K1"),
     ("-X1", "-X1"),
@@ -124,10 +116,9 @@ def test_terminal_rows_bridge_the_jumper_and_keep_the_wires() -> None:
 
 def test_unused_reached_and_unconnected_pin_the_jumper_exclusion() -> None:
     """A port reached only by a jumper is not reached."""
-    model, ids = _strip_plant()
+    model, _ids = _strip_plant()
     every = tuple(ports(model))
     assert _names(model, unconnected_ports(model)) == EXPECTED_UNCONNECTED
-    assert _names(model, unused_terminals(model, ids["strip"])) == EXPECTED_UNUSED_TERMINALS
     assert [port_is_unused(model, p) for p in every] == EXPECTED_PORT_UNUSED
     assert [port_is_reached(model, p) for p in every] == EXPECTED_PORT_REACHED
     every_f = tuple(functions(model))
@@ -135,9 +126,6 @@ def test_unused_reached_and_unconnected_pin_the_jumper_exclusion() -> None:
     assert [function_is_reached(model, f) for f in every_f] == EXPECTED_FUNCTION_REACHED
     assert [function_is_idle_terminal(model, f) for f in every_f] == EXPECTED_IDLE_TERMINAL
     assert [function_is_loose(model, f) for f in every_f] == EXPECTED_LOOSE
-    on_item = conductors_on_item(model, ids["strip"])
-    got = {".".join(items(model)[i].key): [(r.value, _names(model, c)) for r, c in g.items()] for i, g in on_item.items()}
-    assert got == EXPECTED_ON_ITEM
 
 
 def test_the_all_kinds_plant_pins_reports_lines_and_bundles() -> None:

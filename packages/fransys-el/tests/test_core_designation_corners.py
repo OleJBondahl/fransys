@@ -4,9 +4,9 @@
 left corner, above the box, some distance from the wire", for every symbol. The card and lamps
 """
 
-import fransys as fr
 import pytest
 from _card_case import card_case_drafts, lamps_drafts
+from _factory import built
 from conventions_fixtures import drawn_options, house
 from fransys_el import build, symbol_kit
 from fransys_el.placement_ids import symbol_key
@@ -22,7 +22,7 @@ from fransys_model.derive import printed_tag
 @pytest.fixture(scope="module", params=["card16", "lamps"])
 def page(request):
     drafts = card_case_drafts(16) if request.param == "card16" else lamps_drafts()
-    model = fr.build(*drafts).model
+    model = built(*drafts).model
     conventions = house()
     kit = symbol_kit(model, LIBRARY)
     problem, _ = build(model, kit, conventions, LIBRARY)

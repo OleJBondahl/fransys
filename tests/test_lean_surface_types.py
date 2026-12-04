@@ -61,141 +61,63 @@ def test_identical_function_off_the_surface_is_never_measured(monkeypatch, tmp_p
     assert "mod.py::g" not in measured
 
 
-# --- One test per violation kind ------------------------------------------------------------
+_ANY = "from typing import Any\n\n\n"
+_SURFACE_CASES = [
+    ("def f(x: dict) -> int:\n    return 0\n", "f", {"mod.py::f": 1}),  # a bare `dict` parameter
+    ("def f(x: list) -> int:\n    return 0\n", "f", {"mod.py::f": 1}),  # a bare `list` parameter
+    ("def f(x: tuple) -> int:\n    return 0\n", "f", {"mod.py::f": 1}),  # a bare `tuple` parameter
+    ("def f(x: int) -> object:\n    return x\n", "f", {"mod.py::f": 1}),  # an `object` return annotation
+    ("def f(x) -> int:\n    return 0\n", "f", {"mod.py::f": 1}),  # a parameter with no annotation
+    ("def f(x: int):\n    return x\n", "f", {"mod.py::f": 1}),  # no return annotation
+    ("def f(a: dict[str, int], b: list[int], c: tuple[int, ...]) -> None:\n    return None\n", "f", {}),  # parameterised: never flagged
+    ("def f(x: list[dict]) -> None:\n    return None\n", "f", {"mod.py::f": 1}),  # inner bare `dict`
+    ("def f(x: 'Any') -> int:\n    return 0\n", "f", {"mod.py::f": 1}),  # quoted forward reference
+    (_ANY + "class C:\n    def m(self, x: Any) -> int:\n        return 0\n", "C", {"mod.py::C.m": 1}),  # public method
+    ("class C:\n    def m(self, x: int) -> int:\n        return x\n", "C", {}),  # self is never flagged
+    (
+        _ANY + "class C:\n    def __init__(self, x: Any) -> None:\n        pass\n\n    def __repr__(self, x: Any) -> str:\n        return ''\n",
+        "C",
+        {"mod.py::C.__init__": 1},  # `__init__` is the one dunder read
+    ),
+]
 
 
-@pytest.mark.parametrize(
-    "source",
-    [
-        "def f(x: dict) -> int:\n    return 0\n",  # a bare, unparameterised `dict` parameter
-        "def f(x: list) -> int:\n    return 0\n",  # a bare `list` parameter
-        "def f(x: tuple) -> int:\n    return 0\n",  # a bare `tuple` parameter
-        "def f(x: int) -> object:\n    return x\n",  # an `object` return annotation
-        "def f(x) -> int:\n    return 0\n",  # a parameter with no annotation at all
-        "def f(x: int):\n    return x\n",  # no return annotation at all
-    ],
-)
-def test_each_violation_kind_is_flagged(monkeypatch, tmp_path, source):
+_SURFACE_IDS = [
+    "bare-dict",
+    "bare-list",
+    "bare-tuple",
+    "object-return",
+    "no-param-annotation",
+    "no-return-annotation",
+    "parameterised-not-flagged",
+    "inner-bare-dict",
+    "quoted-any",
+    "public-method",
+    "self-not-flagged",
+    "init-only-dunder",
+]
+
+
+@pytest.mark.parametrize(("source", "name", "expected"), _SURFACE_CASES, ids=_SURFACE_IDS)
+def test_each_surface_case_is_measured_as_stated(monkeypatch, tmp_path, source, name, expected):
     path = _write(tmp_path, "mod.py", source)
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "f"),))
-    assert lean_surface_types.measure_surface_types() == {"mod.py::f": 1}
+    _mock_surface(monkeypatch, tmp_path, (_entry(path, name),))
+    assert lean_surface_types.measure_surface_types() == expected
 
 
-# --- Parameterized dict/list/tuple pass; the nested case still flags -----------------------
+_RECORD_CASES = [
+    (_ANY + 'from fransys_model.kernel import record\n\n\n@record(kind="x")\nclass C:\n    a: Any\n', {"mod.py::C": 1}),
+    ("from fransys_model.kernel import value\n\n\n@value\nclass C:\n    a: dict\n", {"mod.py::C": 1}),
+    ("from fransys_model.kernel import value\n\n\n@value\nclass C:\n    a: int\n    b: str\n", {}),
+    (_ANY + "class C:\n    a: Any\n", {}),  # no decorator: not a record
+]
 
 
-def test_fully_parameterized_dict_list_tuple_do_not_flag(monkeypatch, tmp_path):
-    """`dict[str, int]`, `list[int]`, `tuple[int, ...]`: fully parameterised, never flagged."""
-    path = _write(
-        tmp_path,
-        "mod.py",
-        "def f(a: dict[str, int], b: list[int], c: tuple[int, ...]) -> None:\n    return None\n",
-    )
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "f"),))
-    assert lean_surface_types.measure_surface_types() == {}
-
-
-def test_nested_bare_dict_inside_list_is_flagged(monkeypatch, tmp_path):
-    """`list[dict]`: the outer `list[...]` is parameterised, but its inner `dict` is bare."""
-    path = _write(tmp_path, "mod.py", "def f(x: list[dict]) -> None:\n    return None\n")
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "f"),))
-    assert lean_surface_types.measure_surface_types() == {"mod.py::f": 1}
-
-
-# --- String forward-reference annotations ---------------------------------------------------
-
-
-def test_quoted_any_forward_reference_is_flagged(monkeypatch, tmp_path):
-    """A quoted forward-reference annotation (`'Any'`) is re-parsed and classified the same way."""
-    path = _write(tmp_path, "mod.py", "def f(x: 'Any') -> int:\n    return 0\n")
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "f"),))
-    assert lean_surface_types.measure_surface_types() == {"mod.py::f": 1}
-
-
-# --- Methods on a surface class --------------------------------------------------------------
-
-
-def test_public_method_on_surface_class_is_flagged(monkeypatch, tmp_path):
-    """A surface class's own public method with an `Any` parameter is flagged as `Class.method`."""
-    path = _write(
-        tmp_path,
-        "mod.py",
-        "from typing import Any\n\n\nclass C:\n    def m(self, x: Any) -> int:\n        return 0\n",
-    )
+@pytest.mark.parametrize(("source", "expected"), _RECORD_CASES, ids=["record-any", "value-bare-dict", "value-typed", "plain-class"])
+def test_each_record_field_case_is_measured_as_stated(monkeypatch, tmp_path, source, expected):
+    path = _write(tmp_path, "mod.py", source)
     _mock_surface(monkeypatch, tmp_path, (_entry(path, "C"),))
-    assert lean_surface_types.measure_surface_types() == {"mod.py::C.m": 1}
-
-
-def test_self_and_cls_params_are_never_flagged(monkeypatch, tmp_path):
-    """`self`'s own missing annotation is never counted -- only real, unannotated parameters are."""
-    path = _write(
-        tmp_path,
-        "mod.py",
-        "class C:\n    def m(self, x: int) -> int:\n        return x\n",
-    )
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "C"),))
-    assert lean_surface_types.measure_surface_types() == {}
-
-
-def test_init_is_the_one_dunder_read_and_others_are_not(monkeypatch, tmp_path):
-    """`__init__` with an `Any` parameter is flagged as `Class.__init__`; `__repr__` is not."""
-    path = _write(
-        tmp_path,
-        "mod.py",
-        "from typing import Any\n\n\nclass C:\n"
-        "    def __init__(self, x: Any) -> None:\n        pass\n\n"
-        "    def __repr__(self, x: Any) -> str:\n        return ''\n",
-    )
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "C"),))
-    assert lean_surface_types.measure_surface_types() == {"mod.py::C.__init__": 1}
-
-
-# --- measure_record_field_types --------------------------------------------------------------
-
-
-def test_record_field_any_is_flagged(monkeypatch, tmp_path):
-    """A `@record`-decorated surface class's own `Any`-typed field is flagged."""
-    path = _write(
-        tmp_path,
-        "mod.py",
-        'from typing import Any\n\nfrom fransys_model.kernel import record\n\n\n@record(kind="x")\nclass C:\n    a: Any\n',
-    )
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "C"),))
-    assert lean_surface_types.measure_record_field_types() == {"mod.py::C": 1}
-
-
-def test_record_field_bare_dict_is_flagged(monkeypatch, tmp_path):
-    """A `@value`-decorated surface class's own bare-`dict`-typed field is flagged."""
-    path = _write(
-        tmp_path,
-        "mod.py",
-        "from fransys_model.kernel import value\n\n\n@value\nclass C:\n    a: dict\n",
-    )
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "C"),))
-    assert lean_surface_types.measure_record_field_types() == {"mod.py::C": 1}
-
-
-def test_record_field_fully_typed_does_not_flag(monkeypatch, tmp_path):
-    """A `@value` class whose fields are all fully annotated is never flagged."""
-    path = _write(
-        tmp_path,
-        "mod.py",
-        "from fransys_model.kernel import value\n\n\n@value\nclass C:\n    a: int\n    b: str\n",
-    )
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "C"),))
-    assert lean_surface_types.measure_record_field_types() == {}
-
-
-def test_plain_class_without_value_or_record_decorator_is_not_measured_as_a_record(monkeypatch, tmp_path):
-    """A surface class with no `@value`/`@record` decorator is never in `measure_record_field_
-    types`'s output, even with an `Any`-typed field -- it is not a record.
-    """
-    path = _write(tmp_path, "mod.py", "from typing import Any\n\n\nclass C:\n    a: Any\n")
-    _mock_surface(monkeypatch, tmp_path, (_entry(path, "C"),))
-    assert lean_surface_types.measure_record_field_types() == {}
-
-
-# --- Real workspace: report-only counts today -----------------------------------------------
+    assert lean_surface_types.measure_record_field_types() == expected
 
 
 def test_real_workspace_surface_types_are_report_only_today():
@@ -209,7 +131,7 @@ def test_real_workspace_surface_types_are_report_only_today():
 def test_the_two_known_violators_are_closed_and_the_check_holds_them():
     """The known violator (`write_json(data: object)`) is typed now, and the check reads its
     signature: `__init__` is
-    measured (`test_init_is_the_one_dunder_read_and_others_are_not`), so one typed back to `Any`
+    measured (`test_each_surface_case_is_measured_as_stated`), so one typed back to `Any`
     or `object` shows up here again.
     """
     # Positive first: layout's surface really does resolve to its names, and the encode
@@ -218,7 +140,7 @@ def test_the_two_known_violators_are_closed_and_the_check_holds_them():
     assert resolved == {
         "CableLayout",
         "DiagramLayout",
-        "Facing",
+        "Direction",
         "OverviewLayout",
         "OverviewPlacedBox",
         "OverviewPlacedHead",

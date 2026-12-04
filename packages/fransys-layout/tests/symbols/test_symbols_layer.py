@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from decimal import Decimal
+from typing import get_args
 
 import pytest
 import symdef
@@ -11,7 +12,7 @@ from symdef import ReferenceCellError
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import CoreError
-from fransys_layout.core.values import Box, Size
+from fransys_layout.core.values import Box, Orientation, Size
 from fransys_layout.symbols import (
     Ask,
     LibrarySymbol,
@@ -25,10 +26,13 @@ from fransys_layout.symbols import (
     marker_views,
     measured_slots,
     outline_room,
+    side_direction,
     symbol_shape,
     symbol_views,
+    symdef_orientation,
     text_room_on,
 )
+from fransys_model.layout import Side as ModelSide
 
 
 def views(symbol, orients, **kw):
@@ -219,3 +223,20 @@ def test_a_turned_slots_ink_is_symdefs_ink_of_the_turned_symbol(turn) -> None:
 def test_a_slot_text_narrower_than_its_room_gives_a_narrower_ink_than_the_measured_box() -> None:
     symbol, slot = library_symbol(LIBRARY, "power-supply"), "marking.supply"
     assert ink_boxes(symbol, "R0", {slot: "V"}, LIBRARY, 8)[slot].w < measured_slots(symbol, "R0", {slot: "V"}, LIBRARY, 8)[0][slot].w
+
+
+@pytest.mark.parametrize("side", ["N", "E", "S", "W"])
+def test_side_direction_maps_both_compasses_to_the_same_direction(side):
+    """layout-0657: a core side literal and a model `Side` convert to symdef's `Direction` of the same name."""
+    assert side_direction(side) is symdef.Direction[side]
+    assert side_direction(ModelSide[side]) is symdef.Direction[side]
+
+
+@pytest.mark.parametrize("orient", ["R0", "R90", "R180", "R270", "MR0", "MR90", "MR180", "MR270"])
+def test_symdef_orientation_covers_the_eight_orientations(orient):
+    """layout-0657: each core orientation maps to symdef's orientation of the same name."""
+    assert symdef_orientation(orient) is symdef.Orientation[orient]
+
+
+def test_the_eight_core_orientations_are_all_of_symdefs() -> None:
+    assert {symdef_orientation(o) for o in get_args(Orientation)} == set(symdef.Orientation)

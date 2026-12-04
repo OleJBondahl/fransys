@@ -6,13 +6,14 @@ the system document. `document_sets` reads these items to choose each set's one 
 
 from collections import defaultdict
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.vocab.tables import conductors
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
 from .facts.unit_index import item_unit
 from .facts.units import external, item_root
-from .lookups import item_of_port, strip_set
+from .lookups import strip_set
 from .memo import Memo
 
 __all__ = ["fed_items"]

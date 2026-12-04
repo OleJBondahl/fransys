@@ -10,8 +10,9 @@ import dataclasses
 from typing import TYPE_CHECKING, Final
 
 from fransys_model.derive.facts.closure import net_of, port_rails
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.roles import function_channels
-from fransys_model.derive.lookups import item_of_port, unit_chain
+from fransys_model.derive.lookups import unit_chain
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Finding, Model, evolve, make_id, natural_join
 from fransys_model.vocab.codes import finding

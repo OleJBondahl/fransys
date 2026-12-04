@@ -5,11 +5,14 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from fransys_layout.core import Box
+import pytest
+
+from fransys_layout.core import Box, Facts, Hints, PlacementProblem
 from fransys_layout.core.place_env import page_envs
 from fransys_layout.core.place_span import solved_spans
 
-from .pipeline_fixtures import cut_of, placed_from
+from .cut_fixtures import AREA, elem, net
+from .pipeline_fixtures import cut_of, placed_from, placed_of
 from .test_widen import PLAIN, fan_legs, fan_rows
 
 if TYPE_CHECKING:
@@ -33,7 +36,7 @@ def test_a_columns_span_is_never_its_blocks_extent() -> None:
     page = placed_from(cut_of(prob, PLAIN), prob, PLAIN).pages[0]
     block_top, block_bottom = page.spans["fan:c:k1"]
     top, bottom = page.spans["c:k3"]
-    assert (bottom - top) * 2 < block_bottom - block_top
+    assert bottom - top < block_bottom - block_top
     assert block_top <= top
     assert bottom <= block_bottom
 
@@ -81,3 +84,17 @@ def test_a_spans_band_is_the_room_the_solve_held_for_its_trunk() -> None:
     deep = replace(page.trunks[0], room=(page.trunks[0].room[0], page.trunks[0].room[1] + 400))
     after = solved_spans(env, placed, (deep, *page.trunks[1:]))["fan:c:k1"]
     assert after[1] == page.trunks[0].y + deep.room[1] > before[1]
+
+
+@pytest.mark.rule("PAGE-CUT")
+def test_a_wrapped_fan_blocks_span_is_no_taller_than_the_tallest_row_band() -> None:
+    """layout-0374 (amended): a block that stands in two rows is as tall as its tallest row, not both and the gap."""
+    legs = [f"l{i:02d}" for i in range(12)]
+    syms = (elem("src", 150), *(elem(leg, 150) for leg in legs))
+    prob = PlacementProblem(AREA, syms, (net("bus", "src.s", *(f"{leg}.n" for leg in legs)),), Facts(far_ends=()), Hints())
+    (page,) = placed_of(prob).pages
+    assert len(page.bands) >= 2
+    tallest = max(b - t for t, b in page.bands)
+    blocks = {k: v for k, v in page.spans.items() if k.startswith("fan:")}
+    assert blocks
+    assert all(b - t <= tallest for t, b in blocks.values()), (page.bands, blocks)

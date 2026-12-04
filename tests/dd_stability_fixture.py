@@ -4,11 +4,11 @@ Seven groups on four pages, wired relay to relay across groups, so routes are cu
 Imported by `test_dd_shuffle.py` and `test_dd_stability.py`.
 """
 
-from functools import cache
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import fransys as fr
 import fransys_parts
+from _factory import folded
 from _model_build_cover import cabinet_document, layout_trigger_document
 from fransys_author.design import Design
 
@@ -31,11 +31,10 @@ BRANCH_TAG = "KV"  # its coil's port id sorts before the PLC output's: an earlie
 
 
 def _terminals_on(strip, group, port) -> list[Any]:
-    """Two terminals of `group` on `strip`, each wired to `port`: the links to author."""
-    return [
-        (strip.terminal("DEMO-TB-2.5-TWIN", "T", group=group).inner, port),
-        (strip.terminal("DEMO-TB-2.5-TWIN", "T", group=group).inner, port),
-    ]
+    """Two terminals of `group` on `strip`: the first wired to `port`, the second to the first (a pin takes two wires)."""
+    first = strip.terminal("DEMO-TB-2.5-TWIN", "T", group=group).inner
+    second = strip.terminal("DEMO-TB-2.5-TWIN", "T", group=group).inner
+    return [(first, port), (second, first)]
 
 
 def _within_capacity(links: list[Any], points: list[Any]) -> list[Any]:
@@ -63,10 +62,10 @@ def build(
     terminal: str | None = None,
 ) -> Model:
     """The model of `build_result`, with the same options."""
-    return build_result(extra=extra, reverse=reverse, crowd=crowd, branch=branch, terminal=terminal).model
+    return cast("fr.BuildResult", build_result(extra=extra, reverse=reverse, crowd=crowd, branch=branch, terminal=terminal)).model
 
 
-@cache
+@folded
 def build_result(
     *,
     extra: str | None = None,
@@ -123,7 +122,7 @@ def build_result(
         ]
     if branch is not None:
         kw = d.item("DEMO-RLY-2CO-24", tag=BRANCH_TAG, at=c1, group=group[branch])
-        links.append((kw.fn("coil")["A1"], k["A"].fn("coil")["A1"]))
+        links.append((kw.fn("coil")["A1"], t["A"][2].inner))
         links.append((kw.fn("coil")["A2"], t[branch][1].inner))
     if terminal is not None:
         links += _terminals_on(strip, group[terminal], do.fn("do_1")["1"])

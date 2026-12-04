@@ -77,4 +77,4 @@ def _terminal_table(
     if bridge:
         widths.append(f"{bridge_inputs[2]:g}mm")
     heads = [f"strong(text({literal(h)}))" for h in headers]
-    return table_source(widths, heads, body, rule=rule_of(model), heading=heading)
+    return table_source(widths, heads, body, rule=rule_of(model), split=(*heading, None))

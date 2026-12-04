@@ -36,8 +36,8 @@ def relay_cab(u: Any) -> Open:
 @cache
 def relay_cab_with_cable_list() -> fr.BuildResult:
     d = fr.design("demo_parts")
-    d.location("CAB", "Cabinet")
-    d.add(relay_cab, "U1", place="CAB")
+    cab = d.location("CAB", "Cabinet")
+    d.add(relay_cab, "U1", place=cab)
     return fr.build(d, unit_document("demo-cab"))
 
 
@@ -74,8 +74,14 @@ def cable_lines(plugs: int, edges: tuple[tuple[int, int], ...]) -> tuple[Diagram
     d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="d")
     d.revision(1, date="2026-01-01", text="first", created="AB")
     devices = {n: d.device(f"P{n}", "DEMO-CONN-2P") for n in range(1, plugs + 1)}
+    used = dict.fromkeys(devices, 0)
+
+    def pin(n: int) -> int:  # the plug's two pins in turn: a pin takes at most two cores (R4280)
+        used[n] += 1
+        return 2 - used[n] % 2
+
     for k, (a, b) in enumerate(edges, start=1):
-        d.cable(f"W{k}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a][1], devices[b][1])
+        d.cable(f"W{k}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a][pin(a)], devices[b][pin(b)])
     return diagram_lines(fr.build(d, system_document()))
 
 

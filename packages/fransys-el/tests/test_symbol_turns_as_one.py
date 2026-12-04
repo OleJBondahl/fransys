@@ -9,6 +9,7 @@ from typing import Any
 
 import fransys as fr
 import pytest
+from _factory import built
 from _model_build_cover import unit_document
 from conventions_fixtures import house
 from fransys.colours import BU
@@ -49,7 +50,7 @@ def _motor_with_pe() -> Any:
             d.series(x[i + 1].outer, ol.main[a], wire=(BU, 2.5))
             d.series(ol.main[str(int(a) + 1)], m.motor["UVW"[i]], wire=(BU, 2.5))
         d.earth(m.motor["PE"], x[4].outer)
-    model = fr.build(d, unit_document(cab)).model
+    model = built(d, unit_document(cab)).model
     return model, symbol_kit(model, LIBRARY)
 
 

@@ -23,6 +23,7 @@ from fransys_model.derive import (
     functions,
     internal_links,
     items,
+    link_role,
     link_state,
     operated_by,
     pole_gangs,
@@ -33,10 +34,8 @@ from fransys_model.derive import (
     template_gender,
 )
 from fransys_model.derive.drawing_text import pole_prefix
-from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import UnionFind
 from fransys_model.layout import profile_of
-from fransys_model.vocab import FunctionKind
 
 from .placement_ids import symbol_key
 from .placement_kit import Pick, PortMissingError, SymbolKit
@@ -63,12 +62,11 @@ _TWO_MAKES = 2
 
 # Drawn as a pin view or a channel of a module box, never alone: the view facts are KIT-FACTS.
 PIN, CHANNEL = "pin", "channel"
-_VIEWED = {FunctionKind.CONNECTOR: PIN, FunctionKind.PLC_CHANNEL: CHANNEL}
 
 
 def _rest(model: Model, function: Function) -> str | None:
     own = {t.id for t in port_templates(model).values() if t.function == function.template}
-    switched = [k for k in internal_links(model).values() if k.kind is LinkKind.SWITCHED and k.a in own and k.b in own]
+    switched = [k for k in internal_links(model).values() if link_role(model, k.id).switched and k.a in own and k.b in own]
     if not switched:
         return None
     pairs = [{k.a, k.b} for k in switched]
@@ -216,14 +214,14 @@ def _scope(model: Model) -> tuple[list[Id[Function]], Mapping[Id[Function], Func
     return drawn_functions(model), functions(model)
 
 
-def _views(order: list[Id[Function]], table: Mapping[Id[Function], Function]) -> dict[Id[Function], str | None]:
+def _views(model: Model, order: list[Id[Function]]) -> dict[Id[Function], str | None]:
     """How each function is viewed: `PIN`, `CHANNEL` or `None` (drawn alone)."""
-    return {f: _VIEWED.get(table[f].kind) for f in order}
+    return {f: PIN if (role := function_role(model, f)).pin_group else CHANNEL if role.channel else None for f in order}
 
 
 def _raw_choices(model: Model, order: list[Id[Function]], table: Mapping[Id[Function], Function]) -> dict[Id[Function], Choice]:
     """The symbol key and port map the choice or the table gives each function a symbol may draw."""
-    viewed = _views(order, table)
+    viewed = _views(model, order)
     return {f: symbol_for(model, table[f], items(model)[table[f].item].part, _facts(model, table[f])) for f in order if viewed[f] != CHANNEL}
 
 
@@ -252,7 +250,7 @@ def _alone(
     table: Mapping[Id[Function], Function],
 ) -> tuple[dict[Id[Function], Pick], list[Function], list[Function], dict[Id[Function], Choice]]:
     """The picks of the functions a symbol draws alone, those no symbol draws, and the channels."""
-    viewed = _views(order, table)
+    viewed = _views(model, order)
     chosen = _chosen(model, library, order, table)
     gangs = {g.lead: g for g in pole_gangs(model, frozenset(order)) if chosen.get(g.lead, (None,))[0]}
     later = {m for gang in gangs.values() for m in gang.members[1:]}

@@ -7,20 +7,14 @@ are generic boxes the kit picks (P7.1 B).
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
-from conventions_fixtures import drawn_options, house
+from _factory import built
 from fransys.colours import BU
-from fransys_el import build, symbol_kit
-from ring_cases import channels_model, drawn_supply_model
-
-from electrical_symbols import LIBRARY
-from fransys_layout.core import solve
+from ring_cases import channels_model, drawn_supply_model, solved
 
 if TYPE_CHECKING:
-    from fransys_layout.core import CoreLayout
     from fransys_model.kernel import Model
 
 __all__ = [
-    "BANK",
     "NumberMovedError",
     "channels_model",
     "drawn_supply_model",
@@ -30,8 +24,6 @@ __all__ = [
     "solved",
     "two_units_model",
 ]
-
-BANK = 4
 
 
 class NumberMovedError(Exception):
@@ -45,14 +37,6 @@ def named(got: object, want: object, what: str) -> None:
         raise NumberMovedError(msg)
 
 
-def solved(model: Model) -> CoreLayout:
-    """The core layout of `model` through `fransys_el.build`, the house kit and `solve`."""
-    conventions = house()
-    kit = symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
-    return solve(problem, drawn_options(model, kit, problem, conventions))
-
-
 def seal_in_model() -> Model:
     """S2 in series with S1 parallel to K1's own contact, then the coil (nontree 1)."""
     d = fr.design("demo_parts")
@@ -63,7 +47,7 @@ def seal_in_model() -> Model:
         d.series(supply[1], s2.sw, s1.sw, k1.coil, supply[2], wire=(BU, 0.75))
         d.series(s2.sw["B"], k1.co_1["11"], wire=(BU, 0.75))
         d.series(k1.co_1["14"], k1.coil["A1"], wire=(BU, 0.75))
-    return fr.build(d).model
+    return built(d).model
 
 
 def pilot_model(*, crossed: bool = False) -> Model:
@@ -82,7 +66,7 @@ def pilot_model(*, crossed: bool = False) -> Model:
             k3 = d.device("K3", "DEMO-RLY-2CO-24")
             d.series(k2.coil["A2"], k3.coil["A1"], wire=(BU, 0.75))
             d.series(k3.coil["A2"], k1.coil["A1"], wire=(BU, 0.75))  # chained pin to pin: a point takes 2 (R1266)
-    return fr.build(d).model
+    return built(d).model
 
 
 class _Io(NamedTuple):
@@ -107,4 +91,4 @@ def two_units_model() -> Model:
         d.series(k1.co_1["14"], u0.x1[1].outer, wire=(BU, 0.75))
         d.series(k1.co_1["14"], u1.x1[1].outer, wire=(BU, 0.75))
         d.series(u0.x1[2].outer, u1.x1[2].outer, wire=(BU, 0.75))
-    return fr.build(d).model
+    return built(d).model

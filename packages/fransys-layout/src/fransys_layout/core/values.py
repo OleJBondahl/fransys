@@ -30,6 +30,14 @@ class RefKind(StrEnum):
     COPY = "copy"
 
 
+class Carrier(StrEnum):
+    """How a conductor end is carried at its near pin (CORE-ACCOUNT): by a wire, by a pair reference between its pieces, or by a stub."""
+
+    WIRE = "wire"
+    ARROW = "arrow"
+    STUB = "stub"
+
+
 class StandClass(StrEnum):
     """Where a reference end stands, decided with the end at the cut (CUT-LEDGER CL2): at its pin, at its fan's trunk end, or below its lane."""
 
@@ -276,7 +284,6 @@ class Options:
     parallel_pitch: int = field(kw_only=True)  # G between the axes of two parallel branches
     row_gap: int = field(kw_only=True)
     box_pins: str = field(kw_only=True)
-    short_height: float = field(kw_only=True)
     min_fill: float = field(kw_only=True)
     exact_order_limit: int = field(kw_only=True)
     exact_order_nodes: int = field(kw_only=True)
@@ -304,6 +311,7 @@ class Options:
     where_digit_rounds: int = field(kw_only=True)  # rises of the where-text page number's digit count `widen` follows (R1883)
     label_moves: int = field(kw_only=True)  # standing labels a blocked label may move before the recut (R1479)
     label_recut_limit: int = field(kw_only=True)  # recuts one blocked label asks for before the loop stops asking (R2486)
+    recut_limit: int = field(kw_only=True)  # attempts one `widen._recut` makes before the least-excess one stands (R4238)
     route_fallback_rounds: int = field(kw_only=True)  # routing and reference loop bound (R1246)
     solve_rounds: int = field(kw_only=True)  # layouts after the first that hold missed anchor outlines
     widen_rounds_limit: int = field(kw_only=True)  # widen passes before it raises CoreError (R1981)
@@ -437,7 +445,6 @@ class PageSpec:
     reference_plan: tuple[Ref, ...]
     findings: tuple[Finding, ...] = ()
     drawn: frozenset[tuple[PinRef, PinRef]] = field(kw_only=True)
-    stubbed: frozenset[PinRef] = field(kw_only=True, default=frozenset())
     carried: frozenset[PinRef] = field(kw_only=True, default=frozenset())
     leads: frozenset[PinRef] = field(kw_only=True, default=frozenset())
     unjoined: tuple[tuple[str, tuple[PinRef, PinRef]], ...] = field(

@@ -1,13 +1,13 @@
 """Field case: a unit's boundary strip holds a bridged `24V` rail terminal and a plain terminal, both wired to a lamp.
-The bug: the container's page drew a bridged rail boundary terminal differently from a plain one wired the same way.
-Fixed by layout-0120 (owner ruling 2026-10-06), a rail boundary terminal is drawn and connected as a non-rail one of its strip."""
+Rule (designer R4447; owner 2026-11-21): the unit page draws a flagged rail terminal as its power symbol; the container page draws every
+boundary terminal, rail or plain, as a black-box terminal symbol with its wires; neither draws a stub."""
 
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 from _drawn_pages import drawn_pages, markers_in, ref_texts, tag_texts
 
-from fransys_model.layout import DrawingSet, Page, layout_of
+from fransys_model.layout import DrawingSet, Page, PowerSymbol, layout_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -59,41 +59,41 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     return fr.build(d, own, fr.document(preset, cabinet, cover=tmp_path / "box.md"))
 
 
-def _drawn(model: Any, designation: str) -> list[tuple[Any, ...]]:
-    """What the container's pages hold for one boundary terminal, as comparable shapes.
-
-    The terminal's symbol is the one nearest its printed designation (a drawn symbol names no
-    subject); its stubs are the markers that print the designation.
-    """
+def _pages(model: Any, *, container: bool) -> list[Any]:
     sets = layout_of(model, DrawingSet)
-    container = {p.id for p in layout_of(model, Page).values() if sets[p.drawing_set].unit is None}
-    out: list[tuple[Any, ...]] = []
-    for page, drawing in drawn_pages(model).items():
-        if page not in container:
-            continue
-        for tag in tag_texts(drawing, designation):
-            mine = min(
-                drawing.symbols,
-                key=lambda s, tag=tag: abs(s.x - tag.box.x) + abs(s.y - tag.box.y),
-            )
-            out.append(("symbol", mine.key, mine.poles, mine.orient, mine.offsets, mine.sides))
-            out.extend(("route", len(w.points)) for w in drawing.wires if (mine.x, mine.y) in {w.points[0], w.points[-1]})
-        out.extend(("marker", m.key, m.orient) for m in markers_in(drawing) if any(designation in text for text in ref_texts(m)))
-    return out
+    ids = {p.id for p in layout_of(model, Page).values() if (sets[p.drawing_set].unit is None) is container}
+    return [d for page, d in drawn_pages(model).items() if page in ids]
 
 
-def test_the_container_draws_a_rail_boundary_terminal_as_it_draws_a_plain_one(
-    tmp_path: Path,
-) -> None:
-    """Both are a black-box terminal wired to the lamp pin and both stand a stub naming their far end inside the unit (R895).
-    The bridge no longer joins the rail's two terminals (R1128 A4), so the rail's far end lies outside the container's joined sets,
-    as the plain one's does."""
+def _near(model: Any, designation: str) -> list[str]:
+    """The key of the symbol nearest each print of `designation` on the container's pages (a drawn symbol names no subject)."""
+    return [
+        min(d.symbols, key=lambda s, t=tag: abs(s.x - t.box.x) + abs(s.y - t.box.y)).key
+        for d in _pages(model, container=True)
+        for tag in tag_texts(d, designation)
+    ]
+
+
+def _stubs(model: Any, *, container: bool) -> list[str]:
+    return [t for d in _pages(model, container=container) for m in markers_in(d) for t in ref_texts(m)]
+
+
+def test_the_container_draws_a_rail_boundary_terminal_as_it_draws_a_plain_one(tmp_path: Path) -> None:
     result = _build(tmp_path)
     assert [f for f in fr.check(result) if f.severity is fr.Severity.ERROR] == []
-    rail = _drawn(result.model, "-U1-X1:24V:2")
-    plain = _drawn(result.model, "-U1-X1:SIG:1")
-    assert rail == [("symbol", "marker-arrow-turned", 1, "R180", (), ())]  # the stub of its far end -U1-P3:1, inside the unit
-    assert plain == [("symbol", "marker-arrow-turned", 1, "R180", (), ())]  # the stub stands at the terminal's other pin
+    model = result.model
+    assert _near(model, "-U1-X1:24V:2") == ["terminal"]
+    assert _near(model, "-U1-X1:SIG:1") == ["terminal"]
+    stubs = _stubs(model, container=True)
+    assert not any(far in text for far in ("-U1-P2:1", "-U1-P3:1") for text in stubs), "both far ends are lamp pins inside the unit"
+
+
+def test_the_unit_draws_a_rail_boundary_terminal_as_its_power_symbol_and_no_stub(tmp_path: Path) -> None:
+    model = _build(tmp_path).model
+    sets = layout_of(model, DrawingSet)
+    own = {p.id for p in layout_of(model, Page).values() if sets[p.drawing_set].unit is not None}
+    assert {p.symbol for p in layout_of(model, PowerSymbol).values() if p.page in own} == {"power-supply", "ground"}
+    assert not any("-U1-X1" in text for text in _stubs(model, container=False))
 
 
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).

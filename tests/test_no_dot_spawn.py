@@ -3,7 +3,7 @@
 `packages/fransys-wireviz` is archived; nothing left in this workspace's own source calls
 `subprocess` while building a document (confirmed: `_tool_versions`'s own `dot -V` probe is
 """
-# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import subprocess
 

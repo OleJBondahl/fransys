@@ -6,8 +6,8 @@ record is written by the facade, so a model that never went through it has none 
 
 from decimal import Decimal
 
-from fransys_model.kernel import SchemaError
-from fransys_model.layout import DrawingLibrary, layout_of
+from fransys_model.layout import DrawingLibrary
+from fransys_model.layout.tables import _one
 lazy from fransys_model.kernel import Model
 lazy from fransys_model.layout import SheetFormat
 
@@ -26,11 +26,7 @@ __all__ = [
 
 def library_grid(model: Model) -> DrawingLibrary:
     """The model's drawing library record; raises when the facade wrote none."""
-    found = layout_of(model, DrawingLibrary)
-    if not found:
-        msg = "this model carries no drawing library record: build it through `fransys.build`"
-        raise SchemaError(msg, kind="layout.drawing_library")
-    return next(iter(found.values()))
+    return _one(model, DrawingLibrary, "no drawing library")
 
 
 def divisions(model: Model) -> int:

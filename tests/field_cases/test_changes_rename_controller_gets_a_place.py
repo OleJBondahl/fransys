@@ -18,9 +18,9 @@ def _build(revision: int, *, place: str | None, both: bool = False) -> fr.BuildR
     d.project(title="Rename", number="CR-1", customer="Example Co", revision=revision, author="XX")
     for n in range(1, revision + 1):
         d.revision(n, date="2026-10-16", text="Issue", created="XX")
-    d.location("CSN", "Cabinet")
-    k1 = d.device("K1", "DEMO-CTRL-8", place=place)
-    x1 = d.device("X1", "DEMO-CONN-2P", place=place if both else None)
+    csn = d.location("CSN", "Cabinet")
+    k1 = d.device("K1", "DEMO-CTRL-8", place=csn if place else None)
+    x1 = d.device("X1", "DEMO-CONN-2P", place=csn if place and both else None)
     d.series(k1.X1["1"], x1["1"], wire=(BK, 0.5))
     return fr.build(d)
 

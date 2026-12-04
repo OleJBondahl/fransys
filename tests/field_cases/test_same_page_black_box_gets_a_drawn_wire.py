@@ -29,9 +29,9 @@ def _box(u: fr.Design) -> _Io:
 def _build(tmp_path: Path) -> fr.BuildResult:
     d = fr.design("demo_parts")
     room = d.location("R", "Room")
-    d.location("S1", "Sub", within="R")
-    io = d.add(_box, "U1", place="S1")
-    lamp = d.device("H1", "DEMO-LAMP-24", place="S1")
+    s1 = d.location("S1", "Sub", within="R")
+    io = d.add(_box, "U1", place=s1)
+    lamp = d.device("H1", "DEMO-LAMP-24", place=s1)
     d.series(io.out.outer, lamp.lamp["1"], wire=("WH", 0.75))
     d.series(io.back.outer, lamp.lamp["2"], wire=("BK", 0.75))
     (tmp_path / "r.md").write_text("# Room\n", encoding="utf-8")

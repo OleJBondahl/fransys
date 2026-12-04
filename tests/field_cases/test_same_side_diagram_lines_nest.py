@@ -28,9 +28,12 @@ def _built(edges: Edges) -> fr.BuildResult:
         cover = Path(tmp) / "cover.md"
         cover.write_text("# Nest\n", encoding="utf-8")
         d = fc_design("Demo plant", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")
-        devices = {tag: d.device(tag, "DEMO-CONN-2P") for tag in tags}
+        devices = {tag: d.device(tag, "DEMO-CONN-4P") for tag in tags}
+        used = dict.fromkeys(tags, 0)  # each cable core takes its own pin of a box: a pin takes two conductors at most
         for n, (a, b) in enumerate(edges, start=1):
-            d.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a][1], devices[b][1])
+            used[a] += 1
+            used[b] += 1
+            d.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a][used[a]], devices[b][used[b]])
         return fr.build(d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover))
 
 

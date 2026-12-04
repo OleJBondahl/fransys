@@ -191,18 +191,23 @@ def _deal_to_legs(fan: FanDraft, cells: Sequence[Cell], far: Mapping[str, Abstra
     One that stands over the lane meets the trunk above it. One with that conductor only stands over the trunk like a hub at a head, in a fan
     with no driver of its own: a net with drivers can leave its fan for a cross-link (y cycle), which has no trunk to stand over.
     """
-    # KI-1264: with this conjunct w08 draws one junction off its line and 6 bends (DEAL-LEGS-W08)
+    # KI-1264: the all-hub-head conjunct is gated by FAN-HUB-ONE-CONDUCTOR's "hanging fan only" test; w08 draws one junction off its line
     left = list(cells)
     for i, lane in ((i, a.lane) for i, a in enumerate(fan.legs) if a.lane is not None and a.where == "head"):
         if hit := next((c for c in left if _stands_over(fan, far[c.sym], lane)), None):
             lane.cells.insert(0, hit)
             left.remove(hit)
         elif all(d.where == "hub-head" for d in fan.drivers) and (hit := next((c for c in left if _head(lane) in far[c.sym]), None)):
-            lane.cells.insert(0, hit)
+            _stand_hub(fan, i, lane, hit)
             left.remove(hit)
-            fan.drivers.append(Att(lane, "hub-head"))
-            fan.legs[i] = Att(lane, "after-hub")
     return left
+
+
+def _stand_hub(fan: FanDraft, i: int, lane: LaneDraft, hub: Cell) -> None:
+    """Stand `hub` over leg `i`'s head, in `lane`, as a hub-head driver."""
+    lane.cells.insert(0, hub)
+    fan.drivers.append(Att(lane, "hub-head"))
+    fan.legs[i] = Att(lane, "after-hub")
 
 
 def _hub_at_head(fan: FanDraft, cells: Sequence[Cell], far: Mapping[str, AbstractSet[PinRef]]) -> Cell | None:
@@ -214,9 +219,7 @@ def _hub_at_head(fan: FanDraft, cells: Sequence[Cell], far: Mapping[str, Abstrac
     for i, first in enumerate(() if fan.drivers else fan.legs):
         if (lane := first.lane) is None or not (hub := next((c for c in cells if _head(lane) in far[c.sym]), None)):
             continue
-        lane.cells.insert(0, hub)
-        fan.drivers.append(Att(lane, "hub-head"))
-        fan.legs[i] = Att(lane, "after-hub")
+        _stand_hub(fan, i, lane, hub)
         fan.hub = hub.sym
         return hub
     return None

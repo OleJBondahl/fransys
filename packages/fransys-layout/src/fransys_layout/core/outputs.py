@@ -12,7 +12,7 @@ if TYPE_CHECKING:  # jsonform resolves these names from the module, so no run-ti
 
     from .annex_values import AnnexBox
     from .flow_values import FlowGraph, Reach
-    from .values import XY, Box, Finding, MarkerKind, Orientation, PagePlan, PinRef, PlacementProblem, Ref, RowTerm, Side, Size, WireKind
+    from .values import XY, Box, Carrier, Finding, MarkerKind, Orientation, PagePlan, PinRef, PlacementProblem, Ref, RowTerm, Side, Size, WireKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -325,6 +325,8 @@ class CoreLayout:
     rows: tuple[RowMeasure, ...] = ()
     """Each placed row with blocks, page by page, as `row_measures` measured it: the figures PAGE_OVERFLOW reads."""
     narrow: frozenset[str] = frozenset()
+    carriers: tuple[tuple[PinRef, PinRef, Carrier], ...] = ()
+    """How each conductor end is carried at its near pin, as `end_carriers` read it from the finished layout."""
 
 
 @dataclass(frozen=True, slots=True)

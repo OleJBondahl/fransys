@@ -12,7 +12,7 @@ from fransys_layout.engines.overview.read.values import (
     ViewFacts,
 )
 from fransys_layout.engines.overview.sheet_values import DiagramFacts
-from fransys_layout.engines.overview.sizes import TEXT_PAD, measured_box, measured_line
+from fransys_layout.engines.overview.sizes import TEXT_PAD, marker_reach, measured_box, measured_line
 from fransys_layout.geometry import WIRING_GRID, text_width_g
 from fransys_layout.symbols import text_room_on
 from fransys_model.layout.tables import sheet_format_of, tuning_of
@@ -42,11 +42,12 @@ def view_facts(
     column, left = open_column(model, unit, open_, specs)
     tuning = tuning_of(model)
     height = text_room_on(model, sheet_format_of(model, None), library)
+    marker_w = marker_reach(library)
     diagram = DiagramFacts(
         scope=unit,
         boxes=tuple(measured_box(b.box, b.lines, height, dashed=b.dashed) for b in boxes),
         # an empty text measures as one space, as the diagram's does
-        lines=tuple(measured_line((ln.carrier, ln.a, ln.b), ln.text or " ", (ln.tab_a, ln.tab_b), height) for ln in lines),
+        lines=tuple(measured_line((ln.carrier, ln.a, ln.b), ln.text or " ", (ln.tab_a, ln.tab_b), height, marker_w) for ln in lines),
         text_height=height,
         turn_penalty=tuning.route_turn_penalty,
         crossing_penalty=tuning.route_crossing_penalty,

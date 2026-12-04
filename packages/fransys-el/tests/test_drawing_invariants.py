@@ -3,7 +3,6 @@
 Each code has a clean drawing that raises nothing and a drawing with one planted defect.
 """
 
-from contextlib import nullcontext
 from dataclasses import replace
 from typing import Any
 from unittest.mock import patch
@@ -142,18 +141,20 @@ def test_a_laid_out_model_draws_its_annexes_as_tag_texts_the_checks_read(laid):
     assert any(t.kind == "TAG" for d in drawn.values() for t in d.texts)
 
 
+@pytest.fixture(scope="module")
+def bank40():
+    """The bank-40 build at salt "-", once for the module: two tests read it (WORKING-RULES: a build over 1 s is shared)."""
+    return _laid_bank(40)
+
+
 @pytest.mark.parametrize("salt", ["-", "a", "e"])
-def test_a_real_build_passes_its_cut_ends_so_a_page_cut_net_is_not_lost(salt):
+def test_a_real_build_passes_its_cut_ends_so_a_page_cut_net_is_not_lost(salt, request):
     """R358 in the real build: a bank cut over pages joins its nets by markers at el's cut ends, at every salt (R1407: lead keeps)."""
-
-    def drawn_findings():
-        model = bank_model(40)
-        conventions, kit = house(), box_kit(model)
-        problem, _ = build(model, kit, conventions, LIBRARY)
-        return lay_out_drawn(model, kit, problem, conventions, LIBRARY)
-
-    with id_namespace(salt) if salt != "-" else nullcontext():
-        _, found, drawn = drawn_findings()
+    if salt == "-":
+        found, drawn, *_ = request.getfixturevalue("bank40")
+    else:
+        with id_namespace(salt):
+            found, drawn, *_ = _laid_bank(40)
     assert len(drawn) > 1
     assert [f for f in found if f.code in {"CONNECTION_NOT_DRAWN", "MARKER_UNPLACED"}] == []  # R1506: widen hands every pass's losses to the cut
 
@@ -319,9 +320,11 @@ def test_the_outline_a_core_symbol_carries_is_the_body_symdef_measures_of_it(lai
 
 
 @pytest.mark.parametrize("count", [16, 40])
-def test_a_generic_box_is_stamped_as_wide_as_symdef_draws_it_at_every_bank_size(count):
+def test_a_generic_box_is_stamped_as_wide_as_symdef_draws_it_at_every_bank_size(count, request):
     """KI-1366 (R3492): the core packs a box's width from the ends symdef draws, so stamp and ink agree on bank 16 and 40 too."""
-    drawn = [s for d in _laid_bank(count)[1].values() for s in d.symbols if s.key == "generic-box"]
+    drawn = [
+        s for d in (request.getfixturevalue("bank40") if count == 40 else _laid_bank(count))[1].values() for s in d.symbols if s.key == "generic-box"
+    ]
     assert drawn
     assert [s.id for s in drawn if s.outline != _ink(s)] == []
 

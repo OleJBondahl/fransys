@@ -21,7 +21,7 @@ def _pdf(root: Path, strips: int, terminals: int) -> Path:
     d = fc_design("Cabinet", number="CAB-1", customer="Demo Co", author="d", date="2026-10-12")
     cabinet = d.location("C1", "Cabinet")
     for number in range(1, strips + 1):
-        d.terminal_strip(f"X{number}", "DEMO-TB-2.5", terminals, place="C1")
+        d.terminal_strip(f"X{number}", "DEMO-TB-2.5", terminals, place=cabinet)
     document = cabinet_document(cabinet)
     return written_pdf(fr.build(d, document), root)
 

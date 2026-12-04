@@ -4,9 +4,9 @@ The lamps page (two coils, one wire) printed "-K1, -K2" before the core path and
 after it: the core writes its designations as drawn texts, not labels. A page with a group keeps
 """
 
-import fransys as fr
 from _card_case import card_case_drafts, lamps_drafts
 from _drawn_pages import drawn_pages
+from _factory import built
 
 from fransys_model.derive import page_title
 from fransys_model.kernel import evolve
@@ -14,7 +14,7 @@ from fransys_model.layout import Membership, Page, layout_of
 
 
 def _written(drafts):
-    return fr.build(*drafts).model
+    return built(*drafts).model
 
 
 def _titles(drafts) -> list[str]:

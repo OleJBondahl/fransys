@@ -32,7 +32,6 @@ from fransys_layout.core.text_ends import (
     end_stand,
     legless_pins,
     mark_env,
-    pin_keeps,
     pin_stand,
 )
 from fransys_layout.core.text_markers import Standing, _all_keeps, _missed, _moved, _order, _room, placed_marks, stagger, stand_ref
@@ -215,10 +214,11 @@ def test_each_plant_gets_one_marker_for_each_planned_end_of_each_kind(built, mis
 def test_markers_come_in_the_plans_order_and_stand_on_their_ends_pages(built, name: str) -> None:
     """Each end's marker, placed or not (MARKER_UNPLACED drops it, R436), in the plan's order."""
     cut, pl, placed = built[name]
-    env = mark_env(cut, pl, PLANTS[name](), OPTIONS)
+    prob = PLANTS[name]()
+    env = mark_env(cut, pl, prob, OPTIONS)
     pairs = [p for ref in cut.spec.reference_plan for p in stand_ref(env, ref)]
     own = {r.net: bundle_nets(env, r.net) for r in cut.spec.reference_plan}
-    assert [m for m in _stag(pairs, OPTIONS, AREA, pin_keeps(env), own) if isinstance(m, Marker)] == list(placed)
+    assert [m for m in _stag(pairs, OPTIONS, AREA, _all_keeps(env, pl, prob, OPTIONS, {}), own) if isinstance(m, Marker)] == list(placed)
     markers = [m for m, _ in pairs]
     want = [(r.net, r.kind, sorted(e.page for e in r.ends)) for r in cut.spec.reference_plan]
     got, i = [], 0
@@ -960,3 +960,19 @@ def test_a_marker_that_meets_pin_text_slides_just_past_it_not_a_whole_box() -> N
     assert got is not None
     assert 0 < abs(got.x - m.x) + abs(got.y - m.y) <= OPTIONS.wiring_grid
     assert not overlaps(marker_box(got, OPTIONS, drawn=True), text)
+
+
+@pytest.mark.parametrize("name", PLANTS)
+def test_the_keeps_a_marker_clears_hold_each_symbols_slot_ink_and_no_marker_stands_on_it(built, name: str) -> None:
+    """A neighbour's slot text is ink: the marker keep set reads each symbol's `keepout`, and no placed marker overlaps one (TP4, R4325)."""
+    cut, pl, placed = built[name]
+    prob = PLANTS[name]()
+    keeps = _all_keeps(mark_env(cut, pl, prob, OPTIONS), pl, prob, OPTIONS, {})
+    ink = [k for ks in keeps.values() for k in ks if k.kind == "keepout"]
+    assert len(ink) == sum(p.keepout is not None for pg in pl.pages for p in pg.placed) > 0
+    assert not [
+        (m, k)
+        for m in placed
+        for k in keeps[m.page]
+        if k.kind == "keepout" and k.owner != m.end.sym and overlaps(marker_box(m, OPTIONS, drawn=True), k.box)
+    ]

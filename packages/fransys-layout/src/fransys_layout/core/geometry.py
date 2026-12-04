@@ -231,3 +231,8 @@ def offset_to(box: Box, x: int, y: int) -> tuple[int, int]:
 def stair_room(y0: int, y1: int, grid: int) -> int:
     """Turn rows a stair between y0 and y1 has: whole grids apart, minus one."""
     return (y1 - y0) // grid - 1
+
+
+def page_room(area: Size, options: Options) -> Size:
+    """The page's drawable room: the area less a margin each side and the headroom."""
+    return Size(area.w - 2 * options.margin.w, area.h - options.page_headroom)

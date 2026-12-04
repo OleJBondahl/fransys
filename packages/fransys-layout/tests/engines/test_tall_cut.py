@@ -10,6 +10,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import built
 from _model_build_cover import schematic_document
 from fransys.colours import RD
 from fransys_el.drawn_identity import net_text
@@ -43,7 +44,9 @@ def _series_result(n: int, tap: tuple[int, int] | None = None) -> fr.BuildResult
 
     d = fr.design("demo_parts")
     d.add(series_unit, "U1")
-    return fr.build(d, schematic_document("chain-b"))
+    result = built(d, schematic_document("chain-b"))
+    assert isinstance(result, fr.BuildResult)
+    return result
 
 
 @pytest.fixture(scope="module")

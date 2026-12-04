@@ -1,5 +1,5 @@
 """Field case: a three-phase motor's terminals U, V and W are three one-pin poles.
-The bug: `poles_of` fell back on `unlinked_poles`, pairing consecutive pins, so U and V formed one pole and W stood alone.
+The bug: `poles_of` fell back on the removed `unlinked_poles`, pairing consecutive pins, so U and V formed one pole and W stood alone.
 Fixed by NS-2b (designer 2026-10-18, Ruling 16 item 3): no line/load side means one one-pin pole per pin."""
 
 import fransys as fr
@@ -14,11 +14,11 @@ from fransys_model.vocab.tables import functions, port_templates, ports
 def built() -> fr.Model:
     """One design: the demo motor M1 with U, V and W wired to demo connectors."""
     d = fr.design("demo_parts")
-    d.location("L0", "Workshop")
+    l0 = d.location("L0", "Workshop")
     with d.function("DRV", "Drive"):
-        m = d.device("M1", "DEMO-MOTOR-4KW", place="L0")
+        m = d.device("M1", "DEMO-MOTOR-4KW", place=l0)
         for pin, far in (("U", "X1"), ("V", "X2"), ("W", "X3")):
-            d.series(m[pin], d.device(far, "DEMO-CONN-2P", place="L0")[1], wire=(BU, 0.5))
+            d.series(m[pin], d.device(far, "DEMO-CONN-2P", place=l0)[1], wire=(BU, 0.5))
     return fr.build(d).model
 
 

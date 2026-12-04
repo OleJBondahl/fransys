@@ -2,7 +2,7 @@
 
 Both readings lay out with none of the four geometry findings, and write their records.
 """
-# CONNECTION_NOT_DRAWN 2 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 2 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import pytest
 from test_block_diagram_worked_examples import _station
@@ -40,7 +40,7 @@ def test_a_reading_the_placer_cannot_place_is_an_error_naming_the_unit(monkeypat
 
     Probe: `lay_out_diagrams` drops an unplaced reading with no finding, this test fails.
     """
-    monkeypatch.setattr(engine, "place_diagram", lambda _facts: None)
+    monkeypatch.setattr(engine, "place_fitted", lambda _model, _library, _facts: None)
     layout, findings = lay_out_diagrams(_cabinet(), LIBRARY)
     assert not layout.diagrams
     unplaced = [f for f in findings if f.code == "DIAGRAM_UNPLACED"]

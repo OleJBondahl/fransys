@@ -11,6 +11,7 @@ from .checks import (
     cardinality_problems,
     close_aliases,
     kind_of,
+    parent_cycle_problems,
     record_problems,
     reference_problems,
     type_problems,
@@ -34,7 +35,7 @@ def freeze(draft: Draft) -> Model:
     """Validate every record in `draft` and return the immutable `Model`.
 
     In order: rewrite references to retired ids, check every field against its annotation
-    and every value against the closed set, resolve every reference, enforce `unique` and
+    and every value against the closed set, resolve every reference, refuse a `parent` cycle, enforce `unique` and
     `singleton`, then hash: a hash per record, a digest per registered namespace, and the
     model digest.
 
@@ -64,6 +65,7 @@ def _freeze(draft: Draft) -> Model:
         *schema_found,
         *record_found,
         *reference_problems(references, ids),
+        *parent_cycle_problems(records, bad_kinds),
         *cardinality_problems(groups),
     )
     if problems:

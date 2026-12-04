@@ -20,6 +20,7 @@ from .cut_pack import left_pack
 from .cut_refs import across, copyable_fans, head_off_legs, on_pages, references, row_tags, spilled, tag_links, with_copies
 from .cut_tall import split_tall
 from .flow_values import CutResult
+from .geometry import page_room
 from .order import pin_keys
 from .values import PagePlan, PageSpec, RowPlan
 
@@ -84,7 +85,6 @@ def cut_pages(
             tuple(refs),
             findings,
             drawn=ledger.ink,
-            stubbed=ledger.stubbed,
             carried=ledger.carried,
             leads=ledger.leads,
             unjoined=ledger.unjoined,
@@ -103,19 +103,18 @@ def plan_unit(
 ) -> tuple[Cut, Plan]:
     """The unit's DP input and its page plan."""
     flow, problem, options = env
-    page_w = problem.area.w - 2 * options.margin.w
-    page_h = problem.area.h - options.page_headroom
+    room = page_room(problem.area, options)
     reserves = measured.reserves if measured else None
-    seq = column_items(unit, flow, options, left_pack(unit, flow, problem, options, reserves), page_h)
+    seq = column_items(unit, flow, options, left_pack(unit, flow, problem, options, reserves))
     by_id = {b.id: b for b in unit.blocks}
     if measured:
-        seq, by_id = measured_blocks(seq, by_id, measured, options.short_height * page_h)
+        seq, by_id = measured_blocks(seq, by_id, measured)
     cut = Cut(
         seq,
         boundaries(seq, flow, by_id, copyable),
         by_id,
-        page_w,
-        page_h,
+        room.w,
+        room.h,
         options,
         measured.arrows if measured else {},
         measured.rows if measured else {},

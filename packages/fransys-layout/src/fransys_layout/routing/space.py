@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from fransys_layout.geometry import (
     Box,
-    Facing,
+    Direction,
     Point,
     contains,
     meets,
@@ -28,7 +28,7 @@ class End:
     """One end of an edge: the port's page position and the way it points."""
 
     at: Point
-    facing: Facing
+    facing: Direction
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,10 +88,10 @@ def span(one: Point, other: Point) -> Box:
 def lane(end: End, box: Box) -> Lane:
     """The wire lane of `end` through `box`, the box its port leaves through."""
     far = {
-        Facing.N: Point(x=end.at.x, y=box.y),
-        Facing.S: Point(x=end.at.x, y=box.y + box.height),
-        Facing.W: Point(x=box.x, y=end.at.y),
-        Facing.E: Point(x=box.x + box.width, y=end.at.y),
+        Direction.N: Point(x=end.at.x, y=box.y),
+        Direction.S: Point(x=end.at.x, y=box.y + box.height),
+        Direction.W: Point(x=box.x, y=end.at.y),
+        Direction.E: Point(x=box.x + box.width, y=end.at.y),
     }[end.facing]
     return Lane(end=end, extent=span(end.at, port_exit(far, end.facing)))
 

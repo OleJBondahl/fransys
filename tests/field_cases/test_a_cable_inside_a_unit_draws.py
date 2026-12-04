@@ -22,8 +22,8 @@ def _built() -> fr.BuildResult:
         looms_cover = Path(tmp) / "looms.md"
         looms_cover.write_text("# Looms\n", encoding="utf-8")
         d = fc_design("Demo plant", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")
-        d.location("CAB", "Cabinet")
-        d.add(relay_cab, "U1", place="CAB")
+        cab = d.location("CAB", "Cabinet")
+        d.add(relay_cab, "U1", place=cab)
         schematic = cabinet_document("demo-cab")
         looms = fr.document(fr.DocumentPreset.SYSTEM, None, cover=looms_cover)
         return fr.build(d, schematic, looms)

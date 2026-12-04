@@ -80,18 +80,23 @@ def test_every_code_the_core_can_emit_is_registered_for_the_mapper():
     assert sorted(set(get_args(FindingCode)) - held - {"LANE_TURNED"}) == []
 
 
-def test_a_drawn_short_a_trunk_through_a_body_and_a_page_overflow_are_errors():
-    """Stocks are 0 on all seven builds, so each is an ERROR (el-0052, R452; layout-0394, R492; CUT-TALL step 1)."""
-    for code in ("DRAWING_SHORTS_NETS", "WIRE_THROUGH_BODY", "PAGE_OVERFLOW"):
-        info = next(i for i in FINDING_CODES if i.code == code)
-        assert info.severity is Severity.ERROR, code
-
-
 def test_a_net_function_lane_wire_set_page_or_print_left_out_is_an_error():
-    """The five codes of a dropped drawing item and eight defect codes are all 0 on the seven builds and field cases: ERROR (L1, R582; L1b, R700)."""
+    """The five codes of a dropped drawing item and eight defect codes are all 0 on the seven builds and field cases: ERROR (L1, R582; L1b, R700).
+    A drawn short, a trunk through a body and a page overflow are 0 on all seven builds too (el-0052, R452; layout-0394, R492; CUT-TALL step 1).
+    """
     from fransys_model.vocab import FINDING_CODES as MODEL_CODES
 
-    wanted = {"NET_NOT_DRAWN", "FUNCTION_NOT_DRAWN", "LANE_WIRE_DROPPED", "SET_WITHOUT_PAGE", "UNPRINTED_SET", "NO_BLOCK"}
+    wanted = {
+        "NET_NOT_DRAWN",
+        "FUNCTION_NOT_DRAWN",
+        "LANE_WIRE_DROPPED",
+        "SET_WITHOUT_PAGE",
+        "UNPRINTED_SET",
+        "NO_BLOCK",
+        "DRAWING_SHORTS_NETS",
+        "WIRE_THROUGH_BODY",
+        "PAGE_OVERFLOW",
+    }
     wanted |= {
         "CONNECTION_DRAWN_TWICE",
         "WIRE_NOT_ORTHOGONAL",

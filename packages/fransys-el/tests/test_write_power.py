@@ -1,9 +1,10 @@
 """`write_layout` writes one `layout.power_symbol` per drawn stand pin (el-0020, P1-P5)."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import fransys as fr
 import pytest
+from _factory import built
 from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el import (
@@ -17,11 +18,12 @@ from symdef import Orientation as SymdefOrientation
 from symdef import measure
 
 from electrical_symbols import LIBRARY
-from fransys_layout import Facing
+from fransys_layout import Direction
 from fransys_model.derive import port_power_text, stands
 from fransys_model.layout import PowerSymbol, layout_of
 
 if TYPE_CHECKING:
+    from fransys_layout.core import Side
     from fransys_model.kernel import Model
 
 KEYS = {"supply": "power-supply", "ground": "ground", "pe": "protective-earth"}
@@ -47,7 +49,7 @@ def _earth() -> fr.Design:
 
 
 def _laid(design: fr.Design) -> tuple[Model, list[PowerSymbol]]:
-    model = fr.build(design).model
+    model = built(design).model
     kit = symbol_kit(model, LIBRARY)
     problem, _ = build(model, kit, house(), LIBRARY)
     laid, *_ = lay_out_drawn(model, kit, problem, house(), LIBRARY)
@@ -74,9 +76,9 @@ def test_a_two_port_net_draws_no_power_symbol() -> None:
 
 def test_a_power_symbol_with_no_turn_facing_its_pin_refuses_with_the_fix() -> None:
     """A symbol whose port faces one way in every turn is refused naming the symbol and the fix."""
-    one_way = dict.fromkeys(placement_anchors._TURNS, ("N", 0, 0))
+    one_way = dict.fromkeys(placement_anchors._TURNS, cast("tuple[Side, int, int]", ("N", 0, 0)))  # the pin facing N
     with pytest.raises(ProblemError, match=r"symbol 'ground' has no turn.*use a one-port symbol"):
-        placement_anchors._pose("ground", Facing.N, 0, 1, ({}, one_way))  # a pin facing N needs a port facing S
+        placement_anchors._pose("ground", Direction.N, 0, 1, ({}, one_way))  # a pin facing N needs a port facing S
 
 
 def test_a_supply_pose_holds_the_box_symdef_measures_around_its_text_in_every_turn() -> None:

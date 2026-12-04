@@ -36,7 +36,7 @@ from ._lists_cells import _cell_typst, _kept_columns, _widths
 from ._lists_terminal import _terminal_table
 from ._marks import LIST_HEADING
 from ._sizes import rule_of
-from ._tables import table_source
+from ._tables import WHOLE, Split, table_source
 from ._typst import description_par, literal
 
 if TYPE_CHECKING:
@@ -76,12 +76,12 @@ def _table(
     name: str,
     headers: tuple[str, ...],
     rows: list[tuple[object, ...]],
-    heading: tuple[str, str] = ("", ""),
+    split: Split = WHOLE,
 ) -> str:
     """The list table: `""` if no rows or all blank (pdf-0019, 0011); `_WIDE` columns: `1fr`.
 
-    `name` is the list whose headings the columns take; `heading` is the `(title, anchor)` of
-    a carried table: the heading it repeats and its anchor (pdf-0027).
+    `name` is the list whose headings the columns take; `split` carries the heading a carried table
+    repeats (pdf-0027) and the row groups that never split.
     """
     if not rows:
         return ""
@@ -91,7 +91,7 @@ def _table(
     names = [f"strong(text({literal(list_pdf_heading(model, name, headers[i]))}))" for i in kept]
     body = [[_cell_typst(row[i]) for i in kept] for row in rows]
     widths = _widths([headers[i] in _WIDE[name] for i in kept])
-    return table_source(widths, names, body, rule=rule_of(model), heading=heading)
+    return table_source(widths, names, body, rule=rule_of(model), split=split)
 
 
 def plc_channel_rows_for(model: Model, record: DocumentRow) -> tuple[PlcChannelRow, ...]:
@@ -113,7 +113,7 @@ def plc_list_page(model: Model, record: DocumentRow, *, share_pct: float, gutter
                 "plc",
                 list_columns(model, "plc"),
                 rows,
-                (_carried(model, title), f"plc{number}"),
+                (_carried(model, title), f"plc{number}", tuple(row.channel for row in table.rows)),
             )
         )
     return flow_columns(sections, share_pct=share_pct, gutter_pct=gutter_pct)
@@ -237,7 +237,7 @@ def _connector_section(model: Model, row: ConnectorRow, description: str, number
             "connectors",
             pins,
             column_rows(row.pins, pins),
-            (_carried(model, row.designation), f"conn{number}"),
+            (_carried(model, row.designation), f"conn{number}", None),
         )
     )
 

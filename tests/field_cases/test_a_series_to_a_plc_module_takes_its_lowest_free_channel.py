@@ -17,7 +17,7 @@ COUNT = 16
 def _button(d: fr.Design, dc: Any, target: Any, number: int) -> None:
     button = d.device(f"S{number}", "DEMO-PB-NC")
     button.sw.plc(fr.DI, f"Button {number}")
-    d.series(dc.plus, button.sw, target, wire=(BU, 0.75))
+    d.series(dc, button.sw, target, wire=(BU, 0.75))
 
 
 def _channels(d: fr.Design) -> dict[str, str]:
@@ -45,14 +45,14 @@ def test_a_module_in_the_middle_of_a_path_raises() -> None:
     d, dc, a1 = plc_di_design()
     button = d.device("S1", "DEMO-PB-NC")
     with pytest.raises(fr.AuthorError, match="middle of a path"):
-        d.series(dc.plus, a1, button.sw, wire=(BU, 0.75))
+        d.series(dc, a1, button.sw, wire=(BU, 0.75))
 
 
 def test_the_whole_module_form_and_its_fixed_twin_build_equal_plc_lists() -> None:
-    auto, dc, a1 = plc_di_design()
+    auto, dc, a1 = plc_di_design(4)
     for number in range(1, 5):
         _button(auto, dc, a1, number)
-    fixed, dc2, a2 = plc_di_design()
+    fixed, dc2, a2 = plc_di_design(4)
     for number in range(1, 5):
         _button(fixed, dc2, getattr(a2, f"di_{number}"), number)
     assert _channels(auto) == _channels(fixed)

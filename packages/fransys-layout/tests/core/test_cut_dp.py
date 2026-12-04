@@ -186,29 +186,12 @@ def test_a_single_block_wider_than_the_page_is_cut_as_a_row_of_its_own() -> None
     assert {c for r in rows_of(result) for row in r for c in row} == {"c:w0", "c:s0"}
 
 
-def test_a_row_after_the_first_holds_only_short_columns() -> None:
-    """L7: y is 350 G tall (not short: 0.4 of the page is 329 G), so it cannot be the second row."""
+def test_a_row_stands_under_the_first_while_it_fits_whatever_its_height() -> None:
+    """R3173: y is 350 G tall, x 300 G: both fit one 822 G page, so y is the second row of page 1."""
     syms = [side("x", 700, 300), side("y", 700, 350)]
     nets = [net("m", "x.e", "y.e")]
-    apart = cut_of(
-        syms,
-        nets,
-        options=core_options(
-            marker_boxes=MARKERS,
-            min_fill=0.0,
-        ),
-    )
-    assert rows_of(apart) == [[("c:x",)], [("c:y",)]]
-    short = cut_of(
-        syms,
-        nets,
-        options=core_options(
-            marker_boxes=MARKERS,
-            min_fill=0.0,
-            short_height=0.5,
-        ),
-    )
-    assert rows_of(short) == [[("c:x",), ("c:y",)]]  # y is short at 0.5: it takes a second row
+    together = cut_of(syms, nets, options=core_options(marker_boxes=MARKERS, min_fill=0.0))
+    assert rows_of(together) == [[("c:x",), ("c:y",)]]
 
 
 def test_an_exact_tie_between_two_splits_gives_the_earlier_page_more_rows() -> None:

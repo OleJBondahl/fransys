@@ -41,7 +41,7 @@ class Settings:
     `paper_by_kind` names a format for one `PageKind`. `pdf`, `look` and `layout` hold the other
     tables. `font` is empty for our font, else `name` and the two font
     `files` paths. A key in `pdf`, `look` or `layout` raises only when it is unknown or of another
-    type than ours. `table(name)` gives any merged table of our TOML files. Make one with
+    type than ours. `table(name)` gives any merged table of our TOML files; `table_names` lists them. Make one with
     `fr.settings()`, pass it to `fr.build`.
     """
 
@@ -52,6 +52,15 @@ class Settings:
     look: frozendict[str, object]
     layout: frozendict[str, object]
     _merged: frozendict[str, frozendict[str, object]] = dataclasses.field(init=False, repr=False, compare=False)
+
+    @property
+    def table_names(self) -> tuple[str, ...]:
+        """The names of the merged tables of our TOML files, in file order; `table(name)` reads each.
+
+        They are `font`, `pdf`, `look`, `layout`, and every other table a consumer file or ours adds
+        (`words`, `lists`, `export`). `paper` is not among them: read it as the field.
+        """
+        return tuple(self._merged)
 
     def table(self, name: str) -> frozendict[str, object]:
         """The merged table `name` of our TOML files (`pdf`, `look`, `layout`, or a later one)."""

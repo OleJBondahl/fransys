@@ -13,15 +13,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="ASPECT_CYCLE",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="An aspect node's parent chain loops back on itself.",
-        fix=('Make the parents of locations form a tree, never a loop. Write: d.location("BATT", "Battery bay", within="HOLD")'),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="BOUNDARY_NOT_IN_UNIT",
         severity=Severity.ERROR,
         stage="validators",
@@ -55,15 +46,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "whose part gender is male or female (genderless or unstated passes)."
         ),
         fix=("End a cable's cores at the connector's pins. Write: d.cable(\"W1\", P.CBL).core(1, plug[1], connector[1])"),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="CONTAINMENT_CYCLE",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="An item's physical-containment parent chain loops back on itself.",
-        fix=('Make physical containment a tree: no item sits inside itself. Write: d.device("X1", "DEMO-CONN-2P", parent=k1)'),
         page="findings-validators",
     ),
     CodeInfo(
@@ -153,7 +135,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
-        cause="A mate inside one drawing, a function on two mates or a harness line is refused in 0.22.",
+        cause="A mate inside one drawing, a function on two mates or a harness line is refused for now.",
         fix='Use a cable. Write: d.cable("W1", P.CBL)',
         page="findings-validators",
     ),
@@ -163,7 +145,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("One item is placed more than once in the same aspect (function, location or product)."),
-        fix=('Place each item once in each aspect. Write: d.device("X1", "DEMO-CONN-2P", place="A1")'),
+        fix=('Place each item once in each aspect. Write: a1 = d.location("A1", "Field"), then d.device("X1", "DEMO-CONN-2P", place=a1)'),
         page="findings-validators",
     ),
     CodeInfo(
@@ -233,12 +215,15 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="TERMINAL_POINT_OVERFILLED",
+        code="POINT_OVERFILLED",
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
-        cause="A terminal point has more wires and cable cores than its part takes (conductors_per_clamp, default 1).",
-        fix='Use a part that takes more, or bridge a second terminal. Write: d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)',
+        cause=(
+            "A connection point, a terminal or a device pin, has more wires and cable cores than its part takes "
+            "(conductors_per_clamp, default 1 for a terminal and 2 for a device pin)."
+        ),
+        fix='End the run on this pin, or loop through a terminal. Write: d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)',
         page="findings-validators",
     ),
     CodeInfo(
@@ -248,15 +233,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=("A conductor or mate crosses out of a unit at a function that is not declared that unit's boundary."),
         fix=('Cross a unit\'s edge only at a function declared as its boundary. Write: d.device("X1", "DEMO-CONN-2P", interface=True)'),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="UNIT_CYCLE",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A unit's parent chain loops back on itself.",
-        fix='Nest units as a tree, adding each unit once. Write: d.add(cabinet, "U1")',
         page="findings-validators",
     ),
     CodeInfo(

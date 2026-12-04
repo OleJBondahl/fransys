@@ -10,7 +10,7 @@ from itertools import pairwise
 lazy from collections.abc import Mapping, Sequence
 
 from fransys_layout.engines.overview.lanes.plan_channel import Net, Plan, rise
-from fransys_layout.geometry import WIRING_GRID, Box, Facing, Point
+from fransys_layout.geometry import WIRING_GRID, Box, Direction, Point
 from fransys_layout.routing.grid_path import Field, axes_of, grid_path
 from fransys_layout.routing.space import Cell, End, Obstacle
 
@@ -73,8 +73,8 @@ def _along(start: Point, goal: Point, band: Band, axes: Mapping[Cell, frozenset[
         axes=dict(axes),
     )
     return grid_path(
-        End(at=start, facing=Facing.E if east else Facing.W),
-        End(at=goal, facing=Facing.W if east else Facing.E),
+        End(at=start, facing=Direction.E if east else Direction.W),
+        End(at=goal, facing=Direction.W if east else Direction.E),
         field,
     )
 

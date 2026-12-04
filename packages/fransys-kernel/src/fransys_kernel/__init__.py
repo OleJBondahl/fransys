@@ -19,6 +19,7 @@ from .evolve import evolve
 from .findings import Finding, Severity, findings_sorted
 from .freeze import freeze
 from .grouping import index_ids
+from .hashes import model_digest, record_hash
 from .ids import AuthoringKey, Id, id_namespace, make_id, render_id
 from .jsonread import read_json
 from .merge import merge
@@ -84,6 +85,7 @@ __all__ = [
     "lookup_kind",
     "make_id",
     "merge",
+    "model_digest",
     "namespace_of",
     "natural_join",
     "natural_key",
@@ -91,6 +93,7 @@ __all__ = [
     "parent_chain",
     "read_json",
     "record",
+    "record_hash",
     "register_enum",
     "register_kind",
     "register_namespaces",

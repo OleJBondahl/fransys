@@ -45,7 +45,7 @@ _ = _Whitelist()
 # --- fransys-model --------------------------------------------------------------------
 
 # derive/rows.py, derive/indexes.py, layout/formats.py, layout/hints.py, layout/results.py,
-# vocab/document.py, vocab/facets/supply.py, vocab/project.py, vocab/ratings.py,
+# vocab/document.py, vocab/facets/supply.py, vocab/project.py,
 # vocab/revision.py: fields read by literal `obj.attr` syntax from another workspace package's
 # `src/` (OTHER), through `derive.rows.column_rows`'s generic `getattr(record, name)` on a
 # `*_COLUMNS` tuple (DICT, `derive/columns.py`), or -- for a field with neither, still a real
@@ -256,7 +256,7 @@ _.height  # TESTS fransys-el/tests/test_write.py:237
 _.width  # TESTS fransys-el/tests/test_write.py:237
 _.width_mm  # TESTS fransys-el/tests/test_style.py:39
 _.height_mm  # OTHER fransys-render/src/fransys_render/draw.py:67
-_.W  # OTHER fransys/src/fransys/_link_boxes.py:18
+_.W  # FIELDS packages/fransys-model/src/fransys_model/layout/enums.py:67
 # fransys_model/layout: DrawnText.turned and the Corner members, read by the Label mapping
 _.NW  # FIELDS packages/fransys-model/src/fransys_model/layout/enums.py:131
 _.NE  # FIELDS packages/fransys-model/src/fransys_model/layout/enums.py:132
@@ -267,7 +267,6 @@ _.SE  # FIELDS packages/fransys-model/src/fransys_model/layout/enums.py:134
 _.L1  # TESTS fransys-author/tests/surface/test_supplies.py:74
 _.L2  # TESTS fransys-author/tests/surface/test_supplies.py:74
 _.L3  # TESTS fransys-author/tests/surface/test_supplies.py:74
-_.letter_rule  # OTHER fransys-parts/src/fransys_parts/lint.py:218
 _.sheet_kind  # FIELDS fransys-model/src/fransys_model/layout/sheets.py:23
 _.rating_origin  # TESTS fransys/tests/test_part_function_rows.py:30
 
@@ -276,7 +275,6 @@ _.rating_origin  # TESTS fransys/tests/test_part_function_rows.py:30
 # their fields are read generically. A cleanup round trims the fields no consumer reads.
 _.beside  # FIELDS fransys-kernel/src/fransys_kernel/schema.py:37
 _.port_map  # FIELDS fransys-kernel/src/fransys_kernel/schema.py:37
-_.steps  # FIELDS fransys-kernel/src/fransys_kernel/schema.py:37
 _.route_turn_penalty  # OTHER fransys-layout/src/fransys_layout/engines/cable/read/facts.py:180
 _.route_crossing_penalty  # OTHER fransys-layout/src/fransys_layout/engines/cable/read/facts.py:181
 # used by PIN-HANGINGS P2 (layout-0395); remove when P2 calls it
@@ -287,6 +285,12 @@ _.dots  # OTHER fransys-el/src/fransys_el/draw_symbols.py:77
 # F8 (2026-10-02): data-only record fields, no reader yet (model-0125); renamed by model-0381
 _.nominal_power  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:27
 _.resistance  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:26
+_.max_current  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:22
+_.fault_current  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:23
+_.fault_time_constant  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:24
+_.nominal_current  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:28
+_.voltage  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:21
+_.frames  # OTHER fransys-render/src/fransys_render/sheets.py:48
 # PageGraph (CP-S1 R6): findings fields computed in layout's page_graph, read by el's drawn_shorts
 _.bare_joints  # OTHER fransys-el/src/fransys_el/drawn_shorts.py:75
 _.dot_crossings  # OTHER fransys-el/src/fransys_el/drawn_shorts.py:76

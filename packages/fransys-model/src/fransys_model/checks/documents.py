@@ -3,7 +3,8 @@
 from typing import TYPE_CHECKING, Any, Final
 
 from fransys_model.checks._finding import ordered
-from fransys_model.derive.facts.export_signs import export_name_unfit
+from fransys_model.derive.export_set import export_set
+from fransys_model.derive.facts.export_signs import export_name_unfit, file_name_unfit
 from fransys_model.derive.facts.system_document import is_system_document
 from fransys_model.derive.facts.unit_names import unit_name_unresolved, units_named
 from fransys_model.vocab.codes import finding
@@ -56,7 +57,18 @@ def check_export_names(model: Model) -> tuple[Finding, ...]:
         *((r.id, "document cover stem", r.key[1], 'fr.document(preset, subject, cover=Path("cover.md"))') for r in documents(model).values()),
     ]
     found = [_unfit(model, *entry) for entry in named]
-    return ordered(item for item in found if item is not None)
+    return ordered([*(item for item in found if item is not None), *_composed_unfit(model)])
+
+
+def _composed_unfit(model: Model) -> list[Finding]:
+    """One finding per reason Windows refuses a composed file name of `export_set`, naming the first such file."""
+    seen: dict[str, Finding] = {}
+    for row in export_set(model, None):
+        why = file_name_unfit(row.name)
+        if why is not None and why not in seen:
+            message = f"export file name {row.name!r} holds {why}, which Windows refuses. Rename the name it comes from."
+            seen[why] = finding(EXPORT_NAME_CHARACTER, () if row.subject is None else (row.subject,), message)
+    return list(seen.values())
 
 
 def _unfit(model: Model, record: Id[Any], what: str, text: str, write: str) -> Finding | None:

@@ -6,7 +6,7 @@ lazy from collections.abc import Callable, Mapping, Sequence
 lazy from types import EllipsisType
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port
+from fransys_author.handles import Location, Port
 
 from ._added import remember_added
 from ._boundary_names import write_boundaries
@@ -102,7 +102,7 @@ class Units:
         definition: UnitDef[R],
         tag: str,
         *,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         name: str | None = None,
         from_release: bool = False,
     ) -> R:
@@ -114,8 +114,7 @@ class Units:
         """
         check_history(definition)
         key = self._claim(check_add(tag, name), per_function=True)
-        where = self._place if place is ... else place
-        scope = self._engine.scope(key, at=self._place_node(where), group=self._group).unit(
+        scope = self._engine.scope(key, at=self._place_node(place), group=self._group).unit(
             definition.name,
             version=definition.version,
             revision=definition.revision,

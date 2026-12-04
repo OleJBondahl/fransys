@@ -1,11 +1,11 @@
 """Where a rail's potential comes from: the declaring unit of its supply, when a drawing set is fed that potential by several (R2589)."""
 
 from fransys_model.derive.facts.closure import _adjacency, _rail_sources, net_of, rail_reach
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.net_facts import net_potential
 from fransys_model.derive.facts.supply_sources import supplies_by_potential
 from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.indexes import build_indexes
-from fransys_model.derive.lookups import item_of_port
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 lazy from fransys_model.derive.function_scopes import port_scopes
 lazy from fransys_model.vocab import Port, Unit

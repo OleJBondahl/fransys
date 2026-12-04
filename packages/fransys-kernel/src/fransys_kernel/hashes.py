@@ -6,19 +6,16 @@ Origins are never part of a hash: a moved line is not a change to the plant.
 """
 
 import hashlib
-from typing import TYPE_CHECKING, Any
+from typing import Any
+lazy from collections.abc import Mapping
 
 from .encode import _record_data, write_json
 from .errors import SchemaError
 from .ids import render_id
 from .registry import namespace_of, registered_namespaces
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
-
-    from .ids import Id
-    from .record_protocol import Record
-    from .schema import FieldInfo
+lazy from .ids import Id
+lazy from .record_protocol import Record
+lazy from .schema import FieldInfo
 
 
 def record_hash(record: Record) -> str:
@@ -57,7 +54,11 @@ def namespace_digests(hashes: Mapping[Id[Any], str], schema_version: int) -> fro
 
 
 def model_digest(digests: Mapping[str, str]) -> str:
-    """Return the SHA-256 over the `[namespace, digest]` pairs, sorted by namespace."""
+    """Return the SHA-256 over the `[namespace, digest]` pairs, sorted by namespace.
+
+    `digests` maps any name to its own digest text; the order the mapping was built in never changes the result,
+    so two mappings holding the same pairs give one digest. Used for a model's stored digest and for `input_digest`.
+    """
     return _sha256(write_json(tuple(sorted(digests.items())), compact=True))
 
 

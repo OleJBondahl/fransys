@@ -73,3 +73,11 @@ def test_our_pdf_table_holds_the_list_share_gutter_and_page_numbers() -> None:
         "cable_run_header_mm": 11,
         "bridge_column_mm": 15,
     }
+
+
+def test_table_names_lists_the_merged_tables_and_each_is_readable(tmp_path: Path) -> None:
+    s = fr.settings(_file(tmp_path, '[words]\nside_a = "Side A (field)"\n'))
+    assert "words" in s.table_names
+    assert {"pdf", "look", "layout"} <= set(s.table_names)
+    assert "paper" not in s.table_names
+    assert all(s.table(n) is not None for n in s.table_names)

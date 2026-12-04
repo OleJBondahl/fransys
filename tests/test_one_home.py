@@ -48,7 +48,7 @@ HEADER = """\
 # `facade_field_reads` has no table: the facade reads no `.unit`, `.parent`, `.kind` or
 # `.installed` (decision 0221), so its gate allows none and a table here would be a failure.
 # [model_doors]: "package::fransys_model.door" = imports of a model door the package may not use
-# (an output: any `vocab` name beyond four). Layout is exempt until P7.7. Only falls (root-0220).
+# (an output: any `vocab` name beyond four). Layout is exempt until P7.7 (KI-065). Only falls (root-0220).
 # [vocab_reexports]: "name" = reads of a lowercase `vocab` name outside `fransys_model`. Only
 # falls; a name at zero can leave `vocab` (VOCAB-CLOSE, after P7.7; root-0220).
 # [order_sites]: "module::function" = a sort, `reversed`, keyed `min` or `max`, reverse slice or
@@ -66,10 +66,13 @@ HEADER = """\
 # library enum's (library_twins_scan.ENUM_MIN_SHARED). Only falls; lower it in the order that deletes
 # (root-0409, LIB-ADOPT). Waiting rows: enum SignalType (8 of 9 members of elecdef.vocab.Signal) and
 # enum OperatedBy (4 of 8 of elecdef.vocab.ActuatorKind) wait for ADOPT-DES (R2650): the pass must hold
-# Levels and the model's signal rows must move onto elecdef `Signal`. enum Facing repeats symdef
-# `Orientation` and waits with the layout Orientation/Side/Corner rows for piece LIBRARY-TWIN-ORIENT (R3821 C3).
+# Levels and the model's signal rows must move onto elecdef `Signal`. The layout Orientation/Side/Corner
+# rows wait for piece LIBRARY-TWIN-ORIENT (R3821 C3).
 # Pole (fransys_model.vocab.markings) is a partial twin of elecdef `Pole`: line plus pins, built from links in
 # poles_by_links; replace with elecdef Pole (piece LIBRARY-TWIN-POLE). Layout Side waits with LIBRARY-TWIN-ORIENT.
+# KI-063 (decision 0423): each field read, table walk, kind read and PageKind branch becomes a fransys_model.derive
+# fact or keyed lookup (NF-2 covers 13 scan sites); the stocks stay at their counts.
+# KI-061 (decision 0423): [order_sites] falls to zero in NS-CLOSE (NS-4); the register row owns the plan.
 """
 
 # Record field -> the one module that may read it (design 7.1). The home modules do not exist
@@ -277,6 +280,29 @@ def _is_non_fact_value(node: ast.Attribute, receivers: frozenset[str]) -> bool:
     return node.attr == "kind" and isinstance(node.value, ast.Name) and node.value.id in receivers
 
 
+def _is_id_annotation(annotation: ast.expr | None) -> bool:
+    """True for `Id` and `Id[...]`."""
+    base = annotation.value if isinstance(annotation, ast.Subscript) else annotation
+    return isinstance(base, ast.Name) and base.id == "Id"
+
+
+def _id_kind_reads(tree: ast.AST) -> set[int]:
+    """`id()` of each `.kind` read whose receiver is `<name>.id` or a name annotated `Id` in its function: `Id.kind` is not the record field."""
+    skipped: set[int] = set()
+    for func in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)):
+        args = func.args.posonlyargs + func.args.args + func.args.kwonlyargs
+        names = {a.arg for a in args if _is_id_annotation(a.annotation)}
+        names |= {
+            n.target.id for n in ast.walk(func) if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and _is_id_annotation(n.annotation)
+        }
+        for node in ast.walk(func):
+            if isinstance(node, ast.Attribute) and node.attr == "kind":
+                recv = node.value
+                if (isinstance(recv, ast.Name) and recv.id in names) or (isinstance(recv, ast.Attribute) and recv.attr == "id"):
+                    skipped.add(id(node))
+    return skipped
+
+
 DRAWING_READS = frozenset(["DrawnText", "DrawnWire", "SlotText"])
 
 
@@ -345,10 +371,11 @@ def field_reads(tree: ast.AST, module: str) -> list[tuple[str, int]]:
         return []
     found = []
     skip = _non_fact_receivers(tree, module)
+    id_reads = _id_kind_reads(tree)
     typed = _read_receivers(tree)
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
-            if id(node) not in typed and not _is_non_fact_value(node, skip):
+            if not (_is_non_fact_value(node, skip) or id(node) in id_reads or id(node) in typed):
                 found.append((node.attr, node.lineno))
         elif isinstance(node, ast.MatchClass):
             found.extend((kw, node.lineno) for kw in node.kwd_attrs)
@@ -427,16 +454,51 @@ def _is_kind_compare(node: ast.AST, typed: frozenset[int] = frozenset()) -> bool
     return has_kind and any(_is_str_operand(o) for o in operands)
 
 
+def _membership_sets(tree: ast.AST) -> list[ast.AST]:
+    """Set members asked by membership: a literal or `frozenset({...})` bound to a name that `x.kind in NAME` (or `not in`) tests.
+
+    A set difference or union (`{NetClass.PE} - s`) is not a membership read and is not returned.
+    """
+    tested: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Compare) and isinstance(n.left, ast.Attribute) and n.left.attr == "kind":
+            for op, right in zip(n.ops, n.comparators, strict=True):
+                if isinstance(op, ast.In | ast.NotIn) and isinstance(right, ast.Name):
+                    tested.add(right.id)
+    found: list[ast.AST] = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Assign | ast.AnnAssign) and n.value is not None:
+            targets = n.targets if isinstance(n, ast.Assign) else [n.target]
+            if any(isinstance(t, ast.Name) and t.id in tested for t in targets):
+                value = n.value
+                if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "frozenset" and value.args:
+                    value = value.args[0]
+                if isinstance(value, ast.Set):
+                    found += value.elts
+    return found
+
+
+def _asked(tree: ast.AST) -> set[int]:
+    """Ids of kind-enum members a question reads: a compare operand, a `case` value or a membership set (`_membership_sets`)."""
+    operands: list[ast.AST] = list(_membership_sets(tree))
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Compare):
+            operands += [n.left, *n.comparators]
+        elif isinstance(n, ast.MatchValue):
+            operands.append(n.value)
+    return {id(m) for o in operands for m in ast.walk(o) if _enum_name(m)}
+
+
 def _kind_reads(tree: ast.AST, module: str, *, legacy: bool) -> list[tuple[str, int]]:
     """Enum-member reads and `.kind` string compares outside the role fact's homes."""
     in_layout = module.split(".", maxsplit=1)[0] == LEGACY_LAYOUT
     if module in KIND_HOMES or in_layout != legacy or _in_core(module):
         return []
     found: list[tuple[str, int]] = []
-    typed = _read_receivers(tree)
+    typed, asked = _read_receivers(tree), _asked(tree)
     for node in ast.walk(tree):
         name = _enum_name(node)
-        if name and isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
+        if name and isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load) and id(node) in asked:
             found.append((name, getattr(node, "lineno", 0)))
         elif _is_kind_compare(node, typed):
             found.append(("kind==str", getattr(node, "lineno", 0)))
@@ -793,10 +855,15 @@ def facade_field_reads(tree: ast.AST, module: str) -> list[tuple[str, int]]:
     """Loads of `.unit`, `.parent`, `.kind` or `.installed` in the facade, bar a Path's parent."""
     if module.split(".", maxsplit=1)[0] != FACADE:
         return []
+    id_reads = _id_kind_reads(tree)
     return [
         (node.attr, node.lineno)
         for node in ast.walk(tree)
-        if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load) and node.attr in FACADE_FIELDS and not _is_path_parent(node)
+        if isinstance(node, ast.Attribute)
+        and isinstance(node.ctx, ast.Load)
+        and node.attr in FACADE_FIELDS
+        and not _is_path_parent(node)
+        and id(node) not in id_reads
     ]
 
 
@@ -1060,6 +1127,22 @@ def test_the_field_gate_can_fail():
     assert scan(field_reads, "x = fn.kind", home) == {}
 
 
+def test_the_field_gate_skips_id_kind_but_counts_record_kind():
+    module = "fransys_model.derive.bom"
+    source = "def f(h: Id[Net], rec: Record):\n    a = h.kind\n    b = x.id.kind\n    c = rec.kind\n"
+    sites = scan(field_reads, source, module)
+    assert sites == {f"{module}::kind": [4]}
+    facade = scan(facade_field_reads, source, "fransys.x")
+    assert facade == {"fransys.x::kind": [4]}
+
+
+def test_the_facade_gate_still_fails_on_a_record_kind_read():
+    source = "def f(h: Id[Net], rec: Record):\n    a = h.kind\n    return rec.kind\n"
+    sites = scan(facade_field_reads, source, "fransys.x")
+    assert sites == {"fransys.x::kind": [3]}
+    assert compare(sites, {}) != []
+
+
 def test_the_field_gate_counts_class_pattern_keywords():
     module = "fransys_model.derive.bom"
     source = "match x:\n    case Ref(kind=k, pin_role=r):\n        pass\n    case int(plain):\n        pass\n"
@@ -1092,11 +1175,34 @@ def test_the_kind_gate_skips_current_and_limit_role_values():
     assert {k.split("::")[1]: v for k, v in scan(field_reads, planted, module).items()} == {"pin_role": [5]}
 
 
+def test_the_kind_gate_counts_a_member_only_where_it_is_asked():
+    module = "fransys_author.x"
+    assert scan(kind_reads, "f(kind=FunctionKind.X)\nk = {a: ConductorKind.WIRE}\n", module) == {}
+    asked = "a.kind is FunctionKind.X\nmatch k:\n    case ItemKind.STRIP:\n        pass\n"
+    assert {k.split("::")[1]: v for k, v in scan(kind_reads, asked, module).items()} == {"FunctionKind": [1], "ItemKind": [3]}
+    named = "K = frozenset({FunctionKind.X, FunctionKind.Y})\nok = a.kind in K\n"
+    assert {k.split("::")[1]: v for k, v in scan(kind_reads, named, module).items()} == {"FunctionKind": [1, 1]}
+    unnamed = "K = frozenset({FunctionKind.X, FunctionKind.Y})\nd = {NetClass.PE} - s\n"
+    assert scan(kind_reads, unnamed, module) == {}
+
+
 def test_a_bound_receiver_counts_where_no_current_is_named():
     source = "if bound.kind is ItemKind.STRIP:\n    pass\n"
     sites = scan(field_reads, source, "fransys_model.derive.x")
     assert {k.split("::")[1]: v for k, v in sites.items()} == {"kind": [1]}
     assert scan(kind_reads, source, "fransys_model.derive.x")
+
+
+def test_write_is_idempotent_and_keeps_the_header(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys.modules[__name__], "ALLOWLIST", tmp_path / "one-home.toml")
+    monkeypatch.setattr(sys.modules[__name__], "scan_tree", lambda _scanner: {"b::f": [1, 2], "a::f": [3]})
+    monkeypatch.setattr(sys.modules[__name__], "library_twins", lambda: {"T": ["x"]})
+    write()
+    first = ALLOWLIST.read_text()
+    write()
+    assert ALLOWLIST.read_text() == first
+    assert first.startswith(HEADER)
+    assert first.index('"a::f"') < first.index('"b::f"')
 
 
 def test_a_core_marker_kind_is_skipped_only_in_write_markers():
@@ -1143,7 +1249,7 @@ def test_the_kind_gate_can_fail():
         "ok = 'unit' != box.kind\n"
         "ok = box.kind in ('a', 'b')\n"
         "x = Energy.DC\ny = box.kind == other\nz = box.name == 'unit'\n"
-        "w = enums.PortBoundary.LINE\n"
+        "w = x is enums.PortBoundary.LINE\n"
     )
     sites = scan(kind_reads, source, module)
     assert {k.split("::")[1]: v for k, v in sites.items()} == {
@@ -1512,3 +1618,43 @@ def test_the_kind_gate_skips_drawing_read_receivers_only():
     module = "fransys_el.x"
     source = "def f(t: DrawnText, w: Fn):\n    a = t.kind == 'SLOT'\n    b = w.kind == 'x'\n"
     assert scan(kind_reads, source, module) == {f"{module}::kind==str": [3]}
+
+
+ITEM_OF_PORT_HOME = "fransys_model.derive.facts.item_of_port"
+
+
+def _port_to_item_copies(tree: ast.AST) -> list[int]:
+    """Lines of `functions(m)[ports(m)[p].function].item`: a local copy of `item_of_port`."""
+
+    def called(node: ast.AST, name: str) -> bool:
+        return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == name
+
+    return [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute)
+        and node.attr == "item"
+        and isinstance(node.value, ast.Subscript)
+        and called(node.value.value, "functions")
+        and isinstance(node.value.slice, ast.Attribute)
+        and node.value.slice.attr == "function"
+        and isinstance(node.value.slice.value, ast.Subscript)
+        and called(node.value.slice.value.value, "ports")
+    ]
+
+
+def test_item_of_port_is_the_one_port_to_item_read():
+    """R3821 C5: no module but the home walks `ports` then `functions` to an item."""
+    found = [
+        f"{module}:{line}"
+        for module, path in src_modules()
+        if module != ITEM_OF_PORT_HOME
+        for line in _port_to_item_copies(ast.parse(path.read_text()))
+    ]
+    assert not found, f"a local copy of fransys_model.derive.item_of_port: {found}"
+
+
+def test_the_port_to_item_scan_sees_a_copy():
+    copy = "def owner(model, port):\n    return functions(model)[ports(model)[port].function].item\n"
+    assert _port_to_item_copies(ast.parse(copy)) == [2]
+    assert not _port_to_item_copies(ast.parse("def f(model, fn):\n    return functions(model)[fn].item\n"))

@@ -1,5 +1,7 @@
 """The one printed text of a PLC channel: the pins the PLC list prints for it (`-A2:5, -A2:6`)."""
 
+lazy from collections.abc import Mapping
+
 from fransys_model.derive.designation import port_designation
 from fransys_model.derive.facts.roles import function_channels
 from fransys_model.derive.indexes import Indexes, build_indexes
@@ -8,13 +10,23 @@ from fransys_model.vocab.tables import ports
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Function, Port, Unit
 
-__all__ = ["channel_pin_designations", "plc_channel_text"]
+__all__ = ["channel_label", "channel_pin_designations", "channel_requester", "plc_channel_text"]
 
 
 def channel_pin_designations(model: Model, idx: Indexes, function: Id[Function], unit: Id[Unit] | None = None) -> tuple[tuple[Id[Port], str], ...]:
     """Each pin of `function` with its printed designation, in the PLC list's pin order."""
     pins = sorted(idx.ports_by_function.get(function, ()), key=lambda p: natural_key(ports(model)[p].name))
     return tuple((port, port_designation(model, port, unit=unit)) for port in pins)
+
+
+def channel_label(model: Model, idx: Indexes, function: Id[Function]) -> str:
+    """The raw name of the channel's first pin in natural order: the text the drawing prints for it, the channel's name (R4418)."""
+    return ports(model)[channel_pin_designations(model, idx, function)[0][0]].name
+
+
+def channel_requester(devices: Mapping[Id[Function], Id[Function]], function: Id[Function]) -> Id[Function]:
+    """The function whose `plc_request` serves channel `function`: its bound device, else the channel's own (R1824)."""
+    return devices.get(function, function)
 
 
 def plc_channel_text(model: Model, function: Id[Function]) -> str | None:

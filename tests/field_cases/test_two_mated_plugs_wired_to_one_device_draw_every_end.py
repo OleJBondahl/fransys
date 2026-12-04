@@ -14,6 +14,7 @@ from fransys.colours import BU
 from fransys_el import lay_out_core, symbol_kit
 from fransys_el.drawn_netlist import drawn_netlist, with_lines
 from fransys_el.drawn_nets import not_drawn_findings
+from fransys_el.drawn_references import reference_findings
 
 from electrical_symbols import LIBRARY, MARKER_SLOT
 from fransys_model.derive import port_designation
@@ -64,12 +65,18 @@ def _built(*, plugs: int, pins: int) -> fr.BuildResult:
     def parent(u: fr.Design) -> _Open:
         child = u.add(_child_three if plugs == 3 else _child, "U2")
         multi = u.device("U9", "MATE-MULTI")
+        plug_list = []
         for n, end in enumerate(child[:plugs]):
-            plug = u.device(None, "MATE-CONN-6", name=f"plug{n}")
-            u.mate(plug, end)
+            plug_list.append(u.device(None, "MATE-CONN-6", name=f"plug{n}"))
+            u.mate(plug_list[-1], end)
             for pin, spec in enumerate(_ORDER[:pins], 1):
                 fn, port = spec.split(".")
-                u.series(plug[str(pin)], getattr(multi, fn)[port], wire=(BU, 0.5))
+                if plugs == 2:
+                    u.series(plug_list[-1][str(pin)], getattr(multi, fn)[port], wire=(BU, 0.5))
+        if plugs == 3:  # a chain device pin, plug0, plug1, plug2: no pin takes more than two conductors
+            for pin, spec in enumerate(_ORDER[:pins], 1):
+                fn, port = spec.split(".")
+                u.series(getattr(multi, fn)[port], *(plug[str(pin)] for plug in plug_list), wire=(BU, 0.5))
         return _Open()
 
     d = fr.design("demo_parts", "mate_parts")
@@ -102,14 +109,17 @@ def test_a_mate_stub_moved_onto_another_pins_mating_point_leaves_its_pin_undrawn
     """KI-1534 (R4134): J2:2's stub on J1:2's mating point is on ink of its net, yet stands at no mating port of J2:2: its end is not drawn."""
     caught: list[Any] = []
     original, lines_of = lay_out_core.drawn_netlist, lay_out_core.with_lines
-    monkeypatch.setattr(lay_out_core, "drawn_netlist", lambda *args: caught.append(args) or original(*args))
+    made: list[Any] = []
+    monkeypatch.setattr(lay_out_core, "drawn_netlist", lambda *args: caught.append(args) or made.append(original(*args)) or made[-1])
     monkeypatch.setattr(lay_out_core, "with_lines", lambda net, laid, kit, lines: caught.append(lines) or lines_of(net, laid, kit, lines))
     result = _built.__wrapped__(plugs=2, pins=4)
     (laid, kit, _, markers, _), lines = caught
 
-    def undrawn(drawings: Any) -> int:
+    def read(drawings: Any) -> tuple[int, int]:
+        """Its not-drawn ends (the core's carriers stand for the layout's ends) and the ink verifier's unreadable stubs."""
         net = with_lines(drawn_netlist(laid, kit, drawings, markers, LIBRARY), laid, kit, lines)
-        return len(not_drawn_findings(laid, net))
+        net.carried.update(made[0].carried)
+        return len(not_drawn_findings(laid, net)), len(reference_findings(net))
 
     net = drawn_netlist(laid, kit, result.drawings, markers, LIBRARY)
     named = {page: {port_designation(laid, net.ids[k]): xy for k, xy in part.mating.items()} for page, part in net.pages.items()}
@@ -118,5 +128,5 @@ def test_a_mate_stub_moved_onto_another_pins_mating_point_leaves_its_pin_undrawn
     drawing = result.drawings[page]
     moved = tuple(replace(s, x=there[0], y=there[1]) if (s.x, s.y) == here and dict(s.slots).get(MARKER_SLOT) else s for s in drawing.symbols)
     assert moved != drawing.symbols
-    assert undrawn(result.drawings) == 0
-    assert undrawn({**result.drawings, page: replace(drawing, symbols=moved)}) == 1
+    assert read(result.drawings) == (0, 0)
+    assert read({**result.drawings, page: replace(drawing, symbols=moved)}) == (0, 1)

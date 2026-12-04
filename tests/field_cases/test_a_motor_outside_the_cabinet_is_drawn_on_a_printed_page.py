@@ -56,12 +56,12 @@ def test_the_fed_motor_gives_no_unprinted_set_warning(tmp_path: Path) -> None:
 def test_a_motor_no_unit_feeds_gives_the_unprinted_set_error(tmp_path: Path) -> None:
     d = fr.design("demo_parts", place="PLANT")
     d.location("PLANT", "Plant room")
-    d.location("FIELD", "Field")
+    field = d.location("FIELD", "Field")
     strip = d.add(_cabinet, "U1", place=None)
     m = d.device("M1", "DEMO-MOTOR-4KW")
     d.series(strip.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), m.motor, wire=2.5)
-    a = d.device("M2", "DEMO-MOTOR-4KW", place="FIELD")
-    b = d.device("M3", "DEMO-MOTOR-4KW", place="FIELD")
+    a = d.device("M2", "DEMO-MOTOR-4KW", place=field)
+    b = d.device("M3", "DEMO-MOTOR-4KW", place=field)
     d.series(a.motor, d.cable("W12", "DEMO-CBL-4G1.5", length_m=5), b.motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC

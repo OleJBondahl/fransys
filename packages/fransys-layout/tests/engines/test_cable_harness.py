@@ -5,11 +5,12 @@ invented; nothing here names a real plant.
 """
 
 from dataclasses import replace
-from functools import cache, partial
+from functools import partial
 from itertools import pairwise
 from types import SimpleNamespace
 from typing import Any
 
+from _factory import folded
 from cable_checks import (
     assert_no_shared_stretch,
     assert_on_the_grid,
@@ -44,7 +45,7 @@ _PROJECT: dict[str, Any] = {
 _design = partial(design, _PROJECT)
 
 
-@cache
+@folded
 def _fan_out() -> SimpleNamespace:
     """Harness: W1 (M1:U, V to M2:U, V, 5000 mm) and W2 (M1:W to M3:U) share end -M1."""
     parts, d = _design()
@@ -60,7 +61,7 @@ def _fan_out() -> SimpleNamespace:
     return SimpleNamespace(frozen=frozen, layout=layout, harness=harness.id, m1=m1.id, w1=w1.id)
 
 
-@cache
+@folded
 def _short() -> SimpleNamespace:
     """Harness: W1 (5000 mm) and W2, one core each, from -M1 to -M2 and -M3."""
     parts, d = _design()
@@ -74,7 +75,7 @@ def _short() -> SimpleNamespace:
     return SimpleNamespace(frozen=frozen, layout=layout, harness=harness.id, w1=w1.id)
 
 
-@cache
+@folded
 def _shared_lone() -> SimpleNamespace:
     """A lone cable W1 whose cores 1 and 2 both land on -M1:U."""
     parts, d = _design()
@@ -87,7 +88,7 @@ def _shared_lone() -> SimpleNamespace:
     return SimpleNamespace(layout=layout, cable=cable.id, m1=m1.id)
 
 
-@cache
+@folded
 def _chain() -> SimpleNamespace:
     """Harness, a daisy chain: W1 joins -X1 to -X2, W2 joins -X2 to -X3."""
     parts, d = _design()
@@ -100,7 +101,7 @@ def _chain() -> SimpleNamespace:
     return SimpleNamespace(layout=layout, harness=harness.id, ends=(x1.id, x2.id, x3.id))
 
 
-@cache
+@folded
 def _pair() -> SimpleNamespace:
     """Harness: two independent cables, W1 from -A1 to -B1 and W2 from -A2 to -B2."""
     parts, d = _design()
@@ -113,7 +114,7 @@ def _pair() -> SimpleNamespace:
     return SimpleNamespace(layout=layout, harness=harness.id, tops=(a1.id, a2.id))
 
 
-@cache
+@folded
 def _lone() -> SimpleNamespace:
     """A part-less harness holding one cable: the cable is the subject (model-0148)."""
     parts, d = _design()
@@ -126,7 +127,7 @@ def _lone() -> SimpleNamespace:
     return SimpleNamespace(layout=layout, harness=harness.id, cable=cable.id)
 
 
-@cache
+@folded
 def _shared() -> SimpleNamespace:
     """Harness: W1 core 1 and W2 core 1 both land on -M1:U."""
     parts, d = _design()

@@ -2,6 +2,7 @@
 The bug: the layout sets the pin x from the neighbour's keep-out, so neighbouring pin markings print over each other.
 Fixed by layout-0572, a pin's keep-out on a box side holds its measured marking (G05-PIN-LINE)."""
 
+import importlib
 import itertools
 lazy from pathlib import Path
 
@@ -66,3 +67,13 @@ def test_a_box_wider_than_the_row_when_widened_turns_its_markings_at_the_base_pi
     assert min(b - a for a, b in itertools.pairwise(xs)) == 16  # the base pitch, not the 88 G the markings would need
     assert [f.code for f in result.findings if f.severity is fr.Severity.ERROR] == []
     _clear(result, 20)
+
+
+def test_that_box_is_recut_at_most_recut_limit_times_per_call(tmp_path: Path, monkeypatch) -> None:
+    """R4243: the forty-pin build once made 121 and 125 attempts at a width excess no cut lowers; no `_recut` call makes more than `recut_limit`."""
+    widen = importlib.import_module("fransys_layout.core.widen")
+    calls, attempt, recut = [0], widen._attempt, widen._recut
+    monkeypatch.setattr(widen, "_attempt", lambda *a: (calls.__setitem__(-1, calls[-1] + 1), attempt(*a))[1])
+    monkeypatch.setattr(widen, "_recut", lambda *a: (calls.append(0), recut(*a))[1])
+    _built(tmp_path, 20)
+    assert 0 < max(calls) <= 10

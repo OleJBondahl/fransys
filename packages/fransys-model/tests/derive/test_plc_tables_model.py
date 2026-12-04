@@ -9,6 +9,10 @@ from collections import Counter
 from rack_builders import build_racks
 
 from fransys_model.derive import plc_channel_rows, plc_tables, printed_designation
+from fransys_model.derive.indexes import build_indexes
+from fransys_model.derive.plc_channel_text import channel_label, channel_requester
+from fransys_model.kernel import make_id
+from fransys_model.vocab.core import Function
 
 
 def test_tables_run_controller_first_then_modules_in_rack_order() -> None:
@@ -46,3 +50,19 @@ def test_every_row_is_in_exactly_one_table_in_list_order() -> None:
     assert flat == rows
     assert Counter(flat) == Counter(rows)
     assert len(rows) == 1 + 1 + 2 + 2 + 2 + 1
+
+
+def test_every_row_prints_the_channels_label_as_its_name() -> None:
+    """R4418: `channel_name` is `channel_label`, the pin marking the drawing prints."""
+    model = build_racks().model
+    idx = build_indexes(model)
+    rows = plc_channel_rows(model)
+    assert rows
+    assert all(row.channel_name == channel_label(model, idx, row.channel) for row in rows)
+
+
+def test_a_channels_request_is_its_bound_devices_else_its_own() -> None:
+    """R4418: one decision of who requests a channel, for the list and the rack."""
+    channel, device = make_id(Function, ("c",)), make_id(Function, ("d",))
+    assert channel_requester({channel: device}, channel) == device
+    assert channel_requester({}, channel) == channel

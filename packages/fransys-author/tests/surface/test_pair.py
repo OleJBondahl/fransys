@@ -126,3 +126,20 @@ def test_pair_refuses_a_tuple_of_pins_from_two_devices() -> None:
     b2 = d.device("B2", SENSOR)
     with pytest.raises(AuthorError, match="holds the pins of one device"):
         d.pair(x8[1:3], w3, (b1.sig[1], b2.sig[2]))
+
+
+def test_pair_refuses_two_pe_pins_on_one_side_naming_them() -> None:
+    d = design(pair_library(), place="C1")
+    pe, x8 = d.terminal_strip("PE", "DEMO-TB-PE-2.5", 2), d.terminal_strip("X8", STRIP)
+    with pytest.raises(AuthorError, match=r"2 PE pins .* on one side: pair one PE end; wire the other with d\.earth"):
+        d.pair(pe[1:3], d.cable("W3", CABLE_PE), x8[1:3])
+
+
+def test_pair_refuses_a_pe_end_on_a_cable_with_no_gnye_core() -> None:
+    d = design(pair_library(), place="C1")
+    a, b = (d.terminal_strip(tag, "DEMO-TB-PE-2.5", 1) for tag in ("PA", "PB"))
+    with pytest.raises(
+        AuthorError,
+        match=r"W3 has no GNYE core for the PE end of the first element: use a cable with a GNYE core, or connect PE with d\.earth",
+    ):
+        d.pair((a[1],), d.cable("W3", CABLE), (b[1],))

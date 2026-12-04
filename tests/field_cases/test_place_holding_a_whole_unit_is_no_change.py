@@ -23,10 +23,9 @@ def _build(*, place: bool) -> fr.BuildResult:
 
     @fr.unit(_NAME, revision=1, interface_version=1, date="2026-10-06", text="Issue", by="XX")
     def placed(u: fr.Design) -> _Open:
-        if place:
-            u.location("C1", "Place")
-        u.device("PF1", "DEMO-LAMP-24", place="C1" if place else None)
-        u.device("PF2", "DEMO-LAMP-24", place="C1" if place else None)
+        c1 = u.location("C1", "Place") if place else None
+        u.device("PF1", "DEMO-LAMP-24", place=c1)
+        u.device("PF2", "DEMO-LAMP-24", place=c1)
         return _Open()
 
     d = fr.design("demo_parts")

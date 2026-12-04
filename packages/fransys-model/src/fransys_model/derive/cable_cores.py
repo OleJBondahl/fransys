@@ -7,6 +7,7 @@ prints "" (decision 0021).
 from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.cores import core_colour_at
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, SchemaError, digest_cached
 from fransys_model.vocab.enums import ConductorKind
 from fransys_model.vocab.facets.cable import CoreFacet
@@ -18,7 +19,7 @@ lazy from fransys_model.vocab.facets.cable import CableProductFacet
 from .cable_end_rank import cable_end_owner, cable_end_rank
 from .core_pairs import cable_product
 from .designation import printed_designation, unit_list_context
-from .lookups import item_of_port, require
+from .lookups import require
 from .order import port_designation_key
 from .report_scope import _require_unit
 from .rows import CableRow

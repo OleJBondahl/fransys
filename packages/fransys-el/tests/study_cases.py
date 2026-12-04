@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import fransys as fr
+from _factory import built as built_once
 from _model_build_cover import unit_document
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ def field_case(name: str) -> ModuleType:
 def _seal(case: ModuleType) -> Model:
     d = fr.design("demo_parts")
     d.add(case._starter, "U1")
-    return fr.build(d).model
+    return built_once(d).model
 
 
 def _units(case: ModuleType) -> Model:
@@ -57,7 +58,7 @@ def _units(case: ModuleType) -> Model:
 def _drawn(case: ModuleType) -> Model:
     d = fr.design("demo_parts")
     d.add(case._cab, "U1")
-    return fr.build(d, unit_document("demo-cab")).model
+    return built_once(d, unit_document("demo-cab")).model
 
 
 def study_model(row: str) -> Model:

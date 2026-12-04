@@ -2,9 +2,10 @@
 
 from typing import TYPE_CHECKING
 
+from fransys_layout.symbols import side_direction
 from fransys_model.derive.page_nav import ReferenceLink
 from fransys_model.kernel import render_id
-from fransys_model.layout import LinkMarker, Side, layout_of
+from fransys_model.layout import LinkMarker, layout_of
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -15,8 +16,6 @@ if TYPE_CHECKING:
     from fransys_model.layout import Page
 
 __all__ = ["link_boxes", "where_links"]
-
-_STEP = {Side.N: (0, -1), Side.E: (1, 0), Side.S: (0, 1), Side.W: (-1, 0)}
 
 
 def link_boxes(model: Model, drawings: Mapping[Id[Page], Drawing], library: Library) -> dict[Id[LinkMarker], tuple[int, int, int, int]]:
@@ -30,7 +29,7 @@ def link_boxes(model: Model, drawings: Mapping[Id[Page], Drawing], library: Libr
     for marker in layout_of(model, LinkMarker).values():
         outline = outlines.get(render_id(marker.id))
         if outline is not None and marker.facing is not None:
-            dx, dy = _STEP[marker.facing]
+            dx, dy = side_direction(marker.facing).value
             found[marker.id] = (outline.x + dx * gap, outline.y + dy * gap, outline.w, outline.h)
     return found
 

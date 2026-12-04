@@ -13,7 +13,7 @@ from fransys_layout.engines.overview.lanes.corridor import (
     plan_corridors,
 )
 from fransys_layout.engines.overview.sizes import ROW_GAP, TRACK_PITCH
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Facing
+from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Direction
 
 if TYPE_CHECKING:
     from fransys_layout.engines.overview.lanes.corridor import CorridorPlan
@@ -21,9 +21,9 @@ if TYPE_CHECKING:
     from fransys_layout.engines.overview.read.values import Ident, ViewFacts
 
 
-def side_of(stage: Mapping[Ident, int], me: Ident, far: Ident, *, west_same: bool = False) -> Facing:
+def side_of(stage: Mapping[Ident, int], me: Ident, far: Ident, *, west_same: bool = False) -> Direction:
     """West towards an earlier stage, east towards a later one; the same stage east, or west."""
-    return Facing.W if stage[far] < stage[me] or (stage[far] == stage[me] and west_same) else Facing.E
+    return Direction.W if stage[far] < stage[me] or (stage[far] == stage[me] and west_same) else Direction.E
 
 
 def raw_ends(facts: ViewFacts, plan: Plan) -> tuple[RawEnd, ...]:
@@ -42,7 +42,7 @@ def box_sizes(facts: ViewFacts, raw: tuple[RawEnd, ...]) -> dict[Ident, tuple[in
     return {
         b.box: (
             box_width(b),
-            box_height(b, max(count[b.box, Facing.E], count[b.box, Facing.W]), facts.diagram.text_height),
+            box_height(b, max(count[b.box, Direction.E], count[b.box, Direction.W]), facts.diagram.text_height),
         )
         for b in facts.diagram.boxes
     }

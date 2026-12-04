@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from .anchors import anchor_misses, reserved
 from .blocks import assign_blocks
 from .cut import cut_pages
-from .cut_account_check import unaccounted
+from .cut_account_check import end_carriers, unaccounted
 from .fallback import announced, handed
 from .order import order_blocks
 from .outline import framed
@@ -101,6 +101,7 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
         None,
         found,
         row_measures(placement, cut, problem, options),
+        carriers=end_carriers(cut, placement, rnd, problem),
     )
     return scored(layout, problem, cut.flow)
 

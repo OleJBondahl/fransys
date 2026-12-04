@@ -47,7 +47,10 @@ _OWN: tuple[CodeInfo, ...] = (
         stage="build",
         who="consumer",
         cause="Two or more ends of one cable print the same text in its drawing.",
-        fix=('Give each cable end its own text with distinct locations or distinct tags. Write: d.device("X2", "DEMO-CONN-2P", place="A2")'),
+        fix=(
+            "Give each cable end its own text with distinct locations or distinct tags. Write: "
+            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)'
+        ),
         page="findings-build",
     ),
     CodeInfo(
@@ -124,7 +127,10 @@ _OWN: tuple[CodeInfo, ...] = (
             "Two items print the same product designation (location plus own label): both at "
             "one location or, unplaced, both unnumbered alike in one unit instance."
         ),
-        fix=('Give each item a distinct location or label: place one elsewhere, or tag it. Write: d.device("X2", "DEMO-CONN-2P", place="A2")'),
+        fix=(
+            "Give each item a distinct location or label: place one elsewhere, or tag it. Write: "
+            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)'
+        ),
         page="findings-build",
     ),
     CodeInfo(
@@ -133,7 +139,10 @@ _OWN: tuple[CodeInfo, ...] = (
         stage="build",
         who="consumer",
         cause=("Two items in the function or location aspect print the same full reference designation (e.g. two unit instances at one location)."),
-        fix=('Place the two items at different locations so their designations differ. Write: d.device("X2", "DEMO-CONN-2P", place="A2")'),
+        fix=(
+            "Place the two items at different locations so their designations differ. Write: "
+            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)'
+        ),
         page="findings-build",
     ),
     CodeInfo(

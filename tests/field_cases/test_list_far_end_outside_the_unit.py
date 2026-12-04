@@ -15,8 +15,8 @@ class _Cab(NamedTuple):
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _cab(u: Any) -> _Cab:
-    u.location("C1", "Cabinet")
-    return _Cab(u.terminal_strip("X1", "DEMO-TB-2.5", 1, place="C1", interface=True))
+    c1 = u.location("C1", "Cabinet")
+    return _Cab(u.terminal_strip("X1", "DEMO-TB-2.5", 1, place=c1, interface=True))
 
 
 @cache

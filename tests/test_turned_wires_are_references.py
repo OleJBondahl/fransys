@@ -4,11 +4,10 @@ The unit (the root-port tests' K1) wires each relay's coil pins to the root's
 connector pins (`-K1:A1` to `-X1:1`, `-K2:A1` to `-X2:1`, and the A2 pins to the pins 2). The A1
 """
 
-import functools
-
 import fransys as fr
 import fransys_parts
 from _drawn_pages import drawn_pages, markers_in, ref_texts
+from _factory import folded
 from _model_build_cover import printed
 from fransys_author.design import Design
 
@@ -16,7 +15,7 @@ from electrical_symbols import MARKER_FACING, MARKER_TURN_FACING, MARKER_TURNED
 from fransys_model.layout import DrawingSet, Page, layout_of
 
 
-@functools.cache
+@folded
 def _k1():
     """A unit whose root `DEMO-IO-2X` wires each pin to a relay's coil, two pins to the parent."""
     parts = fransys_parts.load("demo_parts")

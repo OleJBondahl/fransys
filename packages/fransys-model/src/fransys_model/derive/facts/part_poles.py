@@ -7,7 +7,7 @@ so every fact takes templates and links; `part.py` has the `PartBundle` entry.
 
 lazy from collections.abc import Collection, Iterable
 
-from fransys_model.derive.facts.part_pins import pair_of, poles_by_links
+from fransys_model.derive.facts.part_pins import pair_of, pair_unlinked, poles_by_links
 from fransys_model.derive.rows_poles import Pole
 from fransys_model.elecdef import PinRole, Side
 from fransys_model.vocab.conductor_marks import CONDUCTOR_MARKS
@@ -20,18 +20,6 @@ lazy from fransys_model.vocab.templates import InternalLink, PortTemplate
 
 # IEC 60947: the coil's A1 is the line side, A2 the load side
 _COIL_SIDES = {"A1": Side.A, "A2": Side.B}
-
-
-def unlinked_poles(templates: Iterable[PortTemplate]) -> tuple[Pole, ...]:
-    """The poles of pins with no pole link: consecutive pins in `port_order_key` order pair.
-
-    An odd pin left over is a one-pin pole `(pin, pin)`, last: no pin goes missing.
-    """
-    ordered = sorted(templates, key=port_order_key)
-    poles = [pair_of(a, b) for a, b in zip(ordered[::2], ordered[1::2], strict=False)]
-    if len(ordered) % 2:
-        poles.append(Pole(None, (ordered[-1], ordered[-1])))
-    return tuple(poles)
 
 
 def _single(pin: PortTemplate) -> Pole:
@@ -47,7 +35,7 @@ def _loads_terminals(kind: FunctionKind, pins: list[PortTemplate]) -> bool:
 def _fallback(pins: list[PortTemplate], *, sideless: bool) -> tuple[Pole, ...]:
     """The model pairs the pins; a sideless function keeps a lone pin, a line/load pair or marks."""
     if not sideless:
-        return unlinked_poles(pins)
+        return pair_unlinked(pins)
     match pins:
         case [one]:
             return (_single(one),)
@@ -68,8 +56,8 @@ def poles_of_template(
     """The poles of a function of `kind` whose port templates are `templates`, in pole order.
 
     The links between its own templates that are poles (`poles_by_links`) give them. A function
-    with none falls back on its pins, earth pins left out, in `port_order_key` order: consecutive
-    pins pair, an odd last pin alone (`unlinked_poles`). `sideless` (the author's series) keeps
+    with none falls back on its pins, earth pins left out, paired by elecdef `pair_poles`: an odd
+    number with the next one, any other pin alone (`pair_unlinked`). `sideless` (the author's series) keeps
     only a lone pin, a line/load pair, or pins that all name a conductor (one pole each, a 3-phase
     motor); any other sideless pins give no poles. The model computes `sideless` once: it is also
     true when no pin has a side and every pin names a conductor.

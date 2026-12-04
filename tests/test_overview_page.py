@@ -6,11 +6,11 @@ what breaks it.
 
 import json
 import re
-from functools import cache
 from typing import Any
 
 import fransys as fr
 import fransys_parts
+from _factory import folded
 from fransys_overview import html
 from fransys_overview._app import APP_JS
 from test_units_worked_example import _system_design
@@ -27,7 +27,7 @@ from fransys_model.derive import (
 from fransys_model.derive.block_diagram import box_lines, diagram_lines
 
 
-@cache
+@folded
 def _laid() -> tuple[Any, str, Any]:
     parts = fransys_parts.load("demo_parts")
     design, _field1, _field2 = _system_design(parts)

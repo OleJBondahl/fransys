@@ -6,11 +6,11 @@ A unit's strip `X1` holds three terminals `t1`, `t2`, `t3`, each declared `bound
 
 from typing import Any
 
-import fransys as fr
 import fransys_parts
 import pytest
 from _dd_core_c import in_own_set, stands, tags_by_set
 from _drawn_pages import drawn_pages, markers_in
+from _factory import built
 from _model_build_cover import layout_trigger_document
 from _no_power_net import assert_no_power_net
 from fransys_author.design import Design
@@ -51,7 +51,7 @@ def _build(wired: tuple[tuple[int, int], ...], *, unit: bool = True):
     wire = d.wiring(colour="BU", gauge="0.5")
     for one, other in wired:
         wire(terminals[one].inner, terminals[other].inner)
-    return fr.build(parts, d.draft(), layout_trigger_document("demo-pump-cabinet" if unit else cabinet))
+    return built(parts, d.draft(), layout_trigger_document("demo-pump-cabinet" if unit else cabinet))
 
 
 _TAGS = ("-X1:1", "-X1:2", "-X1:3")  # the three terminals of `X1`, in terminal order

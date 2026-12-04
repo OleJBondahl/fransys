@@ -6,9 +6,9 @@
 
 from typing import TYPE_CHECKING, Any
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_cable
 from fransys_model.derive.facts.roles import function_role
-from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.derive.facts.units import (
     boundary,
     enclosing_boards,
@@ -36,7 +36,7 @@ from .designation import item_designation
 from .designation_label import footprint_facet, takes_parents_designation
 from .facts.closure import port_groups
 from .indexes import build_indexes
-from .lookups import descendants, effective_placement, item_of_port, net_name, require
+from .lookups import board_set, descendants, effective_placement, net_name, require
 from .order import in_designation_order, natural_key
 from .order_ladder import ladder_key
 from .rows import BoardNetlist, ExtUsage, NetlistNet, NetlistPart
@@ -176,8 +176,7 @@ def boards(model: Model) -> tuple[Id[Item], ...]:
     Returns:
         Every board item's id, by natural designation, then id.
     """
-    pcb_parts = unit_index(model).pcb_parts
-    return in_designation_order(model, (item.id for item in items(model).values() if item.part in pcb_parts))
+    return in_designation_order(model, board_set(model))
 
 
 def schematic_functions(model: Model) -> tuple[Id[Function], ...]:

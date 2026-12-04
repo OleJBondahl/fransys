@@ -15,9 +15,8 @@ from .document_pages import drawn_pages
 from .document_unit import document_unit
 from .export_names import document_export_name, export_name, export_ref, export_set_name
 from .facts.house_settings import export_form_of
-from .report_scope import terminal_strips, unit_boards, unit_strips
+from .report_scope import boards_in, strips_in
 from .rows_export_set import ExportRow
-from .structure import boards
 from .unit_racks import unit_racks
 
 __all__ = ["REPORT_KINDS", "export_set", "stale_patterns"]
@@ -66,7 +65,7 @@ def _whole_row(model: Model, unit: Id[Unit] | None, kind: str, ext: str) -> Expo
 
 def _list_rows(model: Model, unit: Id[Unit] | None) -> list[ExportRow]:
     """`terminals` when `unit` (the whole model with `None`) has a strip, `connectors` when it has a board."""
-    subjects = (terminal_strips(model), boards(model)) if unit is None else (unit_strips(model, unit), unit_boards(model, unit))
+    subjects = (strips_in(model, unit), boards_in(model, unit))
     return [_whole_row(model, unit, kind, "csv") for kind, found in zip(_LISTS, subjects, strict=True) if found]
 
 

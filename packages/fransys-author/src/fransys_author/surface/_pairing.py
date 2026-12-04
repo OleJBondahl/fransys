@@ -17,7 +17,7 @@ from fransys_model.vocab import (
 from fransys_model.vocab import Port as ModelPort
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from fransys_author.handles import Fn, Port
     from fransys_model.kernel import Draft, Id
@@ -210,13 +210,27 @@ def template_poles(facts: PartFacts, fn: Fn) -> tuple[Pole, ...]:
     return poles_of_template(facts.function_template(fn).kind, templates, facts.links(fn), sideless=True)
 
 
+def split_pe(ports: Iterable[Port], owner: str) -> tuple[tuple[Port, ...], Port | None]:
+    """`ports` without the PE-role ones, and the one PE-role port, the protective end of `owner`."""
+    ports = tuple(ports)
+    kept = tuple(p for p in ports if p.pin_role is not PinRole.PE)
+    pe = tuple(p for p in ports if p not in kept)
+    if len(pe) > 1:
+        msg = (
+            f"{owner} has {len(pe)} PE pins ({', '.join(p.name for p in pe)}) on one side: "
+            "pair one PE end; wire the other with d.earth or a strip bridge"
+        )
+        raise AuthorError(msg)
+    return kept, next(iter(pe), None)
+
+
 def poles(facts: PartFacts, fn: Fn, *, partless_ok: bool = False) -> list[tuple[Port, Port]]:
     """The poles of `fn` as (line port, load port), in the model's pole order.
 
     Does not read a name or guess a side: `poles_of_template` does. `partless_ok`: pins are poles.
     """
     if partless_ok and facts.partless(fn):
-        return [(port, port) for port in fn.ports if port.pin_role is not PinRole.PE]
+        return [(port, port) for port in split_pe(fn.ports, fn.name)[0]]
     found = template_poles(facts, fn)
     _need_sides(fn, found)
     by_template = {facts.port_template(port).id: port for port in fn.ports}
@@ -229,7 +243,7 @@ def ends_of(facts: PartFacts, fn: Fn, *, partless_ok: bool = False) -> Ends:
     Does not pair them with another element's ends: `pair` does.
     """
     pairs = poles(facts, fn, partless_ok=partless_ok)
-    pe = next((port for port in fn.ports if port.pin_role is PinRole.PE), None)
+    pe = split_pe(fn.ports, fn.name)[1]
     line = tuple(End(a, facts.mark(a)) for a, _ in pairs)
     load = tuple(End(b, facts.mark(b)) for _, b in pairs)
     return Ends(line, load, pe)

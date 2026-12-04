@@ -1,6 +1,7 @@
 """Field case: a nested unit's breaker pole feeds a row of one-changeover relays; a control relay coil joins an input card on another page.
 The bug (v0.22.5): DRAWING_SHORTS_NETS per relay column, WIRE_THROUGH_BODY; fixed by layout-0446 (R1816, R1818); el-0120 (KI-732) drew no loop.
 KI-736 (layout-0516, R1861): the second reference-marker leg starts at the trunk end, no dangling end."""
+# Pin capacity (R4279): the breaker pole feeds the relay row as a pin-to-pin chain, and the stop button feeds the three coils as a chain on pin A1.
 
 from functools import cache
 from typing import Any, NamedTuple
@@ -59,8 +60,10 @@ def _cab(d: Any) -> _Io:
     with d.function("G5", "Block G5"):
         card = d.device("A1", "DEMO-PLC-DI-16", parent=rack, position=2)
     with d.function("G8", "Block G8"):
-        for tag in _RELAYS:
-            d.series(f8.main["4"], d.device(tag, "DEMO-RLY-2CO-24").co_1["11"], wire=_MAINS)
+        bus = d.terminal_strip("XC", "DEMO-TB-2.5", len(_RELAYS) + 1, bridged=True)
+        d.series(f8.main["4"], bus[1], wire=_MAINS)
+        for n, tag in enumerate(_RELAYS, 2):
+            d.series(bus[n], d.device(tag, "DEMO-RLY-2CO-24").co_1["11"], wire=_MAINS)
     with d.function("G1", "Block G1"):
         k1, run, stop = d.device("K11", "DEMO-RLY-4CO-24"), d.device("S11", "DEMO-PB-NO"), d.device("S12", "DEMO-PB-NC")
     with d.function("G3", "Block G3"):
@@ -68,7 +71,7 @@ def _cab(d: Any) -> _Io:
     with d.function("G4", "Block G4"):
         sel2, lamp2 = d.device("S22", "DEMO-PB-NO"), d.device("H22", "DEMO-LAMP-24")
     with d.function("G1", "Block G1"):
-        d.series(feed[7].outer, stop.sw, d.parallel(q1.coil, q2.coil, q3.coil), wire=_CTRL)
+        d.series(feed[7].outer, stop.sw, q1.coil["A1"], q2.coil["A1"], q3.coil["A1"], wire=_CTRL)
         d.series(feed[4].outer, run.sw, k1.coil, wire=_CTRL)
         d.series(k1.coil, zero[4], wire=_ZERO)
         d.series(k1.coil["A1"], card.di_7, wire=_CTRL)

@@ -37,14 +37,14 @@ def test_a_twelve_row_table_is_the_source_main_produced():
         ["text(a)", "text(b)"],
         [_ROW] * 12,
         rule="0.18mm",
-        heading=("-X1 (cont.)", "term0"),
+        split=("-X1 (cont.)", "term0", None),
     )
     assert got == _TWELVE_ROWS
 
 
 def test_the_carried_heading_is_the_derive_text():
     title = continued_heading(MODEL, "-X1")
-    got = table_source(["auto"], ["text(a)"], [_ROW] * 6, rule="0.18mm", heading=(title, "t"))
+    got = table_source(["auto"], ["text(a)"], [_ROW] * 6, rule="0.18mm", split=(title, "t", None))
     assert f'text("{title}")' in got
 
 

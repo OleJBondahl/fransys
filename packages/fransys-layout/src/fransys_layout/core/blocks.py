@@ -71,11 +71,9 @@ def assign_blocks(
 
 
 def _sized(block: Block, env: Env) -> Block:
-    """The block with width_est from the row's own packing, height_est and short."""
+    """The block with width_est from the row's own packing and its height_est."""
     row = one_row(block.columns, (block,), env.flow, env.problem, env.options)
-    height = height_est(block, env)
-    short = height < env.options.short_height * env.problem.area.h
-    return replace(block, width_est=row_width(row), height_est=height, short=short)
+    return replace(block, width_est=row_width(row), height_est=height_est(block, env))
 
 
 def _notes(

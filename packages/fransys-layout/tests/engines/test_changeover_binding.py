@@ -11,6 +11,7 @@ import fransys as fr
 import fransys_parts
 import pytest
 from _drawn_pages import drawn_pages
+from _factory import built
 from _model_build_cover import cabinet_document
 from fransys.colours import WH
 from fransys_author.design import Design
@@ -80,7 +81,7 @@ def _built(tmp_path: Path, names: tuple[str, str, str]):
     wire(supply.inner, k1.fn("co_1")[com])
     wire(k1.fn("co_1")[make], out1.inner)
     wire(k1.fn("co_1")[brk], out2.inner)
-    return fr.build(parts, d.draft(), cabinet_document(c1)).model
+    return built(parts, d.draft(), cabinet_document(c1)).model
 
 
 def _changeovers(model):
@@ -182,7 +183,7 @@ def test_two_changeovers_of_one_item_stay_two_symbols(tmp_path) -> None:
         strict=True,
     ):
         wire(terminal.inner, s1.fn(function)[port])
-    model = fr.build(parts, d.draft(), cabinet_document(c1)).model
+    model = built(parts, d.draft(), cabinet_document(c1)).model
     assert len(_changeovers(model)) == 2
 
 
@@ -220,7 +221,7 @@ def test_two_contacts_with_a_wider_column_gap_are_placed(tmp_path: Path, monkeyp
     d.add(build, "U1")
     (tmp_path / "cover.md").write_text("# cover\n", encoding="utf-8")
     document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "fc-co", cover=tmp_path / "cover.md")
-    assert "PLACEMENT_PROBLEM" not in {f.code for f in fr.build(d, document).findings}
+    assert "PLACEMENT_PROBLEM" not in {f.code for f in built(d, document, fresh=True).findings}
 
 
 _TWO_MAKE = """schema = 2
@@ -263,7 +264,7 @@ def test_a_common_with_two_makes_binds_no_and_no2_in_marking_order(tmp_path, mak
     wire = d.wiring(colour="BU", gauge="0.5")
     for terminal, port in zip(terminals, ("B1", *makes), strict=True):
         wire(terminal.inner, b1.fn("sw")[port])
-    result = fr.build(parts, d.draft(), cabinet_document(c1))
+    result = built(parts, d.draft(), cabinet_document(c1))
     assert not [f for f in result.findings if f.code.startswith("SYMBOL")]
     ((_, symbol),) = [(w, s) for w in drawn_pages(result.model).values() for s in w.symbols if s.key == "two-make-contact"]
     slots = dict(symbol.slots)

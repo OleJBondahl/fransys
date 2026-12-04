@@ -1,11 +1,12 @@
 """The `=` group each drawn function lands in, and so which groups draw anything (model-0441, model-0442)."""
 
+from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.lookups import effective_placement
 from fransys_model.derive.placement_reads import function_item
 from fransys_model.derive.structure import schematic_functions
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
-from fransys_model.vocab import Aspect, FunctionKind
+from fransys_model.vocab import Aspect
 from fransys_model.vocab.tables import conductors, functions, ports
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import AspectNode, Function
@@ -15,12 +16,6 @@ __all__ = ["function_group", "function_moves", "group_draws", "group_members_dra
 
 def _placed(model: Model, function: Id[Function]) -> Id[AspectNode] | None:
     return effective_placement(model, function_item(model, function), Aspect.FUNCTION)
-
-
-# The kinds drawn with their item, never with the block of their wires (author-0050, which model-0442 supersedes; R1855).
-_DRAWN_WITH_ITEM = frozenset(
-    {FunctionKind.TERMINAL, FunctionKind.SUPPLY, FunctionKind.CONNECTOR, FunctionKind.PLC_CHANNEL},
-)
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -42,13 +37,17 @@ def _home_groups(model: Model) -> frozenset[Id[AspectNode]]:
 
 def _wired_group(model: Model, function: Id[Function], blocks: tuple[Id[AspectNode], ...]) -> Id[AspectNode] | None:
     """The one block that wires `function`, when it differs from its home and draws (model-0442); else none."""
-    home, record = _placed(model, function), functions(model)[function]
+    home, role = _placed(model, function), function_role(model, function)
     if (
         len(blocks) != 1
         or home is None
         or blocks[0] == home
-        or record.kind in _DRAWN_WITH_ITEM
-        or len(build_indexes(model).functions_by_item[record.item]) <= 1
+        # Drawn with their item, never with the block of their wires (author-0050, which model-0442 supersedes; R1855).
+        or role.terminal
+        or role.pin_group
+        or role.channel
+        or role.supply
+        or len(build_indexes(model).functions_by_item[functions(model)[function].item]) <= 1
     ):
         return None
     return blocks[0] if blocks[0] in _home_groups(model) else None

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from fransys_author.surface import Scope
 
-from fransys_model.derive import boards, subject_kind, subject_kind_text, terminal_strips
+from fransys_model.derive import boards, subject_kind, terminal_strips
 from fransys_model.vocab import SubjectKind
 
 from .errors import FransysError
@@ -36,7 +36,8 @@ def unit_of(handle: Scope | Id[Any], what: str, instead: str) -> Id[Unit]:
             msg = f"{what} needs a unit (a plain Scope, or a bare Design, is not a valid unit); write it as a unit with @fr.unit, or pass {instead}"
             raise FransysError(msg)
         return handle.unit_id
-    if subject_kind(handle) is not SubjectKind.UNIT:
-        msg = f"{what} must be a unit id, not a {subject_kind_text(handle)!r} id"
+    ident: Id[Any] = handle  # Scope returned above
+    if subject_kind(ident) is not SubjectKind.UNIT:
+        msg = f"{what} must be a unit id, not a {ident.kind!r} id"
         raise FransysError(msg)
-    return cast("Id[Unit]", handle)  # the kind check above is the runtime proof
+    return cast("Id[Unit]", ident)  # the kind check above is the runtime proof

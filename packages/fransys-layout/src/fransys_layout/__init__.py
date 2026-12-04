@@ -1,6 +1,6 @@
 """Layout engines for Fransys: geometry <- stages <- lint <- engines."""
 
-from .geometry import Facing
+from .geometry import Direction
 lazy from .engines.cable import CableLayout, PlacedBlock, PlacedEnd, PlacedWire, lay_out_cables
 lazy from .engines.diagram import (
     DiagramBox,
@@ -29,7 +29,7 @@ __all__ = (
     "DiagramLayout",
     "DiagramLine",
     "DiagramTab",
-    "Facing",
+    "Direction",
     "OverviewLayout",
     "OverviewPlacedBox",
     "OverviewPlacedHead",

@@ -40,7 +40,6 @@ LAYOUT_VALUES = {
     "parallel_pitch": 48,
     "row_gap": 24,
     "box_pins": "spread",
-    "short_height": 0.4,
     "min_fill": 0.25,
     "exact_order_limit": 12,
     "exact_order_nodes": 50000,
@@ -65,6 +64,7 @@ LAYOUT_VALUES = {
     "where_digit_rounds": 2,
     "label_moves": 2,
     "label_recut_limit": 5,
+    "recut_limit": 10,
     "route_fallback_rounds": 10,
     "solve_rounds": 3,
     "widen_rounds_limit": 50,
@@ -196,10 +196,6 @@ def test_export_toml_holds_todays_values() -> None:
 
 def test_designation_toml_holds_todays_values() -> None:
     assert _table("designation") == {"number_start": 1}
-
-
-def test_ratings_toml_holds_todays_values() -> None:
-    assert _table("ratings") == {"max_solves": 4096}
 
 
 def test_words_toml_holds_todays_values() -> None:

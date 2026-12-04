@@ -16,6 +16,7 @@ from .cut import cut_pages
 from .cut_costs import with_wires
 from .cut_measured import Measured, placed_rows
 from .errors import CoreError
+from .geometry import page_room
 from .order import order_blocks
 from .place import place_pages
 from .route_labels import roomed
@@ -106,13 +107,12 @@ def _culprit(rows: Sequence[RowMeasure], *, tall: bool) -> int | None:
 
 def overflows(placement: Placement, cut: CutResult, problem: PlacementProblem, options: Options) -> tuple[Finding, ...]:
     """PAGE_OVERFLOW, the one home of the verdict: each page, in page order, whose rows or bands pass the page less margin."""
-    room_w = problem.area.w - 2 * options.margin.w
-    room_h = problem.area.h - options.page_headroom
+    room = page_room(problem.area, options)
     blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
     columns = {c.id: c for c in cut.flow.columns}
     out = []
     for page, plan in zip(placement.pages, cut.spec.pages, strict=True):
-        wide, tall = _over(page, room_w, room_h)
+        wide, tall = _over(page, room.w, room.h)
         if wide > 0 or tall > 0:
             rows = page_rows(page, plan, (blocks, columns, block_reserves(cut, problem.annexes, options)))
             row = _culprit(rows, tall=tall > 0)
@@ -125,8 +125,8 @@ def overflows(placement: Placement, cut: CutResult, problem: PlacementProblem, o
 
 def _excess(placement: Placement, problem: PlacementProblem, options: Options) -> tuple[int, int]:
     """The most any page passes the room in height and in width, each else 0: the verdict `overflows` reads (R1876)."""
-    room_w, room_h = problem.area.w - 2 * options.margin.w, problem.area.h - options.page_headroom
-    over = [_over(pg, room_w, room_h) for pg in placement.pages]
+    room = page_room(problem.area, options)
+    over = [_over(pg, room.w, room.h) for pg in placement.pages]
     return max((max(h, 0) for _, h in over), default=0), max((max(w, 0) for w, _ in over), default=0)
 
 
@@ -148,7 +148,7 @@ def _lanes(lanes: int, excess: int, fresh: Measured, problem: PlacementProblem, 
 
     Never so many that the page falls under the tallest block that fits the page alone.
     """
-    room = problem.area.h - options.page_headroom
+    room = _room(problem, options)
     tallest = max((h for h in fresh.heights.values() if h <= room), default=0)
     want = lanes + -(-excess // options.wiring_grid)
     cap = max(lanes, (room - tallest) // options.wiring_grid)
@@ -165,6 +165,11 @@ def _keep(
 ) -> tuple[tuple[int, int], CutResult, Placement]:
     """The attempt with the least excess in height and width, the latest among equals (R1714, R1876 i): a bounded loop's last iterate may be worse."""
     return (excess, cut, placed) if best is None or sum(excess) <= sum(best[0]) else best
+
+
+def _stalled(excess: tuple[int, int], best: tuple[tuple[int, int], CutResult, Placement] | None) -> bool:
+    """Whether a width-only attempt leaves the width excess no lower than the best so far: more cuts of it are no progress (R4243)."""
+    return best is not None and not excess[0] and excess[1] >= best[0][1]
 
 
 def _again(
@@ -198,23 +203,25 @@ def _recut(
     options: Options,
     measured: Measured,
 ) -> tuple[CutResult, Placement]:
-    """Cut and place with the measures, then cut again with the fresh measure until the page fits or `_again` ends.
+    """Cut and place with the measures, then cut again with the fresh measure until the page fits, `_again` ends or `recut_limit` attempts are made.
 
-    Lanes only rise and, at one count, the cuts are finitely many and a repeat of any ends the count.
-    Returns the least-excess attempt (R1714).
+    A width-only attempt that lowers no width excess below the best so far ends it (`_stalled`). Past the cap the least-excess attempt stands
+    (R1714) and the caller raises PAGE_OVERFLOW as at any other end (R4238, R4239).
     """
     cut, placed = _attempt(lists, flow, (problem, options, measured), 0)
-    lanes, best, seen = 0, None, [cut]
+    lanes, best, seen, left = 0, None, [cut], options.recut_limit - 1
     while True:
         excess = _excess(placed, problem, options)
+        stalled = _stalled(excess, best)
         best = _keep(best, excess, cut, placed)
-        if not any(excess):
+        if not any(excess) or stalled or not left:
             break
         measured = _spans_of(measured, cut, placed, (problem, options))
         step = _again(lists, flow, (problem, options, measured), (lanes, seen, excess[0]))
         if step is None:
             break
         cut, placed, lanes = step
+        left -= 1
     return best[1], best[2]
 
 

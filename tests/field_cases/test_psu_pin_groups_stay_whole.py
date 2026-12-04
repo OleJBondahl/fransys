@@ -23,8 +23,7 @@ def _t1_sides() -> tuple[dict[str, list[str]], FunctionKind, int]:
     plus = [psu.dc_ok["13"], *(lamp["1"] for lamp in lamps)]
     minus = [*(lamp["2"] for lamp in lamps), psu.dc_ok["14"]]
     for rail, members in ((psu.output["+"], plus), (psu.output["-"], minus)):
-        for pin in members:
-            d.series(rail, pin, wire=(BU, 0.5))
+        d.series(rail, *members, wire=(BU, 0.5))  # a chain: no pin takes more than two conductors
     doc = unit_document(cab)
     model = fr.build(d, doc).model
     drawn = symbol_subjects(model)

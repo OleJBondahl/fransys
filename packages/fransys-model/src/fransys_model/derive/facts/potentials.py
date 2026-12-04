@@ -59,12 +59,6 @@ def on_declared_net(model: Model, port: Id[Port]) -> bool:
     return physical is not None and physical.ports[0] in declared_firsts(model)
 
 
-def is_wired(model: Model, port: Id[Port]) -> bool:
-    """Whether `port` shares a physical net with another port."""
-    physical = net_of(model, port)
-    return physical is not None and len(physical.ports) > 1
-
-
 @digest_cached(DIGEST_CACHE_SIZE)
 def pe_ports_off_pe(model: Model) -> tuple[Id[Port], ...]:
     """The wired PE-role ports whose physical net holds no earth net."""

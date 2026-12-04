@@ -1,5 +1,5 @@
 """`diagram_sheets` on the block-diagram worked examples and a cut chain (BD-3 R1, render-0009)."""
-# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 from dataclasses import replace
 from xml.etree import ElementTree as ET
@@ -8,12 +8,14 @@ import fransys_render
 import pytest
 from diagram_models import chain
 from fransys_render import _constants
+from symdef import Orientation, measure
 from test_block_diagram_worked_examples import _station
 from test_units_worked_example import _build_cabinet_own
 
 from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout, lay_out_diagrams
 from fransys_layout.engines.overview import sizes
+from fransys_layout.symbols import fitted_marker
 
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -108,3 +110,14 @@ def test_a_cut_chain_marks_both_sheets_naming_the_other():
 )
 def test_render_pads_equal_the_layout_engines(ours, theirs):
     assert ours == theirs
+
+
+def test_a_cut_marker_is_drawn_as_wide_as_the_es_symbol_measures():
+    """The flag's drawn width is the es cut-marker's fitted ink, the width layout reserved for it."""
+    model, diagrams = _laid(chain(20))
+    first = next(iter(fransys_render.diagram_sheets(model, LIBRARY, diagrams).values()))
+    (flag,) = (p for p in ET.fromstring(first).iter(SVG + "polygon") if p.get("points", "").startswith("0,0 2.5,"))  # noqa: S314 -- own output
+    xs = [float(pair.split(",")[0]) for pair in flag.get("points", "").split()]
+    text = next(t for t in _texts(first) if t.startswith("p2:"))
+    ink = measure(fitted_marker(LIBRARY.get("cut-marker"), "partner", text, LIBRARY), Orientation.R0, LIBRARY).ink
+    assert max(xs) - min(xs) == pytest.approx(ink.max.x / LIBRARY.grid.divisions_per_module * float(LIBRARY.grid.module_mm))

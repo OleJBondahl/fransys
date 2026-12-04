@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.children import parent_item
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_cable
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.unit_index import item_unit
@@ -14,7 +15,7 @@ lazy from fransys_model.vocab.core import Function, Item, Port
 
 from .cable_end_rank import cable_end_owner
 from .harness import harness_cables, reading_cables
-from .lookups import item_of_port, require
+from .lookups import require
 from .mate_rows import mate_partners
 from .order_ladder import ladder_key
 from .rows import HarnessLineEnd

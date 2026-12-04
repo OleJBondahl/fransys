@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Final, Literal
 lazy from collections.abc import Callable, Iterable, Iterator, Sequence
 
 from fransys_model.derive.facts.contacts import link_state
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.joins import port_joins
 from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.facts.units import enclosing_boards, is_sole_unit_root
-from fransys_model.derive.lookups import item_of_port
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached, value
 from fransys_model.vocab.core import Function, Port
 from fransys_model.vocab.tables import (
@@ -438,8 +438,3 @@ def port_groups(groups: Iterable[Sequence[Id[Port]]]) -> tuple[PhysicalNet, ...]
     """
     fixed = [tuple(group) for group in groups]
     return _nets_from(components({port for group in fixed for port in group}, fixed))
-
-
-def port_item(model: HasTables, port: Id[Port]) -> Id[Item]:
-    """The item that owns `port`, through its function."""
-    return functions(model)[ports(model)[port].function].item

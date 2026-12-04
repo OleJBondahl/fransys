@@ -19,8 +19,8 @@ from fransys_model.layout import (
     Words,
     layout_of,
 )
+from fransys_model.layout.tables import _one
 from fransys_model.vocab.tables import kind_of
-lazy from fransys_model.layout.house_ratings import RatingsForm
 lazy from fransys_model.layout.house_text import FrontPages
 lazy from fransys_model.vocab.document import Document
 
@@ -32,7 +32,6 @@ __all__ = [
     "front_count_of",
     "harness_text_of",
     "lists_of",
-    "ratings_form_of",
     "reference_text_of",
     "revision_form_of",
     "revision_table_form_of",
@@ -43,77 +42,64 @@ __all__ = [
 ]
 
 
-def _one[R](model: Model, record_type: type[R]) -> R:
-    """The one record of `record_type`; raises naming its table when the facade wrote none."""
-    found = layout_of(model, record_type)
-    if not found:
-        kind = kind_of(record_type)
-        msg = (
-            f"this model carries no {kind} record, so it has no text for that settings table: "
-            "build it through `fransys.build`, which writes the records from `fr.settings`"
-        )
-        raise SchemaError(msg, kind=kind)
-    return next(iter(found.values()))
-
-
 def reference_text_of(model: Model) -> ReferenceText:
     """The `[reference]` record of `model`."""
-    return _one(model, ReferenceText)
+    return _one(model, ReferenceText, "no text for that settings table")
 
 
 def frame_form_of(model: Model) -> FrameForm:
     """The `[frame]` record of `model`."""
-    return _one(model, FrameForm)
+    return _one(model, FrameForm, "no text for that settings table")
 
 
 def stub_text_of(model: Model) -> StubText:
     """The `[stub]` record of `model`."""
-    return _one(model, StubText)
+    return _one(model, StubText, "no text for that settings table")
 
 
 def wire_label_text_of(model: Model) -> WireLabelText:
     """The `[wire_label]` record of `model`."""
-    return _one(model, WireLabelText)
+    return _one(model, WireLabelText, "no text for that settings table")
 
 
 def harness_text_of(model: Model) -> HarnessText:
     """The `[harness]` record of `model`."""
-    return _one(model, HarnessText)
+    return _one(model, HarnessText, "no text for that settings table")
 
 
 def lists_of(model: Model) -> Lists:
     """The `[lists]` record of `model`."""
-    return _one(model, Lists)
+    return _one(model, Lists, "no text for that settings table")
 
 
 def designation_form_of(model: Model) -> DesignationForm:
     """The `[designation]` record of `model`."""
-    return _one(model, DesignationForm)
+    return _one(model, DesignationForm, "no text for that settings table")
 
 
 def export_form_of(model: Model) -> ExportForm:
     """The `[export]` record of `model`: the form of every export name, file and CSV."""
-    return _one(model, ExportForm)
+    return _one(model, ExportForm, "no text for that settings table")
 
 
 def title_block_form_of(model: Model) -> TitleBlockForm:
     """The `[title_block]` record of `model`."""
-    return _one(model, TitleBlockForm)
+    return _one(model, TitleBlockForm, "no text for that settings table")
 
 
 def revision_table_form_of(model: Model) -> RevisionTableForm:
     """The `[revision_table]` record of `model`."""
-    return _one(model, RevisionTableForm)
+    return _one(model, RevisionTableForm, "no text for that settings table")
 
 
 def revision_form_of(model: Model) -> RevisionForm:
     """The `[revision]` record of `model`."""
-    return _one(model, RevisionForm)
+    return _one(model, RevisionForm, "no text for that settings table")
 
 
 def word(model: Model, key: str) -> str:
     """The printed word `key` of the `[words]` table; raises naming the key when it is absent."""
-    table = _one(model, Words).words
+    table = _one(model, Words, "no text for that settings table").words
     if key not in table:
         msg = f'[words] has no key "{key}"; known: {", ".join(table)}'
         raise SchemaError(msg, kind=kind_of(Words))
@@ -132,14 +118,13 @@ def _front_record(model: Model, document: Id[Document]) -> FrontPages:
 
 def diagram_count_of(model: Model, document: Id[Document]) -> int:
     """The block diagram sheets `document` prints before its drawn pages."""
-    return _front_record(model, document).diagrams
+    found = _front_record(model, document).diagrams
+    if found is None:
+        msg = f"the diagram sheet count of document {document} is not written yet: it follows the diagram layout"
+        raise SchemaError(msg, kind="layout.front_pages")
+    return found
 
 
 def front_count_of(model: Model, document: Id[Document]) -> int:
     """The `layout.front_pages` count of `document`, its Typst front pages."""
     return _front_record(model, document).count
-
-
-def ratings_form_of(model: Model) -> RatingsForm:
-    """The `[ratings]` record of `model`: the budget of the rating reader's state search."""
-    return _one(model, RatingsForm)

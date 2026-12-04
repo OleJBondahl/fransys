@@ -14,12 +14,12 @@ from fransys_model.derive import plc_channel_rows
 from fransys_model.derive.passes.plc_allocation import PLC_REQUEST_UNSERVABLE, allocate_plc
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Model, make_id
-from fransys_model.vocab.core import Unit
 from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import facets_of, functions
 from fransys_model.vocab.templates import FunctionTemplate, Part
+lazy from fransys_model.vocab.core import Unit
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
@@ -326,22 +326,6 @@ def test_a_grandchild_uses_the_grandparents_channel_when_neither_it_nor_its_pare
     assert findings == ()
     assert check_plc_wiring(model) == ()
     assert _bound(model) == {device: channel}
-
-
-def test_a_unit_parent_loop_does_not_hang_the_allocation() -> None:
-    """Units a and b are each other's parent (`freeze` accepts it, `UNIT_CYCLE` comes later)."""
-    a_id, b_id = make_id(Unit, ("a",)), make_id(Unit, ("b",))
-    plant = Plant()
-    release = plant.release("u")
-    plant.add(
-        Unit(id=a_id, key=("a",), release=release, parent=b_id),
-        Unit(id=b_id, key=("b",), release=release, parent=a_id),
-    )
-    device = _device(plant, "dev-a", a_id)
-    model, (finding,) = allocate_plc(plant.model())
-    assert _bound(model) == {}
-    assert finding.code == PLC_REQUEST_UNSERVABLE
-    assert device in finding.subjects
 
 
 def test_the_nearest_declaring_ancestor_serves_not_the_outermost() -> None:

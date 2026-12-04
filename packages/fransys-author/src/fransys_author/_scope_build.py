@@ -4,13 +4,13 @@ import itertools
 from typing import TYPE_CHECKING
 lazy from decimal import Decimal
 
+from fransys_model.derive import has_terminal_template
 from fransys_model.kernel import AuthoringKey, Id, make_id
 from fransys_model.layout import PoleGroup
 from fransys_model.vocab import (
     CableFacet,
     Conductor,
     ConductorKind,
-    FunctionKind,
     HarnessFacet,
     Mate,
     Net,
@@ -110,7 +110,7 @@ class BuildScope:
         """The bundle of `mpn` for `d.item`: a terminal is authored only on a strip (author-0072)."""
         part = self._design._catalogue.find(mpn)
         bundle = self._design._catalogue.bundle(part)
-        if part.category is PartCategory.TERMINAL and any(t.kind is FunctionKind.TERMINAL for t in bundle.function_templates):
+        if part.category is PartCategory.TERMINAL and has_terminal_template(bundle.function_templates):
             msg = f"item {name!r}: part {part.mpn!r} is a terminal, authored only on a strip; use d.terminal_strip(tag, part)"
             raise AuthorError(msg)
         return bundle

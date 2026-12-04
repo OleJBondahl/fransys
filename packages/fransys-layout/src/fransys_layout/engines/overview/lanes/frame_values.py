@@ -6,13 +6,13 @@ indexes into `DiagramFacts.lines`; columns are numbered from 0 over the whole di
 
 from fransys_layout.engines.overview.sheet_values import Ident
 from fransys_layout.engines.overview.sizes import TRACK_PITCH, tab_reach
-from fransys_layout.geometry import Facing
+from fransys_layout.geometry import Direction
 from fransys_model.kernel import value
 
 
-def edge_x(x: int, width: int, side: Facing, reach: int) -> int:
+def edge_x(x: int, width: int, side: Direction, reach: int) -> int:
     """The x `reach` out from a box's `side` edge: where a line, or a tab's outer edge, touches."""
-    return x + width + reach if side is Facing.E else x - reach
+    return x + width + reach if side is Direction.E else x - reach
 
 
 @value
@@ -20,7 +20,7 @@ class FrameEnd:
     """A line's end on a box edge: `y` is where the line attaches, `tab` the tab's text width."""
 
     line: int
-    side: Facing  # E or W; both ends of a same-column line are E
+    side: Direction  # E or W; both ends of a same-column line are E
     y: int
     tab: int | None  # None: no tab, the line touches the box edge
 

@@ -78,14 +78,16 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
             fe = [x24[17 + 3 * (k - 1) + j].outer for j in range(3)]
             re = [x0[17 + 2 * (k - 1) + j].outer for j in range(2)]
             d.series(fe[0], qs[k - 1].coil, sel.co["12"], sel.co["11"], s.sw, re[0], wire=_W)
-            d.series(sel.co["11"], sel.co["14"], getattr(do[0], f"do_{next(do_ch[0])}"), wire=_W)
+            d.series(s.sw["A"], getattr(do[0], f"do_{next(do_ch[0])}"), wire=_W)
             d.series(fe[2], qs[k - 1].aux_nc, getattr(di, f"di_{next(di_ch)}"), wire=_W)
             if ovs[k - 1] is not None:
                 d.series(x24[19 + 3 * (k - 1)].inner, ovs[k - 1].aux, getattr(di, f"di_{next(di_ch)}"), wire=_W)
     with group("VR", "Valve relays"):
+        zero = d.terminal_strip("XV", "DEMO-TB-2.5", 8).run("0V", 8, bridged=True, rail=True)
+        d.series(dc.minus, zero[1].inner, wire=_W)
         for k in range(1, 7):
             r = d.device(f"KV{k}", "DEMO-RLY-4CO-24")
-            d.series(getattr(do[1], f"do_{next(do_ch[1])}"), r.coil, dc.minus, wire=_W)
+            d.series(getattr(do[1], f"do_{next(do_ch[1])}"), r.coil, zero[k + 1].outer, wire=_W)
     with group("PLC", "Controller"):
         cpu = d.device("A1", "DEMO-PLC-CPU", parent=rack)
         d.series(x24[29].inner, cpu.power["24V"], wire=_W)

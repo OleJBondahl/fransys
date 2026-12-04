@@ -6,12 +6,12 @@ Results are `tuple`s (or one `frozendict`), sorted by an explicit key so inserti
 `model` never shows through (CLAUDE.md invariant 7).
 """
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.kernel import Id, Model, UnionFind
 from fransys_model.vocab.enums import PortBoundary
 from fransys_model.vocab.facets.terminal import TerminalFacet
-from fransys_model.vocab.tables import conductors, facets_of, items, nets
+from fransys_model.vocab.tables import conductors, facets_of, items
 lazy from fransys_model.vocab.aspects import AspectNode
-lazy from fransys_model.vocab.connectivity import Conductor, Net
 lazy from fransys_model.vocab.core import Item, Port, Unit
 
 from .designation import unit_list_context
@@ -21,7 +21,7 @@ from .facts.conductor_facts import is_bridge
 from .facts.roles import port_boundary
 from .far_ends import far_ends
 from .indexes import build_indexes
-from .lookups import conductors_by_role, item_of_port, require, scope_context, terminal_items
+from .lookups import conductors_by_role, require, scope_context
 from .open_core_ends import open_ends_at
 from .order import terminals_in_order
 from .report_scope import terminal_strips, unit_strips
@@ -30,35 +30,6 @@ from .texts.context import PrintContext
 from .texts.terminal_text import terminal_text
 
 _GROUP_TERMINALS = 2  # a group needs two terminals
-
-
-def conductors_on_item(model: Model, item: Id[Item]) -> frozendict[Id[Item], frozendict[PortBoundary, tuple[Id[Conductor], ...]]]:
-    """`item`'s conductors, grouped by terminal child item and then by port role.
-
-    Holds only the `terminal`-facet children with a conductor and, per child, only the roles with
-    one; a conductor with both ends on one child is listed once per role it touches.
-
-    Args:
-        model: The model to read.
-        item: The item whose terminal children's conductors are grouped.
-
-    Returns:
-        `item`'s terminal children, each mapped to its conductors by `PortBoundary`.
-
-    Raises:
-        SchemaError: `item` is not an item of `model`.
-    """
-    require(items(model).get(item), "item", item)
-    idx = build_indexes(model)
-    terminals = terminal_items(model)
-    grouped: dict[Id[Item], frozendict[PortBoundary, tuple[Id[Conductor], ...]]] = {}
-    for child in child_items(model, item):
-        if child not in terminals:
-            continue
-        by_role = conductors_by_role(model, idx, child)
-        if by_role:
-            grouped[child] = frozendict({role: tuple(sorted(by_role[role])) for role in sorted(by_role, key=lambda r: r.value)})
-    return frozendict(grouped)
 
 
 def _jumper_groups(model: Model, rows: list[Id[Item]]) -> dict[Id[Item], int]:
@@ -169,39 +140,6 @@ def terminal_rows(
     return tuple(rows)
 
 
-def first_leg(model: Model, net: Id[Net], *, from_item: Id[Item]) -> Id[Port] | None:
-    """The port of `net` that is the first leg out of `from_item`.
-
-    The smallest port joined by one `Conductor` to `from_item`'s port on `net`, else the smallest.
-
-    Args:
-        model: The model to read.
-        net: The net whose first leg out of `from_item` is found.
-        from_item: The item the leg starts from, keyword-only.
-
-    Returns:
-        The port id, or `None` when `from_item` has no port on `net` or no candidate exists.
-
-    Raises:
-        SchemaError: `net` is not a net, or `from_item` not an item, of `model`.
-    """
-    declared = require(nets(model).get(net), "net", net)
-    require(items(model).get(from_item), "item", from_item)
-    own = [port for port in declared.ports if item_of_port(model, port) == from_item]
-    candidates = {port for port in declared.ports if item_of_port(model, port) != from_item}
-    if not own or not candidates:
-        return None
-    idx = build_indexes(model)
-    direct = set()
-    for port in own:
-        for conductor_id in idx.conductors_by_port.get(port, ()):
-            conductor = conductors(model)[conductor_id]
-            far = conductor.b if conductor.a == port else conductor.a
-            if far in candidates:
-                direct.add(far)
-    return min(direct or candidates)
-
-
 def unconnected_ports(model: Model) -> tuple[Id[Port], ...]:
     """Every port whose physical net is a singleton, in id order (`physical_nets` is sorted).
 
@@ -215,22 +153,3 @@ def unconnected_ports(model: Model) -> tuple[Id[Port], ...]:
         Every port with no other port on its physical net, sorted.
     """
     return tuple(net.ports[0] for net in physical_nets(model) if len(net.ports) == 1)
-
-
-def unused_terminals(model: Model, strip: Id[Item]) -> tuple[Id[Item], ...]:
-    """Terminal children of `strip` with no conductor on any port, sorted by id.
-
-    Args:
-        model: The model to read.
-        strip: The terminal strip item whose unused terminals are listed.
-
-    Returns:
-        Every unused terminal child's id, sorted.
-
-    Raises:
-        SchemaError: `strip` is not an item of `model`.
-    """
-    require(items(model).get(strip), "item", strip)
-    idx = build_indexes(model)
-    terminals = terminal_items(model)
-    return tuple(child for child in child_items(model, strip) if child in terminals and not conductors_by_role(model, idx, child))

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from symdef import Polyline, Style, Weight, body_box, load_bundle, stretch, wire
+from symdef import Orientation, Polyline, Style, Weight, body_box, fitted_symbol, load_bundle, measure, stretch, wire
 
 from electrical_symbols import LIBRARY
 
@@ -106,3 +106,10 @@ def test_the_by_others_outline_has_the_unit_outline_slots_and_body():
     plain, others = LIBRARY.get("unit-outline"), LIBRARY.get("unit-outline-by-others")
     assert others.slots == plain.slots
     assert body_box(others) == body_box(plain)
+
+
+@pytest.mark.parametrize(("text", "width"), [("p2:3C", 48), ("p123:12AB", 52)])
+def test_the_cut_marker_grows_to_hold_its_partner_text(text, width):
+    """The flag keeps its 48 at a short text and grows on x for a long one (P8)."""
+    fitted = fitted_symbol(LIBRARY.get("cut-marker"), {"partner": text}, LIBRARY, 1.0)
+    assert measure(fitted, Orientation.R0, LIBRARY).ink.max.x == width

@@ -273,17 +273,17 @@ def build_demo() -> Rack:
     )
     mods = [rack.module(part, key, tag, n) for n, (part, key, tag) in enumerate(parts)]
     _, a1, a2, a3, _, a5, _ = mods
-    rack.device("m1", "M1", "Start", a5.channels[1], signal=Signal.DO)
-    rack.device("m2", "M2", "Run", a5.channels[3], signal=Signal.DO)
-    rack.device("m3", "M3", "Ready", a5.channels[0])
-    rack.device("m4", "M4", "Fault", a5.channels[2])
+    rack.device("M1", "M1", "Start", a5.channels[1], signal=Signal.DO)
+    rack.device("M2", "M2", "Run", a5.channels[3], signal=Signal.DO)
+    rack.device("M3", "M3", "Ready", a5.channels[0])
+    rack.device("M4", "M4", "Fault", a5.channels[2])
     rack.spare("a2ch1", a2.channels[0], configured=False)
-    rack.device("b1", "B1", "Door", a1.channels[0])
-    rack.device("b2", "B2", "Gate", a1.channels[1])
-    rack.device("k1", "K1", "Fan", a2.channels[1], signal=Signal.DO)
+    rack.device("B1", "B1", "Door", a1.channels[0])
+    rack.device("B2", "B2", "Gate", a1.channels[1])
+    rack.device("K1", "K1", "Fan", a2.channels[1], signal=Signal.DO)
     scaling = ("percent", 4, 20, Decimal(0), Decimal(100))
-    rack.device("t1", "T1", "Level", a3.channels[0], signal=Signal.AI_CURRENT, scaling=scaling, routing="Controller.Section.Level")
-    rack.device("t2", "T2", "Flow", a3.channels[1], signal=Signal.AI_CURRENT, routing="")
+    rack.device("T1", "T1", "Level", a3.channels[0], signal=Signal.AI_CURRENT, scaling=scaling, routing="Controller.Section.Level")
+    rack.device("T2", "T2", "Flow", a3.channels[1], signal=Signal.AI_CURRENT, routing="")
     rack.spare("a3ch3", a3.channels[2], name="unused", scaling=("percent", 0, 32767, Decimal(0), Decimal(100)))
     return rack
 

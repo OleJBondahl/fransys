@@ -7,6 +7,7 @@ from fransys_model.derive.facts.closure import port_rails
 from fransys_model.derive.facts.components import components
 from fransys_model.derive.facts.conductor_facts import conductor_ends
 from fransys_model.derive.facts.house_settings import export_form_of
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.facts.rail_source import rail_source_unit
 from fransys_model.derive.far_pins import far_pins
@@ -14,7 +15,6 @@ from fransys_model.derive.function_scopes import port_scopes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab import Port, PowerKind
 
-from .lookups import item_of_port
 from .power import drawn_conductors, is_rail_terminal, port_power_kind, wire_pieces
 from .printed_power import port_power_text
 

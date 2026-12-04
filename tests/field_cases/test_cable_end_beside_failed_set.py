@@ -28,7 +28,7 @@ def _build() -> fr.BuildResult:
     d = fr.design("demo_parts", "crash_parts")
     unit = d.add(_unit, "U1")
     field = d.location("EXT", "External")
-    ext = d.device("Q1", None, external=True, pins=("1", "2", "3"), place="EXT")
+    ext = d.device("Q1", None, external=True, pins=("1", "2", "3"), place=field)
     w1 = d.cable("W1", "DEMO-CBL-3X0.34")
     d.series(ext["1"], w1, unit.X1[1].outer)
     w1.spare(2, 3)

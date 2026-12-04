@@ -43,9 +43,15 @@ def _build(tmp_path: Path, plant) -> fr.BuildResult:
 
 
 def _hub(d, hub, members) -> None:
-    """Every pin of `members` wired to the rail's `hub` pin, or two to each of a list of bridged hub terminals."""
+    """Every pin of `members` wired two to each of the bridged hub terminals."""
     for n, pin in enumerate(members):
-        d.series(hub[n // 2] if isinstance(hub, list) else hub, pin, wire=(BU, 0.5))
+        d.series(hub[n // 2], pin, wire=(BU, 0.5))
+
+
+def _rail(d, tag: str, label: str, count: int) -> list[Any]:
+    """The inner sides of a flagged, bridged run of two-conductor terminals that holds `count` conductors (R4289, R4280)."""
+    run = d.terminal_strip(tag, "DEMO-TB-2.5-TWIN").run(label, -(-count // 2), bridged=True, rail=True)
+    return [run[n].inner for n in range(1, -(-count // 2) + 1)]
 
 
 def _dc_plant(  # noqa: PLR0913 - one keyword per plant variation, all keyword-only
@@ -73,27 +79,28 @@ def _dc_plant(  # noqa: PLR0913 - one keyword per plant variation, all keyword-o
             motors = [d.device(f"M{i}", "DEMO-MOTOR-4KW") for i in range(3)]
             other = d.device("T2", "DEMO-PSU-24") if gnd else None
             strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 10, bridged=((2, 7), (8, 10))) if ac else None
-        plus, zero = psu.output["+"], psu.output["-"]
+        members, zeros, gnds = [psu.output["+"]], [psu.output["-"]], [] if other is None else [other.output["-"]]
+        for i, (di, lamp) in enumerate(loads_):
+            members += [di.di_1["1"], lamp[load_pins[0]]]
+            if other is not None and i % 2:
+                gnds.append(lamp[load_pins[1]])
+            else:
+                zeros.append(lamp[load_pins[1]])
+        if motor_on_24:
+            members.append(motors[0].motor["U"])
         if strip is not None:
             d.ac_supply("S", 230, psu.input["L"], strip[2], strip[8], n=psu.input["N"])
             plus, zero = [strip[n].inner for n in range(2, 8)], [strip[n].inner for n in range(8, 11)]
         else:
             d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
-            d.dc_supply("S", psu)
-        if other is not None:
-            d.dc_supply("S2", other, names=("24V2", "GND"))
-        members = [psu.output["+"]] if strip is not None else []
-        zeros = [psu.output["-"]] if strip is not None else []
-        for i, (di, lamp) in enumerate(loads_):
-            members += [di.di_1["1"], lamp[load_pins[0]]]
-            if other is not None and i % 2:
-                _hub(d, other.output["-"], [lamp[load_pins[1]]])
-            else:
-                zeros.append(lamp[load_pins[1]])
-        if motor_on_24:
-            members.append(motors[0].motor["U"])
+            plus, zero = _rail(d, "X2", "24V", len(members)), _rail(d, "X3", "0V", len(zeros))
+            d.dc_supply("S", plus=plus[0], minus=zero[0], voltage=24)
         _hub(d, plus, members)
         _hub(d, zero, zeros)
+        if other is not None:
+            gnd_rail = _rail(d, "X4", "GND", len(gnds))
+            d.dc_supply("S2", plus=other.output["+"], minus=gnd_rail[0], voltage=24, names=("24V2", "GND"))
+            _hub(d, gnd_rail, gnds)
         if earth:
             rail = d.terminal_strip("XP", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", len(motors), bridged=True, rail=True)
             for n, motor in enumerate(motors, 1):
@@ -160,9 +167,8 @@ def test_each_cut_24v_end_is_a_bar_and_each_cut_0v_end_a_ground(main) -> None:
     # one symbol per port and page, never two at a pin
     assert len({(one.port, one.page) for one in _symbols(model)}) == len(_symbols(model))
     # the PE strip XP is a declared rail (G08-POWER): its terminals draw nothing, the motors' PE pins stand the symbols
-    # the fixture spans three sheets of schematic
-    # R1673/R1675: accepted move (2 -> 3 documents)
-    assert len(document_facts(model)) == 3
+    # the fixture spans two sheets of schematic: its rails are bridged terminal runs (R4289), not a star of wires; R1673/R1675 gave three
+    assert len(document_facts(model)) == 2
 
 
 def test_power_ends_print_the_net_name_and_no_hash_reference(main) -> None:
@@ -317,9 +323,11 @@ def _negative_plant(d) -> None:
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(3 * _LOADS)]  # cut across pages
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
     # the PSU's `+` is the 0 V mid, its `-` the -15 V rail; the strip pin is the unused +15 V
-    d.dc_supply("S", plus=strip[1], mid=psu.output["+"], minus=psu.output["-"], voltage=15)
-    _hub(d, psu.output["-"], [lamp["1"] for lamp in lamps])
-    _hub(d, psu.output["+"], [lamp["2"] for lamp in lamps])
+    negative, mid = [psu.output["-"], *(lamp["1"] for lamp in lamps)], [psu.output["+"], *(lamp["2"] for lamp in lamps)]
+    neg_rail, mid_rail = _rail(d, "X2", "-15V", len(negative)), _rail(d, "X3", "0V", len(mid))
+    d.dc_supply("S", plus=strip[1], mid=mid_rail[0], minus=neg_rail[0], voltage=15)
+    _hub(d, neg_rail, negative)
+    _hub(d, mid_rail, mid)
 
 
 def test_a_negative_dc_rail_is_a_supply_printing_its_name_with_the_sign(tmp_path) -> None:
@@ -386,8 +394,10 @@ def _adjacent_pins_plant(d) -> None:
         psu = d.device("T1", "DEMO-PSU-24")
         plc = d.device("K1", "DEMO-PLC-DI-16")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
-    d.dc_supply("S", psu)
-    _hub(d, psu.output["+"], [plc[str(i)] for i in range(1, 5)])
+    pins = [psu.output["+"], *(plc[str(i)] for i in range(1, 5))]
+    live = _rail(d, "X2", "24V", len(pins))
+    d.dc_supply("S", plus=live[0], minus=psu.output["-"], voltage=24)
+    _hub(d, live, pins)
 
 
 def test_a_supply_bars_text_sits_past_its_bar_and_crosses_no_lead(tmp_path) -> None:

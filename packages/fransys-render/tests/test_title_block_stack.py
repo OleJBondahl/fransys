@@ -4,16 +4,16 @@ import dataclasses
 from decimal import Decimal
 
 import pytest
-from fransys_render._library import capital_ratio
 from library_records import drawing_library, freeze
 
-from electrical_symbols import LIBRARY, title_block
+from electrical_symbols import title_block
 from fransys_model.derive.print_sizes import TextRole, font_size_mm, role_height_mm
 from fransys_model.derive.title_band import title_band_need
 from fransys_model.kernel import Draft, Origin, evolve
 
 _MODEL = freeze(Draft())
 _ORIGIN = Origin(file="test_title_block_stack.py", line=1, note="test library")
+_CAPITAL_RATIO = Decimal(1493) / Decimal(2048)  # the bundled font's capital height over its em
 _DESCENDER_RATIO = Decimal(426) / Decimal(2048)  # the bundled font's descender over its em
 _FIELDS = ("title", "number", "revision", "revision_date", "customer", "author", "page_title")
 _FIELDS += ("scope", "page")
@@ -57,7 +57,7 @@ def _centres(band: float, *, notice: bool) -> dict[str, tuple[float, float]]:
 def test_label_and_value_clear_each_other_at_the_need(text_height, notice):
     model = _model_at(text_height)
     label, body = _fonts_of(model)
-    half_caps = (label + body) * float(capital_ratio(LIBRARY)) / 2
+    half_caps = (label + body) * float(_CAPITAL_RATIO) / 2
     for field, (low, high) in _centres(title_band_need(model), notice=notice).items():
         assert high - low >= half_caps - 1e-9, field
 
@@ -75,8 +75,8 @@ def test_a_label_descender_stays_above_its_value_capitals_at_the_need(text_heigh
     label, body = _fonts_of(model)
     band = title_band_need(model)
     for field, (low, high) in _centres(band, notice=notice).items():
-        descender_line = low + label * float(capital_ratio(LIBRARY)) / 2 + label * float(_DESCENDER_RATIO)
-        assert descender_line <= high - body * float(capital_ratio(LIBRARY)) / 2 + 1e-9, field
+        descender_line = low + label * float(_CAPITAL_RATIO) / 2 + label * float(_DESCENDER_RATIO)
+        assert descender_line <= high - body * float(_CAPITAL_RATIO) / 2 + 1e-9, field
 
 
 @pytest.mark.parametrize("text_height", ["3.5", "4", "5"])

@@ -9,7 +9,7 @@ from .colours import COLOUR_GRAMMAR, RESERVED_CODES
 from .conductor_marks import CONDUCTOR_MARKS
 from .connectivity import Conductor, Mate, Net, RailGroup
 from .core import Function, Item, Port, Unit, UnitRelease
-from .designation_scheme import DESIGNATION_SCHEME
+from .designation_scheme import DESIGNATION_SCHEME, SCHEME
 from .document import Document
 from .enums import (
     ConductorKind,
@@ -107,6 +107,7 @@ __all__ = [
     "RAIL_DEFAULTS",
     "RESERVED_CODES",
     "SCHEMA_VERSION",
+    "SCHEME",
     "THROW_ROLES",
     "Aspect",
     "AspectNode",

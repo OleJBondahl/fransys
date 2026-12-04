@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
 
-from fransys_model.derive import rack_modules_for_cdp
+from fransys_model.derive import cdp_module_name, rack_modules_for_cdp
 
 from .signals import SIGNALS
 
@@ -21,16 +21,6 @@ _ATTRIBUTE_ESCAPES = {'"': "&quot;", "\n": "&#10;", "\r": "&#13;", "\t": "&#9;"}
 def _attr(value: str) -> str:
     """`value` for the inside of a double-quoted XML attribute."""
     return escape(value, _ATTRIBUTE_ESCAPES)
-
-
-def _letters(index: int) -> str:
-    """0 is `a`, 25 is `z`, 26 is `aa`, 27 is `ab`, 702 is `aaa`: a total function of the index."""
-    text = ""
-    number = index + 1
-    while number:
-        number, rest = divmod(number - 1, 26)
-        text = chr(ord("a") + rest) + text
-    return text
 
 
 def _element(tag: str, depth: int, attributes: Sequence[tuple[str, str]], children: Sequence[str] = ()) -> list[str]:
@@ -90,17 +80,11 @@ def _channel(entry: CdpChannel) -> list[str]:
     return _element("Channel", 2, attributes, children)
 
 
-def _module_name(entry: CdpRackModule) -> str:
-    """`<order>_<channels><kind>_<letter>`; a module of mixed kinds is its bare order number."""
-    mpn = entry.module.mpn
-    return mpn if entry.cdp_kind is None else f"{mpn}_{entry.size}{entry.cdp_kind}_{_letters(entry.ordinal)}"
-
-
 def _module(entry: CdpRackModule) -> list[str]:
     channels = [line for channel in entry.channels for line in _channel(channel)]
     attributes = [
         ("Model", "WagoIOModules.IOModule"),
-        ("Name", _module_name(entry)),
+        ("Name", cdp_module_name(entry)),
         ("Description", entry.description),
     ]
     return _element("Module", 1, attributes, channels)

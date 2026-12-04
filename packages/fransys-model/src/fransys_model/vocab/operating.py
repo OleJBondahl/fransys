@@ -15,7 +15,7 @@ class Operating:
     direction, charging included, one `Range` per current kind; `fault_current` is its prospective
     current into a bolted fault, one `Range` per current kind, and `fault_time_constant` the DC time
     constant. `capacity` is set on a battery only. `resistance`, `nominal_power` and `nominal_current`
-    are each stated at the nominal voltage; only `nominal_current`, a load's draw, is read.
+    are each stated at the nominal voltage; the part loader fills them, and no check reads them.
     """
 
     voltage: tuple[Range, ...] = ()

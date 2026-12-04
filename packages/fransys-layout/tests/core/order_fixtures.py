@@ -60,7 +60,6 @@ def block(
         None,
         100,
         100,
-        short=False,
         keep_whole=False,
         forced_break_before=False,
         seat="none",

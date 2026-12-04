@@ -11,6 +11,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import built
 from _model_build_cover import unit_document
 from fransys._release_reader import stored_fransys_version
 from fransys.colours import GNYE
@@ -44,10 +45,10 @@ def _cabinet(bar: Any) -> Any:
     return cab
 
 
-def _build(unit: Any) -> fr.BuildResult:
+def _inputs(unit: Any) -> tuple[Any, Any]:
     d = fr.design("demo_parts")
     handle = d.add(unit, "U1")
-    return fr.build(d, unit_document(handle))
+    return d, unit_document(handle)
 
 
 def _plant(folder: Path, result: fr.BuildResult, version: str | None) -> None:
@@ -72,7 +73,7 @@ def _plant(folder: Path, result: fr.BuildResult, version: str | None) -> None:
 
 def _released(tmp_path: Path, version: str | None) -> Path:
     into = tmp_path / "baselines"
-    result = _build(_bar(1, ("M1", "M2")))
+    result = built(*_inputs(_bar(1, ("M1", "M2"))))
     _plant(fr.release(result, into, unit="ls-bar"), result, version)
     return into
 
@@ -90,7 +91,7 @@ def _moved_rule(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_moved_rule_is_one_info_and_no_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     into = _released(tmp_path, "0.18.1")
     _moved_rule(monkeypatch)
-    findings = fr.verify(_build(_bar(1, ("M1", "M2"))), into)
+    findings = fr.verify(built(*_inputs(_bar(1, ("M1", "M2"))), fresh=True), into)
     assert _codes(findings) == [("BASELINE_RULES_MOVED_NOTE", "INFO")]
     assert "0.18.2" in findings[0].message
 
@@ -99,7 +100,7 @@ def test_release_over_a_stale_subtree_is_refused_and_writes_nothing(tmp_path: Pa
     into = _released(tmp_path, "0.18.1")
     _moved_rule(monkeypatch)
     with pytest.raises(fr.BuildFailedError) as raised:
-        fr.release(_build(_cabinet(_bar(1, ("M1", "M2")))), into, unit="ls-cab")
+        fr.release(built(*_inputs(_cabinet(_bar(1, ("M1", "M2")))), fresh=True), into, unit="ls-cab")
     assert _codes(raised.value.findings) == [("BASELINE_RULES_MOVED_REFUSED", "ERROR")]
     assert not (into / "ls-cab").exists()
 
@@ -108,7 +109,7 @@ def test_a_real_change_beside_a_moved_rule_is_an_error_naming_conductors_only(
     tmp_path: Path,
 ) -> None:
     into = _released(tmp_path, "0.18.3")
-    findings = fr.verify(_build(_bar(1, ("M1", "M3"))), into)
+    findings = fr.verify(built(*_inputs(_bar(1, ("M1", "M3")))), into)
     assert _codes(findings) == [("BASELINE_DIFFERS", "ERROR")]
     assert findings[0].message.endswith("in: conductors")
 
@@ -116,7 +117,7 @@ def test_a_real_change_beside_a_moved_rule_is_an_error_naming_conductors_only(
 @pytest.mark.parametrize("version", ["0.9.0", None])
 def test_a_baseline_older_than_the_table_or_with_no_version_is_refused(tmp_path: Path, version: str | None) -> None:
     into = _released(tmp_path, version)
-    findings = fr.verify(_build(_bar(1, ("M1", "M2"))), into)
+    findings = fr.verify(built(*_inputs(_bar(1, ("M1", "M2")))), into)
     assert _codes(findings) == [("BASELINE_TOO_OLD", "ERROR")]
     assert "cut a new revision with fr.release; the old revision stays as released" in findings[0].message
 
@@ -125,11 +126,11 @@ def test_a_new_revision_is_never_refused_by_a_baseline_too_old(tmp_path: Path) -
     """The way out of `BASELINE_TOO_OLD`: release the unit's next revision, then its container."""
     into = _released(tmp_path, "0.9.0")
     with pytest.raises(fr.BuildFailedError) as raised:
-        fr.release(_build(_cabinet(_bar(1, ("M1", "M2")))), into, unit="ls-cab")
+        fr.release(built(*_inputs(_cabinet(_bar(1, ("M1", "M2"))))), into, unit="ls-cab")
     assert [f.code for f in raised.value.findings] == ["BASELINE_TOO_OLD"]
     bar2 = _bar(2, ("M1", "M2"))
-    fr.release(_build(bar2), into, unit="ls-bar")
-    assert fr.release(_build(_cabinet(bar2)), into, unit="ls-cab").is_dir()
+    fr.release(built(*_inputs(bar2)), into, unit="ls-bar")
+    assert fr.release(built(*_inputs(_cabinet(bar2))), into, unit="ls-cab").is_dir()
 
 
 def test_a_manifest_lacking_files_is_never_too_old(tmp_path: Path) -> None:
@@ -140,5 +141,5 @@ def test_a_manifest_lacking_files_is_never_too_old(tmp_path: Path) -> None:
     path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match=r"manifest\.json: .*has no `files`.*restore it from version control"):
         stored_fransys_version(path.parent.parent)
-    findings = fr.verify(_build(_bar(1, ("M1", "M2"))), into)
+    findings = fr.verify(built(*_inputs(_bar(1, ("M1", "M2")))), into)
     assert _codes(findings) == [("RELEASE_FILE_CHANGED", "ERROR")]

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from types import SimpleNamespace
 
 from options_fixtures import core_options
 
 from fransys_layout.core import Facts, PlacementProblem
-from fransys_layout.core.cut_drawn import mating_stands, stand_pins
+from fransys_layout.core.cut_drawn import cut_stands, mating_stands, stand_pins
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.geometry import marker_box, marker_box_at, shift
 from fransys_layout.core.hang_build import page_hangings
@@ -22,6 +23,7 @@ from fransys_layout.core.values import (
     Box,
     MarkerBoxes,
     Options,
+    Orientation,
     PinRef,
     Pose,
     Ref,
@@ -202,6 +204,20 @@ def test_a_fan_wired_pin_with_a_stub_is_mixed_on_every_symbol_free_sided_or_plai
     sibling_fan = Fan("g", ("n2",), (Attach(None, 0, 0, PinRef("H", "s"), net="n2"),), (), None, 1, "N")
     got = stand_pins([pair, (pair[0], far)], ([pair], (sibling_fan,), ()), (free("H"),))
     assert got[pair[0]]["R0"] == PinRef("H", "s")  # a paired mixed pin stands at the sibling the pairs leave free, a fan pin or not
+
+
+def test_cut_stands_stands_a_fan_pin_on_the_cuts_carried_pins() -> None:
+    """FAN-FACT-ONE-HOME: `cut_stands` reads the cut's `carried` fact; a fan pin outside it stands nothing, one in it stands as `stand_pins` does."""
+    attach = Attach(None, 0, 0, PinRef("H", "n"), net="n1")
+    fan = Fan("f", ("n1",), (attach,), (), None, 1, "N")
+    far = PinRef("F", "x")
+    problem = PlacementProblem(AREA, (free("H"),), (), facts=Facts(far_ends=((attach.pin, far),)))
+
+    def stands(carried: frozenset[PinRef]) -> dict[PinRef, dict[Orientation, PinRef | None]]:
+        return cut_stands(problem, SimpleNamespace(spec=SimpleNamespace(drawn=(), carried=carried), flow=SimpleNamespace(fans=(fan,))))  # ty: ignore[invalid-argument-type] only the three read fields exist
+
+    assert stands(frozenset()) == {}
+    assert stands(frozenset({attach.pin}))[attach.pin]["R0"] == PinRef("H", "s")
 
 
 def test_a_stub_naming_the_mate_partner_hangs_at_the_pins_mating_port() -> None:

@@ -6,7 +6,6 @@ proof that `build` is the real pipeline. Root tests may import every workspace p
 """
 
 import importlib
-import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -40,11 +39,10 @@ for _line in _INTERNAL_LIST.read_text("utf-8").split() if _INTERNAL_LIST.is_file
     if str(_ROOT / _line) not in sys.path:
         sys.path.insert(0, str(_ROOT / _line))
 
-if importlib.util.find_spec("placement_corpus"):  # the full repo's corpus store: its run directory is made and deleted by these hooks
-    from placement_corpus.store import pytest_configure, pytest_unconfigure  # noqa: F401 - pytest finds the hooks by name
-
 from _expected_codes import REFUSED  # noqa: E402
 from _export_signature import SKIP_REASON, is_export  # noqa: E402
+from _factory import built  # noqa: E402
+from _factory_store import pytest_configure, pytest_unconfigure  # noqa: E402, F401 - the factory's run directory is made and deleted by these hooks
 from _model_build_cover import cabinet_document  # noqa: E402
 from demo_designs import cabinet_design  # noqa: E402
 
@@ -53,8 +51,9 @@ if TYPE_CHECKING:
 
     from fransys.pipeline import BuildResult
 
-    from fransys_model.kernel import Draft, Model
+    from fransys_model.kernel import Model
 
+REFUSED_CODES = frozenset({"MATES_DISABLED", "SCREEN_DISABLED"})
 _refuse: Any = importlib.import_module("fransys_model.checks.mates_disabled")
 _refuse_one = _refuse._refuse
 
@@ -104,8 +103,13 @@ def pytest_runtest_setup() -> Generator[None, object, object]:
 
 
 @pytest.hookimpl(wrapper=True)
-def pytest_runtest_call() -> Generator[None, object, object]:
+def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
     """A test that built a mate, a harness, a board or a connected screen must assert the refusal with `expect_codes` (model-0405)."""
+    from _build_gate import reached  # noqa: PLC0415 - a top import would load the plugin before pytest registers it for assert rewriting
+
+    REFUSED.extend(
+        f for r in reached(item) for f in getattr(r, "findings", ()) if f.code in REFUSED_CODES
+    )  # a memo hit or a module fixture ran no check here
     result = yield
     if REFUSED:
         pytest.fail(
@@ -118,28 +122,15 @@ def pytest_runtest_call() -> Generator[None, object, object]:
 DEMO_PARTS = _ROOT / "examples" / "demo-parts"
 
 
-def _built(parts: Draft, design: Design) -> BuildResult:
-    """`fr.build(parts, design.draft(), <a SYSTEM document>)`: its result, the model laid out.
-
-    Merges, freezes, numbers, allocates PLC and lays out. Structural problems (an unfrozen
-    model, a `LayoutError`) raise; every pass's
-    `Finding`s are just not asserted on here -- the fixture only needs to reach a laid
-    out model, not a finding-free one. The `SYSTEM` document (no subject) is here only to
-    satisfy PS1's "layout runs only on a model with a document" gate (MODEL-BUILD, decision
-    0037): it changes no layout record and no CSV/XML/HTML export byte (verified empirically,
-    `_model_build_cover.py`'s own docstring), so this keeps this fixture's own documented
-    contract -- "the two root fixtures build a laid-out model", `tests/test_fixtures.py` --
-    true again, unchanged from before PS1.
-    """
-    document = cabinet_document(Design(parts).location("C1", "Demo cabinet"))
-    return fr.build(parts, design.draft(), document)
-
-
 @pytest.fixture
 def demo_cabinet_result() -> BuildResult:
-    """A small cabinet: supply, one relay circuit, a terminal strip, one field cable."""
+    """A small cabinet: supply, one relay circuit, a terminal strip, one field cable, built once per key by the factory.
+
+    The `SYSTEM` document (no subject) satisfies PS1's "layout runs only on a model with a document" gate (MODEL-BUILD,
+    decision 0037); it changes no layout record and no export byte. Every pass's `Finding`s are just not asserted on here.
+    """
     parts = fransys_parts.load("demo_parts")
-    return _built(parts, cabinet_design(parts))
+    return built(parts, cabinet_design(parts).draft(), cabinet_document(Design(parts).location("C1", "Demo cabinet")))
 
 
 @pytest.fixture
@@ -155,7 +146,7 @@ def demo_cabinet_document(tmp_path: Path) -> BuildResult:
     `SCHEMATIC` is kept: `fransys_render.pages`/`check` are fully implemented now, so the
     document's real laid-out schematic pages render and export cleanly, with no
     `DOCUMENT_NO_DRAWINGS` finding. Returns the `BuildResult`, not collapsed to `.model` like
-    `_built`'s fixtures -- this fixture exists to exercise `fr.write`, which needs the findings
+    `demo_cabinet_result` -- this fixture exists to exercise `fr.write`, which needs the findings
     alongside the model. Cover and notes text are written fresh under `tmp_path` each call
     (function-scoped, matching `demo_cabinet`), never a tracked example asset.
     """
@@ -177,6 +168,7 @@ def demo_cabinet_document(tmp_path: Path) -> BuildResult:
 # FRANSYS_TIERS selects and orders the test tiers (internal/scripts/tier_plan.py, TIER-ORDER); it is set only by the maintainers' gate
 pytest_plugins = (
     "_gap_flip_hook",
+    "_build_gate",
     *(("rel_sweep",) if "REL_SWEEP_RECORD" in os.environ else ()),
     *(("tier_plan",) if os.environ.get("FRANSYS_TIERS") else ()),
 )

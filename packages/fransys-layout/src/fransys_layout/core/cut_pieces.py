@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from .flow_values import Attach, Cell, Fan, FlowGraph
     from .values import Ref
 
-__all__ = ("components", "fan_pins", "hole_pin", "join", "joined", "key", "pairs", "split", "through", "trunked")
+__all__ = ("fan_pins", "hole_pin", "join", "joined", "key", "pairs", "split", "through", "trunked")
 
 type Pair = tuple[PinRef, PinRef]
 _PAIR = 2
@@ -43,7 +43,7 @@ def joined(pairs_: Iterable[Pair]) -> UnionFind:
     return uf
 
 
-def components(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind, *, linked: bool) -> list[list[PinRef]]:
+def _components(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind, *, linked: bool) -> list[list[PinRef]]:
     """The placed pins of `group` in one drawn piece; a model link or mate group also joins its pins by a row of a page (CL1, R676).
 
     A symbol's body joins nothing: each side of a terminal is its own conductor.
@@ -112,7 +112,7 @@ def _laned(cells: Sequence[Cell], net_of: Mapping[PinRef, str]) -> list[list[Pin
 def split(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind, conductors: Collection[Pair]) -> list[list[PinRef]]:
     """The pieces of a required group not drawn whole, [] when whole."""
     linked = not (len(group) == _PAIR and (tuple(group) in conductors or (group[1], group[0]) in conductors))
-    parts = components(group, where, piece, linked=linked)
+    parts = _components(group, where, piece, linked=linked)
     return parts if len(parts) > 1 or len(group) > sum(map(len, parts)) else []
 
 

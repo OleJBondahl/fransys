@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 import fransys as fr
 import pytest
 from _expected_codes import expect_codes
+from _factory import built
 from fransys.colours import BU
 
 from fransys_model.derive.rows_series_parallel import ParallelRow, SeriesRow
@@ -67,7 +68,7 @@ def plants() -> dict[str, fr.Model]:
         d.location("L0", "Workshop")
         with d.function("G", "Group"):
             author(d)
-        result = fr.build(d)
+        result = built(d)
         if name == "rail_open":
             expect_codes(result, "FUNCTION_HALF_CONNECTED")  # H2's first pin is the open end the plant tests
         found[name] = result.model
@@ -78,19 +79,24 @@ def _i3(d: fr.Design) -> None:
     _psus(d)
 
 
+def _l0(d: fr.Design) -> Any:
+    """The Workshop handle `d.device(place=)` takes."""
+    return d.location("L0", "Workshop")
+
+
 def _buttons(d: fr.Design, *tags: str) -> list[Any]:
-    return [d.device(tag, "DEMO-PB-NO", place="L0").sw for tag in tags]
+    return [d.device(tag, "DEMO-PB-NO", place=_l0(d)).sw for tag in tags]
 
 
 def _control(d: fr.Design) -> None:
     """S1, then S2 beside S3 and S4 in series, then the lamp H1."""
     s1, s2, s3, s4 = _buttons(d, "S1", "S2", "S3", "S4")
-    h1 = d.device("H1", "DEMO-LAMP-24", place="L0").lamp
+    h1 = d.device("H1", "DEMO-LAMP-24", place=_l0(d)).lamp
     for a, b in ((s1["B"], s2["A"]), (s1["B"], s3["A"]), (s3["B"], s4["A"])):
         _wire(d, a, b)
     for a, b in ((s2["B"], h1["1"]), (s4["B"], h1["1"])):
         _wire(d, a, b)
-    dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24", place="L0").output)
+    dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24", place=_l0(d)).output)
     _wire(d, dc.plus, s1["A"])
     _wire(d, h1["2"], dc.minus)
 
@@ -98,7 +104,7 @@ def _control(d: fr.Design) -> None:
 def _hub(d: fr.Design) -> None:
     """U1 wired by three functions is a hub; H1 and H2 hang below its output."""
     _, _, module = _psus(d)
-    h1, h2 = (d.device(t, "DEMO-LAMP-24", place="L0").lamp for t in ("H1", "H2"))
+    h1, h2 = (d.device(t, "DEMO-LAMP-24", place=_l0(d)).lamp for t in ("H1", "H2"))
     _wire(d, module.out["+"], h1["1"])
     _wire(d, h1["2"], h2["1"])
     _wire(d, h2["2"], module.out["-"])
@@ -116,7 +122,7 @@ def _rails(d: fr.Design) -> None:
     psu = d.device("T1", "DEMO-PSU-24")
     d.dc_supply("S", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
     (s1,) = _buttons(d, "S1")
-    h1, h2 = (d.device(t, "DEMO-LAMP-24", place="L0").lamp for t in ("H1", "H2"))
+    h1, h2 = (d.device(t, "DEMO-LAMP-24", place=_l0(d)).lamp for t in ("H1", "H2"))
     for a, b in ((psu.output["+"], h1["1"]), (h1["2"], psu.output["-"])):
         _wire(d, a, b)
     for a, b in ((psu.output["+"], s1["A"]), (s1["B"], h2["1"]), (h2["2"], psu.output["-"])):
@@ -127,7 +133,7 @@ def _two_rails(d: fr.Design) -> None:
     """H1 from the 24 V rail and H2 from the 0 V rail, both ends meeting at one node; H3 across the rails makes both a rail."""
     psu = d.device("T1", "DEMO-PSU-24")
     d.dc_supply("S", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
-    h1, h2, h3 = (d.device(t, "DEMO-LAMP-24", place="L0").lamp for t in ("H1", "H2", "H3"))
+    h1, h2, h3 = (d.device(t, "DEMO-LAMP-24", place=_l0(d)).lamp for t in ("H1", "H2", "H3"))
     for a, b in ((psu.output["+"], h1["1"]), (psu.output["-"], h2["1"]), (h1["2"], h2["2"]), (psu.output["+"], h3["1"]), (h3["2"], psu.output["-"])):
         _wire(d, a, b)
 
@@ -136,7 +142,7 @@ def _rail_open(d: fr.Design) -> None:
     """H1 from the 24 V rail and H2 from an unwired pin, both ends meeting at one node; H3 across the rails makes the 24 V a rail."""
     psu = d.device("T1", "DEMO-PSU-24")
     d.dc_supply("S", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
-    h1, h2, h3 = (d.device(t, "DEMO-LAMP-24", place="L0").lamp for t in ("H1", "H2", "H3"))
+    h1, h2, h3 = (d.device(t, "DEMO-LAMP-24", place=_l0(d)).lamp for t in ("H1", "H2", "H3"))
     for a, b in ((psu.output["+"], h1["1"]), (h1["2"], h2["2"]), (psu.output["+"], h3["1"]), (h3["2"], psu.output["-"])):
         _wire(d, a, b)
 
@@ -144,7 +150,7 @@ def _rail_open(d: fr.Design) -> None:
 def _bridge(d: fr.Design) -> None:
     """A Wheatstone shape: S4 joins the middles of S2-S5 and S3-S6."""
     s = dict(zip("123456", _buttons(d, "S1", "S2", "S3", "S4", "S5", "S6"), strict=True))
-    h1 = d.device("H1", "DEMO-LAMP-24", place="L0").lamp
+    h1 = d.device("H1", "DEMO-LAMP-24", place=_l0(d)).lamp
     pairs = (("1", "2"), ("1", "3"), ("2", "4"), ("2", "5"), ("4", "3"), ("3", "6"))
     for a, b in pairs:
         _wire(d, s[a]["B"], s[b]["A"])

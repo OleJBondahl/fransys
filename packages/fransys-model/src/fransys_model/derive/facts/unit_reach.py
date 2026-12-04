@@ -5,8 +5,8 @@ is uncached on a view.
 """
 
 from fransys_model.derive.facts.children import unit_parent
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.units import boundary, crosses_unit
-from fransys_model.derive.lookups import item_of_port
 from fransys_model.vocab.tables import HasTables, conductors, units, unused_boundaries
 lazy from fransys_model.kernel import Id
 lazy from fransys_model.vocab.core import Function, Port, Unit

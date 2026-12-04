@@ -5,6 +5,7 @@ from decimal import Decimal
 from plant import Plant
 
 from fransys_model.derive.facts.closure import board_of_ports
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.net_facts import declared_nets_of
 from fransys_model.derive.facts.potential_without_supply import (
     declared_rails,
@@ -16,7 +17,6 @@ from fransys_model.derive.facts.supply_sources import (
     supply_differences,
 )
 from fransys_model.derive.facts.wired_ports import half_connected, mated_ports, wired_ports
-from fransys_model.derive.lookups import item_of_port
 from fransys_model.elecdef import Current
 from fransys_model.kernel import make_id
 from fransys_model.vocab import Rail, SupplySystem

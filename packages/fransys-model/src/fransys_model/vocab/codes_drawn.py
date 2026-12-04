@@ -64,7 +64,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         ),
         fix=(
             "Put the set's functions in the unit and location of the functions they are wired "
-            'to. Write: d.device("K1", "DEMO-RLY-2CO-24", place="R") with the same place.'
+            'to. Write: r = d.location("R", "Room"), then d.device("K1", "DEMO-RLY-2CO-24", place=r) with the same place.'
         ),
         page="findings-render",
     ),

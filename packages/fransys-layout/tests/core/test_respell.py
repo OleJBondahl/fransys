@@ -312,13 +312,13 @@ class Row(NamedTuple):
     anchor: str | None
     cols: tuple[str, ...]
     fan: str | None
-    sizes: tuple[int, int, bool, bool, bool]
+    sizes: tuple[int, int, bool, bool]
     pin_edges: tuple[tuple[str, str], ...]
     fixed: bool
 
 
 def summary(b: Block) -> Row:
-    sizes = (b.width_est, b.height_est, b.short, b.keep_whole, b.forced_break_before)
+    sizes = (b.width_est, b.height_est, b.keep_whole, b.forced_break_before)
     return Row(b.kind, b.unit, b.group, b.anchor, b.columns, b.fan, sizes, b.pin_edges, b.fixed_order)
 
 

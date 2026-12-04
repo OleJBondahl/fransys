@@ -58,17 +58,14 @@ def row_key(items: Sequence[Item]) -> RowKey:
     return tuple(it.column for it in items if not it.bare), tuple(dict.fromkeys(it.block for it in items))
 
 
-def measured_blocks(seq: Sequence[Item], by_id: Mapping[str, Block], measured: Measured, limit: float) -> tuple[tuple[Item, ...], dict[str, Block]]:
+def measured_blocks(seq: Sequence[Item], by_id: Mapping[str, Block], measured: Measured) -> tuple[tuple[Item, ...], dict[str, Block]]:
     """The items and blocks with a measured block's height in place of the estimate.
 
     A column that is not part of a whole block takes its own measured height, never its block's,
-    and is short when that is under limit. A whole block's row is its block extent.
+    A whole block's row is its block extent.
     """
     own, rises = measured.columns, measured.rises
-    items = tuple(
-        replace(it, height=own[it.column], short=own[it.column] < limit, rise=rises.get(it.column, 0)) if not it.whole and it.column in own else it
-        for it in seq
-    )
+    items = tuple(replace(it, height=own[it.column], rise=rises.get(it.column, 0)) if not it.whole and it.column in own else it for it in seq)
     heights = measured.heights
     blocks = {k: replace(b, height_est=heights[k], rise=rises.get(k, 0)) if k in heights else b for k, b in by_id.items()}
     return items, blocks

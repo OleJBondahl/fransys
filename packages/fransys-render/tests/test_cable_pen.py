@@ -5,6 +5,9 @@ from decimal import Decimal
 
 import pytest
 from fransys_render._cable_pen import Pen
+from fransys_render._numbers import printed_font_mm
+from hypothesis import given
+from hypothesis import strategies as st
 
 from electrical_symbols import LIBRARY
 
@@ -53,3 +56,13 @@ def test_a_wire_is_the_library_style_through_the_grid_points() -> None:
 def test_the_block_is_padded_half_a_stroke() -> None:
     svg = _PEN.svg(16, 8, "")
     assert 'viewBox="-0.125 -0.125 5.25 2.75"' in svg
+
+
+_CAPS = [Decimal(str(h)) for h in LIBRARY.font.heights.values()]
+
+
+@given(cap=st.one_of(st.sampled_from(_CAPS), st.decimals(Decimal("0.5"), Decimal(10), places=3)))
+def test_the_printed_em_equals_the_decimal_capital_over_ratio(cap: Decimal) -> None:
+    assert printed_font_mm(LIBRARY, cap) == (cap / (Decimal(LIBRARY.font.cap_height) / Decimal(LIBRARY.font.units_per_em))).quantize(
+        Decimal("0.0001")
+    )

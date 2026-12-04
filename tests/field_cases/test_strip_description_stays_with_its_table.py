@@ -18,8 +18,8 @@ def _pdf(root: Path, filler: int) -> Path:
     """The terminal list of a `filler`-terminal strip and a described three-terminal strip."""
     d = fc_design("Cabinet", number="CAB-1", customer="Demo Co", author="d", date="2026-10-12")
     cabinet = d.location("C1", "Cabinet")
-    d.terminal_strip("X1", "DEMO-TB-2.5", filler, place="C1")
-    d.terminal_strip("X2", "DEMO-TB-2.5", 3, place="C1", description=_DESCRIPTION)
+    d.terminal_strip("X1", "DEMO-TB-2.5", filler, place=cabinet)
+    d.terminal_strip("X2", "DEMO-TB-2.5", 3, place=cabinet, description=_DESCRIPTION)
     document = cabinet_document(cabinet)
     return written_pdf(fr.build(d, document), root)
 

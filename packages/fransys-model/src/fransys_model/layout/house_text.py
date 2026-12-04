@@ -150,12 +150,13 @@ class HouseProfile:
 class FrontPages:
     """The pages before the drawings of `document` in its PDF: the front matter's Typst page count and the block diagram sheets.
 
-    One per document, written by the facade before any pass reads a page number (model-0462, model-0463).
+    One per document, written by the facade before any pass reads a page number (model-0462, model-0463). `count` is
+    written before layout; `diagrams` stays `None` until the diagram layout has placed the sheets (R4512).
     """
 
     id: Id[FrontPages]
     key: AuthoringKey
     document: Id[Document]
     count: int
-    diagrams: int
+    diagrams: int | None = None
     ext: frozendict[str, Value] = frozendict()

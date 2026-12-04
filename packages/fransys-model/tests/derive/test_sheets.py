@@ -101,3 +101,12 @@ def test_a_system_document_numbers_its_cover_then_diagram_sheets_then_schematic_
     diagrams = (_diagram(1, None), _diagram(2, None))
     numbers = [pdf_page(model, s) for s in (*diagrams, *pages)]
     assert numbers == [2, 3, 4, 5]
+
+
+def test_a_diagram_sheet_is_numbered_from_the_front_count_alone_before_the_diagram_count_is_written() -> None:
+    """R4512: the diagram layout prints cut-marker pages before the diagram count exists."""
+    top = replace(_set(1), unit=None)
+    system = _document(DocumentPreset.SYSTEM, None)
+    plant = Plant()
+    plant.add(top, _page(top, 1), system, *front_pages_records({system.id: 1}))
+    assert [pdf_page(plant.model(), _diagram(n, None)) for n in (1, 2)] == [2, 3]

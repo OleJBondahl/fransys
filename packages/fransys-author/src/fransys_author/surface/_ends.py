@@ -12,7 +12,7 @@ from fransys_author.surface._pairing import End, Ends, SeriesElement, SeriesPart
 from fransys_author.surface._partless_end import box_ends
 from fransys_author.surface._pin_tuple import is_mixed_tuple, is_pin_tuple, pin_tuple
 from fransys_author.surface._throws import whole_changeover
-from fransys_model.vocab import FunctionKind
+from fransys_model.derive import contact_kind_of
 
 if TYPE_CHECKING:
     from .design import Design
@@ -42,7 +42,7 @@ class Parallel(SeriesElement):
 
 
 def _fn_ends(design: Design, fn: Fn) -> Ends:
-    if fn._fn.kind is FunctionKind.CONTACT_CO:
+    if contact_kind_of(fn._fn.kind) == "co":
         raise whole_changeover(fn._label, fn._fn)
     ends = ends_of(design._pairing_facts, fn._fn, partless_ok=True)
     if not ends.line:

@@ -9,7 +9,7 @@ from fransys_author.surface._drawn_with import UnitHandle, drawn_with_unit
 from fransys_author.surface._handles import Fn
 from fransys_author.surface._tags import bare
 from fransys_author.surface._wire import _port
-lazy from fransys_author.handles import Port, Terminal
+lazy from fransys_author.handles import Location, Port, Terminal
 
 if TYPE_CHECKING:
     from fransys_author.handles import Fn as EngineFn
@@ -53,7 +53,7 @@ class Links:
         tag: str | None = None,
         *,
         name: str | None = None,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         external: bool = False,
         drawn_with: UnitHandle | None = None,
     ) -> Device:
@@ -71,7 +71,7 @@ class Links:
         item = self._engine.harness(
             name=key,
             tag=tag,
-            at=self._place_node(self._place if place is ... else place),
+            at=self._place_node(place),
             group=self._group,
             external=external,
             drawn_with=unit,
@@ -83,7 +83,7 @@ class Links:
         tag: str,
         *,
         name: str | None = None,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         external: bool = False,
         drawn_with: UnitHandle | None = None,
     ) -> Device:
@@ -99,7 +99,7 @@ class Links:
             None,
             name=key,
             tag=tag,
-            at=self._place_node(self._place if place is ... else place),
+            at=self._place_node(place),
             group=self._group,
             external=external,
             drawn_with=unit,

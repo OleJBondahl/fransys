@@ -12,9 +12,9 @@ from fransys_model.derive.designation import (
     product_designation,
 )
 from fransys_model.derive.drawing_text import external_note
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.units import external
 from fransys_model.derive.location_text import port_designation_in, product_designation_in
-from fransys_model.derive.lookups import item_of_port
 lazy from fransys_model.derive.texts.context import PrintContext
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Function, Item, Port

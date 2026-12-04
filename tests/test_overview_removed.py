@@ -7,11 +7,11 @@ The two-release plant is the units worked example plus a yard switch `-K7` with 
 import dataclasses
 import json
 import re
-from functools import cache
 from typing import Any
 
 import fransys as fr
 import fransys_parts
+from _factory import folded
 from fransys_overview import html
 from test_units_worked_example import _system_design
 
@@ -39,7 +39,7 @@ def _plant(*, child: bool, device: bool) -> Any:
     return fr.build(parts, design.draft()).model
 
 
-@cache
+@folded
 def _releases() -> tuple[Any, Any]:
     return listing(_plant(child=True, device=True), None), _plant(child=False, device=False)
 

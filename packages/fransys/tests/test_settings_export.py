@@ -213,12 +213,12 @@ def _build_ring_cab(tmp_path: Path, *, ship: bool, text: str) -> fr.BuildResult:
     d.project(title="Ring", number="R-1", customer="Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-15", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
-    d.add(_ring_cab, "U1", place="CAB")
+    d.add(_ring_cab, "U1")
     cover = tmp_path / "cover.md"
     cover.write_text("# Ring\n", encoding="utf-8")
     documents = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "ring-cab", cover=cover)]
     if ship:
-        io = d.add(_ring_io, "U2", place="CAB")
+        io = d.add(_ring_io, "U2")
         d.series(io.x3[1], d.cable("W9", "DEMO-CBL-8G0.75"), d.device("M2", "DEMO-MOTOR-4KW")["U"])
         d.series(io.x3[2], d.device("M3", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
         documents.append(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))

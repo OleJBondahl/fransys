@@ -11,7 +11,7 @@ import fransys as fr
 from _bank_case import built_bank
 from conventions_fixtures import drawn_options, house
 from fransys.colours import BU
-from fransys_el import build, symbol_kit
+from fransys_el import build, lay_out_drawn, symbol_kit
 from fransys_el.placement_kit import Pick
 
 from electrical_symbols import LIBRARY
@@ -22,9 +22,20 @@ if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout
     from fransys_model.kernel import Model
 
-__all__ = ["bank_model", "box_kit", "built_bank", "channels_model", "drawn_supply_model", "score_of", "solved"]
+__all__ = ["bank_model", "box_kit", "built", "built_bank", "channels_model", "drawn_supply_model", "score_of", "solved"]
 
 BANK = 4
+
+
+def built(model, *, generic: bool):
+    """One build: the model, kit, core solve, written model, drawings and the options solved with."""
+    conventions = house()
+    kit = box_kit(model) if generic else symbol_kit(model, LIBRARY)
+    problem, _ = build(model, kit, conventions, LIBRARY)
+    chosen = drawn_options(model, kit, problem, conventions)  # the boxes, as `lay_out` passes them
+    core = solve(problem, chosen)
+    written, _, drawn = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
+    return model, kit, core, written, drawn, chosen
 
 
 def box_kit(model: Model) -> Any:

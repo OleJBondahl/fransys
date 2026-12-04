@@ -6,6 +6,7 @@ from fransys_el import build, symbol_kit
 from fransys_el.placement_env import Env, make_env
 from fransys_el.placement_syms import syms_of
 from placement_fixtures import demo_model, kit_for, planted_model
+from ring_cases import built, channels_model
 
 from electrical_symbols import LIBRARY
 lazy from fransys_layout.core import PlacementProblem, Sym
@@ -33,3 +34,9 @@ def problem(model: Model) -> PlacementProblem:
     """The placement problem of the module's `model` fixture."""
     built, _ = build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
     return built
+
+
+@pytest.fixture(scope="session")
+def channels23():
+    """The channels-23 build (see `ring_cases.built`), once per session for every module that reads it (WORKING-RULES)."""
+    return built(channels_model(23), generic=True)

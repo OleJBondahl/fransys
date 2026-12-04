@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, cast
 
 import fransys as fr
 import pytest
+from _factory import built as built_once
 from _model_build_cover import unit_document
 from fransys.colours import BU
 from fransys_el import symbol_kit
@@ -38,20 +39,16 @@ def _built():
     d.series(k.aux["14"], strip[4].outer, wire=(BU, 0.5))
     d.series(psu.output["-"], strip[3].outer, wire=(BU, 0.5))
     d.series(strip[1].outer, lamp.lamp["2"], wire=(BU, 0.5))
-    result = fr.build(d, unit_document(cab))
+    result = built_once(d, unit_document(cab))
     model = result.model
     return model, result.drawings, drawn_subjects(model, symbol_kit(model, LIBRARY))
-
-
-def _designations(model, subjects) -> set[str]:
-    return {item_designation(model, function_item(model, f)) for f in subjects.values()}
 
 
 def test_each_picked_symbol_drawn_has_its_lead_function() -> None:
     model, drawings, subjects = _built()
     drawn = {s.id for d in drawings.values() for s in d.symbols}
     assert {s for s in subjects if s in drawn}
-    assert {"K1", "P1", "T1"} <= _designations(model, subjects)
+    assert {"K1", "P1", "T1"} <= {item_designation(model, function_item(model, f)) for f in subjects.values()}
     assert set(subjects.values()) <= set(functions(model))
 
 
@@ -65,7 +62,7 @@ def test_a_power_symbol_is_absent() -> None:
         lamp = d.device("P1", "DEMO-LAMP-24")
     d.series(rail[1].outer, lamp.lamp["1"], wire=(BU, 0.5))
     d.series(zero[1].outer, lamp.lamp["2"], wire=(BU, 0.5))
-    built = fr.build(d, unit_document(cab))
+    built = built_once(d, unit_document(cab))
     subjects = drawn_subjects(built.model, symbol_kit(built.model, LIBRARY))
     power = [s for dr in built.drawings.values() for s in dr.symbols if s.key == "power-supply"]
     assert power
@@ -91,7 +88,7 @@ def test_a_pin_view_gives_the_function_of_its_port() -> None:
     far = d.device(None, "DEMO-CONN-2P", name="p2")
     cable = d.cable("W1", "DEMO-CBL-4G1.5", name="c", length_m=3)
     cable.core(1, near.x1["1"], far.x1["1"])
-    built = fr.build(d, unit_document(ext))
+    built = built_once(d, unit_document(ext))
     kit = symbol_kit(built.model, LIBRARY)
     subjects = drawn_subjects(built.model, kit)
     pins = [k for k in symbol_ids(built.model, kit) if k in ports(built.model)]

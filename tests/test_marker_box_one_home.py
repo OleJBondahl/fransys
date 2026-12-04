@@ -11,7 +11,7 @@ from _marker_box_checks import marker_box_facts
 from test_drawn_symbols_placed_by_core import BUILDS, CASE_PARAMS
 
 
-@pytest.fixture(scope="module", params=CASE_PARAMS)
+@pytest.fixture(scope="module", params=[p for p in CASE_PARAMS if p != "skid"])  # PIN-CAP-P1: the skid draws no marker now
 def facts(request: pytest.FixtureRequest):
     return marker_box_facts(BUILDS[request.param])
 

@@ -67,11 +67,14 @@ def bridged_feeder() -> tuple[Any, Any, Any, Any]:
     return d, ac, d.device("Q90", "DEMO-MCB-3P"), d.terminal_strip("X1", "DEMO-TB-2.5")
 
 
-def plc_di_design() -> tuple[fr.Design, Any, Any]:
+def plc_di_design(feeds: int = 16) -> tuple[fr.Design, Any, Any]:
+    """A design with a flagged 24 V rail of one point per feed (a point takes one conductor), and a 16-channel input card."""
     d = fr.design("demo_parts", place="C1")
     d.location("C1", "Cabinet")
-    dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"), names=("P24", "P0"))
-    return d, dc, d.device("A1", "DEMO-PLC-DI-16")
+    live = d.terminal_strip("X1", "DEMO-TB-2.5", feeds + 1).run("P", feeds + 1, bridged=True, rail=True)
+    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("M", 2, bridged=True, rail=True)
+    d.dc_supply("24VDC", plus=live[1], minus=zero[1], voltage=24)
+    return d, live, d.device("A1", "DEMO-PLC-DI-16")
 
 
 def wire_crossings(wires: tuple[Any, ...]) -> int:

@@ -2,6 +2,7 @@
 
 import fransys as fr
 import pytest
+from _factory import built as built_once
 from _model_build_cover import cabinet_document
 from conventions_fixtures import SHEET
 from fransys.colours import BU
@@ -40,9 +41,9 @@ def test_chains_in_one_bundle_wired_to_box_pins_on_n_and_s_turn_each_by_its_own_
     d.series(ring.power["0V"], lamp["1"], wire=(BU, 0.5))
     d.series(lamp["2"], strip[1].inner, wire=(BU, 0.5))
     d.series(ring.di_1["1"], strip[1].inner, wire=(BU, 0.5))
-    fr.build(d, cabinet_document(cab))
+    built_once(d, cabinet_document(cab), fresh=True)
     assert set(signs) == {True, False}
-    built = fr.build(d)
+    built = built_once(d, fresh=True)
     problem, _ = build(
         built.model, symbol_kit(built.model, LIBRARY), house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET), LIBRARY
     )

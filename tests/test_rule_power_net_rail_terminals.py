@@ -4,22 +4,22 @@ Six cases: the demo skid and the standard placement corpus (machine_panel, panel
 distribution_board, mcc). Four have rail terminals; distribution_board and mcc have none and assert
 """
 
-import functools
 import importlib
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 lazy from collections.abc import Sequence
 
 import fransys as fr
 import pytest
+from _factory import folded
 from gate_scan import load_module
 from hypothesis import given
 from hypothesis import strategies as st
 from plant import Plant
 
 from fransys_model.derive import ConductorEnd, FunctionSymbol, conductor_ends, is_bridge, is_rail_terminal, required_drawn, stands, terminal_items
-from fransys_model.derive.lookups import item_of_port
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.power import drawn_conductors, is_rail_bond
 from fransys_model.vocab.tables import conductors, ports
 
@@ -27,7 +27,7 @@ _ROOT = Path(__file__).parent.parent
 _SKID = _ROOT / "examples" / "demo-skid" / "skid.py"
 
 
-@functools.cache
+@folded
 def _model(case: str) -> fr.Model:
     if case == "mated":  # the pool's one model with a MateEnd (mates are refused at the check, so no consumer case has one)
         plant = Plant()
@@ -71,7 +71,7 @@ def test_no_rail_terminal_is_drawn_or_stands_a_power_symbol(case: str) -> None:
 
 @pytest.fixture(scope="module")
 def pool_model(request: pytest.FixtureRequest) -> fr.Model:
-    return _model(request.param)
+    return cast("fr.Model", _model(request.param))
 
 
 def _ends(model: fr.Model, scope: Sequence[Any]) -> list[Any]:

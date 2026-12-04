@@ -32,11 +32,11 @@ INTERNAL_TABLES = (
     "revision_table",
     "revision",
     "designation",
-    "ratings",
 )
 _REMOVED_TABLES = {
     "colours": "the [colours] table was removed in 0.22; delete it",
     "grid": "the grid is the library's fixed 2.5 mm; delete the table",
+    "ratings": "the [ratings] table was removed in 0.23 with the rating checks; delete the table",
 }
 
 

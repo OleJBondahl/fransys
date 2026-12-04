@@ -50,3 +50,12 @@ def test_generated_pages_are_the_listed_findings_pages() -> None:
     """The generator's pages are the findings pages `test_guide_examples.py` lists."""
     listed = sorted(page for page in guide_examples.GUIDE_PAGES if page.startswith("findings-"))
     assert list(findings_guide.page_names()) == listed
+
+
+def test_structure_refusal_texts_name_no_release() -> None:
+    """MATES_DISABLED says "for now", not a release (HR1-TEXT, R2707 item 4)."""
+    from fransys_model.vocab.codes_structure import FINDING_CODES
+
+    (info,) = [c for c in FINDING_CODES if c.code == "MATES_DISABLED"]
+    assert "refused for now" in info.cause
+    assert "0.22" not in info.cause + info.fix

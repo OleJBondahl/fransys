@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, cast
 from .conform import _check_record
 from .errors import ModelError, RefError, SchemaError, ValueTypeError
 from .ids import Id
+from .parents import parent_chain
 from .record import field_specs
 
 if TYPE_CHECKING:
@@ -161,3 +162,25 @@ def cardinality_problems(
                 if isinstance(owner, Id) and first.setdefault(owner, record) is not record:
                     offenders.append((kind, record, why))
     return tuple(Problem(_CARDINALITY, record.id, "", SchemaError(why, kind=kind, record_id=record.id)) for kind, record, why in offenders)
+
+
+def parent_cycle_problems(records: tuple[Record, ...], bad_kinds: frozenset[str]) -> tuple[Problem, ...]:
+    """Refuse a `parent` field that leads back to its own record: one problem per cycle.
+
+    A record whose `parent` is an `Id` is a node of a parent tree. The error
+    sits on the cycle's first member, names every member by key, and states the fix.
+    """
+    parents = {r.id: p for r in records if kind_of(r) not in bad_kinds and isinstance(p := getattr(r, "parent", None), Id)}
+    keys = {r.id: f"{kind_of(r)} " + "/".join(r.key) for r in records if r.id in parents}
+    problems = {}
+    for start in parents:
+        chain = tuple(parent_chain(parents.get, start))
+        head = parents.get(chain[-1])
+        if head in chain:
+            members = chain[chain.index(head) :]
+            names = ", ".join(keys[m] for m in members)
+            why = f"the parent chain of {names} loops; set a parent for one of them that does not lead back to itself"
+            holder = min(members)
+            error = RefError(why, record_id=holder, field="parent", target=parents[holder])
+            problems[frozenset(members)] = Problem(_REFERENCE, holder, "parent", error)
+    return tuple(problems.values())

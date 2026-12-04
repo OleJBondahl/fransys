@@ -178,7 +178,6 @@ def draft_block(m: Member, edges: CardEdges | None, env: Env) -> Block:
         block_group(m, env),
         0,
         0,
-        short=False,
         keep_whole=keep_whole,
         forced_break_before=False,
         seat="none",

@@ -11,6 +11,7 @@ import fransys as fr
 import fransys_parts
 import pytest
 from _dd_core_c import beside, in_own_set, markers_of, stands
+from _factory import built
 from _model_build_cover import layout_trigger_document, unit_document
 from fransys.colours import BU
 from fransys_author.design import Design
@@ -60,7 +61,7 @@ def _build(spec: tuple[tuple[str, int], ...], *, fill: int):
                 blue(relay.fn("co_2")["21"], relay.fn("co_2")["24"])
             if k == 0:
                 blue(terminal.outer, relay.fn("coil")["A1"])
-    result = fr.build(parts, d.draft(), layout_trigger_document(), unit_document(cab))
+    result = built(parts, d.draft(), layout_trigger_document(), unit_document(cab), fresh=True)
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
     seen: dict[str, int] = {}
     tags = []

@@ -1,7 +1,7 @@
 """Stage 4, the cut: rows are lines and pages paragraphs, by a two-level dynamic program.
 
 Exact for the block order it is given. A row's width is `cut_pack`'s (the width `row_width` gives
-it); its height is an estimate. Rows after a page's first hold only short items (L7); no page is
+it); its height is an estimate. No page is
 under `min_fill` unless it is last or ends at a forced break; a page cut through a two-pin net is
 P2. Nothing is refused: one item, or one whole block but a wide fan, is a row however wide, a
 page's first row however tall (layout-0280); a fan wider alone than the page wraps at a column
@@ -150,7 +150,7 @@ def rows(cut: Cut, i: int, sizes: Sequence[Sequence[tuple[int, int]]]) -> list[d
     for j in range(i, len(cut.seq)):
         found: list[RowState] = []
         for s, fit in zip(range(j, i - 1, -1), sizes[j], strict=False):
-            if _refused(cut, i, s, j):
+            if _refused(cut, s, j):
                 continue
             for prev in [base] if s == i else states[s - 1].values():
                 state = _extend(cut, (prev, s, j), fit)
@@ -160,11 +160,9 @@ def rows(cut: Cut, i: int, sizes: Sequence[Sequence[tuple[int, int]]]) -> list[d
     return states
 
 
-def _refused(cut: Cut, i: int, s: int, j: int) -> bool:
-    """A row through a whole block, a shared lone-card row, or after a first not short (L7)."""
-    if splits_block(cut, s, j) or (j > s and any(it.own_row for it in cut.seq[s : j + 1])):
-        return True
-    return s > i and not all(it.short for it in cut.seq[s : j + 1])
+def _refused(cut: Cut, s: int, j: int) -> bool:
+    """A row through a whole block, or a shared lone-card row."""
+    return splits_block(cut, s, j) or (j > s and any(it.own_row for it in cut.seq[s : j + 1]))
 
 
 def _by_height(found: Sequence[RowState]) -> dict[int, RowState]:

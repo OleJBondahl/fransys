@@ -159,7 +159,7 @@ def test_a_columns_measured_height_is_its_own_never_its_blocks_so_its_rows_stay_
     placement = placed_from(cut, prob, PLAIN)
     measured = measured_of(cut, placement, routed_from(cut, prob, PLAIN), prob, PLAIN)
     block = measured.heights["fan:c:k1"]
-    assert block > 300 > 2 * max(measured.columns.values())
+    assert block <= max(measured.columns.values())  # as tall as its tallest row, not its rows stacked (layout-0374)
     page = placement.pages[0]
     foot = {p.sym: p.footprint for p in page.placed}
     # a leg's own trunk counts (layout-0374): its line stands above the leg's footprint

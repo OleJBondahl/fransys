@@ -49,7 +49,7 @@ def units(model: Model) -> tuple[Id[Unit], ...]:
 def unit_subtree(model: Model, unit: Id[Unit]) -> frozenset[Id[Unit]]:
     """`unit` and every unit whose `parent` chain reaches it.
 
-    Cycle-safe, like `derive.structure.subtree`. Reads the per-model unit index.
+    Reads the per-model unit index.
 
     Raises:
         SchemaError: `unit` is not a unit of `model`.
@@ -98,7 +98,7 @@ def boundary(model: HasTables, unit: Id[Unit]) -> tuple[Id[Function], ...]:
 
 
 def item_chain(model: HasTables, item: Id[Item]) -> Iterator[Id[Item]]:
-    """`item` and each ancestor above it by `Item.parent`, leaf first; a `parent` cycle ends it.
+    """`item` and each ancestor above it by `Item.parent`, leaf first.
 
     A lazy `kernel.parent_chain` walk: an unknown `item` raises `KeyError` once advanced past.
     Every walk up `Item.parent` in `vocab` and `derive` reads this one.
@@ -115,7 +115,7 @@ def item_root(model: HasTables, item: Id[Item]) -> Id[Item]:
 def enclosing_boards(model: HasTables, item: Id[Item]) -> tuple[Id[Item], ...]:
     """`item` and its ancestors by `Item.parent` that carry a `pcb` facet, outermost first.
 
-    `item` itself is included when it is one. Cycle-safe: a `parent` cycle ends the walk.
+    `item` itself is included when it is one.
     The board parts come from the per-model unit index. The one predicate every board-membership
     question in this repo answers: `derive.designation.designating_ancestors` (item
     designations, excluding `item` itself; it walks boards and harnesses alike),
@@ -137,7 +137,6 @@ def external(model: Model, item: Id[Item]) -> bool:
 
     The terminals of an external strip and the modules of an external rack are therefore
     external without each carrying the flag. `installed` is a separate fact and is not read.
-    A `parent` cycle ends the walk (`validators.structure` reports it as `CONTAINMENT_CYCLE`).
     Reads the per-model unit index.
 
     Raises:
@@ -216,7 +215,7 @@ def marked_harnesses(model: Model) -> frozenset[Id[Item]]:
 def designating_ancestors(model: Model, item: Id[Item]) -> tuple[Id[Item], ...]:
     """Every enclosing board, harness or leads-parent of `item`, outermost first; never `item`.
 
-    Cycle-safe: `enclosing_boards`, `is_harness`, or the parent of an item `fitted_on_leads`;
+    `enclosing_boards`, `is_harness`, or the parent of an item `fitted_on_leads`;
     never a rack or strip. An unknown `item` gives `()`.
     """
     if items(model).get(item) is None:

@@ -152,13 +152,6 @@ def test_a_bridged_terminal_prints_no_neighbour_in_a_side_in_csv_or_pdf():
     assert terminal_list_page(built[0], built[2], bridge_pieces(LIBRARY)).count("-X3:T:2") == 1
 
 
-def test_out_all_terminal_csv_prints_the_full_text_of_the_no_unit_context(built):
-    """`unit=None`: no document, no context: the inside end carries `+C1` too.
-    Can-fail: passing the strip's context there makes the inside end short."""
-    (row,) = _read(_all_exports(built), "terminals.csv")
-    assert (row["side_a"], row["side_b"]) == ("+C1-B12:2/T1", "+EXT-M1:U1")
-
-
 def test_a_units_wire_label_csv_equals_the_pdf_wire_label_list_row_for_row(built):
     """A unit document has no location, so both lists use no context: full paths.
     Can-fail: passing the strip's context to the unit's `wires.csv` shortens `+C1-B12:2/T1`.

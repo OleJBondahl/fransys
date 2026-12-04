@@ -16,9 +16,6 @@ from .part_library import check_part_library
 from .plc import check_plc, check_plc_names, check_plc_wiring, check_signal_wiring
 from .potential_without_supply import check_potential_without_supply
 from .rails import check_rails
-from .ratings import check_ratings
-from .ratings_breaking import check_breaking
-from .ratings_current import check_load_draw, check_ratings_current
 from .revisions import check_revisions
 from .scaling import check_scaling
 from .strip_without_tag import check_strip_without_tag
@@ -53,10 +50,6 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
     check_scaling,
     check_units,
     check_supplies,
-    check_ratings,
-    check_ratings_current,
-    check_load_draw,
-    check_breaking,
     check_revisions,
     check_documents,
     check_export_names,
@@ -70,7 +63,6 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
 
 __all__ = [
     "ALL_VALIDATORS",
-    "check_breaking",
     "check_cables",
     "check_colours",
     "check_connectivity",
@@ -80,7 +72,6 @@ __all__ = [
     "check_export_names",
     "check_harness_holds_plc_module",
     "check_harness_without_tag",
-    "check_load_draw",
     "check_mates_disabled",
     "check_part_conformance",
     "check_part_library",
@@ -89,8 +80,6 @@ __all__ = [
     "check_plc_wiring",
     "check_potential_without_supply",
     "check_rails",
-    "check_ratings",
-    "check_ratings_current",
     "check_revisions",
     "check_scaling",
     "check_signal_wiring",

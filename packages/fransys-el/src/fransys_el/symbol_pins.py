@@ -55,11 +55,11 @@ def pin_picks(
     choices: Mapping[Id[Function], Choice],
 ) -> dict[Id[Port], Pick]:
     """One pick per drawn pin view, by its port. No device chain keeps a connector whole here."""
-    rows = connector_pin_views(model, frozenset(), frozenset(wired))
+    rows = connector_pin_views(model, frozenset(wired))
     return {row.port: _pick(library, row, choices[row.function]) for row in rows if row.drawn}
 
 
 def undrawn_pins(model: Model) -> frozenset[Id[Port]]:
     """The connector pins no view draws: a net or mate end there has no symbol to land on."""
-    rows = connector_pin_views(model, frozenset(), connected_ports(model))
+    rows = connector_pin_views(model, connected_ports(model))
     return frozenset(row.port for row in rows if not row.drawn)

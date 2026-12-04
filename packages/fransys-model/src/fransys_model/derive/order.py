@@ -19,6 +19,7 @@ from fransys_model.derive.facts.roles import function_role, is_internal_port
 from fransys_model.derive.facts.subjects import subject_kind
 from fransys_model.derive.instance_tag import instance_name, instance_tags
 from fransys_model.derive.lookups import position_rank
+from fransys_model.derive.memo import Memo
 from fransys_model.derive.order_authoring import functions_by_authoring_key
 from fransys_model.derive.order_ladder import designation_key, ladder_key, pin_rungs
 from fransys_model.derive.placement_reads import has_function, port_function, port_name
@@ -116,22 +117,16 @@ def function_order_text(model: Model, function: Id[Function]) -> str:
     return f"{item_designation(model, record.item)} {contact} {record.name} {'/'.join(record.key)}"
 
 
-@digest_cached(DIGEST_CACHE_SIZE)
-def _function_keys(_model: Model) -> dict[Id[Function], NaturalKey]:
-    """The `natural_key` of each function's order text read so far, filled lazily by `_function_key` with pure results of this model."""
-    return {}
-
-
+@Memo
 def _function_key(model: Model, function: Id[Function]) -> NaturalKey:
-    memo = _function_keys(model)
-    return memo[function] if function in memo else memo.setdefault(function, natural_key(function_order_text(model, function)))
+    return natural_key(function_order_text(model, function))
 
 
 def _function_rank(model: Model, key: Id[Function] | Id[Port]) -> tuple[NaturalKey, NaturalKey, tuple[Any, ...]]:
     tie = ladder_key(model, key)[3]
     as_function = cast("Id[Function]", key)
     if has_function(model, as_function):
-        return _function_key(model, as_function), (), tie
+        return _function_key(model, as_function), natural_key(""), tie
     port = cast("Id[Port]", key)
     return _function_key(model, cast("Id[Function]", port_function(model, port))), natural_key(port_name(model, port)), tie
 

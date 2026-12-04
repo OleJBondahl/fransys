@@ -325,7 +325,7 @@ def _busbar_board(u: fr.Design) -> _Board:
 def _busbar_cabinet(tmp_path: Path) -> fr.BuildResult:
     @fr.unit("demo-busbar-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def cab(c: fr.Design) -> _Board:
-        board = c.add(_busbar_board, "BOARD1")
+        board = c.add(_busbar_board, "A1")
         c.mate(c.device(None, "MATE-CONN-6", name="plug"), board.x)
         strip = c.terminal_strip("T1", "DEMO-TB-2.5")
         live, zero = strip.run("24V", 2, bridged=True, rail=True), strip.run("0V", 3, bridged=True, rail=True)
@@ -341,10 +341,10 @@ def _busbar_cabinet(tmp_path: Path) -> fr.BuildResult:
 
 @pytest.mark.rule("G06-WIRES")
 def test_a_board_pin_on_a_busbar_stands_its_rail_symbol_and_its_wire_leaves_the_lead_at_a_tap(tmp_path: Path) -> None:
-    """CND 0 and no reference pair for the busbar; `-BOARD1-W:2` stands the ground symbol of `-T1:0V:2`, the wire to W:2 drawn."""
+    """CND 0 and no reference pair for the busbar; `-A1-W:2` stands the ground symbol of `-T1:0V:2`, the wire to W:2 drawn."""
     result = _busbar_cabinet(tmp_path)
     codes = {f.code for f in fr.check(result) if f.severity is not fr.Severity.INFO}
     assert not codes & {"CONNECTION_NOT_DRAWN", "WIRE_AS_REFERENCE", "OVERLAP", "WIRE_OVER_MARKER"}
     model = result.model
-    (w2,) = (p for p in stands(model) if port_designation(model, p).endswith("BOARD1-W:2"))
+    (w2,) = (p for p in stands(model) if port_designation(model, p).endswith("A1-W:2"))
     assert {port_designation(model, t): drawn for t, drawn in rail_drawn_by(model).items()}["-CABINET1-T1:0V:2"] == (w2,)

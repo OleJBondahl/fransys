@@ -4,9 +4,8 @@ Over the seven cases of `test_drawn_symbols_placed_by_core`, each anchored power
 from its owner's pin away from the owner's body, on the side the pin stands on (the pin's own
 """
 
-from functools import cache
-
 import pytest
+from _factory import folded
 from test_drawn_symbols_placed_by_core import BUILDS, CASE_PARAMS, POWER_KEYS, _drawn_and_layouts
 
 
@@ -20,7 +19,7 @@ def _heading(body, pin) -> tuple[int, int]:
     return (-1, 0) if x <= body.x else (1, 0)
 
 
-@cache
+@folded
 def _bent(name: str) -> tuple[int, list[str]]:
     """(how many anchored power symbols there are, each that does not continue its pin)."""
     drawn, _, sets = _drawn_and_layouts(name)

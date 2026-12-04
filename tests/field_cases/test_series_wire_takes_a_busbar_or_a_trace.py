@@ -6,7 +6,6 @@ from typing import Any
 
 import fransys as fr
 import pytest
-from _expected_codes import expect_codes
 from fransys.colours import BK
 
 from fransys_model.derive import net_of
@@ -25,7 +24,6 @@ def _branch(kind: ConductorKind) -> tuple[fr.BuildResult, Any]:
     d.series(dc.plus, f1, k1, x1, wire=kind)
     d.series(dc.minus, x1, wire=(BK, 1.5))
     result = fr.build(d)
-    expect_codes(result, "RATING_CURRENT_BELOW_BRANCH")  # the 160 A fuse bounds the 150 A pole through the links
     return result, f1.element
 
 
@@ -37,9 +35,6 @@ def test_a_series_of_links_makes_no_wire_and_the_branch_current_still_bounds_the
     assert set(kinds) == {ConductorKind.WIRE, kind}  # the return is the only wire; a trace series writes no busbar
     codes = [f.code for f in fr.check(result)]
     assert "CONNECTION_NOT_DRAWN" not in codes
-    assert codes.count("RATING_CURRENT_BELOW_BRANCH") == 1
-    bounds = {b for c in fr.derive.current_chains(result.model) for p in c.positions for b in p.bounds}
-    assert {(b.value, b.role.value) for b in bounds} == {(160, "protection")}
 
 
 def test_a_link_closes_its_pin_net_and_never_the_fuse() -> None:

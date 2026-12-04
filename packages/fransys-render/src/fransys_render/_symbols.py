@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from symdef import Weight, to_fragment_mm
 
-from ._library import capital_ratio, font_family
+from ._library import font_family
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -13,13 +13,6 @@ if TYPE_CHECKING:
     from symdef import Symbol
 
     from electrical_symbols import Library
-
-# The placeholder rectangle is 8x8 G, centred on the placement's origin (last
-# paragraph): from (x-4, y-4) to (x+4, y+4). This mirrors how a real symbol's ports sit
-# symmetrically around its own origin (e.g. `make-contact.toml`'s ports at y=-2/y=2
-# around a centred body) -- centred, not top-left-anchored, so the placeholder reads the
-# same way a real symbol would once PART 4 replaces it.
-_HALF_SIZE_G = 4
 
 
 def symbol_body(  # noqa: PLR0913 -- the toolkit's keywords, forwarded [internal builder of a public call, kept by decision 0414, KI-044]
@@ -43,6 +36,6 @@ def symbol_body(  # noqa: PLR0913 -- the toolkit's keywords, forwarded [internal
         dash_mm=(float(library.dash["dashed"][0]), float(library.dash["dashed"][1])),
         font_family=font_family(library),
         font_mm=float(font_mm),
-        cap_ratio=float(capital_ratio(library)),
+        library=library,
         texts=texts,
     )

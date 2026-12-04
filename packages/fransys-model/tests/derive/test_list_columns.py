@@ -4,6 +4,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import built
 
 from fransys_model import derive
 from fransys_model.kernel import SchemaError
@@ -106,7 +107,7 @@ CASES = [(name, *column) for name, columns in COLUMNS.items() for column in colu
 
 
 def _model(path: Path | None = None):
-    return fr.build(fr.design("demo_parts"), settings=fr.settings(path)).model
+    return built(fr.design("demo_parts"), settings=fr.settings(path)).model
 
 
 def test_the_lists_are_the_ruled_ones() -> None:

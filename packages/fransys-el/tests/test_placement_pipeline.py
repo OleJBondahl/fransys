@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import fransys as fr
 import pytest
+from _factory import built
 from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el import build
@@ -29,16 +30,19 @@ def strip_design(terminals: int) -> fr.Design:
     d = fr.design("demo_parts")
     g1 = d.device("G1", "DEMO-PSU-24")
     dc = d.dc_supply("24VDC", g1.output)
-    x1 = d.terminal_strip("X1", "DEMO-TB-2.5", terminals)
+    x1 = d.terminal_strip("X1", "DEMO-TB-2.5", terminals, bridged=True)
     with d.function("FEED", "Strip feed"):
+        d.series(dc.plus, x1[1].inner, wire=(BU, 0.75))  # one feed on the bridged strip, a relay on each free point (R4289)
+        back = dc.minus
         for n in range(1, terminals + 1):
             k = d.device(f"K{n}", "DEMO-RLY-2CO-24")
-            d.series(dc.plus, x1[n], k.coil, dc.minus, wire=(BU, 0.75))
+            d.series(x1[n].outer, k.coil, back, wire=(BU, 0.75))
+            back = k.coil["A2"]  # the return chains coil pin to coil pin: a pin takes 2 conductors (R4280)
     return d
 
 
 def strip_model(terminals: int) -> Model:
-    return fr.build(strip_design(terminals)).model
+    return built(strip_design(terminals)).model
 
 
 @pytest.fixture(scope="module")
@@ -55,7 +59,7 @@ def wide() -> Placement:
 
 def test_a_strip_builds_with_no_short_and_no_error() -> None:
     """R1745, R4163, KI-657: the wide strip is a valid design; its one INFO is the strip's missing part."""
-    assert {f.code for f in fr.build(strip_design(3)).findings} == {"ITEM_WITHOUT_PART"}
+    assert {f.code for f in built(strip_design(3)).findings} == {"ITEM_WITHOUT_PART"}
 
 
 def test_the_demo_model_places_without_a_wider_than_page_finding(demo: Placement) -> None:
@@ -64,7 +68,7 @@ def test_the_demo_model_places_without_a_wider_than_page_finding(demo: Placement
 
 
 def test_the_same_model_gives_the_same_placement_twice(demo: Placement) -> None:
-    model = demo_model()
+    model = demo_model(fresh=True)
     assert placed(model, kit_for(model), house()) == demo
 
 

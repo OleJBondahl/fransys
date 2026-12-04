@@ -6,11 +6,11 @@ wired `k.1` to `T.inner`, and `T` wired elsewhere too (a cable core from a devic
 
 from typing import Any
 
-import fransys as fr
 import fransys_parts
 from _dd_core import designation_of
 from _dd_core_c import markers_of, ref_texts
 from _drawn_pages import drawn_pages
+from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document
 from fransys_author.design import Design
 
@@ -41,7 +41,7 @@ def _build(*, under_box: bool):
     frame = d.location("FRAME", "Frame")
     dev = d.item("DEMO-CONN-2P", name="dev", at=frame).fn("x1")
     d.cable("DEMO-CBL-4G1.5", tag="W1", length_mm=5000, at=frame).core(1, dev["1"], terminal.function["external"])
-    return fr.build(parts, d.draft(), layout_trigger_document(), cabinet_document(field), cabinet_document(cab), cabinet_document(frame))
+    return built(parts, d.draft(), layout_trigger_document(), cabinet_document(field), cabinet_document(cab), cabinet_document(frame))
 
 
 def _ends_of_the_wire(model) -> list[Any]:

@@ -67,7 +67,7 @@ _TABLE: dict[tuple[str, str], tuple[_Row, ...]] = {
     ("main", "contact_no"): ((_P3, _P3),),
     ("main", "protection"): ((_P3, _P3),),
     ("motor", "actuator"): (_same((("U", "U"), ("V", "V"), ("W", "W"))),),
-    ("terminal", "terminal"): (((), (("external", "internal"),)),),
+    ("terminal", "terminal"): (((), (("external", "external"), ("internal", "internal"))),),
 }
 _ANALOG = {"ai_1": ("1", "2"), "ai_2": ("5", "6"), "ai_3": ("3", "4"), "ai_4": ("7", "8")}
 

@@ -419,6 +419,16 @@ def mcc(tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, Path]:
     return run.build("mcc", case), tmp_path_factory.mktemp("mcc")
 
 
+@pytest.fixture(scope="module")
+def across_pages() -> Any:
+    """A corpus build with a marker whose partner is on another page, and a third page (mcc has none since PIN-CAP).
+
+    distribution_board has 3 pages since BLOCK-SPAN-ROW (R4515), too few for a third page, so the large board serves.
+    """
+    run = importlib.import_module("placement_corpus.run")
+    return run.build("distribution_board_large", run.circuit_named("distribution_board_large"))
+
+
 @pytest.mark.private_input
 @pytest.mark.rule("PDF-LINKS")
 def test_every_where_line_of_a_terminal_copy_is_a_link_over_its_text_landing_on_the_copy(mcc) -> None:
@@ -436,10 +446,10 @@ def test_every_where_line_of_a_terminal_copy_is_a_link_over_its_text_landing_on_
 @pytest.mark.private_input
 @pytest.mark.rule("PDF-LINKS")
 def test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page(
-    mcc, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, request: pytest.FixtureRequest
+    across_pages, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, request: pytest.FixtureRequest
 ) -> None:
     """Acceptance 2: a marker box naming two ends is cut in two strips, each landing on its own end's page."""
-    result, _ = mcc
+    result = across_pages
     model = result.model
     markers = layout_of(model, LinkMarker)
     pages = layout_of(model, Page)

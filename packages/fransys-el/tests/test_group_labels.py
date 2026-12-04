@@ -3,6 +3,7 @@
 from typing import NamedTuple
 
 import fransys as fr
+from _factory import built
 from fransys.colours import BU
 from fransys_el.placement_groups import label_of
 from fransys_el.write_ids import group_ids
@@ -31,7 +32,7 @@ def _model():
     with d.function("FEED", "The design's feed"):
         d.series(dc.plus, io.X1[1], wire=(BU, 0.75))
         d.series(io.X1[2], dc.minus, wire=(BU, 0.75))
-    return fr.build(d).model
+    return built(d).model
 
 
 def test_same_label_in_a_unit_and_the_design_gives_two_group_texts() -> None:

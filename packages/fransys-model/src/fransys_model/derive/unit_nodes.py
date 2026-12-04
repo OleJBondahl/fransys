@@ -7,6 +7,7 @@ once per model, cached by digest, instead of once per unit over every item.
 import dataclasses
 lazy from collections.abc import Iterator
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import cable_items
 from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.derive.facts.units import in_reading, is_harness, item_chain, units
@@ -14,7 +15,7 @@ from fransys_model.derive.lookups import effective_placement, require
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached, parent_chain
 from fransys_model.refdef import Aspect
 from fransys_model.vocab.designation_scheme import DESIGNATION_SCHEME
-from fransys_model.vocab.tables import aspect_nodes, functions, items, ports
+from fransys_model.vocab.tables import aspect_nodes, items
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
@@ -58,7 +59,7 @@ def stub_place(model: Model, near: Id[Port], page_unit: Id[Unit] | None = None) 
 
     A replica on a unit-less page states its place.
     """
-    owner = items(model)[functions(model)[ports(model)[near].function].item]
+    owner = items(model)[item_of_port(model, near)]
     return None if owner.unit and page_unit else effective_placement(model, owner.id, Aspect.LOCATION)
 
 

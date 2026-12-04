@@ -17,12 +17,12 @@ if TYPE_CHECKING:
 MATES_DISABLED: Final[str] = "MATES_DISABLED"
 SCREEN_DISABLED: Final[str] = "SCREEN_DISABLED"
 
-_LATER: Final[str] = "remove it, or draw the connection as a cable or wires; mates, boards and harness lines return after 0.22"
+_LATER: Final[str] = "remove it, or draw the connection as a cable or wires; mates, boards and harness lines return later"
 _SCREEN_LATER: Final[str] = "remove the screen core(...) call: the cable still prints as shielded; screen connections return later"
 
 
 def _refuse(subject: Id[Any], what: str) -> Finding:
-    return finding(MATES_DISABLED, (subject,), f"{what} is refused in 0.22: {_LATER}")
+    return finding(MATES_DISABLED, (subject,), f"{what} is refused for now: {_LATER}")
 
 
 def _connected_screens(model: Model) -> list[Finding]:

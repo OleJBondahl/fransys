@@ -10,7 +10,7 @@ from fransys_author.surface._drawn_with import UnitHandle, drawn_with_unit
 from fransys_author.surface._handles import Fn, Pin, attribute_pin, pick
 from fransys_author.surface._tags import bare
 lazy from fransys_author.design import Scope
-lazy from fransys_author.handles import Item, Strip, Terminal
+lazy from fransys_author.handles import Item, Location, Strip, Terminal
 lazy from fransys_author.surface import _contacts
 lazy from fransys_author.surface._mount import mount
 lazy from fransys_author.surface._parent import parent_item
@@ -217,7 +217,7 @@ class Devices:
         tag: str | None,
         part: type[TypedDevice[N, S]],
         *,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         interface: bool | tuple[N, ...] = False,
@@ -236,7 +236,7 @@ class Devices:
         tag: str | None,
         part: type[D],
         *,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         interface: bool = False,
@@ -258,7 +258,7 @@ class Devices:
         pins: tuple[str, ...],
         external: Literal[True],
         drawn_with: UnitHandle | None = None,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         description: str = "",
@@ -270,7 +270,7 @@ class Devices:
         tag: str | None,
         part: str,
         *,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         interface: bool | tuple[str, ...] = False,
@@ -289,7 +289,7 @@ class Devices:
         part: str | type[Device] | None,
         *,
         pins: tuple[str, ...] | None = None,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         interface: bool | tuple[str, ...] = False,
@@ -318,7 +318,7 @@ class Devices:
             mpn,
             name=key,
             tag=tag,
-            at=self._place_node(self._place if place is ... else place),
+            at=self._place_node(place),
             group=self._group,
             parent=holder,
             position=position,

@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 import fransys as fr
+from _factory import built
 from conventions_fixtures import drawn_options
 from fransys.colours import BU
 from fransys_el import build
@@ -60,9 +61,9 @@ def _demo_design() -> fr.Design:
     return d
 
 
-def demo_model() -> Model:
+def demo_model(*, fresh: bool = False) -> Model:
     """A terminal strip, a relay, a 3-pole breaker, a motor and a 16-channel PLC input module."""
-    return fr.build(_demo_design()).model
+    return built(_demo_design(), fresh=fresh).model
 
 
 class _Parts(NamedTuple):
@@ -126,7 +127,7 @@ def _unit(p: _Parts) -> None:
         p.d.series(s5.sw["B"], io.X1[2].outer, wire=(BU, 0.75))
         p.d.series(s5.sw["A"], s8.sw["A"], wire=(BU, 0.75))
         p.d.series(s8.sw["B"], s9.sw["A"], wire=(BU, 0.75))
-        p.d.series(s9.sw["B"], s5.sw["A"], wire=(BU, 0.75))
+        p.d.series(s9.sw["B"], s8.sw["A"], wire=(BU, 0.75))  # the loop closes on s8: a pin takes 2 conductors (R4280)
 
 
 _BLOCKS = {"strip": _strip, "relay": _relay, "three_pole": _three_pole, "generic": _generic, "unit": _unit}
@@ -152,13 +153,13 @@ def planted_model(*, crossed: bool = False, reverse: bool = False, **features: b
 
     `crossed=True` swaps phases 1 and 2 between the two breakers; `reverse=True` authors the blocks in reverse. No net joins 24 V to 0 V.
     """
-    return fr.build(_planted_design(crossed=crossed, reverse=reverse, **features)).model
+    return built(_planted_design(crossed=crossed, reverse=reverse, **features)).model
 
 
 def fixture_codes(**features: bool) -> frozenset[str]:
     """The finding codes of the planted model under `features` (`demo=True` takes the demo model instead)."""
     d = _demo_design() if features.pop("demo", False) else _planted_design(**features)
-    return frozenset(str(f.code) for f in fr.build(d).findings)
+    return frozenset(str(f.code) for f in built(d).findings)
 
 
 # Function name -> (symbol key, poles, model port name -> symbol port name). A row serves every

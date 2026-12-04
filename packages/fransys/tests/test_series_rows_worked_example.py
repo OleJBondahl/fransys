@@ -11,7 +11,7 @@ from fransys.colours import BK, BN, GY, RD, WH
 
 
 def _build() -> list[Any]:
-    """The spec's worked example, verbatim, and its wire rows."""
+    """The spec's worked example and its wire rows; the last ground leg ends on K2:A2, as -G1:- takes two conductors."""
     d = fr.design(
         "demo_parts",
         wiring={
@@ -34,7 +34,8 @@ def _build() -> list[Any]:
     d.series(ac, q0.element, q1.main, f1.main, m1, wire=2.5)
     d.series(dc.plus, s1.nc, d.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus)
     d.series(dc.plus, k1.co_1.no, k2.coil, dc.minus)
-    d.series(k1.co_1.nc, s2.nc, dc.minus, wire={fr.DC_CONTROL: (WH, 0.5)})
+    d.series(k1.co_1.nc, s2.nc, wire={fr.DC_CONTROL: (WH, 0.5)})
+    d.series(s2.nc["62"], k2.coil["A2"])  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
     return list(fr.derive.wire_rows(fr.build(d).model))
 
 
@@ -72,8 +73,8 @@ def test_a_control_path_takes_supply_potential_at_the_rails_and_control_between(
     _check(rows, "G1:+", "S1:61", RD, 0.75)
     for a, b in (
         ("S1:62", "S2:53"),
-        ("S1:62", "Q1:13"),
-        ("S2:54", "F1:95"),
+        ("S2:53", "Q1:13"),
+        ("S2:54", "Q1:14"),
         ("Q1:14", "F1:95"),
         ("F1:96", "Q1:A1"),
     ):
@@ -91,5 +92,17 @@ def test_a_changeover_throw_feeds_a_coil_with_its_common_wired_once() -> None:
 def test_the_second_throw_branch_takes_its_table_row_and_ground_rail() -> None:
     rows = _build()
     _check(rows, "K1:12", "S2:61", WH, 0.5)
-    _check(rows, "S2:62", "G1:-", BK, 0.75)
+    _check(rows, "S2:62", "K2:A2", BK, 0.75)
     assert sum("-K1:11" in (r.from_, r.to) for r in rows) == 1
+
+
+def test_a_parallel_fed_from_a_rail_gives_every_loop_conductor_the_rail_colour() -> None:
+    d = fr.design("demo_parts", wiring={fr.DC_SUPPLY: (RD, 0.75), fr.DC_CONTROL: (WH, 0.5), fr.DC_GROUND: (BK, 0.75)})
+    dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
+    s1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC")
+    h1, h2, h3 = (d.device(tag, "DEMO-LAMP-24") for tag in ("H1", "H2", "H3"))
+    d.series(dc.plus, s1.no, d.parallel(h3.lamp, h1.lamp, h2.lamp), dc.minus)
+    rows = list(fr.derive.wire_rows(fr.build(d).model))
+    loop = [r for r in rows if all(end.endswith(":2") or end == "-G1:-" for end in (r.from_, r.to))]
+    assert len(loop) == 3, [(r.from_, r.to) for r in rows]
+    assert [(r.colour, r.cross_section_mm2) for r in loop] == [(BK, 0.75)] * len(loop), [(r.from_, r.to, r.colour) for r in loop]

@@ -6,12 +6,12 @@ ports. The rest of its ports are the net group's wire-drawn ports: the router sp
 
 from typing import Any
 
-import fransys as fr
 import fransys_parts
 import pytest
 from _dd_core import designation_of
 from _dd_core_c import markers_of
 from _drawn_pages import drawn_pages
+from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document
 from _no_power_net import assert_no_power_net
 from fransys_author.design import Design
@@ -55,7 +55,7 @@ def _build():
     wire(coil["K2"], bridge.inner)
     wire(coil["K5"], bridge.outer)
     d.net("SHARED", *coil.values())
-    return fr.build(parts, d.draft(), layout_trigger_document(), cabinet_document(cabinet))
+    return built(parts, d.draft(), layout_trigger_document(), cabinet_document(cabinet))
 
 
 @pytest.mark.rule("BUNDLE")

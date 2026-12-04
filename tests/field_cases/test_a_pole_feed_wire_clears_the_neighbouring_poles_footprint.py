@@ -34,4 +34,4 @@ def _build() -> fr.BuildResult:
 
 def test_a_pole_feed_wire_in_a_neighbours_tag_room_is_not_a_meeting() -> None:
     codes = {f.code for f in _build().findings}
-    assert not codes & {"WIRE_MEETS_NET", "TERMINAL_POINT_OVERFILLED"}
+    assert not codes & {"WIRE_MEETS_NET", "POINT_OVERFILLED"}

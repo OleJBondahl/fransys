@@ -18,20 +18,24 @@ lazy from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText
 if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
 
-__all__ = ["drawn_pages", "markers_in", "reads_tag", "ref_texts", "tag_texts"]
+__all__ = ["drawn_pages", "markers_in", "note", "reads_tag", "ref_texts", "tag_texts"]
 
 RUN_TAG_REACH = 16  # G: a run's tag may stand this far right of the first point of its run (a tag above or below it)
 
 _NOTED: dict[str, Mapping[Id[Any], Drawing]] = {}
 
 
+def note(result: Any) -> None:
+    """Keep RESULT's drawings under its model's digest (a build the factory loaded ran in no process here)."""
+    _NOTED.pop(result.model.digest, None)
+    _NOTED[result.model.digest] = result.drawings
+
+
 def _noting(build, result_of=lambda got: got):
     @functools.wraps(build)
     def noted(*args, **kwargs):
         got = build(*args, **kwargs)
-        result = result_of(got)
-        _NOTED.pop(result.model.digest, None)
-        _NOTED[result.model.digest] = result.drawings
+        note(result_of(got))
         return got
 
     return noted

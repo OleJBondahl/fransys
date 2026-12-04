@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from symdef import Point, Weight, line_mm, outline_mm, rect_mm, sheet_svg, text_tag, wire
 
-from ._library import font_family, grid_to_mm
+from ._library import font_family
 from ._numbers import printed_font_mm
 from ._symbols import symbol_body
 
@@ -38,17 +38,17 @@ class Pen:
         """The printed font size in mm."""
         return printed_font_mm(self.library, self.text_height_mm)
 
-    def _at(self, g: Grid) -> float:
-        return float(grid_to_mm(0, g, self.module_mm))
+    def at(self, g: Grid) -> float:
+        return float(Decimal(g) * (self.module_mm / Decimal(self.library.grid.divisions_per_module)))
 
     def _box(self, box: tuple[Grid, Grid, Grid, Grid]) -> tuple[float, float, float, float]:
         x, y, width, height = box
-        return self._at(x), self._at(y), self._at(width), self._at(height)
+        return self.at(x), self.at(y), self.at(width), self.at(height)
 
     def svg(self, width: Grid, height: Grid, body: str) -> str:
         """The `<svg>` of a `width` x `height` block, padded half a stroke so its outline shows."""
         margin = self.library.lines[Weight.NORMAL] / 2
-        return sheet_svg(self._at(width), self._at(height), body, margin_mm=margin)
+        return sheet_svg(self.at(width), self.at(height), body, margin_mm=margin)
 
     def rect(self, css: str, box: tuple[Grid, Grid, Grid, Grid], *, dashed: bool) -> str:
         """One `<rect>` of class `symbol` and `css` over `box` (x, y, width, height)."""
@@ -79,8 +79,8 @@ class Pen:
     def line(self, css: str, a: tuple[Grid, Grid], b: tuple[Grid, Grid], *, dashed: bool) -> str:
         """One `<line>` of class `symbol` and `css` from `a` to `b`."""
         return line_mm(
-            (self._at(a[0]), self._at(a[1])),
-            (self._at(b[0]), self._at(b[1])),
+            (self.at(a[0]), self.at(a[1])),
+            (self.at(b[0]), self.at(b[1])),
             library=self.library,
             weight=Weight.NORMAL,
             stroke=_INK,
@@ -110,7 +110,7 @@ class Pen:
         """
         return text_tag(
             value,
-            Point(self._at(at[0]), self._at(at[1])),
+            Point(self.at(at[0]), self.at(at[1])),
             float(self.font_mm),
             anchor="middle" if middle else "end" if end else "start",
             font_family=font_family(self.library),
@@ -127,7 +127,7 @@ class Pen:
         """
         return text_tag(
             value,
-            Point(self._at(at[0]), self._at(at[1])),
+            Point(self.at(at[0]), self.at(at[1])),
             float(self.font_mm),
             anchor="middle",
             font_family=font_family(self.library),

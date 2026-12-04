@@ -1,7 +1,6 @@
 """The tests' drawn-fact helpers read the subject of a drawn symbol and the page facts."""
 
 import tempfile
-from functools import cache
 from pathlib import Path
 
 import fransys as fr
@@ -15,6 +14,7 @@ from _drawn_facts import (
     wire_nets,
 )
 from _drawn_pages import drawn_pages
+from _factory import folded
 from fransys.colours import BU
 from fransys_el.placement_nets import net_ports
 
@@ -23,7 +23,7 @@ from electrical_symbols import GENERIC_BOX_KEY
 pytestmark = pytest.mark.rule("DRAWING-SUBJECT")
 
 
-@cache
+@folded
 def _model():
     d = fr.design("demo_parts", place="CAB")
     cab = d.location("CAB", "Cabinet")
@@ -36,11 +36,11 @@ def _model():
     d.series(k.aux["13"], lamp.lamp["1"], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)).model
+    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
 
 
 def test_a_placed_symbol_has_its_tag_function_page_and_set() -> None:
-    model = _model()
+    model = _model().model
     placed = symbol_subjects(model)
     assert {p.tag for p in placed} >= {"K1", "P1"}
     facts = document_facts(model)
@@ -53,14 +53,14 @@ def test_a_placed_symbol_has_its_tag_function_page_and_set() -> None:
 
 
 def test_a_placed_symbols_dicts_follow_the_drawn_tuples() -> None:
-    placed = symbol_subjects(_model())
+    placed = symbol_subjects(_model().model)
     lamp = next(p for p in placed if p.symbol == "lamp")
     assert lamp.slots == dict(lamp.drawn.slots)
     assert lamp.x == lamp.drawn.x
 
 
 def test_a_wire_net_is_a_net_id_of_the_model() -> None:
-    model = _model()
+    model = _model().model
     values = set(net_ports(model))
     wires = wire_nets(model)
     assert wires
@@ -69,7 +69,7 @@ def test_a_wire_net_is_a_net_id_of_the_model() -> None:
 
 
 def test_a_text_has_the_function_of_the_symbol_it_annotates() -> None:
-    model = _model()
+    model = _model().model
     placed = {p.drawn.id: p for p in symbol_subjects(model)}
     texts = text_subjects(model)
     assert texts

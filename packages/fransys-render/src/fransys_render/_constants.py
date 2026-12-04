@@ -10,9 +10,3 @@
 DIAGRAM_TEXT_PAD_G = 8
 DIAGRAM_TEXT_LEAD_G = 4
 DIAGRAM_TAB_PAD_G = 4
-
-# A cut marker's arrow: its depth behind the line end, its half height, and the gap from the
-# arrow tip to the text. Render's own choice; the layout reserves 24 G past the tip.
-DIAGRAM_MARKER_DEPTH_G = 4
-DIAGRAM_MARKER_HALF_G = 2
-DIAGRAM_MARKER_GAP_G = 2

@@ -95,6 +95,10 @@ def test_the_settings_error_names_the_file(tmp_path: Path) -> None:
             r"font file .*nope\.ttf does not exist",
         ),
         ("[grid]\nmodule_mm = 2.5\n", r"table \[grid\] is not a settings table; the grid is the library's fixed 2.5 mm; delete the table"),
+        (
+            "[ratings]\nmax_solves = 100\n",
+            r"table \[ratings\] is not a settings table; the \[ratings\] table was removed in 0.23 with the rating checks; delete the table",
+        ),
         ("[font.heights]\nbody = 3.0\n", r"\[font.heights\] is removed: text heights are the library's fixed heights; delete the table"),
     ],
 )

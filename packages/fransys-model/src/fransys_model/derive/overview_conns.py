@@ -8,21 +8,20 @@ terminal (bridged, three or more ends, wired to a strip) keeps its strip as a bo
 
 from typing import NamedTuple
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import terminal_items
+from fransys_model.derive.facts.roles import conductor_role
 from fransys_model.derive.facts.units import unit_items
-from fransys_model.vocab.enums import ConductorKind
 from fransys_model.vocab.tables import conductors, items
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Port, Unit
 
-from .lookups import item_of_port
 from .memo import Memo
 from .overview import overview_graph
 from .rows import OverviewLinkKind
 
 __all__ = ["Conn", "Through", "connections", "split_through", "unit_connections"]
 
-_PLAIN = frozenset({ConductorKind.WIRE, ConductorKind.CORE})
 _ENDS = 2
 
 
@@ -72,7 +71,7 @@ def connections(model: Model) -> tuple[Conn, ...]:
                     link.kind,
                     link.via,
                     link.via_designation,
-                    wire=record.kind in _PLAIN,
+                    wire=conductor_role(model, conductor).carries,
                 )
             )
     return tuple(found)

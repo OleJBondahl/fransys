@@ -4,6 +4,7 @@ import contextlib
 import dataclasses
 from typing import cast
 lazy from collections.abc import Generator, Mapping
+lazy from types import EllipsisType
 
 from fransys_author.design import Design as EngineDesign
 from fransys_author.errors import AuthorError
@@ -127,15 +128,20 @@ class Design(Devices, Strips, Series, Pairs, Coverage, Units):
         """
         return self._engine._design.draft()
 
-    def _place_node(self, place: str | None) -> Location | None:
-        """The declared location for `place`, or a raise; `None` means no place."""
+    def _place_node(self, place: Location | EllipsisType | None) -> Location | None:
+        """The node of `place`, the design's default for `...`, or a raise; `None` means no place."""
+        if place is ...:
+            return None if self._place is None else self._locations[self._place][0]
         if place is None:
             return None
-        if place not in self._locations:
-            have = natural_join(self._locations) or "none"
-            msg = f"no place {place!r}; declare it with d.location first; places: {have}"
+        if not isinstance(place, Location):
+            msg = f"place= takes a Location from d.location, got {place!r}"
             raise AuthorError(msg)
-        return self._locations[place][0]
+        if place.id not in {node.id for node, _ in self._locations.values()}:
+            have = natural_join(self._locations) or "none"
+            msg = f"no place +{place.key[-1]} in this design; declare it with d.location first; places: {have}"
+            raise AuthorError(msg)
+        return place
 
     def _claim(self, tag: str, *, per_function: bool) -> str:
         """The engine key name for `tag`, claimed once: a repeat raises."""

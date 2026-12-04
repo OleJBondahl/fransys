@@ -1,6 +1,6 @@
 """No module keeps its own side-to-step table: `core.sides.SIDE_STEP` is the one.
 
-A step table is a dict literal whose keys are `Facing.<name>` reads or the side letters "N" "E"
+A step table is a dict literal whose keys are `Direction.<name>` reads or the side letters "N" "E"
 "S" "W" and whose values are tuples. This scans `src/fransys_layout` (and, from
 """
 
@@ -12,7 +12,7 @@ HOMES = ("geometry/exits.py", "core/sides.py")
 
 
 def _is_facing(node: ast.expr | None) -> bool:
-    return isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "Facing"
+    return isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "Direction"
 
 
 def _is_side(node: ast.expr | None) -> bool:
@@ -20,7 +20,7 @@ def _is_side(node: ast.expr | None) -> bool:
 
 
 def step_tables(source: str) -> list[int]:
-    """The line of every dict of `Facing.<x>` keys with tuple values in `source`."""
+    """The line of every dict of `Direction.<x>` keys with tuple values in `source`."""
     return [
         node.lineno
         for node in ast.walk(ast.parse(source))
@@ -33,10 +33,10 @@ def step_tables(source: str) -> list[int]:
 
 def test_the_scan_finds_the_shape_it_looks_for() -> None:
     """It can fail: a step table is found; a map to facings or points is not."""
-    assert step_tables("S = {Facing.N: (0, -1), Facing.S: (0, 1)}") == [1]
-    assert step_tables("B = {Facing.N: Facing.S, Facing.S: Facing.N}") == []
-    assert step_tables("F = {Facing.N: Point(x=1, y=2)}") == []
-    assert step_tables("S = {Facing.N: (0, -1), other: (0, 1)}") == []
+    assert step_tables("S = {Direction.N: (0, -1), Direction.S: (0, 1)}") == [1]
+    assert step_tables("B = {Direction.N: Direction.S, Direction.S: Direction.N}") == []
+    assert step_tables("F = {Direction.N: Point(x=1, y=2)}") == []
+    assert step_tables("S = {Direction.N: (0, -1), other: (0, 1)}") == []
     assert step_tables('S = {"N": (0, -1), "S": (0, 1)}') == [1]
     assert step_tables('S = {"N": "S", "S": "N"}') == []
 

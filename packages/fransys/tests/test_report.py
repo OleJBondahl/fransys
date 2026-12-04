@@ -2,13 +2,18 @@
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys import _codes, _report
 from fransys._finding_text import described_parts, filled_fix
 
 from fransys_model.kernel import SchemaError
 
 _SITE = "https://olejbondahl.github.io/fransys/"
-_PATCHED = fr.build(fr.design("demo_parts"))  # an empty build; the raw findings are patched over it
+
+
+def _patched() -> fr.BuildResult:
+    """An empty build; the raw findings are patched over it."""
+    return built(fr.design("demo_parts"))
 
 
 def test_each_subject_prints_as_an_at_line(monkeypatch):
@@ -42,7 +47,7 @@ def test_each_subject_prints_as_an_at_line(monkeypatch):
 
 def test_a_clean_build_reports_no_notes_line(monkeypatch):
     monkeypatch.setattr(_report, "_raw_findings", lambda _result, _svgs: ())
-    assert fr.report(_PATCHED) == "build: 0 errors, 0 warnings, 0 notes\n"
+    assert fr.report(_patched()) == "build: 0 errors, 0 warnings, 0 notes\n"
 
 
 def test_a_report_fills_the_subject_placeholder_and_keeps_others_literal(monkeypatch):
@@ -73,4 +78,4 @@ def test_a_report_with_a_subject_placeholder_and_no_subject_raises(monkeypatch):
     )
     monkeypatch.setattr(_report, "_raw_findings", lambda _result, _svgs: (finding,))
     with pytest.raises(SchemaError, match=r"LONE_CELL.*<subject>"):
-        fr.report(_PATCHED)
+        fr.report(_patched())

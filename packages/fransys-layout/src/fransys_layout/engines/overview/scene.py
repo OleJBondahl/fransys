@@ -8,7 +8,7 @@ from fransys_layout.engines.overview.sizes import (
     tab_height,
     tab_reach,
 )
-from fransys_layout.geometry import Box, Facing
+from fransys_layout.geometry import Box, Direction
 from fransys_layout.lint._diagram_scene import Scene, SceneBox, SceneLine, SceneText, shapes
 lazy from fransys_layout.engines.overview.sheet_values import (
     DiagramBox,
@@ -24,7 +24,7 @@ def _tab_rect(box: DiagramBox, tab: DiagramTab, text_height: int) -> Box:
     """The tab outside its box edge, centred on the tab's `y`."""
     reach = tab_reach(tab.text_width)
     height = tab_height(text_height)
-    x = box.x + box.width if tab.side is Facing.E else box.x - reach
+    x = box.x + box.width if tab.side is Direction.E else box.x - reach
     return Box(x=x, y=tab.y - height // 2, width=reach, height=height)
 
 

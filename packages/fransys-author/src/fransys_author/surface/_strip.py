@@ -27,7 +27,7 @@ from fransys_model.refdef import lowest_free
 lazy from fransys_author._hint_writes import _write_placement
 lazy from fransys_author._origin import caller_origin
 lazy from fransys_author.design import Scope
-lazy from fransys_author.handles import Group, Strip, Terminal
+lazy from fransys_author.handles import Group, Location, Strip, Terminal
 lazy from fransys_author.surface._pairing import End, Ends
 
 if TYPE_CHECKING:
@@ -308,7 +308,7 @@ class Strips:
         *,
         name: str | None = None,
         description: str = "",
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         pe: str | type[Device] | None = None,
         interface: Marks = False,
         unused: Marks = False,
@@ -333,9 +333,8 @@ class Strips:
         if pe_mpn is not None:
             _one_maker(self, pe_mpn)
         name = floating_name(tag, name, "terminal_strip")
-        where = self._place if place is ... else place
         self._claim(name or tag or "", per_function=False)
-        strip = self._engine.strip(tag, name=name, at=self._place_node(where), description=description, external=external, drawn_with=unit)
+        strip = self._engine.strip(tag, name=name, at=self._place_node(place), description=description, external=external, drawn_with=unit)
         return TerminalStrip(
             name or tag or "",
             strip,

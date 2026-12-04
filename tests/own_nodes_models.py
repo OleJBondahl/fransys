@@ -4,11 +4,10 @@ Most builders return a frozen `Model` of two cabinet instances under one contain
 scale fixture's shape, `n=2`), with one change that makes a part of the `own_nodes` rule matter.
 """
 
-import dataclasses
 from decimal import Decimal
 
-import fransys as fr
 import fransys_parts
+from _factory import built
 from fransys_author.design import Design
 from root_library import freeze
 from scale_units_fixture import PROJECT, build_scale, pump_cabinet
@@ -51,7 +50,7 @@ def _build_with(extra):
         for terminal in field:
             container.unused(terminal)
     extra(d, container, er)
-    return fr.build(parts, d.draft()).model
+    return built(parts, d.draft()).model
 
 
 def _fld_group(d):
@@ -258,36 +257,5 @@ def cable_ends_in_a_unit_location():
             _at(cable, c1),
             _at(plug, c2),
             _at(loose, c3),
-        )
-    )
-
-
-def units_naming_each_other_as_parent():
-    """Units `x` and `y` are each other's `parent`; each has an item at its own location.
-
-    `x`'s item is also in the group `=G`. `+Z` holds an item in no unit.
-    """
-    unit_x, unit_y = _unit("x"), _unit("y")
-    unit_x = dataclasses.replace(unit_x, parent=unit_y.id)
-    unit_y = dataclasses.replace(unit_y, parent=unit_x.id)
-    cx, cy, cz = (_node(Aspect.LOCATION, name) for name in ("CX", "CY", "CZ"))
-    group = _node(Aspect.FUNCTION, "G")
-    item_x, item_y = _item("item-x", unit=unit_x), _item("item-y", unit=unit_y)
-    loose = _item("loose")
-    return _freeze(
-        (
-            unit_x,
-            unit_y,
-            cx,
-            cy,
-            cz,
-            group,
-            item_x,
-            item_y,
-            loose,
-            _at(item_x, cx),
-            _at(item_x, group),
-            _at(item_y, cy),
-            _at(loose, cz),
         )
     )

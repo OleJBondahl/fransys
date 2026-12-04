@@ -14,7 +14,6 @@ from fransys_model.derive.facts.part_poles import (
     pole_count,
     pole_pin_names,
     poles_of_template,
-    unlinked_poles,
 )
 from fransys_model.derive.facts.part_throws import (
     THROW_WORDS,
@@ -39,7 +38,6 @@ __all__ = [
     "pole_pin_names",
     "poles_of_template",
     "template_throws",
-    "unlinked_poles",
 ]
 
 

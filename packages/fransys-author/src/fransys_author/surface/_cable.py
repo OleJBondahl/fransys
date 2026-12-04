@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, override
 lazy from types import EllipsisType
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port, Terminal
+from fransys_author.handles import Location, Port, Terminal
 from fransys_author.surface._carry import earth_pin, element_name, refuse_carried
 from fransys_author.surface._device import part_mpn
 from fransys_author.surface._drawn_with import UnitHandle, drawn_with_unit
@@ -211,6 +211,13 @@ class Cable(SeriesBridge):
             )
             raise AuthorError(msg)
 
+    def _refuse_pe_end(self, before: _Side, after: _Side) -> None:
+        """A PE end passed to a cable with no GNYE core has no core to land on: refuse, not drop."""
+        for side, (_, ends) in ("first", before), ("last", after):
+            if ends.pe is not None:
+                msg = f"{self._label} has no GNYE core for the PE end of the {side} element: use a cable with a GNYE core, or connect PE with d.earth"
+                raise AuthorError(msg)
+
     def _core_pairs(self, pairs: list[tuple[Port, Port]], taken: set[int]) -> None:
         """Wire each pair on the next free core outside `taken`, or refuse when too few remain."""
         free = [i for i in self._conductor_cores() if i not in taken]
@@ -233,7 +240,9 @@ class Cable(SeriesBridge):
             self._refuse_without_pe(before, after, len(pairs))
         taken = self._used | ({pe_core} if pe_core else set())
         self._core_pairs(pairs, taken)
-        if pe_core is not None:
+        if pe_core is None:
+            self._refuse_pe_end(before, after)
+        else:
             self._by.setdefault(pe_core, series)
         self._land_pe(design, pe_core, (before, after))
 
@@ -247,7 +256,7 @@ class Cables:
         part: str | type[Device],
         *,
         length_m: float | str | Decimal | None = None,
-        place: str | EllipsisType | None = ...,
+        place: Location | EllipsisType | None = ...,
         parent: Device | None = None,
         name: str | None = None,
         external: bool = False,
@@ -259,7 +268,6 @@ class Cables:
         """
         name = floating_name(tag, name, "cable")
         mm = _length_mm(length_m)
-        where = self._place if place is ... else place
         parent_id = None if parent is None else cable_parent_item(parent)
         unit = drawn_with_unit(
             self._engine, drawn_with, external=external, who=("d.cable", name or tag or ""), parent=None if parent_id is None else parent_id.id
@@ -270,7 +278,7 @@ class Cables:
             name=key,
             tag=tag,
             length_mm=mm,
-            at=self._place_node(where),
+            at=self._place_node(place),
             group=self._group,
             parent=parent_id,
             external=external,

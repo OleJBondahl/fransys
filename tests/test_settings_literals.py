@@ -45,14 +45,22 @@ def _literal(node: ast.expr) -> bool:
     return _numeric(node)
 
 
+def _unit_identity(value: ast.expr) -> bool:
+    """`Decimal(1)` or `Decimal("1")` is the unit-conversion identity, a unit and no setting."""
+    if not (isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "Decimal" and len(value.args) == 1):
+        return False
+    arg = value.args[0]
+    return isinstance(arg, ast.Constant) and arg.value in {1, "1"} and not isinstance(arg.value, bool)
+
+
 def _targets(stmt: ast.stmt) -> list[str]:
     """The plain names a statement binds to a literal value, else none."""
     if isinstance(stmt, ast.AnnAssign):
-        if stmt.value is not None and isinstance(stmt.target, ast.Name) and _literal(stmt.value):
+        if stmt.value is not None and isinstance(stmt.target, ast.Name) and _literal(stmt.value) and not _unit_identity(stmt.value):
             return [stmt.target.id]
         return []
     if isinstance(stmt, ast.Assign) and _literal(stmt.value):
-        return [target.id for target in stmt.targets if isinstance(target, ast.Name)]
+        return [target.id for target in stmt.targets if isinstance(target, ast.Name) and not _unit_identity(stmt.value)]
     return []
 
 
@@ -108,3 +116,10 @@ def test_synthetic_no_suffix_str_or_function_local_counts_zero():
 def test_synthetic_two_sites_count_two():
     source = "A_PCT = -2\n\n\nclass B:\n    w_width = 3.5\n"
     assert len(setting_literals(source)) == 2
+
+
+def test_synthetic_unit_identity_counts_zero_under_any_name():
+    for value in ("Decimal(1)", 'Decimal("1")'):
+        assert setting_literals(f"_MM = {value}\nOTHER_PITCH = {value}\n") == []
+    assert setting_literals("_MM = Decimal(2)\nB_MM = Decimal('2.5')\n") == [(1, "_MM"), (2, "B_MM")]
+    assert setting_literals("X_MM = 1.0\nY_MM = 1\n") == [(1, "X_MM"), (2, "Y_MM")]

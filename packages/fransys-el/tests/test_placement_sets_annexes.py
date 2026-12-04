@@ -1,6 +1,7 @@
 """A scoped problem keeps the annexes of its own symbols and drops the others' (TEXT-STAGE)."""
 
 import fransys as fr
+from _factory import built
 from _model_build_cover import unit_document
 from conventions_fixtures import house
 from fransys.colours import BU
@@ -23,7 +24,7 @@ def _built():
     d.series(second.coil["A2"], third.coil["A1"], wire=(BU, 0.5))
     d.series(third.coil["A2"], first.coil["A1"], wire=(BU, 0.5))
     drafts = (d, unit_document(cab))
-    model = fr.build(*drafts).model
+    model = built(*drafts).model
     return model, symbol_kit(model, LIBRARY)
 
 

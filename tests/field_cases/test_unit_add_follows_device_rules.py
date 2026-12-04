@@ -41,7 +41,7 @@ def test_add_joins_the_block_and_the_default_place() -> None:
 def test_add_takes_place_with_devices_meaning() -> None:
     """Outside a block no group; `place="C2"` replaces the default; `place=None` has none."""
     d = _design()
-    b = d.add(_board, "B", place="C2")
+    b = d.add(_board, "B", place=d.location("C2", ""))
     with d.function("PLC", "Control"):
         c = d.add(_board, "C", place=None)
     model = fr.build(d).model

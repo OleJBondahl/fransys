@@ -45,14 +45,14 @@ _FUNCTION_ROWS: frozendict[FunctionKind, FunctionRole] = frozendict(
         _F.PROTECTION: FunctionRole(protects=True, through=True, band="protection"),
         # _rest.py:20 and _poles.py:15 count SWITCH a contact; accessory_blocks.py:18 does not
         _F.SWITCH: FunctionRole(contact=True, through=True, band="switch"),
-        # defaults.py:70 KIND_ROLES terminal, boxy
-        _F.TERMINAL: FunctionRole(terminal=True, box=True, band="terminal"),
-        # defaults.py:70 KIND_ROLES connector, boxy (a pin group)
-        _F.CONNECTOR: FunctionRole(pin_group=True, box=True),
-        # defaults.py:70 KIND_ROLES plc_channel, boxy
-        _F.PLC_CHANNEL: FunctionRole(channel=True, box=True),
+        # defaults.py:70 KIND_ROLES terminal
+        _F.TERMINAL: FunctionRole(terminal=True, band="terminal"),
+        # defaults.py:70 KIND_ROLES connector (a pin group)
+        _F.CONNECTOR: FunctionRole(pin_group=True),
+        # defaults.py:70 KIND_ROLES plc_channel
+        _F.PLC_CHANNEL: FunctionRole(channel=True),
         # derive/facts/energy_flow.py:34 a supply gives energy out
-        _F.SUPPLY: FunctionRole(energy=Energy.OUT, band="supply"),
+        _F.SUPPLY: FunctionRole(supply=True, energy=Energy.OUT, band="supply"),
         _F.LOAD: FunctionRole(through=True, energy=Energy.IN, band="load"),
         _F.SENSOR: FunctionRole(band="sensor"),
         # R3837: a non-PLC device's control input or status output; draws as a generic box pin

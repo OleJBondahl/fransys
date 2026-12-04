@@ -2,11 +2,12 @@
 
 import tempfile
 from pathlib import Path
-from typing import NamedTuple, cast
+from typing import Any, NamedTuple, cast
 lazy from collections.abc import Mapping
 
 import fransys as fr
 import pytest
+from _factory import built
 from conventions_fixtures import house
 from fransys_el import build, lay_out_drawn, symbol_kit
 from fransys_el.placement_ids import symbol_ids
@@ -75,7 +76,7 @@ def _star_model(*, parent_lamps: int, own_document: bool = True):
         cover.write_text("# Star\n", encoding="utf-8")
         preset = fr.DocumentPreset.CABINET_SCHEMATIC
         own = [fr.document(preset, "demo-star", cover=cover)] if own_document else []
-        return fr.build(d, *own, fr.document(preset, cabinet, cover=cover)).model
+        return built(d, *own, fr.document(preset, cabinet, cover=cover)).model
 
 
 def _unit_fit(parent_lamps: int):
@@ -102,11 +103,15 @@ def test_a_tag_box_of_a_multi_document_build_is_the_single_document_one() -> Non
     assert _arrow(many, box_kit(many), None) == _arrow(one, box_kit(one), None)
 
 
+def _records(laid) -> list[Any]:
+    return list(layout_of(laid, LinkMarker).values())
+
+
 def _laid_markers(model, kit):
     conventions = house()
     problem, _ = build(model, kit, conventions, LIBRARY)
     laid, *_ = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
-    return laid, list(layout_of(laid, LinkMarker).values())
+    return laid, _records(laid)
 
 
 def _body(rec, size):
@@ -119,10 +124,10 @@ def _body(rec, size):
 
 
 @pytest.mark.rule("REF-BOX-OWN-LENGTH")
-def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_keeps_its_record() -> None:
+def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_keeps_its_record(channels23) -> None:
     """R2175: tags of different texts draw different lengths, each the measured box of its text and inside the arrow's reserve."""
-    model = channels_model(23)
-    laid, records = _laid_markers(model, box_kit(model))
+    laid = channels23[3]
+    records = _records(laid)
     tags = [r for r in records if r.key[3] not in LONE_KINDS]
     assert tags
     lengths = set()

@@ -62,8 +62,8 @@ def stand_pins(
 
 
 def cut_stands(problem: PlacementProblem, cut: CutResult) -> dict[PinRef, dict[Orientation, PinRef | None]]:
-    """`stand_pins` of a finished cut, on the one `stubbed` fact `stubs` settled."""
-    return stand_pins(problem.facts.far_ends, (cut.spec.drawn, cut.flow.fans, cut.spec.stubbed), problem.symbols)
+    """`stand_pins` of a finished cut, on its one `carried` fact (the cut ledger computes it once)."""
+    return stand_pins(problem.facts.far_ends, (cut.spec.drawn, cut.flow.fans, cut.spec.carried), problem.symbols)
 
 
 def carried_pins(refs: Sequence[Ref], ink: Collection[Pair], mated: Collection[PinRef]) -> frozenset[PinRef]:

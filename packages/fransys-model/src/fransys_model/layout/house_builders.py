@@ -12,7 +12,6 @@ lazy from fransys_model.vocab.document import Document
 
 from .house_export import DesignationForm, ExportForm
 from .house_lists import Lists
-from .house_ratings import RatingsForm
 from .house_text import (
     FrameForm,
     FrontPages,
@@ -41,7 +40,7 @@ _FORMS = {
     "revision_table": RevisionTableForm,
     "revision": RevisionForm,
 }
-_LAST = {"export": ExportForm, "designation": DesignationForm, "ratings": RatingsForm}
+_LAST = {"export": ExportForm, "designation": DesignationForm}
 HOUSE_TABLES = (*_FORMS, "words", "lists", *_LAST)
 
 
@@ -93,15 +92,18 @@ def house_records(tables: Mapping[str, Mapping[str, object]]) -> tuple[Record, .
     )
 
 
-def front_pages_records(counts: Mapping[Id[Document], int], diagrams: Mapping[Id[Document], int]) -> tuple[Record, ...]:
-    """One `FrontPages` record per document of `counts` (its Typst front count) with its `diagrams` sheet count, in the mapping's order."""
+def front_pages_records(counts: Mapping[Id[Document], int], diagrams: Mapping[Id[Document], int] | None = None) -> tuple[Record, ...]:
+    """One `FrontPages` record per document of `counts` (its Typst front count) with its `diagrams` sheet count, in the mapping's order.
+
+    Without `diagrams` the count is not yet known and each record keeps `None`.
+    """
     return tuple(
         FrontPages(
             id=make_id(FrontPages, key := ("build", "front_pages", str(document))),
             key=key,
             document=document,
             count=count,
-            diagrams=diagrams[document],
+            diagrams=None if diagrams is None else diagrams[document],
         )
         for document, count in counts.items()
     )

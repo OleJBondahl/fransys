@@ -7,6 +7,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import built
 from _model_build_cover import unit_document
 from conventions_fixtures import house
 from fransys_el import build, symbol_kit
@@ -128,15 +129,15 @@ def test_a_terminal_a_cut_reaches_is_drawn_with_its_reference_and_a_spare_is_lis
     """layout-0463: a nested unit's strip and a unit's boundary strip wired from outside are drawn in the unit's set; a spare is not."""
     root = Path(tempfile.mkdtemp())
     d = fr.design("demo_parts")
-    d.location("C1", "Cabinet")
+    c1 = d.location("C1", "Cabinet")
     d.add(_outer, "U1")
-    box = d.add(_box, "U3", place="C1")
-    outside = d.device("H9", "DEMO-LAMP-24", place="C1")
-    ret = d.terminal_strip("X9", "DEMO-TB-2.5", place="C1")
+    box = d.add(_box, "U3", place=c1)
+    outside = d.device("H9", "DEMO-LAMP-24", place=c1)
+    ret = d.terminal_strip("X9", "DEMO-TB-2.5", place=c1)
     d.series(outside.lamp["1"], box.X1[1].outer, wire=("WH", 0.75))
     d.series(outside.lamp["2"], ret.run("0V", 1)[1].inner, wire=("WH", 0.75))
     docs = [unit_document(name) for name in ("demo-cut-outer", "demo-cut-inner", "demo-cut-box")]
-    result = fr.build(d, *docs)
+    result = built(d, *docs)
     fr.write(result, root / "out", intermediates=root / "inter")
     codes = [f.code for f in result.findings]
     assert "CONNECTION_NOT_DRAWN" not in codes
@@ -192,7 +193,7 @@ def _rail_model() -> Any:
     for pair, pole in ((io.terminals[:2], "1"), (io.terminals[2:], "2")):
         for terminal, lamp in zip(pair, lamps, strict=True):
             d.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
-    return fr.build(d, unit_document("demo-rail-box")).model
+    return built(d, unit_document("demo-rail-box")).model
 
 
 def _built(model: Any) -> tuple[Any, Any, Any, Any]:

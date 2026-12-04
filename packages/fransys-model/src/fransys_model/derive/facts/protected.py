@@ -3,8 +3,9 @@
 from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.closure import link_groups, physical_nets
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
-from fransys_model.vocab.tables import functions, ports, supply_systems
+from fransys_model.vocab.tables import supply_systems
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -18,7 +19,7 @@ __all__ = ["protected_by"]
 def _roots(first: Mapping[Id[Port], Id[Port]], model: Model, behind: frozenset[Id[Item]]) -> frozenset[Id[Port]]:
     """The nets of the supplies' pins that sit on no protective device: a supply's own net."""
     pins = (pin for supply in supply_systems(model).values() for pin in supply.pins)
-    return frozenset(first[pin] for pin in pins if functions(model)[ports(model)[pin].function].item not in behind)
+    return frozenset(first[pin] for pin in pins if item_of_port(model, pin) not in behind)
 
 
 def _walk(roots: frozenset[Id[Port]], edges: tuple[tuple[Id[Item], frozenset[Id[Port]]], ...]) -> dict[Id[Port], set[Id[Item]]]:

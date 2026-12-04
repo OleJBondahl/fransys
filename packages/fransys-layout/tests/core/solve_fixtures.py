@@ -43,7 +43,7 @@ def tag_on_the_wire() -> tuple[PlacementProblem, CutResult, Placement, Options]:
     cut = pipeline_fixtures.cut_of(prob, opts)
     ends = (RefEnd(1, None, PinRef("k00", "n")), RefEnd(1, None, PinRef("k02", "s")))
     plan = (*cut.spec.reference_plan, Ref("x9", RefKind.TAG, ends))
-    cut = replace(cut, spec=PageSpec(cut.spec.pages, plan, cut.spec.findings, drawn=cut.spec.drawn, stubbed=cut.spec.stubbed, leads=cut.spec.leads))
+    cut = replace(cut, spec=PageSpec(cut.spec.pages, plan, cut.spec.findings, drawn=cut.spec.drawn, carried=cut.spec.carried, leads=cut.spec.leads))
     return prob, cut, pipeline_fixtures.placed_from(cut, prob, opts), opts
 
 

@@ -62,6 +62,7 @@ _MODEL_MODULES: tuple[str, ...] = (
 #: package (decision 0103).
 _EXTRA_MODULES: tuple[str, ...] = (
     "fransys.colours",
+    "fransys.inputs",
     "fransys_author.surface",
     "fransys_author.surface.colours",
     "fransys_layout.core",
@@ -226,9 +227,9 @@ def docstring_line_count(constant: ast.Constant) -> int:
 
 _SNAPSHOT_HEADER = """\
 # The API surface by name: each surface module and the sorted names in its `__all__`.
-# tests/test_surface.py fails on any difference; an order names the surface move.
-# Regenerate by hand, in a commit that an order names:
+# tests/test_surface.py fails on any difference. Written only by
 #   uv run python scripts/lean_surface.py --write
+# one name per line, so two appends do not conflict.
 """
 
 
@@ -236,8 +237,7 @@ def write_snapshot(path: Path = SNAPSHOT) -> None:
     """Write `surface.toml`: header, then `[modules]` with each module's sorted `__all__`."""
     lines = [_SNAPSHOT_HEADER, "[modules]"]
     for module, names in sorted(surface_names().items()):
-        items = ", ".join(f'"{name}"' for name in sorted(names))
-        lines.append(f'"{module}" = [{items}]')
+        lines.append("\n".join([f'"{module}" = [', *(f'  "{name}",' for name in sorted(names)), "]"]))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

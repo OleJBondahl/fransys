@@ -82,8 +82,8 @@ def test_a_reference_prints_the_function_segment_before_the_location_segment() -
     assert aspect_text(plant.model(), relay, PrintContext()) == "=G1+C1+SUB"
 
 
-def test_the_scheme_holds_a_sign_per_aspect_and_the_iec_letter_rules() -> None:
-    """Every aspect has its sign; A, I, O are forbidden and D, L, V, Y, Z reserved."""
+def test_the_scheme_holds_a_sign_per_aspect_and_the_reference_aspects() -> None:
+    """Every aspect has its sign."""
     scheme = DESIGNATION_SCHEME
     assert {aspect: scheme.sign(aspect) for aspect in (Aspect.FUNCTION, Aspect.PRODUCT, Aspect.LOCATION)} == {
         Aspect.FUNCTION: "=",
@@ -91,16 +91,6 @@ def test_the_scheme_holds_a_sign_per_aspect_and_the_iec_letter_rules() -> None:
         Aspect.LOCATION: "+",
     }
     assert scheme.reference_aspects == (Aspect.FUNCTION, Aspect.LOCATION)
-    assert scheme.forbidden_letters == frozenset("AIO")
-    assert scheme.reserved_letters == frozenset("DLVYZ")
-    assert [scheme.letter_rule(code) for code in ("A1", "O", "K", "Z", "DX")] == [
-        "forbidden",
-        "forbidden",
-        None,
-        "reserved",
-        "reserved",
-    ]
-    assert scheme.class_code == "[A-Z]{1,3}"
 
 
 def test_the_scheme_join_writes_each_sign_and_leaves_the_first_off_when_bare() -> None:
@@ -136,7 +126,7 @@ def test_a_product_node_prints_its_dash_designation() -> None:
 
 
 def test_a_terminal_of_an_undesignated_strip_is_refused_naming_the_strip() -> None:
-    """KI-1228 tripwire (NUMBERING-CRASH): the refusal asks the terminal's strip too, so it names the strip, not a bare crash."""
+    """NUMBERING-CRASH tripwire: the refusal asks the terminal's strip too, so it names the strip, not a bare crash."""
     plant = Plant()
     strip = plant.item("spare")
     term = plant.item("spare-t1", parent=strip)

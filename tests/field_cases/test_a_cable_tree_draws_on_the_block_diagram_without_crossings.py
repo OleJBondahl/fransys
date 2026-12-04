@@ -1,6 +1,7 @@
 """Field case: a tree of seven connector devices joined by six cables draws on the block diagram with no crossings.
 The bug: two lines left the hub's east side, and the lower-starting one's first run crossed the other's vertical run.
-Fixed by no decision record named; the rule: no two lines of a cable tree cross at the system top."""
+The hub is a four-pin connector, so each pin takes at most two cores (R4279)."""
+# Fixed by no decision record named; the rule: no two lines of a cable tree cross at the system top.
 
 import tempfile
 from functools import cache
@@ -16,9 +17,15 @@ _TAGS = ("P1", "P2", "P3", "P4", "P5", "P6", "P7")
 
 
 def _wire(d: Any, external: tuple[str, ...]) -> None:
-    devices = {tag: d.device(tag, "DEMO-CONN-2P", external=tag in external) for tag in _TAGS}
+    """The hub P1 is a four-pin connector: its five cores spread over the pins, none over two."""
+    devices = {tag: d.device(tag, "DEMO-CONN-4P" if tag == "P1" else "DEMO-CONN-2P", external=tag in external) for tag in _TAGS}
+    used = dict.fromkeys(_TAGS, 0)
     for n, (a, b) in enumerate(_EDGES, start=1):
-        d.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a][1], devices[b][1])
+        pins = []
+        for tag in (a, b):
+            pins.append(devices[tag][1 + used[tag] % 4 if tag == "P1" else 1])
+            used[tag] += 1
+        d.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=2).core(1, *pins)
 
 
 @cache

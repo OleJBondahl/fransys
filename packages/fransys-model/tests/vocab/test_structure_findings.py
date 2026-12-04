@@ -1,22 +1,24 @@
 """Tests: every finding code of `check_structure`, firing and not firing."""
 
+import dataclasses
+import importlib
+import pkgutil
 from decimal import Decimal
 from typing import Any
 
 import pytest
 from plant import Plant
 
+import fransys_model.vocab as vocab_package
 from fransys_model.checks.scaling import SCALING_NOT_ANALOGUE, SCALING_RANGE_INVALID, check_scaling
 from fransys_model.checks.structure import (
     ASPECT_CROSS_PARENT,
-    ASPECT_CYCLE,
-    UNIT_CYCLE,
     check_structure,
 )
-from fransys_model.checks.terminal_point_capacity import TERMINAL_POINT_OVERFILLED, check_terminal_point_capacity
+from fransys_model.checks.terminal_point_capacity import POINT_OVERFILLED, check_terminal_point_capacity
 from fransys_model.checks.terminal_two_pins import TERMINAL_MORE_THAN_TWO_PINS, check_terminal_two_pins
 from fransys_model.elecdef import Connection, Signal
-from fransys_model.kernel import Draft, Finding, Id, Model, Origin, Severity, freeze, make_id
+from fransys_model.kernel import Draft, Finding, FreezeError, Id, Model, Origin, Severity, freeze, make_id
 from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, PartCategory, PortBoundary
 from fransys_model.vocab.aspects import AspectNode, Placement
 from fransys_model.vocab.connectivity import Conductor
@@ -69,18 +71,40 @@ def _ids(*records: Any) -> tuple[Id[Any], ...]:
     return tuple(sorted(record.id for record in records))
 
 
-# ---- ASPECT_CYCLE -------------------------------------------------------------------------
+# ---- parent cycles are refused at freeze -----------------------------------------------------
 
 
-def test_two_nodes_that_are_each_others_parent_are_one_error_naming_both() -> None:
-    """One finding per cycle, subjects its members, message the labels."""
-    a, b = _node("a", parent="b"), _node("b", parent="a")
-    (finding,) = _of(_freeze(a, b), ASPECT_CYCLE)
-    assert (finding.severity, finding.subjects) == (Severity.ERROR, _ids(a, b))
-    assert "A, B" in finding.message
+def _refused_text(*records: Any) -> str:
+    with pytest.raises(FreezeError) as excinfo:
+        _freeze(*records)
+    (error,) = excinfo.value.errors
+    return str(error)
 
 
-# ---- ASPECT_CROSS_PARENT ------------------------------------------------------------------
+def test_two_aspect_nodes_that_are_each_others_parent_are_refused_naming_both() -> None:
+    text = _refused_text(_node("a", parent="b"), _node("b", parent="a"))
+    assert "aspect_node a" in text
+    assert "aspect_node b" in text
+    assert "does not lead back to itself" in text
+
+
+def test_two_items_that_are_each_others_parent_are_refused_naming_both() -> None:
+    text = _refused_text(_item("a", parent="b"), _item("b", parent="a"))
+    assert "item a" in text
+    assert "item b" in text
+    assert "does not lead back to itself" in text
+
+
+def test_two_units_that_are_each_others_parent_are_refused_naming_both() -> None:
+    plant = Plant()
+    plant.unit("a", parent=make_id(Unit, ("b",)))
+    plant.unit("b", parent=make_id(Unit, ("a",)))
+    with pytest.raises(FreezeError) as excinfo:
+        plant.model()
+    (error,) = excinfo.value.errors
+    assert "unit a" in str(error)
+    assert "unit b" in str(error)
+    assert "does not lead back to itself" in str(error)
 
 
 def test_a_node_parented_under_another_aspect_is_one_error_naming_both() -> None:
@@ -91,28 +115,25 @@ def test_a_node_parented_under_another_aspect_is_one_error_naming_both() -> None
     assert finding.message == "function node C is parented under location node P"
 
 
+def test_the_record_types_with_an_id_parent_are_the_trees_freeze_checks_for_cycles() -> None:
+    """A new record type with a `parent` Id is a new tree: freeze's cycle refusal must cover it (R4493.3 (a))."""
+    modules = [importlib.import_module(m.name) for m in pkgutil.walk_packages(vocab_package.__path__, "fransys_model.vocab.")]
+    found = {
+        cls
+        for module in modules
+        for cls in vars(module).values()
+        if isinstance(cls, type)
+        and cls.__module__ == module.__name__
+        and dataclasses.is_dataclass(cls)
+        and any(f.name == "parent" and "Id[" in str(f.type) for f in dataclasses.fields(cls))
+    }
+    assert found == {Unit, Item, AspectNode}
+
+
 # ---- PLACEMENT_DUPLICATE ------------------------------------------------------------------
 
 
-# ---- CONTAINMENT_CYCLE --------------------------------------------------------------------
-
-
 # ---- the shape of the result --------------------------------------------------------------
-
-
-# ---- UNIT_CYCLE ---------------------------------------------------------------------------
-
-
-def test_two_units_that_are_each_others_parent_are_one_error_naming_both() -> None:
-    plant = Plant()
-    plant.unit("a", parent=make_id(Unit, ("b",)))
-    plant.unit("b", parent=make_id(Unit, ("a",)))
-    (finding,) = _of(plant.model(), UNIT_CYCLE)
-    assert finding.subjects == tuple(sorted((make_id(Unit, ("a",)), make_id(Unit, ("b",)))))
-    assert "the parent chain of units" in finding.message
-
-
-# ---- TERMINAL_MORE_THAN_TWO_PINS ----------------------------------------------------------
 
 
 def _terminal(pins: int) -> Model:
@@ -140,10 +161,15 @@ def test_a_terminal_with_three_ports_is_refused_with_its_fix_and_two_ports_pass(
     assert check_terminal_two_pins(_terminal(2)) == ()
 
 
-# ---- TERMINAL_POINT_OVERFILLED (R1266, R1268) ---------------------------------------------
+# ---- POINT_OVERFILLED (R1266, R1268) ---------------------------------------------
 
 
-def _wired_terminal(per_clamp: int | None, wires: int, kind: ConductorKind = ConductorKind.WIRE, *, partless: bool = False) -> Model:
+def _port(owner: Function, name: str) -> Port:
+    key = (*owner.key, name)
+    return Port(id=make_id(Port, key), key=key, function=owner.id, template=None, name=name, boundary=PortBoundary.GENERIC)
+
+
+def _wired_terminal(per_clamp: int | None, wires: int, kind: ConductorKind = ConductorKind.WIRE) -> Model:
     """A terminal `x1` whose external port takes `wires` conductors of `kind` from a device; `per_clamp` is its part's `Connection`."""
     item, device = _item("x1"), _item("k1")
     part = Part(
@@ -154,17 +180,13 @@ def _wired_terminal(per_clamp: int | None, wires: int, kind: ConductorKind = Con
         id=make_id(Function, ("x1", "t")),
         key=("x1", "t"),
         item=item.id,
-        template=None if partless else template.id,
+        template=template.id,
         name="t",
         kind=FunctionKind.TERMINAL,
     )
     other = Function(id=make_id(Function, ("k1", "f")), key=("k1", "f"), item=device.id, template=None, name="f", kind=FunctionKind.GENERIC)
 
-    def port(owner: Function, name: str) -> Port:
-        key = (*owner.key, name)
-        return Port(id=make_id(Port, key), key=key, function=owner.id, template=None, name=name, boundary=PortBoundary.GENERIC)
-
-    external, pins = port(function, "external"), [port(other, str(n)) for n in range(wires)]
+    external, pins = _port(function, "external"), [_port(other, str(n)) for n in range(wires)]
     conductors = [
         Conductor(id=make_id(Conductor, ("c", pin.name)), key=("c", pin.name), a=pin.id, b=external.id, kind=kind, carrier=None) for pin in pins
     ]
@@ -172,31 +194,42 @@ def _wired_terminal(per_clamp: int | None, wires: int, kind: ConductorKind = Con
     if per_clamp is not None:
         key = ("p", "t", "connection")
         facets = [BlockFacet(id=make_id(BlockFacet, key), key=key, subject=template.id, block=Connection(conductors_per_clamp=per_clamp))]
-    return _freeze(item, device, part, template, function, other, port(function, "internal"), external, *pins, *conductors, *facets)
+    return _freeze(item, device, part, template, function, other, _port(function, "internal"), external, *pins, *conductors, *facets)
 
 
 @pytest.mark.rule("CONDUCTORS-PER-POINT")
 def test_two_wires_on_a_plain_terminal_point_are_refused_and_on_a_twin_are_clean() -> None:
     (finding,) = check_terminal_point_capacity(_wired_terminal(None, 2))
-    assert (finding.code, finding.severity) == (TERMINAL_POINT_OVERFILLED, Severity.ERROR)
+    assert (finding.code, finding.severity) == (POINT_OVERFILLED, Severity.ERROR)
     assert "'external'" in finding.message
     assert "has 2 conductors but its part takes 1" in finding.message
-    assert "DEMO-TB-2.5-TWIN" in finding.message
+    assert "loop through a terminal" in finding.fix
     assert check_terminal_point_capacity(_wired_terminal(2, 2)) == ()
-    assert [f.code for f in check_terminal_point_capacity(_wired_terminal(2, 3))] == [TERMINAL_POINT_OVERFILLED]
-
-
-def test_a_partless_terminal_point_names_the_strip_and_the_count_to_state_while_a_part_keeps_its_text() -> None:
-    """N8: a part-less strip is told to get a part stating the measured count; a part's own text is unchanged."""
-    (bare,) = check_terminal_point_capacity(_wired_terminal(None, 2, partless=True))
-    assert "a terminal part that states conductors_per_clamp = 2" in bare.message
-    (stated,) = check_terminal_point_capacity(_wired_terminal(None, 2))
-    assert "use a part that states more conductors_per_clamp" in stated.message
-    assert "give" not in stated.message
+    assert [f.code for f in check_terminal_point_capacity(_wired_terminal(2, 3))] == [POINT_OVERFILLED]
 
 
 def test_a_bridge_counts_no_conductor_on_a_terminal_point() -> None:
     assert check_terminal_point_capacity(_wired_terminal(None, 2, ConductorKind.JUMPER)) == ()
+
+
+def _wired_device_pin(wires: int) -> Model:
+    """A part-less device `k1` whose pin `p` takes `wires` conductors, one from each pin of device `k2`."""
+    sink, source = _item("k1"), _item("k2")
+    target = Function(id=make_id(Function, ("k1", "f")), key=("k1", "f"), item=sink.id, template=None, name="f", kind=FunctionKind.GENERIC)
+    origin = Function(id=make_id(Function, ("k2", "f")), key=("k2", "f"), item=source.id, template=None, name="f", kind=FunctionKind.GENERIC)
+
+    pin, pins = _port(target, "p"), [_port(origin, str(n)) for n in range(wires)]
+    wired = [
+        Conductor(id=make_id(Conductor, ("c", q.name)), key=("c", q.name), a=q.id, b=pin.id, kind=ConductorKind.WIRE, carrier=None) for q in pins
+    ]
+    return _freeze(sink, source, target, origin, pin, *pins, *wired)
+
+
+def test_a_device_pin_takes_two_conductors_by_default_and_refuses_a_third() -> None:
+    """The device-pin default of 2 (R4279, R4280): the least a parallel chain needs, in and out on a middle pin."""
+    assert check_terminal_point_capacity(_wired_device_pin(2)) == ()
+    (finding,) = check_terminal_point_capacity(_wired_device_pin(3))
+    assert (finding.code, "has 3 conductors but its part takes 2" in finding.message) == (POINT_OVERFILLED, True)
 
 
 # ---- SCALING_* (R1753, model-0425) --------------------------------------------------------

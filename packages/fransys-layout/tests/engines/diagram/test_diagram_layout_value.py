@@ -3,6 +3,7 @@
 from typing import Any
 
 import pytest
+from symdef import Direction
 
 from fransys_layout import (
     DiagramLayout,
@@ -25,7 +26,7 @@ def _line() -> DiagramLine:
 
 
 def _marker(b: str = "b") -> PlacedMarker:
-    return PlacedMarker(cable=_id("w"), a=_id("a"), b=_id(b), at_sheet=2, x=16, y=0)
+    return PlacedMarker(cable=_id("w"), a=_id("a"), b=_id(b), at_sheet=2, x=16, y=0, facing=Direction.E)
 
 
 def _sheet(number: int, lines=(), markers=()) -> PlacedSheet:

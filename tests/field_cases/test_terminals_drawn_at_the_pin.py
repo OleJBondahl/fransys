@@ -23,6 +23,7 @@ def _feed(d: fr.Design, groups: list[str], *, coils: list[int], pin: str = "A1")
     opened: dict[int, Any] = {}
     terminal: Any = None
     psu: Any = None
+    prev: Any = None
     for number in sorted({0, *coils}):
         with d.function(groups[number], f"Group {number}") as opened[number]:
             if number == 0:
@@ -42,7 +43,10 @@ def _feed(d: fr.Design, groups: list[str], *, coils: list[int], pin: str = "A1")
                         d.series(other, psu.output["-"], wire=(BU, 0.5))
                     else:  # on a later page the open pin is fed from above, through a lamp, so the coil stands as before
                         lamp = d.device(f"H{k}", "DEMO-LAMP-24")
-                        d.series(psu.output["+"], lamp.lamp[1], wire=(BU, 0.5))
+                        d.series(
+                            psu.output["+"] if prev is None else prev.lamp[1], lamp.lamp[1], wire=(BU, 0.5)
+                        )  # a pin takes two conductors: the lamps chain
+                        prev = lamp
                         d.series(lamp.lamp[2], other, wire=(BU, 0.5))
     return opened
 

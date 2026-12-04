@@ -7,6 +7,7 @@ outward). A subject with no drawn ancestor is left out of that view (overview-00
 
 from typing import Any, cast
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.kernel import parent_chain
 from fransys_model.layout import OverviewRef, OverviewRefKind
 from fransys_model.vocab import Aspect, SubjectKind
@@ -17,7 +18,7 @@ lazy from fransys_model.vocab.core import Function, Item, Port, Unit
 
 from .facts.subjects import subject_kind
 from .kinds import item_role
-from .lookups import effective_placement, item_of_port, unit_chain
+from .lookups import effective_placement, unit_chain
 from .overview_field import field_devices
 from .overview_location import location_fold
 lazy from .rows_overview_view import ViewBox, ViewRows

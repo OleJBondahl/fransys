@@ -6,10 +6,10 @@ Unit `inner` (a child of unit `outer`) holds, all at location FIELD, a strip ter
 
 from typing import Any
 
-import fransys as fr
 import fransys_parts
 from _dd_core import designation_of, pages_of, set_of
 from _drawn_pages import drawn_pages, markers_in, reads_tag
+from _factory import built
 from _model_build_cover import printed
 from fransys_author.design import Design
 
@@ -50,7 +50,7 @@ def _build():
     outer.wiring(colour="BU", gauge="0.5")(k9.fn("coil")["A1"], terminal.function["external"])
     back = outer.strip("X2").terminal("DEMO-TB-2.5")
     outer.wiring(colour="BU", gauge="0.5")(k9.fn("coil")["A2"], back.function["external"])
-    return fr.build(parts, *printed(d.draft()))
+    return built(parts, *printed(d.draft()))
 
 
 def _terminal_symbols(model) -> list[Any]:

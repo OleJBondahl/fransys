@@ -3,7 +3,7 @@
 Unit identity only stops the board's root tag printing on its own set (model-0061); it changes
 neither `item_designation` nor `printed_designation`, and `board_netlist` keeps its path. Proven on
 """
-# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 from test_units_worked_example import _build_system
 

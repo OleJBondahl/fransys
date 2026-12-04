@@ -24,8 +24,12 @@ def _texts() -> dict[str, list[str]]:
     d.series(k1.aux["14"], k2.coil["A1"], wire=(BU, 0.5))
     d.series(k1.coil["A2"], k3.coil["A1"], wire=(BU, 0.5))
     ends = [k1.main[pin] for pin in "135"] + [k2.coil["A2"], k3.coil["A2"]]
-    for end in ends[1:]:
-        d.series(ends[0], end, wire=(BU, 0.5))
+    star = d.terminal_strip("X1", "DEMO-TB-2.5").run(
+        "P", len(ends), bridged=True
+    )  # a pole pin takes two conductors: the star runs through one bridged run
+    d.series(ends[0], star[1].outer, wire=(BU, 0.5))
+    for n, end in enumerate(ends[1:], 2):
+        d.series(star[n].inner, end, wire=(BU, 0.5))
     model = fr.build(d, cabinet_document(_cabinet)).model
     return {port_designation(model, m.port): marker_text(model, m).split("\n") for m in layout_of(model, LinkMarker).values()}
 

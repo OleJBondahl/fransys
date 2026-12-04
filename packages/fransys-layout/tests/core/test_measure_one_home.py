@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import importlib
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -46,14 +47,14 @@ def test_the_measure_and_the_recut_name_no_kind() -> None:
 
 
 def test_the_recut_stops_on_a_repeated_cut(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A page still over whose cut keeps repeating takes more lanes, each count twice at most, and stops where the lanes can rise no more."""
+    """Past the cap's reach, a repeated cut takes more lanes, each count twice at most, and stops where the lanes can rise no more."""
     same = (object(), object())
     calls: list[int] = []
     monkeypatch.setattr(widen_module, "_attempt", lambda *a: (calls.append(a[3]), same)[1])
     monkeypatch.setattr(widen_module, "_excess", lambda *_: (8, 0))
     monkeypatch.setattr(widen_module, "_spans_of", lambda measured, *_: measured)
     prob = PlacementProblem(Size(100, 4000), (elem("e", 40, 32),), (), facts=Facts(far_ends=()))
-    widen_module._recut((), cast("Any", None), prob, OPTS, Measured())
+    widen_module._recut((), cast("Any", None), prob, replace(OPTS, recut_limit=10_000), Measured())  # the lane path alone ends it, not the cap
     lanes = sorted(set(calls))
     assert all(calls.count(k) == 2 for k in lanes), calls
     assert calls == sorted(calls), calls

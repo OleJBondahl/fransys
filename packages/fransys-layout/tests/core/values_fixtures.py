@@ -237,6 +237,7 @@ def layout() -> CoreLayout:
         wired=frozenset({(PinRef("K1", "1"), "N1")}),
         rows=(RowMeasure(1, 0, ("K1",), 64, 48, values.RowTerm.STUB, 64),),
         narrow=frozenset({"K1"}),
+        carriers=((PinRef("K1", "1"), PinRef("K2", "1"), values.Carrier.ARROW),),
     )
 
 
@@ -257,7 +258,6 @@ def flow_values() -> tuple[object, ...]:
         "G1",
         64,
         32,
-        short=True,
         keep_whole=True,
         forced_break_before=True,
         seat="beside",
@@ -282,7 +282,6 @@ def flow_values() -> tuple[object, ...]:
             (Ref("N1", RefKind.TAG, (RefEnd(1, "C1", None),)),),
             (finding,),
             drawn=frozenset({(PinRef("K1", "1"), PinRef("K2", "1"))}),
-            stubbed=frozenset({PinRef("K1", "1")}),
             carried=frozenset({PinRef("K1", "1")}),
             leads=frozenset({PinRef("K1", "1")}),
             unjoined=(("N1", (PinRef("K1", "1"), PinRef("K2", "1"))),),

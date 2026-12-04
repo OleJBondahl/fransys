@@ -13,62 +13,122 @@ from typing import TYPE_CHECKING
 from .cut_ledger import standing
 from .cut_pieces import key
 from .unionfind import UnionFind
-from .values import Finding, PinRef
+from .values import Carrier, Finding, PinRef, RefKind
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
 
     from .flow_values import CutResult
     from .outputs import Marker, Placement
-    from .values import PlacementProblem
+    from .values import PlacementProblem, Ref
     from .widen import Round
 
-__all__ = ("account_findings", "unaccounted")
+__all__ = ("account_findings", "end_carriers", "unaccounted")
 
 type Pair = tuple[PinRef, PinRef]
 
 
-def _state(joined: UnionFind, carried: Collection[str], end: Pair, stubs: int) -> str:
-    """What is wrong with `end`, given the pieces that join pins, the pieces a carrier stands in and the stubs that name it; "" when nothing."""
-    near, far = end
-    if joined.find(key(near))[0] == joined.find(key(far))[0]:
-        return "accounted twice: drawn as a wire and named by a stub" if stubs else ""
-    if stubs > 1:
-        return "accounted twice: named by two stubs"
-    return "" if joined.find(key(near))[0] in carried else "not accounted: no wire and no marker stands for it"
-
-
-def account_findings(
-    far_ends: Collection[Pair],
-    pieces: Iterable[Sequence[PinRef]],
-    stood: Collection[PinRef],
-    markers: Iterable[Marker],
-    nets: tuple[Mapping[PinRef, str], Mapping[str, int]],
-) -> tuple[Finding, ...]:
-    """A finding per directed end in neither state or in both: `pieces` the pins each drawn piece joins, `stood` the pins a carrier stands at.
-
-    `nets` is each pin's net and each symbol's page.
-    """
-    net_of, page_of = nets
+def _joined(pieces: Iterable[Sequence[PinRef]]) -> UnionFind:
     joined = UnionFind()
     for piece in pieces:
         for pin in piece[1:]:
             joined.union(key(piece[0]), key(pin))
-    carried = {joined.find(key(p))[0] for p in stood}
+    return joined
+
+
+def _root(joined: UnionFind, pin: PinRef) -> object:
+    return joined.find(key(pin))[0]
+
+
+def carriers(
+    far_ends: Collection[Pair],
+    pieces: Sequence[Sequence[PinRef]],
+    refs: Iterable[Ref],
+    stands: tuple[Collection[PinRef], Iterable[Marker], Mapping[str, int]],
+) -> tuple[tuple[PinRef, PinRef, Carrier], ...]:
+    """How each directed conductor end is carried at its near pin; an uncarried end is left out (`stands`: stood pins, markers, page of each symbol).
+
+    WIRE: one piece holds both pins. ARROW: pieces and pair references join them, on any page.
+    STUB: an anchor, lane, join or copy marker stands in the near piece, or a marker on its page names the far pin (a bundle lane: and back, R3541).
+    """
+    stood, markers, page_of = stands
+    wired = _joined(pieces)
+    reffed = _joined(
+        [*pieces, *([p for e in r.ends if e.pin for p in (e.pin, *e.also)] for r in refs if r.kind in {RefKind.TAG, RefKind.ARROW, RefKind.STUB})]
+    )
+    home = [(m, p) for m in markers for p in (m.end, *m.also) if m.page == page_of.get(p.sym)]
+    carried = {_root(wired, p) for p in stood} | {_root(wired, p) for m, p in home if m.kind is RefKind.COPY}
+    named = {(_root(wired, m.end), far) for m, p in home if p == m.end for far in m.far}
+    lanes = {(_root(wired, p), far) for m, p in home if p != m.end for far in m.far}
+    out = []
+    for near, far in far_ends:
+        if _root(wired, near) == _root(wired, far):
+            out.append((near, far, Carrier.WIRE))
+        elif _root(reffed, near) == _root(reffed, far):
+            out.append((near, far, Carrier.ARROW))
+        elif (
+            _root(wired, near) in carried
+            or (_root(wired, near), far) in named
+            or ((_root(wired, near), far) in lanes and (_root(wired, far), near) in named)
+        ):
+            out.append((near, far, Carrier.STUB))
+    return tuple(out)
+
+
+def account_findings(
+    far_ends: Collection[Pair],
+    pieces: Sequence[Sequence[PinRef]],
+    stood: Collection[PinRef],
+    markers: Sequence[Marker],
+    refs_nets: tuple[Iterable[Ref], Mapping[PinRef, str], Mapping[str, int]],
+) -> tuple[Finding, ...]:
+    """A finding per directed end that `carriers` leaves out, or that is a wire and a stub, or two stubs.
+
+    `refs_nets` is the pair references, each pin's net and each symbol's page.
+    """
+    refs, net_of, page_of = refs_nets
+    how = {(n, f): c for n, f, c in carriers(far_ends, pieces, refs, (stood, markers, page_of))}
     named = Counter((p, far) for m in markers for p in (m.end, *m.also) for far in m.far)
     out = []
     for near, far in far_ends:
-        if state := _state(joined, carried, (near, far), named[near, far]):
-            net = net_of.get(near, "")
-            text = f"conductor {near.sym}.{near.pin} to {far.sym}.{far.pin} of net {net} {state}"
-            out.append(Finding("CONNECTION_NOT_ACCOUNTED", text, page_of.get(near.sym), f"{near.sym},{net}"))
+        carrier = how.get((near, far))
+        if carrier is None:
+            state = "not accounted: no wire and no marker stands for it"
+        elif named[near, far] > (carrier is not Carrier.WIRE):
+            state = "accounted twice: drawn as a wire and named by a stub" if carrier is Carrier.WIRE else "accounted twice: named by two stubs"
+        else:
+            continue
+        net = net_of.get(near, "")
+        text = f"conductor {near.sym}.{near.pin} to {far.sym}.{far.pin} of net {net} {state}"
+        out.append(Finding("CONNECTION_NOT_ACCOUNTED", text, page_of.get(near.sym), f"{near.sym},{net}"))
     return tuple(out)
+
+
+def _pieces(cut: CutResult, placement: Placement, rnd: Round, problem: PlacementProblem) -> tuple[list[tuple[PinRef, ...]], set[PinRef]]:
+    """The pins each drawn piece joins (a symbol's tied ports first) and the pins an anchor, fan lane or join stands at."""
+    where = _where(placement)
+    tied = [tuple(PinRef(s.id, p) for p in node) for s in problem.symbols for node in s.nodes if len(node) > 1]
+    return [*tied, *(pc for pr in rnd.routes.pages for pc in pr.pieces)], set(standing(problem, cut.flow, where, ()))
+
+
+def _where(placement: Placement) -> dict[str, int]:
+    return {p.sym: pg.page for pg in placement.pages for p in pg.placed}
 
 
 def unaccounted(cut: CutResult, placement: Placement, rnd: Round, problem: PlacementProblem) -> tuple[Finding, ...]:
     """CORE-ACCOUNT over the finished layout: the pieces the last round's wires make, and the markers it placed."""
-    where = {p.sym: pg.page for pg in placement.pages for p in pg.placed}
-    tied = [tuple(PinRef(s.id, p) for p in node) for s in problem.symbols for node in s.nodes if len(node) > 1]
-    pieces = [*tied, *(pc for pr in rnd.routes.pages for pc in pr.pieces)]
-    stood = standing(problem, cut.flow, where, rnd.markers)
-    return account_findings(problem.facts.far_ends, pieces, stood, rnd.markers, ({p: n.id for n in problem.nets for p in n.pins}, where))
+    where = _where(placement)
+    pieces, stood = _pieces(cut, placement, rnd, problem)
+    return account_findings(
+        problem.facts.far_ends,
+        pieces,
+        stood,
+        rnd.markers,
+        ((*cut.spec.reference_plan, *rnd.refs), {p: n.id for n in problem.nets for p in n.pins}, where),
+    )
+
+
+def end_carriers(cut: CutResult, placement: Placement, rnd: Round, problem: PlacementProblem) -> tuple[tuple[PinRef, PinRef, Carrier], ...]:
+    """`carriers` over the finished layout: the value `CoreLayout.carriers` holds."""
+    pieces, stood = _pieces(cut, placement, rnd, problem)
+    return carriers(problem.facts.far_ends, pieces, (*cut.spec.reference_plan, *rnd.refs), (stood, rnd.markers, _where(placement)))

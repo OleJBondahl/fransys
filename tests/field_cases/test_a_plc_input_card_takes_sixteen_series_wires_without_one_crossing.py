@@ -22,12 +22,16 @@ def input_card_case_drafts(cover: Path) -> tuple[fr.Design, Any]:
     """The design and cabinet document of the sixteen series buttons and the one card."""
     d = fr.design("demo_parts", place="C1")
     cabinet = d.location("C1", "Cabinet")
-    dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"), names=("P24", "P0"))
+    live = d.terminal_strip("X1", "DEMO-TB-2.5", BUTTONS + 1).run(
+        "P", BUTTONS + 1, bridged=True, rail=True
+    )  # a point takes one conductor: the supply and one per button
+    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("M", 2, bridged=True, rail=True)
+    d.dc_supply("24VDC", plus=live[1], minus=zero[1], voltage=24)
     card = d.device("A1", "DEMO-PLC-DI-16")
     for n in range(1, BUTTONS + 1):
         button = d.device(f"S{n}", "DEMO-PB-NC")
         button.sw.plc(fr.DI, f"Button {n}")
-        d.series(dc.plus, button.sw, card, wire=(BU, 0.75))
+        d.series(live, button.sw, card, wire=(BU, 0.75))
     cover.write_text("# Cabinet\n", encoding="utf-8")
     return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)
 
@@ -68,9 +72,6 @@ def test_sixteen_series_buttons_to_a_card_cross_no_wire(tmp_path: Path) -> None:
     leads = len(layout_of(result.model, PowerSymbol))  # one lead per power symbol (el-0045)
     assert drawn_wires(result) == BUTTONS + leads, "one wire per button, one lead per power symbol"
     left_out = [f.message for f in result.findings if f.code == "NET_NOT_DRAWN"]
-    assert all("port -G1:" in m for m in left_out), left_out
-    # 24 V bar at the supply pin and the 16 feed pins, ground at the return (el-0020)
-    assert Counter(p.symbol for p in layout_of(result.model, PowerSymbol).values()) == {
-        "power-supply": BUTTONS + 1,
-        "ground": 1,
-    }
+    assert left_out == []
+    # the 16 feed points of the flagged 24 V rail draw as power symbols; the rail's own terminals are the supply, no ground (el-0020)
+    assert Counter(p.symbol for p in layout_of(result.model, PowerSymbol).values()) == {"power-supply": BUTTONS}

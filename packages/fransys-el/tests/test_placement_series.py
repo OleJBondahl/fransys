@@ -2,6 +2,7 @@
 
 import fransys as fr
 import pytest
+from _factory import built as built_once
 from conventions_fixtures import SHEET, drawn_options
 from fransys.colours import BU
 from fransys_el import build, house_conventions, symbol_kit
@@ -31,17 +32,17 @@ def test_a_scope_with_one_leaf_of_a_series_keeps_none_of_it() -> None:
 def _bridge_model() -> fr.Model:
     """A Wheatstone shape: S4 joins the middles of S2-S5 and S3-S6, all into H1."""
     d = fr.design("demo_parts")
-    d.location("L0", "Workshop")
+    l0 = d.location("L0", "Workshop")
     with d.function("G", "Group"):
-        s = {n: d.device(f"S{n}", "DEMO-PB-NO", place="L0").sw for n in "123456"}
-        h1 = d.device("H1", "DEMO-LAMP-24", place="L0").lamp
+        s = {n: d.device(f"S{n}", "DEMO-PB-NO", place=l0).sw for n in "123456"}
+        h1 = d.device("H1", "DEMO-LAMP-24", place=l0).lamp
         pairs = (("1", "2"), ("1", "3"), ("2", "4"), ("2", "5"), ("4", "3"), ("3", "6"))
         for a, b in pairs:
             d.series(s[a]["B"], s[b]["A"], wire=(BU, 0.5))
         d.series(s["1"]["A"], h1["2"], wire=(BU, 0.5))
         for a in ("5", "6"):
             d.series(s[a]["B"], h1["1"], wire=(BU, 0.5))
-    return fr.build(d).model
+    return built_once(d).model
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
@@ -61,19 +62,19 @@ def _control_build() -> fr.BuildResult:
     S1:A and H1:2 end on a 24 V supply's terminals, so no end is open and the series stays as the spec draws it.
     """
     d = fr.design("demo_parts")
-    d.location("L0", "Workshop")
+    l0 = d.location("L0", "Workshop")
     with d.function("G", "Group"):
-        s = {n: d.device(f"S{n}", "DEMO-PB-NO", place="L0").sw for n in "1234"}
-        h1 = d.device("H1", "DEMO-LAMP-24", place="L0").lamp
+        s = {n: d.device(f"S{n}", "DEMO-PB-NO", place=l0).sw for n in "1234"}
+        h1 = d.device("H1", "DEMO-LAMP-24", place=l0).lamp
         pairs = ((s["1"]["B"], s["2"]["A"]), (s["1"]["B"], s["3"]["A"]), (s["3"]["B"], s["4"]["A"]))
         for a, b in (*pairs, (s["2"]["B"], h1["1"]), (s["4"]["B"], h1["1"])):
             d.series(a, b, wire=(BU, 0.5))
-    plus, minus = d.terminal_strip("X24", "DEMO-TB-2.5", 1), d.terminal_strip("X0", "DEMO-TB-2.5", 1, rail=True)
+    plus, minus = d.terminal_strip("X24", "DEMO-TB-2.5", 1), d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
     d.dc_supply("S", plus=plus[1], minus=minus[1], voltage=24)
     with d.function("P", "Supply"):
         d.series(plus[1].outer, s["1"]["A"], wire=(BU, 0.5))
         d.series(h1["2"], minus[1].outer, wire=(BU, 0.5))
-    return fr.build(d)
+    return built_once(d)
 
 
 @pytest.mark.rule("SERIES-PARALLEL")

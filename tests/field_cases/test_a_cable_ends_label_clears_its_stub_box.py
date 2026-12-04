@@ -20,7 +20,7 @@ def _built() -> fr.BuildResult:
     cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
     for n in range(1, 5):
         relay = d.device(f"K{n}", "DEMO-RLY-2CO-24")
-        lamp = d.device(f"M{n}", "DEMO-LAMP-24", place="FLD")
+        lamp = d.device(f"M{n}", "DEMO-LAMP-24", place=fld)
         cable.core(n, relay.coil["A1"], lamp["1"])
         d.series(relay.coil["A2"], lamp["2"], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab), unit_document(fld))
@@ -58,10 +58,10 @@ def _feed_box(d: fr.Design) -> _StripIo:
 
 def test_a_motor_cabled_from_a_three_pole_overloads_strips_draws_its_bundle_stub() -> None:
     d = fc_design("Demo plant", customer="Demo Co", date="2026-01-01", text="first", created="AB")
-    d.location("DECK", "Upper deck")
-    d.location("ROOM", "Pump room")
-    motor = d.add(_motor_box, "BP", place="DECK")
-    feed = d.add(_feed_box, "CS", place="ROOM")
+    deck = d.location("DECK", "Upper deck")
+    room = d.location("ROOM", "Pump room")
+    motor = d.add(_motor_box, "BP", place=deck)
+    feed = d.add(_feed_box, "CS", place=room)
     cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=60, external=True)
     with d.function("CFN", "Fan feed"):
         d.series((feed.L1[1], feed.L2[1], feed.L3[1]), cable, motor.M1.motor)

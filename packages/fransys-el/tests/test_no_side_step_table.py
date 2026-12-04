@@ -22,7 +22,7 @@ def _step_tables(source: str) -> list[Any]:
 
 def test_the_scan_finds_a_side_and_a_facing_keyed_table_here():
     assert _step_tables('_STEP = {"N": (0, -1), "S": (0, 1)}') == [1]
-    assert _step_tables("_STEP = {Facing.N: (0, -1), Facing.S: (0, 1)}") == [1]
+    assert _step_tables("_STEP = {Direction.N: (0, -1), Direction.S: (0, 1)}") == [1]
 
 
 def test_no_module_of_fransys_el_writes_a_step_table():

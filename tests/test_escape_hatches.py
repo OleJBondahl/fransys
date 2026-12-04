@@ -11,7 +11,7 @@ import tomllib
 from collections import Counter
 
 import pytest
-from gate_scan import RATCHETS, ROOT, check_stock, ci_gates, stock
+from gate_scan import RATCHETS, ROOT, Stock, check_stock, ci_gates, stock
 
 _NOQA = re.compile(r"#\s*noqa\b(?::\s*(?P<codes>[A-Z]+\d+(?:\s*,\s*[A-Z]+\d+)*))?")
 _TY = re.compile(r"#\s*ty:\s*ignore(?:\[(?P<rules>[^\]]*)\])?")
@@ -49,5 +49,5 @@ def test_escape_hatches_stay_at_their_stock() -> None:
     found = _src_hatches()
     table = tomllib.loads(RATCHETS.read_text())["escape_hatches_codes"]
     for code in sorted(found.keys() | table.keys()):
-        check_stock(f"escape hatch {code}", found.get(code, 0), table.get(code, 0))
+        check_stock(f"escape hatch {code}", found.get(code, 0), Stock(table.get(code, 0), "escape_hatches_codes", code))
     check_stock("escape_hatches total", sum(found.values()), stock("escape_hatches", "total"))

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 import pytest
+from _factory import built as built_once
 from fransys_author.design import Design
 
 from fransys_model.derive import cable_rows, item_designation, net_of, wire_rows
@@ -27,7 +28,8 @@ def _designations(result: fr.BuildResult) -> dict[str, str]:
     return {items(model)[i].key[-1]: item_designation(model, i) for i in items(model)}
 
 
-def _build() -> fr.BuildResult:
+@pytest.fixture(scope="module")
+def built() -> fr.BuildResult:
     """Relays K1 and K2, each with a plug X2 on its coil leads; K1 also has a loose plug X3.
 
     A strip X1 and a plain wire K1 to the strip sit beside them.
@@ -45,12 +47,7 @@ def _build() -> fr.BuildResult:
     strip = d.strip("X1", at=cab)
     t = strip.terminal("DEMO-TB-2.5", "T1", group=g)
     d.wiring(colour="BU", gauge="0.5")(relays[0]["11"], t.outer)
-    return fr.build(parts, d.draft())
-
-
-@pytest.fixture(scope="module")
-def built() -> fr.BuildResult:
-    return _build()
+    return built_once(parts, d.draft())
 
 
 def _lead_ends(result: fr.BuildResult) -> list[tuple[Id[Any], Id[Any]]]:

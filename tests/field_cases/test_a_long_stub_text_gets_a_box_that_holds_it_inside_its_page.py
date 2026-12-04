@@ -2,6 +2,7 @@
 The bug: the flag was reserved at the plain 48 G box whatever it printed, so a long text stood past the page edge or on a neighbour.
 Fixed by layout-0374 (R318, R329), the stub box is fitted to its text and lies inside its page's content."""
 
+from itertools import pairwise
 from typing import cast
 
 import fransys as fr
@@ -43,8 +44,8 @@ def _fan_out() -> fr.BuildResult:
     returns = d.terminal_strip("X1", "DEMO-TB-2.5", 39)
     for n, relay in enumerate(relays, start=1):  # each A1 on its own return terminal
         d.series(relay.coil["A1"], returns[n].outer, wire=(BU, 0.5))
-    for end in coils[1:]:
-        d.series(coils[0], end, wire=(BU, 0.5))
+    for a, b in pairwise(coils):  # a parallel chain, pin to pin: each A2 takes at most two conductors (R4280)
+        d.series(a, b, wire=(BU, 0.5))
     return fr.build(d, cabinet_document(cabinet))
 
 

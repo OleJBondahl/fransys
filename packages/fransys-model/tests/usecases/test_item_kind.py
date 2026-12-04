@@ -4,6 +4,7 @@ from cabinet import build_cabinet
 from harness_board import build_harness_board
 
 from fransys_model.derive import ItemKind, SignalKind, item_kind, printed_designation, signal_kind
+from fransys_model.derive.facts.plc_wiring import is_digital_out
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Model, freeze, merge
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
@@ -66,3 +67,20 @@ def test_a_bound_channel_and_the_request_it_serves_give_one_kind() -> None:
         requested = requests[binding.subject].signal
         assert requested is not None
         assert signal_kind(channel.signal) is signal_kind(requested)
+
+
+def test_the_library_signal_flags_are_the_old_signal_table() -> None:
+    """Each `Signal` carries the `(output, analogue)` pair the deleted Fransys table gave, and only DO and RELAY are digital out."""
+    old = {
+        Signal.DI: (False, False),
+        Signal.DO: (True, False),
+        Signal.AI_CURRENT: (False, True),
+        Signal.AI_VOLTAGE: (False, True),
+        Signal.AO_CURRENT: (True, True),
+        Signal.AO_VOLTAGE: (True, True),
+        Signal.RTD: (False, True),
+        Signal.TC: (False, True),
+        Signal.RELAY: (True, False),
+    }
+    assert {s: (s.output, s.analogue) for s in Signal} == old
+    assert {s for s in Signal if is_digital_out(s)} == {Signal.DO, Signal.RELAY}

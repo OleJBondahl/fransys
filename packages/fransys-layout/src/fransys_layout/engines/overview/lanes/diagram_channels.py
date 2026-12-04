@@ -10,17 +10,16 @@ lazy from collections.abc import Mapping, Sequence
 from fransys_layout.engines.overview.lanes.frame_values import FrameChannel, FrameCut, FrameTrack
 from fransys_layout.engines.overview.lanes.plan_channel import plan_channel
 from fransys_layout.engines.overview.sizes import (
-    MARKER_W,
     TRACK_PITCH,
     label_room,
     tab_reach,
 )
-from fransys_layout.geometry import PAGE_PAD, Facing
+from fransys_layout.geometry import PAGE_PAD, Direction
 lazy from fransys_layout.engines.overview.lanes.arrange import Joint
 lazy from fransys_layout.engines.overview.lanes.frame_values import FrameEnd
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts, Ident
 
-type Ends = Mapping[tuple[Ident, Facing], Sequence[FrameEnd]]
+type Ends = Mapping[tuple[Ident, Direction], Sequence[FrameEnd]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +35,7 @@ class Pair:
     tab_r: int
     label: int
     cut_label: int
+    marker: int
     tracks: tuple[FrameTrack, ...]
     count: int
     same_first: bool = False
@@ -47,7 +47,7 @@ class Pair:
         if not self.lines and not self.same:
             return 2 * PAGE_PAD
         last = max([self.count + max(self.same_tracks, default=0), *(t.track for t in self.tracks)])
-        tracks = (last + 1) * TRACK_PITCH + (MARKER_W if self.stubbed else 0)
+        tracks = (last + 1) * TRACK_PITCH + (self.marker if self.stubbed else 0)
         return self.tab_l + self.label + tracks + (self.label + self.tab_r if self.right else 0)
 
     @property
@@ -57,15 +57,15 @@ class Pair:
             return self.width
         if not self.lines and not self.same:
             return PAGE_PAD
-        return self.tab_l + self.label + max(self.same_tracks, default=0) * TRACK_PITCH + MARKER_W
+        return self.tab_l + self.label + max(self.same_tracks, default=0) * TRACK_PITCH + self.marker
 
     @property
     def lead(self) -> int:
         """The room right of a sheet's start before the right column when this pair is cut."""
-        return self.tab_r + self.cut_label + MARKER_W if self.lines or self.stubbed else PAGE_PAD
+        return self.tab_r + self.cut_label + self.marker if self.lines or self.stubbed else PAGE_PAD
 
 
-def tab_room(boxes: Sequence[Ident], ends: Ends, side: Facing) -> int:
+def tab_room(boxes: Sequence[Ident], ends: Ends, side: Direction) -> int:
     """The widest tab reach on `side` of any of `boxes`, 0 when none has a tab."""
     reach = (tab_reach(e.tab) for b in boxes for e in ends.get((b, side), ()) if e.tab is not None)
     return max(reach, default=0)
@@ -92,6 +92,7 @@ class Context:
     ends: Ends
     line_y: Mapping[tuple[int, Ident], int]
     labels: Sequence[int]
+    markers: Sequence[int]
     share: bool
     nest: bool = False
 
@@ -193,8 +194,9 @@ def _pair(c: int, ctx: Context, jumps: Sequence[int]) -> Pair | None:
     if planned is None:
         return None
     right = c + 1 if c + 1 < len(columns) else None
-    tab_r = tab_room(columns[c + 1], ctx.ends, Facing.W) if right is not None else 0
+    tab_r = tab_room(columns[c + 1], ctx.ends, Direction.W) if right is not None else 0
     landing = [j for j in ctx.joints if j.line in jumps and where[j.right] - 1 == c]
+    stubs = [j for j in ctx.joints if j.line in jumps and where[j.left] == c]
     wide = max((ctx.labels[j.line] for j in (*between, *landing)), default=0)
     widest = max((ctx.labels[j.line] for j in (*between, *same)), default=0)
     return Pair(
@@ -203,10 +205,11 @@ def _pair(c: int, ctx: Context, jumps: Sequence[int]) -> Pair | None:
         lines=tuple(j.line for j in between),
         same=tuple(j.line for j in same),
         same_tracks=planned[2],
-        tab_l=tab_room(columns[c], ctx.ends, Facing.E),
+        tab_l=tab_room(columns[c], ctx.ends, Direction.E),
         tab_r=tab_r,
         label=label_room(widest),
         cut_label=label_room(wide),
+        marker=max((ctx.markers[j.line] for j in (*between, *landing, *stubs)), default=0),
         tracks=planned[0],
         count=planned[1],
         same_first=ctx.nest,
@@ -230,6 +233,7 @@ def build_pairs(
         ends=ends,
         line_y=line_y,
         labels=labels,
+        markers=[line.marker_w for line in facts.lines],
         share=facts.share_tracks,
         nest=facts.nest_same,
     )

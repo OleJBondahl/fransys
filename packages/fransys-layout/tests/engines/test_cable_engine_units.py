@@ -4,10 +4,10 @@ Shape of `tests/test_nested_unit_lists.py::_nested_strip_model`: unit `outer` ho
 and the nested unit `inner`; `inner`'s own cable `w` has one core from -X5:2 (inside `inner`) to
 """
 
-from functools import cache
 from typing import Any
 
 import fransys_parts
+from _factory import folded
 from cable_checks import block_of
 from fransys_author.design import Design
 from library_records import freeze
@@ -30,7 +30,7 @@ _PROJECT: dict[str, Any] = {
 }
 
 
-@cache
+@folded
 def _built():
     """(numbered model, layout, `inner`, `outer` unit ids, strip -X5, plug -P9, cable w ids)."""
     parts = fransys_parts.load("demo_parts")

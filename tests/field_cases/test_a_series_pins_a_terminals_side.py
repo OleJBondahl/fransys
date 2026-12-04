@@ -8,11 +8,11 @@ import fransys as fr
 from fransys.colours import BK
 
 
-def _sides(d: fr.Design, f1: Any) -> set[tuple[str, str]]:
+def _sides(d: fr.Design, f1: Any, ends: dict[str, Any] | None = None) -> set[tuple[str, str]]:
     """Each terminal end of a conductor as (terminal number, side), and the other end's pin."""
     _lamp = d.device("H1", "DEMO-LAMP-24")  # closes the breaker's two pins so neither is open
-    for pin in ("1", "2"):
-        d.series(_lamp[pin], f1.element[pin], wire=(BK, 1.5))
+    for pin, end in (ends or {"1": f1.element["1"], "2": f1.element["2"]}).items():
+        d.series(_lamp[pin], end, wire=(BK, 1.5))
     model = fr.build(d).model
     found = set()
     conductors: list[Any] = list(model.tables["conductor"].values())
@@ -63,4 +63,4 @@ def test_an_unpinned_terminal_keeps_its_default_side() -> None:
 def test_a_pin_in_the_middle_between_two_terminal_sides_is_a_node() -> None:
     d, x1, x2, f1 = _design()
     d.series(x1[1].outer, f1.element["1"], x2[1].inner, wire=(BK, 1.5))
-    assert _sides(d, f1) == {("1", "external"), ("1", "internal")}
+    assert _sides(d, f1, {"1": x1[2].outer, "2": f1.element["2"]}) == {("1", "external"), ("1", "internal"), ("2", "external")}

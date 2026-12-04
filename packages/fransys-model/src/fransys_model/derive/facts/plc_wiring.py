@@ -12,7 +12,6 @@ from fransys_model.derive.facts.roles import function_channels, function_signals
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
-from fransys_model.vocab.signal_types import SIGNAL_TYPES
 from fransys_model.vocab.tables import conductors, facets_of, ports
 lazy from fransys_model.elecdef import Signal
 
@@ -121,7 +120,9 @@ def requested_signal(request: PlcRequestFacet) -> Signal:
     return cast("Signal", request.signal)
 
 
-_DIGITAL_OUT = frozenset(signal for signal, row in SIGNAL_TYPES.items() if row.digital_out)
+def is_digital_out(signal: Signal) -> bool:
+    """Whether `signal` is a digital output channel: `DO` and `RELAY` (an output that is not analogue)."""
+    return signal.output and not signal.analogue
 
 
 def signal_mismatches(model: Model) -> tuple[tuple[Id[Function], Id[Function]], ...]:
@@ -136,7 +137,7 @@ def signal_mismatches(model: Model) -> tuple[tuple[Id[Function], Id[Function]], 
     return tuple(
         (function, other)
         for function, signal in signals.items()
-        if signal in _DIGITAL_OUT
+        if is_digital_out(signal)
         for other in wired_functions(model, by_function.get(function, ()), owner_of) - {function}
-        if signals[other] is not Signal.DI and not (signals[other] in _DIGITAL_OUT and other.value < function.value)
+        if signals[other] is not Signal.DI and not (is_digital_out(signals[other]) and other.value < function.value)
     )

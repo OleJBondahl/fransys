@@ -17,12 +17,12 @@ _WANTED = ("-W1", "-W2", "-W10")
 def built() -> fr.BuildResult:
     """Cables W10, W1 and W2, declared out of order, one cable each."""
     d = fr.design("demo_parts")
-    d.location("L0", "Workshop")
+    l0 = d.location("L0", "Workshop")
     for tag in ("W10", "W1", "W2"):
         with d.function(tag, f"Cable {tag}"):
-            near = d.device(f"A{tag}", _PLUG, place="L0")
-            far = d.device(f"B{tag}", _PLUG, place="L0")
-            d.cable(tag, _CABLE, name=f"cable{tag}", place="L0").core(1, near[1], far[1])
+            near = d.device(f"A{tag}", _PLUG, place=l0)
+            far = d.device(f"B{tag}", _PLUG, place=l0)
+            d.cable(tag, _CABLE, name=f"cable{tag}", place=l0).core(1, near[1], far[1])
     return fr.build(d)
 
 

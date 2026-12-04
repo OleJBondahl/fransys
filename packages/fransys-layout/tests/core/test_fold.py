@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from fransys_layout.core import Box, PinRef
 from fransys_layout.core.anchors import folded
@@ -59,23 +59,3 @@ def test_a_row_footprint_holds_the_box_too() -> None:
     view = folded({"H": sym}, _by_orient(TAG))["H"].views["R0"]
     assert view.row_footprint is not None
     assert view.row_footprint.y < row.y
-
-
-def test_phase_two_staggers_the_flags_of_a_row_across_symbols_where_phase_one_cannot() -> None:
-    """R565: two symbols' tags that overlap in x stand one box apart once x is known."""
-    from types import SimpleNamespace
-
-    from fransys_layout.core.outputs import PinXY
-
-    syms = {"A": free("A"), "B": free("B")}
-    hangings: dict[tuple[str, str, Orientation], tuple[Hanging, ...]] = {
-        ("A", "n", "R0"): (Hanging(PinRef("A", "n"), "N", TAG.box_rel, "tag"),),
-        ("B", "n", "R0"): (Hanging(PinRef("B", "n"), "N", TAG.box_rel, "tag"),),
-    }
-    one = folded(syms, hangings)
-    placed: Any = {s: SimpleNamespace(orient="R0", pin_xy=(PinXY("n", 100, 50),)) for s in syms}
-    two = folded(syms, hangings, (), placed, {("A", "n"): 0, ("B", "n"): 0})
-    top = {s: v[s].views["R0"].footprint.y for s, v in (("A", one), ("B", one))}
-    after = {s: two[s].views["R0"].footprint.y for s in syms}
-    assert top["A"] == top["B"]
-    assert sorted(after.values()) == [top["A"] - TAG.box_rel.h, top["A"]]

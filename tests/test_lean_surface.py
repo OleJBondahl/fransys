@@ -23,6 +23,7 @@ _EXPECTED_SURFACE_MODULES = (
     "electrical_symbols",
     "fransys",
     "fransys.colours",
+    "fransys.inputs",
     "fransys_author",
     "fransys_author.surface",
     "fransys_author.surface.colours",
@@ -58,7 +59,7 @@ _EXPECTED_SURFACE_MODULES = (
 )
 
 
-def test_surface_modules_is_the_expected_27_entries():
+def test_surface_modules_is_the_expected_28_entries():
     """Every `packages/*` top-level module (`fransys_model` excepted), its nine named
     modules, `fransys.colours` and the author package's two surface modules:
     no more, no fewer.
@@ -180,3 +181,10 @@ def test_module_tree_is_cached_on_the_text_not_the_path(tmp_path: Path) -> None:
     assert second is not first
     assert lean_surface.find_def(second, "b") is not None
     assert lean_surface.find_def(second, "a") is None
+
+
+def test_write_snapshot_writes_one_sorted_name_per_line(tmp_path, monkeypatch):
+    monkeypatch.setattr(lean_surface, "surface_names", lambda: {"b": ("Z", "A"), "a": ("m",)})
+    path = tmp_path / "surface.toml"
+    lean_surface.write_snapshot(path)
+    assert path.read_text().split("[modules]\n")[1] == '"a" = [\n  "m",\n]\n"b" = [\n  "A",\n  "Z",\n]\n'

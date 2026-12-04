@@ -71,7 +71,7 @@ def _detector_build() -> fr.BuildResult:
     room = d.location("ROOM", "Equipment room")
     u = d.add(_detector, "U1")
     with d.function("FEED", "Detector feed"):
-        a = d.device("A1", None, external=True, place="ROOM", pins=("0", "+", "1"))
+        a = d.device("A1", None, external=True, place=room, pins=("0", "+", "1"))
         w = d.cable("W1", "DEMO-CBL-8G0.75", external=True)
         d.series((u.b.supply[1], u.b.supply[2], u.b.signal[7]), w, (a["0"], a["+"], a["1"]))
         w.spare()

@@ -10,7 +10,7 @@ from fransys_model.derive.facts.item_predicates import is_plc_module
 from fransys_model.derive.facts.plc_wiring import plc_settings
 from fransys_model.derive.facts.roles import function_channels
 from fransys_model.vocab.facets.scaling import ScalingFacet
-from fransys_model.vocab.tables import facets_of, functions, items, parts, ports
+from fransys_model.vocab.tables import facets_of, functions, items, parts
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
@@ -19,7 +19,7 @@ from .facts.children import child_items
 from .indexes import build_indexes
 from .lookups import channel_devices, require
 from .order import plc_channel_tie, plc_module_key
-from .plc_channel_text import channel_pin_designations
+from .plc_channel_text import channel_label, channel_requester
 from .rows_plc import ChannelScaling, PlcRackChannel, PlcRackModule
 
 if TYPE_CHECKING:
@@ -46,23 +46,18 @@ def _modules(model: Model, rack: Id[Item]) -> list[tuple[Item, Part]]:
     return [(module, parts(model)[cast("Id[Part]", module.part)]) for module in sorted(found, key=plc_module_key)]  # is_plc_module: part is set
 
 
-def _label(model: Model, idx: Indexes, function: Id[Function]) -> str:
-    """The raw name of the channel's first pin in natural order: the text the drawing prints for it."""
-    return ports(model)[channel_pin_designations(model, idx, function)[0][0]].name
-
-
 def _channel(model: Model, idx: Indexes, facts: _Facts, pair: tuple[Id[Function], PlcChannelFacet], unit: Id[Unit] | None) -> PlcRackChannel:
     """One channel; the Fn that requests it is its bound device, else the channel's own function (R1824)."""
     function_id, facet = pair
     device = facts.devices.get(function_id)
-    requester = function_id if device is None else device
+    requester = channel_requester(facts.devices, function_id)
     request = facts.settings.get(requester)
     scaling = facts.scalings.get(requester)
     designation = None if device is None else printed_designation(model, functions(model)[device].item, unit=unit)
     return PlcRackChannel(
         channel=function_id,
         number=facet.channel,
-        label=_label(model, idx, function_id),
+        label=channel_label(model, idx, function_id),
         signal=facet.signal,
         field_device=device,
         field_device_designation=designation,

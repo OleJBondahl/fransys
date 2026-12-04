@@ -1,14 +1,8 @@
 """Derived layer: indexes, closure, designations, passes, queries and rows (design/derive.md)."""
 
 from fransys_model.derive.facts.children import unit_parent
-from fransys_model.derive.facts.current.load_limits import LoadLimit, load_limits
 from fransys_model.derive.facts.energy_flow import gives_energy, takes_energy
 from fransys_model.derive.facts.figures import figure
-from fransys_model.derive.facts.function_ratings import (
-    function_operating,
-    function_rating,
-    part_rating,
-)
 from fransys_model.derive.facts.item_predicates import cable_items, is_cable
 from fransys_model.derive.facts.pe_cores import core_on_pe_not_gnye
 from fransys_model.derive.facts.protection_symbols import protection_symbols
@@ -80,7 +74,6 @@ from .contact_places import contact_places
 from .contacts import LinkState, Throws, changeover_throws, link_state, owned_contacts
 from .core_list import core_list_rows
 from .core_pairs import cores_text
-from .current_chains import CurrentBound, CurrentChain, CurrentPosition, LimitRole, current_chains
 from .designation import (
     function_designation,
     is_own_unit_root,
@@ -154,6 +147,7 @@ from .facts.closure import (
     LinkGroup,
     PhysicalNet,
     board_of_ports,
+    item_of_port,
     link_groups,
     net_of,
     physical_nets,
@@ -165,7 +159,6 @@ from .facts.closure import (
 from .facts.conductor_facts import conductor_ends, is_bridge
 from .facts.cores import cores_past_product
 from .facts.drawn_closure import drawn_groups, drawn_net_of, drawn_physical_nets, drawn_pieces
-from .facts.fault.prospective import ProspectiveFault, prospective_fault
 from .facts.house_settings import export_form_of
 from .facts.joins import port_joins
 from .facts.keep_whole import KeepWhole, keep_whole_sets
@@ -189,9 +182,10 @@ from .facts.rail_source import rail_source_unit
 from .facts.roles import (
     changeover_functions,
     conductor_role,
+    connector_pin_names,
     function_role,
+    has_terminal_template,
     link_role,
-    net_class_role,
     port_boundary,
 )
 from .facts.strips import strip_of
@@ -253,7 +247,6 @@ from .list_cells import (
 from .lookups import (
     black_box_unit,
     connector_facets,
-    item_of_port,
     terminal_items,
     unit_chain,
 )
@@ -325,7 +318,7 @@ from .placement_reads import (
     port_function,
     port_name,
 )
-from .plc_rack_cdp import rack_modules_for_cdp
+from .plc_rack_cdp import cdp_module_name, rack_modules_for_cdp
 from .plc_tables import plc_tables
 from .plc_words import plc_list_rows, signal_word
 from .pole_gangs import pole_gangs
@@ -345,7 +338,6 @@ from .queries import (
     cable_rows,
     cable_title,
     conductor_colour,
-    conductors_on_item,
     connector_item,
     connector_items,
     connector_rows,
@@ -358,7 +350,6 @@ from .queries import (
     effective_placement,
     enclosing_boards,
     ext_usage,
-    first_leg,
     harness_cables,
     harness_wires,
     is_black_box_item,
@@ -392,7 +383,6 @@ from .queries import (
     unit_release,
     unit_strips,
     unit_subtree,
-    unused_terminals,
     wire_rows,
 )
 from .release_identity import release_identity
@@ -522,7 +512,6 @@ from .rows_sheet_pages import (
     SheetPage,
     TitleBlockOverflow,
 )
-from .series_pairs import series_pairs
 from .series_parallel import series_parallel
 from .sheet_frame import sheet_frame
 from .sheets import diagram_sheets, sheets
@@ -581,9 +570,6 @@ __all__ = [
     "ConnectorRow",
     "ContentsRow",
     "CoreListRow",
-    "CurrentBound",
-    "CurrentChain",
-    "CurrentPosition",
     "DesignationMove",
     "DesignationRow",
     "DiagramSheet",
@@ -630,13 +616,11 @@ __all__ = [
     "KeepWhole",
     "LensChannel",
     "LensModule",
-    "LimitRole",
     "LineRef",
     "LineTab",
     "LinkGroup",
     "LinkState",
     "ListKey",
-    "LoadLimit",
     "LocationBox",
     "LocationFold",
     "LocationLine",
@@ -685,7 +669,6 @@ __all__ = [
     "PortBoundary",
     "PortId",
     "PowerKind",
-    "ProspectiveFault",
     "RatingFrom",
     "ReplicaOnlySet",
     "Required",
@@ -762,6 +745,7 @@ __all__ = [
     "cable_title",
     "carried_functions",
     "cdp_kind",
+    "cdp_module_name",
     "cell_destination",
     "cell_parts",
     "cell_text",
@@ -782,13 +766,13 @@ __all__ = [
     "conductor_of",
     "conductor_role",
     "conductors",
-    "conductors_on_item",
     "connected_ports",
     "connector_facets",
     "connector_item",
     "connector_items",
     "connector_label",
     "connector_pin_mates",
+    "connector_pin_names",
     "connector_pin_views",
     "connector_rows",
     "connector_rows_of",
@@ -806,7 +790,6 @@ __all__ = [
     "covered_documents",
     "crosses_unit",
     "csv_dialect",
-    "current_chains",
     "current_revision",
     "designation_holder",
     "designation_list",
@@ -863,7 +846,6 @@ __all__ = [
     "finding_marks",
     "finding_where",
     "first_fit_lanes",
-    "first_leg",
     "fold_level",
     "font_family",
     "frame_labels",
@@ -878,11 +860,9 @@ __all__ = [
     "function_is_unused",
     "function_item",
     "function_moves",
-    "function_operating",
     "function_placements",
     "function_poles",
     "function_ports",
-    "function_rating",
     "function_replicas",
     "function_role",
     "function_scopes",
@@ -901,6 +881,7 @@ __all__ = [
     "has_documents",
     "has_function",
     "has_project",
+    "has_terminal_template",
     "hidden_pins",
     "implied_rest",
     "internal_links",
@@ -952,7 +933,6 @@ __all__ = [
     "list_pdf_heading",
     "listing_interface",
     "listing_revision_text",
-    "load_limits",
     "location_fold",
     "location_node_designation",
     "location_place_title",
@@ -969,7 +949,6 @@ __all__ = [
     "natural_key",
     "nested_boundary_functions",
     "nested_units",
-    "net_class_role",
     "net_of",
     "nets",
     "new_in_revision_findings",
@@ -1013,7 +992,6 @@ __all__ = [
     "page_title_forms",
     "part_function_pins",
     "part_function_rows",
-    "part_rating",
     "part_records",
     "pdf_page",
     "pdf_texts",
@@ -1068,7 +1046,6 @@ __all__ = [
     "printing_document",
     "profile_of",
     "project_facts",
-    "prospective_fault",
     "protection_symbols",
     "rack_modules_for_cdp",
     "rail_drawn_by",
@@ -1110,7 +1087,6 @@ __all__ = [
     "schematic_page_ids",
     "scope_path",
     "seed_pins",
-    "series_pairs",
     "series_parallel",
     "set_unit",
     "sheet_frame",
@@ -1187,7 +1163,6 @@ __all__ = [
     "units",
     "units_named",
     "unused_functions",
-    "unused_terminals",
     "view_lookup",
     "widest_target_line",
     "wire_rows",

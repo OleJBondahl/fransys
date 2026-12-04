@@ -41,8 +41,8 @@ def _model(unit: Any) -> tuple[Any, Any]:
     d = fr.design("demo_parts")
     d.project(title="Status", number="LS-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-14", text="First issue", created="XX")
-    d.location("CAB", "Cabinet")
-    d.add(unit, "B1", place="CAB")
+    cab = d.location("CAB", "Cabinet")
+    d.add(unit, "B1", place=cab)
     model = fr.build(d).model
     return model, next(uid for uid, u in units(model).items() if u.key[0] == "B1")
 

@@ -7,6 +7,7 @@ designation. Twelve independent lamp pairs are equal columns: only the id orders
 from typing import Any
 
 import fransys as fr
+from _factory import built
 from conventions_fixtures import drawn_options, house
 from fransys.colours import BU
 from fransys_el import build, symbol_kit
@@ -28,7 +29,7 @@ def _placed_tags() -> tuple[list[Any], list[Any]]:
         first, second = d.device(f"P{i}", "DEMO-LAMP-24"), d.device(f"Q{i}", "DEMO-LAMP-24")
         d.series(first.lamp["2"], second.lamp["1"], wire=(BU, 0.5))
         d.series(first.lamp["1"], second.lamp["2"], wire=(BU, 0.5))
-    model = fr.build(d).model
+    model = built(d).model
     kit = symbol_kit(model, LIBRARY)
     conventions = house()
     problem, _ = build(model, kit, conventions, LIBRARY)

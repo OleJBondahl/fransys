@@ -1,23 +1,12 @@
 """The one text order: `natural_key` is refdef's, so `-X2` stands before `-X10` (NUMBER-SORT K7)."""
 
-from typing import Any
 lazy from collections.abc import Iterable
 
-import refdef
+from refdef import NaturalKey, natural_key
 
 from .ids import Id, render_id
 
 __all__ = ["NaturalKey", "canonical", "natural_join", "natural_key", "natural_sorted"]
-
-type NaturalKey = tuple[Any, ...]
-
-
-def natural_key(text: str) -> NaturalKey:
-    """Sort key of a printed text: refdef's, so `-W2` sorts before `-W10`.
-
-    Digit runs compare by value, text runs as strings; the whole text is the last tie.
-    """
-    return refdef.natural_key(text)
 
 
 def natural_sorted(texts: Iterable[str]) -> list[str]:

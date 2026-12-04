@@ -3,7 +3,7 @@ example's real facade-built geometry.
 
 Does not modify `test_units_worked_example.py`'s shared fixture functions
 """
-# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import fransys as fr
 import fransys_parts

@@ -94,11 +94,11 @@ def test_model_api_output_covers_all_eighteen_modules_own_names():
     }
 
 
-def test_fransys_maps_to_itself_and_its_colours_submodule():
-    """`fransys`'s own surface also picks up `fransys.colours`, by the same prefix
-    rule, with no special case.
+def test_fransys_maps_to_itself_and_its_surface_submodules():
+    """`fransys`'s own surface also picks up `fransys.colours` and `fransys.inputs` (R4335),
+    by the same prefix rule, with no special case.
     """
-    assert lean_api._package_modules("fransys") == ("fransys", "fransys.colours")
+    assert lean_api._package_modules("fransys") == ("fransys", "fransys.colours", "fransys.inputs")
 
 
 def test_unknown_package_fails_with_a_one_line_message():

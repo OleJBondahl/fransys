@@ -18,8 +18,8 @@ from fransys_model.derive.facts.colours import (
     unknown_wire_colours,
 )
 from fransys_model.derive.facts.pe_cores import core_on_pe_not_gnye
-from fransys_model.derive.facts.potentials import is_wired, on_declared_net, pe_ports_off_pe
-from fransys_model.elecdef import PinRole
+from fransys_model.derive.facts.potentials import on_declared_net, pe_ports_off_pe
+from fransys_model.elecdef import Colour, PinRole, core_colour
 from fransys_model.kernel import Id, make_id
 from fransys_model.vocab.core import Item, Port
 from fransys_model.vocab.enums import PartCategory, PortBoundary
@@ -120,6 +120,24 @@ def test_known_colour_is_the_library_grammar_and_the_empty_colour() -> None:
     assert [c for c in refused if _known(c)] == []
 
 
+def test_known_colour_cross_product_matches_the_library_colours() -> None:
+    # MUTATION: `_known` reads the colour text reversed
+    # Declared differences from the old split_colour rule: "GNYE1" (accepted) and "" (the empty colour, kept by the wrapper).
+    accepted = ["", "BK1", "BK12", "BKBN", "BNBK", "GNYE", "GNYE1", "SH"]
+    refused = ["BKBK", "BK0", "BK01", "SH1"]
+    base = ["BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ", "GD", "SR"]
+    assert [c for c in accepted if not _known(c)] == []
+    assert [c for c in refused if _known(c)] == []
+    for a in base:
+        for b in base:
+            # "GN" + "YE" spells "GNYE": the library reads it as green-yellow, so it is no pair
+            if a != b and a + b != "GNYE":
+                assert _known(a + b)
+                read = core_colour(a + b)
+                assert read is not None
+                assert read.colours == (Colour[a], Colour[b])
+
+
 def test_green_yellow_with_a_core_number_is_protective_and_fine_on_pe() -> None:
     assert not core_on_pe_not_gnye("GNYE1", [PinRole.PE])
     assert not core_on_pe_not_gnye("SH", [PinRole.PE])
@@ -127,8 +145,7 @@ def test_green_yellow_with_a_core_number_is_protective_and_fine_on_pe() -> None:
     assert not core_on_pe_not_gnye("BK1", [None])
 
 
-def test_is_wired_and_pe_ports_off_pe() -> None:
-    # MUTATION: `is_wired` is true for a lone port
+def test_pe_ports_off_pe() -> None:
     plant = Plant()
     function = plant.function(plant.item("m1"), "motor")
     key = ("m1", "motor", "PE")
@@ -142,11 +159,9 @@ def test_is_wired_and_pe_ports_off_pe() -> None:
         pin_role=PinRole.PE,
     )
     plant.add(pe)
-    assert not is_wired(plant.model(), pe.id)
     assert pe_ports_off_pe(plant.model()) == ()
     plant.wire(pe.id, make_pin(plant, "loose", "L"), key="w")
     model = plant.model()
-    assert is_wired(model, pe.id)
     assert pe_ports_off_pe(model) == (pe.id,)
     assert not on_declared_net(model, pe.id)
 

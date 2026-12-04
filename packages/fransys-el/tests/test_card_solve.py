@@ -1,7 +1,7 @@
 """The 16-channel output card on `solve`: every coil at its pin, one page (P7.1 B, SW8)."""
 
-import fransys as fr
 from _card_case import card_case_drafts
+from _factory import built
 from conventions_fixtures import drawn_options, house
 from fransys_el import build, symbol_kit
 
@@ -10,7 +10,7 @@ from fransys_layout.core import solve
 
 
 def _score(channels: int):
-    model = fr.build(*card_case_drafts(channels)).model
+    model = built(*card_case_drafts(channels)).model
     conventions = house()
     kit = symbol_kit(model, LIBRARY)
     problem, _ = build(model, kit, conventions, LIBRARY)

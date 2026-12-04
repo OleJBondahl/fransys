@@ -17,11 +17,18 @@ if TYPE_CHECKING:
     from .shape import LibrarySymbol
 
 __all__ = (
+    "CUT_MARKER",
+    "CUT_MARKER_SLOT",
     "fitted_marker",
     "fitted_marker_views",
     "marker_rule",
     "marker_views",
 )
+
+CUT_MARKER = "cut-marker"
+"""The es symbol that ends a cut line."""
+CUT_MARKER_SLOT = "partner"
+"""The text slot of the cut marker."""
 
 
 def marker_views(symbol: LibrarySymbol, library: Library) -> Mapping[Orientation, Box]:

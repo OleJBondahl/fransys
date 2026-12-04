@@ -1,0 +1,27 @@
+designation,group,index,side_a,side_b,jumper_group
+-X1:L:1,L,1,-X3:L:1,+EXT-F1:2,
+-X1:N:1,N,1,-X3:N:1,+EXT-F1:N 4,
+-X2:HE1+:1,HE1+,1,-X3:N:4,+MACH-E1:1,1
+-X2:HE1+:2,HE1+,2,,+MACH-E2:1,1
+-X2:HE1+:3,HE1+,3,,+MACH-E3:1,1
+-X2:HE1-:1,HE1-,1,-K1:2,+MACH-E1:2,2
+-X2:HE1-:2,HE1-,2,,+MACH-E2:2,2
+-X2:HE1-:3,HE1-,3,,+MACH-E3:2,2
+-X2:HE2+:1,HE2+,1,-X3:N:5,+MACH-E4:1,
+-X2:HE2-:1,HE2-,1,-K2:2,+MACH-E4:2,
+-X2:TC1+:1,TC1+,1,-A1:10,+MACH-B1:1,
+-X2:TC1-:1,TC1-,1,-A1:9,+MACH-B1:2,
+-X2:TC2+:1,TC2+,1,-A2:10,+MACH-B2:1,
+-X2:TC2-:1,TC2-,1,-A2:9,+MACH-B2:2,
+-X3:L:1,L,1,-X1:L:1,,1
+-X3:L:2,L,2,-S1:1,,1
+-X3:L:3,L,3,-K1:1,,1
+-X3:L:4,L,4,-K2:1,,1
+-X3:N:1,N,1,-X1:N:1,,2
+-X3:N:2,N,2,-A1:1,,2
+-X3:N:3,N,3,-A2:1,,2
+-X3:N:4,N,4,-X2:HE1+:1,,2
+-X3:N:5,N,5,-X2:HE2+:1,,2
+-X3:SW:1,SW,1,-S1:2,,3
+-X3:SW:2,SW,2,-A1:2,,3
+-X3:SW:3,SW,3,-A2:2,,3

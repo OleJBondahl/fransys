@@ -1,0 +1,19 @@
+schema = 2
+
+# Type K thermocouple, M6 screw probe, 1.5 m cable, 0-600 C, two wires on fork terminals. Sold by
+# uxcell (SKU a18111600ux0387, retailer listing; no maker data sheet exists). The two wires carry
+# no printed + or - (the kit sheet gives only wire colours), so they are named 1 and 2 by IEC 60445.
+[part]
+mpn = "a18111600ux0387"
+manufacturer = "uxcell"
+description = "Thermocouple type K, M6 screw probe, 1.5 m cable, 2-wire"
+category = "generic"
+class_code = "B"
+
+[[function]]
+name = "sig"
+kind = "sensor"
+ports = [
+    { name = "1", role = "generic" },
+    { name = "2", role = "generic" },
+]

@@ -1,0 +1,38 @@
+schema = 2
+
+# Fotek SSR-40DA solid state relay, 40 A. Handsontec copy of the data sheet,
+# https://handsontec.com/dataspecs/discrete/SSR-40DA.pdf, p.2 connection diagram: input "+ 3" and
+# "- 4", output "1" and "2" (load 24-380 V AC, zero crossing). That sheet gives the input as
+# 4-32 V DC; the retailer and the schematic give 3-32 V DC, which is used here.
+[part]
+mpn = "SSR-40DA"
+manufacturer = "Fotek"
+description = "Solid state relay, 40 A, input 3-32 V DC, output 24-380 V AC"
+category = "electromechanical"
+class_code = "K"
+
+[[function]]
+name = "input"
+kind = "load"
+symbol = "operating-device"
+ports = [
+    { name = "3", role = "generic", conductor = "L+", symbol_port = "in" },
+    { name = "4", role = "generic", conductor = "L-", symbol_port = "out" },
+]
+
+[function.operating]
+voltage = [{ nom = "12 V", min = "3 V", max = "32 V", at = ["DC"] }]
+
+[[function]]
+name = "output"
+kind = "switch"
+symbol = "make-contact"
+ports = [
+    { name = "1", role = "generic", symbol_port = "in" },
+    { name = "2", role = "generic", symbol_port = "out" },
+]
+links = [{ a = "1", b = "2", kind = "switched", rest = "open" }]
+
+[function.rating]
+voltage = [{ min = "24 V", max = "380 V", at = ["AC"] }]
+current = [{ nom = "40 A", at = ["AC"] }]

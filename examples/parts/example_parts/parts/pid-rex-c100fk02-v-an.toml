@@ -1,0 +1,69 @@
+schema = 2
+
+# Digital PID temperature controller, 48x48 mm, thermocouple input, voltage-pulse (SSR drive) output.
+# Terminal layout from the kit's wiring sheet "PID TEMPERATURE CONTROLLER KIT 40A 0-400C, Model:
+# REX-C100FK02-V*AN / 200761", https://www.mantech.co.za/Datasheets/Products/REX-C100-201006B.pdf
+# (an image-only PDF, read by eye): terminals 1 and 2 power supply (AC220V, no L/N marking printed);
+# 3 "OUT" (unused with the SSR output); 4 (+) and 5 (-) the output that drives the SSR input;
+# 6 and 7 "ALM1" alarm relay contact, normally open; 8 RTD lead A (Pt100 only); 9 and 10 the
+# thermocouple input, the wire ends being "red -> 10, blue -> 9", with no +/- printed.
+# The terminals carry numbers only, so the numbers are the port names.
+# NOTE: RKC's own instruction manual (IMNZC21-E) puts the supply on 6/7 and the TC on 8/9 for the
+# genuine REX-C100; this kit's sheet, and the Precious Plastic schematic, use the layout above.
+[part]
+mpn = "REX-C100FK02-V*AN"
+manufacturer = "RKC (kit sheet; clone controllers are sold under this code)"
+description = "PID temperature controller 48x48 mm, K thermocouple input, SSR drive output, AC 220 V"
+category = "generic"
+class_code = "K"
+
+[[function]]
+name = "power"
+kind = "load"
+ports = [
+    { name = "1", role = "generic" },
+    { name = "2", role = "generic" },
+]
+
+[function.operating]
+voltage = [{ nom = "220 V", at = ["AC"] }]
+
+[[function]]
+name = "ssr_drive"
+kind = "signal"
+ports = [
+    { name = "4", role = "generic", conductor = "L+" },
+    { name = "5", role = "generic", conductor = "L-" },
+]
+
+[function.signal]
+signal = "do"
+
+[[function]]
+name = "tc_in"
+kind = "signal"
+ports = [
+    { name = "9", role = "generic" },
+    { name = "10", role = "generic" },
+]
+
+[function.signal]
+signal = "tc"
+
+[[function]]
+name = "alarm"
+kind = "generic"
+ports = [
+    { name = "6", role = "generic" },
+    { name = "7", role = "generic" },
+]
+
+[[function]]
+name = "out_3"
+kind = "generic"
+ports = [{ name = "3", role = "generic" }]
+
+[[function]]
+name = "rtd_8"
+kind = "generic"
+ports = [{ name = "8", role = "generic" }]

@@ -1,0 +1,17 @@
+schema = 2
+
+# Generic two-core heater lead, 2 x 1.5 mm2. NOT a catalogue part: the mpn is a plain description
+# because no maker, order number or datasheet is claimed. The source machine wires its band heaters
+# with unnamed flexible mains cable; brown and blue cores follow the wire colours of the box.
+[part]
+mpn = "2x1.5 heater lead"
+manufacturer = "generic"
+description = "Heater lead, 2 x 1.5 mm2 (generic, no maker datasheet)"
+category = "cable"
+class_code = "W"
+
+[cable_product]
+core_count = 2
+core_colours = ["BN", "BU"]
+gauge_mm2 = "1.5"
+shielded = false

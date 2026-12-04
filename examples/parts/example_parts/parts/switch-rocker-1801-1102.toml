@@ -1,0 +1,25 @@
+schema = 2
+
+# Marquardt series 1800 rocker switch 1801.1102: one pole, on-off, 10 (4) A / 250 V AC, 4.8 x 0.8 mm
+# tab terminals. Ratings from the Buerklin and SOS listings; the series 1800 data sheet PDF could
+# not be read, so the two terminal markings are not confirmed: they are named 1 and 2 by IEC 60445.
+[part]
+mpn = "1801.1102"
+manufacturer = "Marquardt"
+description = "Rocker switch, 1 pole, on-off, 10 A 250 V AC"
+category = "electromechanical"
+class_code = "S"
+
+[[function]]
+name = "sw"
+kind = "switch"
+symbol = "make-contact"
+ports = [
+    { name = "1", role = "generic", symbol_port = "in" },
+    { name = "2", role = "generic", symbol_port = "out" },
+]
+links = [{ a = "1", b = "2", kind = "switched", rest = "open" }]
+
+[function.rating]
+voltage = [{ nom = "250 V", at = ["AC"] }]
+current = [{ nom = "10 A", at = ["AC"] }]

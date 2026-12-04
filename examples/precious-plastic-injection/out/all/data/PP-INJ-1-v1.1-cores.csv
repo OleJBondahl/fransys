@@ -1,0 +1,13 @@
+cable,core,colour,pair,end_a,end_b,note
+-W1,1,BN,,-U1-X2:HE1+:1,+MACH-E1:1,
+-W1,2,BU,,-U1-X2:HE1-:1,+MACH-E1:2,
+-W2,1,BN,,-U1-X2:HE1+:2,+MACH-E2:1,
+-W2,2,BU,,-U1-X2:HE1-:2,+MACH-E2:2,
+-W3,1,BN,,-U1-X2:HE1+:3,+MACH-E3:1,
+-W3,2,BU,,-U1-X2:HE1-:3,+MACH-E3:2,
+-W4,1,BN,,-U1-X2:HE2+:1,+MACH-E4:1,
+-W4,2,BU,,-U1-X2:HE2-:1,+MACH-E4:2,
+-W5,1,WH,,-U1-X2:TC1+:1,+MACH-B1:1,
+-W5,2,BN,,-U1-X2:TC1-:1,+MACH-B1:2,
+-W6,1,WH,,-U1-X2:TC2+:1,+MACH-B2:1,
+-W6,2,BN,,-U1-X2:TC2-:1,+MACH-B2:2,

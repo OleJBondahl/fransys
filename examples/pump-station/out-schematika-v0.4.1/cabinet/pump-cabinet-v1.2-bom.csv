@@ -1,0 +1,20 @@
+mpn,revision,manufacturer,description,count,designations
+1757022,,Phoenix Contact,"PCB connector plug, 3-pin, 5.08 mm pitch",2,-J1; -J2
+2002-1201,,WAGO,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V",32,-X01:L1:1; -X01:L1:2; -X01:L1:3; -X01:L1:4; -X01:L2:1; -X01:L2:3; -X01:L2:4; -X01:L3:1; -X01:L3:3; -X01:L3:4; -X1:L1:1; -X1:L2:1; -X1:L3:1; -X2:+:1; -X2:+:2; -X2:+:3; -X2:+:4; -X2:+:5; -X2:+:6; -X2:0V:1; -X2:0V:2; -X2:0V:3; -X2:0V:4; -X2:0V:5; -X2:0V:6; -X2:0V:7; -X3:U:1; -X3:U:2; -X3:V:1; -X3:V:2; -X3:W:1; -X3:W:2
+2002-1204,,WAGO,"TOPJOB S feed-through terminal block, 2.5 mm2, blue; 24 A; 800 V",1,-X1:N:1
+2002-1207,,WAGO,"TOPJOB S ground terminal block, 2.5 mm2, green-yellow",3,-X1:PE:1; -X3:PE:1; -X3:PE:2
+38.51.7.024.0050,,Finder,"Relay interface module, 6.2 mm, 1 changeover contact, 6 A, 24 V DC coil, screw terminals, DIN rail",2,-K1; -K2
+3LD2054-0TK51,,Siemens,"Switch-disconnector, 3-pole; 16 A",1,-Q1
+3NW6005-1,,Siemens,"SENTRON cylindrical fuse link, 10x38 mm, gG; 16 A",6,-F11; -F21
+3NW7033,,Siemens,"Fuse holder, 3-pole, 10x38 mm; 32 A",2,-F11; -F21
+3RT2015-1BB41,,Siemens,"Contactor, S00 frame, 3-pole, AC-3, 1 NO auxiliary; 7 A; 24 V DC coil",2,-Q11; -Q21
+3RU2116-1EB0,,Siemens,"Thermal overload relay, S00 frame, direct-mount; setting range 2.8-4 A",2,-B12; -B22
+3SU1102-6AA40-1AA0,,Siemens,"Pilot light 22 mm, green, integrated LED 24 V AC/DC",2,-P1; -P2
+5SY6506-7,,Siemens,"Miniature circuit breaker, 1P+N, curve C; 6 A",1,-F01
+750-362,,WAGO,"Fieldbus coupler, Modbus TCP, G4, 2x RJ45",1,-C1
+750-402,,WAGO,"4-channel digital input module, 24 V DC",1,-DI1
+750-504,,WAGO,"4-channel digital output module, 24 V DC; 0.5 A",1,-DO1
+750-600,,WAGO,"End module, terminates the internal data bus; no data contacts",1,-E1
+750-602,,WAGO,"Power supply module, 24 VDC",1,-PS1
+QUINT4-PS/1AC/24DC/2.5/SC,,Phoenix Contact,"Power supply, 1-phase, 24 V DC; 2.5 A",1,-T1
+SKX-RIB-2,1.1,,Relay interface board,1,-U2

@@ -1,0 +1,25 @@
+schema = 2
+
+# Band heater, iron sheath with mica, 220 V, 190 W, 40 x 50 mm (inside diameter x height). Sold by
+# uxcell (SKU a12022000ux0095, retailer listing; no maker data sheet exists). The source schematic
+# uses 35 x 45 mm elements of the same rating; no catalogue part of that exact size and 190 W was
+# found. The leads print no marking, so the ports are named 1 and 2 by IEC 60445.
+[part]
+mpn = "a12022000ux0095"
+manufacturer = "uxcell"
+description = "Band heater 220 V 190 W, 40 x 50 mm"
+category = "generic"
+class_code = "E"
+
+[[function]]
+name = "heater"
+kind = "load"
+symbol = "resistor"
+ports = [
+    { name = "1", role = "generic", symbol_port = "in" },
+    { name = "2", role = "generic", symbol_port = "out" },
+]
+
+[function.operating]
+voltage = [{ nom = "220 V", at = ["AC"] }]
+nominal_power = "190 W"

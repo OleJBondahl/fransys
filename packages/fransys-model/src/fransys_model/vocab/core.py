@@ -48,8 +48,8 @@ class Unit:
     `UnitRelease` for `demo-io-board`, so a cabinet holding two boards has two `Unit`
     records and one release. `release` carries the name, version, revision, interface,
     title and number. `parent` is the unit this instance sits in; a subtree is the
-    unit and every unit whose `parent` chain reaches it. Guarded by `validators.structure`
-    (`UNIT_CYCLE`). `release`'s own `interface` is now checked at release
+    unit and every unit whose `parent` chain reaches it. A parent cycle is refused at freeze.
+    `release`'s own `interface` is now checked at release
     (`INTERFACE_NOT_BUMPED`). `tag` is the instance's written tag (`U1`),
     `None` to be numbered; `derive.unit_tag` reads the tag. `from_release` marks an instance whose
     interior its own release prints (`d.add(fn, tag, from_release=True)`); `derive.printed_by_release`

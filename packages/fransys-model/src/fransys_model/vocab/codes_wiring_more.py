@@ -17,67 +17,12 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="RATING_STATES_OVER_BUDGET",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=(
-            "So many items with a changeover or make-and-break contact share one wired block, or one fault chain, that the rating "
-            "or fault check cannot search their states within its budget, so it cannot prove no rating is below the branch or the fault current."
-        ),
-        fix=(
-            "Split the circuits of the named items, joining them through a terminal strip that carries no switched link. "
-            'Write: d.terminal_strip("X1", "DEMO-TB-2.5", 4)'
-        ),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="DRAWN_WITH_UNIT_UNWIRED",
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
         cause="A by-others item is drawn with a unit, but no wire joins it, or an item under its root, to that unit.",
         fix=('Wire the item to the unit, or remove drawn_with. Write: d.device("M9", None, external=True, pins=("U", "V", "W"))'),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="RATING_BREAKING_NO_DATA",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause=("A device states breaking points, but none covers the circuit voltage or time constant."),
-        fix=(
-            "State a breaking point that covers the circuit voltage and time constant. Write:"
-            ' breaking_capacity = [{{ nom = "15000 A", at = ["DC", "24 V", '
-            '"10 ms"] }}]'
-        ),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="RATING_CURRENT_BELOW_BRANCH",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A function's rated current is below the current its branch can carry.",
-        fix=('Use a function rated for the current its branch can carry. Write: current = [{{ nom = "16 A", at = ["DC"] }}]'),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="RATING_CURRENT_KIND_UNSTATED",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause=("A function's part states a voltage rating for AC or for DC only, and the function stands on rails of the other current kind."),
-        fix=('State the part\'s voltage rating for the current kind of its rails. Write: voltage = [{{ nom = "24 V", at = ["DC"] }}]'),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="RATING_VOLTAGE_BELOW_CIRCUIT",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A function's rated voltage is below the voltage that stands across it.",
-        fix=('Use a part rated for the voltage that stands across it. Write: voltage = [{{ nom = "24 V", at = ["DC"] }}]'),
         page="findings-validators",
     ),
     CodeInfo(
@@ -148,9 +93,13 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=(
             "A project number, release name or document cover stem holds a sign character the export file name "
-            "would turn into the reference sign, so two names could become one file."
+            "would turn into the reference sign, so two names could become one file; or a composed export file name that Windows "
+            "refuses (a character such as a colon or a question mark, a trailing dot or a device name such as CON)."
         ),
-        fix='Rename it without "=" or "+". Write: d.project(title="Demo plant", number="P-1001", customer="Demo Co", revision=1, author="OJB")',
+        fix=(
+            'Rename it without "=", "+", a colon, a question mark or a device name. '
+            'Write: d.project(title="Demo plant", number="P-1001", customer="Demo Co", revision=1, author="OJB")'
+        ),
         page="findings-build",
     ),
     CodeInfo(

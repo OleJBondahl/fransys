@@ -5,6 +5,7 @@ The part-level choice and the two-choices refusal are not reachable from the pub
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys_el import ProblemError, symbol_kit
 from fransys_el.symbol_kit import _rest
 from fransys_el.symbol_rules import Facts, default_row, symbol_for
@@ -19,7 +20,7 @@ from fransys_model.vocab import functions
 def test_part_file_choice_beats_kind_choice() -> None:
     d = fr.design("demo_parts")
     sw = d.device("Q1", "DEMO-SWITCH-2P")
-    kit = symbol_kit(fr.build(d).model, LIBRARY)
+    kit = symbol_kit(built(d).model, LIBRARY)
     assert kit[sw.sw.id].key == "make-contact"
 
 
@@ -27,7 +28,7 @@ def test_rest_and_push_draw_push_button_break() -> None:
     d = fr.design("demo_parts")
     pb = d.device("S1", "DEMO-PB-NO")
     pc = d.device("S2", "DEMO-PB-NC")
-    kit = symbol_kit(fr.build(d).model, LIBRARY)
+    kit = symbol_kit(built(d).model, LIBRARY)
     assert kit[pc.sw.id].key == "push-button-break"
     assert kit[pb.sw.id].key == "push-button"
 
@@ -48,7 +49,7 @@ def test_s2_two_choices_at_one_specificity_refuse() -> None:
     """S2: two choices for one function refuse, reached at `symbol_for`."""
     d = fr.design("demo_parts")
     k = d.device("K1", "DEMO-RLY-2CO-24")
-    model = fr.build(d).model
+    model = built(d).model
     function = functions(model)[k.coil.id]
     key = ("test", "s2")
     twice = [
@@ -72,7 +73,7 @@ def test_rest_follows_the_first_pole_that_has_a_switched_link() -> None:
     """The kit's rest fact is the state of the first function pole whose ends are a switched link (VOCAB-CLOSE)."""
     d = fr.design("demo_parts")
     d.device("K1", "DEMO-RLY-4CO-24")
-    model = fr.build(d).model
+    model = built(d).model
     rests = [_rest(model, f) for f in functions(model).values()]
     assert sorted(map(str, rests)) == ["None", "rest", "rest", "rest", "rest"]
 

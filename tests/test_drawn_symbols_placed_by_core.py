@@ -7,12 +7,12 @@ placed core symbol or an anchored item (same turn and origin). What is left is t
 import importlib
 import tomllib
 from collections import Counter
-from functools import cache
 from pathlib import Path
 
 import fransys as fr
 import pytest
 from _direct_case import laid_again, watched_build
+from _factory import folded
 from gate_scan import load_module
 
 from electrical_symbols import power_symbol_key
@@ -115,7 +115,7 @@ BUILDS = {"skid": _skid, **{n: _corpus(n) for n in [*list(r308_unplaced_symbols)
 CASE_PARAMS = [n if n == "skid" else pytest.param(n, marks=pytest.mark.private_input) for n in BUILDS]
 
 
-@cache
+@folded
 def _observed(name: str):
     """What the build of case `name` caught, built once per process (R2158); the skid's spies are its own, not internal/'s."""
     if name == "skid":
@@ -123,14 +123,14 @@ def _observed(name: str):
     return importlib.import_module("placement_corpus.run").observed(name)  # internal/ is not exported
 
 
-@cache
+@folded
 def _built_with_unlaid(name: str):
     """(the build, the model its layout step gets) of case `name`, built once per process (R2158)."""
     seen = _observed(name)
     return seen.result, seen.caught("unlaid")[0]
 
 
-@cache
+@folded
 def _drawn_and_layouts(name: str):
     """(all page Drawings, each drawing set's core layout, each set's layout with its pages)."""
     unlaid = _built_with_unlaid(name)[1]

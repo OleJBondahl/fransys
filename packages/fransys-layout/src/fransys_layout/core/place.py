@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .fold_page import refolded
 from .outline import unit_hulls
 from .outputs import Placement
 from .place_assemble import assemble
@@ -37,10 +36,9 @@ def place_pages(
     findings: list[Finding] = []
     for page in page_envs(cut, problem, options, reserves):
         x, wide = place_x(page)
-        env = refolded(page, x)
-        y, dropped = place_y(env, x)
-        stages.append((env, x, y))
-        pages.append(assemble(env, x, y, {f.subject for f in dropped}))
+        y, dropped = place_y(page, x)
+        stages.append((page, x, y))
+        pages.append(assemble(page, x, y, {f.subject for f in dropped}))
         findings.extend((*wide, *dropped))
     placement = Placement(tuple(settled(stages, pages)))
     outlines, room = unit_hulls(placement, problem, options)

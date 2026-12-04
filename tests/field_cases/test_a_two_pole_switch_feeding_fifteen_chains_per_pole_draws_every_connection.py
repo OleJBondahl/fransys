@@ -34,8 +34,11 @@ def _counts(first: int, second: int, salt: str) -> Counter[str]:
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", first + second)
         x2 = u.terminal_strip("X2", "DEMO-TB-2.5", first + second)
         s1 = u.device("S1", "DEMO-SWITCH-DC-2P")
-        for n in range(1, first + second + 1):
-            u.series(x1[n], s1.main.pole(1 if n <= first else 2), x2[n], wire=(RD, 100))
+        for pole, (a, b) in enumerate(((1, first), (first + 1, first + second)), 1):
+            u.series(x1[a], s1.main.pole(pole), x2[a], wire=(RD, 100))
+            for strip in (x1, x2):
+                for n in range(a, b):
+                    u.series(strip[n], strip[n + 1], wire=fr.BUSBAR)
         return _Io(x1)
 
     with id_namespace(salt) if salt != "-" else nullcontext():

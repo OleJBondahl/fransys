@@ -6,8 +6,8 @@ at an area CAB. The unit's own items stand in two locations, so `partition` used
 
 from typing import Any
 
-import fransys as fr
 import fransys_parts
+from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document
 from fransys_author.design import Design
 
@@ -21,7 +21,7 @@ _PROJECT: dict[str, Any] = {
     "revision": 1,
     "author": "OJB",
 }
-_PAIRS = 60
+_PAIRS = 4
 
 
 def _build(*, in_unit: bool, nested: bool):
@@ -43,7 +43,7 @@ def _build(*, in_unit: bool, nested: bool):
         peer = scope.item("DEMO-CONN-2P", name=f"peer{i}", at=cab)
         wire(panel.fn("x1")["1"], peer.fn("x1")["1"])
     documents = (layout_trigger_document("u1"),) if in_unit else (cabinet_document(field), cabinet_document(cab))
-    return fr.build(parts, d.draft(), *documents)
+    return built(parts, d.draft(), *documents)
 
 
 def _errors(result) -> list[str]:

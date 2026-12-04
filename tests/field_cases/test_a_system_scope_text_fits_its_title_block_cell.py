@@ -20,7 +20,7 @@ def built() -> fr.BuildResult:
     )
     d.revision(1, date="2026-10-26", text="First issue", created="XX")
     with d.function("SUP", "Incoming supply"):
-        run = d.terminal_strip("X0", "DEMO-TB-2.5", external=True).run("L1", 2)
+        run = d.terminal_strip("X1", "DEMO-TB-2.5", external=True).run("L1", 2)
         lamp = d.device("H1", "DEMO-LAMP-24")
         d.series(run[1], lamp["1"], wire=("BK", 0.5))
         d.series(run[2], lamp["2"], wire=("BK", 0.5))

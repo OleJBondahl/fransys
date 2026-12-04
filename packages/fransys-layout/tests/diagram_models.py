@@ -4,10 +4,11 @@ Every builder returns a frozen, numbered `Model` (no facade, no layout engine ru
 the block-diagram worked example 1; `chain(n)` is a path of boxes; `one_box`, `fanout`
 """
 
-from functools import cache, partial
+from functools import partial
 from itertools import pairwise
 from typing import Any
 
+from _factory import folded
 from cable_models import design
 from library_records import freeze
 
@@ -32,7 +33,7 @@ def _numbered(parts, d) -> Model:
     return number_pass(freeze(merge(parts, d.draft())))[0]
 
 
-@cache
+@folded
 def station() -> Model:
     """Cabinet `-U1` (strips X1, X3, connector C1), motors M1 and M2, switch K1, strip X2.
 
@@ -64,7 +65,7 @@ def station() -> Model:
     return _numbered(parts, d)
 
 
-@cache
+@folded
 def chain(n: int) -> Model:
     """`n` top-level motors M1..Mn in a row, each joined to the next by one cable: `n - 1` lines."""
     parts, d = _design()
@@ -75,7 +76,7 @@ def chain(n: int) -> Model:
     return _numbered(parts, d)
 
 
-@cache
+@folded
 def one_box() -> Model:
     """Motor M1 and cable W1 whose one core joins two ports of M1: one box, no line."""
     parts, d = _design()
@@ -84,7 +85,7 @@ def one_box() -> Model:
     return _numbered(parts, d)
 
 
-@cache
+@folded
 def fanout() -> Model:
     """Cable W1 with two cores reaching motors M1, M2 and switch K1 from M1: three boxes."""
     parts, d = _design()
@@ -97,7 +98,7 @@ def fanout() -> Model:
     return _numbered(parts, d)
 
 
-@cache
+@folded
 def loose() -> Model:
     """Motors M1 and M2 joined by a wire with no cable."""
     parts, d = _design()
@@ -121,7 +122,7 @@ def diagram_facts(boxes, lines, width: int = 1868, height: int = 1248) -> Diagra
     )
 
 
-@cache
+@folded
 def plugs(count: int, edges: tuple[tuple[int, int], ...]) -> Model:
     """Connector items P1..Pcount joined by one one-core cable per edge (an edge may repeat)."""
     parts, d = _design()

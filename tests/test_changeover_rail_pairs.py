@@ -1,29 +1,14 @@
 """A changeover's throws are alternatives, on demo parts.
 
 `changeover_fixtures.changeover_bus` puts MAIN on the make throws of `q1` and EMERG on its break
-throws, behind a two-pole breaker `f1` and a 264 V AC power supply `t1`. The check
+throws, behind a two-pole breaker `f1` and a 264 V AC power supply `t1`.
 """
 
 import pytest
 from changeover_fixtures import changeover_bus
 from ratings_fixtures import fn_id
 
-from fransys_model.checks import ALL_VALIDATORS
-from fransys_model.checks.ratings import check_ratings
 from fransys_model.derive.facts.closure import rail_pairs
-
-
-def _rating_findings(model):
-    return [f for validator in ALL_VALIDATORS for f in validator(model) if "RATING" in f.code]
-
-
-# -- 1: the consumer's case ----------------------------------------------------------------
-
-
-def test_a_power_supply_behind_a_changeover_and_a_breaker_gives_no_rating_finding() -> None:
-    model, _ = changeover_bus()
-    assert check_ratings(model) == ()
-    assert _rating_findings(model) == []
 
 
 def test_the_supply_sees_only_pairs_of_one_supply() -> None:

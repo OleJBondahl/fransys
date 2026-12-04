@@ -2,6 +2,7 @@
 
 import fransys as fr
 import pytest
+from _factory import built as built_once
 from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el.placement_env import Env, make_env, pin_ref
@@ -44,7 +45,7 @@ def add_on() -> tuple[Env, tuple[Sym, ...], Facts]:
     k1b = d.device("K1B", "DEMO-RLY-2CO-24", parent=k1)
     d.series(k1.coil["A2"], k1b.coil["A1"], wire=(BU, 0.75))
     d.series(k1b.coil["A2"], k1.coil["A1"], wire=(BU, 0.75))
-    return _built(fr.build(d).model)
+    return _built(built_once(d).model)
 
 
 def test_coil_and_add_on_block_are_one_keep_whole_set(
@@ -88,7 +89,7 @@ def test_functions_without_a_symbol_are_skipped_and_named() -> None:
     d = fr.design("demo_parts")
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     d.device("K1B", "DEMO-RLY-2CO-24", parent=k1)
-    model = fr.build(d).model
+    model = built_once(d).model
     own = {f for f, r in functions(model).items() if item_designation(model, r.item) == "K1B"}
     assert len(own) == 3
     kit = frozendict({f: p for f, p in kit_for(model).items() if f not in own})
@@ -107,7 +108,7 @@ def test_a_boxed_connector_is_drawn_by_its_pins_and_an_unwired_one_is_unwired() 
     d.device("X2", "DEMO-CONN-4P", parent=k1)
     d.series(j1["1"], k1.coil["A1"], wire=(BU, 0.75))
     d.series(j1["3"], k1.coil["A2"], wire=(BU, 0.75))
-    model = fr.build(d).model
+    model = built_once(d).model
     env = make_env(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
     facts, skipped = facts_of(env, syms_of(env))
     by_item = {item_designation(model, r.item): f for f, r in functions(model).items()}

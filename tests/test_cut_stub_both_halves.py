@@ -12,11 +12,14 @@ import pytest
 WRAPS = {  # census 2026-10-25: the 7 builds of R847
     "machine_panel": 0,  # BRIDGE-NOT-DRAWN (R1145): a bridged rail draws no cut, was 1 (RAIL-FLAG R921: was 0)
     "panel_di16p": 1,  # SUPPLY-SLOT (R1605): was 2 (BRIDGE-NOT-DRAWN R1145: was 3)
-    "mcc": 1,  # CUT-CONT-D1 (R3565): was 2; KI-1130 (WRAP-ARROW-PAIRS, looks, R2646): CHAIN-FROM-HEAD leaf lanes add row-wrap arrow pairs; was 0
-    "distribution_board": 4,  # KI-1130 (R2646): was 2; R1730: ARROW row wraps of net f:U1-F1, at cuts 4 and 16; was 0
-    "distribution_board_large": 9,  # KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
-    "skid_v48_m6": 3,  # TEXT-IN-LOOP 1 (R1450): a blocked label widens its gap in the recut; was 2
-    "demo-skid": 1,
+    "mcc": 0,  # PIN-CAPACITY (R4280): busbar and 24 V taps leave no fan, so its row-wrap pair is gone, was 1; CUT-CONT-D1: was 2
+    # PIN-CAP (R4288, R4289): RCD feeds are one parallel from Q1; the F1 wrap at p1 rows 0-1 is gone, was 4.
+    # BLOCK-SPAN-ROW R4515 (R4513, R3774, layout-0644): correct cut, 4 pages to 3; nets F1, F5, F6 wrap, was 3.
+    "distribution_board": 5,  # KI-1130 (R2646): was 2; R1730: ARROW row wraps of net f:U1-F1, at cuts 4 and 16; was 0
+    # PIN-CAP (R4288, R4289): same corpus change, one more ARROW wrap of f:U1-F1 (p4 rows 1-2), was 9.
+    "distribution_board_large": 10,  # KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
+    "skid_v48_m6": 0,  # PIN-CAP-P1 (R4289): valve supply on a bridged strip; was 3 (TEXT-IN-LOOP 1 R1450: was 2)
+    "demo-skid": 0,  # PIN-CAP-P1 (R4289): was 1
 }
 SIZES = {"machine_panel": {"channels": 32}}
 
@@ -54,7 +57,7 @@ def test_a_crossing_net_has_a_stub_in_every_unit_it_touches(solved) -> None:
 
 @pytest.mark.rule("ROW-WRAP")
 def test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag(solved) -> None:
-    """Only ROW-WRAP (an arrow pair between two bands) and CROSS-HALF-TAGS (one box's halves) join one page (R847)."""
+    """Only ROW-WRAP (an arrow pair between two bands), CROSS-HALF-TAGS (one box's halves) and a lone copy join one page (R847)."""
     name, runs = solved
     odd, wraps = [], 0
     for _, layout in runs:
@@ -63,8 +66,9 @@ def test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag(solved) -> Non
                 continue
             wrap = ref.kind.value == "arrow" and len({e.row for e in ref.ends}) == len(ref.ends)
             halves = ref.kind.value == "tag" and len({e.pin.sym for e in ref.ends if e.pin}) == 1
+            copy = ref.kind.value == "copy" and len(ref.ends) == 1  # mcc copy (looks, KI-1591): R4396, a lone end whose hub stands on the next page
             wraps += wrap
-            if not (wrap or halves):
+            if not (wrap or halves or copy):
                 odd.append((ref.net[:8], ref.kind.value, ref.cut))
     assert odd == [], name
     assert wraps == WRAPS[name], name

@@ -6,6 +6,7 @@ The oracle is the old test, `item_kind(..) is ItemKind.TERMINAL`, read at the th
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys.colours import BU
 
 from fransys_model.derive import ItemKind, item_kind, item_role
@@ -18,14 +19,14 @@ from fransys_model.vocab.tables import items
 def model() -> fr.Model:
     """A strip of three terminals, a breaker and a two-pin connector, wired to the strip."""
     d = fr.design("demo_parts")
-    d.location("L0", "Workshop")
+    l0 = d.location("L0", "Workshop")
     with d.function("T", "Terminals"):
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
-        cb = d.device("CB", "DEMO-MCB-3P", place="L0")
-        cn = d.device("CN", "DEMO-CONN-2P", place="L0")
+        cb = d.device("CB", "DEMO-MCB-3P", place=l0)
+        cn = d.device("CN", "DEMO-CONN-2P", place=l0)
         d.series(cb[1], cn[1], wire=(BU, 0.5))
         d.series(cb[2], strip[1], wire=(BU, 0.5))
-    return fr.build(d).model
+    return built(d).model
 
 
 def test_the_flag_is_the_terminal_branch_on_every_item(model: fr.Model) -> None:

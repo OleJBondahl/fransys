@@ -2,16 +2,16 @@
 
 from fransys_model.derive.designation import (
     own_location_node,
-    port_designation,
+    port_designation_parts,
     printed_designation,
 )
-from fransys_model.derive.designation_label import own_label, terminal_of
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.lookups import effective_placement
 from fransys_model.derive.texts.context import PrintContext
 from fransys_model.derive.texts.designation_render import node_text
 from fransys_model.derive.unit_nodes import end_context, stub_place
 from fransys_model.refdef import Aspect
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import items
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Item, Port, Unit
@@ -67,14 +67,11 @@ def far_end(
     Head: location labels below `context`, then the designation naming the end (a strip,
     a device with its connector segment). Tail: the port suffix. Lists print both, the stub whole.
     """
-    text = port_designation(model, port, unit=unit)
-    rec = ports(model)[port]
-    owner = items(model)[functions(model)[rec.function].item]
-    tail = ":" + (own_label(model, owner.id) if terminal_of(model, owner.id) else rec.name)
-    head = text.removesuffix(tail)
+    head, tail = port_designation_parts(model, port, unit)
+    owner = items(model)[item_of_port(model, port)]
     node = effective_placement(model, owner.id, Aspect.LOCATION)
     place = end_context(model, owner.id, node, context, unit)
-    return _located(model, node, place, head), text[len(head) :]
+    return _located(model, node, place, head), tail
 
 
 def stub_far_end(model: Model, port: Id[Port], near: Id[Port] | None = None, *, unit: Id[Unit] | None = None) -> tuple[str, str]:

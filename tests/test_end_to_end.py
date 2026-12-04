@@ -212,8 +212,8 @@ def _two_documents(root):
     d.revision(1, date="2026-10-15", text="First issue", created="XX")
     cab, fld = d.location("CAB", "Cabinet"), d.location("FLD", "Field")
     psu, q = d.device("T1", "DEMO-PSU-24"), d.device("Q1", "DEMO-CTR-3P-NC")
-    block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="blk", parent=q, place="FLD")
-    lamp = d.device("P1", "DEMO-LAMP-24", place="FLD")
+    block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="blk", parent=q, place=fld)
+    lamp = d.device("P1", "DEMO-LAMP-24", place=fld)
     wire = (BU, 0.5)
     for a, b in [(psu.output["+"], q.coil["A1"]), (psu.output["-"], q.coil["A2"]), (psu.output["+"], q.aux["13"])]:
         d.series(a, b, wire=wire)
@@ -237,24 +237,21 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-flags", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Flags", number="F-1")
 def _flags(d: Any) -> _Io:
-    """Twelve circuits sharing two strips: their reference flags cite other pages (the field case of the `+n` flag)."""
+    """Twenty-eight circuits sharing two strips: their reference flags cite other pages (the field case of the `+n` flag)."""
     x1 = d.terminal_strip("X" + "W" * 20, "DEMO-TB-2.5", 8, interface=True)
     x2 = d.terminal_strip("Y" + "W" * 20, "DEMO-TB-2.5", 8)
-    hub: Any = None
     ends: dict[Any, Any] = {}
-    for i in range(40):
+    for i in range(28):
         with d.function(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
             d.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))
-            if hub is None:
-                hub = k
-            else:
-                d.series(hub.coil["A2"], k.coil["A2"], wire=("BK", 0.75))
+            if i:
+                d.series(ends["a2"], k.coil["A2"], wire=("BK", 0.75))
             d.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1["11"], wire=("RD", 0.75))
             d.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
             d.series(h.lamp[2], ends.get("lamp", x2[8].inner), wire=("BU", 0.75))
-            ends[("x1", i % 6)], ends[("x2", i % 6)], ends["lamp"] = k.coil["A1"], k.co_1["11"], h.lamp[2]
+            ends[("x1", i % 6)], ends[("x2", i % 6)], ends["lamp"], ends["a2"] = k.coil["A1"], k.co_1["11"], h.lamp[2], k.coil["A2"]
     return _Io(x1)
 
 

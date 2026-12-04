@@ -47,13 +47,13 @@ def _board(d: Any) -> _Io:
 
 def _design() -> tuple[Any, tuple[Any, ...]]:
     d = fc_design("Demo plant power and control system", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")
-    d.location("ROOM", "Switch room")
-    d.location("FA", "Field A")
-    d.location("FB", "Field B")
-    u = d.add(_board, "U1", place="ROOM")
+    room = d.location("ROOM", "Switch room")
+    fa = d.location("FA", "Field A")
+    fb = d.location("FB", "Field B")
+    u = d.add(_board, "U1", place=room)
     with d.function("FEED", "Feeders"):
-        a7 = d.device("A7", None, external=True, place="FA", pins=_PINS)
-        a8 = d.device("A8", None, external=True, place="FB", pins=_PINS)
+        a7 = d.device("A7", None, external=True, place=fa, pins=_PINS)
+        a8 = d.device("A8", None, external=True, place=fb, pins=_PINS)
         for name, ends, box in (("W11", u.a, a7), ("W12", u.b, a8)):
             w = d.cable(name, "DEMO-CBL-8G0.75", external=True)
             d.series(ends, w, tuple(box[p] for p in _PINS))

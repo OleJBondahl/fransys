@@ -1,6 +1,5 @@
 """The facts behind the PLC and rating checks (EL-4)."""
 
-from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from current_plant import device, fuse, wire
@@ -8,15 +7,12 @@ from plant import Plant
 from query_builders import make_channels
 from rating_plant import rail, supply
 
-from fransys_model.derive.facts.current.load_limits import bounded_loads
-from fransys_model.derive.facts.current.worst import worst_bounds
 from fransys_model.derive.facts.plc_wiring import (
     binding_wiring,
     channel_functions,
     plc_requests,
     request_functions,
 )
-from fransys_model.derive.facts.rail_reach import function_reach
 from fransys_model.derive.facts.roles import function_channel, function_channels
 from fransys_model.elecdef import Current, Signal, Unit
 from fransys_model.kernel import make_id
@@ -106,24 +102,3 @@ def _dc_loop() -> Model:
         )
     )
     return plant.model()
-
-
-def test_function_reach_stands_on_the_rails_of_its_ports() -> None:
-    model = _dc_loop()
-    reach = function_reach(model, Plant.function_id("S", "f"))
-    assert reach.stands(ac=True) is None
-    stands = reach.stands(ac=False)
-    assert stands is not None
-    (stand,) = stands
-    assert {r.name for r in stand.rails} <= {"DC+", "DC-"}
-
-
-def test_worst_bounds_and_bounded_loads_pair_a_function_with_its_limit() -> None:
-    model = _dc_loop()
-    load = Plant.function_id("D", "f")
-    assert worst_bounds(model)[load, Current.DC].value == Decimal(2)
-    pairs = bounded_loads(model)
-    ((entry, bound),) = pairs
-    assert entry.draw_a == Decimal("2.5")
-    assert bound is entry.bound
-    assert bound.value == Decimal(2)

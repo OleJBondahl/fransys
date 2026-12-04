@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, cast
 
 import fransys as fr
 import pytest
+from _factory import built
 from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el import ProblemError, build, problem_finding, symbol_kit
@@ -27,7 +28,7 @@ def test_a_kit_without_the_cards_pick_names_the_cards_function() -> None:
     lamp = d.device("P1", "DEMO-LAMP-24")
     d.series(card["CH01-"], lamp.lamp["1"], wire=(BU, 0.5))
     d.series(card["CH02-"], lamp.lamp["2"], wire=(BU, 0.5))
-    model = fr.build(d).model
+    model = built(d).model
     card_function = next(f for f in functions(model).values() if items(model)[f.item].tag == "A1")
     kit = symbol_kit(model, LIBRARY)
     short: SymbolKit = frozendict({f: p for f, p in kit.items() if f != card_function.id})
@@ -40,7 +41,7 @@ def test_a_kit_without_the_cards_pick_names_the_cards_function() -> None:
 
 
 def test_an_error_with_no_key_has_no_subjects() -> None:
-    model = fr.build(fr.design("demo_parts")).model
+    model = built(fr.design("demo_parts")).model
     assert problem_finding(ProblemError("anything", "fix it"), model).subjects == ()
 
 
@@ -57,7 +58,7 @@ def test_a_wired_set_with_no_page_and_no_drawn_net_is_one_set_without_page_error
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
     d.series(x1[1].inner, x2[1].inner, wire=(BU, 0.5))
-    model = fr.build(d).model
+    model = built(d).model
     found = _set_findings(model)
     assert [f.code for f in found] == ["SET_WITHOUT_PAGE"]
     assert "no page and its nets are drawn on no other page" in found[0].message
@@ -66,7 +67,7 @@ def test_a_wired_set_with_no_page_and_no_drawn_net_is_one_set_without_page_error
 def test_a_set_with_no_wired_port_has_no_net_so_no_set_without_page_error() -> None:
     d = fr.design("demo_parts")
     d.device("P1", "DEMO-LAMP-24")
-    model = fr.build(d).model
+    model = built(d).model
     assert _set_findings(model) == ()
 
 
@@ -75,7 +76,7 @@ def test_a_problem_error_text_names_the_designation_not_the_id() -> None:
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     d.series(k1.coil["A2"], k2.coil["A1"], wire=(BU, 0.75))
     d.series(k1.coil["A1"], k2.coil["A2"], wire=(BU, 0.75))
-    model = fr.build(d).model
+    model = built(d).model
     gone = next(f for f in functions(model).values() if items(model)[f.item].tag == "K2" and f.name == "coil")
     kit = symbol_kit(model, LIBRARY)
     short: SymbolKit = frozendict({f: p for f, p in kit.items() if f != gone.id})

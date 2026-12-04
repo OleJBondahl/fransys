@@ -9,6 +9,7 @@ from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import built as built_once
 
 from fransys_model.vocab.tables import function_templates, functions
 
@@ -30,7 +31,7 @@ def model() -> fr.Model:
             d.terminal_strip(f"P{number}", mpn, 1)
         else:
             d.device(f"P{number}", mpn)
-    return fr.build(d).model
+    return built_once(d).model
 
 
 def test_every_stamped_function_has_its_template_kind(model: fr.Model) -> None:

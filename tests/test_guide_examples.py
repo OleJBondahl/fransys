@@ -11,9 +11,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-import fransys as fr
 import pytest
-from _expected_codes import expect_codes
 from first_party_imports import first_party_violations
 
 # The fixed twelve guide pages, by filename stem; `AGENTS.md` is not one of
@@ -41,6 +39,7 @@ GUIDE_PAGES = (
     "keywords-output",
     "settings",
     "moving-to-0.23",
+    "new-in-0.23",
     "moving-to-0.22",
     "moving-to-0.20",
     "moving-to-0.19",
@@ -106,17 +105,7 @@ def test_guide_page_blocks_run(page, tmp_path, monkeypatch):
     page_dir = tmp_path / page
     page_dir.mkdir()
     monkeypatch.chdir(page_dir)
-    built: list[Any] = []
-    real = fr.build
-
-    def spy(*args: Any, **kwargs: Any) -> Any:
-        built.append(real(*args, **kwargs))
-        return built[-1]
-
-    monkeypatch.setattr(fr, "build", spy)
     run_blocks(page, blocks)
-    if page == "reading":  # its first build, the branch-current example, shows the finding by design (R1741 Q1, R1712)
-        expect_codes(built[0], "RATING_CURRENT_BELOW_BRANCH")
 
 
 def test_a_block_creating_a_package_in_the_cached_tick_still_imports_it(tmp_path, monkeypatch):

@@ -22,15 +22,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="GAUGE_UNKNOWN",
-        severity=Severity.INFO,
-        stage="validators",
-        who="consumer",
-        cause="A cable part states its cross-section as unknown, so its lists print the word unknown.",
-        fix="Add gauge_mm2 from the datasheet when known.",
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="CONDUCTOR_ON_UNINSTALLED",
         severity=Severity.WARNING,
         stage="validators",
@@ -78,24 +69,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=("A green-yellow conductor is on a net that is not PE and that no declared net lists (IEC 60445 keeps green-yellow for PE)."),
         fix=("Use green-yellow only on the PE net, which `d.earth` declares. Write: d.earth(*pins)"),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="LOADS_ABOVE_LIMIT",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause="The loads one limit bounds sum above it; none is above it alone.",
-        fix=('Lower the loads\' summed draw below the limit, or split them across more limits. Write: nominal_current = "0.5 A"'),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="LOAD_ABOVE_LIMIT",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A load's stated draw is above the limit that bounds it.",
-        fix=("Lower the load's stated draw below its limit, or raise the source's limit. Write: nominal_current_a = \"0.5\""),
         page="findings-validators",
     ),
     CodeInfo(
@@ -268,18 +241,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause="A rail group carries no power potential.",
         fix='Declare the potential first, then flag the group. Write: d.dc_supply("S", plus=x[1], minus=y[1], voltage=24)',
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="RATING_BREAKING_BELOW_FAULT",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=("A protective device breaks less current than the prospective fault at its position."),
-        fix=(
-            "Use a protective device that breaks more than the prospective fault current. "
-            'Write: breaking_capacity = [{{ nom = "15000 A", at = ["DC", "24 V"] }}]'
-        ),
         page="findings-validators",
     ),
 )

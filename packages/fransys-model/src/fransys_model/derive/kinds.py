@@ -10,16 +10,16 @@ lazy from collections.abc import Callable
 from fransys_model.derive.facts.item_predicates import is_cable, terminal_items
 from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.derive.facts.units import external, is_harness, require
+from fransys_model.elecdef import Signal
 from fransys_model.vocab.enums import ItemKind
 from fransys_model.vocab.roles import ITEM_ROLES
-from fransys_model.vocab.signal_types import SIGNAL_TYPES
 from fransys_model.vocab.tables import items
-lazy from fransys_model.elecdef import Signal
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item
 lazy from fransys_model.vocab.roles_types import ItemRole
 
 from .facts.children import child_items
+from .facts.plc_wiring import is_digital_out
 from .facts.roles import function_role
 from .indexes import build_indexes
 from .lookups import strip_set
@@ -29,8 +29,10 @@ from .rows_plc import SignalKind
 __all__ = ["cdp_kind", "item_kind", "item_role", "signal_kind"]
 
 _SIGNAL_KINDS = {
-    signal: SignalKind.DIGITAL_OUT if row.digital_out else SignalKind(f"{'analogue' if row.analogue else 'digital'}_{'out' if row.output else 'in'}")
-    for signal, row in SIGNAL_TYPES.items()
+    signal: SignalKind.DIGITAL_OUT
+    if is_digital_out(signal)
+    else SignalKind(f"{'analogue' if signal.analogue else 'digital'}_{'out' if signal.output else 'in'}")
+    for signal in Signal
 }
 
 

@@ -17,7 +17,6 @@ from fransys_layout.core.rowspec import one_row
 from fransys_layout.core.values import Box, Hints, MarkerBoxes, Options, Orientation, PinRef
 
 from .blocks_fixtures import (
-    AREA,
     box_case,
     box_sym,
     build,
@@ -146,11 +145,10 @@ def test_width_est_is_the_row_width_of_the_blocks_own_row() -> None:
     assert block.width_est == row_width(row) > 0
 
 
-def test_estimates_short_and_keep_whole() -> None:
+def test_estimates_height_and_keep_whole() -> None:
     syms, cols = box_case(4, 64)
     card = flat(build(syms, cols))[0]
     assert card.height_est == 32 + 32 + 8  # box body, the tallest column on the one edge, a wire
-    assert card.short is (card.height_est < core_options().short_height * AREA.h)
     assert card.keep_whole
     syms, cols = loose("A", "A")
     fanned = flat(build(syms, cols, [fan("f1", "c1", "c2")]))[0]

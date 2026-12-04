@@ -1,23 +1,25 @@
 """The diagram placer: routes, tabs, cut stubs, markers and labels on hand facts."""
 
 from dataclasses import replace
-from functools import cache
 from itertools import pairwise
 from typing import Any
 
+from _factory import folded
 from diagram_models import chain, diagram_facts
 
 from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout
-from fransys_layout.engines.diagram.read import read_diagrams
+from fransys_layout.engines.diagram.read import fit, read_diagrams
+from fransys_layout.engines.diagram.read.fit import place_fitted
 from fransys_layout.engines.overview.compose import place_diagram
 from fransys_layout.engines.overview.lanes.diagram_frame import build_frame
 from fransys_layout.engines.overview.sheet_values import BoxFacts, DiagramFacts, LineFacts
-from fransys_layout.engines.overview.sizes import MARKER_W, TEXT_LEAD, tab_reach
-from fransys_layout.geometry import WIRING_GRID, Facing
+from fransys_layout.engines.overview.sizes import TEXT_LEAD, marker_reach, tab_reach
+from fransys_layout.geometry import WIRING_GRID, Direction
 from fransys_model.kernel import Id
 
 TH = 8
+BARE_MARKER = marker_reach(LIBRARY)
 
 
 def _id(name: str) -> Id[Any]:
@@ -40,6 +42,7 @@ def _line(a: str, b: str, tab_a: int | None = None, tab_b: int | None = None) ->
         tab_b=tab_b,
         tab_a_text=None if tab_a is None else "t",
         tab_b_text=None if tab_b is None else "t",
+        marker_w=BARE_MARKER,
     )
 
 
@@ -62,7 +65,7 @@ def _orthogonal(points) -> bool:
     return all(p.x == q.x or p.y == q.y for p, q in pairwise(points))
 
 
-@cache
+@folded
 def _cut():
     boxes = [_box(f"b{i}") for i in range(12)]
     lines = [_line(f"b{i}", f"b{i + 1}") for i in range(11)]
@@ -143,7 +146,7 @@ def test_a_tab_moves_the_touch_point_out_and_is_placed_with_its_box():
     line = _lines(placed)["w-huba"]
     (tab,) = hub.tabs
     assert line.points[0].x == hub.x + hub.width + tab_reach(20)
-    assert (tab.side, tab.text_width, tab.cable) == (Facing.E, 20, line.cable)
+    assert (tab.side, tab.text_width, tab.cable) == (Direction.E, 20, line.cable)
     assert tab.y == line.points[0].y
     leaf = next(b for b in placed.sheets[0].boxes if b.box.value == "a")
     assert leaf.tabs == ()  # kills: a tab on the box without one
@@ -152,7 +155,7 @@ def test_a_tab_moves_the_touch_point_out_and_is_placed_with_its_box():
 def test_a_west_tab_is_on_the_west_side():
     placed = _place(diagram_facts([_box("hub"), _box("a")], [_line("hub", "a", tab_b=24)]))
     leaf = next(b for b in placed.sheets[0].boxes if b.box.value == "a")
-    assert [(t.side, t.text_width) for t in leaf.tabs] == [(Facing.W, 24)]
+    assert [(t.side, t.text_width) for t in leaf.tabs] == [(Direction.W, 24)]
     assert _lines(placed)["w-huba"].points[-1].x == leaf.x - tab_reach(24)
 
 
@@ -176,17 +179,17 @@ def test_a_cut_line_is_a_stub_and_a_marker_on_each_sheet():
 
 
 def test_a_cut_stub_ends_inside_its_zone():
-    """Left stub ends MARKER_W short of the zone's end; the right one at MARKER_W."""
+    """Left stub ends its marker reach short of the zone's end; the right one at it."""
     placed = _cut()
     first, second = placed.sheets[0], placed.sheets[1]
     (marker,) = (m for m in first.markers)
     (back,) = (m for m in second.markers if m.cable == marker.cable)
-    assert back.x == MARKER_W
+    assert back.x == BARE_MARKER
     assert marker.x % WIRING_GRID == 0
     right = max(b.x + b.width for b in first.boxes)
     assert right < marker.x
     line = next(ln for ln in second.lines if ln.cable == marker.cable)
-    assert line.points[0].x > MARKER_W  # the half starts at its box, left of its marker
+    assert line.points[0].x > BARE_MARKER  # the half starts at its box, left of its marker
 
 
 def test_a_label_sits_above_the_longest_horizontal_run():
@@ -218,3 +221,19 @@ def test_a_cut_chain_is_a_layout_with_matching_markers():
     for sheet in placed.sheets:
         lines = {(ln.cable, ln.a, ln.b) for ln in sheet.lines}
         assert all((m.cable, m.a, m.b) in lines for m in sheet.markers)
+
+
+def _far_marker_x(model) -> int:
+    (facts,) = read_diagrams(model, LIBRARY)
+    placed = place_fitted(model, LIBRARY, facts)
+    assert placed is not None
+    return placed.sheets[1].markers[0].x
+
+
+def test_a_wide_marker_text_widens_the_room_of_its_marker(monkeypatch):
+    """The far marker stands one measured reach in: the fitted flag's, not a fixed number."""
+    model = chain(20)
+    assert _far_marker_x(model) == BARE_MARKER
+    wide = "p123:12AB"
+    monkeypatch.setattr(fit, "diagram_marker_text", lambda *_: wide)
+    assert _far_marker_x(model) == marker_reach(LIBRARY, wide) > BARE_MARKER

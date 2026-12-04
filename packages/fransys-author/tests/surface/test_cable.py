@@ -173,7 +173,7 @@ def test_the_series_equals_the_engine_script(lib: Draft) -> None:
 
     twin = design(lib, place="C1")
     engine = twin._engine
-    at = twin._place_node("C1")
+    at = twin._place_node(twin.location("C1", ""))
     q = engine.item("TEST-MCB-3P", tag="Q1", name="Q1", at=at)
     m = engine.item("TEST-MOTOR-3P", tag="M1", name="M1", at=at)
     strip = engine.strip("X1", at=at)

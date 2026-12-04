@@ -20,13 +20,13 @@ home = "the one grid snap function"
 forbid_after = "KI-059, settings in core: KI-057 (CR-022)"
 
 [r03-side-table]
-stock = 2
+stock = 1
 mark = "count"
 home = "fransys_layout/core/sides.py"
 forbid_after = "KI-059, twin of the side table: KI-064"
 
 [r04-kind-compare]
-stock = 26
+stock = 24
 mark = "count"
 home = "the named facts in fransys_model/derive (item_kind and siblings); replaces the rejected PLR2004 setting (C3)"
 forbid_after = "KI-063, the named facts replace the compares"
@@ -50,7 +50,7 @@ home = "the package TOML settings"
 forbid_after = "KI-059, package TOML settings: KI-057"
 
 [r07b-size-option]
-stock = 9
+stock = 8
 mark = "count"
 home = "the package TOML settings"
 forbid_after = "KI-059, package TOML settings: KI-057"
@@ -68,7 +68,7 @@ home = "vocab/enums.py power_literals"
 forbid_after = "KI-062, power_literals fold in vocab"
 
 [r12-union-find]
-stock = 18
+stock = 9
 mark = "count"
 home = "fransys_kernel, derive/indexes.py, fransys_layout/core"
 forbid_after = "KI-059, the UnionFind twin (KI-064)"

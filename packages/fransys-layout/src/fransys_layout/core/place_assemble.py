@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
@@ -194,12 +193,6 @@ def _rows(env: PageEnv, placed: Mapping[str, Placed], y: Mapping[str, int]) -> t
         top, bottom = _row_bounds(env, y, r)
         out.append((bottom - top, row_width(spec) if any(s in placed for s in syms) else 0))
     return tuple(out)
-
-
-def placed_at(env: PageEnv, x: Mapping[str, int]) -> dict[str, Placed]:
-    """The page's symbols placed at `x`; a flag's fold reads only x, so every y is 0."""
-    zero: defaultdict[str, int] = defaultdict(int)
-    return {**_cells(env, x, zero), **_boxes(env, x, zero)}
 
 
 def assemble(

@@ -5,11 +5,11 @@ each problem handed to `lay_out_core.solve` is solved as it is and with every id
 """
 
 import importlib
-from functools import cache
 from typing import Any
 
 import pytest
 from _core_solves import caught_solves
+from _factory import folded
 from _rank_outcome import outcome
 from _rank_rename import (
     build_mapping,
@@ -36,7 +36,6 @@ _NAMES = (
     "mcc",
     "panel_di16p",
     "remote_io",
-    "demo-skid",
     "bank40",
 )
 
@@ -51,7 +50,7 @@ def solves(request: pytest.FixtureRequest) -> list[tuple[Any, Any, Any]]:
     return _solved(request.param)
 
 
-@cache
+@folded
 def _solved(name: str) -> list[tuple[Any, Any, Any]]:
     """A corpus build is stored: its solves are the recorded observation (R3302); the bank builds fresh, as no corpus build."""
     if name == "bank40":  # fresh: not a corpus build, so no store serves it
@@ -129,7 +128,7 @@ def test_a_mapping_that_misses_a_net_is_caught() -> None:
 _SALTS = ("a", "b", "c", "d", "e")
 
 
-@cache
+@folded
 def _salted(salt: str, name: str) -> list[Any]:
     """One build under the default ids or one salt, in a context of its own (R550), so the sweep sees each build (R1219)."""
     return run(salt, name)

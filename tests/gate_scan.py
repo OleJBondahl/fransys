@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import os
+import re
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, Self
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -157,19 +159,81 @@ def in_package(source: str, package: str) -> bool:
 
 
 RATCHETS = ROOT / "tests" / "ratchets.toml"
+WRITE_FLAG = "FRANSYS_WRITE_STOCKS"
 
 
-def stock(check: str, key: str = "stock") -> int:
-    """The stock of a ratchet: `[check] key` in `tests/ratchets.toml`; it only falls."""
+class Stock(int):
+    """A stock value that remembers its `[table] key`, so `check_stock` can write it back."""
+
+    table: str
+    key: str
+
+    def __new__(cls, value: int, table: str, key: str = "stock") -> Self:
+        """The value `value` read from `[table] key`."""
+        obj = super().__new__(cls, value)
+        obj.table, obj.key = table, key
+        return obj
+
+
+def stock(check: str, key: str = "stock") -> Stock:
+    """The stock of a ratchet: `[check] key` in `tests/ratchets.toml`; a rise needs a `Root-line:`."""
     with RATCHETS.open("rb") as handle:
-        count: int = int(tomllib.load(handle)[check][key])
-        return count
+        return Stock(int(tomllib.load(handle)[check][key]), check, key)
 
 
-def check_stock(check: str, found: int, stock_: int) -> None:
-    """Fail above the stock, and below it with the order to lower `tests/ratchets.toml`."""
+def write_value(path: Path, table: str, key: str, value: int) -> None:
+    """Set `[table] key = value` in the TOML file `path` by text substitution; comments and order stay.
+
+    A missing key is added under its table header, a missing table at the end of the file.
+    """
+    lines, in_table, at = path.read_text(encoding="utf-8").splitlines(), False, None
+    for index, line in enumerate(lines):
+        if line.startswith("["):
+            in_table = line.split("#")[0].strip() == f"[{table}]"
+            at = index if in_table else at
+        elif in_table and (hit := re.match(rf"({re.escape(key)}\s*=\s*)\d+", line)):
+            lines[index] = f"{hit.group(1)}{value}{line[hit.end() :]}"
+            break
+    else:
+        if at is None:
+            lines += ["", f"[{table}]", f"{key} = {value}"]
+        else:
+            lines.insert(at + 1, f"{key} = {value}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def writing() -> bool:
+    """True in the regen run (`FRANSYS_WRITE_STOCKS` set): the ratchets write their count, not assert it."""
+    return bool(os.environ.get(WRITE_FLAG))
+
+
+def check_stock(check: str, found: int, stock_: Stock) -> None:
+    """Fail above the stock, and below it with the order to run the writer; under `writing()` a fall is written.
+
+    A rise is never written: it fails here, and `internal/scripts/count_rise.py` refuses it at landing.
+    """
+    if writing() and found < stock_:
+        write_value(RATCHETS, stock_.table, stock_.key, found)
+        return
     assert found <= stock_, f"{check}: {found} above its stock {stock_}"
-    assert found >= stock_, f"{check}: {found} below its stock {stock_}: lower tests/ratchets.toml"
+    assert found >= stock_, f"{check}: {found} below its stock {stock_}: run `uv run python tests/gate_scan.py --write`"
+
+
+def main(argv: list[str]) -> int:
+    """`--write` runs the ratchet tests with `FRANSYS_WRITE_STOCKS` set: ratchets.toml and sg-counts.toml are rewritten."""
+    if argv != ["--write"]:
+        sys.stderr.write("usage: uv run python tests/gate_scan.py --write\n")
+        return 2
+    files = [
+        p
+        for p in sorted([*ROOT.glob("tests/test_*.py"), *ROOT.glob("packages/*/tests/test_*.py")])
+        if "check_stock(" in p.read_text() and p.name != "test_ratchet_census.py"
+    ]
+    files.append(ROOT / "tests" / "test_sg_rules.py")
+    env = {**os.environ, WRITE_FLAG: "1"}
+    return subprocess.run(  # noqa: S603  fixed argv, own interpreter
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *map(str, files)], cwd=ROOT, env=env, check=False
+    ).returncode
 
 
 def _qualnames(tree: ast.AST, prefix: str = "") -> set[str]:
@@ -205,3 +269,7 @@ def stale_ceiling_keys(ceilings: dict[Any, Any], root: Path = ROOT, *, skip_miss
             elif name and name not in (cache[path] or set()):
                 problems.append(f"ceilings.toml [{section}] key {key}: {path} has no {name}; delete the key (the function was renamed or removed)")
     return problems
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

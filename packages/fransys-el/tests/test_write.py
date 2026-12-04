@@ -390,19 +390,13 @@ def test_a_call_without_the_symbol_map_is_a_type_error(written: Written) -> None
 
 
 def test_a_fill_under_min_text_names_the_unit_label_not_its_id(written: Written) -> None:
+    """KI-1470: a kept thin page is one INFO note, never a warning."""
     unit = next(iter(written.model.tables["unit"]))
     core = Finding("FILL_UNDER_MIN", f"unit {unit.value}, block b: page filled 5%", min(written.pages), "b")
     (found,) = kernel_findings(written.out, [core], {}, written.pages)
+    assert found.severity is Severity.INFO
     assert unit.value not in found.message
     assert found.message.partition(": ")[2].startswith(f"unit {unit_label(written.model, unit)}, block b")
-
-
-def test_a_thin_page_is_a_note_never_a_warning(written: Written) -> None:
-    """KI-1470: a kept thin page is one INFO, whatever page cuts a build gets; the premise is the core finding handed in."""
-    core = Finding("FILL_UNDER_MIN", f"unit {next(iter(written.model.tables['unit'])).value}, block b: page filled 5%", min(written.pages), "b")
-    found = [f for f in kernel_findings(written.out, [core], {}, written.pages) if f.code == "FILL_UNDER_MIN"]
-    assert len(found) == 1  # the premise: one thin page in, one note out
-    assert {f.severity for f in found} == {Severity.INFO}
 
 
 def test_the_drawn_net_text_is_the_net_key_of_its_port_not_the_first_port_value(written: Written) -> None:

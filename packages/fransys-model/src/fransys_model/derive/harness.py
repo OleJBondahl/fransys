@@ -8,6 +8,7 @@ Decision 0027; all built on the same per-cable facts and end discovery.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import cable_items
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.units import cable_children, in_reading
@@ -35,12 +36,7 @@ from .designation_connector import prints_connector_label
 from .designation_label import own_label
 from .facts.cores import conductor_count
 from .facts.house_settings import word
-from .lookups import (
-    connector_facets,
-    item_of_port,
-    require,
-    terminal_strip,
-)
+from .lookups import connector_facets, require, terminal_strip
 from .memo import Memo
 from .open_cores import open_core_rows
 from .order import natural_key

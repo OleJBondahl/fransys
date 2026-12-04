@@ -7,10 +7,10 @@ rule draws a branch marker per terminal. The marker of terminal `k` stood in the
 from itertools import pairwise
 from typing import Any
 
-import fransys as fr
 import fransys_parts
 import pytest
 from _drawn_pages import drawn_pages, markers_in
+from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document
 from _no_power_net import assert_no_power_net
 from fransys_author.design import Design
@@ -43,7 +43,7 @@ def _build(n: int):
     for one, other in pairwise(terminals):
         wire(one.inner, other.inner)
     draft = d.draft()
-    return fr.build(parts, draft, layout_trigger_document(), cabinet_document(cabinet))
+    return built(parts, draft, layout_trigger_document(), cabinet_document(cabinet))
 
 
 def _terminal_tags(model) -> dict[str, tuple[Any, ...]]:

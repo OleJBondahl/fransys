@@ -278,9 +278,9 @@ At most one per file. A terminal part states the conductors each of its points t
 
 | Field | Type | Meaning |
 |---|---|---|
-| `conductors_per_clamp` | integer | Wires and cable cores one point takes; a bridge counts none. Unset means 1 |
+| `conductors_per_clamp` | integer | Wires and cable cores one point takes; a bridge counts none. Unset: 1, a device pin 2 |
 
-A point with more conductors than this gets ERROR `TERMINAL_POINT_OVERFILLED`. The fix is a part that takes more, such as the twin `DEMO-TB-2.5-TWIN`, or a second terminal bridged to this one.
+A point with more conductors than this gets ERROR `POINT_OVERFILLED`. The fix is a part that takes more, such as the twin `DEMO-TB-2.5-TWIN`, or a second terminal bridged to this one.
 
 ```toml
 [connection]

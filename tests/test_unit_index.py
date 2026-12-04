@@ -4,7 +4,6 @@ Expected values are written out by key. The hand-built model carries keys of its
 index caches on the model digest.
 """
 
-import dataclasses
 from decimal import Decimal
 
 import pytest
@@ -70,14 +69,11 @@ def _item(name, *, unit=None, parent=None, part=None, external=False):
 
 def _hand_built_model():
     """Three nested units, an external root and child, a cross-unit root, a board, a harness with
-    a cable child, a unit `parent` cycle and two item `parent` cycles (one holding an external)."""
+    a cable child."""
     top = _unit("top")
     mid = _unit("mid", top)
     deep = _unit("deep", mid)
     lone = _unit("lone")
-    cycle_a = _unit("cycle-a")
-    cycle_b = _unit("cycle-b", cycle_a)
-    cycle_a = dataclasses.replace(cycle_a, parent=cycle_b.id)  # a's parent is b, b's is a
     board_part = _part("board", PartCategory.CONNECTOR)
     cable_part = _part("cable", PartCategory.CABLE)
 
@@ -93,16 +89,6 @@ def _hand_built_model():
     cable = _item("cable", unit=mid, parent=harness, part=cable_part)
     plain = _item("plain", unit=mid, parent=harness)
     lone_item = _item("lone-item", unit=lone)
-    # a `parent` cycle of two, one of them a board; an item leading into it
-    loop_p, loop_q = _item("loop-p", unit=cycle_a, part=board_part), _item("loop-q", unit=cycle_a)
-    loop_p = dataclasses.replace(loop_p, parent=loop_q.id)
-    loop_q = dataclasses.replace(loop_q, parent=loop_p.id)
-    leads_in = _item("leads-in", unit=cycle_b, parent=loop_p)
-    # a `parent` cycle holding an external item
-    ring_s, ring_t = _item("ring-s", unit=lone), _item("ring-t", unit=lone, external=True)
-    ring_s = dataclasses.replace(ring_s, parent=ring_t.id)
-    ring_t = dataclasses.replace(ring_t, parent=ring_s.id)
-    ring_in = _item("ring-in", unit=lone, parent=ring_s)
 
     def facet(kind, subject, **fields):
         key = (_SCOPE, "facet", subject.key[-1])
@@ -111,13 +97,11 @@ def _hand_built_model():
     draft = Draft()
     draft.extend(
         (
-            *(_release(u.key[1]) for u in (top, mid, deep, lone, cycle_a, cycle_b)),
+            *(_release(u.key[1]) for u in (top, mid, deep, lone)),
             top,
             mid,
             deep,
             lone,
-            cycle_a,
-            cycle_b,
             board_part,
             cable_part,
             ext_root,
@@ -132,12 +116,6 @@ def _hand_built_model():
             cable,
             plain,
             lone_item,
-            loop_p,
-            loop_q,
-            leads_in,
-            ring_s,
-            ring_t,
-            ring_in,
             facet(PcbFacet, board_part, revision="A"),
             facet(CableFacet, cable, length_mm=None),
             facet(
@@ -199,29 +177,19 @@ def test_the_hand_built_model_answers_the_old_scan_per_unit():
         "uidx/mid": ["uidx/deep", "uidx/mid"],
         "uidx/deep": ["uidx/deep"],
         "uidx/lone": ["uidx/lone"],
-        # a unit `parent` cycle: each reaches the other
-        "uidx/cycle-a": ["uidx/cycle-a", "uidx/cycle-b"],
-        "uidx/cycle-b": ["uidx/cycle-a", "uidx/cycle-b"],
     }
     assert facts["item_count"] == {
         "uidx/top": 10,
         "uidx/mid": 9,
         "uidx/deep": 3,
-        "uidx/lone": 4,
-        "uidx/cycle-a": 3,
-        "uidx/cycle-b": 3,
+        "uidx/lone": 1,
     }
     assert facts["items"]["uidx/deep"] == [
         "uidx/item/board",
         "uidx/item/board-child",
         "uidx/item/ext-grandchild",  # an item of `deep` under an external item of `mid`
     ]
-    assert facts["items"]["uidx/lone"] == [
-        "uidx/item/lone-item",
-        "uidx/item/ring-in",
-        "uidx/item/ring-s",
-        "uidx/item/ring-t",
-    ]
+    assert facts["items"]["uidx/lone"] == ["uidx/item/lone-item"]
     # `free` has no unit, so no unit holds every item
     assert facts["standalone"] == set()
     assert facts["roots"] == {
@@ -230,9 +198,6 @@ def test_the_hand_built_model_answers_the_old_scan_per_unit():
         "uidx/mid": ["uidx/item/cross-root", "uidx/item/harness"],
         "uidx/deep": ["uidx/item/board"],
         "uidx/lone": ["uidx/item/lone-item"],
-        # `loop-p` and `loop-q` are each other's parent in one unit: no root
-        "uidx/cycle-a": [],
-        "uidx/cycle-b": ["uidx/item/leads-in"],
     }
 
 
@@ -240,7 +205,6 @@ def test_the_hand_built_model_answers_the_old_scan_per_item():
     facts = _facts(_hand_built_model())
     assert facts["sole_root"] == {
         "uidx/item/board",
-        "uidx/item/leads-in",
         "uidx/item/lone-item",
         "uidx/item/top-item",
     }
@@ -248,19 +212,12 @@ def test_the_hand_built_model_answers_the_old_scan_per_item():
         "uidx/item/ext-root",
         "uidx/item/ext-child",
         "uidx/item/ext-grandchild",  # only an ancestor is flagged
-        "uidx/item/ring-s",  # a `parent` cycle holding the flagged `ring-t`
-        "uidx/item/ring-t",
-        "uidx/item/ring-in",  # leads into that cycle
     }
     assert facts["cable_children"] == {"uidx/item/harness": ["uidx/item/cable"]}
     assert facts["harness"] == {"uidx/item/harness"}
     assert facts["boards"] == {
         "uidx/item/board": ["uidx/item/board"],
         "uidx/item/board-child": ["uidx/item/board"],
-        # `loop-p` is a board in a `parent` cycle: the walk ends at the repeat
-        "uidx/item/loop-p": ["uidx/item/loop-p"],
-        "uidx/item/loop-q": ["uidx/item/loop-p"],
-        "uidx/item/leads-in": ["uidx/item/loop-p"],
     }
 
 
@@ -320,9 +277,6 @@ def test_containing_lists_every_unit_whose_subtree_holds_a_unit():
         "uidx/mid": ["uidx/mid", "uidx/top"],
         "uidx/deep": ["uidx/deep", "uidx/mid", "uidx/top"],
         "uidx/lone": ["uidx/lone"],
-        # a unit `parent` cycle: each is held by the other
-        "uidx/cycle-a": ["uidx/cycle-a", "uidx/cycle-b"],
-        "uidx/cycle-b": ["uidx/cycle-a", "uidx/cycle-b"],
     }
     # a unit the model does not hold is no key
     assert make_id(Unit, (_SCOPE, "nowhere")) not in containing

@@ -3,7 +3,7 @@
 p02 holds pins no conductor leaves (a terminal's unwired side); w07 holds pins that reach several
 conductors and conductors carried by a cable.
 """
-# CONNECTION_NOT_DRAWN 10 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 10 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 from dataclasses import replace
 

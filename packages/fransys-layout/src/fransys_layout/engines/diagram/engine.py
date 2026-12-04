@@ -1,8 +1,8 @@
 """The diagram engine: one pass from a model to its placed block diagrams."""
 
 from fransys_layout.engines.diagram.read import read_diagrams, read_findings, sheet_keys
+from fransys_layout.engines.diagram.read.fit import place_fitted
 from fransys_layout.engines.diagram.values import DiagramLayout
-from fransys_layout.engines.overview.compose import place_diagram
 from fransys_layout.engines.overview.scene import scene_of
 from fransys_layout.fix_text import finding
 from fransys_layout.lint import lint_diagram
@@ -18,7 +18,7 @@ def lay_out_diagrams(model: Model, library: SymbolLibrary) -> tuple[DiagramLayou
     the lint findings are ERRORs.
     """
     facts = read_diagrams(model, library)
-    placed = [(f, place_diagram(f)) for f in facts]
+    placed = [(f, place_fitted(model, library, f)) for f in facts]
     drawn = [(f, p) for f, p in placed if p is not None]
     lost = [
         finding(

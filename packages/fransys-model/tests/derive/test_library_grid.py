@@ -25,7 +25,7 @@ SIXTEEN = frozen_with_library(Draft(), 16)
 def test_a_model_with_no_record_raises() -> None:
     from fransys_model.kernel import freeze
 
-    with pytest.raises(SchemaError, match="no drawing library record"):
+    with pytest.raises(SchemaError, match=r"carries no layout\.drawing_library record"):
         mm_per_division(freeze(Draft()), SHEET)
 
 

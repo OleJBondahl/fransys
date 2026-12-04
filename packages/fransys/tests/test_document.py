@@ -4,6 +4,8 @@ import re
 
 import fransys as fr
 import pytest
+from fransys._subjects import unit_of
+from fransys.errors import FransysError
 from fransys_author.design import Design
 
 from fransys_model.kernel import Id, merge
@@ -50,6 +52,19 @@ def test_aspect_node_id_subject_fills_location(tmp_path):
 def test_an_item_or_other_id_subject_raises_type_error(subject, tmp_path):
     with pytest.raises(TypeError, match=subject.kind):
         fr.document(DocumentPreset.CABINET_SCHEMATIC, subject, cover=_cover(tmp_path))
+
+
+def test_a_wrong_id_subject_names_its_kind_in_words(tmp_path):
+    expected = "a document subject id must be an aspect_node or a unit id, not a 'net' id"
+    with pytest.raises(TypeError) as err:
+        fr.document(DocumentPreset.CABINET_SCHEMATIC, Id(kind="net", value="demo"), cover=_cover(tmp_path))
+    assert str(err.value) == expected
+
+
+def test_unit_of_names_a_wrong_id_kind_in_words():
+    with pytest.raises(FransysError) as err:
+        unit_of(Id(kind="net", value="demo"), "the argument", "a unit")
+    assert str(err.value) == "the argument must be a unit id, not a 'net' id"
 
 
 def test_an_item_handle_subject_raises_type_error(design, tmp_path):

@@ -18,8 +18,7 @@ def _build() -> fr.BuildResult:
         g1 = d.device("G1", "DEMO-PSU-24")
         h1 = d.device("H1", "DEMO-LAMP-24")
         d.series(g1.output["+"], k1.coil, g1.output["-"], wire=(BU, 0.5))
-        d.series(g1.output["+"], k1.co_1.no, h1.lamp, g1.output["-"], wire=(BU, 0.5))
-        d.series(g1.output["+"], k1.co_2.no, h1.lamp, g1.output["-"], wire=(BU, 0.5))
+        d.series(g1.output["+"], k1.co_1.no, k1.co_2.no, h1.lamp, g1.output["-"], wire=(BU, 0.5))
     d.layout.order(mod, run)
     return fr.build(d, cabinet_document(cab))
 

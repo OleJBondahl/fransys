@@ -9,6 +9,7 @@ from functools import cache
 from typing import Any, cast
 lazy from collections.abc import Callable
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import terminal_items
 from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.derive.facts.units import boundary, item_chain, item_root, unit_items
@@ -24,7 +25,7 @@ from .designation_label import terminal_of
 from .drawing_text import stub_far_end
 from .facts.strips import strip_of
 from .kinds import item_kind
-from .lookups import effective_placement, item_of_port, strip_set
+from .lookups import effective_placement, strip_set
 from .memo import Memo
 from .order import natural_key
 from .overview import links_of, unit_links

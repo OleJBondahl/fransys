@@ -51,6 +51,16 @@ class Holder:
     ext: frozendict[str, Value] = frozendict()
 
 
+@record(kind="freeze_node_probe")
+class Node:
+    """A tree node: its `parent` is a node, or `None` for a root."""
+
+    id: Id[Node]
+    key: AuthoringKey
+    parent: Id[Node] | None
+    ext: frozendict[str, Value] = frozendict()
+
+
 @record(kind="freeze_single_probe", singleton=True)
 class Single:
     """At most one per model."""

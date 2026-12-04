@@ -28,11 +28,11 @@ class FunctionRole:
     terminal: bool = False
     pin_group: bool = False
     channel: bool = False
+    supply: bool = False
     # protects: an overcurrent protective device: it carries a protection rating and clears faults
     protects: bool = False
     through: bool = False
     energy: Energy | None = None
-    box: bool = False
     band: str | None = None
 
 

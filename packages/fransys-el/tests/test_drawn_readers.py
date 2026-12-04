@@ -13,7 +13,7 @@ from fransys_el import drawn_power, drawn_printed, drawn_rails, drawn_references
 from fransys_el.drawn_ends import ink_without_conductor
 from fransys_el.drawn_lanes import Lanes
 from fransys_el.drawn_netlist import Netlist, PagePart, is_marker
-from fransys_el.drawn_nets import _carried, _lined, _pairs, _stubs, not_drawn_findings
+from fransys_el.drawn_nets import _carried, _lined, not_drawn_findings
 from fransys_el.drawn_pairs import dangling_findings
 from fransys_el.drawn_power import join_power, power_findings
 from fransys_el.drawn_rails import rail_findings
@@ -28,7 +28,7 @@ from fransys_model.derive import (
     PowerKind,
 )
 from fransys_model.kernel import Id, UnionFind
-from fransys_model.layout import Page, StarKind
+from fransys_model.layout import Page
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -68,10 +68,10 @@ def _homed(places: dict[Any, Any], joined: Sequence[Any] = (), bare: Sequence[An
 P1, P2 = (Id[Page](kind="page", value=v) for v in ("p1", "p2"))
 
 
-def _drawn(net: Netlist, near: str, far: str, stubs: dict[str, set[str]] | None = None) -> bool:
-    """True when the end of `near` at `far` is carried: ink, a stub naming `far`, its line or its where-text (R1573)."""
-    held = stubs or {}
-    return _carried(net, held, _pairs(net, held), (near, far))
+def _drawn(net: Netlist, near: str, far: str, carried: frozenset[tuple[str, str]] = frozenset()) -> bool:
+    """True when the end of `near` at `far` is carried: the core's value, ink, its line or its where-text (R1573)."""
+    net.carried.update(carried)
+    return _carried(net, (near, far))
 
 
 @pytest.mark.rule("DRAWN-NETLIST")
@@ -82,67 +82,10 @@ def test_a_group_is_drawn_where_a_piece_holds_every_member_at_its_home():
     wired = {"s": ((P2, (4, 4)),), "t": ((P1, (1, 1)), (P2, (3, 3)))}
     copies = {"s": ((P1, (1, 1)), (P2, (3, 3))), "t": ((P1, (2, 2)), (P2, (4, 4)))}
     pair = [((P2, (3, 3)), (P2, (4, 4)))]
-    assert _drawn(_homed(two, [((P2, (1, 1)), (P2, (2, 2)))]), "t", "s", {"t": {"s"}})
+    assert _drawn(_homed(two, [((P2, (1, 1)), (P2, (2, 2)))]), "t", "s", frozenset({("t", "s")}))
     assert not _drawn(_homed(two), "t", "s")
-    assert not _drawn(_homed(wired, pair, [(P1, (1, 1))]), "t", "s", {"s": {"t"}})
+    assert not _drawn(_homed(wired, pair, [(P1, (1, 1))]), "t", "s", frozenset({("s", "t")}))
     assert not _drawn(_homed(copies, pair), "s", "t")
-
-
-@pytest.mark.rule("DRAWN-NETLIST")
-def test_pieces_chained_by_reference_pairs_are_one_piece():
-    """R685: a group's two ends in pieces 1 and 3 are drawn when pairs 1-2 and 2-3 (the middle port is another group's) chain them."""
-    p3 = Id[Page](kind="page", value="p3")
-    net = _homed({"a": ((P1, (1, 1)),), "b": ((P2, (2, 2)),), "c": ((p3, (3, 3)),)})
-    chained = {"a": {"b"}, "b": {"a", "c"}, "c": {"b"}}
-    assert _drawn(net, "a", "c", chained)  # fails without _pairs: no stub names a member outside its piece
-    assert not _drawn(net, "a", "c", {"a": {"b"}, "b": {"a"}})  # no pair between pieces 2 and 3
-
-
-@pytest.mark.rule("G01-CONNECTED")
-def test_a_stub_counts_on_its_ports_home_page_only():
-    """R815: counts are keyed on (page, port): a stub drawn on a copy page is no end of the home."""
-    net = _homed({"t": ((P1, (1, 1)), (P2, (2, 2)))})
-    far = SimpleNamespace(value="s")
-
-    def stub(page):
-        record = SimpleNamespace(
-            star=StarKind.OFF, pairs=(SimpleNamespace(port=SimpleNamespace(value="t"), far=far),), port=SimpleNamespace(value="t"), page=page
-        )
-        return replace(net, records={"k": record}, markers={"k": (page, (1, 1))})
-
-    assert _stubs(stub(P1)) == {"t": {"s"}}
-    assert _stubs(stub(P2)) == {}
-
-
-def test_a_bundle_stub_ends_each_listed_lane_that_is_drawn_joined_to_it():
-    """BUNDLE (R1319, R1334): a stub's listed pair ends its port only when that port's ink is in the stub's piece."""
-    places = {"t": ((P1, (1, 1)),), "u": ((P1, (2, 2)),), "w": ((P1, (3, 3)),), "v": ((P1, (4, 4)),)}
-    net = _homed(places, [((P1, (1, 1)), (P1, (2, 2)))], [(P1, (3, 3))])
-    pair = lambda port, far: SimpleNamespace(port=SimpleNamespace(value=port), far=SimpleNamespace(value=far))  # noqa: E731 - a one-line namespace
-    record = SimpleNamespace(
-        star=StarKind.OFF, pairs=(pair("t", "s"), pair("u", "r"), pair("w", "q"), pair("v", "p")), port=SimpleNamespace(value="t"), page=P1
-    )
-    found = _stubs(replace(net, records={"k": record}, markers={"k": (P1, (1, 1))}))
-    # `w` has no ink, `v` has ink on the page but not joined to the stub: the plan names them, the drawing does not carry them
-    assert found == {"t": {"s"}, "u": {"r"}}
-
-
-@pytest.mark.rule("DRAWN-NETLIST")
-@pytest.mark.parametrize(
-    ("foot_x", "far_names_back", "credited"),
-    [(1, True, True), (1, False, False), (2, True, False)],
-    ids=["foot-on-ink-and-named-back", "far-end-does-not-name-it", "foot-off-the-stub"],
-)
-def test_a_bundle_lane_on_a_read_foot_ends_when_the_far_marker_names_it_back(foot_x: int, *, far_names_back: bool, credited: bool):
-    """R3541: the stub's lane `v` has no ink in its piece; its end is a read foot at the stub's x, and its far marker lists the pair back."""
-    net = _homed({"t": ((P1, (1, 1)),), "v": ((P1, (1, 4)),), "p": ((P1, (9, 9)),)}, [((P1, (1, 4)), (P1, (foot_x, 5)))])
-    pair = lambda port, far: SimpleNamespace(port=SimpleNamespace(value=port), far=SimpleNamespace(value=far))  # noqa: E731 - a one-line namespace
-    stub = lambda port, *pairs: SimpleNamespace(star=StarKind.OFF, pairs=pairs, port=SimpleNamespace(value=port), page=P1)  # noqa: E731 - a one-line namespace
-    records, markers = {"k": stub("t", pair("t", "s"), pair("v", "p"))}, {"k": (P1, (1, 1))}
-    if far_names_back:
-        records["j"], markers["j"] = stub("p", pair("p", "v")), (P1, (9, 9))
-    found = _stubs(replace(net, records=records, markers=markers, lanes=Lanes(joined={(P1, (foot_x, 5))})))
-    assert ("p" in found.get("v", set())) is credited  # fails without the foot rule: the lane has no ink in the stub's piece
 
 
 @pytest.mark.rule("G01-CONNECTED")
@@ -398,7 +341,7 @@ def test_a_conductor_between_two_inked_power_symbols_is_drawn_only_when_one_scop
     join_power(net, NONE)
     net.home.update({port: frozenset(page for page, _ in at) for port, at in net.placed.items()})
     net.live.update(net.union.find((page, node)) for page, part in net.pages.items() for node in part.nodes)
-    assert _carried(net, {}, _pairs(net, {}), ("a", "b")) is drawn
+    assert _carried(net, ("a", "b")) is drawn
 
 
 @pytest.mark.rule("READ-POWER-INK")

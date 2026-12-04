@@ -108,7 +108,6 @@ def _trunk_shape(model) -> tuple[int, int, int, int]:
 
 
 _CHAIN = (("K4.A2", "K2.A1"), ("K2.A1", "K1.A2"), ("K1.A2", "K3.A1"))
-_HUB_K3 = (("K3.A1", "K1.A2"), ("K3.A1", "K2.A2"), ("K3.A1", "K4.A2"))
 
 
 @pytest.mark.rule("BUNDLE")
@@ -123,21 +122,11 @@ def test_a_fanout_net_is_one_trunk_with_a_drop_and_a_dot_per_port_and_no_marker(
 
 
 @pytest.mark.rule("BUNDLE")
-def test_which_port_carries_most_conductors_changes_nothing_in_the_trunk() -> None:
-    """A hub of three conductors draws the same trunk as a chain over four ports (BUNDLE, R467):
-    no port is the reference, so a tie or a hub has nothing to decide."""
-    # UNDO: as in the first fan-out test
-    model = _star_of_relays(*_HUB_K3)
-    assert_no_power_net(model)
-    assert _trunk_shape(model) == (1, 4, 2, 0)
-
-
-@pytest.mark.rule("BUNDLE")
-def test_a_single_terminal_point_is_a_drop_of_the_trunk_beside_a_bigger_hub() -> None:
-    """X1:1 carries one conductor, K3 three; the terminal stands once as one drop of the trunk
+def test_a_single_terminal_point_is_a_drop_of_the_trunk_beside_a_chain() -> None:
+    """X1:1 carries one conductor, K3 two; the terminal stands once as one drop of the trunk
     over the four ports, a dot at each inner drop (ROUTING, BUNDLE, R467)."""
     # UNDO: as in the first fan-out test
-    model = _star_of_relays(("K3.A1", "K1.A2"), ("K3.A1", "K2.A2"), strip=True)
+    model = _star_of_relays(("K3.A1", "K1.A2"), ("K1.A2", "K2.A2"), strip=True)
     assert_no_power_net(model)
     assert stands(model, "-X1:1")
     (drawing,) = drawn_pages(model).values()

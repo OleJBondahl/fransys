@@ -5,12 +5,13 @@ the unit, two external motors). Each test names the probe that must make it fail
 """
 
 from dataclasses import replace
-from functools import cache, partial
+from functools import partial
 from itertools import combinations, pairwise
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from _factory import folded
 from cable_checks import assert_no_shared_stretch, assert_on_the_grid, assert_outside_the_box
 from cable_facts import block_facts
 from cable_models import design
@@ -37,7 +38,7 @@ _CABLE, _MOTOR, _TB = "DEMO-CBL-4G1.5", "DEMO-MOTOR-4KW", "DEMO-TB-2.5"
 _design = partial(design, _PROJECT)
 
 
-@cache
+@folded
 def _fan_out() -> SimpleNamespace:
     """Strip -X1 with three terminals, cores 1-3 to the U port of motors -M1, -M2, -M3."""
     parts, d = _design()
@@ -76,7 +77,7 @@ def _swap_design(*, reverse: bool = False):
     return parts, d, cable
 
 
-@cache
+@folded
 def _swap() -> SimpleNamespace:
     parts, d, cable = _swap_design()
     frozen, layout = _laid_out(parts, d)

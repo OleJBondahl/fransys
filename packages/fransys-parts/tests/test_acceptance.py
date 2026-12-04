@@ -98,9 +98,9 @@ def test_demo_library_record_counts_and_keys():
     from fransys_model.vocab import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
-    assert len(parts(model)) == 102
-    assert len(function_templates(model)) == 265
-    assert len(port_templates(model)) == 542
+    assert len(parts(model)) == 103
+    assert len(function_templates(model)) == 267
+    assert len(port_templates(model)) == 549
     assert len(internal_links(model)) == 99
     assert (
         len(model.tables["layout.symbol_choice"]) == 66
@@ -524,7 +524,7 @@ def test_demo_housings_name_the_parts_they_mate_with():
         "DEMO-HSG-4F": ("DEMO-HSG-4M", "DEMO-CONN-4P"),
         "DEMO-HSG-4M": ("DEMO-HSG-4F",),
     }
-    assert SCHEMA_VERSION == 39
+    assert SCHEMA_VERSION == 40
 
 
 def test_cable_product_gauge_unknown_loads_as_none(tmp_path):

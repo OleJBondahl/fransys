@@ -4338,7 +4338,17 @@
           "side": "E"
         }
       },
-      "status": "unverified"
+      "status": "unverified",
+      "stretch": [
+        {
+          "at": 3.5,
+          "axis": "x"
+        },
+        {
+          "at": 0,
+          "axis": "y"
+        }
+      ]
     },
     "diagram-box": {
       "anchors": [],

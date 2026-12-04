@@ -32,8 +32,8 @@ def _model() -> Any:
     root = Path(tempfile.mkdtemp())
     (root / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
     d = fr.design("demo_parts")
-    d.location("CAB", "Cabinet")
-    d.add(_ext, "U1", place="CAB")
+    cab = d.location("CAB", "Cabinet")
+    d.add(_ext, "U1", place=cab)
     schematic = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-ext", cover=root / "cover.md")
     return fr.build(d, schematic).model
 

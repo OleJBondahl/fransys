@@ -6,22 +6,22 @@ Each reader is the table row of `vocab/roles.py`, refined by the facets the one 
 
 from dataclasses import replace
 from typing import Any, cast
+lazy from collections.abc import Iterable
 
 from fransys_model.derive.accessory_blocks import operating_item
 from fransys_model.derive.facts.figures import breaking
-from fransys_model.derive.facts.net_facts import net_class_of
 from fransys_model.derive.facts.part import function_signal
 from fransys_model.derive.facts.part_pins import poles_by_links
 from fransys_model.derive.facts.rating_index import function_block
+from fransys_model.derive.memo import Memo
 from fransys_model.elecdef import LinkKind, PinRole, Signal
-from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
+from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached, natural_sorted
 from fransys_model.vocab.enums import FunctionKind, PortBoundary
 from fransys_model.vocab.facets.plc import PlcChannelFacet
 from fransys_model.vocab.facets.signal import SignalFacet
 from fransys_model.vocab.roles import (
     CONDUCTOR_ROLES,
     LINK_ROLES,
-    NET_CLASS_ROLES,
     function_role_of,
 )
 from fransys_model.vocab.tables import (
@@ -34,18 +34,18 @@ from fransys_model.vocab.tables import (
     port_templates,
     ports,
 )
-lazy from fransys_model.vocab.connectivity import Conductor, Net
+lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Function, Port
 lazy from fransys_model.vocab.roles_types import (
     ConductorRole,
     FunctionRole,
     LinkRole,
-    NetClassRole,
 )
 lazy from fransys_model.vocab.templates import (
     FunctionTemplate,
     InternalLink,
     Part,
+    PortTemplate,
 )
 
 
@@ -121,22 +121,16 @@ def function_role(model: Model, function: Id[Function]) -> FunctionRole:
     return _function_roles(model)[function]
 
 
-@digest_cached(DIGEST_CACHE_SIZE)
-def _link_roles(_model: Model) -> dict[Id[InternalLink], LinkRole]:
-    """The link roles read so far, filled lazily by `link_role` with pure results; a view with no digest gets a fresh dict."""
-    return {}
-
-
 def link_role(model: HasTables, link: Id[InternalLink]) -> LinkRole:
     """The role of an internal link: its kind's row, with the pole and rest the function adds.
 
     A conductive link between a line and a load pin is a pole; a switched link rests as declared,
     else as its function's kind implies.
     """
-    memo = _link_roles(cast("Model", model))
-    return memo[link] if link in memo else memo.setdefault(link, _link_role(model, link))
+    return _link_role(cast("Model", model), link)
 
 
+@Memo
 def _link_role(model: HasTables, link: Id[InternalLink]) -> LinkRole:
     record = internal_links(model)[link]
     role = LINK_ROLES[record.kind]
@@ -156,11 +150,6 @@ def link_rest(model: Model, link: Id[InternalLink]) -> bool | None:
 def conductor_role(model: Model, conductor: Id[Conductor]) -> ConductorRole:
     """The role of a conductor: its kind's row."""
     return CONDUCTOR_ROLES[conductors(model)[conductor].kind]
-
-
-def net_class_role(model: Model, net: Id[Net]) -> NetClassRole:
-    """The role of a declared net: its class's row."""
-    return NET_CLASS_ROLES[net_class_of(model, net)]
 
 
 def port_boundary(model: Model, port: Id[Port]) -> PortBoundary:
@@ -186,3 +175,14 @@ def is_pe_port(model: Model, port: Id[Port]) -> bool:
 def changeover_functions(model: Model) -> set[tuple[Id[Part], str]]:
     """The (part, name) of every changeover function template (its kind is the one fact)."""
     return {(template.part, template.name) for template in function_templates(model).values() if template.kind is FunctionKind.CONTACT_CO}
+
+
+def connector_pin_names(functions: Iterable[FunctionTemplate], ports: Iterable[PortTemplate]) -> tuple[str, ...]:
+    """The names of the pins of the connector functions among `functions`, in natural order."""
+    held = {f.id for f in functions if function_role_of(f.kind).pin_group}
+    return tuple(natural_sorted(p.name for p in ports if p.function in held))
+
+
+def has_terminal_template(functions: Iterable[FunctionTemplate]) -> bool:
+    """Whether any of `functions` is a terminal function."""
+    return any(function_role_of(f.kind).terminal for f in functions)

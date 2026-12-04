@@ -4,12 +4,12 @@ Each model comes from the builder of the field-case test its dump names, loaded 
 same builders live in P7.6's `input_card_designs.py` (w03, w09, p02) and P7.4's rebuilds
 """
 
-import importlib.util
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import fransys as fr
+from _factory import built as built_once
 from _model_build_cover import unit_document
+from input_card_designs import field_case, p02, w03, w09
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -18,56 +18,26 @@ if TYPE_CHECKING:
 
 __all__ = ["INSTANCES"]
 
-ROOT = Path(__file__).resolve().parents[3]
 W06 = "test_a_wide_controller_row_leaves_no_column_past_the_content_box"
 W07 = "test_a_nested_units_pages_take_the_units_title"
-W09 = "test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order"
-W03 = "test_plc_list_pin_of_a_later_channel"
-P02 = "test_a_strip_wired_outside_routes_every_wire_to_a_plc_module_under_it"
-
-
-def _case(name: str) -> Any:
-    """A field-case module, loaded by path (it imports its helpers from `tests/`)."""
-    path = ROOT / "tests" / "field_cases" / f"{name}.py"
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _documented(d: Any, unit: str) -> Model:
-    return fr.build(d, unit_document(unit)).model
+    return built_once(d, unit_document(unit)).model
 
 
 def w06() -> Model:
     """A wide controller: connector pins to terminals, relay groups, chains (`d.add(_control)`)."""
     d = fr.design("demo_parts")
-    d.add(_case(W06)._control, "U1")
+    d.add(field_case(W06)._control, "U1")
     return _documented(d, "demo-control")
 
 
 def w07() -> Model:
     """A cabinet of lamps on a board's connectors, nested units (`_cabinet` added as C1)."""
     d = fr.design("demo_parts")
-    d.add(_case(W07)._cabinet(), "C1", place=None)
+    d.add(field_case(W07)._cabinet(), "C1", place=None)
     return _documented(d, "demo-cab")
-
-
-def w09() -> Model:
-    """The connector fan: six contacts, each fed from its own pin and wired to a channel."""
-    return cast("Model", _case(W09)._built("fan"))
-
-
-def w03() -> Model:
-    """A 4-channel analog card, each channel wired to a connector header."""
-    return cast("Model", _case(W03).built.__wrapped__().model)
-
-
-def p02() -> Model:
-    """A unit strip wired to a module inside the unit and on to a field strip."""
-    return cast("Model", _case(P02)._built().model)
 
 
 INSTANCES: dict[str, Callable[[], Model]] = {

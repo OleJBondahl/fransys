@@ -36,10 +36,10 @@ def _build(title: str, count: int, cover_dir: Path) -> fr.BuildResult:
     )
     def harnesses(u: fr.Design) -> _Open:
         for n in range(1, count + 1):
-            u.location(f"L{n}", f"Loc {n}")
-            near = u.device(None, _PLUG, name=f"P1_{n}", place=f"L{n}", interface=True)
-            far = u.device(None, _PLUG, name=f"P2_{n}", place=f"L{n}", interface=True)
-            cable = u.cable(f"W{n}", _CABLE, length_m=3, place=f"L{n}")
+            loc = u.location(f"L{n}", f"Loc {n}")
+            near = u.device(None, _PLUG, name=f"P1_{n}", place=loc, interface=True)
+            far = u.device(None, _PLUG, name=f"P2_{n}", place=loc, interface=True)
+            cable = u.cable(f"W{n}", _CABLE, length_m=3, place=loc)
             for pin in (1, 2):
                 cable.core(pin, near[pin], far[pin])
         return _Open()

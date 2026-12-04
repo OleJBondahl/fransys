@@ -45,14 +45,14 @@ def _build(*, extra: int = 0) -> fr.BuildResult:
     d = fr.design("demo_parts")
     unit = d.add(_unit, "U1")
     field = d.location("EXT", "External")
-    x0 = d.terminal_strip("X2", "DEMO-TB-2.5", 2, place="EXT")
+    x0 = d.terminal_strip("X2", "DEMO-TB-2.5", 2, place=field)
     cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
     cable.core(1, x0[1], unit.feed[1])
     cable.core(2, x0[2], unit.feed[2])
     docs = [unit_document(unit), cabinet_document(field)]
     for i in range(extra):
         second = d.location(f"EX{i + 2}", "Another")
-        strip = d.terminal_strip(f"X{9 - i}", "DEMO-TB-2.5", 2, place=f"EX{i + 2}")
+        strip = d.terminal_strip(f"X{9 - i}", "DEMO-TB-2.5", 2, place=second)
         other = d.cable(f"W{i + 2}", "DEMO-CBL-4G1.5", length_m=1)
         ends = (unit.feed[1], unit.feed[2]) if i == 0 else (unit.feed[1].inner, unit.feed[2].inner)
         other.core(1, strip[1], ends[0])

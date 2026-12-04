@@ -26,7 +26,7 @@ from fransys_layout.engines.overview.lanes.frame_values import (
 from fransys_layout.engines.overview.order import order_columns
 from fransys_layout.engines.overview.sheets import split_sheets
 from fransys_layout.engines.overview.sizes import ROW_GAP
-from fransys_layout.geometry import PAGE_PAD, Facing
+from fransys_layout.geometry import PAGE_PAD, Direction
 lazy from fransys_layout.engines.overview.lanes.arrange import RawEnd
 lazy from fransys_layout.engines.overview.lanes.diagram_channels import Pair
 lazy from fransys_layout.engines.overview.lanes.frame_values import FrameEnd
@@ -42,7 +42,7 @@ class Stacked:
     joints: tuple[Joint, ...]
     height: Mapping[Ident, int]
     y: Mapping[Ident, int]
-    ends: Mapping[tuple[Ident, Facing], tuple[FrameEnd, ...]]
+    ends: Mapping[tuple[Ident, Direction], tuple[FrameEnd, ...]]
 
 
 def _oriented(facts: DiagramFacts, columns: tuple[tuple[Ident, ...], ...]) -> tuple[tuple[Joint, ...], tuple[RawEnd, ...], dict[Ident, int]]:
@@ -109,7 +109,7 @@ def _column(c: int, x: int, width: int, facts: DiagramFacts, stacked: Stacked) -
             y=stacked.y[b],
             width=width,
             height=stacked.height[b],
-            ends=(*ends.get((b, Facing.E), ()), *ends.get((b, Facing.W), ())),
+            ends=(*ends.get((b, Direction.E), ()), *ends.get((b, Direction.W), ())),
         )
         for b in stacked.columns[c]
     )

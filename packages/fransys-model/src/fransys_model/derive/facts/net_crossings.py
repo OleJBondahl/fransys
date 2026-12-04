@@ -56,3 +56,8 @@ def earth_carried_functions(model: Model) -> frozenset[Id[Function]]:
     carried = {p for net in nets(model).values() if is_earth_net(model, net.id) and _spans_units(model, net) for p in net.ports}
     uncarried = {record.function for port, record in ports(model).items() if port not in carried and not is_pe_port(model, port)}
     return frozenset({ports(model)[p].function for p in carried} - uncarried)
+
+
+def earth_net_functions(model: Model) -> frozenset[Id[Function]]:
+    """The functions with a port on a declared earth net."""
+    return frozenset(ports(model)[p].function for net in nets(model).values() if is_earth_net(model, net.id) for p in net.ports)

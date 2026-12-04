@@ -4,10 +4,11 @@ A wire's end port belongs to the nearest harness among its item and that item's 
 `checks` and `derive` read this one fact.
 """
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.roles import conductor_role
 from fransys_model.derive.facts.units import is_harness, item_chain
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
-from fransys_model.vocab.tables import conductors, functions, ports
+from fransys_model.vocab.tables import conductors
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Item, Port
@@ -15,7 +16,7 @@ lazy from fransys_model.vocab.core import Item, Port
 
 def port_harness(model: Model, port: Id[Port]) -> Id[Item] | None:
     """The nearest harness at or above the item that owns `port`, or `None`."""
-    item = functions(model)[ports(model)[port].function].item
+    item = item_of_port(model, port)
     return next((node for node in item_chain(model, item) if is_harness(model, node)), None)
 
 

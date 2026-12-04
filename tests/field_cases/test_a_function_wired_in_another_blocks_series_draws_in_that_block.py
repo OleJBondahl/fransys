@@ -1,6 +1,7 @@
 """Field case: a contact written in another block's series draws in that block.
 The bug: the contact drew in its device's block A, so block B's path crossed blocks and `CHAIN_BROKEN` warned on a page split.
 Fixed by author-0050, now derived (model-0442): a function whose wires were all made in block B draws in block B."""
+# Each series runs between its own terminal of a bridged plus terminal and of a bridged minus terminal, so no pin takes more than two conductors.
 
 from typing import TYPE_CHECKING, Any, NamedTuple
 lazy from pathlib import Path
@@ -41,25 +42,36 @@ def _unit(shape: str, fill: int) -> Any:
     def _pb(d: Any) -> _Io:
         g1 = d.device("G1", "DEMO-PSU-24")
         dc = d.dc_supply("24VDC", g1)
+        loads = fill + 3 + (shape == "both")  # the series between the rails
+        strip = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
+        plus, minus = strip.run("P", loads, bridged=True), strip.run("M", loads, bridged=True)
+        d.series(dc.plus, plus[1].outer, wire=0.75)
+        d.series(dc.minus, minus[1].outer, wire=0.75)
+        rails = iter(range(1, loads + 1))
+
+        def series(*chain: Any) -> None:
+            n = next(rails)
+            d.series(plus[n].inner, *chain, minus[n].inner, wire=0.75)
+
         with d.function("A", "Relays"):
             k4 = d.device("K4", _RELAY)
-            d.series(dc.plus, k4.coil, dc.minus, wire=0.75)
+            series(k4.coil)
             f2 = d.device("F2", "DEMO-FUSE-DC-160") if shape == "single" else None
             for i in range(fill):
-                d.series(dc.plus, d.device(f"KX{i}", _RELAY).coil, dc.minus, wire=0.75)
+                series(d.device(f"KX{i}", _RELAY).coil)
         with d.function("C", "More relays"):
             k5 = d.device("K5", _RELAY)
-            d.series(dc.plus, k5.coil, dc.minus, wire=0.75)
+            series(k5.coil)
         with d.function("B", "Load"):
             f1 = d.device("F1", "DEMO-FUSE-DC-160")
             h1 = d.device("H1", "DEMO-LAMP-24")
             contacts = (k4.co_1.no, k5.co_1.no) if shape == "two" else (k4.co_1.no,)
             extra = (f2.element,) if f2 is not None else ()
-            d.series(dc.plus, f1.element, *extra, *contacts, h1, dc.minus, wire=0.75)
+            series(f1.element, *extra, *contacts, h1)
         if shape == "both":
             with d.function("D", "Second load"):
                 h2 = d.device("H2", "DEMO-LAMP-24")
-                d.series(dc.plus, k4.co_1.nc, h2, dc.minus, wire=0.75)
+                series(k4.co_1.nc, h2)
         return _Io(g1)
 
     return _pb

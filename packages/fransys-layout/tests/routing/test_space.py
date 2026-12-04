@@ -6,7 +6,7 @@ cells, lanes and runs beside it. Each test states its own UNDO, the one-line cha
 
 import pytest
 
-from fransys_layout.geometry import Box, Facing, Point
+from fransys_layout.geometry import Box, Direction, Point
 from fransys_layout.routing.space import (
     End,
     Lane,
@@ -38,7 +38,7 @@ def _admitted(
 
 def _in(extent: Box) -> Lane:
     """A lane with this extent: the router reads only the extent, so the end is a placeholder."""
-    return Lane(end=End(at=Point(x=extent.x, y=extent.y), facing=Facing.N), extent=extent)
+    return Lane(end=End(at=Point(x=extent.x, y=extent.y), facing=Direction.N), extent=extent)
 
 
 def _bare(box: Box = _BOX) -> tuple[Obstacle, ...]:
@@ -101,20 +101,20 @@ def test_a_step_inside_the_obstacles_own_lane_is_admitted_and_bare_it_is_refused
 @pytest.mark.parametrize(
     ("facing", "port", "expected"),
     [
-        (Facing.N, (28, 24), Box(x=28, y=8, width=0, height=16)),
-        (Facing.S, (28, 24), Box(x=28, y=24, width=0, height=16)),
-        (Facing.W, (24, 24), Box(x=8, y=24, width=16, height=0)),
-        (Facing.E, (24, 24), Box(x=24, y=24, width=24, height=0)),
-        (Facing.N, (28, 16), Box(x=28, y=8, width=0, height=8)),
-        (Facing.S, (28, 32), Box(x=28, y=32, width=0, height=8)),
-        (Facing.W, (16, 24), Box(x=8, y=24, width=8, height=0)),
-        (Facing.E, (40, 24), Box(x=40, y=24, width=8, height=0)),
+        (Direction.N, (28, 24), Box(x=28, y=8, width=0, height=16)),
+        (Direction.S, (28, 24), Box(x=28, y=24, width=0, height=16)),
+        (Direction.W, (24, 24), Box(x=8, y=24, width=16, height=0)),
+        (Direction.E, (24, 24), Box(x=24, y=24, width=24, height=0)),
+        (Direction.N, (28, 16), Box(x=28, y=8, width=0, height=8)),
+        (Direction.S, (28, 32), Box(x=28, y=32, width=0, height=8)),
+        (Direction.W, (16, 24), Box(x=8, y=24, width=8, height=0)),
+        (Direction.E, (40, 24), Box(x=40, y=24, width=8, height=0)),
     ],
 )
-def test_a_lane_runs_from_the_port_to_one_grid_step_past_the_far_edge(facing: Facing, port: _Cell, expected: Box) -> None:
+def test_a_lane_runs_from_the_port_to_one_grid_step_past_the_far_edge(facing: Direction, port: _Cell, expected: Box) -> None:
     """All four facings, for a port inside its box and for a port on the box's edge.
 
-    # UNDO: in `FACING_STEP`, `Facing.N` steps `(0, WIRING_GRID)` instead of `(0, -WIRING_GRID)`
+    # UNDO: in `FACING_STEP`, `Direction.N` steps `(0, WIRING_GRID)` instead of `(0, -WIRING_GRID)`
     """
     got = lane(End(at=Point(x=port[0], y=port[1]), facing=facing), _BOX)
     assert got.extent == expected
@@ -124,13 +124,13 @@ def test_a_lane_runs_from_the_port_to_one_grid_step_past_the_far_edge(facing: Fa
 @pytest.mark.parametrize(
     ("facing", "port", "expected"),
     [
-        (Facing.N, (28, 24), Run(x=28, y=8, to_x=28, to_y=24)),
-        (Facing.S, (28, 24), Run(x=28, y=24, to_x=28, to_y=40)),
-        (Facing.W, (24, 24), Run(x=8, y=24, to_x=24, to_y=24)),
-        (Facing.E, (24, 24), Run(x=24, y=24, to_x=48, to_y=24)),
+        (Direction.N, (28, 24), Run(x=28, y=8, to_x=28, to_y=24)),
+        (Direction.S, (28, 24), Run(x=28, y=24, to_x=28, to_y=40)),
+        (Direction.W, (24, 24), Run(x=8, y=24, to_x=24, to_y=24)),
+        (Direction.E, (24, 24), Run(x=24, y=24, to_x=48, to_y=24)),
     ],
 )
-def test_a_lane_run_is_the_lane_as_a_run_with_ordered_ends(facing: Facing, port: _Cell, expected: Run) -> None:
+def test_a_lane_run_is_the_lane_as_a_run_with_ordered_ends(facing: Direction, port: _Cell, expected: Run) -> None:
     """`Lane.run` is the extent read as a `Run`: the same span, `x <= to_x` and `y <= to_y`.
 
     # UNDO: `Lane.run` reads `to_x=one.x + one.width` as `to_x=one.x` (a vertical lane still

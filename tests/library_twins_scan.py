@@ -63,15 +63,15 @@ M = "packages/fransys-model/src/fransys_model/"
 A = "packages/fransys-author/src/fransys_author/surface/"
 P = "packages/fransys-parts/src/fransys_parts/"
 TWINS = [
-    *(f"{M}vocab/{n}.py" for n in ["designation_scheme", "colours", "signal_types", "markings"]),
-    *(f"{M}derive/facts/{n}.py" for n in ["function_ratings", "part_throws", "part_poles"]),
+    *(f"{M}vocab/{n}.py" for n in ["designation_scheme", "colours", "markings"]),
+    *(f"{M}derive/facts/{n}.py" for n in ["part_throws", "part_poles"]),
     f"{M}derive/contacts.py",
     f"{M}derive/texts/designation_render.py",
     f"{M}derive/texts/designation_segments.py",
     f"{M}vocab/facets/rating.py",
     f"{A}_tags.py",
     f"{A}_unit_tags.py",
-    # _ratings.py is no twin (R915 P5): function_ratings and the part-level [block] mapping read Fransys records; narrowed by name, ADOPT-POLES-2
+    # _ratings.py is no twin (R915 P5): the part-level [block] mapping reads Fransys records; narrowed by name, ADOPT-POLES-2
     f"{P}_protection.py",
 ]
 

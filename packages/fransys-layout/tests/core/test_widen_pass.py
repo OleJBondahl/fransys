@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib
 from dataclasses import replace
 from itertools import count, pairwise
-from typing import Any
 
 import pytest
 
@@ -158,7 +157,7 @@ def test_the_extent_of_a_fan_block_holds_its_trunk_and_lanes() -> None:
     cut = cut_of(prob, OPTS)
     placement = placed_from(cut, prob, OPTS)
     routes = routed_from(cut, prob, OPTS)
-    assert measured_of(cut, placement, routes, prob, OPTS).heights["fan:c:k1"] == 248
+    assert measured_of(cut, placement, routes, prob, OPTS).heights["fan:c:k1"] == 88
 
 
 def test_widened_of_runs_the_pipeline_to_stage_7() -> None:
@@ -209,16 +208,6 @@ def test_a_routed_wire_never_runs_through_a_hanging_the_placement_holds() -> Non
     assert not {c for w in wires for a, b in pairwise(w.points) for c in cells_between(a, b, GRID)} & inside
 
 
-def _recut_with(monkeypatch, attempts: list[tuple[str, str]], excess: dict[str, int], more_lanes: int) -> tuple[Any, list[int]]:
-    """`_recut` over planted attempts; returns its answer and the lane counts `_attempt` was given."""
-    seen, queue = [], iter(attempts)
-    monkeypatch.setattr(widen_module, "_attempt", lambda *a: (seen.append(a[3]), next(queue))[1])
-    monkeypatch.setattr(widen_module, "_excess", lambda placed, *_: (excess[placed], 0))
-    monkeypatch.setattr(widen_module, "_spans_of", lambda *_: None)
-    monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes + more_lanes)
-    return widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()), seen
-
-
 def test_the_recut_returns_the_least_excess_attempt_the_latest_among_equals(monkeypatch) -> None:
     """R1714: attempts of excess 9, 5, 5, 142 return the third, never the last iterate; the repeat of a cut ends the loop."""
     attempts = iter([(f"cut{i}", f"placed{i}") for i in range(4)] + [("cut3", "placed4")])
@@ -228,6 +217,31 @@ def test_the_recut_returns_the_least_excess_attempt_the_latest_among_equals(monk
     monkeypatch.setattr(widen_module, "_spans_of", lambda *_: None)
     monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes)  # no lane to add: the repeat of cut3 ends the loop
     assert widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
+
+
+def _planted(monkeypatch, excess: tuple[int, int]) -> list[int]:
+    """`_recut` over endless fresh cuts of one `excess`; returns the list the attempts are counted in."""
+    made: list[int] = []
+    monkeypatch.setattr(widen_module, "_attempt", lambda *_: (made.append(1), (f"cut{len(made)}", f"placed{len(made)}"))[1])
+    monkeypatch.setattr(widen_module, "_excess", lambda *_: excess)
+    monkeypatch.setattr(widen_module, "_spans_of", lambda *_: None)
+    monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes)
+    return made
+
+
+def test_a_height_only_recut_that_never_converges_stops_at_the_cap(monkeypatch) -> None:
+    """R4238: a re-cut whose every attempt is new and over by 50 in height makes `recut_limit` attempts, and the last of them stands."""
+    made = _planted(monkeypatch, (50, 0))
+    got = widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured())
+    assert len(made) == OPTS.recut_limit == 10
+    assert got == ("cut10", "placed10")
+
+
+def test_a_width_only_recut_that_lowers_no_width_ends_at_its_second_attempt(monkeypatch) -> None:
+    """R4243: a re-cut that stays over by 552 in width alone ends at the first attempt that lowers nothing; the latest of the equals stands."""
+    made = _planted(monkeypatch, (0, 552))
+    assert widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
+    assert len(made) == 2
 
 
 def _wide_prob() -> PlacementProblem:

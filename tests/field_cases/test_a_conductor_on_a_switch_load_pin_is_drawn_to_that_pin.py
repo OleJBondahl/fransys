@@ -32,8 +32,8 @@ def _design(*, landed: bool) -> fr.Design:
         return _Io(x2)
 
     d = fr.design("demo_parts")
-    d.location("HWR", "Room")
-    d.add(ink, "U1", place="HWR")
+    hwr = d.location("HWR", "Room")
+    d.add(ink, "U1", place=hwr)
     return d
 
 

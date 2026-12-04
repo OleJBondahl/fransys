@@ -31,13 +31,13 @@ def _split_references(problem: Any, layout: Any) -> list[str]:
 
 
 def _cases() -> list[str]:
-    """The names of the reference-lane cases: the standard circuits and the demo skid."""
-    return [*(c[0] for c in importlib.import_module("placement_corpus.run").circuits("standard")), "demo-skid"]
+    """The names of the reference-lane cases: the standard circuits (the demo skid draws no reference marker since PIN-CAP-P1)."""
+    return [c[0] for c in importlib.import_module("placement_corpus.run").circuits("standard")]
 
 
 def observation(case: str) -> Any:
     """The corpus build of `case` under the current id namespace, with what its run caught (R3302)."""
-    return importlib.import_module("placement_corpus.run").observed("skid" if case == "demo-skid" else case)
+    return importlib.import_module("placement_corpus.run").observed(case)
 
 
 def _lanes(case: str) -> tuple[Any, list[Any], list[Any], list[tuple[str, bool]]]:
@@ -57,7 +57,6 @@ def run(salt: str, case: str) -> dict[str, Any]:
         "errors": [f.code for f in built.findings if f.severity == fr.Severity.ERROR],
         "split": [s for p, _, lay in caught for s in _split_references(p, lay)],
         "lanes": lanes,
-        "tag_ends": len(marked),
         "pinless": [name for name, none in marked if none],
         "markers": sum(len(lay.annotations.markers) for _, _, lay in caught),
     }

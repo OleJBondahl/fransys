@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys.colours import BU
 
 from fransys_model.derive import pinned_box_sides
@@ -27,7 +28,7 @@ def _model() -> fr.Model:
         d.series(zero[1].outer, only["M"], wire=(BU, 0.5))
         d.series(live[2].outer, mixed["P"], wire=(BU, 0.5))
         d.series(zero[2].outer, mixed["M"], wire=(BU, 0.5))
-    return fr.build(d).model
+    return built(d).model
 
 
 def _supply_model() -> fr.Model:
@@ -39,7 +40,7 @@ def _supply_model() -> fr.Model:
         lamp = d.device("H1", "DEMO-LAMP-24")
         d.series(psu.output["+"], lamp.lamp["1"], wire=(BU, 0.5))
         d.series(psu.output["-"], lamp.lamp["2"], wire=(BU, 0.5))
-    return fr.build(d).model
+    return built(d).model
 
 
 def _heater_model() -> fr.Model:
@@ -51,7 +52,7 @@ def _heater_model() -> fr.Model:
         heater = d.device("H1", "DEMO-HEATER-24")
         d.series(psu.output["+"], heater["+"], wire=(BU, 0.5))
         d.series(psu.output["-"], heater["-"], wire=(BU, 0.5))
-    return fr.build(d).model
+    return built(d).model
 
 
 def _signal_model() -> fr.Model:
@@ -59,7 +60,7 @@ def _signal_model() -> fr.Model:
     d = fr.design("demo_parts")
     with d.function("G", "Group"):
         d.device("A3", None, pins=("X", "Y"), external=True)
-    return fr.build(d).model
+    return built(d).model
 
 
 def _sides(model: fr.Model, tag: str) -> dict[str, str | None]:

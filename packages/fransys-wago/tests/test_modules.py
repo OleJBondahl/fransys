@@ -203,55 +203,6 @@ def test_a_channel_less_module_takes_no_letter(new_rack):
     assert [m.get("Name") for m in root] == ["750-X_1DI_a"]
 
 
-def test_letters_run_a_to_z_then_aa_and_restart_per_mpn(new_rack):
-    rack = new_rack()
-    part = rack.part("card", "750-X", (Signal.DI,))
-    other = rack.part("other", "750-Y", (Signal.DI,))
-    for number in range(27):
-        rack.module(part, f"m{number:02}", f"A{number}", number)
-    rack.module(other, "y", "Y1", 100)
-    names = [m.get("Name") for m in _parse(modules_xml(rack.freeze(), rack.rack))]
-    letters = [name.rsplit("_", 1)[1] for name in names]
-    assert letters[:27] == [*"abcdefghijklmnopqrstuvwxyz", "aa"]
-    assert names[-1] == "750-Y_1DI_a"
-
-
-def test_letters_continue_past_zz(new_rack):
-    rack = new_rack()
-    part = rack.part("card", "750-X", (Signal.DI,))
-    for number in range(704):
-        rack.module(part, f"m{number:03}", f"A{number}", number)
-    names = [m.get("Name") for m in _parse(modules_xml(rack.freeze(), rack.rack))]
-    letters = [name.rsplit("_", 1)[1] for name in names]
-    assert (letters[25], letters[26], letters[27], letters[51], letters[52]) == (
-        "z",
-        "aa",
-        "ab",
-        "az",
-        "ba",
-    )
-    assert (letters[701], letters[702], letters[703]) == ("zz", "aaa", "aab")
-    assert len(set(letters)) == 704
-
-
-@pytest.mark.parametrize(
-    ("signals", "suffix"),
-    [
-        ((Signal.DI,) * 4, "_4DI_a"),
-        ((Signal.RELAY,) * 2, "_2DO_a"),
-        ((Signal.AI_VOLTAGE,) * 3, "_3AI_a"),
-        ((Signal.RTD, Signal.AI_CURRENT), "_2AI_a"),
-        ((Signal.AO_CURRENT,) * 2, "_2AO_a"),
-        ((Signal.DI, Signal.DO), ""),
-        ((Signal.AI_CURRENT, Signal.DI), ""),
-    ],
-)
-def test_the_module_name_is_the_cdp_kind_or_the_bare_order_number_when_kinds_are_mixed(new_rack, signals, suffix):
-    rack, _ = _one_module_rack(new_rack, signals)
-    (module,) = _parse(modules_xml(rack.freeze(), rack.rack))
-    assert module.get("Name") == f"750-X{suffix}"
-
-
 def test_a_mixed_module_writes_outputs_first_and_nr_restarts_per_direction(new_rack):
     rack, module = _one_module_rack(new_rack, (Signal.DI, Signal.DO, Signal.DI, Signal.DO))
     for index, (name, signal) in enumerate((("In_a", Signal.DI), ("Out_a", Signal.DO), ("In_b", Signal.DI), ("Out_b", Signal.DO))):
@@ -369,7 +320,7 @@ def test_scaling_prints_the_numbers_as_they_are(new_rack):
     rack = new_rack()
     module = rack.module(rack.part("p", "750-X", (Signal.AI_CURRENT,) * 2), "m", "A1", 1)
     rack.device(
-        "t1",
+        "T1",
         "T1",
         "Lvl",
         module.channels[0],
@@ -377,7 +328,7 @@ def test_scaling_prints_the_numbers_as_they_are(new_rack):
         scaling=("bar", 0, 32767, Decimal("0.50"), Decimal("-1E+2")),
     )
     rack.device(
-        "t2",
+        "T2",
         "T2",
         "Flw",
         module.channels[1],
@@ -416,7 +367,7 @@ def test_xml_special_characters_are_escaped_and_round_trip(new_rack):
     part = rack.part("p", "750-X", (Signal.AI_CURRENT,), description=description)
     module = rack.module(part, "m", "A1", 1)
     rack.device(
-        "t1",
+        "T1",
         "T1",
         "Lvl",
         module.channels[0],
@@ -463,6 +414,6 @@ def test_a_spare_in_each_of_two_modules_is_written_as_its_own_label(new_rack):
     rack = new_rack()
     part = rack.part("p", "750-X", (Signal.DI,) * 2)
     first, second = rack.module(part, "m1", "A1", 1), rack.module(part, "m2", "A2", 2)
-    rack.device("dev1", "B1", "Door", first.channels[1])
-    rack.device("dev2", "B2", "Gate", second.channels[0])
+    rack.device("S1", "B1", "Door", first.channels[1])
+    rack.device("S2", "B2", "Gate", second.channels[0])
     assert _channel_names(rack) == ["DI1", "Door", "Gate", "DI2"]

@@ -5,11 +5,11 @@ from __future__ import annotations
 from itertools import count, takewhile
 from typing import TYPE_CHECKING
 
-from .arrow_reserve import leg_cut, leg_hull, leg_offsets, leg_pins, leg_unit
+from .arrow_reserve import leg_box, leg_cut, leg_hull, leg_offsets, leg_pins, leg_unit
 from .band import arrow_box, lane_line, lane_offset, lane_rows
 from .clearance import Keep, clear, through_keeps
-from .geometry import inside, marker_box_at
-from .values import Box, RefKind
+from .geometry import inside
+from .values import Box
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -77,7 +77,7 @@ def leg_line(
     end, y = (trunk.lane_ends[pole] or (0, cut))[1] if len(trunk.lane_ends) > 1 else cut, _lane_y(trunk, grid, pole)
     x = cut + leg_offsets(legs, options)[leg]
     low = _lane_y(trunk, grid) + grid
-    box = marker_box_at(0, 0, options, options.marker_facing["S"], (pin, str(RefKind.STUB)))
+    box = leg_box(pin, options)
     cells = [Keep("", f, "foot", "") for f in feet]
     room = (
         [
@@ -147,7 +147,7 @@ def leg_lines(
     while len(done) < len(given):
         for (t, i), line in given.items():
             key = (t.fan, t.row, legs[t.fan, t.row][i][1])
-            mark = marker_box_at(0, 0, options, options.marker_facing["S"], (key[2], str(RefKind.STUB)))
+            mark = leg_box(key[2], options)
             if key not in done and all(
                 (k[0].fan, k[0].row, legs[k[0].fan, k[0].row][k[1]][1]) in done
                 for k, o in given.items()

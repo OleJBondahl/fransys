@@ -5,7 +5,6 @@ at version 2, revision 1, whose history holds two entries (`1.1` and `2.1`). One
 """
 
 import csv
-import functools
 import io
 import re
 import tempfile
@@ -15,6 +14,7 @@ import fransys as fr
 import fransys_parts
 import fransys_render
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import layout_trigger_document
 from _pdf_lists import source
 from fransys_author.design import Design
@@ -68,7 +68,7 @@ def _pump_cabinet(s):
         u.unused(t)  # nothing crosses it: declared, so no BOUNDARY_UNCONNECTED
 
 
-@functools.cache
+@folded
 def _build():
     parts = fransys_parts.load("demo_parts")
     d = Design(parts)

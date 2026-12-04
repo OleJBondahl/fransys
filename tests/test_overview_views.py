@@ -3,10 +3,10 @@
 Each test names what breaks it.
 """
 
-from functools import cache
 from typing import Any
 
 import pytest
+from _factory import folded
 from fold_builders import CTL_BOX, SUP_BOX, fold_plant
 
 from electrical_symbols import LIBRARY
@@ -15,7 +15,7 @@ from fransys_model.derive import fold_level, overview_levels, overview_view_rows
 from fransys_model.layout import OverviewMode, OverviewRef, OverviewRefKind
 
 
-@cache
+@folded
 def _laid() -> tuple[Any, Any, Any]:
     model, unit, _ = fold_plant()
     out, findings = lay_out_overview(model, LIBRARY)

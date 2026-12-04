@@ -3,7 +3,6 @@
 See derive-queries.md.
 """
 
-from fransys_model.vocab.signal_types import SIGNAL_TYPES
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
@@ -15,12 +14,33 @@ from .rows_plc import CdpChannel, CdpRackModule, PlcRackChannel, PlcRackModule
 
 def _direction(channels: tuple[PlcRackChannel, ...], *, output: bool) -> list[CdpChannel]:
     """The configured channels of one direction; `nr` counts every channel of it, a left-out one too."""
-    same = [channel for channel in channels if SIGNAL_TYPES[channel.signal].output is output]
+    same = [channel for channel in channels if channel.signal.output is output]
     return [
-        CdpChannel(channel=c, cdp_kind=cdp_kind(c.signal), output=output, nr=nr, name=cdp_name(c.signal_name or "") or c.label)
+        CdpChannel(channel=c, cdp_kind=cdp_kind(c.signal), output=output, nr=nr, name=cdp_name(c.signal_name or "") or cdp_name(c.label))
         for nr, c in enumerate(same)
         if c.configured
     ]
+
+
+def _letters(index: int) -> str:
+    """0 is `a`, 25 is `z`, 26 is `aa`, 27 is `ab`, 702 is `aaa`: a total function of the index."""
+    text = ""
+    number = index + 1
+    while number:
+        number, rest = divmod(number - 1, 26)
+        text = chr(ord("a") + rest) + text
+    return text
+
+
+def cdp_module_name(entry: CdpRackModule) -> str:
+    """`<order>_<channels><kind>_<letter>`; a module of mixed kinds is `<order>` at ordinal 0, else `<order>_<letter>`.
+
+    The ordinal counts the modules of one order number in the rack, so no two names of a rack are equal.
+    """
+    mpn = entry.module.mpn
+    if entry.cdp_kind is None:
+        return mpn if entry.ordinal == 0 else f"{mpn}_{_letters(entry.ordinal)}"
+    return f"{mpn}_{entry.size}{entry.cdp_kind}_{_letters(entry.ordinal)}"
 
 
 def _module(module: PlcRackModule, ordinal: int) -> CdpRackModule:

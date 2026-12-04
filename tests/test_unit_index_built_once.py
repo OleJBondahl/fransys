@@ -3,7 +3,7 @@
 However many lookups a build, a document or a list makes, the vocab layer's `UnitIndex` and
 derive's `UnitNodes` are each built once for the one model digest. The guard counts builder
 """
-# CONNECTION_NOT_DRAWN 26 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 26 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 from scale_units_fixture import build_scale
 

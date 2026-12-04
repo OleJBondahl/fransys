@@ -403,7 +403,7 @@ def test_a_conductor_to_a_pin_outside_the_problem_has_a_stub_at_its_near_pin() -
     x = PinRef("x", "e")
     got = _account(syms, [net("m", "x.e", "y.e")], _wired((x, PinRef("out", "e"))))
     assert got.refs == (Ref("m", RefKind.STUB, (RefEnd(1, None, x, far=(PinRef("out", "e"),)),)),)
-    assert got.stubbed == {x}
+    assert got.carried == {x}
 
 
 def test_a_crossing_end_stands_at_a_trunk_end_by_its_fans_attachments_on_the_page_not_by_the_nets_pins() -> None:
@@ -514,7 +514,7 @@ def test_every_row_piece_of_a_net_on_one_page_gets_a_stub_naming_a_pin_outside_i
     (page,) = cut.spec.pages
     row_of = {c[2:]: r for r, row in enumerate(page.rows) for c in row.columns}
     got = account(PlacementProblem(AREA, tuple(syms), tuple(nets), facts), cut.flow, dict.fromkeys(row_of, page.page), (), (page,))
-    assert {row_of[p.sym] for p in got.stubbed} == {0, 1}
+    assert {row_of[e.pin.sym] for r in got.refs for e in r.ends if e.pin} == {0, 1}
 
 
 def _legs_of(far: tuple[tuple[PinRef, PinRef], ...], ink: set[tuple[PinRef, PinRef]], *, fanned: bool = True) -> tuple[list[Ref], list[Ref]]:
@@ -616,7 +616,8 @@ def test_a_boundary_pin_with_a_drawn_and_an_undrawn_conductor_is_stubbed() -> No
     facts = Facts(units=(Unit("U1", None, (x,)),), far_ends=((x, y), (y, x), (x, PinRef("out", "e"))), groups=((x, y),))
     got = _account(syms, nets, facts)
     assert got.ink == {(x, y), (y, x)}
-    assert x in got.stubbed
+    assert x in {e.pin for r in got.refs for e in r.ends}
+    assert x not in got.carried
 
 
 def test_a_piece_whose_references_pair_among_themselves_is_joined_to_the_rest_by_one_pair_not_a_stub() -> None:

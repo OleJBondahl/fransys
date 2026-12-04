@@ -21,7 +21,7 @@ def _pdf(root: Path, counts: tuple[int, ...]) -> Path:
     cabinet = d.location("C1", "Cabinet")
     for number, count in enumerate(counts, 1):
         note = "Valve feedback" if number > 1 else ""
-        d.terminal_strip(f"X{number}", "DEMO-TB-2.5", count, place="C1", description=note)
+        d.terminal_strip(f"X{number}", "DEMO-TB-2.5", count, place=cabinet, description=note)
     document = cabinet_document(cabinet)
     return written_pdf(fr.build(d, document), root)
 

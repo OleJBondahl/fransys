@@ -107,9 +107,10 @@ def test_an_off_stub_names_the_far_end_by_its_product_designation() -> None:
     model = _build()
     sets, pages = layout_of(model, DrawingSet), layout_of(model, Page)
     texts = [
-        off_stub_text(model, m)
+        line
         for m in layout_of(model, LinkMarker).values()
         if m.star is StarKind.OFF and sets[pages[m.page].drawing_set].unit is not None
+        for line in off_stub_text(model, m)
     ]
     assert texts
     for text in texts:

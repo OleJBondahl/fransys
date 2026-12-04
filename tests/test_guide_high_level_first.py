@@ -82,22 +82,25 @@ def test_the_fault_example_series_keeps_the_hand_wired_wires():
 def _growing_run(*, series: bool):
     """authoring.md's growing bridged run: three lamps fed from one run."""
     d = fr.design("demo_parts")
-    dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
+    psu = d.device("G1", "DEMO-PSU-24")
     feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
+    back = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
+    d.series(psu.output["+"], feed, wire=(BU, 0.75))
+    d.series(back, psu.output["-"], wire=(BU, 0.75))
+    d.dc_supply("24VDC", plus=feed[1], minus=back[1], voltage=24)
     for tag in ("H1", "H2", "H3"):
         lamp = d.device(tag, "DEMO-LAMP-24").lamp
         if series:
-            d.series(dc.plus, feed, lamp, dc.minus, wire=(BU, 0.75))
+            d.series(feed, lamp, back, wire=(BU, 0.75))
         else:
-            d.series(dc.plus.pin, feed, wire=(BU, 0.75))
             d.series(feed, lamp["1"], wire=(BU, 0.75))
-            d.series(lamp["2"], dc.minus.pin, wire=(BU, 0.75))
+            d.series(lamp["2"], back, wire=(BU, 0.75))
     return d
 
 
 def _by_run(d) -> frozenset[tuple[str, ...]]:
     """_cols with a run's terminal number dropped: the two forms number terminals alike by luck."""
-    return frozenset(tuple(re.sub(r"(-X1:24V):\d+", r"\1", s) for s in w) for w in _cols(d))
+    return frozenset(tuple(re.sub(r"(-X[12]:(?:24V|0V)):\d+", r"\1", s) for s in w) for w in _cols(d))
 
 
 def test_the_growing_run_series_keeps_the_hand_wired_wires():

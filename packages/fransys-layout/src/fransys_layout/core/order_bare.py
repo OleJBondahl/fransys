@@ -20,6 +20,8 @@ if TYPE_CHECKING:
 
     from .flow_values import Block, BlockList, FlowGraph
 
+_NO_PIN = natural_key("")
+
 
 def is_bare(block: Block) -> bool:
     """The one place that asks whether a block is a card with no column."""
@@ -46,7 +48,7 @@ def seat_bare_cards(unit: BlockList, flow: FlowGraph) -> BlockList:
     rest = [b for b in unit.blocks if not is_bare(b)]
     fan, peer = _hosts(bare, rest, unit, flow)
     pin = {c.id: _pin_key(c, peer[c.id], flow) for c in bare if c.id in peer}
-    ordered = sorted(bare, key=lambda b: (pin.get(b.id, ()), natural_key(b.id)))
+    ordered = sorted(bare, key=lambda b: (pin.get(b.id, _NO_PIN), natural_key(b.id)))
     return replace(unit, blocks=_stand(rest, ordered, fan, peer, flow))
 
 
@@ -109,7 +111,7 @@ def _pin_key(card: Block, host: Block, flow: FlowGraph) -> NaturalKey:
     """The first of the host's pins that a net of the card meets, by its id."""
     fans = [(*f.drivers, *f.legs) for f in flow.fans]
     keys = [natural_key(a.pin.pin) for att in fans if any(x.pin.sym == card.anchor for x in att) for a in att if a.pin.sym == host.anchor]
-    return min(keys, default=())
+    return min(keys, default=_NO_PIN)
 
 
 def _host(card: Block, blocks: Sequence[Block], flow: FlowGraph) -> Block | None:

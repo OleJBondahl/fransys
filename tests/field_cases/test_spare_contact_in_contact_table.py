@@ -20,16 +20,19 @@ def _plant(d, *, mains: bool = True) -> None:
     motor = d.device("M1", "DEMO-MOTOR-4KW")
     q = d.device("Q1", "DEMO-CTR-3P-NC")
     blue = (BU, 0.5)
+    plus = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 5, bridged=True)  # a pin takes two conductors: the supply fans out by a bridged run
+    d.series(psu.output["+"], plus[1].outer, wire=blue)
+    loads = iter(plus[n].inner for n in range(1, 6))
     if mains_lamp is not None:
         d.series(psu.input["L"], mains_lamp["1"], wire=blue)
         d.series(psu.input["N"], mains_lamp["2"], wire=blue)
-    d.series(psu.output["+"], q.coil["A1"], wire=blue)
+    d.series(next(loads), q.coil["A1"], wire=blue)
     d.series(psu.output["-"], q.coil["A2"], wire=blue)
-    d.series(psu.output["+"], q.aux["13"], wire=blue)
+    d.series(next(loads), q.aux["13"], wire=blue)
     d.series(q.aux["14"], lamp["1"], wire=blue)
     d.series(psu.output["-"], lamp["2"], wire=blue)
     for pole, pin in enumerate("UVW"):
-        d.series(psu.output["+"], q.main[str(2 * pole + 1)], wire=blue)
+        d.series(next(loads), q.main[str(2 * pole + 1)], wire=blue)
         d.series(q.main[str(2 * pole + 2)], motor.motor[pin], wire=blue)
 
 

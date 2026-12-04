@@ -69,7 +69,7 @@ def _own_text(model: Model, marker: LinkMarker) -> list[tuple[str, LinkMarker | 
 
 def _stub_lines(model: Model, marker: LinkMarker) -> list[tuple[str, LinkMarker | None]]:
     """The lines of `marker`'s off stub text, each naming no end."""
-    return [(line, None) for line in off_stub_text(model, marker).split("\n")]
+    return [(line, None) for line in off_stub_text(model, marker)]
 
 
 def _reference_group(

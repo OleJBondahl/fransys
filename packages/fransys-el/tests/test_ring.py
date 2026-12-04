@@ -13,6 +13,7 @@ import fransys as fr
 import pytest
 from _bank_case import built_bank
 from _core_solves import caught_solves
+from _factory import built as built_once
 from ring_cases import bank_model, channels_model, drawn_supply_model, score_of, solved
 
 from fransys_layout.core import pack
@@ -113,7 +114,7 @@ def test_the_demo_skid_solves_with_the_motor_bundle_pins_on_one_side() -> None:
     assert spec.loader is not None
     skid = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(skid)
-    layout = solved(fr.build(*skid.design()).model, generic=True)
+    layout = solved(built_once(*skid.design()).model, generic=True)
     assert lost(layout) == []
     assert score_of(layout).X == 0
 

@@ -48,8 +48,8 @@ def _build(
         d.layout.profile(**parent)
     d.add(_release(unit_profile), "U1")
     if beside:
-        first = d.device("P8", "DEMO-LAMP-24", place="C1")
-        second = d.device("P9", "DEMO-LAMP-24", place="C1")
+        first = d.device("P8", "DEMO-LAMP-24")
+        second = d.device("P9", "DEMO-LAMP-24")
         d.series(first["1"], second["1"], wire=("WH", 0.75))
         d.series(first["2"], second["2"], wire=("WH", 0.75))
     (tmp_path / "own.md").write_text("# Switch box\n", encoding="utf-8")
@@ -264,8 +264,8 @@ def _star_pdf(tmp_path: Path, *, parent_sets: bool) -> bytes:
     panel = d.location("LONGPLACE-LONGER", "Panel")
     if parent_sets:
         for n in range(3):
-            far = d.device(f"P{10 + n}", "DEMO-LAMP-24", place="LONGPLACE-LONGER")
-            near = d.device(f"P{20 + n}", "DEMO-LAMP-24", place="C1")
+            far = d.device(f"P{10 + n}", "DEMO-LAMP-24", place=panel)
+            near = d.device(f"P{20 + n}", "DEMO-LAMP-24")
             d.series(far["1"], near["1"], wire=("WH", 0.75))
             d.series(far["2"], near["2"], wire=("WH", 0.75))
     for name in ("star", "cab", "panel"):

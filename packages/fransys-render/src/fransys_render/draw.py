@@ -10,10 +10,13 @@ import symdef
 from symdef import Weight, group_mm, sheet_svg
 
 from electrical_symbols import drawn_symbol
+from fransys_layout.symbols import symdef_orientation
 
 from ._drawn_text import text_tag
+from ._numbers import printed_font_mm
 
 if TYPE_CHECKING:
+    from fransys_layout.core import Orientation
     from fransys_layout.drawing import (
         Drawing,
         DrawnOutline,
@@ -45,13 +48,10 @@ def _mm(grid: int, style: Style) -> Decimal:
     return Decimal(grid) * Decimal(str(style.module_mm)) / Decimal(style.g_per_module)
 
 
-def _label_font(library: symdef.Library, style: Style) -> tuple[str, Decimal, float]:
-    """The label's family, its font size in mm (to 0.0001) and the capital ratio."""
+def _label_font(library: symdef.Library, style: Style) -> tuple[str, Decimal]:
+    """The label's family and its font size in mm (to 0.0001)."""
     label = dict(style.texts)["label"]
-    font = library.font
-    ratio = Decimal(font.cap_height) / Decimal(font.units_per_em)
-    size = (Decimal(str(label.height_mm)) / ratio).quantize(Decimal("0.0001"))
-    return label.family, size, float(ratio)
+    return label.family, printed_font_mm(library, Decimal(str(label.height_mm)))
 
 
 def _fragment(
@@ -61,7 +61,7 @@ def _fragment(
     placed: DrawnSymbol | None = None,
 ) -> str:
     """The toolkit's SVG body of `symbol` with the style's pens, dash and font; `placed` adds its tint, mute and slot texts."""
-    family, size, ratio = _label_font(library, style)
+    family, size = _label_font(library, style)
     return symdef.to_fragment_mm(
         symbol,
         module_mm=style.module_mm,
@@ -70,7 +70,7 @@ def _fragment(
         dash_dot_mm=_outline_dash(style),
         font_family=family,
         font_mm=float(size),
-        cap_ratio=ratio,
+        library=library,
         required_slots=library.required_slots,
         tint=placed.tint if placed else None,
         muted=style.muted_colour if placed and placed.muted else None,
@@ -110,6 +110,11 @@ def _stretched(symbol: symdef.Symbol, drawn: DrawnSymbol, style: Style) -> symde
     return symbol
 
 
+def turn(symbol: symdef.Symbol, orient: Orientation) -> symdef.Symbol:
+    """`symbol` turned to the orientation named `orient`: the one place render turns a symbol."""
+    return symdef.orient(symbol, symdef_orientation(orient))
+
+
 def _built(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> symdef.Symbol:
     """The `drawn_symbol` stretched, with the bound leads of `drawn.leads` only, then turned."""
     if drawn.n > 1:
@@ -130,7 +135,7 @@ def _built(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> symdef.
     except symdef.UnknownNameError as error:
         msg = f"symbol {drawn.id!r} ({drawn.key!r}, {drawn.poles} poles): {error}; fix the record's `leads` or `poles`"
         raise DrawError(msg) from error
-    return symdef.orient(symbol, symdef.Orientation[drawn.orient])
+    return turn(symbol, drawn.orient)
 
 
 def _symbol(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> str:

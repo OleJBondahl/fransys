@@ -24,8 +24,8 @@ def _built(*, wired: bool = False, hide: bool = True):
     d.series(psu.output["-"], lamp["2"], wire=blue)
     p2 = d.device("P2", "DEMO-LAMP-24")
     d.series(q.aux_nc["22"], p2["1"], wire=blue)
-    d.series(psu.output["-"], p2["2"], wire=blue)
+    d.series(lamp["2"], p2["2"], wire=blue)  # pin to pin: the supply pin takes 2 conductors (R4280)
     if wired:
-        d.series(q.aux_nc["21"], lamp["2"], wire=blue)
+        d.series(q.aux_nc["21"], p2["2"], wire=blue)
     doc = unit_document(cab)
     return fr.build(d, doc)

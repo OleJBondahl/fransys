@@ -5,7 +5,7 @@ lazy from pathlib import Path
 
 from fransys_author.surface import Device, Location, Scope, added_unit
 
-from fransys_model.derive import subject_kind, subject_kind_text
+from fransys_model.derive import subject_kind
 from fransys_model.kernel import Draft, Id, make_id
 from fransys_model.vocab import Document as ModelDocument
 from fransys_model.vocab import DocumentPreset, SubjectKind
@@ -28,7 +28,7 @@ def _id_subject_ids(subject: Id[Any]) -> tuple[Id[Any] | None, Id[Any] | None, s
         return subject, None, None
     if kind is SubjectKind.UNIT:
         return None, subject, None
-    msg = f"a document subject id must be an aspect_node or a unit id, not {subject_kind_text(subject)!r}"
+    msg = f"a document subject id must be an aspect_node or a unit id, not a {subject.kind!r} id"
     raise FransysError(msg)
 
 

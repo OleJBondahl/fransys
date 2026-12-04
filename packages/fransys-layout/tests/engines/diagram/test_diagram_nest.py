@@ -4,7 +4,7 @@ from typing import Any
 
 from fransys_layout.engines.overview.lanes.arrange import RawEnd, place_ends
 from fransys_layout.engines.overview.lanes.diagram_channels import same_tracks
-from fransys_layout.geometry import Facing
+from fransys_layout.geometry import Direction
 from fransys_model.kernel import Id
 
 
@@ -17,8 +17,8 @@ _H = dict.fromkeys(_Y, 400)
 
 
 def _order(far: list[str], *, nest: bool) -> list[int]:
-    ends = tuple(RawEnd(k, _id("T"), _id(f), Facing.E, None, same=True) for k, f in enumerate(far))
-    placed = place_ends(ends, _Y, _H, 8, nest=nest)[(_id("T"), Facing.E)]
+    ends = tuple(RawEnd(k, _id("T"), _id(f), Direction.E, None, same=True) for k, f in enumerate(far))
+    placed = place_ends(ends, _Y, _H, 8, nest=nest)[(_id("T"), Direction.E)]
     return [e.line for e in sorted(placed, key=lambda e: e.y)]
 
 

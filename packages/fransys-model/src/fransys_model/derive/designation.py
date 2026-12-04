@@ -26,6 +26,7 @@ from fransys_model.derive.facts.units import (
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.instance_tag import dashed
 from fransys_model.derive.lookups import effective_placement
+from fransys_model.derive.memo import Memo
 from fransys_model.derive.unit_nodes import chain_up, common_node
 from fransys_model.kernel import DIGEST_CACHE_SIZE, SchemaError, digest_cached
 from fransys_model.refdef import Aspect
@@ -209,12 +210,6 @@ def port_marking(model: HasTables, port: Id[Port], *, list_end: bool = False) ->
     return text if text and _marking_counts(cast("Model", model))[prefix, text] == 1 else (record.name if named is None else named)
 
 
-@digest_cached(DIGEST_CACHE_SIZE)
-def _port_designations(_model: Model) -> dict[tuple[Id[Port], Id[Unit] | None], str]:
-    """The port designations printed so far, filled lazily by `port_designation` with pure results of this model; a raise is never stored."""
-    return {}
-
-
 def port_designation(model: Model, port: Id[Port], *, unit: Id[Unit] | None = None) -> str:
     """Render `port` as its item's designation and its name (`-K1:13`), always dash-prefixed.
 
@@ -229,11 +224,20 @@ def port_designation(model: Model, port: Id[Port], *, unit: Id[Unit] | None = No
     Raises:
         SchemaError: `port` is not of `model`, or its item (a terminal's parent too) has none.
     """
-    memo = _port_designations(model)
-    return memo[port, unit] if (port, unit) in memo else memo.setdefault((port, unit), _port_designation(model, port, unit))
+    return _port_designation(model, port, unit)
 
 
+@Memo
 def _port_designation(model: Model, port: Id[Port], unit: Id[Unit] | None) -> str:
+    return "".join(port_designation_parts(model, port, unit))
+
+
+def port_designation_parts(model: Model, port: Id[Port], unit: Id[Unit] | None = None) -> tuple[str, str]:
+    """`port_designation` split at its pin text: `("-Q1", ":P01")`, `("-X1", ":L1")`; the tail is "" for a port with no pin text.
+
+    The one home of the split; the head names the end, the tail is the pin segment `port_marking(list_end=True)` prints.
+    Raises as `port_designation`.
+    """
     record = ports(model).get(port)
     if record is None:
         msg = "the id is not a port of the model"
@@ -241,10 +245,13 @@ def _port_designation(model: Model, port: Id[Port], unit: Id[Unit] | None) -> st
     owner = items(model)[functions(model)[record.function].item]
     text = port_marking(model, port, list_end=True)
     if not text:
-        return printed_designation(model, owner.id, unit=unit)
+        return printed_designation(model, owner.id, unit=unit), ""
     if terminal_of(model, owner.id) is None:
-        return f"{connector_designation(model, port_connector(model, port)[0], unit=unit)}:{text}"
-    return terminal_of_item(model, owner.id, unit)
+        return connector_designation(model, port_connector(model, port)[0], unit=unit), f":{text}"
+    parent = strip_of(model, owner.id)
+    if parent is None:
+        return terminal_of_item(model, owner.id, unit), ""
+    return dashed(item_designation(model, parent, unit=unit)), f":{own_label(model, owner.id)}"
 
 
 def function_designation(model: Model, function: Id[Function], *, unit: Id[Unit] | None = None) -> str:

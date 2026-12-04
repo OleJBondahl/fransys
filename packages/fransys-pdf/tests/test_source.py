@@ -59,6 +59,7 @@ from fransys_model.vocab import (
     NetClass,
     PageKind,
 )
+from fransys_model.vocab.core import Port
 
 K = PageKind
 _PRESET = DocumentPreset.CABINET_SCHEMATIC
@@ -727,3 +728,19 @@ def test_a_pin_on_a_net_counts_as_wired():
 
     assert "no pin wired" not in text
     assert "#table(" in text
+
+
+def test_plc_list_page_keeps_each_channel_in_one_span():
+    """LISTS/G13: a three-pin channel is one rowspan, wired from `plc_list_page` through `row.channel`."""
+    c1 = location("C1", "Demo cabinet")
+    doc = document("d1", preset=_PRESET, subject=c1, cover="# Cover", notes=None)
+    module = item("mod1", description="PLC module")
+    channels = []
+    for number in range(1, 5):
+        module_part, template, fn, facet, first = plc_channel(f"ch{number}", module=module.id, name=f"ch{number}", signal=Signal.DI, channel=number)
+        extra = tuple(dataclasses.replace(first, id=make_id(Port, (*first.key, str(i))), key=(*first.key, str(i)), name=str(i)) for i in (2, 3))
+        channels += [module_part, template, fn, facet, first, *extra]
+        module = dataclasses.replace(module, part=module_part.id)
+    m = model(c1, doc, module, *channels, place("p-m", item=module.id, node=c1.id))
+    text = _lists.plc_list_page(m, document_row(m, doc.id), **FLOW)
+    assert text.count("rowspan: 3") == 4

@@ -28,7 +28,6 @@ class Item:
     block: str
     column: str
     height: int  # item_height of the column
-    short: bool
     whole: bool
     forced_break_before: bool
     at: int
@@ -70,23 +69,20 @@ def item_height(column: Column, options: Options) -> int:
     return with_wires(column.height, options)
 
 
-def column_items(unit: BlockList, flow: FlowGraph, options: Options, packed: Mapping[str, Pack], page_h: int) -> tuple[Item, ...]:
+def column_items(unit: BlockList, flow: FlowGraph, options: Options, packed: Mapping[str, Pack]) -> tuple[Item, ...]:
     """The unit's items over a given pack: stage 4's, or the pack stage 7 widened."""
     columns = {c.id: c for c in flow.columns}
-    limit = options.short_height * page_h
     out: list[Item] = []
     for b in unit.blocks:
         if b.seat != "none" and not b.columns:
             out.append(_bare_item(b, packed))
         for i, col in enumerate(b.columns):
             height = item_height(columns[col], options)
-            short = b.short if b.keep_whole else height < limit
             out.append(
                 Item(
                     b.id,
                     col,
                     height,
-                    short,
                     b.keep_whole,
                     b.forced_break_before and i == 0,
                     *packed[col],
@@ -103,7 +99,6 @@ def _bare_item(b: Block, packed: Mapping[str, Pack]) -> Item:
         b.id,
         box,
         b.height_est,
-        short=b.short,
         whole=True,
         forced_break_before=b.forced_break_before,
         **packed[box]._asdict(),

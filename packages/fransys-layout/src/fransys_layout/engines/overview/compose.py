@@ -14,6 +14,7 @@ from fransys_layout.engines.overview.sheet_values import (
     PlacedSheet,
 )
 from fransys_layout.engines.overview.sizes import tab_text
+from fransys_layout.geometry.adapter import Direction
 lazy from fransys_layout.engines.overview.lanes.frame_values import Frame, FrameBox
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts
 
@@ -22,10 +23,10 @@ def _halves(frame: Frame, facts: DiagramFacts, i: int) -> tuple[Half, ...]:
     """The runs of line `i`, one per sheet, each from the box on it (a to b on a single sheet)."""
     first, second = frame.ends_of(i)
     if i in frame.jumps:
-        return jump_stubs(first, second, facts.lines[i].label_width)
+        return jump_stubs(first, second, facts.lines[i].label_width, facts.lines[i].marker_w)
     if first[0] != second[0]:
         cut = next(c for c in frame.cuts if i in c.lines)
-        return stubs(first, second, cut)
+        return stubs(first, second, cut, facts.lines[i].marker_w)
     points = route(frame, i, first, second)
     if first[1].box != facts.lines[i].a:
         points = points[::-1]
@@ -50,13 +51,20 @@ def _box(box: FrameBox, facts: DiagramFacts) -> DiagramBox:
     )
 
 
+def _facing(half: Half) -> Direction:
+    """The side a half's last run leaves toward: east when it ends going right, else west."""
+    return Direction.E if half.points[-1].x > half.points[-2].x else Direction.W
+
+
 def _sheet(number: int, frame: Frame, facts: DiagramFacts, halves: Sequence[tuple[Half, ...]]) -> PlacedSheet:
     """Sheet `number` with its boxes and the lines and markers of the halves lying on it."""
     boxes = tuple(_box(b, facts) for c in frame.sheets[number - 1].columns for b in c.boxes)
     here = [(facts.lines[i], h) for i, hs in enumerate(halves) for h in hs if h.sheet == number]
     lines = label_lines([(ln, h.points) for ln, h in here], boxes, facts.text_height)
     markers = tuple(
-        PlacedMarker(cable=ln.cable, a=ln.a, b=ln.b, at_sheet=h.other, x=h.points[-1].x, y=h.points[-1].y) for ln, h in here if h.other is not None
+        PlacedMarker(cable=ln.cable, a=ln.a, b=ln.b, at_sheet=h.other, x=h.points[-1].x, y=h.points[-1].y, facing=_facing(h))
+        for ln, h in here
+        if h.other is not None
     )
     return PlacedSheet(number=number, boxes=boxes, lines=lines, markers=markers)
 

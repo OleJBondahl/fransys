@@ -22,8 +22,8 @@ def _cab(u: Any) -> _Io:
 def _build() -> fr.BuildResult:
     d = fr.design("demo_parts")
     room = d.location("R", "Room")
-    cab = d.add(_cab, "U1", place="R")
-    sensor = d.device("B1", "DEMO-SENSOR-2W", place="R")
+    cab = d.add(_cab, "U1", place=room)
+    sensor = d.device("B1", "DEMO-SENSOR-2W", place=room)
     d.series(sensor["1"], cab.card.di_1["1"], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Room\n", encoding="utf-8")

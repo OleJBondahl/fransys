@@ -6,9 +6,9 @@ Read once from the symdef layer (SB11); the core moves the values and knows no p
 from typing import TYPE_CHECKING, cast
 
 from electrical_symbols import WIRING_GRID, marking_slot, power_symbol_key
-from fransys_layout import Facing
-from fransys_layout.core import SIDE_STEP, Anchor, Box, PinRef, Pose
-from fransys_layout.symbols import library_symbol, measured_slots, turned_view
+from fransys_layout import Direction
+from fransys_layout.core import Anchor, Box, PinRef, Pose, Side
+from fransys_layout.symbols import library_symbol, measured_slots, side_direction, turned_view
 from fransys_model.derive import drawn_stands, port_power_text
 from fransys_model.derive.order import functions_in_order
 from fransys_model.layout import Orientation
@@ -44,7 +44,7 @@ _APPROACHES = (
     (0, 5),
     (0, 6),
 )
-_AROUND = tuple(Facing)  # clockwise from N, so two on is the opposite
+_AROUND = tuple(Direction)  # clockwise from N, so two on is the opposite
 
 
 def stood(model: Model, kit: SymbolKit) -> Iterator[tuple[str, str, Id[Port], str]]:
@@ -62,7 +62,7 @@ def _first_port(library: Library, key: str) -> str:
     return min(port.id for port in library_symbol(library, key).ports)
 
 
-def _pins(library: Library, key: str) -> dict[Orientation, tuple[str, int, int]]:
+def _pins(library: Library, key: str) -> dict[Orientation, tuple[Side, int, int]]:
     """The first port of `key` at each turn: the side it faces and its offset."""
     symbol = library_symbol(library, key)
     first = (_first_port(library, key),)
@@ -70,7 +70,9 @@ def _pins(library: Library, key: str) -> dict[Orientation, tuple[str, int, int]]
     return {turn: (pin.side, pin.dx, pin.dy) for turn, pin in pins.items()}
 
 
-def _pose(key: str, side: Facing, quarter: int, reach: int, at: tuple[Mapping[Orientation, Box], Mapping[Orientation, tuple[str, int, int]]]) -> Pose:
+def _pose(
+    key: str, side: Direction, quarter: int, reach: int, at: tuple[Mapping[Orientation, Box], Mapping[Orientation, tuple[Side, int, int]]]
+) -> Pose:
     """The turn of `key` whose port faces a pin `reach` steps off, `quarter` turns round `side`.
 
     Its box is `keeps` at that turn: the keep-out with the rail's text measured into its slot.
@@ -79,8 +81,8 @@ def _pose(key: str, side: Facing, quarter: int, reach: int, at: tuple[Mapping[Or
     back = _AROUND[(_AROUND.index(out) + 2) % len(_AROUND)]
     keeps, pins = at
     for turn, (facing, px, py) in pins.items():
-        if facing == back.name:
-            sx, sy = SIDE_STEP[out.name]
+        if side_direction(facing) is back:
+            sx, sy = out.value
             dx, dy = sx * reach * WIRING_GRID - px, sy * reach * WIRING_GRID - py
             b = keeps[turn]
             box = Box(b.x + dx, b.y + dy, b.w, b.h)
@@ -106,6 +108,6 @@ def anchors_of(model: Model, kit: SymbolKit, library: Library, height: int) -> t
     for sym_id, name, port, kind in stood(model, kit):
         key = power_symbol_key(kind)
         at = (_keeps(model, key, port, library, height), _pins(library, key))
-        poses = tuple((side.name, _pose(key, side, q, r, at)) for side in Facing for q, r in _APPROACHES)
+        poses = tuple((side.name, _pose(key, side, q, r, at)) for side in Direction for q, r in _APPROACHES)
         found.append(Anchor(PinRef(sym_id, name), poses))
     return tuple(found)

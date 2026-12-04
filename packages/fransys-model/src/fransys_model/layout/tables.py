@@ -30,6 +30,16 @@ def layout_of[R](model: Model, record_type: type[R]) -> frozendict[Id[R], R]:
     return table_of(model, record_type)
 
 
+def _one[R](model: Model, record_type: type[R], has: str) -> R:
+    """The one record of `record_type`; raises naming its table when the facade wrote none."""
+    found = layout_of(model, record_type)
+    if not found:
+        kind = kind_of(record_type)
+        msg = f"this model carries no {kind} record, so it has {has}: build it through `fransys.build`, which writes the records from `fr.settings`"
+        raise SchemaError(msg, kind=kind)
+    return next(iter(found.values()))
+
+
 def profile_of(model: Model, unit: Id[Unit] | None = None) -> Profile:
     """The profile `unit` authors (`None`: the top design), or the house one (`default_profile()`).
 
@@ -42,14 +52,7 @@ def profile_of(model: Model, unit: Id[Unit] | None = None) -> Profile:
 
 def house_profile_of(model: Model) -> HouseProfile:
     """The `[profile]` record of `model`; raises when the facade wrote none."""
-    found = layout_of(model, HouseProfile)
-    if not found:
-        msg = (
-            "this model carries no layout.house_profile record, so it has no house layout numbers: "
-            "build it through `fransys.build`, which writes the records from `fr.settings`"
-        )
-        raise SchemaError(msg, kind="layout.house_profile")
-    return next(iter(found.values()))
+    return _one(model, HouseProfile, "no house layout numbers")
 
 
 def tuning_of(model: Model) -> HouseProfile:
@@ -59,14 +62,7 @@ def tuning_of(model: Model) -> HouseProfile:
 
 def paper_of(model: Model) -> PaperChoice:
     """The build's `PaperChoice`; raises when the facade wrote none (a model never built)."""
-    found = layout_of(model, PaperChoice)
-    if not found:
-        msg = (
-            "this model carries no layout.paper record, so it has no default sheet: "
-            "build it through `fransys.build`, which writes the paper from `fr.settings`"
-        )
-        raise SchemaError(msg, kind="layout.paper")
-    return next(iter(found.values()))
+    return _one(model, PaperChoice, "no default sheet")
 
 
 def sheet_format_of(model: Model, sheet_format: Id[SheetFormat] | None) -> SheetFormat:

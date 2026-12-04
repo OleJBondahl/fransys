@@ -10,7 +10,8 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from fransys_model.vocab import DESIGNATION_SCHEME
+from fransys_model.refdef import Aspect, Designation, IssueCode, Level, check
+from fransys_model.vocab import SCHEME
 lazy from fransys_model.kernel import Finding
 
 from . import _cable_pairs, _connection, _fields, _lint_function, _ratings, _toml
@@ -22,7 +23,6 @@ SUPPORTED_SCHEMAS: frozenset[int] = frozenset({2})
 
 _OLD_SCHEMA = 1
 _FILE_NAME = re.compile(r"^[a-z0-9_-]+$")
-_CLASS_CODE = re.compile(DESIGNATION_SCHEME.class_code)
 
 _PART_FILE_TABLES = frozenset({"part", "function", "supply", "footprint", "cable_product", "pcb", "rating", "block", "connection"})
 
@@ -170,16 +170,31 @@ def _check_part_section(data: _toml.Table, part: object, path: str, part_line: i
     return findings
 
 
+_CLASS_CODE_TEXT = {
+    IssueCode.LETTER_COUNT: "must be 1 to 3 uppercase letters",
+    IssueCode.NEVER_LETTER: "is forbidden by IEC 81346-2:2019",
+    IssueCode.RESERVED_LETTER: "is reserved by IEC 81346-2:2019",
+}
+
+
+def _class_code_issues(class_code: str) -> set[IssueCode]:
+    """The letter issues refdef reports for `class_code` as a product class under `SCHEME`."""
+    try:
+        level = Level(Aspect.PRODUCT, class_code, 1)
+    except TypeError:  # Level refuses a code that is not upper-case ASCII letters
+        return {IssueCode.LETTER_COUNT}
+    issues = {issue.code for issue in check([Designation((level,))], SCHEME)}
+    return issues if class_code else issues | {IssueCode.LETTER_COUNT}
+
+
 def _check_class_code(class_code: object, path: str, line: int) -> list[Finding]:
     if type(class_code) is not str:
         return []
-    if _CLASS_CODE.fullmatch(class_code) is None:
-        text = f"class_code {class_code!r} must be 1 to 3 uppercase letters"
-    elif (rule := DESIGNATION_SCHEME.letter_rule(class_code)) is not None:
-        text = f"class_code {class_code!r} is {rule} by IEC 81346-2:2019"
-    else:
-        return []
-    return [_toml.finding("CLASS_CODE", path, line, text)]
+    issues = _class_code_issues(class_code)
+    for code, words in _CLASS_CODE_TEXT.items():
+        if code in issues:
+            return [_toml.finding("CLASS_CODE", path, line, f"class_code {class_code!r} {words}")]
+    return []
 
 
 def _check_part_duplicate(manufacturer: object, mpn: object, path: str, line: int, seen: dict[tuple[str, str], str]) -> list[Finding]:

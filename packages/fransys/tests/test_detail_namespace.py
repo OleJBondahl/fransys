@@ -92,7 +92,12 @@ from fransys.colours import BK
 # SIGNAL-KIND (R3837): SCHEMA_VERSION 37 -> 38 moves it again (482cd41bc66c... before).
 # VALUE-TEXT (R4199): SCHEMA_VERSION 38 -> 39 moves it again (26ea56b3b241... before).
 # PE-PART-FACT remerge: the demo PE terminal part moves it once more (dccbb5a853ad... before).
-_DIGEST_BEFORE_THE_MOVE = "ead722978d2cfe432effddba02e822f1575d9a3d0f84c7a1e430e2dc9e50d2b2"
+# PIN-CAP p2a (corpus mcc) adds the demo part `motor-4kw-star-delta.toml` (the part library is in the digest): it moves again;
+# with that one file removed at the tip the digest is the pin before it (ead722978d2c..., checked on the tip without it).
+# ELEC-CHECK-PRUNE (R4374 Q2): the `[ratings]` house record is gone: it moves once more (ead722978d2c... before).
+# ELEC-CHECK-PRUNE (R4378): SCHEMA_VERSION 39 -> 40, which the digest holds: only that moves it (adfd55b1dbff... before).
+# ELEC-CHECK-PRUNE re-merge: the two ELEC-CHECK-PRUNE moves above on top of the PIN-CAP demo part (45f79f3d24fa... on main) give this pin.
+_DIGEST_BEFORE_THE_MOVE = "27103446a73350ec68aae7a0181f15dc36a41459fe49ede3bb70093dc60d690e"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():

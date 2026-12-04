@@ -187,7 +187,7 @@ def _leg_plant():
     fan = Fan("f", ("n0", "n1", "n2"), drivers, (), "H", 3, "S")
     trunk = Trunk("f", 1, 100, 40, 500, 3, 0, ((40, 508), (80, 308), (120, 208)))
     refs = [Ref(f"n{i}", RefKind.STUB, (RefEnd(1, "c", pins[i], 0, StandClass.LEG),)) for i in (0, 1)]
-    refs.append(Ref("n2", RefKind.STUB, (RefEnd(2, "c", pins[2], 0),)))  # another page: no leg here
+    refs.append(Ref("n2", RefKind.STUB, (RefEnd(2, "c", pins[2], 0, StandClass.LEG),)))  # another page: no leg here
     return fan, trunk, pins, refs
 
 

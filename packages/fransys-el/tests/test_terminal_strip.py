@@ -9,8 +9,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import fransys as fr
 import pytest
+from _factory import built
 from conventions_fixtures import drawn_options, house
 from fransys_el import build, symbol_kit
 from input_card_designs import field_case
@@ -32,7 +32,7 @@ OWN = "test_a_strip_feeding_a_relay_bank_draws_with_no_strip_reference"
 
 def _own_model() -> Model:
     with tempfile.TemporaryDirectory() as tmp:
-        return fr.build(*field_case(OWN).strip_case_drafts(Path(tmp) / "cover.md")).model
+        return built(*field_case(OWN).strip_case_drafts(Path(tmp) / "cover.md")).model
 
 
 class Solved:

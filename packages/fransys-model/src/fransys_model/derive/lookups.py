@@ -8,7 +8,7 @@ arguments. An identity argument that is not a record of that kind in the model r
 from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.item_predicates import terminal_items
-from fransys_model.derive.facts.unit_index import descendants
+from fransys_model.derive.facts.unit_index import descendants, unit_index
 from fransys_model.derive.facts.units import item_chain, require
 from fransys_model.derive.placement_reads import node_label
 from fransys_model.kernel import (
@@ -23,14 +23,11 @@ from fransys_model.vocab import Aspect
 from fransys_model.vocab.facets.connector import ConnectorFacet
 from fransys_model.vocab.facets.plc import PlcBindingFacet
 from fransys_model.vocab.tables import (
-    HasTables,
     aspect_nodes,
     facets_of,
-    functions,
     items,
     parts,
     placements,
-    ports,
     units,
 )
 lazy from fransys_model.vocab.aspects import AspectNode
@@ -55,7 +52,15 @@ def strip_set(model: Model) -> frozenset[Id[Item]]:
     return frozenset(s for t in terminal_items(model) if (s := strip_of(model, t)) is not None)
 
 
+@digest_cached(DIGEST_CACHE_SIZE)
+def board_set(model: Model) -> frozenset[Id[Item]]:
+    """Every item whose `Part` carries a `pcb` facet: the one board set, unordered."""
+    pcb_parts = unit_index(model).pcb_parts
+    return frozenset(item.id for item in items(model).values() if item.part in pcb_parts)
+
+
 __all__ = [
+    "board_set",
     "channel_devices",
     "conductors_by_role",
     "connector_facets",
@@ -63,7 +68,6 @@ __all__ = [
     "effective_placement",
     "item_description",
     "item_location",
-    "item_of_port",
     "list_context",
     "location_label",
     "net_name",
@@ -207,10 +211,7 @@ def position_rank(module: Item) -> tuple[int, int]:
 
 
 def unit_chain(model: Model, unit: Id[Unit]) -> list[Id[Unit]]:
-    """`unit`, its parent, its parent's parent, ... up to the top-level ancestor.
-
-    Cycle-safe: a repeat ends the walk (`UNIT_CYCLE` is the validator's, not this query's).
-    """
+    """`unit`, its parent, its parent's parent, ... up to the top-level ancestor."""
     all_units = units(model)
     return list(parent_chain(lambda current: all_units[current].parent, unit))
 
@@ -241,11 +242,6 @@ def no_conductor_at(model: Model, port: Id[Port]) -> bool:
     Unlike `unconnected_ports`, a mate or a declared net does not count.
     """
     return not build_indexes(model).conductors_by_port.get(port)
-
-
-def item_of_port(model: HasTables, port: Id[Port]) -> Id[Item]:
-    """The item whose function owns `port`."""
-    return functions(model)[ports(model)[port].function].item
 
 
 def terminal_strip(model: Model, item: Id[Item]) -> Id[Item] | None:

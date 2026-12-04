@@ -62,28 +62,40 @@ def _fan_columns(env: PageEnv) -> dict[str, set[str]]:
     return by_col
 
 
-def _held(env: PageEnv, block: Block, trunks: tuple[Trunk, ...]) -> list[Span]:
+def _off(span: Span, tops: Sequence[int], row: int) -> Span:
+    """A span as offsets from the top of its own row."""
+    top = tops[row] if row < len(tops) else 0
+    return span[0] - top, span[1] - top
+
+
+def _block_rows(env: PageEnv, block: Block) -> set[int]:
+    return {env.pcs[c].row for c in block.columns if c in env.pcs} or {_row_of(env, block)}
+
+
+def _held(env: PageEnv, block: Block, rel: Sequence[tuple[Trunk, Span]]) -> list[Span]:
     """The trunks of the block's row that join a pin of its anchor, to the line the solve keeps."""
     fans = {f.id for f in env.flow.fans if any(a.pin.sym == block.anchor for a in (*f.drivers, *f.legs))}
     row = _row_of(env, block)
-    return [_band(t) for t in trunks if block.anchor and t.row == row and t.fan in fans]
+    return [band for t, band in rel if block.anchor and t.row == row and t.fan in fans]
 
 
 def _block_span(
     env: PageEnv,
     block: Block,
     columns: Mapping[str, Span],
-    feet: Mapping[str, Span],
-    trunks: tuple[Trunk, ...],
+    anchors: Mapping[str, Span],
+    rel: Sequence[tuple[Trunk, Span]],
 ) -> Span | None:
+    """The hull of the block's parts, each as offsets from its own row's top: as tall as its tallest row."""
     own = [columns[c] for c in block.columns if c in columns]
-    if box := feet.get(block.anchor or ""):
+    if box := anchors.get(block.anchor or ""):
         room = annex_room(env.problem.annexes, block.anchor)
         own.append((box[0] - room, box[1] + room))
     if not own:
         return None
-    bands = (_band(t) for t in trunks if block.fan == t.fan)
-    return _hull([*own, *bands, *_held(env, block, trunks)])
+    rows = _block_rows(env, block)
+    bands = [band for t, band in rel if block.fan == t.fan and t.row in rows]
+    return _hull([*own, *bands, *_held(env, block, rel)])
 
 
 def solved_spans(
@@ -102,11 +114,8 @@ def solved_spans(
     for c, pc in env.pcs.items():
         mine = [t for t in trunks if t.row == pc.row and t.fan in by_col.get(c, ())]
         if span := _column_span(env, c, feet, mine):
-            columns[c] = span
-    rows = {c: env.pcs[c].row for c in columns}
-    blocks = {b.id: _block_span(env, b, columns, feet, trunks) for b in env.blocks.values()}
-    rows |= {b.id: _row_of(env, b) for b in env.blocks.values() if blocks[b.id]}
-    return {
-        key: (a - (top := tops[rows[key]] if rows[key] < len(tops) else 0), b - top)
-        for key, (a, b) in {**columns, **{k: v for k, v in blocks.items() if v}}.items()
-    }
+            columns[c] = _off(span, tops, pc.row)
+    rel = [(t, _off(_band(t), tops, t.row)) for t in trunks]
+    anchors = {b.anchor: _off(feet[b.anchor], tops, _row_of(env, b)) for b in env.blocks.values() if b.anchor in feet}
+    blocks = {b.id: _block_span(env, b, columns, anchors, rel) for b in env.blocks.values()}
+    return {**columns, **{k: v for k, v in blocks.items() if v}}

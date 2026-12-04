@@ -1,6 +1,6 @@
 """ROUTING (R404, R409): no wire passes through a reference marker's box, on every example page.
 
-Six cases: the demo skid and the standard placement corpus (machine_panel, panel_di16p, remote_io,
+Five cases: the standard placement corpus (machine_panel, panel_di16p, remote_io,
 distribution_board, mcc). Each set's core layout is caught where `fransys_el` solves it; a marker's
 """
 
@@ -18,7 +18,7 @@ run: Any = None if is_export() else importlib.import_module("placement_corpus.ru
 
 _CORPUS = {"machine_panel", "panel_di16p", "remote_io", "distribution_board", "mcc"}
 # "export": one placeholder, skipped by its marker (R462)
-_CASES = ["export"] if run is None else [n for n in run.corpus_names() if n in _CORPUS or n == "skid"]
+_CASES = ["export"] if run is None else [n for n in run.corpus_names() if n in _CORPUS]
 
 
 def _layouts(case: str) -> list[tuple[Any, Any]]:

@@ -24,18 +24,18 @@ _LONG = ("X01A_VERY_LONG_STRIP_NAME", "X02B_VERY_LONG_STRIP_NAME")
 
 def _long_label_circuit(d: fr.Design):
     """The field case's circuit with strip names whose terminal labels outrun a row's pitch."""
-    d.location("CAB", "Cabinet")
-    d.location("FIELD", "Field strips")
-    make_strip = d.terminal_strip(_LONG[0], _field_case._TERMINAL, place="FIELD")
-    break_strip = d.terminal_strip(_LONG[1], _field_case._TERMINAL, place="FIELD")
-    relay = d.device("K1", _field_case._CHANGEOVER, place="CAB")
+    cab = d.location("CAB", "Cabinet")
+    field = d.location("FIELD", "Field strips")
+    make_strip = d.terminal_strip(_LONG[0], _field_case._TERMINAL, place=field)
+    break_strip = d.terminal_strip(_LONG[1], _field_case._TERMINAL, place=field)
+    relay = d.device("K1", _field_case._CHANGEOVER, place=cab)
     for pole in _POLES:
         throws = getattr(relay, f"co_{pole}")
         make = make_strip.run(f"RUN{pole}", 1)[1]
         brk = break_strip.run(f"RUN{pole}", 1)[1]
         d.series(brk.inner, throws[f"{pole}2"], wire=(BK, 1.5))
         d.series(make.inner, throws[f"{pole}4"], wire=(BK, 1.5))
-    feed = d.terminal_strip("X3", _field_case._TERMINAL, place="CAB")
+    feed = d.terminal_strip("X3", _field_case._TERMINAL, place=cab)
     d.series(feed[1].inner, relay.coil["A1"], wire=(BK, 0.75))
     d.series(feed[2].inner, relay.coil["A2"], wire=(BK, 0.75))
     return _field_case._Open()

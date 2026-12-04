@@ -3,12 +3,11 @@
 The diagram lays out only for a kept BLOCK_DIAGRAM page; the SYSTEM preset keeps it; a kept page
 over a diagram that cannot be drawn is `DOCUMENT_NO_DRAWINGS`, a reading with no line is silent.
 """
-# CONNECTION_NOT_DRAWN 2 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
-
-import functools
+# CONNECTION_NOT_DRAWN 2 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import fransys as fr
 import fransys_parts
+from _factory import folded
 from _model_build_cover import _COVER
 from fransys_author.design import Design
 from test_units_worked_example import _PROJECT, pump_cabinet
@@ -17,14 +16,15 @@ from fransys_model.vocab import DocumentPreset
 
 
 def _design(leaves: int):
-    """A cabinet-less system: motor `M90` joined by one cable to each of `leaves` motors."""
+    """A cabinet-less system: each hub motor `M9n` is joined by one cable to each of two of `leaves` motors (a pin takes two conductors, R4280)."""
     parts = fransys_parts.load("demo_parts")
     d = Design(parts)
     d.project(**_PROJECT)
     d.revision(1, date="2026-10-07", text="First issue", created="XX")
     loc, grp = d.location("C1", "Cabinet"), d.group("EXT", "Field")
-    hub = d.item("DEMO-MOTOR-4KW", tag="M90", at=loc, group=grp)
+    hubs = {n: d.item("DEMO-MOTOR-4KW", tag=f"M9{n}", at=loc, group=grp) for n in range(1, leaves + 1, 2)}
     for n in range(1, leaves + 1):
+        hub = hubs[(n - 1) // 2 * 2 + 1]  # leaves 1,2 -> M91; 3,4 -> M93; ...
         leaf = d.item("DEMO-MOTOR-4KW", tag=f"M{n}", at=loc, group=grp)
         d.cable("DEMO-CBL-4G1.5", tag=f"W{n}").core(1, hub["U"], leaf["U"])
     return parts, d.draft(), loc
@@ -39,7 +39,7 @@ def _system():
     return lambda _loc: fr.document(DocumentPreset.SYSTEM, None, cover=_COVER)
 
 
-@functools.cache
+@folded
 def _system_build():
     return _built(3, _system())
 

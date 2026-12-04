@@ -89,6 +89,7 @@ class Netlist:
     owners: dict[str, str] = field(default_factory=dict)
     texted: set[str] = field(default_factory=set)
     named: set[tuple[str, str]] = field(default_factory=set)  # (port, far stand pin): the replica prints where the far power symbol stands
+    carried: set[tuple[str, str]] = field(default_factory=set)  # (port, far port): the core carries this end at its near pin (wire, arrow or stub)
     skipped: set[str] = field(default_factory=set)  # ports of a set whose layout failed: no drawing, not expected drawn (KI-779)
     lanes: Lanes = field(default_factory=Lanes)
     nets: dict[str, str] = field(default_factory=dict)

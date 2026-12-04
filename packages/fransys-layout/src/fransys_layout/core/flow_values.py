@@ -212,7 +212,6 @@ class Block:
     group: str | None
     width_est: int
     height_est: int
-    short: bool
     keep_whole: bool
     forced_break_before: bool
     seat: Seat

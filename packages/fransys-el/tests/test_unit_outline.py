@@ -7,8 +7,8 @@ so every crossing net ends in a stub at the unit's boundary pins and the unit's 
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-import fransys as fr
 import pytest
+from _factory import built
 from _unit_outline_case import TERMINALS, unit_outline_case_drafts
 from conventions_fixtures import drawn_options, house, unwired
 from fransys_el import symbol_kit
@@ -32,7 +32,7 @@ def _layout(problem: PlacementProblem, chosen: Options) -> CoreLayout:
 
 @pytest.fixture(scope="module")
 def model() -> Model:
-    return fr.build(*unit_outline_case_drafts()).model
+    return built(*unit_outline_case_drafts()).model
 
 
 @pytest.fixture(scope="module")

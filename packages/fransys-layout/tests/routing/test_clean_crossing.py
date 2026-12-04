@@ -6,7 +6,7 @@ The router asks it per step (`_crosses_cleanly`), the coherence lint of what was
 
 import pytest
 
-from fransys_layout.geometry import Box, Facing
+from fransys_layout.geometry import Box, Direction
 from fransys_layout.routing.grid_path import Field, _crosses_cleanly, clean_crossing
 
 H, V, BOTH = frozenset("h"), frozenset("v"), frozenset("hv")
@@ -46,4 +46,4 @@ def _field(axes) -> Field:
 def test_the_router_enters_a_foreign_cell_north_only_across_its_straight_wire(other, clean) -> None:
     """Heading north into a cell whose foreign wire runs `h` is a crossing; `v` or both is not."""
     field = _field({(40, 32): other})
-    assert _crosses_cleanly((40, 40), Facing.N, Facing.N, (40, 32), field) is clean
+    assert _crosses_cleanly((40, 40), Direction.N, Direction.N, (40, 32), field) is clean

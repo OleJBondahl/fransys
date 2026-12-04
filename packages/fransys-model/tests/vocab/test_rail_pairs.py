@@ -10,7 +10,6 @@ import pytest
 from plant import Plant
 from rating_plant import rail, rated, supply
 
-from fransys_model.checks.ratings import check_ratings
 from fransys_model.derive import rail_pairs
 from fransys_model.derive.facts import closure
 from fransys_model.elecdef import LinkKind, PinRole
@@ -231,16 +230,6 @@ def test_a_no_and_an_nc_contact_pass_two_rails_to_one_load_only_from_two_items(w
     assert rail_pairs(model, load.function) == want
     # (f) `port_rails` still counts every contact closed
     assert closure.port_rails(model, load.p0) == {"A", "B"}
-
-
-def test_a_load_behind_one_items_no_and_nc_is_checked_to_earth_not_across_the_rails() -> None:
-    """230 V to earth passes a 250 V load; 398 V across two items' contacts does not."""
-    same, _ = _no_nc(same_item=True, ac="250")
-    assert check_ratings(same) == ()
-    different, load = _no_nc(same_item=False, ac="250")
-    (finding,) = check_ratings(different)
-    assert finding.subjects == (load.function,)
-    assert "rails 'A' and 'B' stand across it at 398.4 V" in finding.message
 
 
 def test_a_changeover_never_stands_its_two_rails_across_a_load_it_feeds() -> None:

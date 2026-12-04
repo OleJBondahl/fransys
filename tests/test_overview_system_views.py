@@ -3,11 +3,11 @@
 Each test names what breaks it.
 """
 
-from functools import cache
 from typing import Any
 
 import fransys as fr
 import fransys_parts
+from _factory import folded
 from test_units_worked_example import _system_design
 
 from electrical_symbols import LIBRARY
@@ -16,7 +16,7 @@ from fransys_model.derive import field_devices, field_fold, location_fold, overv
 from fransys_model.layout import OverviewMode, OverviewRefKind
 
 
-@cache
+@folded
 def _laid() -> tuple[Any, Any]:
     parts = fransys_parts.load("demo_parts")
     design, _field1, _field2 = _system_design(parts)

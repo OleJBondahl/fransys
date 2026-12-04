@@ -6,8 +6,8 @@ page break cuts it), never a stub, even when the two ends stand at two top-level
 
 from typing import Any
 
-import fransys as fr
 import fransys_parts
+from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document
 from fransys_author.design import Design
 
@@ -46,7 +46,7 @@ def _build():
     x2 = u.item("DEMO-CONN-2P", tag="X2", parent=board, at=side_b, group=group)
     wire(lamp.fn("lamp")["1"], x2.fn("x1")["1"])
     wire(x1.fn("x1")["1"], plug.fn("x1")["1"])
-    return fr.build(parts, d.draft(), layout_trigger_document("u2-board"), cabinet_document(field))
+    return built(parts, d.draft(), layout_trigger_document("u2-board"), cabinet_document(field))
 
 
 def _own_set_stubs(model) -> list[LinkMarker]:

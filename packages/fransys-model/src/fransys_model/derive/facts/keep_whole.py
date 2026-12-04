@@ -43,8 +43,7 @@ def _line_units(model: Model) -> tuple[frozenset[Id[Item]], ...]:
 def keep_whole_sets(model: Model) -> KeepWhole:
     """The `KeepWhole` sets of `model`: add-on item boxes, pole groups and units with a line.
 
-    An item box is today approximated by "an item with children": the generic-box test lives in
-    layout (`read/views.box_drawn`, needs the symbol rules) until EL-2 gives `function_role.box`.
+    An item box is "an item with children".
     """
     groups = sorted((frozenset(g.functions) for g in layout_of(model, PoleGroup).values()), key=sorted)
     return KeepWhole(_item_boxes(model), tuple(groups), _line_units(model))

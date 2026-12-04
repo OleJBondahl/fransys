@@ -27,13 +27,12 @@ def _sheet_body(model: Model, pen: Pen, diagram: PlacedDiagram, sheet: PlacedShe
     lines = sheet.lines
     body = [box_parts(pen, box, lines) for box in sheet.boxes]
     body += [line_parts(pen, ln) for ln in lines]
-    by_ends = {(ln.cable, ln.a, ln.b): ln for ln in lines}
     numbered = {other.number: other for other in diagram.sheets}
     for marker in sheet.markers:
         ends = (marker.cable, marker.a, marker.b)
         partner = next(m for m in numbered[marker.at_sheet].markers if (m.cable, m.a, m.b) == ends)
         seat = (DiagramSheet(unit=unit, number=sheet.number), (partner.x, partner.y))
-        body.append(marker_parts(model, pen, marker, by_ends[ends], seat))
+        body.append(marker_parts(model, pen, marker, seat))
     return "".join(body)
 
 

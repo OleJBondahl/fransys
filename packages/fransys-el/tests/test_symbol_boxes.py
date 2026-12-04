@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
 from _expected_codes import expect_codes
+from _factory import built
 from fransys_el import symbol_kit
 from placement_fixtures import leads
 lazy from fransys_el.placement_kit import Pick
@@ -27,7 +28,7 @@ def _build() -> Model:
     d = fr.design("demo_parts")
     d.device("A1", None, pins=_PINS, external=True)
     d.device("B1", "DEMO-PROX-PNP")
-    return fr.build(d).model
+    return built(d).model
 
 
 def _picks() -> tuple[Model, dict[str | None, Pick]]:
@@ -68,7 +69,7 @@ def _b1_pins(*, hide: bool) -> set[str]:
         d.layout.profile(hide_unused_pins=True)
     sensor = d.device("B1", "DEMO-PROX-PNP")
     d.series(sensor.power["1"], d.device("P1", "DEMO-LAMP-24")["1"])
-    result = fr.build(d)
+    result = built(d)
     expect_codes(result, "FUNCTION_HALF_CONNECTED", "WIRE_ROW_UNRESOLVED")
     tag = {f.id: items(result.model)[f.item].tag for f in functions(result.model).values()}
     picks = {tag[f]: p for f, p in leads(symbol_kit(result.model, LIBRARY)).items() if p.key == GENERIC_BOX_KEY}
@@ -102,5 +103,5 @@ def test_a_hiding_unit_draws_its_idle_interface_boundary_without_a_placement_pro
     cover = tmp_path / "c.md"
     cover.write_text("# C\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    result = fr.build(d, fr.document(preset, "demo-idle-red", cover=cover), fr.document(preset, cabinet, cover=cover))
+    result = built(d, fr.document(preset, "demo-idle-red", cover=cover), fr.document(preset, cabinet, cover=cover))
     assert "PLACEMENT_PROBLEM" not in {f.code for f in result.findings}

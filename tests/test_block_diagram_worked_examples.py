@@ -3,7 +3,7 @@
 "Worked example 1" and "Worked example 2" of the block-diagram spec. Example 1 is a
 station-shaped system built from the demo parts: one tagged cabinet with no
 """
-# CONNECTION_NOT_DRAWN 6 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 6 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import fransys as fr
 import fransys_parts
@@ -110,49 +110,49 @@ def _pairs(model):
 
 
 def test_a_chain_cable_draws_only_the_pairs_its_cores_join():
-    """KI-1461: cores J1-J2 and J2-J3 draw two lines and no line from J1 to J3."""
+    """KI-1461: cores X4-X5 and X5-X6 draw two lines and no line from X4 to X6."""
     d = fr.design("demo_parts")
-    j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("J1", "J2", "J3")}
+    j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("X4", "X5", "X6")}
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, j["J1"][1], j["J2"][1])
-    cable.core(2, j["J2"][2], j["J3"][2])
-    assert _pairs(fr.build(d).model) == [("-J1", "-J2"), ("-J2", "-J3")]
+    cable.core(1, j["X4"][1], j["X5"][1])
+    cable.core(2, j["X5"][2], j["X6"][2])
+    assert _pairs(fr.build(d).model) == [("-X4", "-X5"), ("-X5", "-X6")]
 
 
 def test_a_star_cable_draws_one_line_per_core_from_the_hub():
-    """KI-1461: a star from J1 draws three lines, each joining J1 to one other box."""
+    """KI-1461: a star from X4 draws three lines, each joining X4 to one other box."""
     d = fr.design("demo_parts")
-    j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("J1", "J2", "J3", "J4")}
+    j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("X4", "X5", "X6", "X7")}
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, j["J1"][1], j["J2"][1])
-    cable.core(2, j["J1"][2], j["J3"][1])
-    cable.core(3, j["J1"][3], j["J4"][1])
+    cable.core(1, j["X4"][1], j["X5"][1])
+    cable.core(2, j["X4"][2], j["X6"][1])
+    cable.core(3, j["X4"][3], j["X7"][1])
     pairs = _pairs(fr.build(d).model)
     assert len(pairs) == 3
-    assert all("-J1" in pair for pair in pairs)
+    assert all("-X4" in pair for pair in pairs)
 
 
 def test_a_two_box_cable_draws_exactly_one_line():
     """KI-1461: two cores that join the same two boxes draw one line."""
     d = fr.design("demo_parts")
-    j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("J1", "J2")}
+    j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("X4", "X5")}
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, j["J1"][1], j["J2"][1])
-    cable.core(2, j["J1"][2], j["J2"][2])
+    cable.core(1, j["X4"][1], j["X5"][1])
+    cable.core(2, j["X4"][2], j["X5"][2])
     assert len(_pairs(fr.build(d).model)) == 1
 
 
 def test_a_cable_whose_cores_reach_two_boxes_but_join_none_files_the_one_box_finding(monkeypatch):
-    """R3786: cores J1-J3 and J2-J3 with J3 outside the reading reach J1 and J2, join no pair, draw no line and file DIAGRAM_CABLE_ONE_BOX."""
+    """R3786: cores X4-X6 and X5-X6 with X6 outside the reading reach X4 and X5, join no pair, draw no line and file DIAGRAM_CABLE_ONE_BOX."""
     d = fr.design("demo_parts")
-    j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("J1", "J2", "J3")}
+    j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("X4", "X5", "X6")}
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, j["J1"][1], j["J3"][1])
-    cable.core(2, j["J2"][1], j["J3"][2])
+    cable.core(1, j["X4"][1], j["X6"][1])
+    cable.core(2, j["X5"][1], j["X6"][2])
     model = fr.build(d).model
     real = block_diagram.end_box
     monkeypatch.setattr(
-        block_diagram, "end_box", lambda m, port, unit: e if (e := real(m, port, unit)) and box_lines(m, e.box, unit)[0] != "-J3" else None
+        block_diagram, "end_box", lambda m, port, unit: e if (e := real(m, port, unit)) and box_lines(m, e.box, unit)[0] != "-X6" else None
     )
     assert diagram_lines(model, None) == ()
     assert [fact.code for fact in block_diagram.diagram_facts(model, None)] == ["DIAGRAM_CABLE_ONE_BOX"]

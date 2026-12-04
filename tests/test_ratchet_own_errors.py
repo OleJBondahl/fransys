@@ -13,7 +13,7 @@ import tomllib
 from typing import TYPE_CHECKING
 
 import pytest
-from gate_scan import RATCHETS, ROOT, check_stock, package_of, src_modules
+from gate_scan import RATCHETS, ROOT, Stock, check_stock, package_of, src_modules
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -119,7 +119,7 @@ def test_surface_modules_raise_own_errors(package, files):
     found = sum(len(foreign_raises(path.read_text(encoding="utf-8"), names)) for path in files[package])
     with RATCHETS.open("rb") as handle:
         table = tomllib.load(handle).get(f"own_errors_{package}", {})
-    check_stock(f"own_errors_{package}", found, table.get("stock", 0))
+    check_stock(f"own_errors_{package}", found, Stock(table.get("stock", 0), f"own_errors_{package}"))
 
 
 def test_foreign_raise_found():

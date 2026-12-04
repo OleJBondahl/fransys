@@ -50,12 +50,16 @@ def test_a_pair_outside_the_run_or_out_of_order_raises(pair: tuple[int, int]) ->
 
 def _jumpers(model) -> list[tuple[str, ...]]:
     ports = tables.ports(model)
-    found = [tuple(sorted(ports[end].key[3] for end in (c.a, c.b))) for c in tables.conductors(model).values() if c.kind is ConductorKind.JUMPER]
+    found = [
+        tuple(sorted(ports[end].key[3] for end in (c.a, c.b)))
+        for c in tables.conductors(model).values()
+        if c.kind is ConductorKind.JUMPER and ports[c.a].key[0] == "X1"
+    ]
     return sorted(found)
 
 
 def _groups(model) -> dict[int, int | None]:
-    (strip_id,) = terminal_strips(model)
+    strip_id = terminal_strips(model)[0]
     return {row.index: row.jumper_group for row in fr.derive.terminal_rows(model, strip_id)}
 
 
@@ -68,14 +72,17 @@ def _sizeless():
 
 def test_a_sizeless_run_grows_with_each_series_and_bridges_the_last_two() -> None:
     d, feed = _sizeless()
-    psu = d.device("T1", "DEMO-PSU-24")
-    for tag in ("S1", "S2", "S3"):
+    zero_volt = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
+    for tag, load in (("S1", "H1"), ("S2", "H2"), ("S3", "H3")):
         breaker = d.device(tag, "DEMO-MCB-C6")
+        lamp = d.device(load, "DEMO-LAMP-24")
         d.series(feed, breaker.element, wire=(BU, 0.5))
-        d.series(breaker["2"], psu.output["-"], wire=(BU, 0.5))
-    model = fr.build(d).model
-    assert _jumpers(model) == [("1", "2"), ("2", "3")]
-    assert _groups(model) == {1: 1, 2: 1, 3: 1}
+        d.series(breaker["2"], lamp["1"], wire=(BU, 0.5))
+        d.series(lamp["2"], zero_volt, wire=(BU, 0.5))
+    built = fr.build(d)
+    assert "FUNCTION_HALF_CONNECTED" not in {f.code for f in built.findings}
+    assert _jumpers(built.model) == [("1", "2"), ("2", "3")]
+    assert _groups(built.model) == {1: 1, 2: 1, 3: 1}
 
 
 def test_a_sizeless_run_names_only_a_terminal_already_taken() -> None:

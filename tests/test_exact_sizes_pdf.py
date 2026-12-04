@@ -3,7 +3,7 @@
 One small invented document carries a marked word in every text role (`HEKone` is a heading 1,
 `HEKtable` a revision-table cell, ...). The PDF is compiled
 """
-# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 from __future__ import annotations
 

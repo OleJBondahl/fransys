@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from fransys_layout import Facing
+from fransys_layout import Direction
 
 from ._constants import DIAGRAM_TAB_PAD_G, DIAGRAM_TEXT_LEAD_G, DIAGRAM_TEXT_PAD_G
 
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 def tab_outer(edge: int, tab: DiagramTab, lines: Iterable[DiagramLine]) -> int | None:
     """Where the tab's own cable touches it: the nearest line point at the tab's `y` past `edge`."""
-    east = tab.side is Facing.E
+    east = tab.side is Direction.E
     xs = [p.x for line in lines if line.cable == tab.cable for p in line.points if p.y == tab.y and (p.x > edge if east else p.x < edge)]
     if not xs:
         return None
@@ -25,7 +25,7 @@ def tab_outer(edge: int, tab: DiagramTab, lines: Iterable[DiagramLine]) -> int |
 
 def _tab(pen: Pen, box: DiagramBox, tab: DiagramTab, lines: Iterable[DiagramLine]) -> str:
     """One tab: a rectangle on the box edge reaching to its line, the text a pad inside."""
-    east = tab.side is Facing.E
+    east = tab.side is Direction.E
     edge = box.x + box.width if east else box.x
     outer = tab_outer(edge, tab, lines)
     if outer is None:

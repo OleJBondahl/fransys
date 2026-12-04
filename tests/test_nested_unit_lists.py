@@ -3,7 +3,7 @@
 Owner rule: "every drawing of a specific unit/part only knows whats going on below them in the
 system ... the pcb drawing does not know what cabinet it will get placed into." For a NESTED
 """
-# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import tempfile
 from pathlib import Path

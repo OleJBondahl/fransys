@@ -44,8 +44,10 @@ def _kind_offset(model: Model, document: Id[Document], kind: PageKind) -> int:
     """
     kinds = document_page_kinds(model, document)
     before = kinds[: kinds.index(kind)] if kind in kinds else kinds
-    counts = {PageKind.COVER: front_pages(model, document), PageKind.BLOCK_DIAGRAM: diagram_count_of(model, document)}
-    return sum(counts.get(one, 0) for one in before)
+    # a count is read only for a kind before `kind`: the diagram count is not written while the diagrams are laid out (R4512)
+    return (front_pages(model, document) if PageKind.COVER in before else 0) + (
+        diagram_count_of(model, document) if PageKind.BLOCK_DIAGRAM in before else 0
+    )
 
 
 def _places(model: Model) -> dict[Id[Page], int]:

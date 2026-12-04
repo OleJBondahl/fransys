@@ -26,10 +26,13 @@ def _built(*, halves: bool) -> fr.BuildResult:
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
         d.series(box["P1" if halves else "P3"], k1.coil["A1"], wire=(BU, 0.5))
         if not halves:  # two lone coils fill the N half
+            coils = []
             for pin, tag in (("P1", "K3"), ("P2", "K4")):
                 coil = d.device(tag, "DEMO-RLY-2CO-24").coil
                 d.series(box[pin], coil["A1"], wire=(BU, 0.5))
-                d.series(coil["A2"], k1.coil["A2"], wire=(BU, 0.5))
+                coils.append(coil)
+            d.series(coils[0]["A2"], coils[1]["A2"], wire=(BU, 0.5))  # chained: no pin takes more than 2 conductors
+            d.series(coils[1]["A2"], k1.coil["A2"], wire=(BU, 0.5))
         d.series(box["P4"], k2.coil["A1"], wire=(BU, 0.5))
         d.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))

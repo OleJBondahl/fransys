@@ -67,7 +67,7 @@ from `fransys.colours`.
 | load a library, start a design | `d = fr.design("demo_parts")` | parts.md, Loading a library |
 | load a library, no design | `fr.parts(*names)` | parts.md |
 | lint a library | `fr.lint(*names)` | parts.md, Linting a library |
-| name a place | `d.location("HOLD", text)`, then `place="HOLD"` | authoring.md, name a place |
+| name a place | `hold = d.location("HOLD", text)`, then `place=hold` | authoring.md, name a place |
 | name a function block | `with d.function("M1", text):` | authoring.md, name a function block |
 | add a device | `d.device("Q1", P.X, place=, parent=, mounted_on=)` | authoring.md, add a device |
 | a device outside the cabinet, with named pins only | `d.device("Q8", None, external=True, pins=("L1", "L2"))` | detail.md, Equipment others supply |
@@ -93,8 +93,8 @@ from `fransys.colours`.
 | name a place inside a place | `d.location("BATT", text, within="HOLD")` | authoring.md, A place inside a place |
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
 | list a function's pins in order | `fn.pins` | detail.md, W1.core |
-| plug a connector | `d.mate(a, b)` between two drawings; inside one drawing refused in 0.22 (`MATES_DISABLED`): draw a cable or wires | authoring.md, plug a connector |
-| add a harness | refused in 0.22 (`MATES_DISABLED`): use a cable | harnesses.md, add a harness |
+| plug a connector | `d.mate(a, b)` between two drawings; inside one drawing refused for now (`MATES_DISABLED`): draw a cable or wires | authoring.md, plug a connector |
+| add a harness | refused for now (`MATES_DISABLED`): use a cable | harnesses.md, add a harness |
 | group PLC modules in a rack | `d.rack` | authoring.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | authoring.md, request a PLC channel |
 | wire a path to a PLC channel | `d.series(dc.plus, s1.no, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
@@ -216,7 +216,8 @@ fr.write(result, Path("out"))
 
 ### Moving from an older release
 
-- `moving-to-0.23.md`: what 0.23 adds, what stays refused, and the known issues, with a section for each release up to 0.23.18 and the breaking changes first.
+- `moving-to-0.23.md`: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.
+- `new-in-0.23.md`: what each 0.23 release added, newest first, with no change needed on your side.
 - `moving-to-0.22.md`: the elecdef `Rating`, the new `Operating` fields and `Current` from `fr.elecdef`.
 - `moving-to-0.20.md`: the new `fr.rebaseline` call for baselines cut by an older release.
 - `moving-to-0.19.md`: the detail calls that moved to `d.detail`, and the rewrite from `d.wire` to `d.series`.

@@ -12,7 +12,7 @@ class AspectNode:
 
     Example: `+C1` is a `LOCATION` node with `label="C1"`; a `PRODUCT` tree node
     `-K1` groups the relay example under an enclosure. Guarded by
-    `validators.structure` (`ASPECT_CYCLE`, `ASPECT_CROSS_PARENT`).
+    `validators.structure` (`ASPECT_CROSS_PARENT`); a parent cycle is refused at freeze.
     """
 
     id: Id[AspectNode]

@@ -10,7 +10,7 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-import fransys as fr
+from _factory import built as built_once
 from conventions_fixtures import drawn_options, house
 from fransys_el import build, symbol_kit
 
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout, Options, PlacementProblem
     from fransys_model.kernel import Model
 
-__all__ = ["DESIGNS", "built", "counts", "field_case", "solve_problem", "solved"]
+__all__ = ["DESIGNS", "built", "counts", "field_case", "p02", "solve_problem", "solved", "w03", "w09"]
 
 ROOT = Path(__file__).resolve().parents[3]
 W01 = "test_a_series_to_a_plc_module_takes_its_lowest_free_channel"
@@ -48,7 +48,7 @@ def w01() -> Model:
     d, dc, module = case.plc_di_design()
     for number in range(1, case.COUNT + 1):
         case._button(d, dc, module, number)
-    return fr.build(d).model
+    return built_once(d).model
 
 
 def w09() -> Model:

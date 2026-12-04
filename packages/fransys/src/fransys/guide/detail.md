@@ -200,8 +200,8 @@ Two drawing effects need a detail call to show, and `drawing.md` states the rule
 `d.series` hops of bare pins with no declared supply give layout nets only, and one large connected circuit
 crowds a page. Declare the supply and write each path as a series. Check the result through
 `fr.readability` and the listings, not by position. A terminal point takes only the conductors its part
-states, so two lamps share one terminal of a two-conductor part (`DEMO-TB-2.5-TWIN`). Both layouts, two lamps to a terminal or one each, draw 4 markers, all on the 0 V return.
-The 24 V conductors are drawn whole.
+states, so two lamps share one terminal of a two-conductor part (`DEMO-TB-2.5-TWIN`). Both layouts, two lamps to a terminal or one each, draw no link marker. The supply feeds a bridged 24 V strip and a bridged 0 V strip, and each lamp lands on a free point of each.
+Every conductor is drawn whole.
 The drawing leaves out a bridge: each terminal draws its own wires, and the terminal table shows the bridge.
 
 ```python
@@ -235,23 +235,28 @@ def built(body):
 
 
 def markers(own):
-    """Count the link markers of 30 lamp blocks fed from one 24 V run, two lamps to a terminal or one each."""
+    """Count the link markers of 30 lamp blocks fed from a 24 V and a 0 V run, two lamps to a terminal or one each."""
 
     def body(c):
         psu = c.device("G1", "DEMO-PSU-24")
         run = c.terminal_strip("X1", "DEMO-TB-2.5-TWIN").run("24V", 40, bridged=True)
+        zero = c.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run("0V", 40, bridged=True)
         c.series(psu.output["+"], run[1], wire=(BU, 0.75))
+        c.series(zero[1], psu.output["-"], wire=(BU, 0.75))
+        c.dc_supply("24VDC", plus=run[1], minus=zero[1], voltage=24)
         for i in range(1, 31):
             with c.function(f"F{i}", f"Lamp {i}"):
                 lamp = c.device(f"H{i}", "DEMO-LAMP-24")
                 c.series(run[i + 1] if own else run[2 + (i - 1) // 2], lamp.lamp["1"], wire=(BU, 0.75))
-            c.series(lamp.lamp["2"], psu.output["-"], wire=(BU, 0.75))
+                c.series(lamp.lamp["2"], zero[i + 1] if own else zero[2 + (i - 1) // 2], wire=(BU, 0.75))
 
-    return len(built(body).model.tables["layout.link_marker"])
+    tables = built(body).model.tables
+    assert "layout.page" in tables
+    return len(tables.get("layout.link_marker", ()))
 
 
-assert markers(own=False) == 4
-assert markers(own=True) == 4
+assert markers(own=False) == 0
+assert markers(own=True) == 0
 ```
 
 ## Layout profile

@@ -31,10 +31,14 @@ def _lamps() -> list[str]:
     d = fr.design("demo_parts", place="CAB")
     with d.function("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
-        for tag in ("H10", "H2", "H1"):
+        d.dc_supply("S", psu)
+        plus, minus = (d.terminal_strip(name, "DEMO-TB-2.5-TWIN", 4, bridged=True) for name in ("XP", "XN"))
+        d.series(psu.output["+"], plus[1].inner, wire=(BU, 0.5))
+        d.series(psu.output["-"], minus[1].inner, wire=(BU, 0.5))
+        for point, tag in enumerate(("H10", "H1", "H2"), start=2):
             lamp = d.device(tag, "DEMO-LAMP-24")
-            d.series(psu.output["+"], lamp["1"], wire=(BU, 0.5))
-            d.series(psu.output["-"], lamp["2"], wire=(BU, 0.5))
+            d.series(plus[point].inner, lamp["1"], wire=(BU, 0.5))
+            d.series(minus[point].inner, lamp["2"], wire=(BU, 0.5))
     return _left_to_right(_build(d), "H1", "H2", "H10")
 
 

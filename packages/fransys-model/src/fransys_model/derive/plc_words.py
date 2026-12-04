@@ -44,14 +44,14 @@ def plc_list_rows(
 ) -> tuple[tuple[str | None, ...], ...]:
     """One `plc` column line per row for a printed list: the signal as its word.
 
-    A channel bound to no field device and wired to nothing prints the `spare` word for its
+    A channel bound to no field device, wired to nothing and named by none prints the `spare` word for its
     signal name. The cells follow the `plc` columns' order.
     """
     return tuple(_plc_cells(model, row) for row in rows)
 
 
 def _plc_cells(model: Model, row: PlcChannelRow) -> tuple[str | None, ...]:
-    spare = row.field_device is None and row.wired_to is None
+    spare = row.field_device is None and row.wired_to is None and row.signal_name is None
     cells: dict[str, str | None] = {
         "pin": row.pin,
         "channel_name": row.channel_name,

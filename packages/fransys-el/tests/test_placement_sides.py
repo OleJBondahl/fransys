@@ -1,7 +1,7 @@
 """The sides of a generic box's pins (BOX-SIDES B): the first half north."""
 
-import fransys as fr
 from _card_case import card_case_drafts
+from _factory import built
 from conventions_fixtures import house
 from fransys_el import build, symbol_kit
 from fransys_el.placement_sides import half_split
@@ -28,7 +28,7 @@ def test_a_loose_pin_is_moved_when_all_pins_land_on_one_side() -> None:
 
 
 def test_the_sixteen_channel_card_stands_ch01_over_ch09() -> None:
-    model = fr.build(*card_case_drafts(16)).model
+    model = built(*card_case_drafts(16)).model
     conventions = house()
     problem, _ = build(model, symbol_kit(model, LIBRARY), conventions, LIBRARY)
     (card,) = [s for s in problem.symbols if s.box is not None]

@@ -16,7 +16,6 @@ from fransys_model.derive.facts.house_settings import (
     front_count_of,
     harness_text_of,
     lists_of,
-    ratings_form_of,
     reference_text_of,
     revision_form_of,
     revision_table_form_of,
@@ -52,7 +51,6 @@ ACCESSORS = (
     revision_table_form_of,
     revision_form_of,
     lists_of,
-    ratings_form_of,
     designation_form_of,
     export_form_of,
 )
@@ -64,8 +62,8 @@ def _model(records: tuple[Any, ...] = ()):
     return freeze(draft)
 
 
-def test_fifteen_kinds_are_facade_written_library_kinds() -> None:
-    assert len(HOUSE_TEXT_KINDS) == 15
+def test_fourteen_kinds_are_facade_written_library_kinds() -> None:
+    assert len(HOUSE_TEXT_KINDS) == 14
     assert set(HOUSE_TEXT_KINDS) <= set(LIBRARY_KINDS)
 
 
@@ -87,7 +85,6 @@ def test_each_builder_keys_its_record_by_its_table() -> None:
             "lists",
             "export",
             "designation",
-            "ratings",
         )
     }
     assert {type(r) for r in records} == set(HOUSE_TEXT_KINDS) - {FrontPages}
@@ -122,7 +119,6 @@ def test_the_accessors_read_what_the_builders_wrote() -> None:
     assert lists_of(model).pdf_columns["terminal"][-1] == "external_ends"
     assert "bom" not in lists_of(model).pdf_columns
     assert designation_form_of(model).number_start == 1
-    assert ratings_form_of(model).max_solves > 0
     form = export_form_of(model)
     assert form.reports == ("bom", "plc", "wires", "designations", "cables", "cores")
     assert (form.name_join, form.version_sign, form.ref_sign) == ("-", "-v", "-")
@@ -179,3 +175,12 @@ def test_a_documents_front_count_is_its_stored_value_and_a_missing_one_raises_na
         front_count_of(model, other.id)
     with pytest.raises(SchemaError, match=r"no layout.front_pages record for document .*fransys.build"):
         diagram_count_of(model, other.id)
+
+
+def test_a_front_count_written_alone_leaves_the_diagram_count_unwritten_and_raising() -> None:
+    """R4512: the facade writes the front count before layout; the diagram count follows the diagram layout."""
+    document = _document("d1")
+    model = _model((document, *front_pages_records({document.id: 2})))
+    assert front_count_of(model, document.id) == 2
+    with pytest.raises(SchemaError, match=r"diagram sheet count .* not written yet"):
+        diagram_count_of(model, document.id)

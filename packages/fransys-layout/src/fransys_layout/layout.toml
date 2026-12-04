@@ -8,7 +8,6 @@ column_gap_min = 8
 parallel_pitch = 48  # G between the axes of two parallel branches
 row_gap = 24
 box_pins = "spread"
-short_height = 0.4
 min_fill = 0.25
 exact_order_limit = 12
 exact_order_nodes = 50000
@@ -36,6 +35,8 @@ where_digit_rounds = 2
 label_moves = 2
 # recuts a blocked label asks for before the loop stops asking: the worst need measured was 5 passes (R1967); past it the label is LABEL_NO_ROOM
 label_recut_limit = 5
+# attempts one widen re-cut makes: past it the least excess stands and PAGE_OVERFLOW names the page (R4238, R4239)
+recut_limit = 10
 route_fallback_rounds = 10
 solve_rounds = 3
 # widen passes before it raises: grants only grow, so a pass past this is a loop (R1981)

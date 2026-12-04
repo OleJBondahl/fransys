@@ -74,7 +74,7 @@ d.series(dc.plus, i["S1"].nc, latch, i["F1"].aux, i["Q1"].coil, dc.minus, wire=(
 
 ## Sixteen sensors to a terminal strip
 
-Each sensor is one device, wired by its other pin to the 24 V rail and by its signal pin to its own terminal on a strip. The strip
+Each sensor is one device, wired by its other pin to a free point of a bridged 24 V strip fed from the supply. Its signal pin goes to its own terminal on a strip. The strip
 takes its terminals in number order: each series that names the strip takes the next free one.
 A series from the rail through a sensor's function to the strip wires its load pin `B` to that terminal. The first
 sensor added lands on terminal 1, so the sensors are added from B16 down to B1.
@@ -88,38 +88,40 @@ d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
 with d.function("SENS", "Sensors"):
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
+    feed = d.terminal_strip("X0", "DEMO-TB-2.5").run("24V", bridged=True)
+    d.series(dc.plus, feed, wire=(BU, 0.75))
     b16 = d.device("B16", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b16.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b16.sw, x1, wire=(BU, 0.75))
     b15 = d.device("B15", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b15.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b15.sw, x1, wire=(BU, 0.75))
     b14 = d.device("B14", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b14.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b14.sw, x1, wire=(BU, 0.75))
     b13 = d.device("B13", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b13.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b13.sw, x1, wire=(BU, 0.75))
     b12 = d.device("B12", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b12.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b12.sw, x1, wire=(BU, 0.75))
     b11 = d.device("B11", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b11.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b11.sw, x1, wire=(BU, 0.75))
     b10 = d.device("B10", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b10.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b10.sw, x1, wire=(BU, 0.75))
     b9 = d.device("B9", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b9.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b9.sw, x1, wire=(BU, 0.75))
     b8 = d.device("B8", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b8.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b8.sw, x1, wire=(BU, 0.75))
     b7 = d.device("B7", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b7.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b7.sw, x1, wire=(BU, 0.75))
     b6 = d.device("B6", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b6.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b6.sw, x1, wire=(BU, 0.75))
     b5 = d.device("B5", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b5.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b5.sw, x1, wire=(BU, 0.75))
     b4 = d.device("B4", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b4.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b4.sw, x1, wire=(BU, 0.75))
     b3 = d.device("B3", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b3.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b3.sw, x1, wire=(BU, 0.75))
     b2 = d.device("B2", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b2.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b2.sw, x1, wire=(BU, 0.75))
     b1 = d.device("B1", "DEMO-SWITCH-2P")
-    d.series(dc.plus, b1.sw, x1, wire=(BU, 0.75))
+    d.series(feed, b1.sw, x1, wire=(BU, 0.75))
 ```
 
 The efficient version is a list of sensor tags in the order the strip hands out terminals, and one
@@ -136,9 +138,11 @@ d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
 with d.function("SENS", "Sensors"):
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
+    feed = d.terminal_strip("X0", "DEMO-TB-2.5").run("24V", bridged=True)
+    d.series(dc.plus, feed, wire=(BU, 0.75))
     for tag in SENSORS:
         sensor = d.device(tag, "DEMO-SWITCH-2P")
-        d.series(dc.plus, sensor.sw, x1, wire=(BU, 0.75))
+        d.series(feed, sensor.sw, x1, wire=(BU, 0.75))
 ```
 
 ## One full cabinet

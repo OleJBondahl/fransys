@@ -4,6 +4,7 @@ A power path keeps each pole's conductor row; a control path takes a rail's row 
 """
 
 from dataclasses import dataclass, field
+from itertools import pairwise
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 from fransys_author.handles import Port
@@ -39,6 +40,7 @@ class Hop(NamedTuple):
     b: int
     pairs: list[tuple[Port, Port]]
     made: bool
+    width: int  # the poles of one conductor group: pair `n` is pole `n % width`, and a loop is one net per pole
 
 
 @dataclass
@@ -70,11 +72,13 @@ def hops(elements: Sequence[object], found: list[list[Ends]]) -> list[Hop]:
         if isinstance(elements[i], SeriesBridge):
             continue
         j = i + 2 if isinstance(elements[i + 1], SeriesBridge) else i + 1
-        (first, *rest), later = found[i], found[j]
-        hub = later[0].line if len(later) == 1 else first.load  # C1: a star on the earlier group's first member, never a cycle
+        earlier, later = found[i], found[j]
         names = (label_of(elements[i]), label_of(elements[j]))
-        pairs = [xy for b in later for xy in pair(first.load, b.line, names)] + [xy for a in rest for xy in pair(a.load, hub, names)]
-        joins.append(Hop(i, j, pairs, made=j == i + 1))
+        chain = [(a.load, b.load) for a, b in pairwise(earlier)]  # a loop: the earlier group's loads in a chain,
+        chain.append((earlier[-1].load, later[0].line))  # its last load to the first line,
+        chain += [(a.line, b.line) for a, b in pairwise(later)]  # the later group's lines in a chain
+        pairs = [xy for src, dst in chain for xy in pair(src, dst, names)]
+        joins.append(Hop(i, j, pairs, made=j == i + 1, width=max(1, len(earlier[0].load))))
     return joins
 
 
@@ -213,9 +217,14 @@ def wire_rows(
     _backward(walk, elements, found, joins)
     rows: dict[Wire, WiringRow] = {}
     for hop in joins:
-        for a, b in hop.pairs if hop.made else ():
-            row = _row(walk, a, b)
-            if row is None:
-                return None  # a power-path pole no supply pole reaches
-            rows[a.id, b.id] = row
+        found_rows = [_row(walk, a, b) for a, b in hop.pairs] if hop.made else []
+        if None in found_rows:
+            return None  # a power-path pole no supply pole reaches
+        for k, (a, b) in enumerate(hop.pairs if hop.made else ()):
+            rows[a.id, b.id] = _loop_row(found_rows[k % hop.width :: hop.width]) or cast("WiringRow", found_rows[k])
     return rows, walk.power
+
+
+def _loop_row(pole_rows: list[WiringRow | None]) -> WiringRow | None:
+    """A loop is one net per pole: a rail's row on any of its conductors is the row of all of them (R4295)."""
+    return next((row for row in pole_rows if row is not None and not is_control(row)), None)

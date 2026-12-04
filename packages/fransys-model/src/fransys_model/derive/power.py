@@ -3,14 +3,13 @@
 from fransys_model.derive.facts.closure import PhysicalNet, joined_nets, net_of, required_groups
 from fransys_model.derive.facts.conductor_facts import conductor_ends, is_bridge
 from fransys_model.derive.facts.house_settings import export_form_of
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.potentials import pe_firsts, physical_potentials
 from fransys_model.elecdef import Current
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab import Item, Net, Port, PowerKind
 from fransys_model.vocab.tables import conductors, nets, rail_groups, supply_of_potential
 lazy from fransys_model.vocab.connectivity import Conductor
-
-from .lookups import item_of_port
 
 _WIRE_PORTS = 2  # a physical net of this many ports is one wire, not a rail
 

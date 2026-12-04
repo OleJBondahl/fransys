@@ -36,7 +36,7 @@ def staged(tmp_path):
     (example / "out" / "board" / "demo.net").write_text("(export)", encoding="utf-8")
     _two_page_pdf(example / "out" / "board" / "demo.pdf")
     src = tmp_path / "src"
-    pages = site_gallery.build_gallery(example, src, tmp_path / "snippets")
+    pages = site_gallery.build_gallery((example,), src, tmp_path / "snippets")
     return example, src, pages
 
 
@@ -78,3 +78,26 @@ def test_a_planted_unlinked_file_breaks_the_equality(staged):
     files, _ = _linked(src, pages)
     assert files != _out_files(example)
     assert _out_files(example) - files == {"extra/planted.step"}
+
+
+@pytest.mark.private_input  # reads internal/ through build_site's examples_found lookup (R4499)
+def test_the_gallery_lists_every_found_folder_once_and_a_folder_without_build_py_is_not_listed(tmp_path, monkeypatch):
+    """EP7: `build_site.stage` galleries each root folder with a `build.py`; renaming one build.py removes its page."""
+    import build_site
+
+    root = tmp_path / "repo"
+    for name in ("alpha", "beta"):
+        (root / name / "out").mkdir(parents=True)
+        (root / name / "build.py").write_text("", encoding="utf-8")
+        (root / name / "out" / f"{name}-bom.csv").write_text("a,b\n", encoding="utf-8")
+    state = tmp_path / "state"
+    for key, value in {"STATE": state, "SRC": state / "src", "OUT": state / "site", "SNIPPETS": state / "snippets"}.items():
+        monkeypatch.setattr(build_site, key, value)
+    state.mkdir()
+    build_site.stage(root)
+    assert (state / "src" / "examples" / "index.md").read_text("utf-8").count("](") == 2
+    (root / "beta" / "build.py").rename(root / "beta" / "build.txt")
+    build_site.stage(root)
+    index = (state / "src" / "examples" / "index.md").read_text("utf-8")
+    assert "alpha" in index
+    assert "beta" not in index

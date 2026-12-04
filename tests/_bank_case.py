@@ -29,12 +29,14 @@ def bank_unit(count: int) -> Any:
         back = u.terminal_strip("X2", "DEMO-TB-2.5", 8 + count, bridged=True)
         with u.function("PLC", "Controller"):
             controller = u.device("A1", None, pins=_PINS, external=True)
+        coil_ends = []
         ends = {}  # a terminal point takes one conductor (R1266): the bridged feed and back rails chain from relay pin to relay pin
         for i in range(count):
             with u.function(f"R{i + 1}", f"Relay {i + 1}"):
                 relay = u.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
                 u.series(ends.get("feed", feed[1].inner), relay.coil["A1"], wire=("WH", 0.75))
-                u.series(controller[_PINS[i % 16]], relay.coil["A2"], wire=("BU", 0.75))
+                u.series(controller[_PINS[i]] if i < 16 else coil_ends[i - 16], relay.coil["A2"], wire=("BU", 0.75))
+                coil_ends.append(relay.coil["A2"])  # a controller pin takes 2 (R4280): the next relay on this pin chains from this coil pin
                 lamp = u.device(f"P{i + 1}", "DEMO-LAMP-24")
                 u.series(relay.co_1["14"], lamp.lamp[1], wire=("WH", 0.75))
                 u.series(ends.get("back", back[1].inner), relay.co_1["11"], wire=("WH", 0.75))

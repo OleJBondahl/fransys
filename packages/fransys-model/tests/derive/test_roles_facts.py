@@ -1,31 +1,22 @@
 """Tests: the role readers refine a kind's table row by the facets the one site may read."""
 
 import pytest
-from current_plant import device, rate
+from current_plant import device
 from plant import Plant
-from rating_plant import point, states_block
 from roles_plants import every_kind_member, function_of, roles_plant
-from test_breaking_check import _battery, _fn
 
-from fransys_model.checks.ratings_breaking import check_breaking
 from fransys_model.derive import (
     conductor_ends,
     conductor_role,
     function_role,
     item_role,
     link_role,
-    net_class_role,
     port_boundary,
 )
-from fransys_model.derive.facts.current.bounds import LimitRole, _limits_of
-from fransys_model.derive.facts.function_ratings import fitted_link_rating
-from fransys_model.elecdef import Fuse, LinkKind
-from fransys_model.kernel import Id, make_id
-from fransys_model.vocab.core import Function, Item
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PortBoundary
+from fransys_model.elecdef import LinkKind
+from fransys_model.vocab.enums import ConductorKind, FunctionKind, PortBoundary
 from fransys_model.vocab.roles import CONDUCTOR_ROLES
-from fransys_model.vocab.tables import conductors, internal_links, nets, ports
-from fransys_model.vocab.templates import FunctionTemplate
+from fransys_model.vocab.tables import conductors, internal_links, ports
 
 MODEL, IDS = roles_plant()
 
@@ -80,13 +71,11 @@ def test_every_function_kind_gets_a_role_without_a_raise() -> None:
     assert seen == set(every_kind_member(FunctionKind))
 
 
-def test_conductor_and_net_class_roles_follow_their_kind() -> None:
-    """One role per planted conductor and net."""
+def test_conductor_roles_follow_their_kind() -> None:
+    """One role per planted conductor."""
     for c in conductors(MODEL).values():
         assert conductor_role(MODEL, c.id) is not None
         assert (c.kind is ConductorKind.JUMPER) is conductor_role(MODEL, c.id).bridge
-    for n in nets(MODEL).values():
-        assert (n.net_class is NetClass.PE) is net_class_role(MODEL, n.id).earth
 
 
 def test_a_link_rest_is_the_declared_one_else_the_functions() -> None:
@@ -103,45 +92,6 @@ def test_the_wire_flag_is_the_wire_kind_alone() -> None:
     """Oracle: `ConductorRole.wire` equals `kind is WIRE` for every `ConductorKind`."""
     for kind in every_kind_member(ConductorKind):
         assert CONDUCTOR_ROLES[kind].wire is (kind is ConductorKind.WIRE)
-
-
-def _rated(key: str, kind: FunctionKind, *, breaking: bool) -> tuple[Plant, Id[Function]]:
-    """A 400 A device `key` of `kind`, its template stating a breaking point when `breaking`."""
-    plant = Plant()
-    device(plant, key, amps="400", kind=kind, link=LinkKind.CONDUCTIVE)
-    if breaking:
-        states_block(plant, make_id(FunctionTemplate, (key, "f")), Fuse(breaking_capacity=(point("250", "10000"),)))
-    return plant, Plant.function_id(key, "f")
-
-
-def _fit_link(plant: Plant, holder: str) -> None:
-    """Fit a 10 A fuse link in item `holder`."""
-    part = rate(plant, "L", "10")
-    plant.item("L", part=part, parent=make_id(Item, (holder,)))
-
-
-def test_a_fitted_link_is_read_for_a_function_that_protects_not_for_one_that_does_not() -> None:
-    """R1: `fitted_link_rating` follows `protects`; a plain load with a link has none."""
-    plant, fn = _rated("F", FunctionKind.PROTECTION, breaking=False)
-    _fit_link(plant, "F")
-    assert fitted_link_rating(plant.model(), fn) is not None
-    plant, fn = _rated("F", FunctionKind.LOAD, breaking=False)
-    _fit_link(plant, "F")
-    assert fitted_link_rating(plant.model(), fn) is None
-
-
-def test_a_protection_rating_is_a_current_limit_only_for_a_function_that_protects() -> None:
-    """B2: the rating bounds the current when `protects`; a load's rating bounds nothing."""
-    plant, fn = _rated("F", FunctionKind.PROTECTION, breaking=False)
-    assert {b.role for b in _limits_of(plant.model(), fn)} == {LimitRole.PROTECTION}
-    plant, fn = _rated("G", FunctionKind.LOAD, breaking=False)
-    assert _limits_of(plant.model(), fn) == []
-
-
-def test_the_breaking_check_reads_a_function_that_protects() -> None:
-    """Y3: the main fuse, a function that protects, is checked against the prospective fault."""
-    model = _battery(draws=(("2.5",), ("0.8", "0.8", "0.8"))).model()
-    assert {f.subjects for f in check_breaking(model)} == {(_fn("FM"),)}
 
 
 def test_a_conductive_link_is_a_pole_from_line_to_load_not_by_kind() -> None:

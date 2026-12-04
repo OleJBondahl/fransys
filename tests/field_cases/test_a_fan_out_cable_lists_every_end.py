@@ -15,9 +15,9 @@ _CABLE = "DEMO-CBL-4G1.5"
 def built() -> fr.BuildResult:
     """One cable, X1 on its near side and X2, X3, X4 on its far side."""
     d = fr.design("demo_parts")
-    d.location("L0", "Workshop")
-    near, *far = (d.device(tag, _PLUG, place="L0") for tag in ("X1", "X2", "X3", "X4"))
-    cable = d.cable("W1", _CABLE, name="fan", place="L0")
+    l0 = d.location("L0", "Workshop")
+    near, *far = (d.device(tag, _PLUG, place=l0) for tag in ("X1", "X2", "X3", "X4"))
+    cable = d.cable("W1", _CABLE, name="fan", place=l0)
     for core, end in enumerate(far, start=1):
         cable.core(core, near[core], end[core])
     return fr.build(d)

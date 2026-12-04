@@ -80,10 +80,10 @@ def texts() -> dict[str, list[str]]:
     root = Path(tempfile.mkdtemp())
     d = fr.design("demo_parts")
     cabinet = d.location("C1", "Cabinet")
-    box = d.add(_box, "U3", place="C1")
-    outside = d.device("H9", "DEMO-LAMP-24", place="C1")
+    box = d.add(_box, "U3", place=cabinet)
+    outside = d.device("H9", "DEMO-LAMP-24", place=cabinet)
     d.series(outside.lamp["1"], box.J8["1"], wire=(BK, 0.5))
-    d.series(d.terminal_strip("X9", "DEMO-TB-2.5", place="C1")[1].inner, outside.lamp["2"], wire=(BK, 0.5))
+    d.series(d.terminal_strip("X9", "DEMO-TB-2.5", place=cabinet)[1].inner, outside.lamp["2"], wire=(BK, 0.5))
     names = ("demo-conn-box",)
     docs = []
     for name in names:

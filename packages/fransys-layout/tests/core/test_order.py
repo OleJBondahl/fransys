@@ -396,7 +396,6 @@ def test_order_blocks_keeps_findings_and_every_block_field() -> None:
         "g9",
         321,
         654,
-        short=True,
         keep_whole=True,
         forced_break_before=True,
         seat="none",

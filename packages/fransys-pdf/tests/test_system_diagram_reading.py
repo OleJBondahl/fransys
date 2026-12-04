@@ -18,11 +18,11 @@ def _system(tmp_path: Any) -> Any:
     d = fr.design("demo_parts")
     d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="d")
     d.revision(1, date="2026-10-15", text="First issue", created="XX")
-    d.location("L0", "Workshop")
+    l0 = d.location("L0", "Workshop")
     with d.function("F", "Field"):
-        hub = d.device("M2", "DEMO-MOTOR-4KW", place="L0")
-        leaf = d.device("M1", "DEMO-MOTOR-4KW", place="L0")
-    d.cable("W1", "DEMO-CBL-4G1.5", place="L0").core(1, hub["U"], leaf["U"])
+        hub = d.device("M2", "DEMO-MOTOR-4KW", place=l0)
+        leaf = d.device("M1", "DEMO-MOTOR-4KW", place=l0)
+    d.cable("W1", "DEMO-CBL-4G1.5", place=l0).core(1, hub["U"], leaf["U"])
     cover = tmp_path / "cover.md"
     cover.write_text("# Cover\n", encoding="utf-8")
     return fr.build(d, fr.document(DocumentPreset.SYSTEM, None, cover=cover))

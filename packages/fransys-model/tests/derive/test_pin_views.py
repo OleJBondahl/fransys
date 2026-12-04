@@ -17,16 +17,10 @@ def test_each_port_of_a_connector_is_one_row_and_a_contact_has_none() -> None:
     plant = Plant()
     _, _, (p1, p2) = _connector(plant, "J1", "1", "2")
     plant.pin("K1", "aux", "13")
-    rows = connector_pin_views(plant.model(), frozenset(), frozenset())
+    rows = connector_pin_views(plant.model(), frozenset())
     assert [row.port for row in rows] == sorted([p1, p2])
     assert [row.name for row in sorted(rows, key=lambda r: r.port)] == [name for _, name in sorted([(p1, "1"), (p2, "2")])]
     assert all(row.gender == "" and row.mate is None for row in rows)
-
-
-def test_a_connector_of_a_chained_item_has_no_row() -> None:
-    plant = Plant()
-    item, _, _ = _connector(plant, "J1", "1")
-    assert connector_pin_views(plant.model(), frozenset({item}), frozenset()) == ()
 
 
 def test_a_pin_is_drawn_when_wired_or_its_mate_is() -> None:
@@ -34,7 +28,7 @@ def test_a_pin_is_drawn_when_wired_or_its_mate_is() -> None:
     _, f1, (a1, a2) = _connector(plant, "J1", "1", "2")
     _, f2, (b1, b2) = _connector(plant, "J2", "1", "2")
     plant.mate(f1, f2)
-    rows = {r.port: r for r in connector_pin_views(plant.model(), frozenset(), frozenset({a1}))}
+    rows = {r.port: r for r in connector_pin_views(plant.model(), frozenset({a1}))}
     assert {port for port, row in rows.items() if row.drawn} == {a1, b1}
     assert rows[a1].mate == b1
     assert rows[a2].mate == b2
@@ -45,10 +39,10 @@ def test_a_boundary_pin_no_wire_inside_reaches_is_kept() -> None:
     unit = plant.unit("u")
     _, function, (a1, a2) = _connector(plant, "J1", "1", "2", unit=unit)
     plant.boundary(unit, function)
-    rows = {r.port: r for r in connector_pin_views(plant.model(), frozenset(), frozenset())}
+    rows = {r.port: r for r in connector_pin_views(plant.model(), frozenset())}
     assert all(row.drawn for row in rows.values())
     plant.wire(a1, plant.pin("K1", "aux", "13"), key="w")
-    rows = {r.port: r for r in connector_pin_views(plant.model(), frozenset(), frozenset({a1}))}
+    rows = {r.port: r for r in connector_pin_views(plant.model(), frozenset({a1}))}
     assert rows[a1].drawn
     assert not rows[a2].drawn
 
@@ -59,7 +53,7 @@ def test_an_unused_boundary_function_is_no_boundary_pin() -> None:
     _, function, _ = _connector(plant, "J1", "1", unit=unit)
     plant.boundary(unit, function)
     plant.unused(function)
-    (row,) = connector_pin_views(plant.model(), frozenset(), frozenset())
+    (row,) = connector_pin_views(plant.model(), frozenset())
     assert not row.drawn
 
 

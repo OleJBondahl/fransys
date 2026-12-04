@@ -5,6 +5,7 @@ from canon_probes import make_item, make_owner, model_of
 
 from fransys_kernel import (
     Draft,
+    JsonValue,
     Origin,
     SchemaError,
     SchemaVersionError,
@@ -54,7 +55,17 @@ def test_a_version_34_envelope_is_refused() -> None:
     stored["schema_version"] = 34
     with pytest.raises(SchemaVersionError) as excinfo:
         from_data(stored)
-    assert (excinfo.value.expected, excinfo.value.actual) == (39, 34)
+    assert (excinfo.value.expected, excinfo.value.actual) == (SCHEMA_VERSION, 34)
+
+
+@pytest.mark.rule("STORE-SCHEMA-VERSION")
+def test_a_release_one_schema_behind_with_a_dropped_kind_is_refused_by_version() -> None:
+    """Fails if the dropped `layout.ratings` kind (R4378) meets the registry, not the version check."""
+    old = SCHEMA_VERSION - 1
+    stored: JsonValue = {"aliases": [], "schema_version": old, "tables": {"layout.ratings": [{"id": "layout.ratings:x"}]}}
+    with pytest.raises(SchemaVersionError, match="rebuild the release") as excinfo:
+        from_data(stored)
+    assert (excinfo.value.expected, excinfo.value.actual) == (SCHEMA_VERSION, old)
 
 
 def test_a_second_version_is_refused_and_the_same_one_is_a_no_op() -> None:

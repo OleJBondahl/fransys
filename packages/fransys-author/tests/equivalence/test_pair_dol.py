@@ -57,9 +57,9 @@ def engine(lib: Draft) -> Draft:
     control = e.wiring(colour="BU", gauge="0.75")
     s1, s2, k1, f1 = (i[tag] for tag in ("S1", "S2", "Q1", "F1"))
     control(out["+"], s1.fn("contact")["21"])
-    for load in (s2.fn("contact")["13"], k1.fn("aux")["13"]):
-        control(s1.fn("contact")["22"], load)
-    control(s2.fn("contact")["14"], f1.fn("aux")["95"])
+    control(s1.fn("contact")["22"], s2.fn("contact")["13"])
+    control(s2.fn("contact")["13"], k1.fn("aux")["13"])
+    control(s2.fn("contact")["14"], k1.fn("aux")["14"])
     control(k1.fn("aux")["14"], f1.fn("aux")["95"])
     control(f1.fn("aux")["96"], k1.fn("coil")["A1"])
     control(k1.fn("coil")["A2"], out["-"])

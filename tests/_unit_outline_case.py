@@ -39,8 +39,8 @@ def unit_outline_case_drafts() -> tuple[fr.Design, Any, Any]:
     """
     d = fr.design("demo_parts")
     room = d.location("R", "Room")
-    cab = d.add(_cab, "U1", place="R")
-    field = d.terminal_strip("X9", "DEMO-TB-2.5", TERMINALS, external=True, place="R")
+    cab = d.add(_cab, "U1", place=room)
+    field = d.terminal_strip("X9", "DEMO-TB-2.5", TERMINALS, external=True, place=room)
     for n in range(1, TERMINALS + 1):
         d.series(cab.X[n].outer, field[n].inner, wire=(BU, 0.5))
     scratch = tempfile.mkdtemp()

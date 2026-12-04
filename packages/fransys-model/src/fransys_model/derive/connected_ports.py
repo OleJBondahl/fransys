@@ -4,6 +4,7 @@ A port is connected when a kept connection or net group ends on it, a connection
 undrawn far end strands it, or it is a rail end (model-0325, amended). It is not `port_is_reached`.
 """
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import terminal_items
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.units import (
@@ -107,7 +108,7 @@ def boundary_rail_wires(model: Model) -> frozenset[Id[Conductor]]:
         c.id
         for c in _wires(model)
         if any(ports(model)[p].function in edge for p in (c.a, c.b))
-        and crosses_unit(model, *(functions(model)[ports(model)[p].function].item for p in (c.a, c.b)))
+        and crosses_unit(model, *(item_of_port(model, p) for p in (c.a, c.b)))
         and _rail_ends(model, c, sets) is not None
     )
 

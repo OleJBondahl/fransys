@@ -9,6 +9,7 @@ from dataclasses import replace
 from typing import Any, cast
 
 from fransys_kernel import render_id
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_cable
 from fransys_model.derive.facts.units import is_harness, item_root, unit_own_roots
 from fransys_model.kernel import Id, Model, value
@@ -33,7 +34,7 @@ from .frame_labels import cell_labels
 from .harness import reading_cables
 from .harness_line_ends import mate_of, plug_of
 from .instance_tag import instance_name, instance_tags
-from .lookups import item_of_port, terminal_strip, unit_chain
+from .lookups import terminal_strip, unit_chain
 from .order import NaturalKey, natural_key, unit_designation_key
 from .order_ladder import ladder_key
 from .page_reference_text import pdf_page

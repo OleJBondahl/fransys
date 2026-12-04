@@ -20,7 +20,7 @@ from fransys_model.derive import (
     part_records,
     record_key_text,
     release_names,
-    subject_kind_text,
+    subject_kind,
     subject_part_mpn,
     unit_chain_below,
     unit_ids,
@@ -30,9 +30,10 @@ from fransys_model.derive import (
 from fransys_model.derive.rows_baseline import BaselineUnit, Listing
 from fransys_model.kernel import Id, Model, make_id
 from fransys_model.vocab import Document, DocumentPreset
+from fransys_model.vocab.aspects import AspectNode
 from fransys_model.vocab.connectivity import Net
 from fransys_model.vocab.core import Function, Item, Port, Unit
-from fransys_model.vocab.enums import FunctionKind, PortBoundary
+from fransys_model.vocab.enums import FunctionKind, PortBoundary, SubjectKind
 from fransys_model.vocab.project import Project
 from fransys_model.vocab.tables import documents, parts
 from fransys_model.vocab.templates import FunctionTemplate, Part, PortTemplate
@@ -222,11 +223,18 @@ def test_changeover_functions_is_the_one_contact_co_template(model: Model) -> No
     assert changeover_functions(model) == {(RELAY_PART, "3")}
 
 
-def test_subject_kind_text_names_each_handle_kind() -> None:
-    """A net, a unit and an item give their kind text."""
-    assert subject_kind_text(NET) == "net"
-    assert subject_kind_text(CABINET) == "unit"
-    assert subject_kind_text(PUMP_ITEM) == "item"
+def test_subject_kind_classifies_each_handle_by_its_id_kind() -> None:
+    """`Id.kind` is the kind text; `subject_kind` and `is_unit_owned_kind` classify from it."""
+    cases = [
+        (make_id(Item, ("i",)), "item", SubjectKind.ITEM, True),
+        (make_id(Port, ("p",)), "port", SubjectKind.PORT, True),
+        (make_id(Function, ("f",)), "function", SubjectKind.FUNCTION, True),
+        (make_id(Unit, ("u",)), "unit", SubjectKind.UNIT, True),
+        (make_id(AspectNode, ("a",)), "aspect_node", SubjectKind.ASPECT_NODE, False),
+        (make_id(Document, ("d",)), "document", SubjectKind.OTHER, True),
+        (NET, "net", SubjectKind.OTHER, False),
+    ]
+    assert [(i.kind, subject_kind(i), is_unit_owned_kind(i)) for i, *_ in cases] == [c[1:] for c in cases]
 
 
 def test_record_key_text_of_a_net_is_its_key(model: Model) -> None:

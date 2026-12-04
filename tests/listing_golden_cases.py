@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import fransys_parts
+from _factory import built
 from fransys.colours import BK, GNYE
 
 from fransys_model.derive import baseline
@@ -57,8 +58,26 @@ def _all_moves() -> Any:
     d = fr.design("demo_parts")
     d.project(title="Listing", number="LG-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-14", text="First issue", created="XX")
-    d.location("CAB", "Cabinet")
-    d.add(_cabinet, "C1", place="CAB")
+    cab = d.location("CAB", "Cabinet")
+    d.add(_cabinet, "C1", place=cab)
+    return built(d).model
+
+
+def _parallel_loop() -> Any:
+    """A 3-member `d.parallel`: the electrician's loop (R4295) in the order listed, H3, H1, H2 (PARALLEL-DESIGNATION-ORDER follows)."""
+    d = fr.design("demo_parts")
+    d.project(title="Listing", number="LG-2", customer="Example Co", revision=1, author="OJB")
+    d.revision(1, date="2026-10-14", text="First issue", created="XX")
+    cab = d.location("CAB", "Cabinet")
+
+    @fr.unit("lg-loop", revision=1, interface_version=1, date="2026-10-14", text="first", by="AB")
+    def _loop(u: Any) -> _Open:
+        dc = u.dc_supply("24VDC", u.device("G1", "DEMO-PSU-24"))
+        lamps = [u.device(f"H{n}", "DEMO-LAMP-24") for n in (1, 2, 3)]
+        u.series(dc.plus, u.parallel(lamps[2].lamp, lamps[0].lamp, lamps[1].lamp), dc.minus, wire=(BK, 0.5))
+        return _Open()
+
+    d.add(_loop, "C1", place=cab)
     return fr.build(d).model
 
 
@@ -72,15 +91,15 @@ def _demo_models() -> dict[str, Any]:
     cabinet = _new_design(parts)
     _cabinet(cabinet.scope("cab"))
     return {
-        "board": fr.build(parts, board.draft()).model,
-        "cabinet": fr.build(parts, cabinet.draft()).model,
+        "board": built(parts, board.draft()).model,
+        "cabinet": built(parts, cabinet.draft()).model,
     }
 
 
 def cases() -> dict[str, str]:
     """Golden file name -> the canonical listing text, system first, then each unit."""
     out: dict[str, str] = {}
-    models = {**_demo_models(), "all_moves": _all_moves()}
+    models = {**_demo_models(), "all_moves": _all_moves(), "parallel_loop": _parallel_loop()}
     for stem, model in models.items():
         out[f"{stem}.system.json"] = baseline.dumps(baseline.listing(model, None))
         for unit_id, unit in sorted(units(model).items(), key=lambda kv: kv[1].key):

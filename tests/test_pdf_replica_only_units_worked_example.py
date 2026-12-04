@@ -1,7 +1,7 @@
 """`fransys_pdf`'s replica-only skip rule against the units worked example's real, facade-built geometry.
 Since layout-0214 a box cell the top does not wire is not drawn, so its set draws nothing.
 """
-# CONNECTION_NOT_DRAWN 36 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 36 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import re
 from decimal import Decimal

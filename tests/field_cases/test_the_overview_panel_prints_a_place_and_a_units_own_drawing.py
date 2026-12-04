@@ -25,14 +25,14 @@ def _rack(u: fr.Design) -> _Io:
 @pytest.fixture(scope="module")
 def data(tmp_path_factory) -> dict[str, Any]:
     d = fc_design("FC")
-    d.location("ER", "Engine room")
-    d.location("FLD", "Field")
+    er = d.location("ER", "Engine room")
+    fld = d.location("FLD", "Field")
     first, second = d.add(_rack, "R1"), d.add(_rack, "R2")
     with d.function("OUT", "Outside"):
-        near = d.device("H7", "DEMO-LAMP-24", place="ER")
-        far = d.device("H8", "DEMO-LAMP-24", place="FLD")
-        for lamp, place in ((far, "FLD"), (near, "ER")):
-            neutral = d.terminal_strip(f"X{place}", "DEMO-TB-2.5", place=place)
+        near = d.device("H7", "DEMO-LAMP-24", place=er)
+        far = d.device("H8", "DEMO-LAMP-24", place=fld)
+        for lamp, tag, place in ((far, "FLD", fld), (near, "ER", er)):
+            neutral = d.terminal_strip(f"X{tag}", "DEMO-TB-2.5", place=place)
             d.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
         d.cable("W1", "DEMO-CBL-4G1.5", length_m=10).core(1, far["1"], first.out[1])
         d.cable("W2", "DEMO-CBL-4G1.5", length_m=10).core(1, near["1"], second.out[1])

@@ -1,6 +1,7 @@
 """Field case (KI-1491, closed): the widen loop's re-cut of a 17+17 switch-pole fan puts all 34 terminals on one page; 32 connections are not drawn.
-Field case (KI-412, KI-537, closed): a supply cabled to a cabinet whose three phases fan from one breaker to five starters.
-The repro is valid (X1 marks the supply only, the pumps' PE points sit on X5): no 3-piece net at six salts."""
+Pin capacity (R4279): the 34 connections run through 17 two-pole switches, a pole pin carrying one conductor each side, not 17 on one pin.
+Field case (KI-412, KI-537, closed): a supply cabled to a cabinet whose three phases fan from one breaker to five starters."""
+# The repro is valid (X1 marks the supply only, the pumps' PE points sit on X5): no 3-piece net at six salts.
 
 from collections import Counter
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -24,9 +25,11 @@ class _Io(NamedTuple):
 def _fan(u: fr.Design) -> _Io:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5", 34)
     x2 = u.terminal_strip("X2", "DEMO-TB-2.5", 34)
-    s1 = u.device("S1", "DEMO-SWITCH-DC-2P")
-    for n in range(1, 35):
-        u.series(x1[n], s1.main.pole(1 if n <= 17 else 2), x2[n], wire=(RD, 100))
+    for k in range(1, 18):
+        s = u.device(f"S{k}", "DEMO-SWITCH-DC-2P")
+        for pole in (1, 2):
+            n = k + 17 * (pole - 1)
+            u.series(x1[n], s.main.pole(pole), x2[n], wire=(RD, 100))
     return _Io(x1)
 
 

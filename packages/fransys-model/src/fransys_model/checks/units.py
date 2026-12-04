@@ -3,10 +3,10 @@
 from typing import TYPE_CHECKING, Final
 
 from fransys_model.checks._finding import ordered
-from fransys_model.derive.facts.closure import port_item
 from fransys_model.derive.facts.cores import is_core
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.mates import unmatched_port_names
-from fransys_model.derive.facts.net_crossings import crossing_functions, earth_carried_functions, net_crossings
+from fransys_model.derive.facts.net_crossings import crossing_functions, earth_carried_functions, earth_net_functions, net_crossings
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.unit_crossings import (
     carried_unit,
@@ -59,11 +59,14 @@ BOARD_SHARES_UNIT: Final[str] = "BOARD_SHARES_UNIT"
 def _boundary_unconnected(model: Model) -> list[Finding]:
     """A net that crosses the boundary has its own finding, `NET_ACROSS_UNIT_BOUNDARY_*`; an earth net needs none."""
     carried = crossing_functions(model) | earth_carried_functions(model)
+    on_earth = earth_net_functions(model)
     found = []
     for unit, function in open_boundaries(model):
         if function in carried:
             continue
         message = f"boundary function {ref(function)} of {ref(unit)} is not connected across it and has no declared UnusedBoundary"
+        if function in on_earth:
+            message += "; an earth-only terminal leaves the interface with interface=False, or the parent earths it with d.earth"
         found.append(finding(BOUNDARY_UNCONNECTED, (unit, function), message))
     return found
 
@@ -198,7 +201,7 @@ def _drawn_with_unwired(model: Model) -> list[Finding]:
     index = unit_index(model)
     wired: set[Id[Item]] = set()
     for conductor in conductors(model).values():
-        ends_ = (port_item(model, conductor.a), port_item(model, conductor.b))
+        ends_ = (item_of_port(model, conductor.a), item_of_port(model, conductor.b))
         for near, far in ((ends_[0], ends_[1]), (ends_[1], ends_[0])):
             unit = drawn_with(model, near)
             if unit is not None and far in index.items_of.get(unit, ()):
@@ -222,7 +225,7 @@ def _board_shares_unit(model: Model) -> list[Finding]:
     used: set[Id[Item]] = set()
     for conductor in conductors(model).values():
         for port in (conductor.a, conductor.b):
-            inside = enclosing_boards(model, port_item(model, port))[-1:]
+            inside = enclosing_boards(model, item_of_port(model, port))[-1:]
             if inside and not is_sole_unit_root(model, inside[0]) and not function_role(model, ports(model)[port].function).pin_group:
                 used.add(inside[0])
     return [
@@ -233,7 +236,7 @@ def _board_shares_unit(model: Model) -> list[Finding]:
 
 
 def check_units(model: Model) -> tuple[Finding, ...]:
-    """Check every unit's boundary and every mate's kind; `UNIT_CYCLE` is `check_structure`'s.
+    """Check every unit's boundary and every mate's kind.
 
     `ERROR`: `BOUNDARY_UNCONNECTED`, `UNIT_BOUNDARY_BYPASSED`, `BOUNDARY_NOT_IN_UNIT`, `MATE_NOT_CONNECTOR`,
     `UNUSED_NOT_BOUNDARY`, `UNUSED_POINT_WIRED`, `DRAWN_WITH_UNIT_UNWIRED`, `BOARD_SHARES_UNIT`; the others `WARNING`. Sorted by code.

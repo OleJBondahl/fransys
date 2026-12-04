@@ -8,6 +8,7 @@ from typing import Any
 
 import fransys as fr
 import fransys_parts
+from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
 
@@ -56,7 +57,7 @@ def _build(relay_pins: tuple[tuple[str, str], ...]):
             relays[tag] = d.item("DEMO-RLY-2CO-24", tag=tag, at=fld, group=group)
         wire(terminal.outer, relays[tag].fn("coil")[pin])
     _close_coils(d, [r for tag, r in relays.items() if ("A2" not in {pin for t, pin in relay_pins if t == tag})], fld, group)
-    return fr.build(parts, d.draft(), layout_trigger_document(), unit_document(cab), cabinet_document(fld)).model
+    return built(parts, d.draft(), layout_trigger_document(), unit_document(cab), cabinet_document(fld), fresh=True).model
 
 
 def _stubs_of_x1(model) -> list[LinkMarker]:
@@ -76,7 +77,7 @@ def test_two_relays_on_one_boundary_terminal_port_build_and_each_is_named() -> N
     model = _build((("K1", "A1"), ("K2", "A1")))
     (stub,) = _stubs_of_x1(model)
     assert stub.partner == stub.id
-    assert off_stub_text(model, stub).split("\n") == ["→ +FLD-K1:A1", "→ +FLD-K2:A1"]
+    assert off_stub_text(model, stub) == ("→ +FLD-K1:A1", "→ +FLD-K2:A1")
     _one_box(model, stub, 2)
 
 
@@ -105,7 +106,7 @@ def test_two_cables_to_one_far_port_build_and_name_both_cables() -> None:
         d.cable("DEMO-CBL-4G1.5", name=name, at=c1).core(1, x1.outer, k1.fn("coil")["A1"])
     model = fr.build(parts, d.draft(), layout_trigger_document(), unit_document(cab), cabinet_document(fld)).model
     (stub,) = _stubs_of_x1(model)
-    assert sorted(line.split(" ")[0] for line in off_stub_text(model, stub).split("\n")) == ["-W1", "-W2"]
+    assert sorted(line.split(" ")[0] for line in off_stub_text(model, stub)) == ["-W1", "-W2"]
 
 
 def test_two_pins_of_one_relay_on_one_port_share_one_box_and_read_both() -> None:
@@ -113,5 +114,5 @@ def test_two_pins_of_one_relay_on_one_port_share_one_box_and_read_both() -> None
     # UNDO: layout/core/cut_ledger.py `_named`: a stub end names the first far pin only (A2 never named)
     model = _build((("K1", "A1"), ("K1", "A2")))
     (stub,) = _stubs_of_x1(model)
-    assert off_stub_text(model, stub).split("\n") == ["→ +FLD-K1:A1", "→ +FLD-K1:A2"]
+    assert off_stub_text(model, stub) == ("→ +FLD-K1:A1", "→ +FLD-K1:A2")
     _one_box(model, stub, 2)

@@ -1,6 +1,7 @@
 """Field case: a unit whose 24 V rail enters through an interface strip and a fuse, fanned to twenty relay groups, with a source unit beside it.
 The bug (KI-757, consumer set 8): a coil return gets CONNECTION_NOT_DRAWN, MARKER_UNPLACED and DANGLING_WIRE_END, with no PAGE_OVERFLOW.
 Fixed at the root: a single-lane copy at a trunk end is a cut end, so the cut and the placement reserve the same room (R1950)."""
+# Shape (pin capacity, R4279): the fused 24 V feeds a bridged plus terminal strip, and each relay pin takes its own rail terminal, not one fuse pin.
 
 from contextlib import nullcontext
 from functools import cache
@@ -45,6 +46,8 @@ def _load_unit(key: str, groups_n: int) -> Any:
             fuse = u.device("FI", "DEMO-FUSE-DC-160")
             u.series(xc[1].inner, fuse[1], wire=_W)
             dc = u.dc_supply("S", plus=fuse[2], minus=xc[2].inner, voltage=24)
+            rail = u.terminal_strip("XP", "DEMO-TB-2.5", groups_n * _PER + 1, bridged=True)
+            u.series(dc.plus, rail[1].inner, wire=_W)
         groups.append(g)
         n = 1
         for gi in range(groups_n):
@@ -52,9 +55,9 @@ def _load_unit(key: str, groups_n: int) -> Any:
                 for j in range(_PER):
                     relay = u.device(f"R{gi}{j}", "DEMO-RLY-2CO-24")
                     lamp = u.device(f"H{gi}{j}", "DEMO-LAMP-24")
-                    u.series(dc.plus, relay.coil["A1"], wire=_W)
+                    u.series(rail[n + 1].inner, relay.coil["A1"], wire=_W)
                     u.series(relay.coil["A2"], xg[n].inner, wire=_W)
-                    u.series(dc.plus, relay.co_1[11], wire=_W)
+                    u.series(rail[n + 1].outer, relay.co_1[11], wire=_W)
                     u.series(relay.co_1[14], lamp["1"], wire=_W)
                     u.series(lamp["2"], xg[n].outer, wire=_W)
                     n += 1

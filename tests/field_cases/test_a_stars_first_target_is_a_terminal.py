@@ -28,8 +28,12 @@ def _built() -> Model:
     with d.function("T", "Feed"):
         lamp = d.device("H1", "DEMO-LAMP-24")
     ends = [lamp.lamp[1], *(k1.main[pin] for pin in "135"), k2.coil["A2"], k3.coil["A2"], x1[1].inner]
-    for end in ends[1:]:
-        d.series(ends[0], end, wire=(BU, 0.5))
+    # a lamp pin takes two conductors: the star runs through two bridged runs, one for the contacts and coils, one for the terminal
+    for tag, members in (("X2", ends[1:6]), ("X3", ends[6:])):
+        star = d.terminal_strip(tag, "DEMO-TB-2.5").run("P", len(members) + 1, bridged=True)
+        d.series(ends[0], star[1].outer, wire=(BU, 0.5))
+        for n, end in enumerate(members, 2):
+            d.series(star[n].inner, end, wire=(BU, 0.5))
     d.series(lamp.lamp[2], x1[2].inner, wire=(BU, 0.5))
     d.series(k2.coil["A1"], k3.coil["A1"], wire=(BU, 0.5))
     return fr.build(d, cabinet_document(cabinet)).model

@@ -4,13 +4,12 @@ A terminal's branch marker leaves by the symbol port that carries no drawn wire 
 "Drawn" means drawn on THIS page. Before the fix `_linked` passed `routed`, the ports of every
 """
 
-from functools import cache
 from typing import TYPE_CHECKING, Any
 
-import fransys as fr
 import fransys_parts
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import drawn_pages, note
+from _factory import built, folded
 from _model_build_cover import cabinet_document, layout_trigger_document
 from dd_chain_fixtures import markers_in
 from fransys_author.design import Design
@@ -33,7 +32,7 @@ _PUMPS = (("X1", 1), ("X3", 2), ("X3", 3))  # the hub is beside -X3:1 in the top
 _PAIR = (("X1", 1), ("X3", 2), ("X3", 2))  # -X3:1 and -X3:2 are beside each other in both sets
 
 
-@cache
+@folded
 def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
     """A cabinet unit `+C1` with one boundary terminal per `spec` entry, the first wired to each
     other on the inner side (one PE net). Outer sides run to another location. Three relays stand
@@ -67,7 +66,7 @@ def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
         blue(relay.fn("coil")["A1"], relay.fn("coil")["A2"])
         for contact, pins in (("co_1", ("11", "14")), ("co_2", ("21", "24"))):  # layout-0112
             blue(relay.fn(contact)[pins[0]], relay.fn(contact)[pins[1]])
-    result = fr.build(parts, d.draft(), layout_trigger_document("demo-pump-cabinet"), cabinet_document(outside))
+    result = built(parts, d.draft(), layout_trigger_document("demo-pump-cabinet"), cabinet_document(outside))
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
     return result, [f"-{name}:{n}" for name, n in (("X1", 1), ("X3", 1), ("X3", 2))]
 
@@ -75,6 +74,7 @@ def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
 def _build(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
     """`_built`'s model and designations."""
     result, tags = _built(spec, pair=pair)
+    note(result)  # a worker that loaded the folded tuple ran no build, so the door could not note the result inside it
     return result.model, tags
 
 

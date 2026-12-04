@@ -36,13 +36,19 @@ def _design() -> tuple[fr.Design, fr.Draft]:
         )
     with d.function("CTL", "Control supply"):
         f0, t0 = d.device("F90", "DEMO-MCB-C6"), d.device("T90", "DEMO-PSU-24")
-        d.series(bus.L1, f0.element, t0.input, bus.N, wire=POWER)
+        feed = d.terminal_strip("X91", "DEMO-TB-2.5").run("L1", bridged=True)  # L1 has three legs: a bridged run keeps -Q90's pin to two conductors
+        d.series(bus.L1, feed, f0.element, t0.input, bus.N, wire=POWER)
         d.dc_supply("24VDC", t0)
     for k in (1, 2):
         with d.function(f"M{k}", f"Feeder {k}"):
             f, q = d.device(f"F{k}1", "DEMO-MCB-3P"), d.device(f"Q{k}1", "DEMO-CTR-3P-NC")
             x = d.terminal_strip(f"X{k}", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5")
-            d.series(bus, f.element, q.main, x, wire=POWER)
+            if k == 1:
+                d.series(bus, f.element, q.main, x, wire=POWER)
+                continue
+            d.series(feed, f.element.pole(1), q.main.pole(1), x[1], wire=POWER)
+            for pole, rail in ((2, bus.L2), (3, bus.L3)):
+                d.series(rail, f.element.pole(pole), q.main.pole(pole), x[pole], wire=POWER)
     return d, cabinet_document(cab)
 
 

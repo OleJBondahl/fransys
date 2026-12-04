@@ -33,11 +33,17 @@ def _build():
         psu = d.device("T1", "DEMO-PSU-24")
         loads = [(d.device(f"K{i}", "DEMO-PLC-DI-2"), d.device(f"P{i}", "DEMO-LAMP-24")) for i in range(5)]
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
-    d.dc_supply("S", psu)
-    for di, lamp in loads:
-        d.series(psu.output["+"], di.di_1["1"], wire=(BU, 0.5))
-        d.series(psu.output["+"], lamp["1"], wire=(BU, 0.5))
-        d.series(psu.output["-"], lamp["2"], wire=(BU, 0.5))
+    plus = [psu.output["+"], *(pin for di, lamp in loads for pin in (di.di_1["1"], lamp["1"]))]
+    zeros = [psu.output["-"], *(lamp["2"] for _, lamp in loads)]
+    live = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run(
+        "24V", -(-len(plus) // 2), bridged=True, rail=True
+    )  # flagged, bridged runs hold the fans (R4289)
+    zero = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN").run("0V", -(-len(zeros) // 2), bridged=True, rail=True)
+    d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
+    for n, pin in enumerate(plus):
+        d.series(live[n // 2 + 1].inner, pin, wire=(BU, 0.5))
+    for n, pin in enumerate(zeros):
+        d.series(zero[n // 2 + 1].inner, pin, wire=(BU, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc)
 

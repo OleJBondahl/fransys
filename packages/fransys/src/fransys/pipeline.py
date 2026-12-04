@@ -52,7 +52,7 @@ lazy from fransys_model.vocab import Unit as ModelUnit
 from . import _args, _revision_pins, _subjects
 from ._drawing_library import refuse_authored_library, with_drawing_library
 from ._finding_text import described, fix_lines
-from ._front_pages import with_front_pages
+from ._front_pages import with_diagram_count, with_front_count
 from ._house import refuse_authored_house, with_house
 from ._layout_need import diagram_sheets_of, lay_out_diagrams_if_needed, lay_out_if_needed, needs_schematic_layout
 from ._paper import unsupported_sheet_findings
@@ -233,8 +233,14 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
             times=timer.times(),
             library=library,
         )
+    return _with_layout(timer, model, library, chosen, found)
+
+
+def _with_layout(timer: Timer, model: Model, library: Library, chosen: Settings, found: tuple[Finding, ...]) -> BuildResult:
+    """Output: the build's layout steps and the sealed `BuildResult` of a model that may lay out."""
+    model, front_counts = timer.run("front pages", with_front_count, model, library, chosen)
     placed = timer.run("diagram layout", lay_out_diagrams_if_needed, model, library)
-    model = timer.run("front pages", with_front_pages, model, library, chosen, diagram_sheets_of(placed[0]))
+    model = timer.run("diagram count", with_diagram_count, model, front_counts, diagram_sheets_of(placed[0]))
     (model, layout_findings, drawn, svgs), diagrams = timer.run("schematic layout", lay_out_if_needed, model, library, chosen.layout, placed)
     findings = _by_code_in_reader_order((*found, *layout_findings, *check_unprinted_sets(model)), model)
     return BuildResult(

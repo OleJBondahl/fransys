@@ -3,10 +3,9 @@
 Each test names what breaks it.
 """
 
-from functools import cache
-
 import fransys_parts
 import pytest
+from _factory import folded
 from diagram_models import chain, fanout, one_box, station
 from fransys_author.design import Design
 from library_records import freeze
@@ -17,7 +16,7 @@ from fransys_model.derive.passes.numbering import number as number_pass
 from fransys_model.kernel import merge
 
 
-@cache
+@folded
 def _empty():
     """The demo parts and a design with a project and a revision, and nothing else."""
     parts = fransys_parts.load("demo_parts")

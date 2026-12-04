@@ -249,3 +249,12 @@ def test_an_input_and_a_signal_function_never_listed_as_plc_channel() -> None:
     function, _ = _signal_fn(plant, "psu", Signal.DI)
     assert function not in function_channels(plant.model())
     assert function_signals(plant.model()) == {function: Signal.DI}
+
+
+def test_a_signal_name_equal_to_a_bare_digit_label_in_cdp_form_is_refused() -> None:
+    """R4418: the label `7` is written `N_7`, so the signal name `N_7` of its module repeats it."""
+    plant = Plant()
+    _bound_in(plant, plant.item("rack"), "a", "N_7", spares=("7",))
+    (found,) = check_plc_names(plant.model())
+    assert (found.code, found.severity) == (PLC_SIGNAL_NAME_TWICE, Severity.ERROR)
+    assert "are all written as 'N_7' for CDP" in found.message

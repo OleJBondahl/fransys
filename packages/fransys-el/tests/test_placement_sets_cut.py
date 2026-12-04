@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import NamedTuple
 
 import fransys as fr
+from _factory import built
 from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el import build, symbol_kit
@@ -23,7 +24,7 @@ def _problem():
     d.earth(first.coil["A1"])
     d.earth(second.coil["A2"])
     d.earth(third.coil["A2"])
-    model = fr.build(d).model
+    model = built(d).model
     return build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)[0]
 
 
@@ -114,9 +115,9 @@ def _ext(u):
 
 def test_an_external_root_is_framed_by_others_in_each_set_with_no_unit_above_it() -> None:
     d = fr.design("demo_parts")
-    d.location("CAB", "Cabinet")
-    d.add(_ext, "U1", place="CAB")
-    model = fr.build(d).model
+    cab = d.location("CAB", "Cabinet")
+    d.add(_ext, "U1", place=cab)
+    model = built(d).model
     kit = symbol_kit(model, LIBRARY)
     titles = frame_titles(model, kit)
     by_others = {k for k, (es, text) in titles.items() if es == "unit-outline-by-others" and text == ""}

@@ -3,7 +3,8 @@
 from typing import TYPE_CHECKING, Final
 
 from fransys_model.checks._finding import ordered
-from fransys_model.derive.facts.closure import board_of_ports, net_of, physical_nets, port_item
+from fransys_model.derive.facts.closure import board_of_ports, net_of, physical_nets
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.net_crossings import net_crossings
 from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
 from fransys_model.derive.facts.potentials import physical_potentials
@@ -80,7 +81,7 @@ def _per_physical_net(model: Model) -> list[Finding]:
 def _conductor_findings(model: Model) -> list[Finding]:
     found = []
     for conductor in conductors(model).values():
-        pulled = {item.id: item for item in (items(model)[port_item(model, end)] for end in (conductor.a, conductor.b)) if not item.installed}
+        pulled = {item.id: item for item in (items(model)[item_of_port(model, end)] for end in (conductor.a, conductor.b)) if not item.installed}
         if pulled:
             names = natural_join(ref(item) for item in pulled.values())
             message = f"conductor {ref(conductor)} lands on an item that is not installed: {names}"

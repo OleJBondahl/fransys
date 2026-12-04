@@ -18,12 +18,12 @@ from .ref_kind import kind_of
 from .values import MarkerBoxes, RefKind, StandClass
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
 
     from .annex_values import Annex
     from .flow_values import Block, CutResult, Fan
     from .outputs import Trunk
-    from .values import Options, PagePlan, PinRef, Ref
+    from .values import Box, Options, PagePlan, PinRef, Ref, RefEnd
 
     ArrowEnds = Mapping[tuple[int, str, int], tuple[tuple[int, tuple[PinRef, str]], ...]]  # (page, fan, row) -> (pole, key) of each right cut end
 
@@ -114,26 +114,33 @@ def lead_reserve(width: int, options: Options) -> int:
     return width + options.wiring_grid * bool(width)
 
 
-def leg_rows(refs: Iterable[Ref], page: int) -> dict[PinRef, int]:
-    """Each one-sided pin whose leg stands on `page`, with the row of the trunk end its leg leaves (ONE-SIDED-PIN)."""
-    return {
-        e.pin: e.row
+def leg_ends(refs: Iterable[Ref], page: int) -> Iterator[tuple[PinRef, int, RefEnd]]:
+    """Each end of the stub refs whose leg stands on `page`, with its pin and the row of the trunk end its leg leaves."""
+    return (
+        (e.pin, e.row, e)
         for r in refs
         if kind_of(r) is RefKind.STUB
         for e in r.ends
         if e.pin and e.row is not None and e.stand is StandClass.LEG and e.page == page
-    }
+    )
+
+
+def leg_box(pin: PinRef, options: Options) -> Box:
+    """The box of a leg's marker: it stands facing S, boxed as a stub."""
+    return marker_box_at(0, 0, options, options.marker_facing["S"], (pin, str(RefKind.STUB)))
+
+
+def leg_rows(refs: Iterable[Ref], page: int) -> dict[PinRef, int]:
+    """Each one-sided pin whose leg stands on `page`, with the row of the trunk end its leg leaves (ONE-SIDED-PIN)."""
+    return {pin: row for pin, row, _ in leg_ends(refs, page)}
 
 
 def leg_fit(options: Options, refs: Iterable[Ref], page: int) -> Options:
     """`options` with the box of each stub whose leg stands on `page` sized for the lines its ledger end holds: what a leg reads (R1598)."""
     fit = {
-        (e.pin, str(RefKind.STUB)): MarkerBoxes(views, views)
-        for r in refs
-        if kind_of(r) is RefKind.STUB
-        for e in r.ends
-        if e.pin and e.row is not None and e.stand is StandClass.LEG and e.page == page
-        if (views := stub_views(options.stub_lines, options.stub_table, e.pin, e.also, e.far))
+        (pin, str(RefKind.STUB)): MarkerBoxes(views, views)
+        for pin, _, e in leg_ends(refs, page)
+        if (views := stub_views(options.stub_lines, options.stub_table, pin, e.also, e.far))
     }
     return replace(options, marker_boxes={**options.marker_boxes, **fit}) if fit else options
 
@@ -162,13 +169,13 @@ def leg_depth(fan: Fan, rows: Mapping[PinRef, int], row: int, options: Options, 
 
     The marker and the arrow hang in the same space, so they combine as a max, never a sum.
     """
-    heights = [marker_box_at(0, 0, options, options.marker_facing["S"], (pin, str(RefKind.STUB))).h for _, pin in leg_pins(fan, rows, row)]
+    heights = [leg_box(pin, options).h for _, pin in leg_pins(fan, rows, row)]
     return max(*heights, arrow_hang(fan.lanes, options.wiring_grid, arrow), 0)
 
 
 def leg_unit(legs: Sequence[tuple[int, PinRef]], options: Options) -> int:
     """The x the legs of one trunk end take: each its marker width and one grid; the arrow steps out by it (R903)."""
-    widths = [marker_box_at(0, 0, options, options.marker_facing["S"], (pin, str(RefKind.STUB))).w for _, pin in legs]
+    widths = [leg_box(pin, options).w for _, pin in legs]
     return (max(widths) + options.wiring_grid) * len(legs) if widths else 0
 
 
@@ -183,7 +190,7 @@ def leg_hull(trunk: Trunk, reach: int) -> int:
     return trunk.x1 if len(trunk.lane_ends) > 1 else trunk.x1 - reach
 
 
-def step_out(hull: int, grid: int) -> int:
+def leg_step_out(hull: int, grid: int) -> int:
     """The common step-out of the lanes that stand legs: one `grid` past the trunk end's hull; the x every leg leaves from (BUNDLE-LANE-END)."""
     return hull + grid
 
@@ -195,7 +202,7 @@ def leg_cut(trunk: Trunk, legs: Sequence[tuple[int, PinRef]], reach: int, grid: 
     counts as the lanes' common step-out, one `grid` past the hull: the legs never leave from the arrow's own end.
     """
     hull = leg_hull(trunk, reach)
-    ends = [min(e[1], step_out(hull, grid)) for q, _ in legs if (e := trunk.lane_ends[q])] if len(trunk.lane_ends) > 1 else []
+    ends = [min(e[1], leg_step_out(hull, grid)) for q, _ in legs if (e := trunk.lane_ends[q])] if len(trunk.lane_ends) > 1 else []
     return max(ends) if ends else hull
 
 
@@ -205,7 +212,7 @@ def leg_room(legs: Sequence[tuple[int, PinRef]], options: Options, *, arrowed: b
     The legs stand past `leg_cut` by `leg_unit`: with an arrow, the cut is one grid past the hull and the arrow's own reserve covers
     the last box; without one, the last box overhangs its drop x.
     """
-    boxes = [marker_box_at(0, 0, options, options.marker_facing["S"], (pin, str(RefKind.STUB))) for _, pin in legs]
+    boxes = [leg_box(pin, options) for _, pin in legs]
     return leg_unit(legs, options) + (options.wiring_grid if arrowed else max(b.x + b.w for b in boxes)) if boxes else 0
 
 

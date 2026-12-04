@@ -7,17 +7,14 @@ the item to a port of the item's parent device.
 from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.children import parent_item
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, digest_cached
 from fransys_model.vocab.enums import ConductorKind
-from fransys_model.vocab.tables import conductors, functions, ports
+from fransys_model.vocab.tables import conductors
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
-    from fransys_model.vocab.core import Item, Port
-
-
-def _owner(model: Model, port: Id[Port]) -> Id[Item]:
-    return functions(model)[ports(model)[port].function].item
+    from fransys_model.vocab.core import Item
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -27,8 +24,8 @@ def _fitted_items(model: Model) -> frozenset[Id[Item]]:
         if conductor.kind is not ConductorKind.LEAD:
             continue
         for here, there in ((conductor.a, conductor.b), (conductor.b, conductor.a)):
-            item = _owner(model, here)
-            if parent_item(model, item) == _owner(model, there):
+            item = item_of_port(model, here)
+            if parent_item(model, item) == item_of_port(model, there):
                 found.add(item)
     return frozenset(found)
 

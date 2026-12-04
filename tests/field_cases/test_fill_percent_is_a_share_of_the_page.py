@@ -25,11 +25,13 @@ def _unit(lamps: int):
     def _lamps(c: Any) -> _Io:
         psu = c.device("G1", "DEMO-PSU-24")
         first = None
+        plus, minus = psu.output["+"], psu.output["-"]
         for n in range(1, lamps + 1):
             lamp = c.device(f"H{n}", "DEMO-LAMP-24")
             first = first or lamp
-            c.series(psu.output["+"], lamp.lamp["1"], wire=("RD", 50))
-            c.series(lamp.lamp["2"], psu.output["-"], wire=("BK", 50))
+            c.series(plus, lamp.lamp["1"], wire=("RD", 50))
+            c.series(minus, lamp.lamp["2"], wire=("BK", 50))
+            plus, minus = lamp.lamp["1"], lamp.lamp["2"]
         return _Io(H1=first)
 
     return _lamps

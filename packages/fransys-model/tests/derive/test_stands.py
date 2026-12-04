@@ -8,6 +8,7 @@ import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
 from _expected_codes import expect_codes
+from _factory import built as built_once
 from _field_designs import fc_design
 from _model_build_cover import cabinet_document
 from fransys.colours import BU, GNYE
@@ -33,7 +34,7 @@ from fransys_model.derive import (
     wire_rows,
 )
 from fransys_model.derive.designation import port_designation
-from fransys_model.derive.lookups import item_of_port
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.power import drawn_conductors, port_power_kind
 from fransys_model.derive.printed_power import port_power_text
 from fransys_model.derive.stands import stands
@@ -73,10 +74,11 @@ def _build() -> fr.BuildResult:
         psu2 = d.device("T2", "DEMO-PSU-24")
         lone = d.device("P8", "DEMO-LAMP-24")
     d.dc_supply("24VDC", psu, names=("P24", "P0"))
-    for lamp in lamps:
-        d.series(psu.output["+"], lamp[1], wire=_WIRE)
-    for lamp in (*lamps, *earthed, *pair, *signal):
-        d.series(psu.output["-"], lamp[2], wire=_WIRE)
+    for src, lamp in zip((psu.output["+"], *(x[1] for x in lamps)), lamps, strict=False):  # a pin takes two conductors: loop pin to pin
+        d.series(src, lamp[1], wire=_WIRE)
+    every = (*lamps, *earthed, *pair, *signal)
+    for src, lamp in zip((psu.output["-"], *(x[2] for x in every)), every, strict=False):
+        d.series(src, lamp[2], wire=_WIRE)
     d.series(earthed[0][1], earthed[1][1], wire=(GNYE, 0.75))
     d.series(earthed[1][1], earthed[2][1], wire=(GNYE, 0.75))
     d.earth(earthed[0][1], earthed[1][1], earthed[2][1])
@@ -86,7 +88,7 @@ def _build() -> fr.BuildResult:
     d.dc_supply("SOLO", psu2, names=("SOLO_24", "SOLO_0"))
     d.series(psu2.output["+"], lone[1], wire=_WIRE)
     d.series(psu2.output["-"], lone[2], wire=_WIRE)
-    return fr.build(d)
+    return built_once(d)
 
 
 @pytest.fixture(scope="module")
@@ -135,7 +137,7 @@ def test_a_pin_that_stands_a_symbol_is_connected_by_its_stand() -> None:
         d.earth(lamp.lamp["1"], pe[1].outer, pe[2].outer)
         zero = d.terminal_strip("A1", "DEMO-TB-2.5", 1).run("L", 1)
         d.series(lamp.lamp["2"], zero[1].outer, wire=_WIRE)
-    model = fr.build(d).model
+    model = built_once(d).model
     assert stands(model)
     assert set(stands(model)) <= connected_ports(model)
 
@@ -173,7 +175,7 @@ def _rail_design(*, flag_second: bool = False, potentials: bool = True, two_unit
 
 def test_a_declared_group_is_a_rail_terminal_and_an_unflagged_bridged_group_is_not() -> None:
     """Can-fail: an `is_rail_terminal` that is always False fails the first assert."""
-    model = fr.build(_rail_design()).model
+    model = built_once(_rail_design()).model
     by_terminal = {t: is_rail_terminal(model, t) for t in terminal_items(model)}
     assert sum(by_terminal.values()) == 3
     assert not all(by_terminal.values())
@@ -182,8 +184,8 @@ def test_a_declared_group_is_a_rail_terminal_and_an_unflagged_bridged_group_is_n
 def test_two_groups_of_one_potential_in_one_unit_on_one_net_are_two_rails() -> None:
     """R3278 can-fail: the old one-group-per-potential guard raises RAIL_DUPLICATE_POTENTIAL for the bonded second rail.
     The same potential in two units is two rails too: a key without the unit reports the two cabinets as one potential twice."""
-    assert [f.code for f in check_rails(fr.build(_rail_design(flag_second=True)).model)] == []
-    assert [f.code for f in check_rails(fr.build(_rail_design(two_units=True)).model)] == []
+    assert [f.code for f in check_rails(built_once(_rail_design(flag_second=True)).model)] == []
+    assert [f.code for f in check_rails(built_once(_rail_design(two_units=True)).model)] == []
 
 
 class _Out(NamedTuple):
@@ -225,7 +227,7 @@ def _cross_boundary(*, bonded: bool) -> fr.BuildResult:
     d = fr.design("demo_parts", place="C1")
     d.location("C1", "Cabinet")
     d.add(top, "U1")
-    return fr.build(d)
+    return built_once(d)
 
 
 @pytest.mark.parametrize("bonded", [False, True])
@@ -239,7 +241,7 @@ def test_two_flagged_strips_joined_only_across_a_unit_boundary_are_refused(*, bo
 
 def test_a_group_with_no_potential_is_an_error() -> None:
     """Can-fail: removing the `None` branch leaves the finding out."""
-    expect_codes(fr.build(_rail_design(potentials=False)), "RAIL_WITHOUT_POTENTIAL")
+    expect_codes(built_once(_rail_design(potentials=False)), "RAIL_WITHOUT_POTENTIAL")
 
 
 def test_a_rail_group_on_a_fused_terminal_is_an_error() -> None:
@@ -249,7 +251,7 @@ def test_a_rail_group_on_a_fused_terminal_is_an_error() -> None:
         live = d.terminal_strip("X1", "DEMO-TB-FUSE-2.5", 2).run("L", 2, bridged=True, rail=True)
         zero = d.terminal_strip("A1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
-    result = fr.build(d)
+    result = built_once(d)
     expect_codes(result, "RAIL_ON_FUSED")
     (text,) = [f.message for f in result.findings if f.code == "RAIL_ON_FUSED"]
     assert "strip -X1" in text
@@ -262,7 +264,7 @@ def test_a_group_on_two_potentials_has_none_and_is_an_error() -> None:
     with d.function("F", "Group"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=live[2], voltage=24)
-    expect_codes(fr.build(d), "RAIL_WITHOUT_POTENTIAL", "NET_SHORTED", "NET_POTENTIAL_CONFLICT")
+    expect_codes(built_once(d), "RAIL_WITHOUT_POTENTIAL", "NET_SHORTED", "NET_POTENTIAL_CONFLICT")
 
 
 def _flagged_strip_case(potential: str, lamps: int) -> Model:
@@ -279,7 +281,7 @@ def _flagged_strip_case(potential: str, lamps: int) -> Model:
             d.earth(flag[1].outer, *(lamp[1] for lamp in devices))
         else:
             d.dc_supply("S", plus=flag[1], minus=zero[1], voltage=24)
-    return fr.build(d).model
+    return built_once(d).model
 
 
 def test_a_rail_terminal_port_maps_to_the_stands_of_its_net_and_no_stand_maps_to_itself() -> None:
@@ -323,7 +325,7 @@ def test_a_port_that_ends_a_boundary_rail_wire_maps_to_the_inside_pins_that_stan
     d.series(h1.lamp["2"], box.ground.outer, wire=("BK", 0.75))
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    model = fr.build(d, fr.document(preset, "demo-rail-box", cover=tmp_path / "c.md"), fr.document(preset, cabinet, cover=tmp_path / "c.md")).model
+    model = built_once(d, fr.document(preset, "demo-rail-box", cover=tmp_path / "c.md"), fr.document(preset, cabinet, cover=tmp_path / "c.md")).model
     wired = {p for w in boundary_rail_wires(model) for p in conductor_ends(model, w)}
     drawn_by = rail_drawn_by(model)
     assert {p for p in drawn_by if p in wired}
@@ -366,7 +368,7 @@ def _pe_cabinet(tmp_path: Path, *, hide: bool = False) -> fr.BuildResult:
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md")
     path = tmp_path / "fransys.toml"
     path.write_text(f"[export]\nhide_pe = {str(hide).lower()}\n", encoding="utf-8")
-    return fr.build(d, doc, settings=fr.settings(path))
+    return built_once(d, doc, settings=fr.settings(path))
 
 
 def test_the_pe_conductors_are_the_wire_and_the_jumper_on_the_pe_rail_terminals(tmp_path: Path) -> None:
@@ -430,24 +432,25 @@ def _fused_rails(*, parallel: bool = False) -> tuple[Model, dict[str, Id[Port]]]
     """A supply and two fuses, in series or in parallel; each fed net declares a supply name and holds three ports."""
     d = fr.design("demo_parts", place="PLANT")
     d.location("PLANT", "Plant")
-    d.location("L0", "Lamps")
+    l0 = d.location("L0", "Lamps")
     psu = d.device("T1", "DEMO-PSU-24")
     f1, f2 = d.device("F1", "DEMO-FUSE-DC-160"), d.device("F2", "DEMO-FUSE-DC-160")
-    lamps = [d.device(f"H{i}", "DEMO-LAMP-24", place="L0").lamp for i in range(4)]
+    lamps = [d.device(f"H{i}", "DEMO-LAMP-24", place=l0).lamp for i in range(4)]
     plus, minus = psu.output["+"], psu.output["-"]
     d.dc_supply("S", plus=plus, minus=minus, voltage=24)
     d.dc_supply("S2", plus=f1[2], minus=minus, voltage=24, names=("V1", "0V"))
     hops = [(plus, f1[1]), (plus, lamps[0]["1"]), (f1[2], lamps[1]["1"])]
     if parallel:
-        hops += [(plus, f2[1]), (f2[2], f1[2])]
+        hops += [(f1[1], f2[1]), (f2[2], f1[2])]
     else:
         d.dc_supply("S3", plus=f2[2], minus=minus, voltage=24, names=("V2", "0V"))
         hops += [(f1[2], f2[1]), (f2[2], lamps[2]["1"]), (f2[2], lamps[3]["1"])]
     for a, b in hops:
         d.series(a, b, wire=_WIRE)
-    for lamp in lamps[: 2 if parallel else 4]:
-        d.series(lamp["2"], minus, wire=_WIRE)
-    built = fr.build(d)
+    fed = lamps[: 2 if parallel else 4]
+    for src, lamp in zip((minus, *(x["2"] for x in fed)), fed, strict=False):  # loop pin to pin: a pin takes two conductors
+        d.series(lamp["2"], src, wire=_WIRE)
+    built = built_once(d)
     expect_codes(built, "POTENTIAL_IN_TWO_SUPPLIES")  # each fed net declares a supply of its own: the shared 0 V is the known price of the shape
     return built.model, {"supply": plus.id, "f1": f1[2].id, "f2": f2[2].id}
 
@@ -481,7 +484,7 @@ def _lamps_fed(d: fr.Design, feed: Any, *taps: Any) -> None:
 
 
 def _bridged_model(d: fr.Design, cab: Location) -> Model:
-    return fr.build(d, cabinet_document(cab)).model
+    return built_once(d, cabinet_document(cab)).model
 
 
 def _stand_kinds(model: Model) -> dict[str, PowerKind]:
@@ -553,7 +556,7 @@ def test_every_rail_terminal_a_split_group_pin_wires_to_has_a_drawer(tmp_path: P
 
     @fr.unit("demo-busbar-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def cab(c: fr.Design) -> _Pair:
-        board = c.add(_busbar_board, "BOARD1")
+        board = c.add(_busbar_board, "A3")
         c.mate(c.device(None, "DEMO-CONN-4P", name="plug"), board.x)
         strip = c.terminal_strip("T1", "DEMO-TB-2.5")
         live, zero = strip.run("24V", 2, bridged=True, rail=True), strip.run("0V", 3, bridged=True, rail=True)
@@ -564,7 +567,7 @@ def test_every_rail_terminal_a_split_group_pin_wires_to_has_a_drawer(tmp_path: P
     d = fr.design("demo_parts")
     d.add(cab, "CABINET1")
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
-    model = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-busbar-cab", cover=tmp_path / "c.md")).model
+    model = built_once(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-busbar-cab", cover=tmp_path / "c.md")).model
     split = {p for group in power_ends_split(model) for p in group}
     landed = {q for c in drawn_conductors(model) for p, q in (conductor_ends(model, c), conductor_ends(model, c)[::-1]) if p in split}
     rails = {q for q in landed if is_rail_terminal(model, item_of_port(model, q))}

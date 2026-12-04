@@ -10,10 +10,11 @@ lazy from collections.abc import Callable
 
 from fransys_model.derive.designation import item_designation, port_marking
 from fransys_model.derive.designation_label import terminal_of
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.net_facts import net_potential
 from fransys_model.derive.facts.subjects import subject_kind_text
 from fransys_model.derive.indexes import build_indexes
-from fransys_model.derive.lookups import item_of_port, terminal_strip
+from fransys_model.derive.lookups import terminal_strip
 from fransys_model.derive.order_groups import authoring_rung
 from fransys_model.kernel import DIGEST_CACHE_SIZE, AuthoringKey, Id, Model, NaturalKey, SchemaError, digest_cached, natural_key
 from fransys_model.vocab.tables import conductors, functions, items, nets, ports

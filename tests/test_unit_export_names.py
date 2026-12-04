@@ -3,7 +3,7 @@
 The terminal list and the connector list are one file each in a unit's folder (`terminals.csv`, `connectors.csv`);
 a per-rack export is named from the rack's designation printed for that unit (`wago-U1.xml`, no location path of the parent's)
 """
-# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import csv
 import io
@@ -39,7 +39,7 @@ from fransys_model.derive import (
     name_key,
     stale_patterns,
 )
-from fransys_model.derive.facts.export_signs import fold_signs
+from fransys_model.derive.facts.export_signs import file_name_unfit, fold_signs
 from fransys_model.kernel import Draft, Origin, make_id
 from fransys_model.vocab import (
     Item,
@@ -694,10 +694,10 @@ def test_name_key_folds_signs_then_case_and_a_document_stem_folds_its_signs(tmp_
 def test_a_report_without_a_subject_clashes_with_another_export_of_its_name(tmp_path):
     result, _units = _released_units_with_documents(tmp_path, (), system_cover="s", project_number="P")
     ledger = _ExportLedger(result.model, names_only=True)
-    ledger.add("bom", "x.csv", None, lambda: "")
-    ledger.add("bom", "x.csv", None, lambda: "")
+    ledger.add("bom", "x_csv", None, lambda: "")
+    ledger.add("bom", "x_csv", None, lambda: "")
     with pytest.raises(ExportNameClashError, match="the 'bom' and the 'wires' export"):
-        ledger.add("wires", "X.csv", None, lambda: "")
+        ledger.add("wires", "X_csv", None, lambda: "")
 
 
 def test_a_project_number_release_name_or_cover_stem_with_a_folded_sign_is_refused(tmp_path):
@@ -706,6 +706,46 @@ def test_a_project_number_release_name_or_cover_stem_with_a_folded_sign_is_refus
     expect_codes(_released_units_with_documents(tmp_path, (), system_cover="a+b")[0], "EXPORT_NAME_CHARACTER", "SYSTEM_DOCUMENT_NO_PROJECT")
     clean = _released_units_with_documents(tmp_path, (("a", "a-b", 1, 1),), system_cover="s", project_number="P-1001")[0]
     assert "EXPORT_NAME_CHARACTER" not in {found.code for found in clean.findings}
+
+
+def _unfit_findings(result):
+    return [f for f in result.findings if f.code == "EXPORT_NAME_CHARACTER"]
+
+
+@pytest.mark.rule("EXPORT-NAMES")
+def test_a_composed_file_name_windows_refuses_is_refused_and_a_dotted_one_is_fit(tmp_path):
+    """EXPORT-NAMES R4253, R4256: the device name is the part before the first dot of the composed name."""
+    stem = _released_units_with_documents(tmp_path, (), system_cover="CON")[0]  # prefix-less stem composes CON.pdf
+    expect_codes(stem, "EXPORT_NAME_CHARACTER", "SYSTEM_DOCUMENT_NO_PROJECT")
+    assert _unfit_findings(stem) != []
+    assert _unfit_findings(_released_units_with_documents(tmp_path, (("a", "CON", 1, 1),))[0]) == []  # CON-v1.1.pdf is fit
+    colon = _released_units_with_documents(tmp_path, (("a", "a:b", 1, 1),))[0]
+    expect_codes(colon, "EXPORT_NAME_CHARACTER")
+    union = _unfit_findings(colon)
+    assert union
+    assert "':'" in union[0].message
+
+
+@pytest.mark.rule("EXPORT-NAMES")
+@pytest.mark.parametrize(
+    ("name", "fit"),
+    [
+        ("P-1001-v1.1-bom.csv", True),
+        ("CON-v1.1.pdf", True),
+        ("CON.pdf", False),
+        ("com1.pdf", False),
+        ("a?.pdf", False),
+        ("a\x01.pdf", False),
+        ("dir./x.pdf", False),
+        ("dir /x.pdf", False),
+        ("../x.pdf", False),
+        ("a/x.pdf", False),
+        ("a\\x.pdf", False),
+        ("a b.pdf", True),
+    ],
+)
+def test_file_name_unfit_judges_each_path_component(name, fit):
+    assert (file_name_unfit(name) is None) is fit
 
 
 def _two_lamps(names):

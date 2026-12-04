@@ -19,8 +19,9 @@ _BUILD_STEPS = [
     "PLC allocation",
     "numbering",
     "validators",
-    "diagram layout",
     "front pages",
+    "diagram layout",
+    "diagram count",
     "schematic layout",
 ]
 

@@ -1,5 +1,6 @@
 """A board's pins resolved once: reference, pad and the spelling `ref:pad` (decision model-0275)."""
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.vocab import ports
 from fransys_model.vocab.tables import unused_boundaries
 lazy from fransys_model.kernel import Id, Model
@@ -7,7 +8,6 @@ lazy from fransys_model.vocab.core import Item, Port
 
 from .designation import item_designation
 from .indexes import build_indexes
-from .lookups import item_of_port
 from .rows_netlist import BoardPins, NetlistPin, PinNet
 from .structure import board_netlist
 

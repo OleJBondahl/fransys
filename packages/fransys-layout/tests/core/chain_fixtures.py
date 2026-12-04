@@ -1,4 +1,4 @@
-"""Facing box chains for the CHAIN plants (layout-0289)."""
+"""Direction box chains for the CHAIN plants (layout-0289)."""
 
 from __future__ import annotations
 

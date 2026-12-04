@@ -8,7 +8,6 @@ from fransys_model.derive.facts.roles import function_channel
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.facets.scaling import ScalingFacet
 from fransys_model.vocab.finding_ref import ref
-from fransys_model.vocab.signal_types import SIGNAL_TYPES
 from fransys_model.vocab.tables import facets_of
 lazy from fransys_model.kernel import Finding
 
@@ -45,5 +44,5 @@ def check_scaling(model: Model) -> tuple[Finding, ...]:
         channel = function_channel(model, scale.subject)
         request = requests.get(scale.subject)
         signal = channel.signal if channel is not None else None if request is None else request.signal
-        found += _findings(scale, analogue=signal is not None and SIGNAL_TYPES[signal].analogue)
+        found += _findings(scale, analogue=signal is not None and signal.analogue)
     return ordered(found)

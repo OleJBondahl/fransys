@@ -4,17 +4,19 @@ Both fixtures are built once; each check reads the same written model.
 """
 
 import os
+from itertools import pairwise
 
 import fransys as fr
 import pytest
 from _card_case import card_case_drafts
+from _factory import built as built_once
 from _model_build_cover import cabinet_document
-from conventions_fixtures import drawn_options, house
+from conventions_fixtures import house
 from fransys import colours
-from fransys_el import build, lay_out_drawn, symbol_kit
+from fransys_el import build
 from fransys_el.placement_ids import symbol_key
 from fransys_el.placement_markers import ARROW, KINDS, marker_boxes_value
-from ring_cases import bank_model, box_kit, channels_model
+from ring_cases import bank_model, box_kit, built, channels_model
 from symdef import repeat
 
 from electrical_symbols import LIBRARY
@@ -27,21 +29,11 @@ from fransys_model.layout import LinkMarker, layout_of
 from fransys_model.vocab.tables import items
 
 
-def _built(model, *, generic: bool):
-    conventions = house()
-    kit = box_kit(model) if generic else symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
-    chosen = drawn_options(model, kit, problem, conventions)  # the boxes, as `lay_out` passes them
-    core = solve(problem, chosen)
-    written, _, drawn = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
-    return model, kit, core, written, drawn, chosen
-
-
 @pytest.fixture(scope="module", params=["card16", "bank8"])
 def fixture(request):
     if request.param == "card16":
-        return _built(fr.build(*card_case_drafts(16)).model, generic=False)
-    return _built(bank_model(8), generic=True)
+        return built(built_once(*card_case_drafts(16)).model, generic=False)
+    return built(bank_model(8), generic=True)
 
 
 def _texts(fixture, kind):
@@ -146,12 +138,12 @@ def _changeovers():
     k1 = d.device("K1", "DEMO-RLY-4CO-24")
     group = d.poles(k1.co_1, k1.co_2, k1.co_3, selector=False)
     d.series(supply, qa.element, group.no, m1, wire=2.5)
-    return fr.build(d).model
+    return built_once(d).model
 
 
 def test_a_pole_gang_has_the_markings_of_every_pole_of_its_repeated_symbol() -> None:
     """Three change-overs drawn as one gang: symdef repeats the symbol."""
-    gang = _built(_changeovers(), generic=False)
+    gang = built(_changeovers(), generic=False)
     want = _symdef_marking_slots(gang[0], gang[1], {p.sym for pg in gang[2].placement.pages for p in pg.placed})
     assert {slot for key, slot, _ in want if key == "change-over-contact"} >= {"marking.3.com", "marking.2.no"}
     assert _marking_slots(gang) == want
@@ -183,7 +175,7 @@ def _drawn_markers(fixture):
 )
 def test_every_written_marker_is_drawn_with_its_text() -> None:
     """The drawn marker's text is `derive.marker_text` of its written LinkMarker (card16 and bank8 draw none: channels 8 does, 2 markers)."""
-    page = _built(channels_model(8), generic=True)
+    page = built(channels_model(8), generic=True)
     written, drawn = page[3], {(s.x, s.y): dict(s.slots)["ref"] for s in _drawn_markers(page)}
     markers = layout_of(written, LinkMarker).values()
     assert len(markers) == 2
@@ -192,12 +184,12 @@ def test_every_written_marker_is_drawn_with_its_text() -> None:
         assert drawn[m.x, m.y] == marker_text(written, m)
 
 
-def test_the_channels_23_page_draws_its_forty_three_marker_boxes() -> None:
+def test_the_channels_23_page_draws_its_forty_three_marker_boxes(channels23) -> None:
     """Measured: channels 23 is the smallest with 2+ markers: 40 since its cut card sends the S columns that share a net
     with the kept N ones to later pages, each joined by a tag pair (CROSS-HALF-TAGS): 17 numbered nets,
     no arrow (the R1266 cap on a twin point re-cuts the card), and 3 more since three planned stubs that no leg carries stay at their pins
     (layout-0527: K12, K13, K15). R1581: a pin with several undrawn conductors draws one box with a line each, so the count stays."""
-    page = _built(channels_model(23), generic=True)
+    page = channels23
     assert len(page[2].annotations.markers) == 37  # R2076: 35 + the K12.in / K8.in pair main dropped as MARKER_UNPLACED; 34 before LABEL-PLACE
     assert len(_drawn_markers(page)) == 37
 
@@ -212,10 +204,10 @@ def test_a_marker_carries_the_tint_of_its_reference_number(fixture) -> None:
         assert s.tint == REF_TINTS[(number - 1) % len(REF_TINTS)]
 
 
-def test_the_nets_of_the_channels_23_page_that_draw_markers_have_one_tint_each() -> None:
+def test_the_nets_of_the_channels_23_page_that_draw_markers_have_one_tint_each(channels23) -> None:
     """Each of the 17 nets that draw numbered markers (16 before R1693) carries one tint on both; two arrows are the stubs layout-0527 keeps."""
     tints: dict[str, set[str | None]] = {}
-    for s in _drawn_markers(_built(channels_model(23), generic=True)):
+    for s in _drawn_markers(channels23):
         tints.setdefault(dict(s.slots)["ref"].partition("-")[0], set()).add(s.tint)
     nets = {n: t for n, t in tints.items() if n.startswith("#")}
     assert sorted(nets, key=lambda n: int(n[1:])) == [f"#{i}" for i in range(1, 18)]
@@ -248,7 +240,7 @@ def test_the_built_options_hold_a_fitted_box_for_every_marker_kind(monkeypatch) 
         return solve(part, opts)
 
     monkeypatch.setattr(lay_out_core, "solve", spy)
-    _built(_fan_out().model, generic=False)
+    built(_fan_out(fresh=True).model, generic=False)
     assert seen
     for opts in seen:
         assert {k for p, k in opts.marker_boxes if p is None} == set(KINDS)
@@ -259,7 +251,7 @@ def test_the_built_options_hold_a_fitted_box_for_every_marker_kind(monkeypatch) 
         assert opts.marker_boxes[None, ARROW].drawn  # the arrow's box: the widest line, R350
 
 
-def _fan_out():
+def _fan_out(*, fresh=False):
     """One coil net fanning out to thirty-eight coils: arrows and a long stub text."""
     d = fr.design("demo_parts", place="CAB")
     d.project(title="Marker", number="P-1", customer="Example Co", revision=1, author="OJB")
@@ -270,9 +262,9 @@ def _fan_out():
     coils = [relay.coil["A2"] for relay in relays]
     for relay in relays:
         d.earth(relay.coil["A1"])
-    for end in coils[1:]:
-        d.series(coils[0], end, wire=(colours.BU, 0.5))
-    return fr.build(d, cabinet_document(cabinet))
+    for prev, end in pairwise(coils):  # a chain pin to pin: a coil pin takes 2 conductors (R4280)
+        d.series(prev, end, wire=(colours.BU, 0.5))
+    return built_once(d, cabinet_document(cabinet), fresh=fresh)
 
 
 def _row_band(page, sym):
@@ -292,7 +284,7 @@ def _row_band(page, sym):
 def test_every_flag_box_lies_inside_its_rows_solved_band(kind, generic, size) -> None:
     """R377: the stagger and the clearing step a flag only inside the room its row was given."""
     model = _fan_out().model if kind == "arrow" else channels_model(size)
-    _, _, core, _, _, chosen = _built(model, generic=generic)
+    _, _, core, _, _, chosen = built(model, generic=generic)
     pages = {pg.page: pg for pg in core.placement.pages}
     flags = core.annotations.markers
     assert {str(m.kind) for m in flags} >= {kind}

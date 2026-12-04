@@ -6,10 +6,10 @@ A unit `ua` holds a boundary connector `f` and a peer `g` (group GA); top-level 
 
 from typing import Any
 
-import fransys as fr
 import fransys_parts
 from _dd_core import pages_of, set_of
 from _dd_core_b import markers
+from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
 
@@ -46,7 +46,7 @@ def _build():
     group_u = d.group("GU", "Group U")
     k = d.item("DEMO-CONN-2P", name="k", tag="X4", at=at, group=group_u)
     wire(f["2"], k["2"])
-    return fr.build(parts, d.draft(), layout_trigger_document(), unit_document(ua), cabinet_document(at))
+    return built(parts, d.draft(), layout_trigger_document(), unit_document(ua), cabinet_document(at))
 
 
 def _top_level_page_of(model, name: str):

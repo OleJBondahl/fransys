@@ -29,7 +29,7 @@ def test_the_holder_rule_release_and_later_are_todays_rules(version: str) -> Non
     assert listing_rules(10, version) == ListingRules()
 
 
-@pytest.mark.parametrize(("listing_version", "version"), [(10, "0.13.7"), (10, "0.9.0"), (10, ""), (10, "unreadable"), (5, "0.19.8"), (13, "0.19.8")])
+@pytest.mark.parametrize(("listing_version", "version"), [(10, "0.13.7"), (10, "0.9.0"), (10, ""), (10, "unreadable"), (5, "0.19.8"), (15, "0.19.8")])
 def test_a_release_older_than_the_table_or_another_listing_version_has_no_rules(listing_version: int, version: str) -> None:
     assert listing_rules(listing_version, version) is None
 
@@ -42,7 +42,7 @@ def test_versions_compare_as_numbers_not_text() -> None:
 
 def test_listing_versions_6_and_7_are_one_rule_set() -> None:
     """The 7 bump moved no listing text (model-0428): a version-6 revision reads under the same rules."""
-    assert listing_rules(6, "0.22.4") == listing_rules(12, "0.22.4") == CURRENT
+    assert listing_rules(6, "0.22.4") == listing_rules(14, "0.22.4") == CURRENT
 
 
 @pytest.mark.parametrize(

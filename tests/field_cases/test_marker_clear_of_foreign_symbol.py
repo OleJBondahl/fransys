@@ -35,14 +35,14 @@ _CODES = ("WIRE_THROUGH_SYMBOL",)
 )
 def _cabinet(u: fr.Design) -> _Open:
     """A coil pair whose return leaves through a pass-through to a replica terminal."""
-    u.location("C1", "Cabinet")
-    strip = u.terminal_strip("X2", "DEMO-TB-2.5", place="C1")
+    c1 = u.location("C1", "Cabinet")
+    strip = u.terminal_strip("X2", "DEMO-TB-2.5", place=c1)
     with u.function("FEED", "Feed"):
         terminal = strip[1]
     with u.function("LOAD", "Load"):
-        contactor = u.device("K1", "DEMO-RLY-2CO-24", place="C1")
-        overload = u.device("F1", "DEMO-OVERLOAD-A2", place="C1")
-        relay = u.device("K2", "DEMO-RLY-2CO-24", place="C1")
+        contactor = u.device("K1", "DEMO-RLY-2CO-24", place=c1)
+        overload = u.device("F1", "DEMO-OVERLOAD-A2", place=c1)
+        relay = u.device("K2", "DEMO-RLY-2CO-24", place=c1)
     u.series(contactor.coil["A2"], overload.a2["A2"], wire=("BK2", 1.5))
     u.series(overload.a2["A2"], terminal, wire=("BK2", 1.5))
     u.series(relay.coil["A1"], contactor.coil["A1"], wire=("BK2", 1.5))

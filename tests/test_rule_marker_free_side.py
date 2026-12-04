@@ -5,7 +5,6 @@ reference, so a stub stands only where no wire is drawn: a far end on another pa
 """
 
 import dataclasses
-import functools
 import tomllib
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,6 +13,7 @@ from typing import Any
 import fransys as fr
 import pytest
 from _direct_case import SHEET
+from _factory import folded
 from fransys_el import build, house_conventions, symbol_kit
 from fransys_el.drawn_power import _inked, _symbols
 from fransys_el.placement_env import make_env
@@ -44,7 +44,7 @@ def _built(name: str) -> Any:
     return _built_with_unlaid(name)[0]
 
 
-@functools.cache
+@folded
 def _unlaid(name: str) -> tuple[Any, tuple[tuple[PinRef, PinRef], ...], Any]:
     """(the model the layout step gets, its conductors as pin pairs, its port pins) of corpus build `name`."""
     unlaid = _built_with_unlaid(name)[1]
@@ -52,7 +52,7 @@ def _unlaid(name: str) -> tuple[Any, tuple[tuple[PinRef, PinRef], ...], Any]:
     return unlaid, model_conductors(unlaid, pins), pins
 
 
-@functools.cache
+@folded
 def _solved(name: str) -> list[tuple[Any, Any]]:
     """(problem, CoreLayout) of every core solve the build makes, the problem's `far_ends` the model's conductors (KI-600)."""
     _, every_conductor, _ = _unlaid(name)

@@ -2,9 +2,9 @@
 
 import dataclasses
 import itertools
-from functools import cache
 from typing import Any
 
+from _factory import folded
 from diagram_models import diagram_facts, station
 
 from electrical_symbols import LIBRARY
@@ -18,18 +18,19 @@ from fransys_layout.engines.overview.lanes.plan_channel import plan_channel
 from fransys_layout.engines.overview.scene import scene_of
 from fransys_layout.engines.overview.sheet_values import BoxFacts, DiagramFacts, LineFacts
 from fransys_layout.engines.overview.sizes import (
-    MARKER_W,
     TRACK_PITCH,
     attach_pitch,
     label_room,
+    marker_reach,
     tab_reach,
 )
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Facing
+from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Direction
 from fransys_layout.lint import lint_diagram
 from fransys_model.kernel import Id
 lazy from fransys_layout.engines.overview.lanes.frame_values import Frame
 
 TH = 8
+BARE_MARKER = marker_reach(LIBRARY)
 
 
 def _id(name: str) -> Id[Any]:
@@ -52,6 +53,7 @@ def _line(a: str, b: str, label: int = 20, tab_a: int | None = None, tab_b: int 
         tab_b=tab_b,
         tab_a_text=None if tab_a is None else "t",
         tab_b_text=None if tab_b is None else "t",
+        marker_w=BARE_MARKER,
     )
 
 
@@ -113,8 +115,8 @@ def test_the_box_in_the_lower_column_is_left_whatever_the_line_says():
     """Line (leaf, hub) still leaves the hub's east edge and enters the leaf's west edge."""
     facts = diagram_facts([_box("hub"), _box("a"), _box("b")], [_line("a", "hub"), _line("b", "hub")])
     boxes = _boxes(_build(facts))
-    assert {e.side for e in boxes[_id("hub")].ends} == {Facing.E}  # kills: left is a
-    assert {e.side for e in boxes[_id("a")].ends} == {Facing.W}
+    assert {e.side for e in boxes[_id("hub")].ends} == {Direction.E}  # kills: left is a
+    assert {e.side for e in boxes[_id("a")].ends} == {Direction.W}
 
 
 def test_a_tab_touches_its_outer_edge_and_widens_the_channel():
@@ -165,7 +167,7 @@ def test_a_same_column_line_adds_a_track_pitch_after_the_last_column():
     assert trailing.width == label_room(20) + 2 * TRACK_PITCH
     assert none.sheets[0].channels[-1].width == 2 * PAGE_PAD  # nothing routed there
     ends = [e for b in _boxes(both).values() for e in b.ends if e.line == 2]
-    assert [e.side for e in ends] == [Facing.E, Facing.E]  # both leave east edges
+    assert [e.side for e in ends] == [Direction.E, Direction.E]  # both leave east edges
 
 
 def test_the_diagram_is_none_when_a_column_is_taller_than_the_sheet():
@@ -182,7 +184,7 @@ def _path(n: int, width: int):
     return diagram_facts(boxes, [_line(f"b{i}", f"b{i + 1}") for i in range(n - 1)], width=width)
 
 
-@cache
+@folded
 def _cut_frames():
     return _build(_path(12, 600)), _build(_path(12, 20000))
 
@@ -202,7 +204,7 @@ def test_columns_fill_a_sheet_until_the_next_one_would_not_fit():
     assert last.x + last.width + cut.left_zone <= limit
     assert last.x + last.width + gap + nxt.width + cut.left_zone > limit  # kills: cut too early
     assert (cut.left, cut.right, cut.left_sheet) == (last.index, last.index + 1, 1)
-    leading_zone = cut.tab_r + label_room(20) + MARKER_W
+    leading_zone = cut.tab_r + label_room(20) + BARE_MARKER
     assert small.sheets[1].columns[0].x == leading_zone
     assert small.sheets[0].columns[0].x == PAGE_PAD
     assert small.sheets[0].channels[-1].left != last.index  # no channel drawn at a cut
@@ -252,7 +254,7 @@ def test_a_flat_column_box_grows_to_hold_its_ends_a_text_apart() -> None:
     )
     frame = _build(facts)
     box = _boxes(frame)[_id("a")]
-    ys = sorted(e.y for e in box.ends if e.side == Facing.E)
+    ys = sorted(e.y for e in box.ends if e.side == Direction.E)
     assert box.height >= (5 + 1) * 16  # grid_up(11, WIRING_GRID) is 16 on the 8 G grid
     assert {b - a for a, b in itertools.pairwise(ys)} == {16}
 

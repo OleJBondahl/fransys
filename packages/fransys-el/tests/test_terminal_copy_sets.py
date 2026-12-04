@@ -4,6 +4,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import built
 from _model_build_cover import system_document, unit_document
 from conventions_fixtures import house
 from fransys.colours import BN
@@ -49,7 +50,7 @@ def drawn():
     d = fr.design("demo_parts")
     d.add(_skid, "S1", place=None)
 
-    model = fr.build(d, unit_document("demo-skid")).model
+    model = built(d, unit_document("demo-skid")).model
     kit = symbol_kit(model, LIBRARY)
     problem, _ = build(model, kit, house(), LIBRARY)
     return model, kit, problem
@@ -87,7 +88,7 @@ def _two_documents(top: Any, place: str | None = None) -> Any:
     where = [d.location(place, "External")] if place else []
     top(d)
     documents = [unit_document(n) for n in ("demo-skid", "demo-cab", *where)]
-    return fr.build(d, *documents).model
+    return built(d, *documents).model
 
 
 def test_a_terminal_wired_into_another_document_keeps_one_scope() -> None:
@@ -155,7 +156,7 @@ def railed():
     w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=10)
     for i, k in enumerate(("L1", "L2", "L3", "N"), 1):
         w1.core(i, x0.run(k, 1)[1], cab[i - 1][1])
-    return fr.build(d, unit_document("demo-rail"), system_document())
+    return built(d, unit_document("demo-rail"), system_document())
 
 
 def test_a_rail_fed_from_copies_of_top_level_terminals_leaves_no_connection_undrawn(railed) -> None:

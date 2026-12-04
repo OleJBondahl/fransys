@@ -2,6 +2,7 @@
 
 import fransys as fr
 import pytest
+from _factory import built
 
 from fransys_model.derive import (
     document_row,
@@ -32,7 +33,7 @@ def model(tmp_path_factory):
         fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover, logo=logo),
         fr.document(fr.DocumentPreset.SYSTEM, None, cover=plain),
     )
-    return fr.build(d, *drafts).model
+    return built(d, *drafts).model
 
 
 def test_rows_equal_the_record_fields_in_table_order(model):

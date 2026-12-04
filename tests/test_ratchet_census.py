@@ -75,8 +75,26 @@ def test_the_stock_helpers_read_and_fail_both_ways(tmp_path, monkeypatch):
     monkeypatch.setattr(gate_scan, "RATCHETS", path)
     assert gate_scan.stock("demo") == 3
     assert gate_scan.stock("demo", "twins") == 7
-    gate_scan.check_stock("demo", 3, 3)
+    gate_scan.check_stock("demo", 3, gate_scan.stock("demo"))
     with pytest.raises(AssertionError, match=r"demo: 4 above its stock 3"):
-        gate_scan.check_stock("demo", 4, 3)
-    with pytest.raises(AssertionError, match=r"demo: 2 below its stock 3: lower tests/ratchets"):
-        gate_scan.check_stock("demo", 2, 3)
+        gate_scan.check_stock("demo", 4, gate_scan.stock("demo"))
+    with pytest.raises(AssertionError, match=r"demo: 2 below its stock 3: run `uv run python tests/gate_scan.py --write`"):
+        gate_scan.check_stock("demo", 2, gate_scan.stock("demo"))
+
+
+def test_check_stock_writes_the_key_under_the_flag_and_refuses_a_hand_edit_after(tmp_path, monkeypatch):
+    path = tmp_path / "ratchets.toml"
+    path.write_text("# head\n[demo]\n# note\nstock = 3  # why\ntwins = 7\n\n[other]\nstock = 9\n")
+    monkeypatch.setattr(gate_scan, "RATCHETS", path)
+    monkeypatch.setenv(gate_scan.WRITE_FLAG, "1")
+    gate_scan.check_stock("demo", 2, gate_scan.stock("demo"))
+    gate_scan.check_stock("new", 4, gate_scan.Stock(5, "demo", "added"))
+    gate_scan.check_stock("new", 1, gate_scan.Stock(2, "fresh"))
+    assert path.read_text() == "# head\n[demo]\nadded = 4\n# note\nstock = 2  # why\ntwins = 7\n\n[other]\nstock = 9\n\n[fresh]\nstock = 1\n"
+    with pytest.raises(AssertionError, match=r"demo: 4 above its stock 2"):
+        gate_scan.check_stock("demo", 4, gate_scan.stock("demo"))
+    monkeypatch.delenv(gate_scan.WRITE_FLAG)
+    gate_scan.check_stock("demo", 2, gate_scan.stock("demo"))
+    path.write_text(path.read_text().replace("stock = 2", "stock = 3"))
+    with pytest.raises(AssertionError, match=r"demo: 2 below its stock 3"):
+        gate_scan.check_stock("demo", 2, gate_scan.stock("demo"))

@@ -6,21 +6,20 @@ lazy from collections.abc import Mapping
 from fransys_author._keys import scoped, spliced
 from fransys_author._origin import caller_origin
 from fransys_author.errors import AuthorError
+from fransys_model.derive import connector_pin_names
 from fransys_model.kernel import make_id, natural_sorted
-from fransys_model.vocab import ContactFit, ContactsFacet, FunctionKind
+from fransys_model.vocab import ContactFit, ContactsFacet
 
 if TYPE_CHECKING:
     from fransys_author.handles import Item
     from fransys_author.surface.design import Design
 
 
-def _pins(design: Design, mpn: str) -> list[str]:
+def _pins(design: Design, mpn: str) -> tuple[str, ...]:
     """The pin names of the connector functions of housing `mpn`; a refusal when it has none."""
     catalogue = design._engine._design._catalogue
     bundle = catalogue.bundle(catalogue.find(mpn))
-    kinds = {f.id: f.kind for f in bundle.function_templates}
-    ports = bundle.port_templates
-    pins = natural_sorted(p.name for p in ports if kinds[p.function] is FunctionKind.CONNECTOR)
+    pins = connector_pin_names(bundle.function_templates, bundle.port_templates)
     if not pins:
         msg = f"contacts= needs a connector part; {mpn!r} has no connector function"
         raise AuthorError(msg)

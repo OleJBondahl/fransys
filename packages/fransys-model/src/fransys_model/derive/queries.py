@@ -63,11 +63,8 @@ from .structure import (
 from .unit_release import unit_release
 from .wire_list import wire_rows
 from .wiring import (
-    conductors_on_item,
-    first_leg,
     terminal_rows,
     unconnected_ports,
-    unused_terminals,
 )
 
 __all__ = [
@@ -81,7 +78,6 @@ __all__ = [
     "cable_rows",
     "cable_title",
     "conductor_colour",
-    "conductors_on_item",
     "connector_item",
     "connector_items",
     "connector_rows",
@@ -94,7 +90,6 @@ __all__ = [
     "effective_placement",
     "enclosing_boards",
     "ext_usage",
-    "first_leg",
     "harness_cables",
     "harness_wires",
     "is_black_box_item",
@@ -129,6 +124,5 @@ __all__ = [
     "unit_strips",
     "unit_subtree",
     "units",
-    "unused_terminals",
     "wire_rows",
 ]

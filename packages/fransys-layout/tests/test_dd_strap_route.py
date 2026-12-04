@@ -6,8 +6,8 @@ nowhere_are_drawn`, with two contactors and no group tags, so the lanes are narr
 
 from typing import Any
 
-import fransys as fr
 import pytest
+from _factory import built
 from _model_build_cover import cabinet_document
 from dd_chain_fixtures import MCB, TERMINAL, build, design, markers_in, pin_at, placed, wires_ending_at
 
@@ -93,7 +93,7 @@ def test_a_neighbours_straight_run_no_longer_crosses_a_ports_own_first_step() ->
         fn = relay.fn(f"co_{pole}")
         wire(brk_t.inner, fn[f"{pole}2"])
         wire(make_t.inner, fn[f"{pole}4"])
-    result = fr.build(parts, d.draft(), cabinet_document(c), cabinet_document("unit"))
+    result = built(parts, d.draft(), cabinet_document(c), cabinet_document("unit"))
     assert _errors(result) == []
 
 

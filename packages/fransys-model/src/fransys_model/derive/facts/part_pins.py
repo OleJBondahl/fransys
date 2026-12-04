@@ -7,7 +7,7 @@ unlinked pin's marking never has to be valid. The elecdef throws come back as te
 lazy from collections.abc import Iterable, Mapping
 
 from fransys_model.derive.rows_poles import Pole
-from fransys_model.elecdef import Link, LinkKind, Pin, PinRole, Side, poles, throws
+from fransys_model.elecdef import Link, LinkKind, Pin, PinRole, Side, pair_poles, poles, throws
 from fransys_model.kernel import Id, ModelError
 from fransys_model.vocab.markings import port_order_key
 lazy from fransys_model.vocab.templates import InternalLink, PortTemplate
@@ -80,3 +80,14 @@ def template_throws(
     built = [_pin(marking, template) for marking, template in by_marking.items()]
     joins = tuple(_join(templates, link) for link in switched)
     return tuple((by_marking[t.common.marking].id, by_marking[t.throw.marking].id, t.closed_at_rest) for t in throws(tuple(built), joins))
+
+
+def pair_unlinked(templates: Iterable[PortTemplate]) -> tuple[Pole, ...]:
+    """The poles of pins no pole link joins, by elecdef `pair_poles`: an odd number with the next, any other pin alone `(pin, pin)`."""
+    by_key = {_key(t): t for t in templates}
+    found = []
+    for pole in pair_poles(tuple(_pin(_marking(t), t) for t in by_key.values())):
+        first, *rest = (by_key[(pin.marking, pin.side)] for pin in pole.pins)
+        line = by_key[(pole.line.marking, pole.line.side)] if pole.line is not None else None
+        found.append(pair_of(first, rest[0], line if line is not None and line.side is Side.A else None) if rest else Pole(None, (first, first)))
+    return tuple(found)

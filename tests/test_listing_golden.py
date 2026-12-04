@@ -9,20 +9,25 @@ import json
 import pytest
 from listing_golden_cases import GOLDEN_DIR, cases
 
-_CASES = cases()
+_NAMES = sorted(p.name for p in GOLDEN_DIR.glob("*.json"))  # the names are the golden files; the test below proves they equal the cases
 
 
-def test_every_golden_file_has_a_case_and_back() -> None:
-    assert {p.name for p in GOLDEN_DIR.glob("*.json")} == set(_CASES)
+@pytest.fixture(scope="module")
+def golden_cases() -> dict[str, str]:
+    return cases()
 
 
-@pytest.mark.parametrize("name", sorted(_CASES))
-def test_the_listing_equals_its_golden(name: str) -> None:
-    assert _CASES[name] == (GOLDEN_DIR / name).read_text(encoding="utf-8")
+def test_every_golden_file_has_a_case_and_back(golden_cases: dict[str, str]) -> None:
+    assert set(_NAMES) == set(golden_cases)
 
 
-def test_a_contact_block_prints_its_holders_designation() -> None:
+@pytest.mark.parametrize("name", _NAMES)
+def test_the_listing_equals_its_golden(name: str, golden_cases: dict[str, str]) -> None:
+    assert golden_cases[name] == (GOLDEN_DIR / name).read_text(encoding="utf-8")
+
+
+def test_a_contact_block_prints_its_holders_designation(golden_cases: dict[str, str]) -> None:
     """model-0222: the block's conductor end reads `-S1:11`, the head's designation."""
-    listing = json.loads(_CASES["all_moves.C1-unit.json"])
+    listing = json.loads(golden_cases["all_moves.C1-unit.json"])
     ends = {e for row in listing["conductors"] for e in (row["a"], row["b"])}
     assert {"-S1:11", "-S1:12"} <= ends

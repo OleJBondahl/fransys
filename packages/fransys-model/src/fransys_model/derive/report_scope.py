@@ -3,6 +3,7 @@
 Direct membership only, never a nested unit's; see design/derive-queries.md.
 """
 
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.vocab.enums import ConductorKind
 from fransys_model.vocab.tables import items
 from fransys_model.vocab.tables import units as units_table
@@ -10,9 +11,8 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Item, Unit
 
-from .lookups import item_of_port, require, strip_set, unit_chain
+from .lookups import board_set, require, strip_set, unit_chain
 from .order import in_designation_order
-from .structure import boards
 
 
 def _require_unit(model: Model, unit: Id[Unit] | None) -> None:
@@ -30,13 +30,22 @@ def _item_belongs(model: Model, item_id: Id[Item], unit: Id[Unit]) -> bool:
     return items(model)[item_id].unit == unit
 
 
+def strips_in(model: Model, unit: Id[Unit] | None) -> frozenset[Id[Item]]:
+    """The strips of the model, or of `unit` directly: the unordered scope, so a strip with no designation yet is in it."""
+    return frozenset(strip for strip in strip_set(model) if unit is None or _item_belongs(model, strip, unit))
+
+
+def boards_in(model: Model, unit: Id[Unit] | None) -> frozenset[Id[Item]]:
+    """The boards of the model, or of `unit` directly: the unordered scope, as `strips_in`."""
+    return frozenset(board for board in board_set(model) if unit is None or _item_belongs(model, board, unit))
+
+
 def terminal_strips(model: Model) -> tuple[Id[Item], ...]:
     """Every item that at least one `terminal` facet names as its strip, in designation order.
 
     A terminal's strip is its parent item: `TerminalFacet` carries no strip field of its
     own. Shared by `fransys`'s export enumeration and the
-    pdf document contents, so the two never disagree about what a
-    strip is.
+    pdf document contents, so the two never disagree about what a strip is.
 
     Args:
         model: The model to read.
@@ -44,24 +53,17 @@ def terminal_strips(model: Model) -> tuple[Id[Item], ...]:
     Returns:
         Every strip item's id, by natural designation, then id.
     """
-    strips = strip_set(model)
-    return in_designation_order(model, strips)
+    return in_designation_order(model, strips_in(model, None))
 
 
 def unit_strips(model: Model, unit: Id[Unit]) -> tuple[Id[Item], ...]:
-    """The terminal strips `unit` owns directly, in designation order, never a nested unit's.
-
-    The strips of `terminal_strips` whose `item.unit` is `unit`; one test of a unit's own strips.
-    """
-    return tuple(strip for strip in terminal_strips(model) if _item_belongs(model, strip, unit))
+    """The terminal strips `unit` owns directly, in designation order, never a nested unit's."""
+    return in_designation_order(model, strips_in(model, unit))
 
 
 def unit_boards(model: Model, unit: Id[Unit]) -> tuple[Id[Item], ...]:
-    """The boards `unit` owns directly, in designation order, never a nested unit's.
-
-    The boards of `boards` whose `item.unit` is `unit`; the one test of a unit's own boards.
-    """
-    return tuple(board for board in boards(model) if _item_belongs(model, board, unit))
+    """The boards `unit` owns directly, in designation order, never a nested unit's."""
+    return in_designation_order(model, boards_in(model, unit))
 
 
 def _lowest_common_unit(model: Model, a: Id[Unit] | None, b: Id[Unit] | None) -> Id[Unit] | None:

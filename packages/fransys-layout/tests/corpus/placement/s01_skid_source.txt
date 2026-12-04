@@ -62,13 +62,15 @@ def design():
     with d.function("G4", "Valve relays"):
         f8 = d.device("F8", "DEMO-MCB-C6")
         d.series(live[next(li)].outer, f8.element["1"], **w)
+        fan = d.terminal_strip("X12", "DEMO-TB-2.5", V + 1).run("F", V + 1, bridged=True)
+        d.series(f8.element["2"], fan[1].outer, **w)
         relays = [d.device(f"K{i + 4}", "DEMO-RLY-2CO-24") for i in range(V)]
     with d.function("G5", "Valves"):
         valves = [d.device(f"Y{i + 4}", "DEMO-LAMP-24") for i in range(V)]
     for i, (k, y) in enumerate(zip(relays, valves, strict=True)):
         d.series(chans[M + i], k.coil["A1"], **w)
         d.series(k.coil["A2"], rail[next(ri)].outer, **w)
-        d.series(f8.element["2"], k.co_1["11"], **w)
+        d.series(fan[i + 2].outer, k.co_1["11"], **w)
         d.series(k.co_1["14"], y.lamp["1"], **w)
         d.series(y.lamp["2"], rail[next(ri)].outer, **w)
     for s, (q, ol) in enumerate(starters):

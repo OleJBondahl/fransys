@@ -11,6 +11,7 @@ secret_external/
 dist/
 claude-tools/
 .fransys/
+examples/staged/
 .superpowers/
 .env*
 .hypothesis/

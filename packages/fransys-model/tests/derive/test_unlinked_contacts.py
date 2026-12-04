@@ -1,4 +1,4 @@
-"""A contact function with no pole link pairs its pins by `unlinked_poles`; an odd pin stands alone.
+"""A contact function with no pole link pairs its pins by elecdef `pair_poles`: an odd number takes the next, any other pin stands alone.
 
 The pairing skips earth pins and does not filter by name: a pin never vanishes (model-0128, G3).
 """
@@ -65,13 +65,13 @@ def _entries(pins: dict[str, PortBoundary | PinRole]) -> list[str]:
     ("pins", "marks"),
     [
         ({"1": PortBoundary.GENERIC, "2": PortBoundary.GENERIC, "3": PortBoundary.GENERIC}, ["1-2", "3"]),
-        ({"A": PortBoundary.GENERIC, "B": PortBoundary.GENERIC, "C": PortBoundary.GENERIC}, ["A-B", "C"]),
+        ({"A": PortBoundary.GENERIC, "B": PortBoundary.GENERIC, "C": PortBoundary.GENERIC}, ["A", "B", "C"]),
         ({"1": PortBoundary.GENERIC, "2": PortBoundary.GENERIC, "PE": PinRole.PE}, ["1-2"]),
     ],
-    ids=["odd digit pin", "odd named pin", "earth pin left out"],
+    ids=["odd digit pin", "named pins stand alone", "earth pin left out"],
 )
 def test_unlinked_pins_pair_and_the_odd_pin_is_listed_last(pins, marks) -> None:
-    """Catches the odd pin or a non-digit pin vanishing, and an earth pin joining a pole."""
+    """Catches a pin vanishing, unmated named pins pairing by position, and an earth pin joining a pole."""
     assert _entries(pins) == marks
 
 

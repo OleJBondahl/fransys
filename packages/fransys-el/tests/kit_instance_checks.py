@@ -31,7 +31,7 @@ def built(model: Model) -> SymbolKit:
 
 def check_pins(model: Model, kit: SymbolKit) -> int:
     """The port-keyed picks are the drawn rows of `connector_pin_views`; returns their count."""
-    rows = connector_pin_views(model, frozenset(), connected_ports(model))
+    rows = connector_pin_views(model, connected_ports(model))
     drawn = {row.port for row in rows if row.drawn}
     assert {k for k in kit if k.kind == "port"} == drawn
     return len(drawn)

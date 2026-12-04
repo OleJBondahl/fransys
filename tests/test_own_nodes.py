@@ -91,18 +91,6 @@ def test_the_items_of_cables_and_harnesses_never_unown_a_location():
     assert _own_by_unit(models.cable_ends_in_a_unit_location()) == {"own/unit/u": ["own/node/C1", "own/node/C2"]}
 
 
-def test_units_that_name_each_other_as_parent_own_the_same_nodes():
-    """Each unit's subtree holds the other, so an item of either is a member of both.
-
-    Both own `+CX`, `+CY` and `=G`; `+CZ`, where an item in no unit is, is nobody's.
-    """
-    both = ["own/node/CX", "own/node/CY", "own/node/G"]
-    assert _own_by_unit(models.units_naming_each_other_as_parent()) == {
-        "own/unit/x": both,
-        "own/unit/y": both,
-    }
-
-
 def test_an_unknown_unit_still_raises_schema_error():
     with pytest.raises(SchemaError):
         own_nodes(models.scale_model(), make_id(Unit, ("no", "such")))

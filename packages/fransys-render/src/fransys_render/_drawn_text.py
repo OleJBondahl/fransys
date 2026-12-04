@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 import symdef
 from symdef import Box, Point
 
+from ._numbers import printed_font_mm
+
 if TYPE_CHECKING:
     from fransys_layout.drawing import DrawnText, Style
 
@@ -16,8 +18,7 @@ def text_tag(text: DrawnText, library: symdef.Library, style: Style) -> str:
     """The tag of `text`: font size from the label style's capital height, placed by its corner."""
     label = dict(style.texts)["label"]
     font = library.font
-    ratio = Decimal(font.cap_height) / Decimal(font.units_per_em)
-    size_mm = float((Decimal(str(label.height_mm)) / ratio).quantize(Decimal("0.0001")))
+    size_mm = float(printed_font_mm(library, Decimal(str(label.height_mm))))
     g, m = style.g_per_module, style.module_mm
     b = text.box
     box = Box(Point(b.x / g, b.y / g), Point((b.x + b.w) / g, (b.y + b.h) / g))

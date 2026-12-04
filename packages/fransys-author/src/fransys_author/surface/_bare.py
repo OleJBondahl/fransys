@@ -4,10 +4,8 @@ from typing import TYPE_CHECKING, cast, override
 
 from fransys_author.errors import AuthorError
 from fransys_author.surface._handles import Fn, fn_label
-from fransys_author.surface._pairing import End, Ends, SeriesElement, ends_of
-from fransys_model.derive import sideless_pins
-from fransys_model.elecdef import PinRole
-from fransys_model.vocab import FunctionKind
+from fransys_author.surface._pairing import End, Ends, SeriesElement, ends_of, label_of, split_pe
+from fransys_model.derive import contact_kind_of, sideless_pins
 
 if TYPE_CHECKING:
     from fransys_author.handles import Port
@@ -42,11 +40,11 @@ def _label(element: object) -> str:
 
 def _pins(design: Design, element: object) -> _Pins:
     """The pins of a function with no pole; empty for any other element."""
-    if not isinstance(element, Fn) or element._fn.kind is FunctionKind.CONTACT_CO:
+    if not isinstance(element, Fn) or contact_kind_of(element._fn.kind) == "co":
         return ()
     if ends_of(design._pairing_facts, element._fn, partless_ok=True).line:
         return ()
-    return tuple(port for port in element._fn.ports if port.pin_role is not PinRole.PE)
+    return split_pe(element._fn.ports, label_of(element))[0]
 
 
 def _in_pin_order(design: Design, ends: tuple[object, object], pins: tuple[_Pins, _Pins]) -> tuple[_Pins, _Pins]:

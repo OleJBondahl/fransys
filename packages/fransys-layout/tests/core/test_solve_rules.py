@@ -12,10 +12,10 @@ import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import PinRef, PlacementProblem
-from fransys_layout.core.cut_account_check import account_findings
+from fransys_layout.core.cut_account_check import account_findings, carriers
 from fransys_layout.core.outputs import Marker
 from fransys_layout.core.solve import solve
-from fransys_layout.core.values import Facts, Finding, Hints, RefKind, Size
+from fransys_layout.core.values import Carrier, Facts, Finding, Hints, Ref, RefEnd, RefKind, Size
 
 from . import solve_checks
 from .conftest import MARKERS
@@ -197,7 +197,9 @@ def test_is3_exempts_only_the_end_a_marker_unplaced_names_r449() -> None:
 # ---- CORE-ACCOUNT: each end is ink or named, never neither and never both (R2650) ------------------
 
 A, B, C = PinRef("a", "e"), PinRef("b", "e"), PinRef("c", "e")
-NETS = ({A: "n", B: "n", C: "n"}, {"a": 1, "b": 1, "c": 1})
+PAGES = {"a": 1, "b": 1, "c": 1}
+NETS = ((), {A: "n", B: "n", C: "n"}, PAGES)
+D = PinRef("d", "e")
 
 
 def _marker(pin: PinRef, far: PinRef, also: tuple[PinRef, ...] = ()) -> Marker:
@@ -209,14 +211,26 @@ def _marker(pin: PinRef, far: PinRef, also: tuple[PinRef, ...] = ()) -> Marker:
     ("pieces", "markers", "stood", "found"),
     [
         ((), (), (), ["not accounted"]),
-        ((), (_marker(A, B),), (A,), []),
-        ((), (_marker(C, B),), (C,), ["not accounted"]),
-        (((A, C),), (_marker(C, B),), (C,), []),
-        (((A, B),), (_marker(A, B),), (A,), ["accounted twice"]),
-        ((), (_marker(A, B), _marker(A, B)), (A,), ["accounted twice"]),
-        ((), (_marker(C, B, also=(A,)),), (C,), ["not accounted"]),
+        ((), (_marker(A, B), _marker(B, A)), (), []),
+        ((), (_marker(C, B), _marker(B, C)), (), ["not accounted"]),
+        (((A, C),), (_marker(C, B), _marker(B, A)), (), []),
+        (((A, B),), (_marker(A, B), _marker(B, A)), (), ["accounted twice"]),
+        ((), (_marker(A, B), _marker(A, B), _marker(B, A)), (), ["accounted twice"]),
+        ((), (_marker(C, B, also=(A,)), _marker(B, A)), (), []),
+        ((), (_marker(A, C), _marker(C, A)), (), ["not accounted"]),
+        ((), (), (A,), []),
     ],
-    ids=["neither", "named", "named-elsewhere", "named-through-a-piece", "wire-and-stub", "two-stubs", "also-not-stood"],
+    ids=[
+        "neither",
+        "named",
+        "named-elsewhere",
+        "named-through-a-piece",
+        "wire-and-stub",
+        "two-stubs",
+        "named-by-also",
+        "stub-naming-the-wrong-far-pin",
+        "anchor-stands",
+    ],
 )
 def test_core_account_names_an_end_no_carrier_stands_for(pieces: Any, markers: Any, stood: Any, found: list[str]) -> None:
     got = account_findings([(A, B)], pieces, stood, markers, NETS)
@@ -256,3 +270,54 @@ def test_a_net_the_router_draws_no_wire_for_is_flagged_or_given_its_fallback(pin
     prob = PlacementProblem(Size(240, 120), tuple(elem(s) for s in "abc"), tuple(nets), Facts(far_ends=conductors(nets)), Hints())
     layout = solved_of(prob)
     assert check_every_net(layout, prob, OPTIONS) == [] or any(f.code == "CONNECTION_NOT_ACCOUNTED" for f in layout.findings)
+
+
+def _ref(kind: RefKind, *pins: PinRef) -> Ref:
+    return Ref("n", kind, tuple(RefEnd(1, None, p) for p in pins))
+
+
+@pytest.mark.rule("CORE-ACCOUNT")
+@pytest.mark.parametrize(
+    ("pieces", "refs", "stood", "markers", "how"),
+    [
+        (((A, B),), (), (), (), Carrier.WIRE),
+        (((A, C),), (_ref(RefKind.ARROW, C, B),), (), (), Carrier.ARROW),
+        ((), (_ref(RefKind.TAG, A, B),), (), (), Carrier.ARROW),
+        ((), (_ref(RefKind.ARROW, A, C), _ref(RefKind.STUB, C, B)), (), (), Carrier.ARROW),
+        ((), (Ref("n", RefKind.ARROW, (RefEnd(1, None, C, also=(A,)), RefEnd(1, None, B))),), (), (), Carrier.ARROW),
+        ((), (), (), (_marker(A, B), _marker(B, A)), Carrier.STUB),
+        ((), (), (A,), (), Carrier.STUB),
+        ((), (), (), (replace(_marker(A, B), kind=RefKind.COPY, far=()),), Carrier.STUB),
+        (((A, C),), (_ref(RefKind.ARROW, C, D),), (), (), None),
+        ((), (), (), (_marker(A, C), _marker(B, A)), None),
+        (((A, C),), (), (), (_marker(C, B), _marker(B, A)), Carrier.STUB),
+        (((A, C),), (), (), (_marker(C, D), _marker(B, A)), None),
+        ((), (), (), (_marker(C, B, also=(A,)), _marker(B, A)), Carrier.STUB),
+        ((), (), (), (_marker(A, B),), Carrier.STUB),
+        ((), (), (), (_marker(C, B, also=(D,)), _marker(B, A)), None),
+        ((), (), (), (replace(_marker(A, B), page=2), _marker(B, A)), None),
+        ((), (), (), (_marker(C, B, also=(A,)),), None),
+    ],
+    ids=[
+        "wire",
+        "row-arrow-between-pieces",
+        "tag-pair",
+        "arrow-then-a-two-end-stub-pair",
+        "bundle-arrow-ends-its-listed-lane",
+        "stub",
+        "anchor",
+        "copy-marker-names-no-far",
+        "arrow-to-another-pin",
+        "stub-naming-the-wrong-far-pin",
+        "stub-in-the-near-piece",
+        "stub-in-the-near-piece-naming-the-wrong-far-pin",
+        "bundle-stub-ends-each-listed-lane",
+        "stub-needs-no-reply",
+        "bundle-stub-lists-another-lane",
+        "stub-on-a-copy-page-ends-no-home-end",
+        "bundle-lane-the-far-marker-does-not-name-back",
+    ],
+)
+def test_core_account_says_how_each_end_is_carried_at_its_near_pin(pieces: Any, refs: Any, stood: Any, markers: Any, how: Carrier | None) -> None:
+    got = {(a, b): c for a, b, c in carriers([(A, B)], pieces, refs, (stood, markers, PAGES))}
+    assert got.get((A, B)) is how

@@ -30,9 +30,14 @@ def _build(*, potential: bool = True) -> fr.BuildResult:
     d.series(solo.output["-"], lone["2"], wire=_WIRE)
     if potential:
         d.dc_supply("SOLO", solo, names=("SOLO_24", "SOLO_0"))
-    for pin, source in (("1", feed.output["+"]), ("2", feed.output["-"])):
-        for lamp in lamps:
-            d.series(source, lamp[pin], wire=_WIRE)
+    for pin, source, strip in (
+        ("1", feed.output["+"], "XP"),
+        ("2", feed.output["-"], "XN"),
+    ):  # a PSU pin takes two conductors: each fans out through one bridged run
+        run = d.terminal_strip(strip, "DEMO-TB-2.5").run(strip, _LAMPS + 1, bridged=True)
+        d.series(source, run[1].outer, wire=_WIRE)
+        for n, lamp in enumerate(lamps, 2):
+            d.series(run[n].inner, lamp[pin], wire=_WIRE)
     doc = unit_document(cab)
     return fr.build(d, doc)
 

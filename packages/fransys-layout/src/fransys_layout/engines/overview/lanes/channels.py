@@ -13,7 +13,7 @@ lazy from collections.abc import Mapping, Sequence
 from fransys_layout.engines.overview.lanes.arrange import place_ends
 from fransys_layout.engines.overview.lanes.plan_channel import plan_channel
 from fransys_layout.engines.overview.sizes import TRACK_PITCH, label_room, tab_reach
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Facing
+from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Direction
 
 if TYPE_CHECKING:
     from fransys_layout.engines.overview.lanes.arrange import RawEnd
@@ -37,11 +37,11 @@ class Channel:
 
 def _stagger(by: Mapping[tuple[int, Ident], FrameEnd], stage: Mapping[Ident, int]) -> dict[tuple[int, Ident], FrameEnd]:
     """Move a west end down by grid steps off the y of an east end of the stage before it."""
-    east = {(stage[box], e.y) for (_, box), e in by.items() if e.side is Facing.E}
+    east = {(stage[box], e.y) for (_, box), e in by.items() if e.side is Direction.E}
     taken: dict[Ident, set[int]] = {}
     out = dict(by)
     for (line, box), e in sorted(by.items(), key=lambda kv: (kv[1].y, kv[0][0])):
-        if e.side is not Facing.W:
+        if e.side is not Direction.W:
             continue
         used, y = taken.setdefault(box, set()), e.y
         while (stage[box] - 1, y) in east or y in used:
@@ -94,9 +94,9 @@ def stage_nets(
     return nets, same
 
 
-def reaches(raw: tuple[RawEnd, ...], stage: Mapping[Ident, int]) -> dict[tuple[int, Facing], int]:
+def reaches(raw: tuple[RawEnd, ...], stage: Mapping[Ident, int]) -> dict[tuple[int, Direction], int]:
     """The widest tab reach per (stage, side)."""
-    out: dict[tuple[int, Facing], int] = {}
+    out: dict[tuple[int, Direction], int] = {}
     for e in raw:
         if e.tab is not None:
             key = (stage[e.box], e.side)
@@ -108,7 +108,7 @@ def channels(
     facts: ViewFacts,
     plan: Plan,
     by: Mapping[tuple[int, Ident], FrameEnd],
-    reach: Mapping[tuple[int, Facing], int],
+    reach: Mapping[tuple[int, Direction], int],
     track_y: Mapping[int, int],
 ) -> list[Channel]:
     """The channel right of each stage column."""
@@ -119,8 +119,8 @@ def channels(
         runs, count = _planned(nets[s])
         used = [r[0] for r in runs] + same[s]
         lab = label_room(max((label[i] for i in used), default=0))
-        lead = reach.get((s, Facing.E), 0) + lab
-        tail = lab + reach.get((s + 1, Facing.W), 0) if s + 1 < plan.stages else 0
+        lead = reach.get((s, Direction.E), 0) + lab
+        tail = lab + reach.get((s + 1, Direction.W), 0) if s + 1 < plan.stages else 0
         tracks = (count + len(same[s]) + 1) * TRACK_PITCH
         width = lead + tracks + tail if used else 2 * PAGE_PAD
         out.append(Channel(runs=runs, same=tuple(same[s]), count=count, lead=lead, width=width))

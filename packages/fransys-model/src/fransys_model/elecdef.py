@@ -8,7 +8,7 @@ rating, a coil window, a breaking capacity); `Current` is the AC/DC condition of
 from elecdef import At, Block, Breaker, Connection, Fuse, Quantity, Range, Rating, Role, Unit
 from elecdef.cable import core_colour
 from elecdef.connector import Connector
-from elecdef.pins import Link, LinkKind, Pin, PinRole, Side, poles, throws
+from elecdef.pins import Link, LinkKind, Pin, PinRole, Side, pair_poles, poles, throws
 from elecdef.vocab import Colour, ContactForm, Current, Gender, OutputKind, Signal, Utilisation
 
 __all__ = [
@@ -36,6 +36,7 @@ __all__ = [
     "Unit",
     "Utilisation",
     "core_colour",
+    "pair_poles",
     "poles",
     "throws",
 ]

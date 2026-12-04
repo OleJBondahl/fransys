@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import replace
 from functools import reduce
 from itertools import pairwise
-from types import MappingProxyType
 from typing import TYPE_CHECKING, NamedTuple
 
 from .annex import text_keeps
@@ -96,7 +95,7 @@ def _anchor_keeps(page: int, anchored: Sequence[Anchored], net_of: Mapping[PinRe
 #: The kinds each reader of a page's keeps takes, in its order (TP1): the router's obstacles, a label's besides those, a marker's, an anchor's.
 ROUTED = ("marker", "anchor", "hanging")
 HELD = ("keepout", "body", "outline")
-MARKED = ("wire", "text", "hanging", "outline", "anchor")
+MARKED = ("wire", "text", "hanging", "outline", "anchor", "keepout")
 ANCHORED = ("body", "pin", "outline", "marker", "anchor")
 
 
@@ -185,29 +184,18 @@ def _anchored(syms: Mapping[str, Sym], anchors: Sequence[Anchor]) -> dict[str, S
 
 def _flags(
     hangings: Mapping[tuple[str, str, Orientation], Sequence[Hanging]],
-    placed: Mapping[str, Placed] | None,
-    rows: Mapping[tuple[str, str], object],
 ) -> dict[object, list[tuple[str, str, Orientation, Hanging]]]:
-    """The hangings that stagger together: one symbol's, or once placed, one row's (R565)."""
+    """The hangings that stagger together: one symbol's, per orientation."""
     out: dict[object, list[tuple[str, str, Orientation, Hanging]]] = {}
     for (sym_id, pin, orient), hs in hangings.items():
-        if placed is not None and placed[sym_id].orient != orient:
-            continue
-        key = (sym_id, orient) if placed is None else rows.get((sym_id, pin), (sym_id, orient))
-        out.setdefault(key, []).extend((sym_id, pin, orient, h) for h in hs if h.kind != "anchor")
+        out.setdefault((sym_id, orient), []).extend((sym_id, pin, orient, h) for h in hs if h.kind != "anchor")
     return out
 
 
-def _pin_x(
-    syms: Mapping[str, Sym],
-    placed: Mapping[str, Placed] | None,
-    item: tuple[str, str, Orientation, Hanging],
-) -> int:
-    """The pin's x for the stagger: its offset in its symbol, or once placed its x on the page."""
+def _pin_x(syms: Mapping[str, Sym], item: tuple[str, str, Orientation, Hanging]) -> int:
+    """The pin's x for the stagger: its offset in its symbol."""
     sym_id, pin, orient, _ = item
-    if placed is None:
-        return syms[sym_id].views[orient].pins[_index(syms[sym_id], pin)].dx
-    return next(p.x for p in placed[sym_id].pin_xy if p.pin == pin)
+    return syms[sym_id].views[orient].pins[_index(syms[sym_id], pin)].dx
 
 
 def _fold_one(sym: Sym, item: tuple[str, str, Orientation, Hanging], box: Box) -> Sym:
@@ -221,17 +209,14 @@ def folded(
     syms: Mapping[str, Sym],
     hangings: Mapping[tuple[str, str, Orientation], Sequence[Hanging]],
     anchors: Sequence[Anchor] = (),
-    placed: Mapping[str, Placed] | None = None,
-    rows: Mapping[tuple[str, str], object] = MappingProxyType({}),
 ) -> dict[str, Sym]:
     """`syms` whose views also hold the page's hangings at their pins (H4); poses are not fixed.
 
-    Phase 1 (`placed` None) staggers a symbol's flags alone; phase 2 gives `placed` and `rows`,
-    so a row's flags stagger together (R565). An anchor's hanging adds nothing: its pose folds.
+    A symbol's flags stagger alone. An anchor's hanging adds nothing: its pose folds.
     """
     out = dict(syms)
-    for items in _flags(hangings, placed, rows).values():
-        boxes = raised([(_pin_x(syms, placed, i), i[3]) for i in items])
+    for items in _flags(hangings).values():
+        boxes = raised([(_pin_x(syms, i), i[3]) for i in items])
         for item, box in zip(items, boxes, strict=True):
             out[item[0]] = _fold_one(out[item[0]], item, box)
     return _anchored(out, anchors)

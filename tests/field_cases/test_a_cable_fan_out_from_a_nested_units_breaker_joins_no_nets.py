@@ -1,6 +1,7 @@
 """Field case: a nested unit's breaker fans out to three eight-core cables whose cores share two nets on one page.
 The bug (v0.19.1): the build gave a DRAWING_SHORTS_NETS finding, 0 in v0.18.7 on the same model.
 Open: no deciding record is named; the test is a plain regression check."""
+# Pin capacity (R4279): the breaker poles feed the valves as a chain, each valve power pin carrying the cable in and the cable on.
 
 from functools import cache
 from typing import Any, NamedTuple
@@ -42,12 +43,14 @@ def _skid(u: Any) -> _Open:
     w0.core(1, x9[1], cab.F1.pole_1["1"])
     w0.core(2, x9[2], cab.F1.pole_2["3"])
     feed = cab.X1[1].outer
+    line1, line2 = cab.F1.pole_1["2"], cab.F1.pole_2["4"]
     for i in (1, 2, 3):
         with u.function(f"V{i}", f"Valve {i}"):
             v = u.device(f"V{i}", "DEMO-ACT-4P-2SW")
             c = u.cable(f"W{i}", "DEMO-CBL-8G0.75", length_m=5)
-            c.core(1, cab.F1.pole_1["2"], v.power["1"])
-            c.core(2, cab.F1.pole_2["4"], v.power["2"])
+            c.core(1, line1, v.power["1"])
+            c.core(2, line2, v.power["2"])
+            line1, line2 = v.power["1"], v.power["2"]
             c.core(3, getattr(cab.K1, f"co_{i}")[f"{i}4"], v.drive["3"])
             c.core(4, getattr(cab.K2, f"co_{i}")[f"{i}4"], v.drive["4"])
             c.core(6, feed, v.sw_1["6"])

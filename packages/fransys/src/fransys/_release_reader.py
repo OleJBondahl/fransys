@@ -5,6 +5,7 @@ listing and numbering (universal newlines, so a CRLF checkout reads like LF) and
 """
 
 import dataclasses
+import hashlib
 import json
 import re
 from typing import Any
@@ -19,7 +20,7 @@ from fransys_model.derive.baseline import (
     StoredRelease,
     StoredReleases,
 )
-from fransys_model.kernel import ModelError
+from fransys_model.kernel import ModelError, model_digest
 
 _REVISION_DIR_RE = re.compile(r"[0-9]+\.[0-9]+")
 # Every file a release folder holds beside its exports, by role, as its path in the folder (R07).
@@ -215,3 +216,8 @@ def read_stored(parent: Path) -> StoredReleases:
             )
         )
     return StoredReleases(releases=tuple(stored))
+
+
+def tree_hash(root: Path) -> str:
+    """The digest of each file's SHA-256 by its path under `root`; `model_digest` fixes the order."""
+    return model_digest({p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob("*") if p.is_file()})

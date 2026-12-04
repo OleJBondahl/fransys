@@ -105,12 +105,12 @@ def connected_or_referenced(  # noqa: PLR0913, PLR0917 -- one per oracle input; 
 ) -> bool:
     """True when every pin of `net` on `page` is joined by drawn wires, or its piece ends in a Ref.
 
-    A piece ends in a Ref when one of its pins is the pin of a planned end of the net on this page.
+    A piece ends in a Ref when one of its pins is the pin, or an `also` pin, of a planned end of the net on this page.
     A net with at most one pin on the page has nothing to join. `nodes` maps a symbol id to its node pin groups.
     """
     pins = _page_pins(placement, net, page, nodes or {})
     wires = [w for pg in routes.pages if pg.page == page for w in pg.wires if w.net in _owners(net)]
     pieces = _pieces(pins, wires, nodes or {})
     names = {net.id, *(ref_name(f) for f in fans if net.id in f.nets)}
-    referenced = {(e.pin.sym, e.pin.pin) for r in refs if r.net in names for e in r.ends if e.page == page and e.pin is not None}
+    referenced = {(q.sym, q.pin) for r in refs if r.net in names for e in r.ends if e.page == page and e.pin is not None for q in (e.pin, *e.also)}
     return len(pieces) <= 1 or all(piece & referenced for piece in pieces)

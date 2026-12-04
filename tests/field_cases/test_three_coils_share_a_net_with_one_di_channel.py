@@ -2,6 +2,7 @@
 The bug: on main K2 and K3 got PLC_BINDING_WIRING_MISMATCH, each bound to the channel K1 also holds, and no contest was raised.
 Fixed by model-0211 (amended, PLC-CONTESTED, designer 2026-10-14), requests picking one wired channel raise PLC_CHANNEL_CONTESTED."""
 
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 import fransys as fr
@@ -20,9 +21,11 @@ def test_three_coil_requests_on_one_channel_are_contested() -> None:
     d = fr.design("demo_parts")
     rack = d.rack("U1")
     di = d.device("A1", "DEMO-PLC-DI-4P", parent=rack)
-    for n in (1, 2, 3):
-        coil = d.device(f"K{n}", "DEMO-CO-4P-24")
-        d.series(coil.coil["A1"], di.di_1["1"], wire=(BK, 1.0))
+    coils = [d.device(f"K{n}", "DEMO-CO-4P-24") for n in (1, 2, 3)]
+    d.series(coils[0].coil["A1"], di.di_1["1"], wire=(BK, 1.0))
+    for one, two in pairwise(coils):  # chained: no pin takes more than 2 conductors
+        d.series(two.coil["A1"], one.coil["A1"], wire=(BK, 1.0))
+    for n, coil in enumerate(coils, 1):
         coil.coil.plc(fr.DI, f"K{n} coil")
     d.device("K4", "DEMO-CO-4P-24").coil.plc(fr.DI, "K4 free")
     build = fr.build(d)
@@ -46,8 +49,9 @@ def test_one_request_among_three_coils_on_a_net_binds_the_wired_channel_without_
     rack = d.rack("U1")
     di = d.device("A1", "DEMO-PLC-DI-4P", parent=rack)
     coils = [d.device(f"K{n}", "DEMO-CO-4P-24") for n in (1, 2, 3)]
-    for coil in coils:
-        d.series(coil.coil["A1"], di.di_2["2"], wire=(BK, 1.0))
+    d.series(coils[0].coil["A1"], di.di_2["2"], wire=(BK, 1.0))
+    for one, two in pairwise(coils):  # chained: no pin takes more than 2 conductors
+        d.series(two.coil["A1"], one.coil["A1"], wire=(BK, 1.0))
     coils[0].coil.plc(fr.DI, "Contactors closed")
     build = fr.build(d)
     expect_codes(build, "FUNCTION_HALF_CONNECTED")

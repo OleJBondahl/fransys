@@ -4,11 +4,11 @@ The part has a clamp strip `clamps` (no label) and three labelled plug sockets `
 all with a pin `1`. The part lint accepts it (`test_lint_checks`, and the library lint of
 """
 
-import functools
 from typing import Any
 
 import fransys as fr
 import fransys_parts
+from _factory import folded
 from fransys_author.design import Design
 
 from fransys_model.derive import item_designation, port_designation
@@ -25,7 +25,7 @@ _PROJECT: dict[str, Any] = {
 _CODE = "PORT_DESIGNATION_DUPLICATE"
 
 
-@functools.cache
+@folded
 def _build():
     """The build result; cached so the tests share one build, called inside each test."""
     parts = fransys_parts.load("demo_parts")

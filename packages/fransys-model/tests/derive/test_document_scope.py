@@ -6,6 +6,7 @@ a loose plug pair, a cable and a terminal strip: names are authoring
 
 import fransys as fr
 import pytest
+from _factory import built
 from document_scope_probe import cases, check, document, document_scope
 from fransys.colours import BU
 
@@ -48,15 +49,15 @@ BUILT = {"loose_design"}
 def models():
     """One design: a loose plug pair with a cable and a wire, and a terminal strip at L0."""
     d = fr.design("demo_parts")
-    d.location("L0", "Workshop")
+    l0 = d.location("L0", "Workshop")
     with d.function("LOOSE", "Loose"):
-        a = d.device("PF1", "DEMO-CONN-2P", place="L0")
-        b = d.device("PF2", "DEMO-CONN-2P", place="L0")
-        d.cable("CBL", "DEMO-CBL-4G1.5", name="cc", place="L0").core(1, a[1], b[1])
+        a = d.device("PF1", "DEMO-CONN-2P", place=l0)
+        b = d.device("PF2", "DEMO-CONN-2P", place=l0)
+        d.cable("CBL", "DEMO-CBL-4G1.5", name="cc", place=l0).core(1, a[1], b[1])
     d.series(a[2], b[2], wire=(BU, 0.5))
     with d.function("STRIP", "Strip"):
-        d.terminal_strip("X1", "DEMO-TB-2.5", 2, place="L0")
-    return {"loose_design": fr.build(d).model}
+        d.terminal_strip("X1", "DEMO-TB-2.5", 2, place=l0)
+    return {"loose_design": built(d).model}
 
 
 @pytest.mark.parametrize(

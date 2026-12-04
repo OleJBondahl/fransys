@@ -3,17 +3,17 @@
 Each link is a relative `name.pdf#nameddest=<label>` whose file name is one `export_names` gives
 for the same write.
 """
-# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for 0.22 (R1216).
+# CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
 import json
 import re
-from functools import cache
 from typing import Any
 from urllib.parse import unquote
 
 import fransys as fr
 import fransys_parts
 from _expected_codes import expect_codes
+from _factory import folded
 from _model_build_cover import cabinet_document
 from fransys_overview import html
 from fransys_overview._app import APP_JS
@@ -34,7 +34,7 @@ def _one_document_per_release(draft: Any) -> tuple[Any, ...]:
     return (draft, *(cabinet_document(s) for s in (*places, *by_release.values())))
 
 
-@cache
+@folded
 def _built() -> tuple[Any, str]:
     parts = fransys_parts.load("demo_parts")
     design, _field1, _field2 = _system_design(parts)

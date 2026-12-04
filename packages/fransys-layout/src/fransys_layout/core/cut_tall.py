@@ -16,7 +16,7 @@ from .cut_costs import with_wires
 from .cut_dp import wide_room
 from .errors import CoreError
 from .flow_values import Attach, Block, Column, End, Lane, block_id
-from .geometry import lane_extent, marker_drawn_at, stack_lane
+from .geometry import lane_extent, marker_drawn_at, page_room, stack_lane
 from .row_extent import grid_up
 from .topology import build_column
 from .values import PinRef, Ref, RefEnd, RefKind
@@ -74,11 +74,12 @@ def split_tall(
     flow: FlowGraph, blocks: tuple[BlockList, ...], problem: PlacementProblem, options: Options
 ) -> tuple[FlowGraph, tuple[BlockList, ...], tuple[Ref, ...]]:
     """The flow and blocks with every tall or wide column cut into pieces, and the planned references."""
+    room = page_room(problem.area, options)
     env = Tall(
         {s.id: s for s in problem.symbols},
         options,
-        problem.area.h - options.page_headroom - with_wires(0, options),
-        problem.area.w - 2 * options.margin.w,
+        room.h - with_wires(0, options),
+        room.w,
         {ref: n.id for n in problem.nets for ref in n.pins},
         {n.id: n.pins for n in problem.nets},
         heights := {c.id: c.height for c in flow.columns},
@@ -339,7 +340,6 @@ def _column_block(b: Block, p: Column) -> Block:
         b.group,
         p.width,
         p.height,
-        short=b.short,
         keep_whole=len(p.lanes) > 1,
         forced_break_before=False,
         seat="none",

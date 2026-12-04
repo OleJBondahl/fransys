@@ -24,17 +24,16 @@ class _Io(NamedTuple):
 def _flags(d: Any) -> _Io:
     x1 = d.terminal_strip("X" + _TAG, "DEMO-TB-2.5", 8, interface=True)
     x2 = d.terminal_strip("Y" + _TAG, "DEMO-TB-2.5", 8)
-    hub: Any = None
+    star = d.terminal_strip("N", "DEMO-TB-2.5").run(
+        "N", 12, bridged=True
+    )  # a coil pin takes two conductors: the A2 star runs through one bridged run
     ends: dict[Any, Any] = {}  # a terminal point takes one conductor (R1266): each point's wires chain from device pin to device pin
     for i in range(12):
         with d.function(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
             d.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))
-            if hub is None:
-                hub = k
-            else:  # model-0220: a device star keeps its flags (a terminal hub is copied)
-                d.series(hub.coil["A2"], k.coil["A2"], wire=("BK", 0.75))
+            d.series(k.coil["A2"], star[i + 1].inner, wire=("BK", 0.75))
             d.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1["11"], wire=("RD", 0.75))
             d.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
             d.series(h.lamp[2], ends.get("lamp", x2[8].inner), wire=("BU", 0.75))

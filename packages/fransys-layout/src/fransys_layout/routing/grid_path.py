@@ -13,10 +13,9 @@ from typing import TYPE_CHECKING
 
 from fransys_layout.geometry import (
     FACING_STEP,
-    OPPOSITE,
     WIRING_GRID,
     Box,
-    Facing,
+    Direction,
     Point,
     contains_point,
 )
@@ -28,10 +27,10 @@ if TYPE_CHECKING:
 
     from .cell_index import CellIndex
 
-type _State = tuple[Cell, Facing]
+type _State = tuple[Cell, Direction]
 
-# Ties break on the heading's rank, which is `Facing`'s declaration order.
-_HEADINGS = tuple(Facing)
+# Ties break on the heading's rank, which is `Direction`'s declaration order.
+_HEADINGS = tuple(Direction)
 _RANK = frozendict({heading: rank for rank, heading in enumerate(_HEADINGS)})
 
 
@@ -70,7 +69,7 @@ class _Search:
     field: Field
     first: _State
     last: _State
-    heading: Facing
+    heading: Direction
     obstacles: CellIndex[Obstacle]
     ends: frozenset[Cell]
     admitted: dict[tuple[Cell, Cell], bool] = dataclasses.field(default_factory=dict)
@@ -118,7 +117,7 @@ def _along_a_side(here: Cell, cell: Cell, sides: tuple[Box, ...]) -> bool:
 def grid_path(start: End, goal: End, field: Field) -> tuple[Point, ...] | None:
     """The cheapest orthogonal path, uniform cost; ties break on `(cost, x, y, heading rank)`."""
     first: _State = ((start.at.x, start.at.y), start.facing)
-    last: _State = ((goal.at.x, goal.at.y), OPPOSITE[goal.facing])
+    last: _State = ((goal.at.x, goal.at.y), goal.facing.opposite)
     ends = frozenset({first[0], last[0]})
     search = _Search(field, first, last, start.facing, obstacle_index(field.obstacles), ends)
     if not field.free:
@@ -186,14 +185,14 @@ def _dijkstra(search: _Search) -> tuple[Point, ...] | None:
     return None
 
 
-def _crosses_cleanly(here: Cell, came: Facing, heading: Facing, cell: Cell, field: Field) -> bool:
+def _crosses_cleanly(here: Cell, came: Direction, heading: Direction, cell: Cell, field: Field) -> bool:
     """No turn inside a foreign wire's cell, and entering one only across its wire."""
     if here in field.axes and heading is not came:
         return False
     other = field.axes.get(cell)
     if other is None:
         return True
-    return clean_crossing(frozenset({"v" if heading in (Facing.N, Facing.S) else "h"}), other)
+    return clean_crossing(frozenset({"v" if heading in (Direction.N, Direction.S) else "h"}), other)
 
 
 def clean_crossing(mine: frozenset[str], other: frozenset[str]) -> bool:

@@ -5,6 +5,7 @@ changeover and breaker tests fail; drop the parity branch of `pin_side` and the 
 """
 
 import itertools
+from dataclasses import replace
 
 import pytest
 from examples import relay_part_bundle
@@ -12,8 +13,10 @@ from examples import relay_part_bundle
 from fransys_model.derive import (
     THROW_WORDS,
     conductor_of,
+    connector_pin_names,
     contact_kind_of,
     function_signal,
+    has_terminal_template,
     implied_rest,
     is_contact_kind,
     pin_side,
@@ -23,13 +26,13 @@ from fransys_model.derive import (
     protection_symbols,
     template_throws,
 )
-from fransys_model.derive.facts.part_poles import unlinked_poles
+from fransys_model.derive.facts.part_pins import pair_unlinked
 from fransys_model.elecdef import LinkKind, OutputKind, PinRole, Side, Signal
 from fransys_model.kernel import Id, ModelError
 from fransys_model.vocab import CONDUCTOR_MARKS, ProtectionType
 from fransys_model.vocab.enums import ConductorMark, FunctionKind, PortBoundary
 from fransys_model.vocab.facets import PlcChannelFacet, SignalFacet
-from fransys_model.vocab.templates import InternalLink, PortTemplate
+from fransys_model.vocab.templates import FunctionTemplate, InternalLink, PortTemplate
 lazy from fransys_model.derive.rows_poles import Pole
 
 _COUNTER = itertools.count(1)
@@ -70,10 +73,15 @@ def _names(poles) -> list[tuple[str, ...]]:
     return [tuple(p.name for p in pole.ends) for pole in poles]
 
 
-def test_unlinked_pins_pair_in_port_order_key_order() -> None:
-    """Pins given 10, 2, 9, 1 pair 1/2 and 9/10: marking order, pairs of two."""
-    poles = unlinked_poles([_pin("10"), _pin("2"), _pin("9"), _pin("1")])
+def test_unlinked_pins_pair_an_odd_number_with_the_next() -> None:
+    """Pins given 10, 2, 9, 1 pair 1/2 and 9/10: an odd number takes the next one."""
+    poles = pair_unlinked([_pin("10"), _pin("2"), _pin("9"), _pin("1")])
     assert _names(poles) == [("1", "2"), ("9", "10")]
+
+
+def test_a_gap_in_the_numbers_leaves_the_pin_alone() -> None:
+    """Pins 1, 3, 4: 1 has no mate so it stands alone, then 3 pairs with 4 (the old consecutive pairing gave 1/3)."""
+    assert _names(pair_unlinked([_pin("4"), _pin("1"), _pin("3")])) == [("1", "1"), ("3", "4")]
 
 
 def test_three_pins_and_no_pole_link_pair_the_first_two_and_keep_the_third() -> None:
@@ -282,3 +290,19 @@ def test_protection_symbols_of_every_type(protection_type, symbols):
 
 def test_every_protection_type_has_a_symbol():
     assert all(protection_symbols(t.value) for t in ProtectionType)
+
+
+def _function(kind: FunctionKind, value: str) -> FunctionTemplate:
+    return FunctionTemplate(
+        id=Id(kind="function_template", value=value * 32), key=("t", "fn", value), part=Id(kind="part", value="9" * 32), name=value, kind=kind
+    )
+
+
+def test_connector_pin_names_and_terminal_template_read_the_kind_roles() -> None:
+    """Only a connector function's pins are named, in natural order; a terminal function is the terminal template."""
+    plug, relay = _function(FunctionKind.CONNECTOR, "a"), _function(FunctionKind.CONTACT_NO, "b")
+    ports = [replace(_pin(name), function=plug.id) for name in ("10", "2", "1")] + [replace(_pin("9"), function=relay.id)]
+    assert connector_pin_names([plug, relay], ports) == ("1", "2", "10")
+    assert connector_pin_names([relay], ports) == ()
+    assert has_terminal_template([plug, _function(FunctionKind.TERMINAL, "c")])
+    assert not has_terminal_template([plug, relay])

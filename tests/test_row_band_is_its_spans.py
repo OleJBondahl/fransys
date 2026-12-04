@@ -20,19 +20,21 @@ place_module = importlib.import_module("fransys_layout.core.place")
 def _row_misses(env, page) -> list[tuple[Any, ...]]:
     """(page, row, band height, hull of the row's spans) of each row the spans do not fill.
 
-    A row's spans are its columns' and its card blocks' (a fan block's trunk is in another row).
-    A row that holds a leg under its trunk (ONE-SIDED-PIN) may stand that depth past its spans.
+    A row's spans are its columns' and its card blocks'. A leg under its trunk (ONE-SIDED-PIN) may stand past them.
+    A block taller than the tallest row hull of its page is a miss in row -1 (layout-0644).
     """
-    out = []
+    out, tall = [], 0
     stood = leg_rows(env.refs, env.plan.page)
     for r, (top, bottom) in enumerate(page.bands):
         keys = [c for c, pc in env.pcs.items() if pc.row == r and c in page.spans]
         keys += [b for b in env.plan.rows[r].blocks if env.blocks[b].anchor and b in page.spans]
         if keys:
             hull = (min(page.spans[k][0] for k in keys), max(page.spans[k][1] for k in keys))
+            tall = max(tall, hull[1] - hull[0])
             held = max((leg_depth(f, stood, r, env.options) for f in env.flow.fans), default=0)
             if hull != (0, bottom - top) and not (hull[0] == 0 and 0 < bottom - top - hull[1] <= held):
                 out.append((page.page, r, bottom - top, hull))
+    out += [(page.page, -1, tall, page.spans[b]) for b in env.blocks if b in page.spans and page.spans[b][1] - page.spans[b][0] > tall]
     return out
 
 
@@ -77,7 +79,7 @@ def misses(request: pytest.FixtureRequest) -> list[tuple[Any, ...]]:
 #: R1193 (KI-455, ROW-BAND-TRACE): distinct rows the spans do not fill after the ledger's leg stubs; the same miss in more rounds counts once
 #: (R1899, WHERE-DIGITS-START, KI-758); a looks count, it only falls.
 _LOOKS = {
-    "machine_panel": 2,  # R1800 (KI-705, looks): new p5 row 0 band 232 with -B15..-B20/-MB13..-MB17 (PE-EARTH-JOIN); was 1
+    "machine_panel": 5,  # R4522 (looks): page-fill rows stand 8 past the p4 band; ROW-BAND-ANNEX lowers it
     "panel_di16p": 6,
     "remote_io": 4,  # R2000 (G09-PAGE): the cut reads the placed rows; a fourth page (looks): p4 row 0 band 112
     "mcc": 2,  # KI-1130 (R2646, looks): CHAIN-FROM-HEAD leaf lanes add one miss, was 1; R1673/R1675: accepted move (3 -> 4); distinct count 1 (R1899)

@@ -4,12 +4,12 @@ The demo part `DEMO-IO-2X` has two connector functions `x1` and `x2`, marked `X1
 item `A1` at `+B` is wired from two plugs `P1` and `P2` at `+A` by one cable `-W1`, core 1 to
 """
 
-import functools
 from typing import Any
 
 import fransys as fr
 import fransys_parts
 from _drawn_pages import drawn_pages, markers_in, ref_texts
+from _factory import folded
 from _model_build_cover import cabinet_document, layout_trigger_document
 from fransys_author.design import Design
 
@@ -28,7 +28,7 @@ _PROJECT: dict[str, Any] = {
 _ARROW = "\N{RIGHTWARDS ARROW}"
 
 
-@functools.cache
+@folded
 def _build():
     """The build result; cached so the four tests share one build, called inside each test."""
     parts = fransys_parts.load("demo_parts")

@@ -22,16 +22,13 @@ lazy from fransys_model.vocab.units import Boundary
 
 
 def descendants[K](children: frozendict[Id[K], tuple[Id[K], ...]], root: Id[K]) -> list[Id[K]]:
-    """Every descendant of `root` by `children`, `root` excluded, sorted; a repeat ends a branch."""
-    seen = {root}
+    """Every descendant of `root` by `children`, `root` excluded, sorted."""
     found: list[Id[K]] = []
     queue = deque([root])
     while queue:
         for child in children.get(queue.popleft(), ()):
-            if child not in seen:
-                seen.add(child)
-                found.append(child)
-                queue.append(child)
+            found.append(child)
+            queue.append(child)
     return sorted(found)
 
 
@@ -39,7 +36,7 @@ def descendants[K](children: frozendict[Id[K], tuple[Id[K], ...]], root: Id[K]) 
 class UnitIndex:
     """Every per-unit and per-item membership fact of one model, for the one digest."""
 
-    # Each unit -> itself and every unit whose `parent` chain reaches it; cycle-safe.
+    # Each unit -> itself and every unit whose `parent` chain reaches it.
     subtree_of: frozendict[Id[Unit], frozenset[Id[Unit]]]
     # Each unit -> the items whose `unit` is in its subtree; a unit with no items maps to empty.
     items_of: frozendict[Id[Unit], frozenset[Id[Item]]]
@@ -66,7 +63,7 @@ class UnitIndex:
 
 
 def _external_roots(model: HasTables, all_items: frozendict[Id[Item], Item]) -> frozendict[Id[Item], Id[Item]]:
-    """Each external item -> its outermost external ancestor (itself if none above); a `parent` cycle ends the walk."""
+    """Each external item -> its outermost external ancestor (itself if none above)."""
     roots: dict[Id[Item], Id[Item]] = {}
     for start in all_items:
         # A `parent` naming no item ends the walk, as a root does.

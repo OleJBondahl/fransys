@@ -1,5 +1,4 @@
 """The drawing, documents and reading pages' rewritten blocks keep their wire rows (API-DETAIL)."""
-# RATING_CURRENT_BELOW_BRANCH 2 per default-salt build set: refusal or induced finding, asserted through expect_codes.
 
 import fransys as fr
 from fransys.colours import BK, BU, WH
@@ -59,15 +58,19 @@ def _relays(*, series: bool):
     """drawing.md's twelve relays on one declared 24 V supply."""
     d = fr.design("demo_parts")
     psu = d.device("G1", "DEMO-PSU-24")
-    dc = d.dc_supply("24VDC", psu.output)
+    plus = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
+    minus = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
+    d.series(psu.output["+"], plus, wire=(BU, 0.75))
+    d.series(minus, psu.output["-"], wire=(BU, 0.75))
+    d.dc_supply("24VDC", plus=plus[1], minus=minus[1], voltage=24)
     for i in range(1, 13):
         with d.function(f"F{i}", f"Relay {i}"):
             k = d.device(f"K{i}", "DEMO-RLY-2CO-24")
         if series:
-            d.series(dc.plus, k.coil, dc.minus, wire=(BU, 0.75))
+            d.series(plus, k.coil, minus, wire=(BU, 0.75))
         else:
-            d.series(psu.output["+"], k.coil["A1"], wire=(BU, 0.75))
-            d.series(k.coil["A2"], psu.output["-"], wire=(BU, 0.75))
+            d.series(plus, k.coil["A1"], wire=(BU, 0.75))
+            d.series(k.coil["A2"], minus, wire=(BU, 0.75))
     return d
 
 

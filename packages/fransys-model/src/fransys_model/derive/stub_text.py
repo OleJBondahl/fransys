@@ -74,8 +74,8 @@ def stub_text_at(
     return off_stub_line(form, cable, north=north, far=head, ports=(tail,))
 
 
-def off_stub_text(model: Model, marker: LinkMarker) -> str:
-    """What an off stub says: one line for each conductor it ends, `-W3 → +EXT-M1:U1 U2`: cable, arrow, far device and its ports.
+def off_stub_text(model: Model, marker: LinkMarker) -> tuple[str, ...]:
+    """What an off stub says, the lines for the conductors it ends, one each: `-W3 → +EXT-M1:U1 U2`: cable, arrow, far device and its ports.
 
     A carrier that `draws_as_line` prints `-W14 → -M1`, no ports. Layout sizes the box from it,
     render prints it; `←` faces `Side.N`, else `→`. Raises `ModelError` without `far`.
@@ -85,4 +85,4 @@ def off_stub_text(model: Model, marker: LinkMarker) -> str:
         raise ModelError(msg)
     unit = layout_of(model, DrawingSet)[layout_of(model, Page)[marker.page].drawing_set].unit
     north = marker.facing is Side.N
-    return "\n".join(stub_text_at(model, unit, (pair.port, pair.far, pair.carrier), north=north) for pair in marker.pairs)
+    return tuple(stub_text_at(model, unit, (pair.port, pair.far, pair.carrier), north=north) for pair in marker.pairs)

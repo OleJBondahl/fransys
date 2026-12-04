@@ -1,7 +1,5 @@
 """Tests: validator messages name things by `ref(...)`, never by authoring key (overview-0003)."""
 
-import dataclasses
-
 from plant import Plant
 
 from fransys_model.checks.potential_without_supply import (
@@ -12,7 +10,6 @@ from fransys_model.checks.revisions import (
     REVISION_INITIALS_MISSING,
     check_revisions,
 )
-from fransys_model.checks.structure import CONTAINMENT_CYCLE, check_structure
 from fransys_model.checks.units import MATE_NOT_CONNECTOR, check_units
 from fransys_model.kernel import make_id
 from fransys_model.vocab.enums import FunctionKind
@@ -58,15 +55,3 @@ def test_a_revision_without_initials_names_itself_as_it_prints() -> None:
     (finding,) = [f for f in check_revisions(plant.model()) if f.code == REVISION_INITIALS_MISSING]
     assert finding.message == "revision 2.7 has no created initials"
     assert "rev-key" not in finding.message
-
-
-def test_a_containment_cycle_lists_its_items_by_reference() -> None:
-    plant = Plant()
-    a = plant.item("item-a")
-    b = plant.item("item-b", parent=a)
-    first = next(record for record in plant.records if record.id == a)
-    plant.records[plant.records.index(first)] = dataclasses.replace(first, parent=b)
-    (finding,) = [f for f in check_structure(plant.model()) if f.code == CONTAINMENT_CYCLE]
-    assert ref(a) in finding.message
-    assert ref(b) in finding.message
-    assert "item-a" not in finding.message

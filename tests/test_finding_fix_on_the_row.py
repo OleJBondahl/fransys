@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import fransys as fr
 import pytest
 from _expected_codes import expect_codes
+from _factory import built
 
 from fransys_model.kernel import Severity
 
@@ -16,14 +17,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def _build() -> fr.BuildResult:
+def test_every_raised_finding_has_a_fix_and_the_report_prints_it(tmp_path: Path) -> None:
     d = fr.design("demo_parts")
     d.harness("W1")
-    return fr.build(d)
-
-
-def test_every_raised_finding_has_a_fix_and_the_report_prints_it(tmp_path: Path) -> None:
-    result = _build()
+    result = built(d)
     expect_codes(result, "MATES_DISABLED")
     with pytest.raises(fr.BuildFailedError) as raised:
         fr.write(result, tmp_path / "out")

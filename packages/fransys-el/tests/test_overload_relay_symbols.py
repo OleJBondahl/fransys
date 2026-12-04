@@ -1,6 +1,7 @@
 """SWITCH-SYMBOLS: an overload relay draws one thermal-overload box per pole; only 95-96 opens."""
 
 import fransys as fr
+from _factory import built
 from fransys_el import symbol_kit
 
 from electrical_symbols import LIBRARY
@@ -12,14 +13,14 @@ from fransys_model.vocab import functions
 def test_the_overload_main_path_draws_one_thermal_overload_box_for_three_poles() -> None:
     d = fr.design("demo_parts")
     f = d.device("F13", "DEMO-OVERLOAD-3P")
-    pick = symbol_kit(fr.build(d).model, LIBRARY)[f.main.id]
+    pick = symbol_kit(built(d).model, LIBRARY)[f.main.id]
     assert (pick.key, pick.poles) == ("thermal-overload", 3)
 
 
 def test_only_the_overload_auxiliary_contact_opens() -> None:
     d = fr.design("demo_parts")
     f = d.device("F13", "DEMO-OVERLOAD-3P")
-    model = fr.build(d).model
+    model = built(d).model
     kit = symbol_kit(model, LIBRARY)
     assert kit[f.aux.id].key == "break-contact"
     assert kit[f.main.id].key not in {"circuit-breaker", "make-contact", "break-contact"}

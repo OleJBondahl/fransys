@@ -25,25 +25,32 @@ def _built(relays: int = 12) -> fr.BuildResult:
     d = fc_design("Poles", place="CAB")
     cabinet = d.location("CAB", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
+    # a PSU pin takes two conductors: each supply pin fans out through one bridged run
+    plus = d.terminal_strip("X2", "DEMO-TB-2.5").run("P24", relays + 2, bridged=True)
+    minus = d.terminal_strip("X3", "DEMO-TB-2.5").run("P0", relays + 5, bridged=True)
+    plus_loads = iter(plus[n].inner for n in range(1, relays + 3))
+    minus_loads = iter(minus[n].inner for n in range(1, relays + 6))
     with d.function("A", "Control"):
         psu = d.device("G1", "DEMO-PSU-24")
         k1 = d.device("K1", "DEMO-RLY-4CO-24")
-        d.series(psu.output["+"], k1.coil["A1"], wire=_WIRE)
-        d.series(k1.coil["A2"], psu.output["-"], wire=_WIRE)
+        d.series(psu.output["+"], plus[1].outer, wire=_WIRE)
+        d.series(psu.output["-"], minus[1].outer, wire=_WIRE)
+        d.series(next(plus_loads), k1.coil["A1"], wire=_WIRE)
+        d.series(k1.coil["A2"], next(minus_loads), wire=_WIRE)
         for i in range(relays):  # enough relays to fill page 1, so the poles stand on page 2
             relay = d.device(f"R{i}", "DEMO-RLY-2CO-24")
-            d.series(psu.output["+"], relay.coil["A1"], wire=_WIRE)
-            d.series(relay.coil["A2"], psu.output["-"], wire=_WIRE)
+            d.series(next(plus_loads), relay.coil["A1"], wire=_WIRE)
+            d.series(relay.coil["A2"], next(minus_loads), wire=_WIRE)
     with d.function("B", "Load"):
         k2 = d.device("K2", "DEMO-RLY-4CO-24")
-        d.series(psu.output["+"], k2.coil["A1"], wire=_WIRE)
-        d.series(k2.coil["A2"], psu.output["-"], wire=_WIRE)
+        d.series(next(plus_loads), k2.coil["A1"], wire=_WIRE)
+        d.series(k2.coil["A2"], next(minus_loads), wire=_WIRE)
         lamps = [d.device(f"H{i}", "DEMO-LAMP-24") for i in range(3)]
         for i, (pole, next_pole) in enumerate(zip((k1.co_1, k1.co_2, k1.co_3), (k2.co_1, k2.co_2, k2.co_3), strict=True)):
             d.series(x1[i + 1], pole[f"{i + 1}1"], wire=_WIRE)
             d.series(pole[f"{i + 1}4"], next_pole[f"{i + 1}1"], wire=_WIRE)
             d.series(next_pole[f"{i + 1}4"], lamps[i].lamp[1], wire=_WIRE)
-            d.series(lamps[i].lamp[2], psu.output["-"], wire=_WIRE)
+            d.series(lamps[i].lamp[2], next(minus_loads), wire=_WIRE)
     return fr.build(d, cabinet_document(cabinet))
 
 

@@ -5,7 +5,9 @@ from typing import NamedTuple
 import fransys as fr
 import pytest
 from _expected_codes import expect_codes
-from fransys.colours import BK, BN, BU, RD, WH
+from fransys.colours import BK, BN, BU, GNYE, RD, WH
+
+from fransys_model.kernel import Severity
 
 _HOUSE = {fr.DC_SUPPLY: (RD, 0.75), fr.DC_CONTROL: (WH, 0.75), fr.DC_GROUND: (BK, 0.75)}
 
@@ -225,12 +227,24 @@ def test_a_detail_wire_by_size_with_no_row_on_either_end_is_hinted_and_errors_at
     assert [f.code for f in result.findings if f.code == "WIRE_ROW_UNRESOLVED"] == ["WIRE_ROW_UNRESOLVED"]
 
 
-def test_a_series_of_only_a_cable_and_loads_with_no_supply_wires_no_series_wire() -> None:
+def test_a_supplied_series_through_a_cable_gives_cable_rows_and_no_wire_row_on_the_cable_span() -> None:
     d = fr.design("demo_parts")
-    k1, k2 = d.device("K1", "DEMO-CTR-3P-24"), d.device("K2", "DEMO-CTR-3P-24")
-    w1 = d.cable("W1", "DEMO-CBL-4G1.5")
-    d.series(k1.coil, w1, k2.coil)  # no made hop and no supply: nothing to raise about
-    assert fr.derive.wire_rows(fr.build(d).model) == ()
+    x0 = d.terminal_strip("X0", "DEMO-TB-2.5")
+    ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
+    x1 = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
+    pe = x1.run("PE", 2, bridged=True)
+    m1, w1 = d.device("M1", "DEMO-MOTOR-4KW"), d.cable("W1", "DEMO-CBL-4G1.5")
+    w1.core(GNYE, m1.motor["PE"], pe[1])
+    d.earth(m1.motor["PE"], pe[1])
+    d.series(ac, x1, w1, m1.motor, wire=2.5)
+    result = fr.build(d)
+    assert not [f for f in result.findings if f.severity is Severity.ERROR]
+    assert not {"FUNCTION_HALF_CONNECTED", "PE_CORE_WITHOUT_SERIES"} & {f.code for f in result.findings}
+    (cable,) = fr.derive.cable_items(result.model)
+    cores = [(c.colour, c.end_a_designation, c.end_b_designation) for c in fr.derive.cable_rows(result.model, cable)]
+    assert cores == [("BN", "-M1:U", "-X1:1"), ("BK", "-M1:V", "-X1:2"), ("GY", "-M1:W", "-X1:3"), ("GNYE", "-M1:PE", "-X1:PE:1")]
+    wire_ends = {end for r in fr.derive.wire_rows(result.model) for end in (r.from_, r.to)}
+    assert wire_ends == {f"-X0:{n}" for n in (1, 2, 3)} | {f"-X1:{n}" for n in (1, 2, 3)}
 
 
 def test_a_wiring_table_value_that_is_a_bare_number_raises_and_shows_the_pair_form() -> None:

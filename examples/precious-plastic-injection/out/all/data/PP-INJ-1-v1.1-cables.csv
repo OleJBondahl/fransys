@@ -1,0 +1,7 @@
+designation,mpn,description,core_count,gauge_mm2,length_mm,from_label,to_label,pairs
+-W1,2x1.5 heater lead,"Heater lead, 2 x 1.5 mm2 (generic, no maker datasheet)",2,1.5,2000,-U1-X2,+MACH-E1,
+-W2,2x1.5 heater lead,"Heater lead, 2 x 1.5 mm2 (generic, no maker datasheet)",2,1.5,2000,-U1-X2,+MACH-E2,
+-W3,2x1.5 heater lead,"Heater lead, 2 x 1.5 mm2 (generic, no maker datasheet)",2,1.5,2000,-U1-X2,+MACH-E3,
+-W4,2x1.5 heater lead,"Heater lead, 2 x 1.5 mm2 (generic, no maker datasheet)",2,1.5,2000,-U1-X2,+MACH-E4,
+-W5,2x0.5 thermocouple lead,"Thermocouple lead, 2 x 0.5 mm2 (generic, no maker datasheet)",2,0.5,2000,-U1-X2,+MACH-B1,
+-W6,2x0.5 thermocouple lead,"Thermocouple lead, 2 x 0.5 mm2 (generic, no maker datasheet)",2,0.5,2000,-U1-X2,+MACH-B2,

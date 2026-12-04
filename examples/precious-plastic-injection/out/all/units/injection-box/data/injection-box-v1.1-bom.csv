@@ -1,0 +1,5 @@
+mpn,revision,manufacturer,description,count,designations
+1801.1102,,Marquardt,"Rocker switch, 1 pole, on-off, 10 A 250 V AC",1,-S1
+2002-1201,,WAGO,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V",26,-X1; -X2; -X3
+REX-C100FK02-V*AN,,RKC (kit sheet; clone controllers are sold under this code),"PID temperature controller 48x48 mm, K thermocouple input, SSR drive output, AC 220 V",2,-A1; -A2
+SSR-40DA,,Fotek,"Solid state relay, 40 A, input 3-32 V DC, output 24-380 V AC",2,-K1; -K2

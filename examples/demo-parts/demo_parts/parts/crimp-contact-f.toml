@@ -1,8 +1,0 @@
-schema = 2
-
-[part]
-mpn = "DEMO-CRIMP-F"
-manufacturer = "Demo"
-description = "Crimp socket contact for the 4-way housings"
-category = "connector"
-class_code = "X"

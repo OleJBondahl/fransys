@@ -369,7 +369,7 @@ d.layout.profile(hide_unused_pins=True)
 
 # Cover paths are relative to this file, so they do not depend on the working directory.
 HERE = Path(__file__).parent
-LOGO = HERE / "assets" / "fransys-mark.svg"
+LOGO = HERE.parent / "assets" / "fransys-mark.svg"
 documents = (
     fr.document(
         fr.DocumentPreset.CABINET_SCHEMATIC, "pump-cabinet", cover=HERE / "cabinet.md", logo=LOGO

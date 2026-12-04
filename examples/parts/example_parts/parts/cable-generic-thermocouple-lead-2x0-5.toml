@@ -1,0 +1,17 @@
+schema = 2
+
+# Generic two-core thermocouple lead, 2 x 0.5 mm2. NOT a catalogue part: the mpn is a plain
+# description because no maker, order number or datasheet is claimed. Both cores are white
+# in the box wiring, so one is encoded white and one brown to tell them apart.
+[part]
+mpn = "2x0.5 thermocouple lead"
+manufacturer = "generic"
+description = "Thermocouple lead, 2 x 0.5 mm2 (generic, no maker datasheet)"
+category = "cable"
+class_code = "W"
+
+[cable_product]
+core_count = 2
+core_colours = ["WH", "BN"]
+gauge_mm2 = "0.5"
+shielded = false

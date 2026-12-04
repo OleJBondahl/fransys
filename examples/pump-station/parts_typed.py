@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal, Never, override
 from fransys import Pin, Throw, TypedDevice, TypedFn
 
 SOURCES = ("example_parts",)
-LIBRARY_DIGEST = "7afe7b2b1136da089149af8755b5f4e57c3a89a1fdd8a01a80b1f64ed7f3a68d"
+LIBRARY_DIGEST = "a8e565725ddc86805594b32d77db3b01f69fd5eece44a6cf987c9ef51bca6239"
 
 
 class P_1085039__port_1(TypedFn):
@@ -94,6 +94,26 @@ class P_1757255(TypedDevice[Literal["x"], "P_1757255"]):
 
         @override
         def __getitem__(self, m: Literal["1", 1, "2", 2, "3", 3]) -> Pin: ...
+
+
+class P_1801_1102__sw(TypedFn):
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...
+
+
+class P_1801_1102(TypedDevice[Literal["sw"], "P_1801_1102"]):
+    mpn: ClassVar[str] = "1801.1102"
+    sw: P_1801_1102__sw
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...
 
 
 class P_1LE1003_0EB42_2AA4__motor(TypedFn):
@@ -218,6 +238,14 @@ class P_21700601(TypedDevice[Literal["x"], "P_21700601"]):
 
 class P_2170465(TypedDevice[Never, "P_2170465"]):
     mpn: ClassVar[str] = "2170465"
+
+
+class P_2x0_5_thermocouple_lead(TypedDevice[Never, "P_2x0_5_thermocouple_lead"]):
+    mpn: ClassVar[str] = "2x0.5 thermocouple lead"
+
+
+class P_2x1_5_heater_lead(TypedDevice[Never, "P_2x1_5_heater_lead"]):
+    mpn: ClassVar[str] = "2x1.5 heater lead"
 
 
 class P_3LD2054_0TK51__main(TypedFn):
@@ -829,5 +857,162 @@ class QUINT4_PS_1AC_24DC_2_5_SC(
         def __getitem__(self, m: Literal["L/+", "N/-", "+", "-", "SIG"]) -> Pin: ...
 
 
+class REX_C100FK02_V_AN__alarm(TypedFn):
+    P_6: Pin
+    P_7: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["6", 6, "7", 7]) -> Pin: ...
+
+
+class REX_C100FK02_V_AN__out_3(TypedFn):
+    P_3: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["3", 3]) -> Pin: ...
+
+
+class REX_C100FK02_V_AN__power(TypedFn):
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...
+
+
+class REX_C100FK02_V_AN__rtd_8(TypedFn):
+    P_8: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["8", 8]) -> Pin: ...
+
+
+class REX_C100FK02_V_AN__ssr_drive(TypedFn):
+    P_4: Pin
+    P_5: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["4", 4, "5", 5]) -> Pin: ...
+
+
+class REX_C100FK02_V_AN__tc_in(TypedFn):
+    P_9: Pin
+    P_10: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["9", 9, "10", 10]) -> Pin: ...
+
+
+class REX_C100FK02_V_AN(
+    TypedDevice[
+        Literal["alarm", "out_3", "power", "rtd_8", "ssr_drive", "tc_in"], "REX_C100FK02_V_AN"
+    ]
+):
+    mpn: ClassVar[str] = "REX-C100FK02-V*AN"
+    alarm: REX_C100FK02_V_AN__alarm
+    out_3: REX_C100FK02_V_AN__out_3
+    power: REX_C100FK02_V_AN__power
+    rtd_8: REX_C100FK02_V_AN__rtd_8
+    ssr_drive: REX_C100FK02_V_AN__ssr_drive
+    tc_in: REX_C100FK02_V_AN__tc_in
+    P_6: Pin
+    P_7: Pin
+    P_3: Pin
+    P_1: Pin
+    P_2: Pin
+    P_8: Pin
+    P_4: Pin
+    P_5: Pin
+    P_9: Pin
+    P_10: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(
+            self,
+            m: Literal[
+                "6", 6, "7", 7, "3", 3, "1", 1, "2", 2, "8", 8, "4", 4, "5", 5, "9", 9, "10", 10
+            ],
+        ) -> Pin: ...
+
+
 class SKX_RIB_2(TypedDevice[Never, "SKX_RIB_2"]):
     mpn: ClassVar[str] = "SKX-RIB-2"
+
+
+class SSR_40DA__input(TypedFn):
+    P_3: Pin
+    P_4: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["3", 3, "4", 4]) -> Pin: ...
+
+
+class SSR_40DA__output(TypedFn):
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...
+
+
+class SSR_40DA(TypedDevice[Literal["input", "output"], "SSR_40DA"]):
+    mpn: ClassVar[str] = "SSR-40DA"
+    input: SSR_40DA__input
+    output: SSR_40DA__output
+    P_3: Pin
+    P_4: Pin
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["3", 3, "4", 4, "1", 1, "2", 2]) -> Pin: ...
+
+
+class a12022000ux0095__heater(TypedFn):
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...
+
+
+class a12022000ux0095(TypedDevice[Literal["heater"], "a12022000ux0095"]):
+    mpn: ClassVar[str] = "a12022000ux0095"
+    heater: a12022000ux0095__heater
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...
+
+
+class a18111600ux0387__sig(TypedFn):
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...
+
+
+class a18111600ux0387(TypedDevice[Literal["sig"], "a18111600ux0387"]):
+    mpn: ClassVar[str] = "a18111600ux0387"
+    sig: a18111600ux0387__sig
+    P_1: Pin
+    P_2: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...

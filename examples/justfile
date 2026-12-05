@@ -1,9 +1,12 @@
+# root workspace members under examples/ belong to the root settings: ruff skips them (R4552)
+skip := `uv run python skip_members.py`
+
 ci:
-    uv run ruff check .
-    uv run ruff format --check .
+    uv run ruff check . {{skip}}
+    uv run ruff format --check . {{skip}}
     uv run ty check
     uv run pytest
 
 fmt:
-    uv run ruff format .
-    uv run ruff check --fix .
+    uv run ruff format . {{skip}}
+    uv run ruff check --fix . {{skip}}

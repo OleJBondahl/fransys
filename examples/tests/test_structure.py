@@ -12,6 +12,7 @@ Three things this design decided and nothing else pins down:
 """
 
 import csv
+import importlib.util
 from pathlib import Path
 
 import fransys as fr
@@ -201,3 +202,25 @@ def test_out_holds_exactly_cabinet_and_all(
             f"{folder}/ differs; missing: {sorted(expected - found)}, "
             f"unexpected: {sorted(found - expected)}"
         )
+
+
+def _skip_members(parent: Path) -> set[str]:
+    """Load `skip_members.py` by path, as the build scripts are loaded, and ask it."""
+    spec = importlib.util.spec_from_file_location(
+        "skip_members", Path(__file__).resolve().parent.parent / "skip_members.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.skip_members(parent / "pyproject.toml")
+
+
+def test_root_workspace_members_are_skipped(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.uv.workspace]\nmembers = ["packages/a", "examples/x", "examples/y"]\n'
+    )
+    assert _skip_members(tmp_path) == {"x", "y"}
+
+
+def test_nothing_is_skipped_without_a_parent_pyproject(tmp_path: Path) -> None:
+    assert _skip_members(tmp_path) == set()

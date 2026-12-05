@@ -1,0 +1,20 @@
+schema = 2
+
+[part]
+mpn = "DEMO-HEATER-24"
+manufacturer = "Demo"
+description = "Heater, 24 V DC, two-wire with polarity marked"
+category = "generic"
+class_code = "E"
+
+[[function]]
+name = "load"
+kind = "load"
+ports = [
+    { name = "+", role = "generic", conductor = "L+" },
+    { name = "-", role = "generic", conductor = "L-" },
+]
+
+[function.operating]
+voltage = [{ nom = "24 V", at = ["DC"] }]
+nominal_power = "50 W"

@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import time
+import tomllib
 from collections.abc import Callable, MutableMapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -179,9 +180,21 @@ def source_files(root: Path) -> list[Path]:
     return sorted(root.glob("packages/*/src/**/*.py"))
 
 
+def root_owned(rel: str, root: Path) -> bool:
+    """Whether the repo path `rel` is the root's own (R4547): outside `examples/` always, under it only in a root workspace member.
+
+    The examples folders belong to the examples export; the members are read from the root `pyproject.toml`.
+    """
+    if not rel.startswith("examples/"):
+        return True
+    members = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["uv"]["workspace"]["members"]
+    return any(rel.startswith(f"{m}/") for m in members if m.startswith("examples/"))
+
+
 def test_files(root: Path) -> list[Path]:
-    """Every `.py` under `packages/*/tests`, `tests` and the root-level `*/tests` (the internal tools'), sorted: the one walk of the test trees."""
-    return sorted(f for pattern in ("packages/*/tests/**/*.py", "tests/**/*.py", "*/tests/**/*.py") for f in root.glob(pattern))
+    """Every root-owned `.py` under `packages/*/tests`, `tests` and the root-level `*/tests`, sorted: the one walk of the test trees."""
+    found = (f for pattern in ("packages/*/tests/**/*.py", "tests/**/*.py", "*/tests/**/*.py") for f in root.glob(pattern))
+    return sorted(f for f in found if root_owned(f.relative_to(root).as_posix(), root))
 
 
 if __name__ == "__main__":

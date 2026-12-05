@@ -46,17 +46,18 @@ def load_script(module_name: str, filename: str):
 
 
 def tracked() -> list[str]:
-    """Every git-tracked path of the repo, relative to the root."""
+    """Every root-owned git-tracked path of the repo, relative to the root (`root_owned`)."""
     out = subprocess.run(  # noqa: S603  git from PATH, fixed args only
         ["git", "-C", str(ROOT), "ls-files"],  # noqa: S607  git from PATH
         check=True,
         capture_output=True,
         text=True,
     )
-    return out.stdout.splitlines()
+    return [p for p in out.stdout.splitlines() if root_owned(p, ROOT)]
 
 
 ci_gates = load_script("fransys_ci_gates", "ci_gates.py")
+root_owned = ci_gates.root_owned
 
 
 class Import(NamedTuple):

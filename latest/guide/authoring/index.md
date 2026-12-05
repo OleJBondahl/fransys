@@ -18,7 +18,7 @@ The sections after them list the one-call tasks.
 ## Name a place and a function block
 
 A place is where units and field devices stand: a room, a site, a ship's hold. `d.location("HOLD", text)`
-names it, and `place="HOLD"` on `d.device` or `fr.design` puts devices there. A cabinet is not a place.
+names it and returns its `fr.Location`; `place=` on `d.device` takes that handle and puts devices there. `fr.design(place="HOLD")` declares the default place, and `d.location("HOLD", "")` then returns its handle. A cabinet is not a place.
 It is a unit that holds components, units and wires (see `units.md`). A function block is one circuit,
 such as one pump's or one string's: `with d.function("LAMPS", text):` puts every device made inside it
 in that block, and a circuit is never a place. Tags are bare: `"HOLD"`, never `"+HOLD"`, and a prefixed
@@ -29,7 +29,7 @@ What `place=` changes, on every call that takes it.
 | value | effect |
 |---|---|
 | `...` (the default) | The item takes the design's place, the one `fr.design(place=)` named. With none named, it has no place. |
-| `"HOLD"` | The item stands in that place. Its designation gains the prefix `+HOLD`, or `+HOLD+BATT` in a nested place. The place must be declared with `d.location` or named by `fr.design(place=)`; any other name raises an error listing the declared places. |
+| `hold` | The `fr.Location` that `d.location("HOLD", text)` returned. The item stands in that place. Its designation gains the prefix `+HOLD`, or `+HOLD+BATT` in a nested place. A name string raises an error, and so does a handle for a place this design has not declared; the error lists the declared places. |
 | `None` | The item has no place, even when the design names one. |
 
 A place sorts the lists by place and sets the `+` part of the printed designation. It does not move a cell on a drawing: `d.series` does.
@@ -163,10 +163,14 @@ import fransys as fr
 from fransys.colours import BU
 
 d = fr.design("demo_parts")
-dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
+psu = d.device("G1", "DEMO-PSU-24")
 feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
+back = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
+d.series(psu.output["+"], feed, wire=(BU, 0.75))
+d.series(back, psu.output["-"], wire=(BU, 0.75))
+d.dc_supply("24VDC", plus=feed[1], minus=back[1], voltage=24)
 for tag in ("H1", "H2", "H3"):
-    d.series(dc.plus, feed, d.device(tag, "DEMO-LAMP-24").lamp, dc.minus, wire=(BU, 0.75))
+    d.series(feed, d.device(tag, "DEMO-LAMP-24").lamp, back, wire=(BU, 0.75))
 ```
 
 ## Power rails
@@ -227,11 +231,11 @@ dc = d.dc_supply("24VDC", plus=x1[1], minus=x1[2], voltage=24)
 `d.mate(a, b)` plugs connector `a` into connector `b`, each a device with one function
 (`units.md` covers a mate across a unit boundary).
 
-A mate between two drawings (two units, say) draws an OFF stub at each mated pin that names the partner pin. A mate inside one drawing, a function on two mates and a harness line are refused in 0.22 (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
+A mate between two drawings (two units, say) draws an OFF stub at each mated pin that names the partner pin. A mate inside one drawing, a function on two mates and a harness line are refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
 
 ## Add a harness
 
-`d.harness("W5")` adds a harness item: see `harnesses.md`. Refused in 0.22 (`MATES_DISABLED`): its drawing has no correctness guarantee yet; use a cable.
+`d.harness("W5")` adds a harness item: see `harnesses.md`. Refused for now (`MATES_DISABLED`): its drawing has no correctness guarantee yet; use a cable.
 
 
 ## Request a PLC channel
@@ -275,13 +279,16 @@ import fransys as fr
 from fransys.colours import BU
 
 d = fr.design("demo_parts")
-dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
+psu = d.device("G1", "DEMO-PSU-24")
+feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
+d.series(psu.output["+"], feed, wire=(BU, 0.75))
+d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
 a1 = d.device("A1", "DEMO-PLC-DI-16")
 io_list = [f"Sensor {n}" for n in range(1, 17)]  # the IO list, in channel order
 for number, name in enumerate(io_list, start=1):
     sensor = d.device(f"S{number}", "DEMO-PB-NC")
     sensor.sw.plc(fr.DI, name)
-    d.series(dc.plus, sensor.sw, a1, wire=(BU, 0.75))  # S1 takes -A1:1, S2 takes -A1:2, ...
+    d.series(feed, sensor.sw, a1, wire=(BU, 0.75))  # S1 takes -A1:1, S2 takes -A1:2, ...
 ```
 
 To reproduce an existing channel map, write the paths in channel order. Use the fixed form for a
@@ -290,12 +297,15 @@ channel 1 needs `a1.di_5` for the second path. The paths after it continue from 
 
 ```python
 d = fr.design("demo_parts")
-dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
+psu = d.device("G1", "DEMO-PSU-24")
+feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
+d.series(psu.output["+"], feed, wire=(BU, 0.75))
+d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
 a1 = d.device("A1", "DEMO-PLC-DI-16")
 start, reset, stop = (d.device(tag, "DEMO-PB-NC") for tag in ("S1", "S2", "S3"))
-d.series(dc.plus, start.sw, a1, wire=(BU, 0.75))      # channel 1
-d.series(dc.plus, reset.sw, a1.di_5, wire=(BU, 0.75))  # fixed: channel 5, after a gap
-d.series(dc.plus, stop.sw, a1, wire=(BU, 0.75))       # channel 2: the lowest free one
+d.series(feed, start.sw, a1, wire=(BU, 0.75))      # channel 1
+d.series(feed, reset.sw, a1.di_5, wire=(BU, 0.75))  # fixed: channel 5, after a gap
+d.series(feed, stop.sw, a1, wire=(BU, 0.75))       # channel 2: the lowest free one
 ```
 
 ## Title block, revision

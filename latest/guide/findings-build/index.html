@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/findings-build/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/findings-build/">
       
       
       
@@ -867,6 +867,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1690,33 +1717,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -1982,8 +1982,8 @@
 <td>ERROR</td>
 <td>validators</td>
 <td>consumer</td>
-<td>A project number, release name or document cover stem holds a sign character the export file name would turn into the reference sign, so two names could become one file.</td>
-<td>Rename it without "=" or "+". Write: d.project(title="Demo plant", number="P-1001", customer="Demo Co", revision=1, author="OJB")</td>
+<td>A project number, release name or document cover stem holds a sign character the export file name would turn into the reference sign, so two names could become one file; or a composed export file name that Windows refuses (a character such as a colon or a question mark, a trailing dot or a device name such as CON).</td>
+<td>Rename it without "=", "+", a colon, a question mark or a device name. Write: d.project(title="Demo plant", number="P-1001", customer="Demo Co", revision=1, author="OJB")</td>
 </tr>
 <tr>
 <td><a id="file_unreadable"></a>FILE_UNREADABLE</td>
@@ -2007,7 +2007,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>Two or more ends of one cable print the same text in its drawing.</td>
-<td>Give each cable end its own text with distinct locations or distinct tags. Write: d.device("X2", "DEMO-CONN-2P", place="A2")</td>
+<td>Give each cable end its own text with distinct locations or distinct tags. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)</td>
 </tr>
 <tr>
 <td><a id="multiline_string"></a>MULTILINE_STRING</td>
@@ -2079,7 +2079,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>Two items print the same product designation (location plus own label): both at one location or, unplaced, both unnumbered alike in one unit instance.</td>
-<td>Give each item a distinct location or label: place one elsewhere, or tag it. Write: d.device("X2", "DEMO-CONN-2P", place="A2")</td>
+<td>Give each item a distinct location or label: place one elsewhere, or tag it. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)</td>
 </tr>
 <tr>
 <td><a id="reference_designation_duplicate"></a>REFERENCE_DESIGNATION_DUPLICATE</td>
@@ -2087,7 +2087,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>Two items in the function or location aspect print the same full reference designation (e.g. two unit instances at one location).</td>
-<td>Place the two items at different locations so their designations differ. Write: d.device("X2", "DEMO-CONN-2P", place="A2")</td>
+<td>Place the two items at different locations so their designations differ. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)</td>
 </tr>
 <tr>
 <td><a id="toml_invalid"></a>TOML_INVALID</td>
@@ -2142,7 +2142,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

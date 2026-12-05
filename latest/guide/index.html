@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/">
       
       
       
@@ -1063,6 +1063,33 @@
   
   
     <li class="md-nav__item">
+      <a href="./new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="./moving-to-0.22/" class="md-nav__link">
         
   
@@ -1876,33 +1903,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2376,7 +2376,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>name a place</td>
-<td><code>d.location("HOLD", text)</code>, then <code>place="HOLD"</code></td>
+<td><code>hold = d.location("HOLD", text)</code>, then <code>place=hold</code></td>
 <td>authoring.md, name a place</td>
 </tr>
 <tr>
@@ -2506,12 +2506,12 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>plug a connector</td>
-<td><code>d.mate(a, b)</code> between two drawings; inside one drawing refused in 0.22 (<code>MATES_DISABLED</code>): draw a cable or wires</td>
+<td><code>d.mate(a, b)</code> between two drawings; inside one drawing refused for now (<code>MATES_DISABLED</code>): draw a cable or wires</td>
 <td>authoring.md, plug a connector</td>
 </tr>
 <tr>
 <td>add a harness</td>
-<td>refused in 0.22 (<code>MATES_DISABLED</code>): use a cable</td>
+<td>refused for now (<code>MATES_DISABLED</code>): use a cable</td>
 <td>harnesses.md, add a harness</td>
 </tr>
 <tr>
@@ -2723,7 +2723,8 @@ found an <code>ERROR</code>. A design with no document has nothing to draw, so <
 </ul>
 <h3 id="moving-from-an-older-release">Moving from an older release</h3>
 <ul>
-<li><code>moving-to-0.23.md</code>: what 0.23 adds, what stays refused, and the known issues, with a section for each release up to 0.23.18 and the breaking changes first.</li>
+<li><code>moving-to-0.23.md</code>: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.</li>
+<li><code>new-in-0.23.md</code>: what each 0.23 release added, newest first, with no change needed on your side.</li>
 <li><code>moving-to-0.22.md</code>: the elecdef <code>Rating</code>, the new <code>Operating</code> fields and <code>Current</code> from <code>fr.elecdef</code>.</li>
 <li><code>moving-to-0.20.md</code>: the new <code>fr.rebaseline</code> call for baselines cut by an older release.</li>
 <li><code>moving-to-0.19.md</code>: the detail calls that moved to <code>d.detail</code>, and the rewrite from <code>d.wire</code> to <code>d.series</code>.</li>
@@ -2768,7 +2769,7 @@ found an <code>ERROR</code>. A design with no document has nothing to draw, so <
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/authoring/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/authoring/">
       
       
       
@@ -1091,6 +1091,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1904,33 +1931,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2356,7 +2356,7 @@ loop over a table, a function for a circuit that repeats. Both use the same call
 The sections after them list the one-call tasks.</p>
 <h2 id="name-a-place-and-a-function-block">Name a place and a function block</h2>
 <p>A place is where units and field devices stand: a room, a site, a ship's hold. <code>d.location("HOLD", text)</code>
-names it, and <code>place="HOLD"</code> on <code>d.device</code> or <code>fr.design</code> puts devices there. A cabinet is not a place.
+names it and returns its <code>fr.Location</code>; <code>place=</code> on <code>d.device</code> takes that handle and puts devices there. <code>fr.design(place="HOLD")</code> declares the default place, and <code>d.location("HOLD", "")</code> then returns its handle. A cabinet is not a place.
 It is a unit that holds components, units and wires (see <code>units.md</code>). A function block is one circuit,
 such as one pump's or one string's: <code>with d.function("LAMPS", text):</code> puts every device made inside it
 in that block, and a circuit is never a place. Tags are bare: <code>"HOLD"</code>, never <code>"+HOLD"</code>, and a prefixed
@@ -2375,8 +2375,8 @@ tag raises.</p>
 <td>The item takes the design's place, the one <code>fr.design(place=)</code> named. With none named, it has no place.</td>
 </tr>
 <tr>
-<td><code>"HOLD"</code></td>
-<td>The item stands in that place. Its designation gains the prefix <code>+HOLD</code>, or <code>+HOLD+BATT</code> in a nested place. The place must be declared with <code>d.location</code> or named by <code>fr.design(place=)</code>; any other name raises an error listing the declared places.</td>
+<td><code>hold</code></td>
+<td>The <code>fr.Location</code> that <code>d.location("HOLD", text)</code> returned. The item stands in that place. Its designation gains the prefix <code>+HOLD</code>, or <code>+HOLD+BATT</code> in a nested place. A name string raises an error, and so does a handle for a place this design has not declared; the error lists the declared places.</td>
 </tr>
 <tr>
 <td><code>None</code></td>
@@ -2487,10 +2487,14 @@ inner side and <code>W1.core</code> on the outer side.</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fransys.colours</span><span class="w"> </span><span class="kn">import</span> <span class="n">BU</span>
 
 <span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
-<span class="n">dc</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+<span class="n">psu</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span>
 <span class="n">feed</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"24V"</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">back</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"0V"</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"+"</span><span class="p">],</span> <span class="n">feed</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">back</span><span class="p">,</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">plus</span><span class="o">=</span><span class="n">feed</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">minus</span><span class="o">=</span><span class="n">back</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"H1"</span><span class="p">,</span> <span class="s2">"H2"</span><span class="p">,</span> <span class="s2">"H3"</span><span class="p">):</span>
-    <span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">feed</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+    <span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">feed</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">back</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
 </code></pre></div>
 <h2 id="power-rails">Power rails</h2>
 <p>A power rail is declared, never guessed. <code>rail=True</code> on a bridged run (<code>x1.run("24V", 4, bridged=True, rail=True)</code>) or on
@@ -2534,9 +2538,9 @@ A branch from the common feed is a second series; one looped at the line screws 
 <h2 id="plug-a-connector">Plug a connector</h2>
 <p><code>d.mate(a, b)</code> plugs connector <code>a</code> into connector <code>b</code>, each a device with one function
 (<code>units.md</code> covers a mate across a unit boundary).</p>
-<p>A mate between two drawings (two units, say) draws an OFF stub at each mated pin that names the partner pin. A mate inside one drawing, a function on two mates and a harness line are refused in 0.22 (<code>MATES_DISABLED</code>, an ERROR): draw the link as a cable or wires.</p>
+<p>A mate between two drawings (two units, say) draws an OFF stub at each mated pin that names the partner pin. A mate inside one drawing, a function on two mates and a harness line are refused for now (<code>MATES_DISABLED</code>, an ERROR): draw the link as a cable or wires.</p>
 <h2 id="add-a-harness">Add a harness</h2>
-<p><code>d.harness("W5")</code> adds a harness item: see <code>harnesses.md</code>. Refused in 0.22 (<code>MATES_DISABLED</code>): its drawing has no correctness guarantee yet; use a cable.</p>
+<p><code>d.harness("W5")</code> adds a harness item: see <code>harnesses.md</code>. Refused for now (<code>MATES_DISABLED</code>): its drawing has no correctness guarantee yet; use a cable.</p>
 <h2 id="request-a-plc-channel">Request a PLC channel</h2>
 <p><code>K1.coil.plc(fr.DO, "Pump run")</code> asks for a digital output named for the signal, and
 <code>.scale("%", raw=(4, 20), eng=("0", "266"))</code> scales an analogue one. The range reaches the Wago rack XML only.
@@ -2589,24 +2593,30 @@ its next free terminal.</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fransys.colours</span><span class="w"> </span><span class="kn">import</span> <span class="n">BU</span>
 
 <span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
-<span class="n">dc</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+<span class="n">psu</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span>
+<span class="n">feed</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"24V"</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"+"</span><span class="p">],</span> <span class="n">feed</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">plus</span><span class="o">=</span><span class="n">feed</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">minus</span><span class="o">=</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
 <span class="n">a1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"A1"</span><span class="p">,</span> <span class="s2">"DEMO-PLC-DI-16"</span><span class="p">)</span>
 <span class="n">io_list</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"Sensor </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">17</span><span class="p">)]</span>  <span class="c1"># the IO list, in channel order</span>
 <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">io_list</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
     <span class="n">sensor</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">"S</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"DEMO-PB-NC"</span><span class="p">)</span>
     <span class="n">sensor</span><span class="o">.</span><span class="n">sw</span><span class="o">.</span><span class="n">plc</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">DI</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-    <span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">sensor</span><span class="o">.</span><span class="n">sw</span><span class="p">,</span> <span class="n">a1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>  <span class="c1"># S1 takes -A1:1, S2 takes -A1:2, ...</span>
+    <span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">feed</span><span class="p">,</span> <span class="n">sensor</span><span class="o">.</span><span class="n">sw</span><span class="p">,</span> <span class="n">a1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>  <span class="c1"># S1 takes -A1:1, S2 takes -A1:2, ...</span>
 </code></pre></div>
 <p>To reproduce an existing channel map, write the paths in channel order. Use the fixed form for a
 channel that call order cannot reach, such as one after a gap. A program that reads channel 5 after
 channel 1 needs <code>a1.di_5</code> for the second path. The paths after it continue from channel 2.</p>
 <div class="highlight"><pre><span></span><code><span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
-<span class="n">dc</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+<span class="n">psu</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span>
+<span class="n">feed</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"24V"</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"+"</span><span class="p">],</span> <span class="n">feed</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">plus</span><span class="o">=</span><span class="n">feed</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">minus</span><span class="o">=</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
 <span class="n">a1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"A1"</span><span class="p">,</span> <span class="s2">"DEMO-PLC-DI-16"</span><span class="p">)</span>
 <span class="n">start</span><span class="p">,</span> <span class="n">reset</span><span class="p">,</span> <span class="n">stop</span> <span class="o">=</span> <span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">"DEMO-PB-NC"</span><span class="p">)</span> <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"S1"</span><span class="p">,</span> <span class="s2">"S2"</span><span class="p">,</span> <span class="s2">"S3"</span><span class="p">))</span>
-<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">start</span><span class="o">.</span><span class="n">sw</span><span class="p">,</span> <span class="n">a1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>      <span class="c1"># channel 1</span>
-<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">reset</span><span class="o">.</span><span class="n">sw</span><span class="p">,</span> <span class="n">a1</span><span class="o">.</span><span class="n">di_5</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>  <span class="c1"># fixed: channel 5, after a gap</span>
-<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">stop</span><span class="o">.</span><span class="n">sw</span><span class="p">,</span> <span class="n">a1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>       <span class="c1"># channel 2: the lowest free one</span>
+<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">feed</span><span class="p">,</span> <span class="n">start</span><span class="o">.</span><span class="n">sw</span><span class="p">,</span> <span class="n">a1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>      <span class="c1"># channel 1</span>
+<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">feed</span><span class="p">,</span> <span class="n">reset</span><span class="o">.</span><span class="n">sw</span><span class="p">,</span> <span class="n">a1</span><span class="o">.</span><span class="n">di_5</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>  <span class="c1"># fixed: channel 5, after a gap</span>
+<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">feed</span><span class="p">,</span> <span class="n">stop</span><span class="o">.</span><span class="n">sw</span><span class="p">,</span> <span class="n">a1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>       <span class="c1"># channel 2: the lowest free one</span>
 </code></pre></div>
 <h2 id="title-block-revision">Title block, revision</h2>
 <p><code>d.project(title=, number=, customer=, ...)</code> fills the title block and <code>d.revision(1, date=, text=)</code>
@@ -2646,7 +2656,7 @@ adds a history line. Both are optional.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

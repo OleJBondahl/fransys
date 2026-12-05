@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/keywords/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/keywords/">
       
       
       
@@ -1008,6 +1008,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1821,33 +1848,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2218,6 +2218,7 @@ two digital kinds. Use the full member, <code>fr.elecdef.Signal.&lt;NAME&gt;</co
 <li><code>SupplyRail</code>: one rail of a supply, such as <code>supply.L1</code> or <code>supply.plus</code>.</li>
 <li><code>UnitDef</code>: what <code>@fr.unit</code> returns, the release of one unit. <code>d.add(definition, "U1")</code> builds it; a function that takes build arguments returns one.</li>
 <li><code>Throw</code>: one throw of a changeover, <code>k1.co.no</code> or <code>k1.co.nc</code>. It stands in a <code>d.series</code> call as an element. A consumer does not build one (its <code>fns</code> are the changeover functions). A generated parts module declares it on every changeover function.</li>
+<li><code>Location</code>: a declared place, what <code>d.location(name, text)</code> returns. <code>place=</code> on <code>d.device</code>, <code>d.cable</code>, <code>d.terminal_strip</code>, <code>d.add</code>, <code>d.harness</code> and <code>d.rack</code> takes it; a name string is refused.</li>
 <li><code>TypedDevice</code>: the base a generated parts module subclasses once for each part. Its <code>mpn</code> is its whole contract. It adds no behaviour: the subclass only declares functions and pins.</li>
 <li><code>TypedFn</code>: the base a generated parts module subclasses for one function of one part. It adds no behaviour. Its subclass declares pins for the type checker.</li>
 <li><code>BuildResult</code>: the result of <code>fr.build</code>, and only <code>fr.build</code> makes one: <code>BuildResult(...)</code> raises <code>TypeError</code>, and so does <code>dataclasses.replace</code> with another <code>model</code> or <code>findings</code>; annotate with it and never construct it. It holds <code>model</code>, the frozen and laid-out <code>Model</code>, <code>findings</code>, every finding collected while building it, and <code>settings</code>, the <code>Settings</code> the build used. <code>drawings</code> holds each schematic page's <code>Drawing</code>, with its placed <code>rows</code> (see <code>readability.md</code>). <code>page_svgs</code> holds each schematic page's SVG, drawn once and reused by <code>check</code> and <code>write</code>. <code>diagrams</code> holds the block-diagram sheets the document keeps, and is empty when it keeps none.</li>
@@ -2310,7 +2311,7 @@ rarely does.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

@@ -20,7 +20,7 @@ Layout draws the structure you author and invents none. This page says what layo
 - **Flat designs.** A design of devices joined by point-to-point `d.series` calls is drawn from its nets alone. Circuits that share no net fill pages one after the other. One large connected circuit with no declared supply piles onto a single page and overflows it. Declare the supply and write each path as a series (see `detail.md`).
 
 The `draw` helper below builds a cabinet and reads its findings. The block after it builds twelve relays on
-one declared 24 V supply.
+a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the strips' first terminals.
 
 ```python
 from pathlib import Path
@@ -69,15 +69,26 @@ def draw(body, top=None):
 ```
 
 ```python
+def supply(c):
+    """The supply feeds a bridged 24 V strip and a bridged 0 V strip; each consumer takes a free point of each."""
+    psu = c.device("G1", "DEMO-PSU-24")
+    plus = c.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
+    minus = c.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
+    c.series(psu.output["+"], plus, wire=(BU, 0.75))
+    c.series(minus, psu.output["-"], wire=(BU, 0.75))
+    return plus, minus
+
+
 def relays(c):
-    dc = c.dc_supply("24VDC", c.device("G1", "DEMO-PSU-24").output)
+    plus, minus = supply(c)
+    c.dc_supply("24VDC", plus=plus[1], minus=minus[1], voltage=24)
     for i in range(1, 13):
         with c.function(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
-        c.series(dc.plus, k.coil, dc.minus, wire=(BU, 0.75))
+        c.series(plus, k.coil, minus, wire=(BU, 0.75))
 
 
-declared, _ = draw(relays)
+fed, _ = draw(relays)
 ```
 
 ## A checklist for a readable cabinet
@@ -102,12 +113,11 @@ Authored numbers live on the profile. A unit sets its own in its body, and a uni
 
 ```python
 def circuits(c, hide):
-    psu = c.device("G1", "DEMO-PSU-24")
-    dc = c.dc_supply("24VDC", psu.output)
+    plus, minus = supply(c)
     for i in range(1, 34):
         with c.function(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
-            c.series(dc.plus, k.coil, dc.minus, wire=(BU, 0.75))
+            c.series(plus, k.coil, minus, wire=(BU, 0.75))
     c.layout.profile(hide_unused_pins=hide)
 
 
@@ -184,11 +194,11 @@ The profile sets the numbers, and the hints set the page order.
 
 ```python
 def numbers(c):
-    dc = c.dc_supply("24VDC", c.device("G1", "DEMO-PSU-24").output)
+    plus, minus = supply(c)
     for i in range(1, 34):
         with c.function(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
-            c.series(dc.plus, k.coil, dc.minus, wire=(BU, 0.75))
+            c.series(plus, k.coil, minus, wire=(BU, 0.75))
 
 
 draw(lambda c: (numbers(c), c.layout.profile(hide_unused_pins=True)))

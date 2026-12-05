@@ -191,13 +191,14 @@ assert len(fr.derive.units(fr.build(d).model)) == 2
 ## Reaching a unit from outside
 
 A container reaches a unit's connector with a cable core onto its pin, `d.cable("W1", P.CBL).core(1, plug[1], io.X1[1])`.
-A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused in 0.22 (`MATES_DISABLED`). A `d.series` wire onto a male or female connector of a nested
+A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused for now (`MATES_DISABLED`). A `d.series` wire onto a male or female connector of a nested
 unit gives the warning `CONNECTOR_WIRED_WITHOUT_MATE`; a cable core onto it and a screw terminal give none.
 
 A unit built alone, with nothing outside it, leaves its interface unconnected, and
 `BOUNDARY_UNCONNECTED` stays silent: an open interface is what the next integrator connects.
 The finding fires once the unit sits inside something larger and an interface device is neither
 wired nor `unused`.
+A terminal joined only by `d.earth` counts as open too: give it `interface=False`, or earth it in the parent with `d.earth`.
 
 Nets do not cross a unit boundary. Join across it with `d.series(a, b, wire=...)`. A net with pins in two units that no wire joins gives
 `NET_ACROSS_UNIT_BOUNDARY_OPEN` or `NET_ACROSS_UNIT_BOUNDARY_JOINED`, which names the net and the boundary pin.

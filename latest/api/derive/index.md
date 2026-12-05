@@ -387,6 +387,16 @@ def cdp_kind(signal: Signal) -> str
 
 The CDP kind of a signal type: `DI`, `DO`, `AI` or `AO`; a Pt100 is `AI`, a relay output `DO`.
 
+### cdp_module_name
+
+```python
+def cdp_module_name(entry: CdpRackModule) -> str
+```
+
+`<order>_<channels><kind>_<letter>`; a module of mixed kinds is `<order>` at ordinal 0, else `<order>_<letter>`.
+
+The ordinal counts the modules of one order number in the rack, so no two names of a rack are equal.
+
 ### cell_destination
 
 ```python
@@ -620,27 +630,6 @@ Returns:
     Every `Conductor` in `model`, keyed by id; the model's own table, so nothing is
     copied. Empty when the model holds none.
 
-### conductors_on_item
-
-```python
-def conductors_on_item(model: Model, item: Id[Item]) -> frozendict[Id[Item], frozendict[PortBoundary, tuple[Id[Conductor], ...]]]
-```
-
-`item`'s conductors, grouped by terminal child item and then by port role.
-
-Holds only the `terminal`-facet children with a conductor and, per child, only the roles with
-one; a conductor with both ends on one child is listed once per role it touches.
-
-Args:
-    model: The model to read.
-    item: The item whose terminal children's conductors are grouped.
-
-Returns:
-    `item`'s terminal children, each mapped to its conductors by `PortBoundary`.
-
-Raises:
-    SchemaError: `item` is not an item of `model`.
-
 ### connected_ports
 
 ```python
@@ -709,15 +698,22 @@ def connector_pin_mates(model: Model, pins: AbstractSet[Id[Port]]) -> tuple[PinM
 
 Each mate's equal-named pins of `pins`, upper (plug) side first, in id order.
 
+### connector_pin_names
+
+```python
+def connector_pin_names(functions: Iterable[FunctionTemplate], ports: Iterable[PortTemplate]) -> tuple[str, ...]
+```
+
+The names of the pins of the connector functions among `functions`, in natural order.
+
 ### connector_pin_views
 
 ```python
-def connector_pin_views(model: Model, chained: AbstractSet[Id[Item]], wired: AbstractSet[Id[Port]]) -> tuple[PinView, ...]
+def connector_pin_views(model: Model, wired: AbstractSet[Id[Port]]) -> tuple[PinView, ...]
 ```
 
 One row per pin of each connector function, in port id order.
 
-A connector of an item in `chained` (a device chain's member) stays whole and has no row.
 A pin is drawn if it or its mate is in `wired`, or it is on a unit boundary whose function
 has no such pin. `wired` is the engine's set of ports on kept connections.
 
@@ -908,27 +904,6 @@ def csv_dialect(form: ExportForm) -> type[csv.Dialect]
 ```
 
 The `csv` dialect of the CSV form: Excel's with the form's delimiter, quoting and newline.
-
-### current_chains
-
-```python
-def current_chains(model: Model) -> tuple[CurrentChain, ...]
-```
-
-The rated current paths of `model` grouped by loop, and what bounds each.
-
-The result is `facts.current.chains.chains_unordered`, whose module docstring holds the graph
-and the law, with each chain's positions run in path order from its supply end.
-A chain's positions are edges of a block; its end ports are the nodes one
-position touches. The supply end is the end with the best `port_potential_rank`; with no
-ranked end, or a tie, the lower designation text. The positions follow a walk from it.
-
-A block that is no path (a loop with no end, a star, a position in parallel) runs by a
-depth-first walk from its best end, or its best node when it has none; at a fork the
-position with the lower designation text goes first, function ids only on equal texts.
-Chains sort by their ordered positions'
-functions, so the result is the same for any record order. Cached
-on `model.digest`, the last few results of `chain_blocks`.
 
 ### current_revision
 
@@ -1336,7 +1311,7 @@ def enclosing_boards(model: HasTables, item: Id[Item]) -> tuple[Id[Item], ...]
 
 `item` and its ancestors by `Item.parent` that carry a `pcb` facet, outermost first.
 
-`item` itself is included when it is one. Cycle-safe: a `parent` cycle ends the walk.
+`item` itself is included when it is one.
 The board parts come from the per-model unit index. The one predicate every board-membership
 question in this repo answers: `derive.designation.designating_ancestors` (item
 designations, excluding `item` itself; it walks boards and harnesses alike),
@@ -1484,7 +1459,6 @@ Whether `item` is external: it, or any item on its `parent` chain, has `external
 
 The terminals of an external strip and the modules of an external rack are therefore
 external without each carrying the flag. `installed` is a separate fact and is not read.
-A `parent` cycle ends the walk (`validators.structure` reports it as `CONTAINMENT_CYCLE`).
 Reads the per-model unit index.
 
 Raises:
@@ -1563,27 +1537,6 @@ def first_fit_lanes(spans: Sequence[tuple[int, int]]) -> tuple[int, ...]
 ```
 
 Each `(first, last)` span's lane in the given order: the lowest lane free before `first`.
-
-### first_leg
-
-```python
-def first_leg(model: Model, net: Id[Net], *, from_item: Id[Item]) -> Id[Port] | None
-```
-
-The port of `net` that is the first leg out of `from_item`.
-
-The smallest port joined by one `Conductor` to `from_item`'s port on `net`, else the smallest.
-
-Args:
-    model: The model to read.
-    net: The net whose first leg out of `from_item` is found.
-    from_item: The item the leg starts from, keyword-only.
-
-Returns:
-    The port id, or `None` when `from_item` has no port on `net` or no candidate exists.
-
-Raises:
-    SchemaError: `net` is not a net, or `from_item` not an item, of `model`.
 
 ### fold_level
 
@@ -1737,14 +1690,6 @@ def function_moves(model: Model) -> dict[Id[Function], Id[AspectNode]]
 
 Each function drawn away from its home: the block its wires were authored in.
 
-### function_operating
-
-```python
-def function_operating(model: Model, function: Id[Function]) -> Operating | None
-```
-
-The operating envelope of `function`'s template; `None` with no template or no facet (no part fallback).
-
 ### function_placements
 
 ```python
@@ -1770,17 +1715,6 @@ def function_ports(model: Model, function: Id[Function]) -> tuple[Id[Port], ...]
 ```
 
 The ports of `function`, in `Id` order.
-
-### function_rating
-
-```python
-def function_rating(model: Model, function: Id[Function]) -> Rating | None
-```
-
-The rating of `function`: its template's, else its part's; `None` when neither has one.
-
-The part is the template's part when the function has a template, else its item's part. Use this on a
-built model; before a build use d.rating.
 
 ### function_replicas
 
@@ -1993,6 +1927,14 @@ def has_project(model: Model) -> bool
 ```
 
 Whether the model holds a project.
+
+### has_terminal_template
+
+```python
+def has_terminal_template(functions: Iterable[FunctionTemplate]) -> bool
+```
+
+Whether any of `functions` is a terminal function.
 
 ### hidden_pins
 
@@ -2402,8 +2344,7 @@ def keep_whole_sets(model: Model) -> KeepWhole
 
 The `KeepWhole` sets of `model`: add-on item boxes, pole groups and units with a line.
 
-An item box is today approximated by "an item with children": the generic-box test lives in
-layout (`read/views.box_drawn`, needs the symbol rules) until EL-2 gives `function_role.box`.
+An item box is "an item with children".
 
 ### kind_sheet
 
@@ -2587,17 +2528,6 @@ def listing_revision_text(listing: Listing) -> str
 
 The `v.r` text of the version and revision of the unit a baseline listing lists.
 
-### load_limits
-
-```python
-def load_limits(model: Model) -> tuple[LoadLimit, ...]
-```
-
-The draw of each load edge and the limit that bounds it, per current kind.
-
-A load with no stated draw, no current kind or fewer than two conductive ports has no entry.
-One load at a time is added to the graph, so the loads never bound each other.
-
 ### location_fold
 
 ```python
@@ -2733,12 +2663,10 @@ Two names with equal keys in one namespace are one name to Windows, macOS, KiCad
 ### natural_key
 
 ```python
-def natural_key(text: str) -> NaturalKey
+def natural_key(text: str, *, case_sensitive: bool=True) -> NaturalKey
 ```
 
-Sort key of a printed text: refdef's, so `-W2` sorts before `-W10`.
-
-Digit runs compare by value, text runs as strings; the whole text is the last tie.
+A sort key: digit runs by value, text runs as text, numbers first, then the raw text.
 
 ### nested_boundary_functions
 
@@ -2755,14 +2683,6 @@ def nested_units(model: Model, unit: Id[Unit] | None) -> tuple[Id[Unit], ...]
 ```
 
 Every unit nested in `unit`'s subtree, in table order; `None` is every unit of the model.
-
-### net_class_role
-
-```python
-def net_class_role(model: Model, net: Id[Net]) -> NetClassRole
-```
-
-The role of a declared net: its class's row.
 
 ### net_of
 
@@ -3214,14 +3134,6 @@ One row per function template of each part, a part with none gets one row; sorte
 Reads the parts a model holds, built or not: no item is needed. The rating is
 the template's rating, else the part's.
 
-### part_rating
-
-```python
-def part_rating(model: Model, part: Id[Part]) -> Rating | None
-```
-
-The rating of `part` itself, for a part with no function to ask about (a fuse link).
-
 ### part_records
 
 ```python
@@ -3407,7 +3319,7 @@ def plc_list_rows(model: Model, rows: Iterable[PlcChannelRow]) -> tuple[tuple[st
 
 One `plc` column line per row for a printed list: the signal as its word.
 
-A channel bound to no field device and wired to nothing prints the `spare` word for its
+A channel bound to no field device, wired to nothing and named by none prints the `spare` word for its
 signal name. The cells follow the `plc` columns' order.
 
 ### plc_rack_modules
@@ -3486,8 +3398,8 @@ def poles_of_template(kind: FunctionKind, templates: Iterable[PortTemplate], lin
 The poles of a function of `kind` whose port templates are `templates`, in pole order.
 
 The links between its own templates that are poles (`poles_by_links`) give them. A function
-with none falls back on its pins, earth pins left out, in `port_order_key` order: consecutive
-pins pair, an odd last pin alone (`unlinked_poles`). `sideless` (the author's series) keeps
+with none falls back on its pins, earth pins left out, paired by elecdef `pair_poles`: an odd
+number with the next one, any other pin alone (`pair_unlinked`). `sideless` (the author's series) keeps
 only a lone pin, a line/load pair, or pins that all name a conductor (one pole each, a 3-phase
 motor); any other sideless pins give no poles. The model computes `sideless` once: it is also
 true when no pin has a side and every pin names a conductor.
@@ -3863,19 +3775,6 @@ def project_facts(model: Model) -> tuple[str, str, str, str, str, str]
 
 (title, number, customer, revision, revision_date, author); all empty with no `Project`.
 
-### prospective_fault
-
-```python
-def prospective_fault(model: Model) -> tuple[ProspectiveFault, ...]
-```
-
-The prospective fault current at each protective position, per current kind.
-
-One entry per position whose function is a `protection` one and per kind its rails carry.
-A bolted fault at either terminal joins it to every other rail of its supplies; the loads are
-left out, every source counts. A position no source reaches reads `0`. Each position is walked
-over every item state of its chain (`chain`).
-
 ### protection_symbols
 
 ```python
@@ -3962,8 +3861,6 @@ def rail_scope(model: Model) -> frozenset[tuple[Id[Unit] | None, str]]
 ```
 
 The (unit, potential) pairs that flag a rail group; a group with no potential is skipped.
-
-New because `rails_by_potential` is a supply-rail map keyed by potential, read by 6 rating/fault readers that cannot take a unit key.
 
 ### rail_source_unit
 
@@ -4340,14 +4237,6 @@ The assigned items, assigned instances and reserved texts `source` seeds into `u
 
 A pin seeds only a thing it still matches in key, scope and code that carries no written tag.
 Reserved texts are every pin gone or moved, plus the source's own `retired`.
-
-### series_pairs
-
-```python
-def series_pairs(model: Model, function: Id[Function], sides: Mapping[Id[Port], Side]) -> tuple[SeriesPair, ...]
-```
-
-Each pole of `function` with one wired N pin and one wired S pin, in pole order.
 
 ### series_parallel
 
@@ -4815,8 +4704,7 @@ Every item that at least one `terminal` facet names as its strip, in designation
 
 A terminal's strip is its parent item: `TerminalFacet` carries no strip field of its
 own. Shared by `fransys`'s export enumeration and the
-pdf document contents, so the two never disagree about what a
-strip is.
+pdf document contents, so the two never disagree about what a strip is.
 
 Args:
     model: The model to read.
@@ -4880,8 +4768,6 @@ def unit_boards(model: Model, unit: Id[Unit]) -> tuple[Id[Item], ...]
 
 The boards `unit` owns directly, in designation order, never a nested unit's.
 
-The boards of `boards` whose `item.unit` is `unit`; the one test of a unit's own boards.
-
 ### unit_boundary_pins
 
 ```python
@@ -4918,8 +4804,6 @@ def unit_chain(model: Model, unit: Id[Unit]) -> list[Id[Unit]]
 ```
 
 `unit`, its parent, its parent's parent, ... up to the top-level ancestor.
-
-Cycle-safe: a repeat ends the walk (`UNIT_CYCLE` is the validator's, not this query's).
 
 ### unit_chain_below
 
@@ -5154,8 +5038,6 @@ def unit_strips(model: Model, unit: Id[Unit]) -> tuple[Id[Item], ...]
 
 The terminal strips `unit` owns directly, in designation order, never a nested unit's.
 
-The strips of `terminal_strips` whose `item.unit` is `unit`; one test of a unit's own strips.
-
 ### unit_subtree
 
 ```python
@@ -5164,7 +5046,7 @@ def unit_subtree(model: Model, unit: Id[Unit]) -> frozenset[Id[Unit]]
 
 `unit` and every unit whose `parent` chain reaches it.
 
-Cycle-safe, like `derive.structure.subtree`. Reads the per-model unit index.
+Reads the per-model unit index.
 
 Raises:
     SchemaError: `unit` is not a unit of `model`.
@@ -5213,24 +5095,6 @@ def unused_functions(model: HasTables) -> frozenset[Id[Function]]
 ```
 
 The functions declared unused on purpose (`UnusedBoundary`).
-
-### unused_terminals
-
-```python
-def unused_terminals(model: Model, strip: Id[Item]) -> tuple[Id[Item], ...]
-```
-
-Terminal children of `strip` with no conductor on any port, sorted by id.
-
-Args:
-    model: The model to read.
-    strip: The terminal strip item whose unused terminals are listed.
-
-Returns:
-    Every unused terminal child's id, sorted.
-
-Raises:
-    SchemaError: `strip` is not an item of `model`.
 
 ### view_lookup
 
@@ -5293,7 +5157,7 @@ A node in one IEC 81346 aspect tree.
 
 Example: `+C1` is a `LOCATION` node with `label="C1"`; a `PRODUCT` tree node
 `-K1` groups the relay example under an enclosure. Guarded by
-`validators.structure` (`ASPECT_CYCLE`, `ASPECT_CROSS_PARENT`).
+`validators.structure` (`ASPECT_CROSS_PARENT`); a parent cycle is refused at freeze.
 
 ### AssignedSeed
 
@@ -5575,44 +5439,6 @@ class CoreListRow
 One line of the core list: a core with its ends, its pair word and its spare mark.
 
 Every text is a field of a `CableRow` or an `OpenCoreRow` or `core_pair_word`; `""` is none.
-
-### CurrentBound
-
-```python
-class CurrentBound
-```
-
-The most continuous current of `kind` that reaches a position: `value`, set by `by`.
-
-`states` names the items the bound depends on: among the item assignments that give this
-same bound (value, setter and role), the (item, `rest` or `operated`) of each enumerated
-item that is in the same state in ALL of them (`current_states`), sorted by item id. An item
-that varies between such assignments does not matter and is not named; empty when none does.
-`ports` are the two end ports of the position whose limit set the bound.
-
-### CurrentChain
-
-```python
-class CurrentChain
-```
-
-The positions of one block of the current graph, in the order `derive.current_chains` gives.
-
-The graph has every switched link closed. A position it shorts, but that exists in some
-state, is a chain alone.
-
-### CurrentPosition
-
-```python
-class CurrentPosition
-```
-
-One rated current path: the functions it passes through, sorted, and its bounds.
-
-`bounds` holds at most one `CurrentBound` per current kind, AC before DC: the highest, over
-the item states in which the position exists and has one, of the smallest limit the law lets
-reach it, with the function that set it and the item states that give it. `ports` are the
-position's two end ports, its identity when equal `functions` repeat (one per pole).
 
 ### DesignationMove
 
@@ -6099,14 +5925,6 @@ class LensModule
 
 One PLC module of the Signals lens with its channels in channel order.
 
-### LimitRole
-
-```python
-class LimitRole
-```
-
-What set a bound: a source's continuous limit, or a full-range protective device.
-
 ### LineRef
 
 ```python
@@ -6143,16 +5961,6 @@ class ListKey
 ```
 
 Which list a list page kind prints; the key of a list's builder and of its rows.
-
-### LoadLimit
-
-```python
-class LoadLimit
-```
-
-One load edge's draw and the limit that bounds it.
-
-`port` is the star edge's port, `None` for a two-port load or a load that is already a position.
 
 ### LocationBox
 
@@ -6300,7 +6108,7 @@ its `at`; `max_current` is a source's continuous limit, the most that flows thro
 direction, charging included, one `Range` per current kind; `fault_current` is its prospective
 current into a bolted fault, one `Range` per current kind, and `fault_time_constant` the DC time
 constant. `capacity` is set on a battery only. `resistance`, `nominal_power` and `nominal_current`
-are each stated at the nominal voltage; only `nominal_current`, a load's draw, is read.
+are each stated at the nominal voltage; the part loader fills them, and no check reads them.
 
 ### OverviewBox
 
@@ -6630,21 +6438,6 @@ What a physical net is on the drawing: a supply, ground, protective earth or non
 
 Example: a declared 24 V DC rail is `SUPPLY`, its 0 V rail `GROUND`, a net of class `PE`
 is `PE`, an AC rail or a net in no supply is `NONE`.
-
-### ProspectiveFault
-
-```python
-class ProspectiveFault
-```
-
-The prospective fault current of `kind` at one protective position.
-
-`current_a` is the largest current a bolted fault at either terminal drives through it, over
-the item states: `None` when a source counted states none, `0` when no source is counted.
-Cable resistance is ignored and parallel runs add, so it errs high; an undeclared feed counts
-as no source. `time_constant_ms` is the largest DC time constant of the sources counted, over
-the states: `None` for AC, or when a counted source states none. `functions` are the
-source functions counted, sorted.
 
 ### RatingFrom
 
@@ -7006,8 +6799,8 @@ Example: `io_board` instantiates one `Unit` per call, all pointing at the one
 `UnitRelease` for `demo-io-board`, so a cabinet holding two boards has two `Unit`
 records and one release. `release` carries the name, version, revision, interface,
 title and number. `parent` is the unit this instance sits in; a subtree is the
-unit and every unit whose `parent` chain reaches it. Guarded by `validators.structure`
-(`UNIT_CYCLE`). `release`'s own `interface` is now checked at release
+unit and every unit whose `parent` chain reaches it. A parent cycle is refused at freeze.
+`release`'s own `interface` is now checked at release
 (`INTERFACE_NOT_BUMPED`). `tag` is the instance's written tag (`U1`),
 `None` to be numbered; `derive.unit_tag` reads the tag. `from_release` marks an instance whose
 interior its own release prints (`d.add(fn, tag, from_release=True)`); `derive.printed_by_release`

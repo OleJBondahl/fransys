@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/units/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/units/">
       
       
       
@@ -1002,6 +1002,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1815,33 +1842,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2331,12 +2331,13 @@ takes the name, the revision and the variant, and returns the decorated unit.</p
 </code></pre></div>
 <h2 id="reaching-a-unit-from-outside">Reaching a unit from outside</h2>
 <p>A container reaches a unit's connector with a cable core onto its pin, <code>d.cable("W1", P.CBL).core(1, plug[1], io.X1[1])</code>.
-A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused in 0.22 (<code>MATES_DISABLED</code>). A <code>d.series</code> wire onto a male or female connector of a nested
+A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused for now (<code>MATES_DISABLED</code>). A <code>d.series</code> wire onto a male or female connector of a nested
 unit gives the warning <code>CONNECTOR_WIRED_WITHOUT_MATE</code>; a cable core onto it and a screw terminal give none.</p>
 <p>A unit built alone, with nothing outside it, leaves its interface unconnected, and
 <code>BOUNDARY_UNCONNECTED</code> stays silent: an open interface is what the next integrator connects.
 The finding fires once the unit sits inside something larger and an interface device is neither
-wired nor <code>unused</code>.</p>
+wired nor <code>unused</code>.
+A terminal joined only by <code>d.earth</code> counts as open too: give it <code>interface=False</code>, or earth it in the parent with <code>d.earth</code>.</p>
 <p>Nets do not cross a unit boundary. Join across it with <code>d.series(a, b, wire=...)</code>. A net with pins in two units that no wire joins gives
 <code>NET_ACROSS_UNIT_BOUNDARY_OPEN</code> or <code>NET_ACROSS_UNIT_BOUNDARY_JOINED</code>, which names the net and the boundary pin.</p>
 <p>The container below wires terminal 1 of strip unit <code>U1</code> to terminal 1 of strip unit <code>U2</code>. The wire
@@ -2601,7 +2602,7 @@ documents and lists. A unit's release name is the <code>unit=</code> value. The 
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

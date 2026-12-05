@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/drawing/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/drawing/">
       
       
       
@@ -848,6 +848,33 @@
     
   
   Moving to 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
 
     
   </span>
@@ -1793,33 +1820,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2141,7 +2141,7 @@
 <li><strong>Flat designs.</strong> A design of devices joined by point-to-point <code>d.series</code> calls is drawn from its nets alone. Circuits that share no net fill pages one after the other. One large connected circuit with no declared supply piles onto a single page and overflows it. Declare the supply and write each path as a series (see <code>detail.md</code>).</li>
 </ul>
 <p>The <code>draw</code> helper below builds a cabinet and reads its findings. The block after it builds twelve relays on
-one declared 24 V supply.</p>
+a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the strips' first terminals.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
 
@@ -2186,15 +2186,26 @@ one declared 24 V supply.</p>
     <span class="n">result</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">code</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">result</span><span class="p">)],</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"layout.page"</span><span class="p">])</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">relays</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
-    <span class="n">dc</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">supply</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The supply feeds a bridged 24 V strip and a bridged 0 V strip; each consumer takes a free point of each."""</span>
+    <span class="n">psu</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span>
+    <span class="n">plus</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"24V"</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">minus</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"0V"</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"+"</span><span class="p">],</span> <span class="n">plus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">minus</span><span class="p">,</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">relays</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+    <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span> <span class="o">=</span> <span class="n">supply</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">plus</span><span class="o">=</span><span class="n">plus</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">minus</span><span class="o">=</span><span class="n">minus</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">):</span>
         <span class="k">with</span> <span class="n">c</span><span class="o">.</span><span class="n">function</span><span class="p">(</span><span class="sa">f</span><span class="s2">"F</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Relay </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
             <span class="n">k</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">"K</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"DEMO-RLY-2CO-24"</span><span class="p">)</span>
-        <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">coil</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">coil</span><span class="p">,</span> <span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
 
 
-<span class="n">declared</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">draw</span><span class="p">(</span><span class="n">relays</span><span class="p">)</span>
+<span class="n">fed</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">draw</span><span class="p">(</span><span class="n">relays</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="a-checklist-for-a-readable-cabinet">A checklist for a readable cabinet</h2>
 <p>The pump-station example in the examples repository has this shape.</p>
@@ -2212,12 +2223,11 @@ one declared 24 V supply.</p>
 <h2 id="printed-sizes-and-grid-pitch">Printed sizes and grid pitch</h2>
 <p>Authored numbers live on the profile. A unit sets its own in its body, and a unit with none uses the house values. <code>layout-numbers.md</code> lists every profile keyword with its house value and effect.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">circuits</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">hide</span><span class="p">):</span>
-    <span class="n">psu</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span>
-    <span class="n">dc</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+    <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span> <span class="o">=</span> <span class="n">supply</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">34</span><span class="p">):</span>
         <span class="k">with</span> <span class="n">c</span><span class="o">.</span><span class="n">function</span><span class="p">(</span><span class="sa">f</span><span class="s2">"F</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Relay </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
             <span class="n">k</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">"K</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"DEMO-RLY-2CO-24"</span><span class="p">)</span>
-            <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">coil</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+            <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">coil</span><span class="p">,</span> <span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
     <span class="n">c</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">profile</span><span class="p">(</span><span class="n">hide_unused_pins</span><span class="o">=</span><span class="n">hide</span><span class="p">)</span>
 
 
@@ -2297,11 +2307,11 @@ one declared 24 V supply.</p>
 <li><strong>A chain names a box-drawn function only at its head or its tail.</strong> A PLC channel or a supply output stands there and anchors the path at its pin. In the middle the build raises <code>fr.AuthorError</code> that says where box-drawn functions may stand.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">numbers</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
-    <span class="n">dc</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+    <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span> <span class="o">=</span> <span class="n">supply</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">34</span><span class="p">):</span>
         <span class="k">with</span> <span class="n">c</span><span class="o">.</span><span class="n">function</span><span class="p">(</span><span class="sa">f</span><span class="s2">"F</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Relay </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
             <span class="n">k</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">"K</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"DEMO-RLY-2CO-24"</span><span class="p">)</span>
-            <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">coil</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+            <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">coil</span><span class="p">,</span> <span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
 
 
 <span class="n">draw</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="p">(</span><span class="n">numbers</span><span class="p">(</span><span class="n">c</span><span class="p">),</span> <span class="n">c</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">profile</span><span class="p">(</span><span class="n">hide_unused_pins</span><span class="o">=</span><span class="kc">True</span><span class="p">)))</span>
@@ -2363,7 +2373,7 @@ one declared 24 V supply.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

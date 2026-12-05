@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/settings/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/settings/">
       
       
       
@@ -1024,6 +1024,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1837,33 +1864,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2214,7 +2214,7 @@
 <p><code>SettingsError</code> and <code>BuildFailedError</code> share the base <code>FransysError</code>, which is also a bad argument to a facade call. It is a <code>TypeError</code> and a <code>ValueError</code>, so <code>except TypeError</code> and <code>except ValueError</code> still catch it.</p>
 <h2 id="frsettings"><code>fr.settings</code></h2>
 <p><code>fr.settings(path=None, *, paper=None)</code> returns a <code>fr.Settings</code>, a frozen value. With no arguments it gives our defaults. <code>path</code> names a TOML file of your own settings. <code>paper</code> maps a <code>fr.PageKind</code> to a paper's name.</p>
-<p><code>fr.Settings</code> has six named fields. <code>paper</code> holds the paper formats and the default paper. <code>paper_by_kind</code> holds the paper for each drawing type. <code>font</code> is empty for our font, else the name and the two font files. <code>pdf</code>, <code>look</code> and <code>layout</code> hold our own values, which a file cannot change. Every other table is read with <code>Settings.table(name)</code>.</p>
+<p><code>fr.Settings</code> has six named fields. <code>paper</code> holds the paper formats and the default paper. <code>paper_by_kind</code> holds the paper for each drawing type. <code>font</code> is empty for our font, else the name and the two font files. <code>pdf</code>, <code>look</code> and <code>layout</code> hold our own values, which a file cannot change. Every other table is read with <code>Settings.table(name)</code>; <code>Settings.table_names</code> lists their names in file order.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
 
 <span class="n">base</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">settings</span><span class="p">()</span>
@@ -2412,7 +2412,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

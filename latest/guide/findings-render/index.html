@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/findings-render/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/findings-render/">
       
       
       
@@ -867,6 +867,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1690,33 +1717,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2232,7 +2232,7 @@
 <td>render</td>
 <td>consumer</td>
 <td>A drawing set holds symbols but every net of them has its other end in another set, so the core path gives it no page. The message names the set.</td>
-<td>Put the set's functions in the unit and location of the functions they are wired to. Write: d.device("K1", "DEMO-RLY-2CO-24", place="R") with the same place.</td>
+<td>Put the set's functions in the unit and location of the functions they are wired to. Write: r = d.location("R", "Room"), then d.device("K1", "DEMO-RLY-2CO-24", place=r) with the same place.</td>
 </tr>
 <tr>
 <td><a id="spare_functions"></a>SPARE_FUNCTIONS</td>
@@ -2383,7 +2383,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/reading-records/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/reading-records/">
       
       
       
@@ -958,6 +958,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1771,33 +1798,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2114,9 +2114,6 @@ reached as <code>fr.derive.NAME</code>.</p>
 <h2 id="ratings-and-currents">Ratings and currents</h2>
 <ul>
 <li><code>fr.elecdef.Rating</code> says what a function or a part is rated for: <code>voltage</code>, <code>current</code> (each a tuple of <code>fr.elecdef.Range</code>, one per current kind in its <code>at</code>), <code>power_loss</code> and the other elecdef fields. A field is empty or <code>None</code> when the datasheet gives no value. A protective device's breaking figures are not in the <code>Rating</code>: they are the elecdef <code>Fuse</code> or <code>Breaker</code> of its <code>BlockFacet</code>. <code>fr.derive.Operating</code> holds <code>voltage</code>, <code>max_current</code> and <code>fault_current</code> as <code>Range</code> tuples and <code>fault_time_constant</code>, <code>capacity</code>, <code>resistance</code>, <code>nominal_power</code> and <code>nominal_current</code> as <code>Quantity</code>; read a figure with <code>.to(fr.elecdef.Unit.V).value</code>. The model checks the types only; comparing a rating with the plant is a check's job.</li>
-<li><code>CurrentPosition</code> is one rated current path. Its fields are <code>functions</code> (sorted), <code>bounds</code> and <code>ports</code>. <code>bounds</code> holds at most one <code>CurrentBound</code> per current kind, AC before DC. <code>ports</code> are the two end ports of the path, and they tell apart paths that pass through the same functions, one per pole.</li>
-<li><code>CurrentChain</code> is a block of the current graph. Its only field is <code>positions</code>, in the order that the chain lists them. The graph treats every switched link as closed. A position that exists only in some switch state is a chain on its own.</li>
-<li><code>LimitRole</code> says what set a bound. Its members are <code>SOURCE</code>, a source's continuous limit, and <code>PROTECTION</code>, a full-range protective device.</li>
 <li><code>port_potential_current</code> takes a model and a port. It returns the current kind, <code>AC</code> or <code>DC</code>, of the supply behind the port's potential. It returns <code>None</code> when the port has no potential rank, and it always returns <code>None</code> for protective earth, which belongs to no supply.</li>
 </ul>
 
@@ -2154,7 +2151,7 @@ reached as <code>fr.derive.NAME</code>.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

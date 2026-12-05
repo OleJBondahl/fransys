@@ -12,7 +12,7 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`place`](../authoring/index.md#name-a-place-and-a-function-block) | `None` | Names the first location as a bare tag. With `None` the design has no location until you call `d.location`. | `fr.design("demo_parts", place="C1")` |
+| [`place`](../authoring/index.md#name-a-place-and-a-function-block) | `None` | Declares the first location, a bare tag, and makes it the default place. With `None` the design has no location until you call `d.location`; `place=` on a call takes the `fr.Location` handle. | `fr.design("demo_parts", place="C1")` |
 | [`wiring`](../series/index.md#colour-by-what-a-wire-carries) | `None` | Replaces the default wire colour and size of the rows it names, for this design. Rows not named keep the IEC 60204-1 default. | `fr.design("demo_parts", wiring={fr.DC_SUPPLY: (BU, 1.5)})` |
 
 ## `fr.unit`

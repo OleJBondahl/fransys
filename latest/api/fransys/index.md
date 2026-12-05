@@ -479,6 +479,18 @@ The drawing hints of one design, each written through the engine.
 
 Does not draw or place anything itself: every hint only advises the layout engine.
 
+### Location
+
+```python
+class Location
+```
+
+A `+` aspect node: where something physically is.
+
+Attributes:
+    id: This node's id.
+    key: This node's authoring key.
+
 ### MergeConflictError
 
 ```python
@@ -579,7 +591,7 @@ Every setting of one build: our defaults, then the consumer's file, key by key.
 `paper_by_kind` names a format for one `PageKind`. `pdf`, `look` and `layout` hold the other
 tables. `font` is empty for our font, else `name` and the two font
 `files` paths. A key in `pdf`, `look` or `layout` raises only when it is unknown or of another
-type than ours. `table(name)` gives any merged table of our TOML files. Make one with
+type than ours. `table(name)` gives any merged table of our TOML files; `table_names` lists them. Make one with
 `fr.settings()`, pass it to `fr.build`.
 
 ### SettingsError

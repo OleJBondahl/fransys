@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/api/fransys/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/api/fransys/">
       
       
       
@@ -865,6 +865,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guide/new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guide/moving-to-0.22/" class="md-nav__link">
         
   
@@ -1678,33 +1705,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2270,6 +2270,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#location" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Location
       </span>
     </span>
   </a>
@@ -3182,6 +3193,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#location" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Location
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mergeconflicterror" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3917,6 +3939,13 @@ that neither the order a validator happened to find them in nor a repeat matters
 </code></pre></div>
 <p>The drawing hints of one design, each written through the engine.</p>
 <p>Does not draw or place anything itself: every hint only advises the layout engine.</p>
+<h3 id="location">Location</h3>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Location</span>
+</code></pre></div>
+<p>A <code>+</code> aspect node: where something physically is.</p>
+<p>Attributes:
+    id: This node's id.
+    key: This node's authoring key.</p>
 <h3 id="mergeconflicterror">MergeConflictError</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MergeConflictError</span>
 </code></pre></div>
@@ -3977,7 +4006,7 @@ message), <code>files</code> (path, sha256) pairs. <code>path</code> is the fold
 <code>paper_by_kind</code> names a format for one <code>PageKind</code>. <code>pdf</code>, <code>look</code> and <code>layout</code> hold the other
 tables. <code>font</code> is empty for our font, else <code>name</code> and the two font
 <code>files</code> paths. A key in <code>pdf</code>, <code>look</code> or <code>layout</code> raises only when it is unknown or of another
-type than ours. <code>table(name)</code> gives any merged table of our TOML files. Make one with
+type than ours. <code>table(name)</code> gives any merged table of our TOML files; <code>table_names</code> lists them. Make one with
 <code>fr.settings()</code>, pass it to <code>fr.build</code>.</p>
 <h3 id="settingserror">SettingsError</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">SettingsError</span>
@@ -4132,7 +4161,7 @@ one and returns the other.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

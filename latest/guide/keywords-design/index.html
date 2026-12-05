@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/keywords-design/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/keywords-design/">
       
       
       
@@ -1134,6 +1134,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1947,33 +1974,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2432,7 +2432,7 @@
 <h1 id="keywords-of-the-d-calls">Keywords of the d calls</h1>
 <p>This page has one table for each <code>d.*</code> call: each keyword, its default, its effect and an example.
 A call that takes only <code>*args</code> has no table; one sentence says what it takes.</p>
-<p><code>place=</code> is the same on every call that takes it: see its table in <code>authoring.md</code>.
+<p><code>place=</code> is the same on every call that takes it, and takes the <code>fr.Location</code> that <code>d.location</code> returns: see its table in <code>authoring.md</code>.
 The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the handle methods and layout hints in <code>keywords-handles.md</code>.</p>
 <h2 id="ddevice"><code>d.device</code></h2>
 <table>
@@ -2467,7 +2467,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
 <td><code>...</code></td>
 <td>Where the device stands.</td>
-<td><code>d.device("Q1", P.Q, place="HOLD")</code></td>
+<td><code>d.device("Q1", P.Q, place=hold)</code></td>
 </tr>
 <tr>
 <td><a href="../parts/#an-accessory-in-its-holder"><code>parent</code></a></td>
@@ -2527,7 +2527,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><a href="../documents/#which-document-prints-a-set"><code>drawn_with</code></a></td>
 <td><code>None</code></td>
 <td>Prints this by-others item, and every item under a by-others root, on that unit's document; needs <code>external=True</code>. The unit is what <code>d.add</code> returned.</td>
-<td><code>d.device("M9", None, external=True, pins=("U", "V", "W"), place="IGG", drawn_with=skid)</code></td>
+<td><code>d.device("M9", None, external=True, pins=("U", "V", "W"), place=igg, drawn_with=skid)</code></td>
 </tr>
 <tr>
 <td><a href="../harnesses/#add-crimp-contacts"><code>contacts</code></a></td>
@@ -2582,7 +2582,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
 <td><code>...</code></td>
 <td>Where the strip stands.</td>
-<td><code>d.terminal_strip("X1", P.TB, place="HOLD")</code></td>
+<td><code>d.terminal_strip("X1", P.TB, place=hold)</code></td>
 </tr>
 <tr>
 <td><a href="../authoring/#strips-and-terminals"><code>pe</code></a></td>
@@ -2661,7 +2661,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
 <td><code>...</code></td>
 <td>Where the cable stands.</td>
-<td><code>d.cable("W1", P.CBL, place="HOLD")</code></td>
+<td><code>d.cable("W1", P.CBL, place=hold)</code></td>
 </tr>
 <tr>
 <td><a href="../series/#cables"><code>parent</code></a></td>
@@ -2716,7 +2716,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
 <td><code>...</code></td>
 <td>Where the instance stands.</td>
-<td><code>d.add(board, "U1", place="HOLD")</code></td>
+<td><code>d.add(board, "U1", place=hold)</code></td>
 </tr>
 <tr>
 <td><code>name</code></td>
@@ -2889,7 +2889,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </tbody>
 </table>
 <h2 id="dharness"><code>d.harness</code></h2>
-<p>Refused for 0.22 (<code>MATES_DISABLED</code>, an ERROR): draw the link as a cable or wires.</p>
+<p>Refused for now (<code>MATES_DISABLED</code>, an ERROR): draw the link as a cable or wires.</p>
 <table>
 <thead>
 <tr>
@@ -2959,7 +2959,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 <td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
 <td><code>...</code></td>
 <td>Where the rack stands. <code>None</code> gives it no place.</td>
-<td><code>d.rack("U1", place="HOLD")</code></td>
+<td><code>d.rack("U1", place=hold)</code></td>
 </tr>
 <tr>
 <td><code>external</code></td>
@@ -2976,7 +2976,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </tbody>
 </table>
 <h2 id="dmate"><code>d.mate</code></h2>
-<p>Refused in 0.22 (<code>MATES_DISABLED</code>, an ERROR): draw the link as a cable or wires.</p>
+<p>Refused for now (<code>MATES_DISABLED</code>, an ERROR): draw the link as a cable or wires.</p>
 <table>
 <thead>
 <tr>
@@ -3061,7 +3061,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </table>
 <p>Example: <code>d.pair(x8[1:3], w3, b1.sig)</code>.</p>
 <h2 id="dparallel"><code>d.parallel</code></h2>
-<p><code>d.parallel(*members)</code> takes the members to group, so a series puts each between the previous load and the next line. It connects nothing alone. Example: <code>d.series(dc.plus, d.parallel(h1.lamp, h2.lamp), dc.minus)</code>.</p>
+<p><code>d.parallel(*members)</code> takes the members to group, so a series puts each between the previous load and the next line. It connects nothing alone. A series wires it as a loop: the feed to the first member, then member to member, in the order you list them; designation order follows. Example: <code>d.series(dc.plus, d.parallel(h1.lamp, h2.lamp), dc.minus)</code>.</p>
 <h2 id="dpoles"><code>d.poles</code></h2>
 <p><code>d.poles(*functions, ...)</code> takes one-pole contacts of one device, in pole order, as one multi-pole element. A series wires the group.</p>
 <table>
@@ -3229,7 +3229,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

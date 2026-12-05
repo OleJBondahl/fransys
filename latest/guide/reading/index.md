@@ -195,87 +195,10 @@ lookup `port_designation` itself reads through.
 
 ## Ratings
 
-`fransys.derive.part_rating(model, part)` returns the rating stated on a part itself, for a
-part with no function to rate, such as a fuse link. `None` when the part states none. It reads
-the model after the build. The functions below read back what the part file states.
-
-`fransys.derive.function_rating(model, function)` returns the rating a function's template
-states, else its part's. `None` when neither states one.
-
 `fransys.derive.part_function_rows(model)` returns one `PartFunctionRow` per function a part
 declares, sorted by MPN. A part with no function, such as a fuse link, has one row with `template` and
 `kind` `None`. `rating` is the function's own, else the part's; the row's docstring says what `rating_from` (a `RatingFrom`),
 `rating_origin`, `operating` and `signal` hold. No design is needed.
-
-`fransys.derive.function_operating(model, function)` returns the operating envelope a
-function's template states. `None` with no template or no such facet.
-
-
-## Checking a branch's current
-
-`RATING_CURRENT_BELOW_BRANCH` compares each rated function with the current its branch can carry.
-A branch is bounded by a full-range protective device's rated current and by a source's
-`max_current` figure. A partial-range fuse, one with a minimum breaking current,
-bounds nothing. A load's draw is not an input.
-
-Every device on the branch must be rated at least the bound. Below it, the finding is an `ERROR`.
-Here a 160 A fuse protects a branch of a 186 A source, and the contactor pole is rated 150 A.
-
-```python
-import fransys as fr
-from fransys.colours import BK
-
-d = fr.design("demo_parts")
-g1 = d.device("G1", "DEMO-STRING-864V")
-f1 = d.device("F1", "DEMO-FUSE-DC-160")
-k1 = d.device("K1", "DEMO-CONTACTOR-DC")
-x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, external=True)
-dc = d.dc_supply("HV", g1.string)
-d.series(dc.plus, f1, k1, x1, wire=(BK, 1.5))
-d.series(dc.minus, x1, wire=(BK, 1.5))
-
-result = fr.build(d)
-(finding,) = [f for f in fr.check(result) if f.code == "RATING_CURRENT_BELOW_BRANCH"]
-assert finding.severity is fr.Severity.ERROR
-```
-
-`fr.derive.current_chains(model)` returns the rated paths, grouped by loop, in order from the supply
-end. Each position names its functions and its bounds. A bound holds the value, the function that set
-it and its role, `source` or `protection`. Here the fuse's 160 A is the smallest limit reaching the pole.
-
-```python
-bounds = {b for c in fr.derive.current_chains(result.model) for p in c.positions for b in p.bounds}
-assert {(b.value, b.role.value) for b in bounds} == {(160, "protection")}
-```
-
-Not checked: isolation, a cable against its installation, busbar authoring, a through-hole sensor, and
-per-path ratings across the functions of one part. A rated busbar item is checked like any other device.
-
-## Checking a fault and a load
-
-`RATING_BREAKING_BELOW_FAULT` compares a protective device's breaking points with the prospective fault
-current at its position. `fr.derive.prospective_fault(model)` returns what it reads: one `ProspectiveFault`
-per protective position and current kind. An entry holds the `position`, the `kind`, `current_a`,
-`time_constant_ms`, and the source `functions` counted.
-
-A source is a function that gives energy. A supply input takes energy and is no source. A source function with more than two conductive ports
-counts as no source: its pins would have to be grouped by rail.
-
-A bolted fault at one terminal of the device joins it to every other rail of the supplies the device
-reaches. A DC fuse behind a power supply does not see the AC rails. The device carries the sources on
-a path from the fault to its other terminal. A series run of sources counts at its largest member and
-parallel runs add. The larger of the two terminals' values is the entry's.
-
-The value is conservative only given every feed declared. Cable and busbar resistance are ignored, which
-errs high. An undeclared feed counts as no source, which errs low, so state every source's fault current in its part file.
-A position no source reaches reads `0`. A counted source that states none makes the value `None`, and the
-check stays silent.
-
-`LOAD_ABOVE_LIMIT` and `LOADS_ABOVE_LIMIT` compare a load's draw with the limit that bounds it.
-`fr.derive.load_limits(model)` returns one `LoadLimit` per load edge: the `function`, the `port` of a
-star edge (`None` for a two-port load), the `kind`, `draw_a` and the `bound`. The `bound` is a
-`CurrentBound`, or `None` when no limit bounds the load. The draw is the part's `nominal_current_a`,
-as stated.
 
 ## A worked example
 
@@ -329,8 +252,4 @@ assert len(fr.derive.cable_list_rows(model)) == 1
 assert len(fr.derive.contents_rows(fr.derive.top_level_cables(model))) == 1
 assert fr.derive.printed_designation(model, ids["X11"]) == "-X11"
 
-cable_part = fr.derive.items(model)[ids["W1"]].part
-assert cable_part is not None
-cable_rating = fr.derive.part_rating(model, cable_part)
-assert cable_rating is not None and cable_rating.voltage[0].nom == fr.elecdef.Unit.V(500)
 ```

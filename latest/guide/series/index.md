@@ -20,7 +20,8 @@ declared order; anywhere else it raises.
 ### Branch inside a series
 
 `d.parallel(a, b)` is an element of a series: each member sits between the previous load and the next
-line.
+line. The wire list prints the loop an electrician builds: the feed to the first member, then member to
+member, in the order you list the members; designation order follows. No pin takes more than two wires.
 
 A branch across several elements is a second series, from the split to the join. Below, the second
 series wires S1:NC to K3, K3 to K4 and K4 to the coil K2:A1 in WH 0.5.
@@ -200,7 +201,7 @@ d.series(dc.plus, x1, w1, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(B
 ```
 
 A core with a fixed colour or number is `W1.core(BN, a, b)`: see `detail.md`.
-Use `d.pair(x8[1:3], w1, b1.sig)` rather than `d.series` when the ends state no line or load side: core `i` joins pin `i` to pin `i`.
+Use `d.pair(x8[1:3], w1, b1.sig)` rather than `d.series` when the ends state no line or load side: core `i` joins pin `i` to pin `i`. A PE terminal or PE pin among the ends takes the cable's GNYE core, as in a series; the other pins pair in order.
 
 ### A busbar or a trace
 
@@ -268,6 +269,7 @@ d.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)  # RD, WH, BK, each 0.75 
 `d.earth(*pins)` declares the `PE` net; a wire to the PE terminal builds it. A unit has one `PE` net: each further `d.earth` call in it adds its pins to that net.
 Call d.earth before draft(); a later call raises.
 Every pin joined by `d.earth` draws the PE symbol, wired or not, a PE terminal included: a terminal that only `d.earth` joins is no spare. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
+An interface terminal that only `d.earth` joins is an open boundary: set `interface=False` on it, or earth it in the parent with `d.earth`.
 It names the cable and both counts; pick a cable with that many non-earth cores. A load with no PE port leaves the far end open, the near end on the strip's PE terminal. Connect PE with `d.earth`; the mechanical drawing or the electrician decides where the wire runs physically. A single wire to a PE terminal is `d.series(pin, pe[1], wire=...)`: see `detail.md`.
 
 ```python

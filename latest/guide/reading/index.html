@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/reading/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/reading/">
       
       
       
@@ -722,28 +722,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#checking-a-branchs-current" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Checking a branch's current
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#checking-a-fault-and-a-load" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Checking a fault and a load
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#a-worked-example" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -994,6 +972,33 @@
     
   
   Moving to 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
 
     
   </span>
@@ -1826,33 +1831,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2134,28 +2112,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#checking-a-branchs-current" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Checking a branch's current
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#checking-a-fault-and-a-load" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Checking a fault and a load
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#a-worked-example" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2334,68 +2290,10 @@ such as <code>+R+S1</code>.</p>
 <p><code>fransys.derive.item_of_port(model, port)</code> returns the item whose function owns <code>port</code>, the
 lookup <code>port_designation</code> itself reads through.</p>
 <h2 id="ratings">Ratings</h2>
-<p><code>fransys.derive.part_rating(model, part)</code> returns the rating stated on a part itself, for a
-part with no function to rate, such as a fuse link. <code>None</code> when the part states none. It reads
-the model after the build. The functions below read back what the part file states.</p>
-<p><code>fransys.derive.function_rating(model, function)</code> returns the rating a function's template
-states, else its part's. <code>None</code> when neither states one.</p>
 <p><code>fransys.derive.part_function_rows(model)</code> returns one <code>PartFunctionRow</code> per function a part
 declares, sorted by MPN. A part with no function, such as a fuse link, has one row with <code>template</code> and
 <code>kind</code> <code>None</code>. <code>rating</code> is the function's own, else the part's; the row's docstring says what <code>rating_from</code> (a <code>RatingFrom</code>),
 <code>rating_origin</code>, <code>operating</code> and <code>signal</code> hold. No design is needed.</p>
-<p><code>fransys.derive.function_operating(model, function)</code> returns the operating envelope a
-function's template states. <code>None</code> with no template or no such facet.</p>
-<h2 id="checking-a-branchs-current">Checking a branch's current</h2>
-<p><code>RATING_CURRENT_BELOW_BRANCH</code> compares each rated function with the current its branch can carry.
-A branch is bounded by a full-range protective device's rated current and by a source's
-<code>max_current</code> figure. A partial-range fuse, one with a minimum breaking current,
-bounds nothing. A load's draw is not an input.</p>
-<p>Every device on the branch must be rated at least the bound. Below it, the finding is an <code>ERROR</code>.
-Here a 160 A fuse protects a branch of a 186 A source, and the contactor pole is rated 150 A.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fransys.colours</span><span class="w"> </span><span class="kn">import</span> <span class="n">BK</span>
-
-<span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
-<span class="n">g1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-STRING-864V"</span><span class="p">)</span>
-<span class="n">f1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"F1"</span><span class="p">,</span> <span class="s2">"DEMO-FUSE-DC-160"</span><span class="p">)</span>
-<span class="n">k1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"K1"</span><span class="p">,</span> <span class="s2">"DEMO-CONTACTOR-DC"</span><span class="p">)</span>
-<span class="n">x1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">external</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">dc</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"HV"</span><span class="p">,</span> <span class="n">g1</span><span class="o">.</span><span class="n">string</span><span class="p">)</span>
-<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">f1</span><span class="p">,</span> <span class="n">k1</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BK</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
-<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BK</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
-
-<span class="n">result</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
-<span class="p">(</span><span class="n">finding</span><span class="p">,)</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">result</span><span class="p">)</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="s2">"RATING_CURRENT_BELOW_BRANCH"</span><span class="p">]</span>
-<span class="k">assert</span> <span class="n">finding</span><span class="o">.</span><span class="n">severity</span> <span class="ow">is</span> <span class="n">fr</span><span class="o">.</span><span class="n">Severity</span><span class="o">.</span><span class="n">ERROR</span>
-</code></pre></div>
-<p><code>fr.derive.current_chains(model)</code> returns the rated paths, grouped by loop, in order from the supply
-end. Each position names its functions and its bounds. A bound holds the value, the function that set
-it and its role, <code>source</code> or <code>protection</code>. Here the fuse's 160 A is the smallest limit reaching the pole.</p>
-<div class="highlight"><pre><span></span><code><span class="n">bounds</span> <span class="o">=</span> <span class="p">{</span><span class="n">b</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">current_chains</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">model</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">positions</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">p</span><span class="o">.</span><span class="n">bounds</span><span class="p">}</span>
-<span class="k">assert</span> <span class="p">{(</span><span class="n">b</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">role</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bounds</span><span class="p">}</span> <span class="o">==</span> <span class="p">{(</span><span class="mi">160</span><span class="p">,</span> <span class="s2">"protection"</span><span class="p">)}</span>
-</code></pre></div>
-<p>Not checked: isolation, a cable against its installation, busbar authoring, a through-hole sensor, and
-per-path ratings across the functions of one part. A rated busbar item is checked like any other device.</p>
-<h2 id="checking-a-fault-and-a-load">Checking a fault and a load</h2>
-<p><code>RATING_BREAKING_BELOW_FAULT</code> compares a protective device's breaking points with the prospective fault
-current at its position. <code>fr.derive.prospective_fault(model)</code> returns what it reads: one <code>ProspectiveFault</code>
-per protective position and current kind. An entry holds the <code>position</code>, the <code>kind</code>, <code>current_a</code>,
-<code>time_constant_ms</code>, and the source <code>functions</code> counted.</p>
-<p>A source is a function that gives energy. A supply input takes energy and is no source. A source function with more than two conductive ports
-counts as no source: its pins would have to be grouped by rail.</p>
-<p>A bolted fault at one terminal of the device joins it to every other rail of the supplies the device
-reaches. A DC fuse behind a power supply does not see the AC rails. The device carries the sources on
-a path from the fault to its other terminal. A series run of sources counts at its largest member and
-parallel runs add. The larger of the two terminals' values is the entry's.</p>
-<p>The value is conservative only given every feed declared. Cable and busbar resistance are ignored, which
-errs high. An undeclared feed counts as no source, which errs low, so state every source's fault current in its part file.
-A position no source reaches reads <code>0</code>. A counted source that states none makes the value <code>None</code>, and the
-check stays silent.</p>
-<p><code>LOAD_ABOVE_LIMIT</code> and <code>LOADS_ABOVE_LIMIT</code> compare a load's draw with the limit that bounds it.
-<code>fr.derive.load_limits(model)</code> returns one <code>LoadLimit</code> per load edge: the <code>function</code>, the <code>port</code> of a
-star edge (<code>None</code> for a two-port load), the <code>kind</code>, <code>draw_a</code> and the <code>bound</code>. The <code>bound</code> is a
-<code>CurrentBound</code>, or <code>None</code> when no limit bounds the load. The draw is the part's <code>nominal_current_a</code>,
-as stated.</p>
 <h2 id="a-worked-example">A worked example</h2>
 <p>The design is authored with <code>fr.design</code>; every read below runs on <code>result.model</code> after the build.
 A pin handle such as <code>housing[1]</code> has an <code>.id</code>; an item is found by its <code>tag</code> in
@@ -2444,11 +2342,6 @@ A pin handle such as <code>housing[1]</code> has an <code>.id</code>; an item is
 <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">cable_list_rows</span><span class="p">(</span><span class="n">model</span><span class="p">))</span> <span class="o">==</span> <span class="mi">1</span>
 <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">contents_rows</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">top_level_cables</span><span class="p">(</span><span class="n">model</span><span class="p">)))</span> <span class="o">==</span> <span class="mi">1</span>
 <span class="k">assert</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">printed_designation</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">ids</span><span class="p">[</span><span class="s2">"X11"</span><span class="p">])</span> <span class="o">==</span> <span class="s2">"-X11"</span>
-
-<span class="n">cable_part</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">model</span><span class="p">)[</span><span class="n">ids</span><span class="p">[</span><span class="s2">"W1"</span><span class="p">]]</span><span class="o">.</span><span class="n">part</span>
-<span class="k">assert</span> <span class="n">cable_part</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-<span class="n">cable_rating</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">part_rating</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">cable_part</span><span class="p">)</span>
-<span class="k">assert</span> <span class="n">cable_rating</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cable_rating</span><span class="o">.</span><span class="n">voltage</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">nom</span> <span class="o">==</span> <span class="n">fr</span><span class="o">.</span><span class="n">elecdef</span><span class="o">.</span><span class="n">Unit</span><span class="o">.</span><span class="n">V</span><span class="p">(</span><span class="mi">500</span><span class="p">)</span>
 </code></pre></div>
 
 
@@ -2485,7 +2378,7 @@ A pin handle such as <code>housing[1]</code> has an <code>.id</code>; an item is
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

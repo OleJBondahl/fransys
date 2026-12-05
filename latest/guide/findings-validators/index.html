@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/findings-validators/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/findings-validators/">
       
       
       
@@ -867,6 +867,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1690,33 +1717,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -1962,14 +1962,6 @@
 <td>Give each location a parent of its own aspect, a location. Write: d.location("BATT", "Battery bay", within="HOLD")</td>
 </tr>
 <tr>
-<td><a id="aspect_cycle"></a>ASPECT_CYCLE</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>An aspect node's parent chain loops back on itself.</td>
-<td>Make the parents of locations form a tree, never a loop. Write: d.location("BATT", "Battery bay", within="HOLD")</td>
-</tr>
-<tr>
 <td><a id="board_shares_unit"></a>BOARD_SHARES_UNIT</td>
 <td>ERROR</td>
 <td>validators</td>
@@ -2026,14 +2018,6 @@
 <td>End a cable's cores at the connector's pins. Write: d.cable("W1", P.CBL).core(1, plug[1], connector[1])</td>
 </tr>
 <tr>
-<td><a id="containment_cycle"></a>CONTAINMENT_CYCLE</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>An item's physical-containment parent chain loops back on itself.</td>
-<td>Make physical containment a tree: no item sits inside itself. Write: d.device("X1", "DEMO-CONN-2P", parent=k1)</td>
-</tr>
-<tr>
 <td><a id="core_index_past_product"></a>CORE_INDEX_PAST_PRODUCT</td>
 <td>ERROR</td>
 <td>validators</td>
@@ -2072,14 +2056,6 @@
 <td>consumer</td>
 <td>A two-port coil, load, contact, switch, protection or actuator is connected at one port and open at the other.</td>
 <td>Wire both ports of the function. Write: d.series(a, b)</td>
-</tr>
-<tr>
-<td><a id="gauge_unknown"></a>GAUGE_UNKNOWN</td>
-<td>INFO</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A cable part states its cross-section as unknown, so its lists print the word unknown.</td>
-<td>Add gauge_mm2 from the datasheet when known.</td>
 </tr>
 <tr>
 <td><a id="gnye_not_pe_declared"></a>GNYE_NOT_PE_DECLARED</td>
@@ -2130,27 +2106,11 @@
 <td>Usually nothing to fix: assign a <code>part</code> to check against templates.</td>
 </tr>
 <tr>
-<td><a id="loads_above_limit"></a>LOADS_ABOVE_LIMIT</td>
-<td>WARNING</td>
-<td>validators</td>
-<td>consumer</td>
-<td>The loads one limit bounds sum above it; none is above it alone.</td>
-<td>Lower the loads' summed draw below the limit, or split them across more limits. Write: nominal_current = "0.5 A"</td>
-</tr>
-<tr>
-<td><a id="load_above_limit"></a>LOAD_ABOVE_LIMIT</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A load's stated draw is above the limit that bounds it.</td>
-<td>Lower the load's stated draw below its limit, or raise the source's limit. Write: nominal_current_a = "0.5"</td>
-</tr>
-<tr>
 <td><a id="mates_disabled"></a>MATES_DISABLED</td>
 <td>ERROR</td>
 <td>validators</td>
 <td>consumer</td>
-<td>A mate inside one drawing, a function on two mates or a harness line is refused in 0.22.</td>
+<td>A mate inside one drawing, a function on two mates or a harness line is refused for now.</td>
 <td>Use a cable. Write: d.cable("W1", P.CBL)</td>
 </tr>
 <tr>
@@ -2255,7 +2215,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>One item is placed more than once in the same aspect (function, location or product).</td>
-<td>Place each item once in each aspect. Write: d.device("X1", "DEMO-CONN-2P", place="A1")</td>
+<td>Place each item once in each aspect. Write: a1 = d.location("A1", "Field"), then d.device("X1", "DEMO-CONN-2P", place=a1)</td>
 </tr>
 <tr>
 <td><a id="plc_binding_signal_mismatch"></a>PLC_BINDING_SIGNAL_MISMATCH</td>
@@ -2288,6 +2248,14 @@
 <td>consumer</td>
 <td>Two channels of one WAGO module are written under one CDP name (a repeated spare label, a label equal to a signal name), or two devices of one controller carry signal names that are one CDP name; CDP keeps letters, digits and underscores.</td>
 <td>Rename one so the names differ in letters or digits. Write: K1.coil.plc(fr.DO, "pump-run")</td>
+</tr>
+<tr>
+<td><a id="point_overfilled"></a>POINT_OVERFILLED</td>
+<td>ERROR</td>
+<td>validators</td>
+<td>consumer</td>
+<td>A connection point, a terminal or a device pin, has more wires and cable cores than its part takes (conductors_per_clamp, default 1 for a terminal and 2 for a device pin).</td>
+<td>End the run on this pin, or loop through a terminal. Write: d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)</td>
 </tr>
 <tr>
 <td><a id="potential_in_two_supplies"></a>POTENTIAL_IN_TWO_SUPPLIES</td>
@@ -2328,54 +2296,6 @@
 <td>consumer</td>
 <td>A rail group carries no power potential.</td>
 <td>Declare the potential first, then flag the group. Write: d.dc_supply("S", plus=x[1], minus=y[1], voltage=24)</td>
-</tr>
-<tr>
-<td><a id="rating_breaking_below_fault"></a>RATING_BREAKING_BELOW_FAULT</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A protective device breaks less current than the prospective fault at its position.</td>
-<td>Use a protective device that breaks more than the prospective fault current. Write: breaking_capacity = [{ nom = "15000 A", at = ["DC", "24 V"] }]</td>
-</tr>
-<tr>
-<td><a id="rating_breaking_no_data"></a>RATING_BREAKING_NO_DATA</td>
-<td>WARNING</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A device states breaking points, but none covers the circuit voltage or time constant.</td>
-<td>State a breaking point that covers the circuit voltage and time constant. Write: breaking_capacity = [{ nom = "15000 A", at = ["DC", "24 V", "10 ms"] }]</td>
-</tr>
-<tr>
-<td><a id="rating_current_below_branch"></a>RATING_CURRENT_BELOW_BRANCH</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A function's rated current is below the current its branch can carry.</td>
-<td>Use a function rated for the current its branch can carry. Write: current = [{ nom = "16 A", at = ["DC"] }]</td>
-</tr>
-<tr>
-<td><a id="rating_current_kind_unstated"></a>RATING_CURRENT_KIND_UNSTATED</td>
-<td>WARNING</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A function's part states a voltage rating for AC or for DC only, and the function stands on rails of the other current kind.</td>
-<td>State the part's voltage rating for the current kind of its rails. Write: voltage = [{ nom = "24 V", at = ["DC"] }]</td>
-</tr>
-<tr>
-<td><a id="rating_states_over_budget"></a>RATING_STATES_OVER_BUDGET</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>So many items with a changeover or make-and-break contact share one wired block, or one fault chain, that the rating or fault check cannot search their states within its budget, so it cannot prove no rating is below the branch or the fault current.</td>
-<td>Split the circuits of the named items, joining them through a terminal strip that carries no switched link. Write: d.terminal_strip("X1", "DEMO-TB-2.5", 4)</td>
-</tr>
-<tr>
-<td><a id="rating_voltage_below_circuit"></a>RATING_VOLTAGE_BELOW_CIRCUIT</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A function's rated voltage is below the voltage that stands across it.</td>
-<td>Use a part rated for the voltage that stands across it. Write: voltage = [{ nom = "24 V", at = ["DC"] }]</td>
 </tr>
 <tr>
 <td><a id="revision_current_missing"></a>REVISION_CURRENT_MISSING</td>
@@ -2466,28 +2386,12 @@
 <td>Use a two-pin part. Write: d.terminal_strip("X1", "DEMO-TB-2.5", 2)</td>
 </tr>
 <tr>
-<td><a id="terminal_point_overfilled"></a>TERMINAL_POINT_OVERFILLED</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A terminal point has more wires and cable cores than its part takes (conductors_per_clamp, default 1).</td>
-<td>Use a part that takes more, or bridge a second terminal. Write: d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)</td>
-</tr>
-<tr>
 <td><a id="unit_boundary_bypassed"></a>UNIT_BOUNDARY_BYPASSED</td>
 <td>ERROR</td>
 <td>validators</td>
 <td>consumer</td>
 <td>A conductor or mate crosses out of a unit at a function that is not declared that unit's boundary.</td>
 <td>Cross a unit's edge only at a function declared as its boundary. Write: d.device("X1", "DEMO-CONN-2P", interface=True)</td>
-</tr>
-<tr>
-<td><a id="unit_cycle"></a>UNIT_CYCLE</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A unit's parent chain loops back on itself.</td>
-<td>Nest units as a tree, adding each unit once. Write: d.add(cabinet, "U1")</td>
 </tr>
 <tr>
 <td><a id="unused_not_boundary"></a>UNUSED_NOT_BOUNDARY</td>
@@ -2558,7 +2462,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/keywords-output/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/keywords-output/">
       
       
       
@@ -1112,6 +1112,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1925,33 +1952,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2405,7 +2405,7 @@ The design calls are in <code>keywords-design.md</code>, the handle methods and 
 <tr>
 <td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
 <td><code>None</code></td>
-<td>Names the first location as a bare tag. With <code>None</code> the design has no location until you call <code>d.location</code>.</td>
+<td>Declares the first location, a bare tag, and makes it the default place. With <code>None</code> the design has no location until you call <code>d.location</code>; <code>place=</code> on a call takes the <code>fr.Location</code> handle.</td>
 <td><code>fr.design("demo_parts", place="C1")</code></td>
 </tr>
 <tr>
@@ -2894,7 +2894,7 @@ The design calls are in <code>keywords-design.md</code>, the handle methods and 
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

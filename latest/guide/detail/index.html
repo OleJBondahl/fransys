@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.53/guide/detail/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/detail/">
       
       
       
@@ -1052,6 +1052,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  New in 0.23
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../moving-to-0.22/" class="md-nav__link">
         
   
@@ -1865,33 +1892,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/pump-station/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  pump-station
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -2438,8 +2438,8 @@ and 3 take L3 and L2.</p>
 <code>d.series</code> hops of bare pins with no declared supply give layout nets only, and one large connected circuit
 crowds a page. Declare the supply and write each path as a series. Check the result through
 <code>fr.readability</code> and the listings, not by position. A terminal point takes only the conductors its part
-states, so two lamps share one terminal of a two-conductor part (<code>DEMO-TB-2.5-TWIN</code>). Both layouts, two lamps to a terminal or one each, draw 4 markers, all on the 0 V return.
-The 24 V conductors are drawn whole.
+states, so two lamps share one terminal of a two-conductor part (<code>DEMO-TB-2.5-TWIN</code>). Both layouts, two lamps to a terminal or one each, draw no link marker. The supply feeds a bridged 24 V strip and a bridged 0 V strip, and each lamp lands on a free point of each.
+Every conductor is drawn whole.
 The drawing leaves out a bridge: each terminal draws its own wires, and the terminal table shows the bridge.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
@@ -2471,23 +2471,28 @@ The drawing leaves out a bridge: each terminal draws its own wires, and the term
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">markers</span><span class="p">(</span><span class="n">own</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Count the link markers of 30 lamp blocks fed from one 24 V run, two lamps to a terminal or one each."""</span>
+<span class="w">    </span><span class="sd">"""Count the link markers of 30 lamp blocks fed from a 24 V and a 0 V run, two lamps to a terminal or one each."""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">body</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
         <span class="n">psu</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span>
         <span class="n">run</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5-TWIN"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"24V"</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">zero</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5-TWIN"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"0V"</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"+"</span><span class="p">],</span> <span class="n">run</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">zero</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">plus</span><span class="o">=</span><span class="n">run</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">minus</span><span class="o">=</span><span class="n">zero</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">31</span><span class="p">):</span>
             <span class="k">with</span> <span class="n">c</span><span class="o">.</span><span class="n">function</span><span class="p">(</span><span class="sa">f</span><span class="s2">"F</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Lamp </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
                 <span class="n">lamp</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">"H</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
                 <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">own</span> <span class="k">else</span> <span class="n">run</span><span class="p">[</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">],</span> <span class="n">lamp</span><span class="o">.</span><span class="n">lamp</span><span class="p">[</span><span class="s2">"1"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
-            <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">lamp</span><span class="o">.</span><span class="n">lamp</span><span class="p">[</span><span class="s2">"2"</span><span class="p">],</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">lamp</span><span class="o">.</span><span class="n">lamp</span><span class="p">[</span><span class="s2">"2"</span><span class="p">],</span> <span class="n">zero</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">own</span> <span class="k">else</span> <span class="n">zero</span><span class="p">[</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
 
-    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">built</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"layout.link_marker"</span><span class="p">])</span>
+    <span class="n">tables</span> <span class="o">=</span> <span class="n">built</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">tables</span>
+    <span class="k">assert</span> <span class="s2">"layout.page"</span> <span class="ow">in</span> <span class="n">tables</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"layout.link_marker"</span><span class="p">,</span> <span class="p">()))</span>
 
 
-<span class="k">assert</span> <span class="n">markers</span><span class="p">(</span><span class="n">own</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span>
-<span class="k">assert</span> <span class="n">markers</span><span class="p">(</span><span class="n">own</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span>
+<span class="k">assert</span> <span class="n">markers</span><span class="p">(</span><span class="n">own</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
+<span class="k">assert</span> <span class="n">markers</span><span class="p">(</span><span class="n">own</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
 </code></pre></div>
 <h2 id="layout-profile">Layout profile</h2>
 <p><code>d.layout</code> advises the drawing and connects nothing: <code>chain</code>, <code>order</code>,
@@ -2540,7 +2545,7 @@ A net from a pin on one half of a box to a column hung on the other half draws a
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.53 documentation
+      Fransys 0.23.58 documentation
     </div>
   
   

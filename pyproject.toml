@@ -58,6 +58,7 @@ members = [
     "packages/fransys-overview",
     "packages/fransys",
     "examples/demo-parts",
+    "examples/demo-skid",
 ]
 
 [tool.uv.sources]

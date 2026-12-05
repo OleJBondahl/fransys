@@ -1,0 +1,20 @@
+schema = 2
+
+[part]
+mpn = "DEMO-STRING-864V"
+manufacturer = "Demo"
+description = "Battery string, 864 V nominal, 186 A continuous"
+category = "generic"
+class_code = "G"
+
+[[function]]
+name = "string"
+kind = "supply"
+ports = [
+    { name = "+", role = "generic" },
+    { name = "-", role = "generic" },
+]
+
+[function.operating]
+voltage = [{ nom = "864 V", max = "985.5 V" }]
+max_current = [{ max = "186 A", at = ["DC"] }]

@@ -4,7 +4,7 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](new-in-0.23.md).
 
-## New in 0.23.56
+## New in 0.23.58
 
 - BREAKING: `place=` on `d.device`, `d.cable`, `d.terminal_strip`, `d.add`, `d.harness` and `d.rack` takes the `fr.Location` that `d.location` returns, not a name. Before `d.device("Q1", P.Q, place="HOLD")`; now `hold = d.location("HOLD", text)` and `d.device("Q1", P.Q, place=hold)`. `fr.design(place="HOLD")` still takes the name.
 - BREAKING: the rating checks are gone until the later ERC. Findings: RATING_VOLTAGE_BELOW_CIRCUIT, RATING_CURRENT_KIND_UNSTATED, RATING_CURRENT_BELOW_BRANCH, RATING_STATES_OVER_BUDGET, RATING_BREAKING_BELOW_FAULT, RATING_BREAKING_NO_DATA, LOAD_ABOVE_LIMIT, LOADS_ABOVE_LIMIT, GAUGE_UNKNOWN. `fr.derive`: current_chains, load_limits, prospective_fault, function_rating, function_operating, part_rating, CurrentBound, CurrentChain, CurrentPosition, LimitRole, LoadLimit, ProspectiveFault. Setting `[ratings] max_solves`. Part `[rating]` data stays. Schema 40: rebuild stored releases (`fr.release`); `layout.ratings` and `[ratings]` are gone, and a schema-39 store is refused by version.

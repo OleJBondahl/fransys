@@ -1,9 +1,10 @@
-# The files a release bump writes (designer R2119): the 15 member pyproject.toml files, uv.lock and the engine-version file,
+# The files a release bump writes (designer R2119): the member pyproject.toml files, uv.lock and the engine-version file,
 # plus the three things `just build-electrical-symbols` regenerates: its `_version.py`, `bundle.json` and `build/**`.
 # Any other path in that package (a symbol, its source) is a real change since T and voids reuse.
 # test_release.py keeps this list equal to what release.py derives.
 files = [
     "examples/demo-parts/pyproject.toml",
+    "examples/demo-skid/pyproject.toml",
     "packages/electrical-symbols/pyproject.toml",
     "packages/fransys-author/pyproject.toml",
     "packages/fransys-el/pyproject.toml",

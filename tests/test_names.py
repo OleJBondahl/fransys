@@ -7,7 +7,7 @@ electrical-symbols library holds none (libraries never mention the project). The
 from pathlib import Path
 
 import pytest
-from gate_scan import ROOT
+from gate_scan import ROOT, root_owned
 
 OLD = "schematika"
 PUBLIC_LIB = "packages/electrical-symbols"
@@ -17,7 +17,6 @@ SKIP_PREFIXES = (
     "docs/archive/",
     "docs/reviews/",
     "docs/plans/",
-    "examples/staged/",
     "docs/archive/specs/2026-10-05-fransys-rename.md",
     "packages/fransys/src/fransys/guide/moving-to-fransys.md",
     "tests/test_names.py",
@@ -44,10 +43,6 @@ ALLOWED_LINES = {
         "docs/archive/specs/2026-09-26-consumer-guide.md",
         "external consumers of schematika, so when",
     ),
-    # R4543: the three stale 0.23.53 public examples lines, until the examples publish of 0.23.55; drop by TEST-NAMES-ALLOWANCE-DROP
-    ("examples/pump-station/parts/README.md", "Schematika v0.3.4 accepts only these codes"),
-    ("examples/pump-station/tests/test_designation_reference.py", "At Schematika v0.3.1 a terminal's"),
-    ("examples/pump-station/tests/test_structure.py", "(Schematika v0.3.4)"),
 }
 
 
@@ -62,12 +57,12 @@ def hits(files: dict[str, str]) -> list[str]:
     return found
 
 
-def tracked_texts() -> dict[str, str]:
-    """Walk the tree, not `git ls-files`: a `just probe` copy sits untracked inside a worktree."""
+def tracked_texts(root: Path = ROOT) -> dict[str, str]:
+    """Walk the root-owned tree, not `git ls-files`: a `just probe` copy sits untracked inside a worktree."""
     texts = {}
-    for path in sorted(ROOT.rglob("*")):
-        rel = path.relative_to(ROOT).as_posix()
-        if not path.is_file() or set(rel.split("/")) & IGNORED_DIRS:
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root).as_posix()
+        if not path.is_file() or set(rel.split("/")) & IGNORED_DIRS or not root_owned(rel, root):
             continue
         try:
             texts[rel] = path.read_text(encoding="utf-8")
@@ -85,16 +80,18 @@ def test_no_old_name_outside_the_allowed_places():
     assert hits(texts) == []
 
 
+def test_the_walk_reads_root_workspace_members_under_examples_only(tmp_path):
+    (tmp_path / "pyproject.toml").write_text('[tool.uv.workspace]\nmembers = ["examples/demo-parts"]\n', encoding="utf-8")
+    for rel in ("examples/demo-parts/a.md", "examples/other/b.md", "examples/pump-station/c.md"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("Schematika v0.3.4\n", encoding="utf-8")
+    found = hits(tracked_texts(tmp_path))
+    assert [h.split(":")[0] for h in found] == ["examples/demo-parts/a.md"]
+
+
 def test_the_gate_fails_on_a_planted_import():
     planted = {"packages/fransys/src/fransys/x.py": "import schematika as sk\n"}
     assert hits(planted) == ["packages/fransys/src/fransys/x.py:1: import schematika as sk"]
-
-
-@pytest.mark.parametrize(("stale", "fragment"), [entry for entry in sorted(ALLOWED_LINES) if entry[0].startswith("examples/pump-station/")])
-def test_the_stale_examples_allowance_is_one_line_only(stale, fragment):
-    assert hits({stale: f"x {fragment} y"}) == []
-    assert hits({stale: f"x {fragment.replace('v0.3', 'v0.4')} y"}) != []
-    assert hits({"examples/other.md": f"x {fragment} y"}) != []
 
 
 def count_in(text: str) -> int:

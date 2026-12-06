@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/contracts/part-file/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.59/contracts/part-file/">
       
       
       
@@ -2894,8 +2894,7 @@ one <code>[[function]]</code>, and one <code>[function.plc_channel]</code>, per 
 <p><code>[rating]</code> (top level, at most one per file) is the part's own rating, e.g. a cable's rated
 voltage; it maps to the <code>part_rating</code> facet (subject: <code>Part</code>). <code>[function.rating]</code> and
 <code>[function.operating]</code> are sub-tables of a <code>[[function]]</code> entry; they map to the <code>rating</code> and
-<code>operating</code> facets (subject: <code>FunctionTemplate</code>). <code>power_loss</code> is the heat given off at the rated load. <code>resistance</code>, <code>nominal_power</code> and
-<code>nominal_current</code> are stated at the nominal <code>voltage</code>; no check reads the first two (model-0125, parts-0009).
+<code>operating</code> facets (subject: <code>FunctionTemplate</code>). <code>power_loss</code> is the heat given off at the rated load.
 A part states <code>power_loss</code> once, in <code>[rating]</code> or per function: both is <code>POWER_LOSS_TWICE</code> (<code>ERROR</code>).
 A function takes its template's rating, else its part's, as a whole record: a template rating with only an AC value hides the part's DC value
 (model-0079, parts-0004).</p>
@@ -2921,7 +2920,7 @@ A function takes its template's rating, else its part's, as a whole record: a te
 </tr>
 <tr>
 <td><code>[function.operating]</code></td>
-<td><code>voltage</code>, <code>max_current</code>, <code>fault_current</code> (lists of figures); <code>fault_time_constant</code>, <code>capacity</code>, <code>resistance</code>, <code>nominal_power</code>, <code>nominal_current</code> (quantities)</td>
+<td><code>voltage</code>, <code>max_current</code>, <code>fault_current</code> (lists of figures); <code>fault_time_constant</code>, <code>capacity</code> (quantities)</td>
 </tr>
 <tr>
 <td><code>[function.block]</code></td>
@@ -2944,7 +2943,7 @@ A DC breaking figure keeps its time constant as a condition:</p>
 (an aBat link) breaks. It bounds no continuous current. <code>max_current</code> is a source's continuous current limit, charging included (decision model-0088). Breaking figures live in a function's block; a part-level <code>[rating]</code> has none.</p>
 <p>A rating figure is above 0; a <code>[function.operating]</code> quantity may also be 0 (<code>"0 V"</code>: a source's minimum voltage),
 decision parts-0006. A bare TOML float is <code>FLOAT_FORBIDDEN</code> and an integer is <code>FIELD_TYPE</code>. The rating lint codes
-(<code>RATING_TABLE_EMPTY</code>, <code>RATING_VALUE_INVALID</code> and the two checks that read a rating) are in the findings guide. Only <code>max_current</code>, <code>nominal_current</code> and <code>fault_current</code> of the operating values are read. A part
+(<code>RATING_TABLE_EMPTY</code>, <code>RATING_VALUE_INVALID</code> and the two checks that read a rating) are in the findings guide. Only <code>max_current</code> and <code>fault_current</code> of the operating values are read. A part
 with no current rating limits no branch (model-0088). The loader stores a rating as an elecdef <code>Rating</code>.
 It stores a block with a breaking figure as a <code>Fuse</code> or <code>Breaker</code> in a <code>block</code> facet (model-0381).</p>
 <h3 id="block"><code>[block]</code></h3>
@@ -3076,7 +3075,7 @@ files, no Fransys code inside it.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.58 documentation
+      Fransys 0.23.59 documentation
     </div>
   
   

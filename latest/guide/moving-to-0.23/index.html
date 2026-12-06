@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.58/guide/moving-to-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.59/guide/moving-to-0.23/">
       
       
       
@@ -899,10 +899,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#new-in-02358" class="md-nav__link">
+  <a href="#new-in-02359" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        New in 0.23.58
+        New in 0.23.59
       </span>
     </span>
   </a>
@@ -2222,10 +2222,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#new-in-02358" class="md-nav__link">
+  <a href="#new-in-02359" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        New in 0.23.58
+        New in 0.23.59
       </span>
     </span>
   </a>
@@ -2497,8 +2497,10 @@
 
 <h1 id="moving-to-023">Moving to 0.23</h1>
 <p>This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in <a href="../new-in-0.23/">new-in-0.23.md</a>.</p>
-<h2 id="new-in-02358">New in 0.23.58</h2>
+<h2 id="new-in-02359">New in 0.23.59</h2>
 <ul>
+<li>BREAKING: part files no longer take <code>resistance</code>, <code>nominal_power</code> or <code>nominal_current</code> in <code>[function.operating]</code> (no check read them); delete the three keys from your parts.</li>
+<li>Routing keeps the single-end part of a cross link, so every inked pin gets its wire.</li>
 <li>BREAKING: <code>place=</code> on <code>d.device</code>, <code>d.cable</code>, <code>d.terminal_strip</code>, <code>d.add</code>, <code>d.harness</code> and <code>d.rack</code> takes the <code>fr.Location</code> that <code>d.location</code> returns, not a name. Before <code>d.device("Q1", P.Q, place="HOLD")</code>; now <code>hold = d.location("HOLD", text)</code> and <code>d.device("Q1", P.Q, place=hold)</code>. <code>fr.design(place="HOLD")</code> still takes the name.</li>
 <li>BREAKING: the rating checks are gone until the later ERC. Findings: RATING_VOLTAGE_BELOW_CIRCUIT, RATING_CURRENT_KIND_UNSTATED, RATING_CURRENT_BELOW_BRANCH, RATING_STATES_OVER_BUDGET, RATING_BREAKING_BELOW_FAULT, RATING_BREAKING_NO_DATA, LOAD_ABOVE_LIMIT, LOADS_ABOVE_LIMIT, GAUGE_UNKNOWN. <code>fr.derive</code>: current_chains, load_limits, prospective_fault, function_rating, function_operating, part_rating, CurrentBound, CurrentChain, CurrentPosition, LimitRole, LoadLimit, ProspectiveFault. Setting <code>[ratings] max_solves</code>. Part <code>[rating]</code> data stays. Schema 40: rebuild stored releases (<code>fr.release</code>); <code>layout.ratings</code> and <code>[ratings]</code> are gone, and a schema-39 store is refused by version.</li>
 <li>plc.csv and the PDF list print <code>channel_name</code> as the drawn pin marking; a spare named with <code>.plc(name=...)</code> prints its name (listing_version 14). A WAGO <code>Name</code> of <code>7</code> is now <code>N_7</code>.</li>
@@ -2657,7 +2659,7 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.58 documentation
+      Fransys 0.23.59 documentation
     </div>
   
   

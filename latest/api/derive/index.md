@@ -832,7 +832,7 @@ The heading a table or run carried onto a further column or page prints.
 def control_of(row: WiringRow) -> WiringRow
 ```
 
-The control row of the path `row` belongs to: AC_CONTROL or DC_CONTROL.
+The control row of the path `row` belongs to: AC_CONTROL or DC_CONTROL; PE and OTHER belong to no path and come back.
 
 ### core_list_rows
 
@@ -4050,7 +4050,8 @@ def resolve_wire_rows(model: Model) -> tuple[Model, tuple[Finding, ...]]
 Write the `WireFacet` of every hinted wire from its row; the rest are `ERROR` findings.
 
 A wire that already has a facet is skipped, so a second run changes nothing and the model
-comes back as the same object when nothing is hinted.
+comes back as the same object when nothing is hinted. A control wire with no size takes
+the `[wiring]` record's `control_size_mm2` (`wiring_form_of`); a power path with no size is refused.
 
 ### rest_rails
 

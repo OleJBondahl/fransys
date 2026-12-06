@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.59/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/api/derive/">
       
       
       
@@ -917,141 +917,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guide/moving-to-0.20/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.20
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guide/moving-to-0.19/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.19
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guide/moving-to-0.16-and-0.17/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.16 and 0.17
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guide/moving-to-0.15/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.15
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guide/moving-to-0.14/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.14
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../guide/findings/" class="md-nav__link">
         
   
@@ -1322,33 +1187,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guide/moving-to-0.6/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.6
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../guide/kicad/" class="md-nav__link">
         
   
@@ -1357,33 +1195,6 @@
     
   
   KiCad
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guide/moving-to-fransys/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to Fransys
 
     
   </span>
@@ -1631,57 +1442,6 @@
   
   
   
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Examples
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  Examples
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-                  
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../examples/" class="md-nav__link">
         
@@ -1690,7 +1450,7 @@
   <span class="md-ellipsis">
     
   
-  Overview
+  Examples
 
     
   </span>
@@ -1698,15 +1458,6 @@
   
 
       </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
     </li>
   
 
@@ -16565,7 +16316,7 @@ copy).</p>
 <h3 id="control_of">control_of</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">control_of</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="n">WiringRow</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WiringRow</span>
 </code></pre></div>
-<p>The control row of the path <code>row</code> belongs to: AC_CONTROL or DC_CONTROL.</p>
+<p>The control row of the path <code>row</code> belongs to: AC_CONTROL or DC_CONTROL; PE and OTHER belong to no path and come back.</p>
 <h3 id="core_list_rows">core_list_rows</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">core_list_rows</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">CoreListRow</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -18371,7 +18122,8 @@ does not hold raises <code>SchemaError</code>.</p>
 </code></pre></div>
 <p>Write the <code>WireFacet</code> of every hinted wire from its row; the rest are <code>ERROR</code> findings.</p>
 <p>A wire that already has a facet is skipped, so a second run changes nothing and the model
-comes back as the same object when nothing is hinted.</p>
+comes back as the same object when nothing is hinted. A control wire with no size takes
+the <code>[wiring]</code> record's <code>control_size_mm2</code> (<code>wiring_form_of</code>); a power path with no size is refused.</p>
 <h3 id="rest_rails">rest_rails</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">rest_rails</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Port</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
 </code></pre></div>
@@ -20080,7 +19832,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.59 documentation
+      Fransys 0.23.60 documentation
     </div>
   
   

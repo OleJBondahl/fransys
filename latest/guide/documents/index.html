@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.59/guide/documents/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/documents/">
       
       
       
@@ -1062,141 +1062,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../moving-to-0.20/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.20
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-0.19/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.19
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-0.16-and-0.17/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.16 and 0.17
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-0.15/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.15
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-0.14/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.14
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../findings/" class="md-nav__link">
         
   
@@ -1467,33 +1332,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../moving-to-0.6/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.6
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../kicad/" class="md-nav__link">
         
   
@@ -1502,33 +1340,6 @@
     
   
   KiCad
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-fransys/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to Fransys
 
     
   </span>
@@ -1776,57 +1587,6 @@
   
   
   
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Examples
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  Examples
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-                  
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../examples/" class="md-nav__link">
         
@@ -1835,7 +1595,7 @@
   <span class="md-ellipsis">
     
   
-  Overview
+  Examples
 
     
   </span>
@@ -1843,15 +1603,6 @@
   
 
       </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
     </li>
   
 
@@ -2490,8 +2241,8 @@ document's sheet. A diagram wider than one sheet continues on the next, and a li
 sheets ends in a marker naming the other sheet. A kept page whose diagram cannot be drawn stops the
 export with <code>DOCUMENT_NO_DRAWINGS</code>.</p>
 <h2 id="one-pdf-is-one-drawing">One PDF is one drawing</h2>
-<p>Each <code>fr.document(...)</code> call, and each resulting PDF, is one drawing: a cabinet schematic, a
-harness drawing, or a PCB schematic, never several combined into one file. A unit follows the
+<p>Each <code>fr.document(...)</code> call, and each resulting PDF, is one drawing: a cabinet schematic or a
+harness drawing, never several combined into one file. A unit follows the
 same rule at the unit's own level: a unit is one physical thing in one place, so its own items
 make one drawing set. <strong>A unit's drawings take the unit as subject; an item inside a unit is not a
 drawing.</strong> Places only split drawing sets at the top level, outside any unit.</p>
@@ -2540,7 +2291,7 @@ document's subject, as the unit example on this page does.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.59 documentation
+      Fransys 0.23.60 documentation
     </div>
   
   

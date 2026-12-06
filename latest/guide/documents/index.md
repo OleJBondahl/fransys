@@ -224,8 +224,8 @@ export with `DOCUMENT_NO_DRAWINGS`.
 
 ## One PDF is one drawing
 
-Each `fr.document(...)` call, and each resulting PDF, is one drawing: a cabinet schematic, a
-harness drawing, or a PCB schematic, never several combined into one file. A unit follows the
+Each `fr.document(...)` call, and each resulting PDF, is one drawing: a cabinet schematic or a
+harness drawing, never several combined into one file. A unit follows the
 same rule at the unit's own level: a unit is one physical thing in one place, so its own items
 make one drawing set. **A unit's drawings take the unit as subject; an item inside a unit is not a
 drawing.** Places only split drawing sets at the top level, outside any unit.

@@ -292,7 +292,7 @@ assert (second_target / "data" / "changes.csv").exists()
 ```
 
 `against=` names a released revision's folder (`"1.1"`) to diff against. The default is the model's
-own release if stored, else the previous one; `fr.diff` raises `FileNotFoundError` when neither exists. A renamed item shows as one `Renamed` line; `moving-to-0.20.md` has the rule.
+own release if stored, else the previous one; `fr.diff` raises `FileNotFoundError` when neither exists. A renamed item shows as one `Renamed` line.
 
 ## Checking a baseline stays true
 

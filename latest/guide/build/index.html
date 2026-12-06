@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.59/guide/build/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/build/">
       
       
       
@@ -1122,141 +1122,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../moving-to-0.20/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.20
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-0.19/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.19
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-0.16-and-0.17/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.16 and 0.17
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-0.15/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.15
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-0.14/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.14
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../findings/" class="md-nav__link">
         
   
@@ -1527,33 +1392,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../moving-to-0.6/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to 0.6
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../kicad/" class="md-nav__link">
         
   
@@ -1562,33 +1400,6 @@
     
   
   KiCad
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../moving-to-fransys/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Moving to Fransys
 
     
   </span>
@@ -1836,57 +1647,6 @@
   
   
   
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Examples
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  Examples
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-                  
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../examples/" class="md-nav__link">
         
@@ -1895,7 +1655,7 @@
   <span class="md-ellipsis">
     
   
-  Overview
+  Examples
 
     
   </span>
@@ -1903,15 +1663,6 @@
   
 
       </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
     </li>
   
 
@@ -2561,7 +2312,7 @@ file. A unit's change list is relative to the unit, so a place that holds all of
 <span class="k">assert</span> <span class="p">(</span><span class="n">second_target</span> <span class="o">/</span> <span class="s2">"data"</span> <span class="o">/</span> <span class="s2">"changes.csv"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
 </code></pre></div>
 <p><code>against=</code> names a released revision's folder (<code>"1.1"</code>) to diff against. The default is the model's
-own release if stored, else the previous one; <code>fr.diff</code> raises <code>FileNotFoundError</code> when neither exists. A renamed item shows as one <code>Renamed</code> line; <code>moving-to-0.20.md</code> has the rule.</p>
+own release if stored, else the previous one; <code>fr.diff</code> raises <code>FileNotFoundError</code> when neither exists. A renamed item shows as one <code>Renamed</code> line.</p>
 <h2 id="checking-a-baseline-stays-true">Checking a baseline stays true</h2>
 <p><code>fr.verify(result, baselines) -&gt; tuple[Finding, ...]</code> reruns <code>release</code>'s <code>BASELINE_DIFFERS</code>
 comparison for every unit instance (and the system, when the model has a project) with a stored
@@ -2680,7 +2431,7 @@ in a helper that builds a repeated circuit, and the finding names the helper's c
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.59 documentation
+      Fransys 0.23.60 documentation
     </div>
   
   

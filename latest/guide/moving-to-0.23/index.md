@@ -2,6 +2,17 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](../new-in-0.23/index.md).
 
+## New in 0.23.60
+
+- BREAKING: power rows with no size now refuse: give the wire its size with `wire=`. The ERROR `WIRE_ROW_UNRESOLVED` names the wire. A wire takes its row from its nets in one order. The order is: a pin's stated row, PE, the power path's rail, the rail at rest, a DC channel, the control row, else `OTHER`. `PE` and `OTHER` are new rows. Schema 41 and listing_version 15 (R4581): rebuild stored releases with `fr.release`. Baselines saved at 14 still load.
+- Ten PCB symbols join the library: LED, inductor, Zener diode, NPN and PNP transistor, N and P MOSFET, crystal, polarized capacitor and op-amp; a part reaches one with `symbol = "<slug>"`.
+- Wires colour by potential across a bridged strip: the powered set closes over strip bridges, and the control wire size is a fransys setting.
+- A switch whose pole box two lanes share reaches a free pole's terminal inside its own column, without a cross link.
+- Some drawings move: a room grant is a y-solve keep-out, and a wide joint is cut.
+- New INFO `MARKER_STOOD_BLOCKED`: a reference marker with no clear place stands at its preferred place and is reported, once per marker (findings-render.md).
+- The offline guide drops the moving-to pages for 0.6 to 0.20 and `moving-to-fransys.md`; read them on the docs site.
+- Internal tooling and test changes.
+
 ## New in 0.23.59
 
 - BREAKING: part files no longer take `resistance`, `nominal_power` or `nominal_current` in `[function.operating]` (no check read them); delete the three keys from your parts.

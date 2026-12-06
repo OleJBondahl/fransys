@@ -22,4 +22,3 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "220 V", at = ["AC"] }]
-nominal_power = "190 W"

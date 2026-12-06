@@ -44,3 +44,5 @@ markdown_extensions:
   - pymdownx.snippets:
       base_path: ["."]
       check_paths: true
+  - pymdownx.tabbed:
+      alternate_style: true

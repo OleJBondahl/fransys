@@ -24,6 +24,7 @@ lazy from .handles import Port, as_port
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from ._power import SeriesPower
     from .design import Scope
     from .handles import _Recorder
 
@@ -54,6 +55,7 @@ class WireHints:
         *,
         rows: Mapping[str, tuple[str, Decimal | None]],
         size: Decimal | None,
+        power: SeriesPower | None = None,
         n: int | None = None,
         label: str | None = None,
     ) -> None:
@@ -69,8 +71,9 @@ class WireHints:
             rows=frozendict({row: RowSpec(colour=colour, gauge_mm2=gauge) for row, (colour, gauge) in rows.items()}),
             gauge_mm2=size,
             label=label,
+            power=False,
         )
-        self._recorder._add(hint, origin)
+        self._recorder._add_hint(power, hint, origin)
 
 
 @dataclass(frozen=True, slots=True)

@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING, cast, override
 
 from fransys_model.kernel import AuthoringKey, Draft, Id, MergeConflictError, Origin, Record, make_id
 from fransys_model.layout import OrderHint
-from fransys_model.vocab import AspectNode, Boundary, Conductor, Placement, Project, Revision, UnitRelease
+from fransys_model.vocab import AspectNode, Boundary, Conductor, Placement, Project, Revision, UnitRelease, WireRowHint
 from fransys_model.vocab import Item as ModelItem
+from fransys_model.vocab import Port as ModelPort
 from fransys_model.vocab import Unit as ModelUnit
 
 from ._catalogue import build_catalogue
@@ -15,6 +16,7 @@ from ._design_support import _name_clash_message
 from ._keys import scoped, spliced
 from ._nets import Nets
 from ._origin import caller_origin
+from ._power import SeriesPower, power_paths
 from ._release import unit_release
 from ._scope_build import BuildScope
 from ._scope_unit import UnitScope
@@ -181,16 +183,22 @@ class Design(Scope):
         "__weakref__",
         "_added_units",
         "_assumed_version",
+        "_bridged",
         "_catalogue",
         "_draft",
+        "_hints",
         "_nets",
         "_project_version",
+        "_series",
     )
 
     def __init__(self, parts: Draft) -> None:
         """Read `parts` once into a private index by `(manufacturer, mpn)` and by `mpn`."""
         self._draft = Draft()
         self._nets = Nets()
+        self._series: list[SeriesPower] = []  # what each series said of power, in call order
+        self._hints: list[tuple[SeriesPower | None, WireRowHint, Origin]] = []  # row hints, written when the draft is read
+        self._bridged: list[frozenset[Id[ModelPort]]] = []  # per `bridge` call: every port of its terminals (S3)
         self._catalogue = build_catalogue(parts)
         self._project_version: int | None = None
         self._assumed_version = False
@@ -276,7 +284,19 @@ class Design(Scope):
         """
         for net, origin in self._nets.nets():
             self._add(net, origin)
+        self._write_hints()
         return self._draft
+
+    def _add_hint(self, power: SeriesPower | None, hint: WireRowHint, origin: Origin) -> None:
+        """Hold `hint` until the draft is read: a series is a power path only over every bridge, so its flag waits."""
+        self._hints.append((power, hint, origin))
+
+    def _write_hints(self) -> None:
+        """Write each held hint, `power` set when its series is a power path over the bridges made so far."""
+        paths = power_paths(self._series, self._bridged)
+        for power, hint, origin in self._hints:
+            self._add(replace(hint, power=True) if power in paths else hint, origin)
+        self._hints.clear()
 
     def _add(self, record: Record, origin: Origin) -> None:
         first = self._draft.origin_of(record.id) if isinstance(record, ModelItem) else None

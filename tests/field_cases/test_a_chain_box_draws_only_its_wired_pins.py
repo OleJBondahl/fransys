@@ -5,15 +5,17 @@ Fixed by layout-0215 (amended, owner 2026-10-13): a chain box draws the pins tha
 from itertools import pairwise
 
 import fransys as fr
+import pytest
 from _drawn_facts import symbol_subjects
+from _drawn_pages import drawn_pages
 from _model_build_cover import unit_document
 from fransys.colours import BK, RD
 
 from fransys_model.vocab.tables import ports
 
 
-def _ports_drawn(*, hide: bool) -> dict[str, set[str]]:
-    """Each module's drawn port names, over all drawn symbols, from a three-module chain."""
+def _model(*, hide: bool = False):
+    """A three-module chain."""
     d = fr.design("demo_parts", place="CAB")
     if hide:
         d.layout.profile(hide_unused_pins=True)
@@ -31,7 +33,12 @@ def _ports_drawn(*, hide: bool) -> dict[str, set[str]]:
         for pin in "1234":
             d.series(a.OUT[pin], b.IN[pin], wire=(BK, 0.5))
     doc = unit_document(cab)
-    model = fr.build(d, doc).model
+    return fr.build(d, doc).model
+
+
+def _ports_drawn(*, hide: bool) -> dict[str, set[str]]:
+    """Each module's drawn port names, over all drawn symbols."""
+    model = _model(hide=hide)
     by_id = {p.id.value: p.id for p in ports(model).values()}
     drawn: dict[str, set[str]] = {}
     for one in symbol_subjects(model):
@@ -46,3 +53,11 @@ def test_the_house_profile_draws_no_unwired_pin_of_a_chain_member() -> None:
     assert not [name for name in drawn["D1"] if "-IN:" in name]
     assert not [name for name in drawn["D3"] if "-OUT:" in name]
     assert any("-IN:" in name for name in drawn["D2"])
+
+
+@pytest.mark.rule("READ-IDENTITY")
+def test_a_chain_box_prints_each_pin_as_the_part_marks_it() -> None:
+    """R4657: a box pin prints `derive.port_marking` (`+`, `-`), not its port name (`plus`, `minus`)."""
+    printed = {text for drawing in drawn_pages(_model()).values() for s in drawing.symbols if s.key == "generic-box" for _, text in s.slots}
+    assert {"+", "-"} <= printed
+    assert not printed & {"plus", "minus"}

@@ -228,3 +228,23 @@ def test_a_bundle_lane_end_depends_only_on_its_own_outermost_live_tap() -> None:
         direct = _lane_ends(fan, [t for t in taps if t[0] not in gone], *args[2:]).ends
         for j in range(3):
             assert _live_ends(line, {(fan.nets[j], a.pin) for a in gone}, (j, base.ends[j])) == direct[j], (mask, j)
+
+
+@pytest.mark.parametrize("side", [0, 1])
+def test_an_end_held_at_a_withdrawn_arrow_falls_back_to_its_outermost_live_taps_x(side: int) -> None:
+    """R3982: the loss withdraws a cut end after placement; its lane then ends at the live tap, not where the marker stood (DANGLING_WIRE_END)."""
+    taps = [tap(0, 20), tap(0, 40), tap(1, 10), tap(1, 50)]  # lane 1's hull is wider, so lane 0's arrowed end steps out past its taps
+    poles = (frozenset({0}), frozenset()) if side == 0 else (frozenset(), frozenset({0}))
+    args = (fan_of(2), taps, {0}, (1, 0) if side == 0 else (0, 1), Stand(6, poles=poles, legs=6))
+    base = _lane_ends(*args)
+    line = Line(fan_of(2), Trunk("f", 1, 0, 10, 50, 2, 0, base.ends, reach=lane_reaches(args, base)), "L", 3)
+    placed = base.ends[0]
+    assert placed is not None
+    held = (placed[side],)
+    assert held[0] != (20, 40)[side]  # the arrow's end stands past its tap
+    none = (frozenset[int](), frozenset[int]())
+    standing = (frozenset({0}), frozenset()) if side == 0 else (frozenset(), frozenset({0}))
+    assert _live_ends(line, set(), (0, placed), (), standing) == placed
+    gone = _live_ends(line, set(), (0, placed), (), none)
+    assert gone is not None
+    assert gone[side] == (20, 40)[side]

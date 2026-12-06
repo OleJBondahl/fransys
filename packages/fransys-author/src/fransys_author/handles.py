@@ -43,8 +43,10 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from fransys_model.kernel import Draft, Origin, Record
+    from fransys_model.vocab import WireRowHint
 
     from ._catalogue import Catalogue
+    from ._power import SeriesPower
 
 
 class _Recorder(Protocol):
@@ -57,6 +59,8 @@ class _Recorder(Protocol):
     def _draft(self) -> Draft: ...
 
     def _add(self, record: Record, origin: Origin) -> None: ...
+
+    def _add_hint(self, power: SeriesPower | None, hint: WireRowHint, origin: Origin) -> None: ...
 
     def _extend(self, records: Iterable[Record], origin: Origin) -> None: ...
 

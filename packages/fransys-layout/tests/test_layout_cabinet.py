@@ -82,6 +82,7 @@ def test_no_layout_kind_but_symbol_choices() -> None:
         "layout.symbol_choice",
         "layout.title_block_form",
         "layout.wire_label_text",
+        "layout.wiring_form",
         "layout.words",
     }
 

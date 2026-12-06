@@ -1,0 +1,38 @@
+schema = 1
+name = "MOSFET, N channel, enhancement"
+kind = "symbol"
+status = "unverified"
+reference = { standard = "IEC 60617", number = "mosfet-n" }
+
+ports = [
+  { id = "gate",   at = [-3, 0], dir = "W" },
+  { id = "drain",  at = [0, -2], dir = "N" },
+  { id = "source", at = [0, 2],  dir = "S" },
+]
+
+paths = [
+  { from = "drain", to = "source", kind = "switch_closed" },
+]
+
+elements = [
+  { line = [[-3, 0], [-1.75, 0]] },
+  { line = [[-1.75, -1], [-1.75, 1]] },
+  { line = [[-1.25, -1], [-1.25, -0.5]] },
+  { line = [[-1.25, -0.25], [-1.25, 0.25]] },
+  { line = [[-1.25, 0.5], [-1.25, 1]] },
+  { polyline = [[-1.25, -0.75], [0, -0.75], [0, -2]] },
+  { polyline = [[-1.25, 0.75], [0, 0.75], [0, 2]] },
+  { polyline = [[-1.25, 0], [0, 0], [0, 0.75]] },
+  { polyline = [[-0.75, -0.375], [-1.25, 0], [-0.75, 0.375]] },
+]
+
+lint_allow = [
+  { rule = "through-missing", reason = "a three-pin device: the control pin sits beside the channel, so the channel is not a through path that repeats as poles" },
+  { rule = "port-isolated", reason = "the control pin steers the channel; it is on no conductive path" },
+]
+
+[slots]
+tag = { at = [1.5, 0], side = "E", box = [6, 1] }
+"marking.gate"      = { at = [-2.75, -0.25], side = "N", box = [1.5, 1] }
+"marking.drain"     = { at = [-0.25, -2.25], side = "W", box = [1.5, 1] }
+"marking.source"    = { at = [-0.25, 2.25],  side = "W", box = [1.5, 1] }

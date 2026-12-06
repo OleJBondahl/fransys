@@ -1,0 +1,43 @@
+schema = 1
+name = "Operational amplifier"
+kind = "symbol"
+status = "unverified"
+reference = { standard = "IEC 60617", number = "op-amp" }
+
+ports = [
+  { id = "inv",    at = [-3, -1], dir = "W" },
+  { id = "noninv", at = [-3, 1],  dir = "W" },
+  { id = "out",    at = [3, 0],   dir = "E" },
+  { id = "vplus",  at = [0, -3],  dir = "N" },
+  { id = "vminus", at = [0, 3],   dir = "S" },
+]
+
+paths = [
+  { from = "inv", to = "out", kind = "source" },
+  { from = "noninv", to = "out", kind = "source" },
+]
+
+elements = [
+  { polyline = [[-2, -2], [2, 0], [-2, 2]], closed = true },
+  { line = [[-3, -1], [-2, -1]] },
+  { line = [[-3, 1], [-2, 1]] },
+  { line = [[2, 0], [3, 0]] },
+  { line = [[0, -3], [0, -1]] },
+  { line = [[0, 3], [0, 1]] },
+  { line = [[-1.5, -1], [-0.75, -1]] },
+  { line = [[-1.5, 1], [-0.75, 1]] },
+  { line = [[-1.125, 0.625], [-1.125, 1.375]] },
+]
+
+lint_allow = [
+  { rule = "port-isolated", reason = "the supply pins power the amplifier; they are on no signal path" },
+  { rule = "through-missing", reason = "an amplifier has two inputs and an output, so no single path runs through it" },
+]
+
+[slots]
+tag                = { at = [2, -3.5], side = "E", box = [6, 1] }
+"marking.inv"      = { at = [-2.75, -1.25], side = "N", box = [1.5, 1] }
+"marking.noninv"   = { at = [-2.75, 1.25],  side = "S", box = [1.5, 1] }
+"marking.out"      = { at = [2.5, 0.25],    side = "S", box = [1.5, 1] }
+"marking.vplus"    = { at = [0.25, -2.5],   side = "E", box = [1.5, 1] }
+"marking.vminus"   = { at = [0.25, 2.5],    side = "E", box = [1.5, 1] }

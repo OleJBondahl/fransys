@@ -16,12 +16,12 @@ lazy from fransys_model.vocab import AspectNode, Function
 from ._coverage import Coverage
 from ._device import Devices
 from ._pair import Pairs
-from ._rows import IEC, table
+from ._rows import DEFAULT_ROWS, table
 from ._series import Series
 from ._strip import Strips
 from ._tags import bare
 from ._units import Units
-lazy from ._potential import Given, PortId
+lazy from ._potential import PortId
 lazy from ._rows import RowValue, WiringRow
 
 
@@ -42,7 +42,7 @@ class Design(Devices, Strips, Series, Pairs, Coverage, Units):
         """Hold `library` and the default `place`; `design()` is the one way to make this.
 
         `scope` is the engine scope of a unit's child (`d.add`); none makes a fresh engine.
-        `wiring` replaces rows of the IEC 60204-1 default table for this design's series.
+        `wiring` replaces rows of the default table for this design's series.
         """
         self.library = library
         self._engine = cast("EngineDesign", EngineDesign(library) if scope is None else scope)  # a unit's Scope serves the calls used here
@@ -52,8 +52,7 @@ class Design(Devices, Strips, Series, Pairs, Coverage, Units):
         self._function: str | None = None
         self._group: Group | None = None
         self._claimed: set[tuple[str | None, str]] = set()
-        self._wiring = table(wiring, IEC)
-        self._given: dict[PortId, Given] = {}  # the row a series gave each port (S4)
+        self._wiring = table(wiring, DEFAULT_ROWS)
         self._wired_commons: set[PortId] = set()  # changeover commons a series wired (S7)
         self._carried: dict[PortId, tuple[str, str]] = {}  # a load's PE pin -> (label, series)
         self._taken_channels: set[Id[Function]] = set()  # PLC channels a series took (C6.5)
@@ -162,7 +161,7 @@ def design(
 ) -> Design:
     """Start a circuit over the part `library`; `place` is its devices' default place.
 
-    `wiring` replaces rows of the IEC 60204-1 default table for every series.
+    `wiring` replaces rows of the default table for every series.
     Does not load parts: pass the Draft the facade loaded.
     """
     return Design(library, place=place, wiring=wiring)

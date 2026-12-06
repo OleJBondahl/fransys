@@ -22,7 +22,8 @@ class WireRowHint:
     `rows` (the wiring table in force, keyed by `WiringRow` value) and no facet; the
     `resolve_wire_rows` pass picks the row from the nets and writes the `WireFacet`, or reports
     `WIRE_ROW_UNRESOLVED`. `gauge_mm2` is a size the call gave for every wire (it wins over a
-    row's size); `label` goes to the facet. The pass removes no record: it adds the facet.
+    row's size); `label` goes to the facet. `power` marks a power path: the pass reads its rail with
+    every contact closed, and a size is then the engineer's (none by default). The pass removes no record: it adds the facet.
     """
 
     id: Id[WireRowHint]
@@ -31,4 +32,5 @@ class WireRowHint:
     rows: frozendict[str, RowSpec]
     gauge_mm2: Decimal | None = None
     label: str | None = None
+    power: bool = False
     ext: frozendict[str, Value] = frozendict()

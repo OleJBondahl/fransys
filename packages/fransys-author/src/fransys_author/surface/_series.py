@@ -5,20 +5,21 @@ from typing import TYPE_CHECKING
 lazy from collections.abc import Callable
 
 from fransys_author._draft_view import draft_view
+from fransys_author._power import SeriesPower
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Port, Terminal
 from fransys_author.surface._bare import bare_series
 from fransys_author.surface._cable import Cables
 from fransys_author.surface._carry import refuse_carried, series_name
 from fransys_author.surface._channels import take_channels
-from fransys_author.surface._detail_rows import hint_maker, row_wiring
+from fransys_author.surface._detail_rows import hint_maker
 from fransys_author.surface._ends import Parallel, branches, width_of
 from fransys_author.surface._fixed import fixed_count
 from fransys_author.surface._pairing import Ends, PartFacts, SeriesBridge, SeriesPart
 from fransys_author.surface._partless_end import only_last
 from fransys_author.surface._pin_tuple import is_lone_pin
 from fransys_author.surface._poles import Poles, group
-from fransys_author.surface._potential import Given, hops, wire_rows
+from fransys_author.surface._potential import hops, reached
 from fransys_author.surface._rows import AC_N
 from fransys_author.surface._shorts import refuse_lone_tied_poles, refuse_tied_poles
 from fransys_author.surface._strip import TerminalStrip
@@ -30,8 +31,7 @@ from fransys_author.surface._wire import LinkWire, PoleWire, RowWire, WireArg, r
 from fransys_model.derive import crosses_unit, item_of_port
 
 if TYPE_CHECKING:
-    from fransys_author.surface._potential import Hop, PortId, Walked, Wire
-    from fransys_author.surface._rows import WiringRow
+    from fransys_author.surface._potential import Hop, PortId
     from fransys_author.wiring import Wiring
 
     from .design import Design
@@ -169,13 +169,6 @@ def _commons(elements: tuple[object, ...]) -> set[PortId]:
     return {port.id for element in elements for port in getattr(element, "_commons", ())}
 
 
-def _row_makers(design: Design, wire: RowWire, rows: dict[Wire, WiringRow]) -> _Maker:
-    """The maker of each wire from its row; a wire with no row is hinted (model-0260)."""
-    makers = {row: row_wiring(design, row, wire) for row in dict.fromkeys(rows.values())}
-    hinted = hint_maker(design, wire)
-    return lambda a, b, _p: makers[rows[a.id, b.id]] if (a.id, b.id) in rows else hinted
-
-
 def _read(design: Design, wire: WireArg, width: int) -> Wiring | RowWire | PoleWire | LinkWire:
     """`wire=` read once; a per-pole tuple must give one spec for each of the `width` poles."""
     read = read_wire(design, wire)
@@ -185,15 +178,16 @@ def _read(design: Design, wire: WireArg, width: int) -> Wiring | RowWire | PoleW
     return read
 
 
-def _maker(design: Design, wire: Wiring | RowWire | PoleWire | LinkWire, walked: Walked | None) -> _Maker:
-    """One `(colour, size)` for all wires, one per pole, else each made wire's row, else a hint; a link kind makes links."""
+def _maker(design: Design, wire: Wiring | RowWire | PoleWire | LinkWire, *, power: SeriesPower) -> _Maker:
+    """One `(colour, size)` for all wires, one per pole, else a hint; a link kind makes links."""
     if isinstance(wire, LinkWire):
         return lambda _a, _b, _p: partial(design._engine.link, kind=wire.link)
     if isinstance(wire, PoleWire):
         return lambda _a, _b, pole: wire.wirings[pole % len(wire.wirings)]  # parallel: next branch
     if not isinstance(wire, RowWire):
         return lambda _a, _b, _p: wire
-    return _row_makers(design, wire, walked[0] if walked is not None else {})
+    hinted = hint_maker(design, wire, power=power)
+    return lambda _a, _b, _p: hinted
 
 
 def _land_bridges(design: Design, elements: tuple[object, ...], found: list[list[Ends]]) -> None:
@@ -228,18 +222,12 @@ class Series(Supplies, Cables):
         width = _width(self, elements)
         found = _resolve(self, elements, width)
         commons, joins = _commons(elements), hops(elements, found)
-        walked = wire_rows(elements, found, joins, self._given)
-        maker = _maker(self, _read(self, wire, width), walked)
+        power = SeriesPower(getattr(elements[0], "_whole_supply", False), frozenset(reached(found[:1])), frozenset(reached(found)))
+        self._engine._design._series.append(power)
+        maker = _maker(self, _read(self, wire, width), power=power)
         touched = _wire_hops(self, maker, joins, commons & self._wired_commons, net)
         _land_bridges(self, elements, found)
         self._wired_commons |= commons & touched
-        self._remember(walked)
-
-    def _remember(self: "Design", walked: Walked | None) -> None:
-        """Keep the row each wire took, for a later series that starts on its net (S4)."""
-        rows, power = walked or ({}, False)
-        for (a, b), row in rows.items():
-            self._given[a] = self._given[b] = Given(row, power)
 
     def poles(self: "Design", *functions: object, selector: bool = False) -> Poles:
         """Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.

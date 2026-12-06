@@ -98,7 +98,9 @@ from fransys.colours import BK
 # ELEC-CHECK-PRUNE (R4378): SCHEMA_VERSION 39 -> 40, which the digest holds: only that moves it (adfd55b1dbff... before).
 # ELEC-CHECK-PRUNE re-merge: the two ELEC-CHECK-PRUNE moves above on top of the PIN-CAP demo part (45f79f3d24fa... on main) give this pin.
 # KI-049-FIELDS-DELETE: the demo parts drop three unread Operating fields (27103446a733... before).
-_DIGEST_BEFORE_THE_MOVE = "149c7a0939d0ab8a1f11467fbaef0cf2fb5bd9a9e34cd73ed10ff6e12e0d9350"
+# WM-P3a (R4581): SCHEMA_VERSION 40 -> 41 moves it (149c7a0939d0... before).
+# WM-P3b fix2 (R4607): the `[wiring]` house record is one more record: it moves again (1ba7041b5df0... before).
+_DIGEST_BEFORE_THE_MOVE = "acd14e14463abc41d7336137a0c2dcadd415305817310f2b525e2d03cbad4519"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():

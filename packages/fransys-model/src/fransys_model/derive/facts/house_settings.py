@@ -16,6 +16,7 @@ from fransys_model.layout import (
     StubText,
     TitleBlockForm,
     WireLabelText,
+    WiringForm,
     Words,
     layout_of,
 )
@@ -38,6 +39,7 @@ __all__ = [
     "stub_text_of",
     "title_block_form_of",
     "wire_label_text_of",
+    "wiring_form_of",
     "word",
 ]
 
@@ -75,6 +77,11 @@ def lists_of(model: Model) -> Lists:
 def designation_form_of(model: Model) -> DesignationForm:
     """The `[designation]` record of `model`."""
     return _one(model, DesignationForm, "no text for that settings table")
+
+
+def wiring_form_of(model: Model) -> WiringForm:
+    """The `[wiring]` record of `model`: the size of a control wire the call gave none."""
+    return _one(model, WiringForm, "no text for that settings table")
 
 
 def export_form_of(model: Model) -> ExportForm:

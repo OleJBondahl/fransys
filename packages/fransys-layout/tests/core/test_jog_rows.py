@@ -54,3 +54,18 @@ def test_a_bend_row_along_a_body_outline_is_refused_so_the_leg_is_drawn_on_the_n
     """CFH-CND-1: a Z bent on a body's top edge is a body hit, so its wire was lost; the row beyond the edge is taken."""
     body = Keep("", Box(650, 580, 40, 4), "body", "M1", None, None, ())  # its top edge is row 580, its body ends above row 588
     assert _rows(ROWS, [[(660, 676, NONE)]], [(572, 0, 999)], (body,)) == [2]
+
+
+def test_a_bend_row_whose_leg_runs_along_a_body_is_refused_so_the_leg_clears_it() -> None:
+    """KEEP-OUT: a Z's vertical leg on a body's edge is a body hit, its wire lost; the row below the body takes it (R428)."""
+    body = Keep("", Box(576, 96, 32, 32), "body", "J1", None, None, ())  # the leg at x 608 runs down its right edge
+    ys, hard = [56, 64, 136, 144], ((body,), {})
+    assert bend_rows(ys, [[(608, 632, NONE)]], [], hard, grid=8) == [0]
+    assert bend_rows(ys, [[(608, 632, NONE, ((632, 48), (608, 216)))]], [], hard, grid=8) == [2]
+
+
+def test_a_footprint_a_leg_runs_through_does_not_move_the_row_only_a_body_does() -> None:
+    """A leg is held to `body_hit`'s rule: text room (a footprint) is no obstacle to it."""
+    foot = Keep("", Box(576, 96, 40, 32), "footprint", "J1", None, None, ())
+    spans = [[(608, 632, NONE, ((632, 48), (608, 216)))]]
+    assert bend_rows([56, 64, 136, 144], spans, [], ((foot,), {}), grid=8) == [0]

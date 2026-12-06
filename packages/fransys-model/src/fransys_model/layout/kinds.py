@@ -22,6 +22,7 @@ from .house_text import (
     StubText,
     TitleBlockForm,
     WireLabelText,
+    WiringForm,
     Words,
 )
 from .library import DrawingLibrary
@@ -53,6 +54,7 @@ HOUSE_TEXT_KINDS: tuple[type, ...] = (
     StubText,
     TitleBlockForm,
     WireLabelText,
+    WiringForm,
     Words,
 )
 LIBRARY_KINDS: tuple[type, ...] = (DrawingLibrary, PaperChoice, *HOUSE_TEXT_KINDS)

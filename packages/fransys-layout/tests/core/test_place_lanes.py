@@ -79,14 +79,14 @@ def test_a_lane_end_crosses_a_foreign_riser_only_one_cell_clear_of_it() -> None:
     def stand(riser_x: int) -> Stand:
         return walk_stand(8, 100, (Keep("", Box(riser_x, 90, 0, 30), "wire", "other"),))
 
-    assert _free(164, -1, WALK_KEY, stand(160), ("mine",)) == 152
-    assert _free(154, -1, WALK_KEY, stand(150), ("mine",)) == 154
+    assert _free(164, -1, WALK_KEY, stand(160), ("mine",)) == (152, False)
+    assert _free(154, -1, WALK_KEY, stand(150), ("mine",)) == (154, True)  # blocked: it stands where it was
 
 
 def test_a_lane_end_stays_when_a_horizontal_wire_hides_the_riser_from_the_walk() -> None:
     """R1333: the end cell is tested against every foreign wire, not only those the box hit; a horizontal wire may not pull the walk past a riser."""
     riser, line = Keep("", Box(100, 90, 0, 30), "wire", "other"), Keep("", Box(100, 104, 300, 0), "wire", "third")
-    assert _free(200, -1, WALK_KEY, walk_stand(8, 100, (riser, line)), ("mine",)) == 200
+    assert _free(200, -1, WALK_KEY, walk_stand(8, 100, (riser, line)), ("mine",)) == (200, True)
 
 
 def test_a_run_crosses_a_foreign_wire_of_either_orientation_and_ends_a_cell_clear_of_it() -> None:
@@ -110,7 +110,7 @@ def test_a_lane_end_has_no_stand_when_its_marker_would_leave_the_page() -> None:
     """R1333: the page is a hard limit of the walk; None is the answer `Trunk.stood` records (layout-0507)."""
     foot = Keep("", Box(40, 90, 20, 20), "footprint", "other")
     assert _free(60, 1, WALK_KEY, walk_stand(8, 100, (foot,), limits=Limits(Size(64, 200))), ("other",)) is None
-    assert _free(60, 1, WALK_KEY, walk_stand(8, 100, (foot,), limits=Limits(Size(200, 200))), ("other",)) == 64
+    assert _free(60, 1, WALK_KEY, walk_stand(8, 100, (foot,), limits=Limits(Size(200, 200))), ("other",)) == (64, False)
 
 
 def test_a_marker_box_left_of_the_margin_has_no_stand() -> None:
@@ -128,7 +128,7 @@ def test_a_lane_end_walks_past_another_fans_trunk_line_its_marker_would_touch() 
     env = _env(core_options(marker_boxes=NO_MARKERS, flip_turn="R180", driver_first=True, arrow_sides=("E", "W")))
     stand = stand_of(env, (100, None), (), {}, [("g", 102, ((att, 150, None), (att, 250, None)))])
     assert any(k.box == Box(150, 102, 100, 0) and k.kind == "wire" for k in stand.keeps)
-    assert _free(148, 1, WALK_KEY, walk_stand(8, 100, tuple(k for k in stand.keeps)), ("mine",)) == 256
+    assert _free(148, 1, WALK_KEY, walk_stand(8, 100, tuple(k for k in stand.keeps)), ("mine",)) == (256, False)
 
 
 @pytest.mark.parametrize(("at", "end"), [(40, 60), (60, 68)], ids=["records-it", "not-at-its-bare-end"])
@@ -139,7 +139,7 @@ def test_a_walked_end_with_no_stand_stays_at_its_hull(at: int, end: int) -> None
     """
     foot = Keep("", Box(at, 90, 20, 20), "footprint", "other")
     stand = walk_stand(8, 100, (foot,), poles=(frozenset[int](), frozenset({0})), limits=Limits(Size(64, 200)))
-    assert _walked((0, (20, end), (20, 60)), 100, stand, ("other",)) == ((20, 60), (True, False))
+    assert _walked((0, (20, end), (20, 60)), 100, stand, ("other",)) == ((20, 60), (True, False), (False, False))
 
 
 def test_an_end_whose_walk_out_leaves_the_content_box_stands_back_toward_the_page_down_to_its_hull() -> None:
@@ -148,7 +148,7 @@ def test_an_end_whose_walk_out_leaves_the_content_box_stands_back_toward_the_pag
     stand = walk_stand(8, 100, (foot,), limits=Limits(Size(64, 200)))
     lane = stand._replace(y=100)
     assert _free(60, 1, WALK_KEY, stand, ("other",)) is None
-    assert _standing((60, 0), 1, lane, ("other",), 44) == 44
+    assert _standing((60, 0), 1, lane, ("other",), 44) == (44, False)
     assert _standing((60, 0), 1, lane, ("other",), 52) is None
 
 
@@ -157,5 +157,15 @@ def test_a_keyed_arrow_is_walked_to_where_its_drawn_box_fits_not_its_generic_one
     """layout-0524: the walk tests the arrow's drawn box (the key's offsets), the box the marker stage stands it in."""
     foot = Keep("", Box(4, 102, 8, 8), "footprint", "other")  # below the lane: meets the generic box (y 96..104), not the offset one (y 80..88)
     drawn = replace(WALK_OPTIONS, marker_boxes={**WALK_OPTIONS.marker_boxes, WALK_KEY: MarkerBoxes(*[marker_views(Box(0, -20, 8, 8))] * 2)})
-    assert _free(0, 1, WALK_KEY, walk_stand(8, 100, (foot,)), ("mine",)) == 16
-    assert _free(0, 1, WALK_KEY, walk_stand(8, 100, (foot,), options=drawn), ("mine",)) == 0
+    assert _free(0, 1, WALK_KEY, walk_stand(8, 100, (foot,)), ("mine",)) == (16, False)
+    assert _free(0, 1, WALK_KEY, walk_stand(8, 100, (foot,), options=drawn), ("mine",)) == (0, False)
+
+
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_a_walked_end_stopped_by_a_wire_it_cannot_cross_is_blocked_and_a_clear_one_is_not() -> None:
+    """MARKER-STANDS-BLOCKED: `_walked` names per end whether it stands blocked: the left end meets a riser in its own cell, the right is clear."""
+    riser = Keep("", Box(150, 90, 0, 30), "wire", "other")
+    stand = walk_stand(8, 100, (riser,), poles=(frozenset({0}), frozenset({0})))
+    ends, stood, blocked = _walked((0, (154, 300), (150, 300)), 100, stand, ("mine",))
+    assert (stood, blocked) == ((True, True), (True, False))
+    assert ends[0] == 154

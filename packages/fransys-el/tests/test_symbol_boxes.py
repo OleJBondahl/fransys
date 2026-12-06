@@ -70,7 +70,7 @@ def _b1_pins(*, hide: bool) -> set[str]:
     sensor = d.device("B1", "DEMO-PROX-PNP")
     d.series(sensor.power["1"], d.device("P1", "DEMO-LAMP-24")["1"])
     result = built(d)
-    expect_codes(result, "FUNCTION_HALF_CONNECTED", "WIRE_ROW_UNRESOLVED")
+    expect_codes(result, "FUNCTION_HALF_CONNECTED")
     tag = {f.id: items(result.model)[f.item].tag for f in functions(result.model).values()}
     picks = {tag[f]: p for f, p in leads(symbol_kit(result.model, LIBRARY)).items() if p.key == GENERIC_BOX_KEY}
     return {name.rsplit(".", 1)[-1] for name in picks["B1"].ports.values()}

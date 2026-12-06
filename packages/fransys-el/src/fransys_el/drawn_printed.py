@@ -42,14 +42,14 @@ type _Row = tuple[tuple[Id[Any], ...], str]
 
 
 def declared_marks(drawings: Mapping[Id[Page], Drawing], by: Mapping[str, Mapping[str, Id[Port]]], library: Library) -> dict[str, str]:
-    """Each port to the marking slot id its symbol declares at that pin; a generic box declares none (`drawn_slots` owns its markings)."""
+    """Each port to the marking slot id its symbol declares at that pin; a generic box marks every port (R4657)."""
     found = {}
     for drawing in drawings.values():
         for symbol in drawing.symbols:
-            if symbol.id not in by or is_generic_box(symbol.key):
+            if symbol.id not in by:
                 continue
-            declared = {slot.id for slot in library_symbol(library, symbol.key, symbol.poles).slots}
-            found.update({port.value: slot for pin, port in by[symbol.id].items() if (slot := marking_slot(pin)) in declared})
+            declared = None if is_generic_box(symbol.key) else {slot.id for slot in library_symbol(library, symbol.key, symbol.poles).slots}
+            found.update({port.value: marking_slot(pin) for pin, port in by[symbol.id].items() if declared is None or marking_slot(pin) in declared})
     return found
 
 

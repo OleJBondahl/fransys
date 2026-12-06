@@ -5,11 +5,12 @@ from __future__ import annotations
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core.cut_tall import Tall, _wires
+from fransys_layout.core.cut_tall import Tall, _fold, _wires
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import Cell, Column, End, Lane
 from fransys_layout.core.values import PinRef, RefKind
 
+from .conftest import MARKERS
 from .cut_fixtures import chain, cut_of, elem, net
 
 PAGE_H = 822
@@ -53,3 +54,20 @@ def test_a_cut_between_cells_with_no_shared_net_is_refused_not_tagged_with_an_em
         apart = Tall({}, core_options(), 0, 0, net_of, {}, {}, {}, ())
         with pytest.raises(CoreError, match="cells a and b of lane 0 in column c:a share no net"):
             _wires(col, 0, 1, apart)
+
+
+@pytest.mark.rule("ROW-WRAP")
+def test_a_width_cut_joined_column_gives_each_parted_joint_a_tag_pair_on_its_net() -> None:
+    """KI-1605: seven lanes joined head to head, cut into four pieces; each joint across a cut is a TAG pair on its net, not an open end."""
+    ids = [f"k{i}" for i in range(7)]
+    lanes = tuple(Lane((Cell(i, "R0", "n", "s"),), 200 * n) for n, i in enumerate(ids))
+    heads = (End("open", "h"), *(End("join", "h", PinRef(a, "n")) for a in ids[:-1]))
+    col = Column("c", lanes, heads, tuple(End("open", f"f{i}") for i in ids), 32, 1216)
+    pins = tuple(PinRef(i, "n") for i in ids)
+    env = Tall({i: elem(i) for i in ids}, core_options(marker_boxes=MARKERS), PAGE_H, 500, dict.fromkeys(pins, "h"), {"h": pins}, {}, {}, ())
+    fold = _fold(col, env)
+    assert fold is not None
+    assert len(fold.pieces) == 4
+    ends = [[(e.column, e.pin) for e in r.ends] for r in fold.joints]
+    assert ends == [[(f"c#{chr(97 + k)}", PinRef(f"k{2 * k}", "n")), (f"c#{chr(96 + k)}", PinRef(f"k{2 * k - 1}", "n"))] for k in (1, 2, 3)]
+    assert {(r.net, r.kind) for r in fold.joints} == {("h", RefKind.TAG)}

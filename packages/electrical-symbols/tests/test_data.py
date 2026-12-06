@@ -496,7 +496,7 @@ def test_variant_check_flags_a_base_that_gained_a_key_or_a_node():
     assert any("nodes" in problem for problem in check_variant(with_node, good))
 
 
-VALUE_BEARING = {"resistor", "capacitor", "diode"}
+VALUE_BEARING = {"resistor", "capacitor", "diode", "led", "zener", "inductor", "crystal", "capacitor-polarised"}
 
 
 def test_exactly_the_value_bearing_symbols_declare_a_two_line_tag():
@@ -504,3 +504,20 @@ def test_exactly_the_value_bearing_symbols_declare_a_two_line_tag():
     tags = {p.stem: load_toml(p).get("slots", {}).get("tag") for p in SYMBOL_FILES}
     two_line = {stem for stem, tag in tags.items() if isinstance(tag, dict) and tag.get("box") == [6, 2]}
     assert two_line == VALUE_BEARING
+
+
+PCB_SYMBOLS = {
+    "led", "inductor", "zener", "transistor-npn", "transistor-pnp", "mosfet-n", "mosfet-p",
+    "crystal", "capacitor-polarised", "op-amp",
+}  # fmt: skip
+
+
+def test_the_symbol_set_holds_the_ten_pcb_symbols_and_its_count_is_96():
+    """PCB-SYMBOLS (R4104, R4381): ten new symbols take the set from 86 files to 96, each with a tag slot and no rating key."""
+    stems = {p.stem for p in SYMBOL_FILES}
+    assert len(SYMBOL_FILES) == 96
+    assert stems >= PCB_SYMBOLS
+    for stem in PCB_SYMBOLS:
+        doc = load_toml(ROOT / "symbols" / f"{stem}.toml")
+        assert "tag" in doc["slots"]
+        assert not {"rating", "max_voltage", "max_current"} & set(doc)

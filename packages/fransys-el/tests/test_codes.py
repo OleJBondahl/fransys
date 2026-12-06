@@ -11,6 +11,7 @@ from fransys_model.kernel import Severity
 
 _CORE_ONLY = [
     "MARKER_UNPLACED",
+    "MARKER_STOOD_BLOCKED",
     "CONNECTION_NOT_ACCOUNTED",  # CORE-ACCOUNT (R2650): the core says it after its last round
     "LABEL_NO_ROOM",
     "OUTLINE_NO_ROOM",

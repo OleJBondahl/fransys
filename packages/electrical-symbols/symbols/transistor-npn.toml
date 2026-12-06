@@ -1,0 +1,34 @@
+schema = 1
+name = "Transistor, NPN"
+kind = "symbol"
+status = "unverified"
+reference = { standard = "IEC 60617", number = "transistor-npn" }
+
+ports = [
+  { id = "base",      at = [-2, 0],  dir = "W" },
+  { id = "collector", at = [0, -2], dir = "N" },
+  { id = "emitter",   at = [0, 2],  dir = "S" },
+]
+
+paths = [
+  { from = "collector", to = "emitter", kind = "switch_closed" },
+]
+
+elements = [
+  { line = [[-2, 0], [-1, 0]] },
+  { line = [[-1, -1], [-1, 1]] },
+  { polyline = [[-1, -0.5], [0, -1.5], [0, -2]] },
+  { polyline = [[-1, 0.5], [0, 1.5], [0, 2]] },
+  { polyline = [[-0.75, 1.25], [0, 1.5], [-0.25, 0.75]] },
+]
+
+lint_allow = [
+  { rule = "through-missing", reason = "a three-pin device: the control pin sits beside the channel, so the channel is not a through path that repeats as poles" },
+  { rule = "port-isolated", reason = "the control pin steers the channel; it is on no conductive path" },
+]
+
+[slots]
+tag = { at = [1.5, 0], side = "E", box = [6, 1] }
+"marking.base"      = { at = [-1.75, -0.25], side = "N", box = [1, 1] }
+"marking.collector" = { at = [0.25, -2.25], side = "E", box = [1.5, 1] }
+"marking.emitter"   = { at = [0.25, 2.25],  side = "E", box = [1.5, 1] }

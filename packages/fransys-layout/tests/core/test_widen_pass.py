@@ -20,7 +20,7 @@ from fransys_layout.core.route_fixed import Laid, fixed_wires
 from fransys_layout.core.route_loop import routed
 from fransys_layout.core.row_measure import row_measures
 from fransys_layout.core.text_markers import placed_marks
-from fransys_layout.core.values import PinRef, RefKind, RowTerm
+from fransys_layout.core.values import Finding, PinRef, RefKind, RowTerm
 from fransys_layout.core.widen import Round, _culprit, measured_of, overflows, widen
 from fransys_layout.core.widen_rounds import digits_of, tagged_by
 
@@ -368,3 +368,26 @@ def test_an_unjoined_pair_comes_back_as_a_tagged_net_and_the_cut_plans_its_tag()
     again = tagged_by(prob, rnd.lost, rnd.apart)
     assert [n.apart for n in again.nets if n.id == "n1"] == [(pair,)]
     assert any({e.pin for e in r.ends} == set(pair) for r in cut_of(again, OPTS).spec.reference_plan if r.kind is RefKind.TAG)
+
+
+def _over_on(monkeypatch, passes: set[int]) -> list[int]:
+    """`_widened` reads a page over on the passes numbered in `passes` (a card that fits with one arrow end and not with two), else as it is."""
+    real = widen_module._widened
+    calls: list[int] = []
+
+    def widened(*args):
+        calls.append(len(calls) + 1)
+        cut, placement, over = real(*args)
+        return cut, placement, (Finding("PAGE_OVERFLOW", "over", 1, None, None, 0, ()),) if calls[-1] in passes else over
+
+    monkeypatch.setattr(widen_module, "_widened", widened)
+    return calls
+
+
+@pytest.mark.rule("G09-PAGE")
+def test_widen_runs_again_while_a_page_is_over_and_ends_when_the_next_pass_fits(monkeypatch) -> None:
+    """layout-0661: a quiet pass over a page is not the end; the next pass, now with the arrow ends it placed, clears the finding."""
+    calls = _over_on(monkeypatch, {1})
+    _, (_, _, _, found) = run(three_columns(), demand=2)
+    assert found == ()
+    assert len(calls) >= 2

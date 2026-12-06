@@ -111,8 +111,8 @@ def test_a_box_carries_its_pin_offsets_and_its_port_rows(written: Written) -> No
     assert len(boxes) == 1
     box = _placed(written)[boxes[0].x, boxes[0].y]
     assert dict(boxes[0].offsets) == {p.pin: p.x - box.x for p in box.pin_xy}
-    assert sorted(row[0] for row in boxes[0].texts) == sorted(dict(boxes[0].offsets))
-    assert all(len(row) == 1 for row in boxes[0].texts)
+    assert sorted(name for name, _ in boxes[0].texts) == sorted(dict(boxes[0].offsets))
+    assert all(len(row) == 2 for row in boxes[0].texts)
 
 
 def test_a_symbol_that_is_not_a_box_carries_no_texts_or_offsets(written: Written) -> None:

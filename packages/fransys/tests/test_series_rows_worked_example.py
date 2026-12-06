@@ -30,12 +30,14 @@ def _build() -> list[Any]:
     f1, m1 = d.device("F1", "DEMO-OVERLOAD-3P"), d.device("M1", "DEMO-MOTOR-4KW")
     s1, s2 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("S2", "DEMO-CTR-BLOCK-1NO1NC")
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-CTR-3P-24")
+    h1 = d.device("H1", "DEMO-LAMP-24")
 
     d.series(ac, q0.element, q1.main, f1.main, m1, wire=2.5)
     d.series(dc.plus, s1.nc, d.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus)
     d.series(dc.plus, k1.co_1.no, k2.coil, dc.minus)
-    d.series(k1.co_1.nc, s2.nc, wire={fr.DC_CONTROL: (WH, 0.5)})
-    d.series(s2.nc["62"], k2.coil["A2"])  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
+    d.series(k1.co_1.nc, s2.nc, wire={fr.DC_SUPPLY: (WH, 0.5)})
+    d.series(s2.nc["62"], h1["1"])  # the branch ends on a lamp, not on the ground: closed at rest it would short 24 V to 0 V
+    d.series(h1["2"], k2.coil["A2"])  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
     return list(fr.derive.wire_rows(fr.build(d).model))
 
 
@@ -71,9 +73,9 @@ def test_a_power_path_reaches_the_motor_on_the_same_phase_colours() -> None:
 def test_a_control_path_takes_supply_potential_at_the_rails_and_control_between() -> None:
     rows = _build()
     _check(rows, "G1:+", "S1:61", RD, 0.75)
+    for a, b in (("S1:62", "S2:53"), ("S2:53", "Q1:13")):  # WM1: the NC at rest keeps the 24 V rail up to the open NO
+        _check(rows, a, b, RD, 0.75)
     for a, b in (
-        ("S1:62", "S2:53"),
-        ("S2:53", "Q1:13"),
         ("S2:54", "Q1:14"),
         ("Q1:14", "F1:95"),
         ("F1:96", "Q1:A1"),
@@ -91,8 +93,9 @@ def test_a_changeover_throw_feeds_a_coil_with_its_common_wired_once() -> None:
 
 def test_the_second_throw_branch_takes_its_table_row_and_ground_rail() -> None:
     rows = _build()
-    _check(rows, "K1:12", "S2:61", WH, 0.5)
-    _check(rows, "S2:62", "K2:A2", BK, 0.75)
+    _check(rows, "K1:12", "S2:61", WH, 0.5)  # the series table's DC_SUPPLY row, as the NC at rest carries 24 V
+    _check(rows, "S2:62", "H1:1", RD, 0.75)
+    _check(rows, "H1:2", "K2:A2", BK, 0.75)
     assert sum("-K1:11" in (r.from_, r.to) for r in rows) == 1
 
 

@@ -13,13 +13,13 @@ def test_no_texts_is_the_library_symbol() -> None:
 
 
 def test_a_box_has_a_port_per_row_in_the_rows_order() -> None:
-    box = drawn_symbol("generic-box", (("2",), ("1",), (_LONG,)), library=LIBRARY)
+    box = drawn_symbol("generic-box", (("2", "2"), ("1", "1"), (_LONG, _LONG)), library=LIBRARY)
     assert [p.id for p in box.ports] == ["2", "1", _LONG]
 
 
 def test_a_longer_marking_widens_the_box_pitch() -> None:
-    short = drawn_symbol("generic-box", (("1",), ("2",), ("3",)), library=LIBRARY)
-    long = drawn_symbol("generic-box", (("1",), ("2",), ("A1.CHANNEL-17",)), library=LIBRARY)
+    short = drawn_symbol("generic-box", (("1", "1"), ("2", "2"), ("3", "3")), library=LIBRARY)
+    long = drawn_symbol("generic-box", (("1", "1"), ("2", "2"), ("A1.CHANNEL-17", "A1.CHANNEL-17")), library=LIBRARY)
     assert max(p.position.x for p in long.ports) > max(p.position.x for p in short.ports)
 
 
@@ -49,9 +49,9 @@ def test_another_key_with_texts_is_refused() -> None:
 
 
 def test_a_box_marks_each_port_with_its_marking() -> None:
-    slots = drawn_slots("generic-box", (("A1.Q",), ("2",)))
+    slots = drawn_slots("generic-box", (("A1.Q", "Q"), ("2", "2")))
     assert slots == {"marking.A1.Q": "Q", "marking.2": "2"}
-    box = drawn_symbol("generic-box", (("A1.Q",), ("2",)), library=LIBRARY)
+    box = drawn_symbol("generic-box", (("A1.Q", "Q"), ("2", "2")), library=LIBRARY)
     assert set(slots) <= {s.id for s in box.slots}
 
 
@@ -76,7 +76,7 @@ def test_no_texts_set_no_strings() -> None:
 
 def test_a_box_takes_the_sides_it_is_given():
     """es-0085: `sides` put each port on its own side; none keeps the alternating sides."""
-    texts = (("a",), ("b",), ("c",))
+    texts = (("a", "a"), ("b", "b"), ("c", "c"))
     sides = {"a": "n", "b": "n", "c": "s"}
     box = drawn_symbol("generic-box", texts, library=LIBRARY, offsets={"a": 0, "b": 16, "c": 0}, sides=sides)
     assert {p.id: p.direction.name for p in box.ports} == {"a": "N", "b": "N", "c": "S"}

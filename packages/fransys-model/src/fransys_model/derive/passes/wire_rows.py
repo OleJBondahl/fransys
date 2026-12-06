@@ -1,16 +1,20 @@
-"""The wire-row pass: a hinted wire gets its `WireFacet` from what its nets carry (model-0260).
+"""The wire-row pass: a hinted wire gets its `WireFacet` from what its nets carry (model-0260, WM1).
 
-A `WireRowHint` is a wire the author could not give a row. Its row is, in order, the `source_row` a
-port of its physical net states, the DC signal row when a PLC channel of a DC signal sits on the
-net, else the one row the rails its ends carry give. A rail counts only inside the wire's own
-unit and the units below it. Nothing resolved is a `WIRE_ROW_UNRESOLVED` `ERROR`.
+A `WireRowHint` is a wire the author could not give a row. Its row is, in order: the `source_row` a
+port of its physical net states; PE when the net is an earth net; for a power path the rail
+`port_rails` gives (every contact closed); else the rail `rest_rails` gives; the DC signal row
+when a PLC channel of a DC signal sits on the net; the control row of what `port_rails` gives;
+else `OTHER`. A rail counts only inside the wire's own unit and the units below it. Two stated
+rows or two rails are a `WIRE_ROW_UNRESOLVED` `ERROR`, and so is a power wire with no size (designer R4591).
 """
 
 import dataclasses
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.derive.facts.closure import net_of, port_rails
+from fransys_model.derive.facts.closure import net_of, port_rails, rest_rails
+from fransys_model.derive.facts.house_settings import wiring_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
 from fransys_model.derive.facts.roles import function_channels
 from fransys_model.derive.lookups import unit_chain
 from fransys_model.elecdef import Signal
@@ -28,9 +32,11 @@ from fransys_model.vocab.tables import (
     ports,
     supply_systems,
 )
-from fransys_model.vocab.wiring_rows import WiringRow
+from fransys_model.vocab.wiring_rows import WiringRow, control_of
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from fransys_model.kernel import Id
     from fransys_model.vocab.connectivity import Conductor
     from fransys_model.vocab.core import Port, Unit
@@ -61,9 +67,9 @@ def _in_scope(model: Model, wire_unit: Id[Unit] | None, supply_unit: Id[Unit] | 
     return supply_unit is not None and wire_unit in unit_chain(model, supply_unit)
 
 
-def _rail_rows(model: Model, conductor: Conductor) -> set[WiringRow]:
+def _rail_rows(model: Model, conductor: Conductor, carried_by: Callable[[Model, Id[Port]], frozenset[str]]) -> set[WiringRow]:
     unit = items(model)[item_of_port(model, conductor.a)].unit
-    carried = port_rails(model, conductor.a) | port_rails(model, conductor.b)
+    carried = carried_by(model, conductor.a) | carried_by(model, conductor.b)
     rows: set[WiringRow] = set()
     for supply in supply_systems(model).values():
         if _in_scope(model, unit, supply.unit):
@@ -71,22 +77,31 @@ def _rail_rows(model: Model, conductor: Conductor) -> set[WiringRow]:
     return rows
 
 
-def _row(model: Model, conductor: Conductor) -> tuple[WiringRow | None, str]:
-    """The row of `conductor`, or `None` and why there is none."""
+def _earth(model: Model, net_ports: tuple[Id[Port], ...]) -> bool:
+    return any(is_earth_net(model, net) for port in net_ports for net in declared_nets_of(model, port))
+
+
+def _one(rows: set[WiringRow], what: str) -> tuple[WiringRow | None, str]:
+    """The only row of `rows`, or `None` and why there is none."""
+    if len(rows) > 1:
+        return None, f"{what} {natural_join(rows)}"
+    return next(iter(rows)), ""
+
+
+def _row(model: Model, hint: WireRowHint, conductor: Conductor) -> tuple[WiringRow | None, str]:
+    """The row of `conductor` in WM1's order, or `None` and why two rows or rails clash."""
     net_ports = _on_net(model, conductor)
-    stated = _sourced(model, net_ports)
-    if len(stated) > 1:
-        return None, f"its net's pins state rows {natural_join(stated)}"
-    if stated:
-        return next(iter(stated)), ""
+    if stated := _sourced(model, net_ports):
+        return _one(stated, "its net's pins state the rows")
+    if _earth(model, net_ports):
+        return WiringRow.PE, ""
+    if rows := _rail_rows(model, conductor, port_rails if hint.power else rest_rails):
+        return _one(rows, "its ends carry rails of the rows")
     if _signal_on(model, net_ports):
         return WiringRow.DC_SIGNAL, ""
-    rows = _rail_rows(model, conductor)
-    if len(rows) > 1:
-        return None, f"its ends carry rails of rows {natural_join(rows)}"
-    if rows:
-        return next(iter(rows)), ""
-    return None, "its net carries no rail of its unit and no pin states a row"
+    if rows := {control_of(row) for row in _rail_rows(model, conductor, port_rails)}:
+        return _one(rows, "its ends carry rails of the rows")
+    return WiringRow.OTHER, ""
 
 
 def _net_name(model: Model, conductor: Conductor) -> str:
@@ -98,19 +113,18 @@ def _net_name(model: Model, conductor: Conductor) -> str:
 def _unresolved(model: Model, hint: WireRowHint, conductor: Conductor, why: str) -> Finding:
     message = (
         f"the wire from {ref(conductor.a)} to {ref(conductor.b)} on {_net_name(model, conductor)} "
-        f"has no row: {why}. Give wire= on that series (a size and a colour, or a row table)"
+        f"cannot get its row and size: {why}. Give wire= on that series (a size and a colour, or a row table)"
     )
     return finding(WIRE_ROW_UNRESOLVED, (hint.id, conductor.id), message)
 
 
-def _facet(hint: WireRowHint, conductor: Conductor, row: WiringRow) -> WireFacet | str:
-    """The facet the hint's table gives `row`, or why it cannot."""
-    spec = hint.rows.get(row.value)
-    if spec is None:
-        return f"its table has no row {row.value}"
+def _facet(model: Model, hint: WireRowHint, conductor: Conductor, row: WiringRow) -> WireFacet | str:
+    """The facet the hint's table gives `row`, or why it cannot; a wire with no size takes the `[wiring]` control size."""
+    spec = hint.rows[row.value]
     gauge = hint.gauge_mm2 if hint.gauge_mm2 is not None else spec.gauge_mm2
-    if gauge is None:
-        return f"row {row.value} has no size"
+    if gauge is None and hint.power:
+        return f"row {row.value} is on a power path, which has no default size: give its size with wire="
+    gauge = wiring_form_of(model).control_size_mm2 if gauge is None else gauge
     key = (*conductor.key, "facet")
     return WireFacet(
         id=make_id(WireFacet, key),
@@ -126,8 +140,8 @@ def _facet(hint: WireRowHint, conductor: Conductor, row: WiringRow) -> WireFacet
 def _resolved(model: Model, hint: WireRowHint) -> WireFacet | Finding:
     """The facet of one hinted wire, or the finding that says why it has none."""
     conductor = conductors(model)[hint.subject]
-    row, why = _row(model, conductor)
-    facet = _facet(hint, conductor, row) if row is not None else why
+    row, why = _row(model, hint, conductor)
+    facet = _facet(model, hint, conductor, row) if row is not None else why
     return _unresolved(model, hint, conductor, facet) if isinstance(facet, str) else facet
 
 
@@ -135,7 +149,8 @@ def resolve_wire_rows(model: Model) -> tuple[Model, tuple[Finding, ...]]:
     """Write the `WireFacet` of every hinted wire from its row; the rest are `ERROR` findings.
 
     A wire that already has a facet is skipped, so a second run changes nothing and the model
-    comes back as the same object when nothing is hinted.
+    comes back as the same object when nothing is hinted. A control wire with no size takes
+    the `[wiring]` record's `control_size_mm2` (`wiring_form_of`); a power path with no size is refused.
     """
     done = {f.subject for f in facets_of(model, WireFacet).values()}
     hints = [h for h in facets_of(model, WireRowHint).values() if h.subject not in done]

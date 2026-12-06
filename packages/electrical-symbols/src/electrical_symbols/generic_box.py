@@ -48,8 +48,8 @@ _SIDE_CLEARANCE_TAGS = 1.5
 def box_pitch(marking_widths: tuple[int, ...]) -> float:
     """The port pitch in whole M: wide enough for the longest marking.
 
-    `marking_widths` are the widths in G of each port's marking (`box_port_marking`: the name
-    after the last "."), measured by the caller at the house text height (1 M). The longest,
+    `marking_widths` are the widths in G of each port's marking (`derive.port_marking`, passed by the caller:
+    the printed text), measured by the caller at the house text height (1 M). The longest,
     plus the 0.25 M wire offset and a gap, rounds up to whole M so ports stay on the grid.
     """
     return float(max(PORT_PITCH, math.ceil(max(marking_widths, default=0) / G_PER_MODULE + 0.5)))

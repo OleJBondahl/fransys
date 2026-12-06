@@ -87,6 +87,9 @@ format = "{version}.{revision}"
 [designation]
 number_start = 1  # the first number an automatic designation takes, -K1
 
+[wiring]
+control_size_mm2 = 0.5  # the size of a control wire the call gave none (a power path is refused instead)
+
 [export]
 reports = ["bom", "plc", "wires", "designations", "cables", "cores"]  # the whole-model reports written, in this order
 name_join = "-"  # between the prefix, the kind and the fragment of a file name

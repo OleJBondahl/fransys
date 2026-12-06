@@ -1,0 +1,331 @@
+{
+  "anchors": [],
+  "body_box": [
+    [
+      -3,
+      -3
+    ],
+    [
+      3,
+      3
+    ]
+  ],
+  "elements": [
+    {
+      "closed": true,
+      "fill": "none",
+      "polyline": [
+        [
+          -2,
+          -2
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          -2,
+          2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -3,
+          -1
+        ],
+        [
+          -2,
+          -1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -3,
+          1
+        ],
+        [
+          -2,
+          1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          0,
+          -3
+        ],
+        [
+          0,
+          -1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1.5,
+          -1
+        ],
+        [
+          -0.75,
+          -1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1.5,
+          1
+        ],
+        [
+          -0.75,
+          1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1.125,
+          0.625
+        ],
+        [
+          -1.125,
+          1.375
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    }
+  ],
+  "keepout_box": [
+    [
+      -3,
+      -3
+    ],
+    [
+      3,
+      3
+    ]
+  ],
+  "kind": "symbol",
+  "lint_allow": [
+    {
+      "reason": "the supply pins power the amplifier; they are on no signal path",
+      "rule": "port-isolated"
+    },
+    {
+      "reason": "an amplifier has two inputs and an output, so no single path runs through it",
+      "rule": "through-missing"
+    }
+  ],
+  "name": "Operational amplifier",
+  "nodes": [
+    {
+      "ports": [
+        "inv"
+      ]
+    },
+    {
+      "ports": [
+        "noninv"
+      ]
+    },
+    {
+      "ports": [
+        "out"
+      ]
+    },
+    {
+      "ports": [
+        "vplus"
+      ]
+    },
+    {
+      "ports": [
+        "vminus"
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "from": "inv",
+      "kind": "source",
+      "through": false,
+      "to": "out"
+    },
+    {
+      "from": "noninv",
+      "kind": "source",
+      "through": false,
+      "to": "out"
+    }
+  ],
+  "ports": [
+    {
+      "at": [
+        -3,
+        -1
+      ],
+      "description": "",
+      "dir": "W",
+      "id": "inv"
+    },
+    {
+      "at": [
+        -3,
+        1
+      ],
+      "description": "",
+      "dir": "W",
+      "id": "noninv"
+    },
+    {
+      "at": [
+        3,
+        0
+      ],
+      "description": "",
+      "dir": "E",
+      "id": "out"
+    },
+    {
+      "at": [
+        0,
+        -3
+      ],
+      "description": "",
+      "dir": "N",
+      "id": "vplus"
+    },
+    {
+      "at": [
+        0,
+        3
+      ],
+      "description": "",
+      "dir": "S",
+      "id": "vminus"
+    }
+  ],
+  "reference": {
+    "number": "op-amp",
+    "standard": "IEC 60617"
+  },
+  "schema": 1,
+  "slots": {
+    "marking.inv": {
+      "at": [
+        -2.75,
+        -1.25
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "N"
+    },
+    "marking.noninv": {
+      "at": [
+        -2.75,
+        1.25
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "S"
+    },
+    "marking.out": {
+      "at": [
+        2.5,
+        0.25
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "S"
+    },
+    "marking.vminus": {
+      "at": [
+        0.25,
+        2.5
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "E"
+    },
+    "marking.vplus": {
+      "at": [
+        0.25,
+        -2.5
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "E"
+    },
+    "tag": {
+      "at": [
+        2,
+        -3.5
+      ],
+      "box": [
+        6,
+        1
+      ],
+      "side": "E"
+    }
+  },
+  "status": "unverified"
+}

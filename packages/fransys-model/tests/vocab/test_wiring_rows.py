@@ -13,6 +13,7 @@ from fransys_model.derive import rail_row
 from fransys_model.elecdef import Current
 from fransys_model.kernel import dumps, from_data, loads, make_id, to_data
 from fransys_model.vocab import ConductorMark, Port, Rail, RowSpec, SupplySystem, WireRowHint, WiringRow, facets_of, supply_rail_row
+from fransys_model.vocab.wiring_rows import control_of
 
 _M = ConductorMark
 
@@ -126,7 +127,7 @@ def test_every_row_name_is_its_value(row: WiringRow) -> None:
 def test_a_stored_text_holds_source_row_as_null_and_writes_back_byte_identical() -> None:
     """Fails if a `None` `source_row` is left out: canonical JSON writes every value (R2299)."""
     stored = (Path(__file__).resolve().parent.parent / "golden" / "cabinet.json").read_text(encoding="utf-8")
-    assert '"schema_version": 40' in stored
+    assert '"schema_version": 41' in stored
     assert '"source_row": null' in stored
     assert dumps(loads(stored)) == stored
 
@@ -142,3 +143,10 @@ def test_a_port_with_a_source_row_writes_the_key_and_reads_it_back() -> None:
     assert isinstance(loaded, Port)
     assert loaded.source_row is WiringRow.AC_L2
     assert dumps(loads(text)) == text
+
+
+def test_control_of_gives_the_control_row_of_a_path_and_leaves_pe_and_other_alone() -> None:
+    """Fails if PE or OTHER is mapped to a control row, or an AC row to DC_CONTROL."""
+    assert control_of(WiringRow.AC_L1) is WiringRow.AC_CONTROL
+    assert control_of(WiringRow.DC_GROUND) is WiringRow.DC_CONTROL
+    assert [control_of(row) for row in (WiringRow.PE, WiringRow.OTHER)] == [WiringRow.PE, WiringRow.OTHER]

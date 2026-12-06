@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from options_fixtures import core_options
+from turn_fixtures import views_of
 
 import fransys_layout.core.place_foreign as foreign
 import fransys_layout.core.place_y as home
@@ -25,12 +26,13 @@ from fransys_layout.core.geometry import (
 from fransys_layout.core.hangings import Hanging
 from fransys_layout.core.marker_flags import pair_steps
 from fransys_layout.core.node_names import box_y_node, col_node
-from fransys_layout.core.pack import cell_node
+from fransys_layout.core.pack import PlacedColumn, cell_node
 from fransys_layout.core.place_align import Align
 from fransys_layout.core.place_trunk import trunk_node
 from fransys_layout.core.place_x import place_x
 from fransys_layout.core.place_y import grid_up, place_y
-from fransys_layout.core.values import PinRef, Ref, RefEnd, RefKind
+from fransys_layout.core.sym_values import Sym
+from fransys_layout.core.values import PinRef, Ref, RefEnd, RefKind, Size
 
 from .conftest import MARKERS
 from .cut_fixtures import AREA, box_sym, elem
@@ -210,6 +212,124 @@ def test_a_foreign_clearance_the_classes_refuse_loosens_the_trunk_that_holds_its
     assert findings == ()
 
 
+def _lane_sym(sid: str, body: Box, foot: Box) -> Sym:
+    return Sym(sid, None, "", {"": Size(8, 8)}, (), (), views=views_of(body, body, foot, (), ("R0",)))
+
+
+@pytest.mark.parametrize("grown", [16, 90])
+def test_a_footprint_over_another_symbols_body_pushes_the_lower_cell_under_it(grown: int) -> None:
+    """R4006: a granted room grows a footprint over the next lane's body; the body's cell is ordered under it, none before the grant."""
+    small, wide = Box(-8, -8, 16, 16), Box(-8, -8, 76, 16)
+    syms = {"S": _lane_sym("S", small, small), "A": _lane_sym("A", wide, wide), "G": _lane_sym("G", small, Box(-8, -8, 16, grown))}
+    lanes = ((Cell("S", "R0", None, None), Cell("A", "R0", None, None)), (Cell("G", "R0", None, None),))
+    env: Any = SimpleNamespace(syms=syms, options=core_options())
+    g = Graph()
+    pc = PlacedColumn("c", lanes, (0, 48), 0, flipped=False)
+    g.after(cell_node("c", 0, 0), cell_node("c", 0, 1), 16)
+    g.after(cell_node("c", 0, 0), cell_node("c", 1, 0), 0)
+    home._keep_out(g, pc, env, g.solve() or {}, [])
+    solved = g.solve()
+    assert solved is not None
+    gap = solved[cell_node("c", 0, 1)] - solved[cell_node("c", 1, 0)]
+    assert gap >= grown + env.options.wire_min + env.options.box_gap if grown == 90 else gap == 16
+
+
+@pytest.mark.parametrize("reach", ["body", "footprint"])
+def test_a_footprint_over_another_symbols_body_or_footprint_pushes_the_lower_cell_under_it(reach: str) -> None:
+    """R4628: the grant reaches the neighbour lane's body or only its footprint (K7): the cell goes under it in each."""
+    small, wide = Box(-8, -8, 16, 16), Box(-8, -8, 76, 16)
+    a = {"body": _lane_sym("A", wide, wide), "footprint": _lane_sym("A", small, wide)}[reach]
+    syms = {"S": _lane_sym("S", small, small), "A": a, "G": _lane_sym("G", small, Box(-8, -8, 16, 90))}
+    lanes = ((Cell("S", "R0", None, None), Cell("A", "R0", None, None)), (Cell("G", "R0", None, None),))
+    env: Any = SimpleNamespace(syms=syms, options=core_options())
+    g, pc = Graph(), PlacedColumn("c", lanes, (0, 48), 0, flipped=False)
+    g.after(cell_node("c", 0, 0), cell_node("c", 0, 1), 16)
+    g.after(cell_node("c", 0, 0), cell_node("c", 1, 0), 0)
+    home._keep_out(g, pc, env, g.solve() or {}, [])
+    solved = g.solve()
+    assert solved is not None
+    assert solved[cell_node("c", 0, 1)] - solved[cell_node("c", 1, 0)] >= 90 + env.options.wire_min + env.options.box_gap
+
+
+def _keep_out_page(monkeypatch, grown: int, a_body: Box, edges: tuple[tuple[str, str, int], ...]) -> tuple[Any, dict[str, str]]:
+    """One column of two lanes (S over A, then G) for place_y, the stages around the y graph stubbed; `edges` are the stacks' order."""
+    small, wide = Box(-8, -8, 16, 16), Box(-8, -8, 76, 16)
+    syms = {"S": _lane_sym("S", small, small), "A": _lane_sym("A", a_body, wide), "G": _lane_sym("G", small, Box(-8, -8, 16, grown))}
+    lanes = ((Cell("S", "R0", None, None), Cell("A", "R0", None, None)), (Cell("G", "R0", None, None),))
+    pc = PlacedColumn("c", lanes, (0, 48), 0, flipped=False)
+    env: Any = SimpleNamespace(
+        syms=syms, options=core_options(), pcs={"c": pc}, plan=SimpleNamespace(rows=[], page=0), flow=SimpleNamespace(fans=[]), attach={}
+    )
+    nodes = {"S": cell_node("c", 0, 0), "A": cell_node("c", 0, 1), "G": cell_node("c", 1, 0)}
+    monkeypatch.setattr(home, "_with_spans", lambda e, _x: (e, []))
+    monkeypatch.setattr(home, "_steps", lambda *_: {})
+    monkeypatch.setattr(home, "_settle", lambda *_: (frozenset(), frozenset()))
+    monkeypatch.setattr(home, "clear_foreign", lambda *_: frozenset())
+    monkeypatch.setattr(home, "page_aligns", lambda _env: [])
+    monkeypatch.setattr(home, "_trunked", lambda _env: [])
+    monkeypatch.setattr(home, "trunk_levels", lambda *_: frozenset())
+    monkeypatch.setattr(home, "_loosened", lambda *_: ())
+    monkeypatch.setattr(home, "_unmet", lambda _env: ())
+    monkeypatch.setattr(home, "join_constraints", lambda g, _env: [g.after(nodes[a], nodes[b], d) for a, b, d in edges])
+    return env, nodes
+
+
+@pytest.mark.parametrize("grown", [16, 90])
+def test_place_y_keeps_a_granted_footprint_off_the_lower_cells_body(monkeypatch, grown: int) -> None:
+    """R4009: place_y itself orders the cell under a footprint a grant grew over its body; with no grant the y stays as the stacks gave it."""
+    env, nodes = _keep_out_page(monkeypatch, grown, Box(-8, -8, 76, 16), (("S", "A", 16), ("S", "G", 0)))
+    y, findings = place_y(env, {})
+    assert findings == ()
+    if grown == 90:
+        assert y[nodes["A"]] - y[nodes["G"]] >= grown + env.options.wire_min + env.options.box_gap
+    else:
+        assert (y[nodes["A"]], y[nodes["G"]]) == (16, 0)
+
+
+def test_place_y_raises_when_the_keep_out_order_contradicts_the_stacks(monkeypatch) -> None:
+    """The keep-out puts G over A (by body) while the stacks put A over G: the page's YCycleError, never a silent skip."""
+    env, _ = _keep_out_page(monkeypatch, 90, Box(-8, 30, 76, 16), (("S", "A", 0), ("A", "G", 10)))
+    with pytest.raises(home.YCycleError, match="cyclic y constraints"):
+        place_y(env, {})
+
+
+def test_place_y_raises_when_the_stacks_alone_are_cyclic(monkeypatch) -> None:
+    """A page whose stacks, rows and joins alone are cyclic raises before the keep-out runs."""
+    env, _ = _keep_out_page(monkeypatch, 16, Box(-8, -8, 76, 16), (("S", "A", 8), ("A", "S", 8), ("S", "G", 0)))
+    with pytest.raises(home.YCycleError, match="cyclic y constraints"):
+        place_y(env, {})
+
+
+def test_two_cells_an_alignment_levels_keep_no_order_under_the_keep_out() -> None:
+    """KEEP-OUT: aligned members stand side by side, so the footprint-over-body rule gives them no ordering edge (mcc poles)."""
+    small, wide = Box(-8, -8, 16, 16), Box(-8, -8, 76, 16)
+    syms = {"S": _lane_sym("S", small, small), "A": _lane_sym("A", wide, wide), "G": _lane_sym("G", small, Box(-8, -8, 16, 90))}
+    lanes = ((Cell("S", "R0", None, None), Cell("A", "R0", None, None)), (Cell("G", "R0", None, None),))
+    env: Any = SimpleNamespace(syms=syms, options=core_options())
+    g, pc = Graph(), PlacedColumn("c", lanes, (0, 48), 0, flipped=False)
+    g.after(cell_node("c", 0, 0), cell_node("c", 0, 1), 16)
+    g.after(cell_node("c", 0, 0), cell_node("c", 1, 0), 0)
+    home._keep_out(g, pc, env, g.solve() or {}, [{cell_node("c", 0, 1), cell_node("c", 1, 0)}])
+    solved = g.solve()
+    assert solved is not None
+    assert solved[cell_node("c", 0, 1)] - solved[cell_node("c", 1, 0)] == 16
+
+
+def test_a_page_whose_stacks_rows_and_joins_alone_are_cyclic_raises_before_the_keep_out(monkeypatch) -> None:
+    """The keep-out needs the solved order: a graph with none raises the page's named error, never places without the keep-out."""
+    env = env_of(_two_heights())
+    env, spans = home._with_spans(env, place_x(env)[0])
+    a, b = cell_node("c:k1", 0, 0), cell_node("c:k2", 0, 0)
+
+    def cyclic(g, _env):
+        g.after(a, b, 8)
+        g.after(b, a, 8)
+
+    monkeypatch.setattr(home, "join_constraints", cyclic)
+    with pytest.raises(home.YCycleError, match=r"^cyclic y constraints through symbols .*k1.*k2"):
+        home._y_graph(env, spans, (frozenset(), frozenset()), {})
+
+
 def _pair_env(*hangs: Hanging) -> Any:
     """A page of one lane, cells A over B (R0), holding `hangs`; a stub names B's top pin, whose mating port is elsewhere."""
     a, b = Cell("A", "R0", "t", "b"), Cell("B", "R0", "t", "b")
@@ -241,3 +361,14 @@ def test_the_foreign_clearance_reads_the_y_a_level_draws_the_page_at(monkeypatch
     monkeypatch.setattr(foreign, "_pushes", lambda _env, _x, y, _span, _held: [(trunk, cell, 10)] if y[cell] - y[trunk] < 10 else [])
     pushed = foreign.clear_foreign(g, SimpleNamespace(), {}, [SimpleNamespace(fan="f", row=0)])  # ty: ignore[invalid-argument-type] stubbed stages never read the env
     assert pushed == {cell}
+
+
+def test_the_y_graph_runs_the_keep_out_on_each_placed_column_with_the_solved_order(monkeypatch) -> None:
+    """KEEP-OUT: `_y_graph` hands every column's lanes the order its own stacks, rows and joins solved."""
+    env = env_of(_two_heights())
+    env, spans = home._with_spans(env, place_x(env)[0])
+    seen: list[tuple[str, dict[str, int]]] = []
+    monkeypatch.setattr(home, "_keep_out", lambda _g, pc, _env, y, _levels: seen.append((pc.id, dict(y))))
+    home._y_graph(env, spans, (frozenset(), frozenset()), {})
+    assert [pc_id for pc_id, _ in seen] == list(env.pcs)
+    assert all(y and all(isinstance(v, int) for v in y.values()) for _, y in seen)

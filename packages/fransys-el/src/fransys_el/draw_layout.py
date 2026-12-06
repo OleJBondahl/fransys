@@ -157,7 +157,7 @@ def _shown(w: Written, ports: Mapping[str, tuple[str, ...]]) -> dict[str, tuple[
     return {
         (sym := symbol_key(w.model, f)): (
             pick.key,
-            box_rows(pick),
+            box_rows(w.model, pick),
             pick.poles,
             ports.get(sym, ()),
             sym in w.layout.narrow,

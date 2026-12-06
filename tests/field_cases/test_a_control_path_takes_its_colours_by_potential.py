@@ -46,7 +46,7 @@ def test_a_path_through_a_run_two_contacts_and_a_coil_changes_colour_by_potentia
     _check(rows, "-X2:1", "-G1:-", BK)
 
 
-def test_a_fuse_ends_the_supply_potential_so_the_wires_after_it_are_control_wires() -> None:
+def test_a_fuse_counts_as_closed_so_the_wire_after_it_keeps_the_supply_row() -> None:  # WM1 D (a)
     d = _house_design()
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     f1 = d.device("F1", "DEMO-MCB-C6")
@@ -55,6 +55,6 @@ def test_a_fuse_ends_the_supply_potential_so_the_wires_after_it_are_control_wire
     d.series(dc.plus, f1.element, s3.no, k2.coil, dc.minus)
     rows = _rows(d)
     _check(rows, "-G1:+", "-F1:1", RD)
-    _check(rows, "-F1:2", "-S3:53", WH)
+    _check(rows, "-F1:2", "-S3:53", RD)
     _check(rows, "-S3:54", "-K2:A1", WH)
     _check(rows, "-K2:A2", "-G1:-", BK)

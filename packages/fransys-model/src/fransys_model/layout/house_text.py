@@ -21,6 +21,7 @@ __all__ = [
     "StubText",
     "TitleBlockForm",
     "WireLabelText",
+    "WiringForm",
     "Words",
 ]
 
@@ -143,6 +144,16 @@ class HouseProfile:
     marker_padding: int
     route_turn_penalty: int
     route_crossing_penalty: int
+    ext: frozendict[str, Value] = frozendict()
+
+
+@record(kind="layout.wiring_form", singleton=True)
+class WiringForm:
+    """The `[wiring]` table: the size, in mm2, of a control wire whose call gave none (R4607)."""
+
+    id: Id[WiringForm]
+    key: AuthoringKey
+    control_size_mm2: Decimal
     ext: frozendict[str, Value] = frozendict()
 
 

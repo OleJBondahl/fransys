@@ -386,6 +386,20 @@ def test_two_pins_with_their_marking_texts_swapped_are_printed_text_wrong(card16
     assert sum(f.code == "PRINTED_TEXT_WRONG" for f in found) == 2
 
 
+@pytest.mark.rule("READ-IDENTITY")
+def test_a_generic_box_pin_printed_wrong_is_printed_text_wrong(bank8):
+    assert "PRINTED_TEXT_WRONG" not in bank8.codes()
+    page, box = next(
+        (page, s) for page, drawing in bank8.drawings.items() for s in drawing.symbols if s.key == "generic-box" and any(t for _, t in s.slots)
+    )
+    first = next(i for i, (_, text) in enumerate(box.slots) if text)
+    slots = list(box.slots)
+    slots[first] = (slots[first][0], slots[first][1] + "X")
+    drawing = bank8.drawings[page]
+    patched = bank8.patched(page, symbols=tuple(replace(box, slots=tuple(slots)) if s.id == box.id else s for s in drawing.symbols))
+    assert [m for m in bank8.messages("PRINTED_TEXT_WRONG", patched) if box.id in m] != []
+
+
 def _wrong(built: Built, page, **fields) -> list[str]:
     """The PRINTED_TEXT_WRONG messages over `built` with `page`'s drawing changed by `fields`."""
     return built.messages("PRINTED_TEXT_WRONG", built.patched(page, **fields))

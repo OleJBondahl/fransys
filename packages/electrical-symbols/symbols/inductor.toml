@@ -1,0 +1,27 @@
+schema = 1
+name = "Inductor, general symbol"
+kind = "symbol"
+status = "unverified"
+reference = { standard = "IEC 60617", number = "inductor" }
+
+ports = [
+  { id = "in",  at = [0, -3], dir = "N" },
+  { id = "out", at = [0, 3],  dir = "S" },
+]
+
+paths = [
+  { from = "in", to = "out", kind = "impedance", through = true },
+]
+
+elements = [
+  { line = [[0, -3], [0, -1.5]] },
+  { line = [[0, 3], [0, 1.5]] },
+  { arc = [0, -1], r = 0.5, start = 90, end = -90 },
+  { arc = [0, 0], r = 0.5, start = 90, end = -90 },
+  { arc = [0, 1], r = 0.5, start = 90, end = -90 },
+]
+
+[slots]
+tag = { at = [-1.5, 0], side = "W", box = [6, 2] }
+"marking.in" = { at = [0.25, -2.25], side = "E", box = [1.5, 1] }
+"marking.out" = { at = [0.25, 2.25], side = "E", box = [1.5, 1] }

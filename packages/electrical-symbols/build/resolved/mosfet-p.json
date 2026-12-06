@@ -1,0 +1,293 @@
+{
+  "anchors": [],
+  "body_box": [
+    [
+      -3,
+      -2
+    ],
+    [
+      0,
+      2
+    ]
+  ],
+  "elements": [
+    {
+      "line": [
+        [
+          -3,
+          0
+        ],
+        [
+          -1.75,
+          0
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1.75,
+          -1
+        ],
+        [
+          -1.75,
+          1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1.25,
+          -1
+        ],
+        [
+          -1.25,
+          -0.5
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1.25,
+          -0.25
+        ],
+        [
+          -1.25,
+          0.25
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1.25,
+          0.5
+        ],
+        [
+          -1.25,
+          1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "closed": false,
+      "fill": "none",
+      "polyline": [
+        [
+          -1.25,
+          -0.75
+        ],
+        [
+          0,
+          -0.75
+        ],
+        [
+          0,
+          -2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "closed": false,
+      "fill": "none",
+      "polyline": [
+        [
+          -1.25,
+          0.75
+        ],
+        [
+          0,
+          0.75
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "closed": false,
+      "fill": "none",
+      "polyline": [
+        [
+          -1.25,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.75
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "closed": false,
+      "fill": "none",
+      "polyline": [
+        [
+          -1.25,
+          -0.375
+        ],
+        [
+          -0.75,
+          0
+        ],
+        [
+          -1.25,
+          0.375
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    }
+  ],
+  "keepout_box": [
+    [
+      -3,
+      -2
+    ],
+    [
+      0,
+      2
+    ]
+  ],
+  "kind": "symbol",
+  "lint_allow": [
+    {
+      "reason": "a three-pin device: the control pin sits beside the channel, so the channel is not a through path that repeats as poles",
+      "rule": "through-missing"
+    },
+    {
+      "reason": "the control pin steers the channel; it is on no conductive path",
+      "rule": "port-isolated"
+    }
+  ],
+  "name": "MOSFET, P channel, enhancement",
+  "nodes": [
+    {
+      "ports": [
+        "gate"
+      ]
+    },
+    {
+      "ports": [
+        "drain"
+      ]
+    },
+    {
+      "ports": [
+        "source"
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "from": "drain",
+      "kind": "switch_closed",
+      "through": false,
+      "to": "source"
+    }
+  ],
+  "ports": [
+    {
+      "at": [
+        -3,
+        0
+      ],
+      "description": "",
+      "dir": "W",
+      "id": "gate"
+    },
+    {
+      "at": [
+        0,
+        -2
+      ],
+      "description": "",
+      "dir": "N",
+      "id": "drain"
+    },
+    {
+      "at": [
+        0,
+        2
+      ],
+      "description": "",
+      "dir": "S",
+      "id": "source"
+    }
+  ],
+  "reference": {
+    "number": "mosfet-p",
+    "standard": "IEC 60617"
+  },
+  "schema": 1,
+  "slots": {
+    "marking.drain": {
+      "at": [
+        -0.25,
+        -2.25
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "W"
+    },
+    "marking.gate": {
+      "at": [
+        -2.75,
+        -0.25
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "N"
+    },
+    "marking.source": {
+      "at": [
+        -0.25,
+        2.25
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "W"
+    },
+    "tag": {
+      "at": [
+        1.5,
+        0
+      ],
+      "box": [
+        6,
+        1
+      ],
+      "side": "E"
+    }
+  },
+  "status": "unverified"
+}

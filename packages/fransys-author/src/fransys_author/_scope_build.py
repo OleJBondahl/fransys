@@ -278,6 +278,7 @@ class BuildScope:
                 are not all children of one strip.
         """
         self._check_bridge(terminals)
+        self._design._bridged.append(frozenset(p.id for t in terminals for p in t.function.ports))
         origin = caller_origin()
         for a, b in itertools.pairwise(terminals):
             ends = sorted_pair(a.key, b.key)

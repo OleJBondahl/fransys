@@ -42,6 +42,7 @@ from .house_text import (
     StubText,
     TitleBlockForm,
     WireLabelText,
+    WiringForm,
     Words,
 )
 from .kinds import (
@@ -124,6 +125,7 @@ __all__ = [
     "SymbolChoice",
     "TitleBlockForm",
     "WireLabelText",
+    "WiringForm",
     "Words",
     "default_profile",
     "front_pages_records",

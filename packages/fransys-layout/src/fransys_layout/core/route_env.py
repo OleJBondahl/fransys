@@ -10,7 +10,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .anchors import HELD, Stood, page_keeps
-from .arrow_reserve import arrow_rows, leg_fit, leg_rows
+from .arrow_reserve import arrow_rows, arrow_sides, leg_fit, leg_rows
 from .clearance import Keep, fan_own, pin_points, through_keeps
 from .errors import CoreError
 from .leg_lines import leg_feet, leg_lines
@@ -134,6 +134,8 @@ class RouteEnv:
     ledger: tuple[Keep, ...] = ()
     # the cut's drawn conductors: a link's wire joins only ends they join (layout-0634)
     ink: frozenset[tuple[PinRef, PinRef]] = frozenset()
+    # the (left, right) poles whose lane still ends at a cut end of each trunk, once the loss withdrew its arrows (R3982)
+    standing: Mapping[tuple[int, str, int], tuple[frozenset[int], frozenset[int]]] = field(default_factory=dict)
     # CUTNET-INK-ONLY: the pins every conductor of which a stub at the pin carries: the trunk taps none of them
     carried: frozenset[PinRef] = frozenset()
 
@@ -296,6 +298,7 @@ def _page_env(
         lines,
         cut.flow.joined,
         ink=cut.spec.drawn,
+        standing=arrow_sides(cut.spec.reference_plan, cut.spec.pages, cut.flow.fans),
         carried=cut.spec.carried,
     )
 

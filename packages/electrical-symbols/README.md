@@ -125,6 +125,16 @@ copied from the standard.
 | `two-make-contact` | Two make contacts on a common | symbol |
 | `unit-outline` | Unit outline | element |
 | `unit-outline-by-others` | Unit outline, by others | element |
+| `capacitor-polarised` | Capacitor, polarized | symbol |
+| `crystal` | Piezoelectric crystal unit | symbol |
+| `inductor` | Inductor, general symbol | symbol |
+| `led` | Light-emitting diode, general symbol | symbol |
+| `mosfet-n` | MOSFET, N channel, enhancement | symbol |
+| `mosfet-p` | MOSFET, P channel, enhancement | symbol |
+| `op-amp` | Operational amplifier | symbol |
+| `transistor-npn` | Transistor, NPN | symbol |
+| `transistor-pnp` | Transistor, PNP | symbol |
+| `zener` | Semiconductor diode, Zener | symbol |
 
 The `-pe` files are our own variants with a protective earth terminal. The two qualifiers are composed
 into `push-button` and `circuit-breaker`.

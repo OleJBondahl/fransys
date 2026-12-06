@@ -31,8 +31,8 @@ def test_a_placed_released_unit_compares_equal_to_its_baseline(place: str | None
     fr.release(fr.build(alone, unit_document("demo-leaf"), releases=tmp_path), tmp_path, unit="demo-leaf")
     listing = (tmp_path / "demo-leaf/1.1/baseline/listing.json").read_bytes()
     assert (
-        hashlib.sha256(listing).hexdigest() == "e5f7dfedf102e46db19ab9bf05294aab76128c2449abbbc493b58e436eb9d57a"
-    )  # re-recorded at listing_version 14 (R4418 LS1)
+        hashlib.sha256(listing).hexdigest() == "f462dac930b4ad7075292f2fdbf245dd7f03858c8a0fdbcc985786793dcc7858"
+    )  # re-recorded at listing_version 15 (R4581 LS1)
     d = fr.design("demo_parts")
     feed = d.add(_leaf, "U1", place=d.location(place, "") if place else None).feed
     if supply:

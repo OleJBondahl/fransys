@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12.5mm" height="15mm" viewBox="-4 -3 5 6">
+<title>MOSFET, P channel, enhancement</title>
+<g fill="none" stroke="#000" stroke-linecap="butt" stroke-linejoin="miter">
+<line x1="-3" y1="0" x2="-1.75" y2="0" stroke-width="0.1"/>
+<line x1="-1.75" y1="-1" x2="-1.75" y2="1" stroke-width="0.1"/>
+<line x1="-1.25" y1="-1" x2="-1.25" y2="-0.5" stroke-width="0.1"/>
+<line x1="-1.25" y1="-0.25" x2="-1.25" y2="0.25" stroke-width="0.1"/>
+<line x1="-1.25" y1="0.5" x2="-1.25" y2="1" stroke-width="0.1"/>
+<polyline points="-1.25,-0.75 0,-0.75 0,-2" stroke-width="0.1"/>
+<polyline points="-1.25,0.75 0,0.75 0,2" stroke-width="0.1"/>
+<polyline points="-1.25,0 0,0 0,0.75" stroke-width="0.1"/>
+<polyline points="-1.25,-0.375 -0.75,0 -1.25,0.375" stroke-width="0.1"/>
+</g>
+</svg>

@@ -1668,6 +1668,198 @@
       },
       "status": "unverified"
     },
+    "capacitor-polarised": {
+      "anchors": [],
+      "body_box": [
+        [
+          -1,
+          -2
+        ],
+        [
+          1.875,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              0,
+              -2
+            ],
+            [
+              0,
+              -0.25
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1,
+              -0.25
+            ],
+            [
+              1,
+              -0.25
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1.125,
+              -0.5
+            ],
+            [
+              1.875,
+              -0.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1.5,
+              -0.875
+            ],
+            [
+              1.5,
+              -0.125
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -1,
+          -2
+        ],
+        [
+          1.875,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "name": "Capacitor, polarized",
+      "nodes": [
+        {
+          "ports": [
+            "plus"
+          ]
+        },
+        {
+          "ports": [
+            "minus"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "plus",
+          "kind": "impedance",
+          "through": true,
+          "to": "minus"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "plus"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "minus"
+        }
+      ],
+      "reference": {
+        "number": "capacitor-polarised",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.minus": {
+          "at": [
+            0.25,
+            1.5
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.plus": {
+          "at": [
+            0.25,
+            -1.5
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            -1.5,
+            0
+          ],
+          "box": [
+            6,
+            2
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
     "card": {
       "anchors": [],
       "body_box": [
@@ -4036,6 +4228,194 @@
       },
       "status": "unverified"
     },
+    "crystal": {
+      "anchors": [],
+      "body_box": [
+        [
+          -1.25,
+          -2
+        ],
+        [
+          1.25,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              0,
+              -2
+            ],
+            [
+              0,
+              -1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.25,
+              -1
+            ],
+            [
+              1.25,
+              -1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.25,
+              1
+            ],
+            [
+              1.25,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -0.5,
+              -0.5
+            ],
+            [
+              0.5,
+              -0.5
+            ],
+            [
+              0.5,
+              0.5
+            ],
+            [
+              -0.5,
+              0.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -1.25,
+          -2
+        ],
+        [
+          1.25,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "name": "Piezoelectric crystal unit",
+      "nodes": [
+        {
+          "ports": [
+            "in"
+          ]
+        },
+        {
+          "ports": [
+            "out"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "in",
+          "kind": "impedance",
+          "through": true,
+          "to": "out"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "in"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "out"
+        }
+      ],
+      "reference": {
+        "number": "crystal",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.in": {
+          "at": [
+            0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.out": {
+          "at": [
+            0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            -1.5,
+            0
+          ],
+          "box": [
+            6,
+            2
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
     "current-transformer": {
       "anchors": [],
       "body_box": [
@@ -6123,6 +6503,175 @@
         }
       ]
     },
+    "inductor": {
+      "anchors": [],
+      "body_box": [
+        [
+          -0.5,
+          -3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              0,
+              -3
+            ],
+            [
+              0,
+              -1.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              1.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "arc": [
+            0,
+            -1
+          ],
+          "end": -90,
+          "r": 0.5,
+          "start": 90,
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "arc": [
+            0,
+            0
+          ],
+          "end": -90,
+          "r": 0.5,
+          "start": 90,
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "end": -90,
+          "r": 0.5,
+          "start": 90,
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -0.5,
+          -3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "kind": "symbol",
+      "name": "Inductor, general symbol",
+      "nodes": [
+        {
+          "ports": [
+            "in"
+          ]
+        },
+        {
+          "ports": [
+            "out"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "in",
+          "kind": "impedance",
+          "through": true,
+          "to": "out"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            0,
+            -3
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "in"
+        },
+        {
+          "at": [
+            0,
+            3
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "out"
+        }
+      ],
+      "reference": {
+        "number": "inductor",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.in": {
+          "at": [
+            0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.out": {
+          "at": [
+            0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            -1.5,
+            0
+          ],
+          "box": [
+            6,
+            2
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
     "junction-dot": {
       "anchors": [],
       "body_box": [
@@ -6336,6 +6885,258 @@
           "box": [
             6,
             1
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
+    "led": {
+      "anchors": [],
+      "body_box": [
+        [
+          -1,
+          -2
+        ],
+        [
+          2.25,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              0,
+              -2
+            ],
+            [
+              0,
+              -1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -1,
+              -1
+            ],
+            [
+              1,
+              -1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              -1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1.25,
+              -0.25
+            ],
+            [
+              2.25,
+              -1.25
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              1.5,
+              -1.25
+            ],
+            [
+              2.25,
+              -1.25
+            ],
+            [
+              2.25,
+              -0.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1.25,
+              1
+            ],
+            [
+              2.25,
+              0
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              1.5,
+              0
+            ],
+            [
+              2.25,
+              0
+            ],
+            [
+              2.25,
+              0.75
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -1,
+          -2
+        ],
+        [
+          2.25,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "name": "Light-emitting diode, general symbol",
+      "nodes": [
+        {
+          "ports": [
+            "anode"
+          ]
+        },
+        {
+          "ports": [
+            "cathode"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "anode",
+          "kind": "diode",
+          "through": true,
+          "to": "cathode"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "anode"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "cathode"
+        }
+      ],
+      "reference": {
+        "number": "led",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.anode": {
+          "at": [
+            0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.cathode": {
+          "at": [
+            0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            -1.5,
+            0
+          ],
+          "box": [
+            6,
+            2
           ],
           "side": "W"
         }
@@ -6869,6 +7670,592 @@
           ],
           "box": [
             3.5,
+            1
+          ],
+          "side": "E"
+        }
+      },
+      "status": "unverified"
+    },
+    "mosfet-n": {
+      "anchors": [],
+      "body_box": [
+        [
+          -3,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              -3,
+              0
+            ],
+            [
+              -1.75,
+              0
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.75,
+              -1
+            ],
+            [
+              -1.75,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.25,
+              -1
+            ],
+            [
+              -1.25,
+              -0.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.25,
+              -0.25
+            ],
+            [
+              -1.25,
+              0.25
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.25,
+              0.5
+            ],
+            [
+              -1.25,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.25,
+              -0.75
+            ],
+            [
+              0,
+              -0.75
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.25,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -0.75,
+              -0.375
+            ],
+            [
+              -1.25,
+              0
+            ],
+            [
+              -0.75,
+              0.375
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -3,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "a three-pin device: the control pin sits beside the channel, so the channel is not a through path that repeats as poles",
+          "rule": "through-missing"
+        },
+        {
+          "reason": "the control pin steers the channel; it is on no conductive path",
+          "rule": "port-isolated"
+        }
+      ],
+      "name": "MOSFET, N channel, enhancement",
+      "nodes": [
+        {
+          "ports": [
+            "gate"
+          ]
+        },
+        {
+          "ports": [
+            "drain"
+          ]
+        },
+        {
+          "ports": [
+            "source"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "drain",
+          "kind": "switch_closed",
+          "through": false,
+          "to": "source"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            -3,
+            0
+          ],
+          "description": "",
+          "dir": "W",
+          "id": "gate"
+        },
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "drain"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "source"
+        }
+      ],
+      "reference": {
+        "number": "mosfet-n",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.drain": {
+          "at": [
+            -0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "W"
+        },
+        "marking.gate": {
+          "at": [
+            -2.75,
+            -0.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "N"
+        },
+        "marking.source": {
+          "at": [
+            -0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "W"
+        },
+        "tag": {
+          "at": [
+            1.5,
+            0
+          ],
+          "box": [
+            6,
+            1
+          ],
+          "side": "E"
+        }
+      },
+      "status": "unverified"
+    },
+    "mosfet-p": {
+      "anchors": [],
+      "body_box": [
+        [
+          -3,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              -3,
+              0
+            ],
+            [
+              -1.75,
+              0
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.75,
+              -1
+            ],
+            [
+              -1.75,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.25,
+              -1
+            ],
+            [
+              -1.25,
+              -0.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.25,
+              -0.25
+            ],
+            [
+              -1.25,
+              0.25
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.25,
+              0.5
+            ],
+            [
+              -1.25,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.25,
+              -0.75
+            ],
+            [
+              0,
+              -0.75
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.25,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.25,
+              -0.375
+            ],
+            [
+              -0.75,
+              0
+            ],
+            [
+              -1.25,
+              0.375
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -3,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "a three-pin device: the control pin sits beside the channel, so the channel is not a through path that repeats as poles",
+          "rule": "through-missing"
+        },
+        {
+          "reason": "the control pin steers the channel; it is on no conductive path",
+          "rule": "port-isolated"
+        }
+      ],
+      "name": "MOSFET, P channel, enhancement",
+      "nodes": [
+        {
+          "ports": [
+            "gate"
+          ]
+        },
+        {
+          "ports": [
+            "drain"
+          ]
+        },
+        {
+          "ports": [
+            "source"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "drain",
+          "kind": "switch_closed",
+          "through": false,
+          "to": "source"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            -3,
+            0
+          ],
+          "description": "",
+          "dir": "W",
+          "id": "gate"
+        },
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "drain"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "source"
+        }
+      ],
+      "reference": {
+        "number": "mosfet-p",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.drain": {
+          "at": [
+            -0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "W"
+        },
+        "marking.gate": {
+          "at": [
+            -2.75,
+            -0.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "N"
+        },
+        "marking.source": {
+          "at": [
+            -0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "W"
+        },
+        "tag": {
+          "at": [
+            1.5,
+            0
+          ],
+          "box": [
+            6,
             1
           ],
           "side": "E"
@@ -7820,6 +9207,337 @@
             1
           ],
           "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
+    "op-amp": {
+      "anchors": [],
+      "body_box": [
+        [
+          -3,
+          -3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "elements": [
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -2,
+              -2
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              -2,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -3,
+              -1
+            ],
+            [
+              -2,
+              -1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -3,
+              1
+            ],
+            [
+              -2,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              -3
+            ],
+            [
+              0,
+              -1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.5,
+              -1
+            ],
+            [
+              -0.75,
+              -1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.5,
+              1
+            ],
+            [
+              -0.75,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1.125,
+              0.625
+            ],
+            [
+              -1.125,
+              1.375
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -3,
+          -3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "the supply pins power the amplifier; they are on no signal path",
+          "rule": "port-isolated"
+        },
+        {
+          "reason": "an amplifier has two inputs and an output, so no single path runs through it",
+          "rule": "through-missing"
+        }
+      ],
+      "name": "Operational amplifier",
+      "nodes": [
+        {
+          "ports": [
+            "inv"
+          ]
+        },
+        {
+          "ports": [
+            "noninv"
+          ]
+        },
+        {
+          "ports": [
+            "out"
+          ]
+        },
+        {
+          "ports": [
+            "vplus"
+          ]
+        },
+        {
+          "ports": [
+            "vminus"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "inv",
+          "kind": "source",
+          "through": false,
+          "to": "out"
+        },
+        {
+          "from": "noninv",
+          "kind": "source",
+          "through": false,
+          "to": "out"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            -3,
+            -1
+          ],
+          "description": "",
+          "dir": "W",
+          "id": "inv"
+        },
+        {
+          "at": [
+            -3,
+            1
+          ],
+          "description": "",
+          "dir": "W",
+          "id": "noninv"
+        },
+        {
+          "at": [
+            3,
+            0
+          ],
+          "description": "",
+          "dir": "E",
+          "id": "out"
+        },
+        {
+          "at": [
+            0,
+            -3
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "vplus"
+        },
+        {
+          "at": [
+            0,
+            3
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "vminus"
+        }
+      ],
+      "reference": {
+        "number": "op-amp",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.inv": {
+          "at": [
+            -2.75,
+            -1.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "N"
+        },
+        "marking.noninv": {
+          "at": [
+            -2.75,
+            1.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "S"
+        },
+        "marking.out": {
+          "at": [
+            2.5,
+            0.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "S"
+        },
+        "marking.vminus": {
+          "at": [
+            0.25,
+            2.5
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.vplus": {
+          "at": [
+            0.25,
+            -2.5
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            2,
+            -3.5
+          ],
+          "box": [
+            6,
+            1
+          ],
+          "side": "E"
         }
       },
       "status": "unverified"
@@ -14070,6 +15788,468 @@
       },
       "status": "unverified"
     },
+    "transistor-npn": {
+      "anchors": [],
+      "body_box": [
+        [
+          -2,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1,
+              -1
+            ],
+            [
+              -1,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1,
+              -0.5
+            ],
+            [
+              0,
+              -1.5
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -0.75,
+              1.25
+            ],
+            [
+              0,
+              1.5
+            ],
+            [
+              -0.25,
+              0.75
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -2,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "a three-pin device: the control pin sits beside the channel, so the channel is not a through path that repeats as poles",
+          "rule": "through-missing"
+        },
+        {
+          "reason": "the control pin steers the channel; it is on no conductive path",
+          "rule": "port-isolated"
+        }
+      ],
+      "name": "Transistor, NPN",
+      "nodes": [
+        {
+          "ports": [
+            "base"
+          ]
+        },
+        {
+          "ports": [
+            "collector"
+          ]
+        },
+        {
+          "ports": [
+            "emitter"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "collector",
+          "kind": "switch_closed",
+          "through": false,
+          "to": "emitter"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            -2,
+            0
+          ],
+          "description": "",
+          "dir": "W",
+          "id": "base"
+        },
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "collector"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "emitter"
+        }
+      ],
+      "reference": {
+        "number": "transistor-npn",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.base": {
+          "at": [
+            -1.75,
+            -0.25
+          ],
+          "box": [
+            1,
+            1
+          ],
+          "side": "N"
+        },
+        "marking.collector": {
+          "at": [
+            0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.emitter": {
+          "at": [
+            0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            1.5,
+            0
+          ],
+          "box": [
+            6,
+            1
+          ],
+          "side": "E"
+        }
+      },
+      "status": "unverified"
+    },
+    "transistor-pnp": {
+      "anchors": [],
+      "body_box": [
+        [
+          -2,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1,
+              -1
+            ],
+            [
+              -1,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1,
+              -0.5
+            ],
+            [
+              0,
+              -1.5
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -0.25,
+              0.75
+            ],
+            [
+              -1,
+              0.5
+            ],
+            [
+              -0.75,
+              1.25
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -2,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "a three-pin device: the control pin sits beside the channel, so the channel is not a through path that repeats as poles",
+          "rule": "through-missing"
+        },
+        {
+          "reason": "the control pin steers the channel; it is on no conductive path",
+          "rule": "port-isolated"
+        }
+      ],
+      "name": "Transistor, PNP",
+      "nodes": [
+        {
+          "ports": [
+            "base"
+          ]
+        },
+        {
+          "ports": [
+            "collector"
+          ]
+        },
+        {
+          "ports": [
+            "emitter"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "collector",
+          "kind": "switch_closed",
+          "through": false,
+          "to": "emitter"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            -2,
+            0
+          ],
+          "description": "",
+          "dir": "W",
+          "id": "base"
+        },
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "collector"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "emitter"
+        }
+      ],
+      "reference": {
+        "number": "transistor-pnp",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.base": {
+          "at": [
+            -1.75,
+            -0.25
+          ],
+          "box": [
+            1,
+            1
+          ],
+          "side": "N"
+        },
+        "marking.collector": {
+          "at": [
+            0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.emitter": {
+          "at": [
+            0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            1.5,
+            0
+          ],
+          "box": [
+            6,
+            1
+          ],
+          "side": "E"
+        }
+      },
+      "status": "unverified"
+    },
     "two-make-contact": {
       "anchors": [
         {
@@ -14489,6 +16669,200 @@
           "axis": "y"
         }
       ]
+    },
+    "zener": {
+      "anchors": [],
+      "body_box": [
+        [
+          -1.5,
+          -2
+        ],
+        [
+          1.5,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              0,
+              -2
+            ],
+            [
+              0,
+              -1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -1,
+              -1
+            ],
+            [
+              1,
+              -1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.5,
+              0.5
+            ],
+            [
+              -1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1.5,
+              1.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              -1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -1.5,
+          -2
+        ],
+        [
+          1.5,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "name": "Semiconductor diode, Zener",
+      "nodes": [
+        {
+          "ports": [
+            "anode"
+          ]
+        },
+        {
+          "ports": [
+            "cathode"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "anode",
+          "kind": "diode",
+          "through": true,
+          "to": "cathode"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "anode"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "cathode"
+        }
+      ],
+      "reference": {
+        "number": "zener",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.anode": {
+          "at": [
+            0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.cathode": {
+          "at": [
+            0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            -1.5,
+            0
+          ],
+          "box": [
+            6,
+            2
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
     }
   },
   "wires": [

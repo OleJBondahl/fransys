@@ -211,8 +211,7 @@ A `kind = "signal"` function: `signal` (as above), optional `output` (`"transist
 `[rating]` (top level, at most one per file) is the part's own rating, e.g. a cable's rated
 voltage; it maps to the `part_rating` facet (subject: `Part`). `[function.rating]` and
 `[function.operating]` are sub-tables of a `[[function]]` entry; they map to the `rating` and
-`operating` facets (subject: `FunctionTemplate`). `power_loss` is the heat given off at the rated load. `resistance`, `nominal_power` and
-`nominal_current` are stated at the nominal `voltage`; no check reads the first two (model-0125, parts-0009).
+`operating` facets (subject: `FunctionTemplate`). `power_loss` is the heat given off at the rated load.
 A part states `power_loss` once, in `[rating]` or per function: both is `POWER_LOSS_TWICE` (`ERROR`).
 A function takes its template's rating, else its part's, as a whole record: a template rating with only an AC value hides the part's DC value
 (model-0079, parts-0004).
@@ -230,7 +229,7 @@ voltage = [{ nom = "250 V", at = ["AC"] }]
 | Table | Fields, all optional |
 |---|---|
 | `[rating]`, `[function.rating]` | `voltage`, `current` (lists of figures), `power_loss` (one figure) |
-| `[function.operating]` | `voltage`, `max_current`, `fault_current` (lists of figures); `fault_time_constant`, `capacity`, `resistance`, `nominal_power`, `nominal_current` (quantities) |
+| `[function.operating]` | `voltage`, `max_current`, `fault_current` (lists of figures); `fault_time_constant`, `capacity` (quantities) |
 | `[function.block]` | `type` (a protection type); `breaking_capacity` (a list of figures) for `fuse`; `icn`, `icu`, `ics` (one figure each) for `mcb` and `motor_breaker` |
 
 A quantity is a string: a number, a space and a unit symbol of `elecdef.Unit` (`"24 V"`, `"7.2 Ah"`, `"15 ms"`).
@@ -252,7 +251,7 @@ A breaking figure with no voltage must state `min`: the lowest current a partial
 
 A rating figure is above 0; a `[function.operating]` quantity may also be 0 (`"0 V"`: a source's minimum voltage),
 decision parts-0006. A bare TOML float is `FLOAT_FORBIDDEN` and an integer is `FIELD_TYPE`. The rating lint codes
-(`RATING_TABLE_EMPTY`, `RATING_VALUE_INVALID` and the two checks that read a rating) are in the findings guide. Only `max_current`, `nominal_current` and `fault_current` of the operating values are read. A part
+(`RATING_TABLE_EMPTY`, `RATING_VALUE_INVALID` and the two checks that read a rating) are in the findings guide. Only `max_current` and `fault_current` of the operating values are read. A part
 with no current rating limits no branch (model-0088). The loader stores a rating as an elecdef `Rating`.
 It stores a block with a breaking figure as a `Fuse` or `Breaker` in a `block` facet (model-0381).
 

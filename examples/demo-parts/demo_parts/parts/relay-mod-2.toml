@@ -17,7 +17,6 @@ ports = [{ name = "A1", role = "generic", symbol_port = "in" }, { name = "A2", r
 
 [function.operating]
 voltage = [{ nom = "24 V" }]
-resistance = "1600 ohm"
 
 [[function]]
 name = "k2"
@@ -27,7 +26,6 @@ ports = [{ name = "B1", role = "generic", symbol_port = "in", side = "line" }, {
 
 [function.operating]
 voltage = [{ nom = "24 V" }]
-resistance = "1600 ohm"
 
 [[function]]
 name = "in24"
@@ -36,7 +34,6 @@ ports = [{ name = "L+", role = "generic" }, { name = "M", role = "generic" }]
 
 [function.operating]
 voltage = [{ nom = "24 V", at = ["DC"] }]
-nominal_power = "1.2 W"
 
 [[function]]
 name = "j1"

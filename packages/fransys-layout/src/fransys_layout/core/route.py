@@ -144,18 +144,30 @@ def _row_wrapped(env: RouteEnv, linked: frozenset[str]) -> list[CrossLink]:
     return out
 
 
+def _drawn_partner(env: RouteEnv, end: Attach, drawn: Sequence[Attach]) -> Attach | None:
+    """The first attach a trunk draws that the ink joins to `end` directly, on another symbol (a wire never joins two pins of one)."""
+    return next((x for x in drawn if x.pin.sym != end.pin.sym and ((end.pin, x.pin) in env.ink or (x.pin, end.pin) in env.ink)), None)
+
+
 def _links_here(env: RouteEnv) -> list[CrossLink]:
     """Each link's ends here that the cut's ink and a cell's through pins join, one wire per ink part (layout-0634).
 
     A tag pair joins its ends (layout-0440); a part already lost is withheld, its pins carry a reference (ROUTE-FALLBACK-REFERENCE).
+    An end alone in its part, whose ink conductor reaches a pin a trunk draws, joins that pin: the trunk lacks the end.
     """
     ink = joined((*env.ink, *(p for col in env.columns for lane in col.lanes for p in through(lane.cells, env.net_of))))
     todo = _row_wrapped(env, frozenset(ln.net for ln in env.cross_links))
+    trunked = {t.fan for t in env.trunks}
+    drawn = [a for f in env.fans.values() if f.id in trunked for a in (*f.drivers, *f.legs) if a.pin.sym in env.placed]
     for link in (ln for ln in env.cross_links if not ln.tagged):
         parts: dict[str, list[Attach]] = {}
         for a in (a for a in link.ends if a.pin.sym in env.placed):
             parts.setdefault(ink.find(key(a.pin))[0], []).append(a)
-        todo += [CrossLink(link.net, tuple(p)) for p in parts.values() if len(p) > 1 and lost_key(link.net, tuple(a.pin for a in p)) not in env.lost]
+        for p in parts.values():
+            if len(p) == 1 and (x := _drawn_partner(env, p[0], drawn)):
+                p.append(x)
+            if len(p) > 1 and lost_key(link.net, tuple(a.pin for a in p)) not in env.lost:
+                todo.append(CrossLink(link.net, tuple(p)))
     return [replace(link, part=sum(o.net == link.net for o in todo[:k])) for k, link in enumerate(todo)]
 
 

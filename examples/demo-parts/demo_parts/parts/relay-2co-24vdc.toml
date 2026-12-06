@@ -19,8 +19,6 @@ ports = [{ name = "A1", role = "generic", symbol_port = "in" }, { name = "A2", r
 
 [function.operating]
 voltage = [{ nom = "24 V" }]
-resistance = "1600 ohm"
-nominal_current = "0.015 A"
 
 [[function]]
 name = "co_1"

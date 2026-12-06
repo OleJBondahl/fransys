@@ -6,6 +6,7 @@ model's own table, so nothing is copied, and an empty table when the model holds
 that kind.
 """
 
+import functools
 from typing import Any, Protocol, cast
 
 from fransys_model.kernel import Id, Record, SchemaError, namespace_of
@@ -38,12 +39,19 @@ def kind_of(record_type: object) -> str:
 
     Raises `SchemaError` when `record_type` is not a `@record` class.
     """
-    # The two isinstance tests stay: a non-class argument is tested and must raise SchemaError.
-    kind = vars(record_type).get("__kind__") if isinstance(record_type, type) else None
+    if isinstance(record_type, type):
+        return _kind_of_class(record_type)
+    msg = f"{record_type!r} is not a @record class"
+    raise SchemaError(msg, kind=repr(record_type))
+
+
+@functools.cache
+def _kind_of_class(record_type: type) -> str:
+    """One class's kind: `@record` sets `__kind__` once, so the answer per class never changes."""
+    kind = vars(record_type).get("__kind__")
     if kind is None:
-        name = record_type.__qualname__ if isinstance(record_type, type) else repr(record_type)
-        msg = f"{name} is not a @record class"
-        raise SchemaError(msg, kind=name)
+        msg = f"{record_type.__qualname__} is not a @record class"
+        raise SchemaError(msg, kind=record_type.__qualname__)
     return cast("str", kind)  # vars() values are Any; `@record` sets `__kind__` to a str
 
 

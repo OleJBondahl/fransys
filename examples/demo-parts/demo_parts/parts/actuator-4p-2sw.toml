@@ -17,7 +17,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V", at = ["DC"] }]
-nominal_power = "10 W"
 
 [[function]]
 name = "drive"
@@ -29,7 +28,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V", at = ["DC"] }]
-nominal_power = "2 W"
 
 [[function]]
 name = "sw_1"

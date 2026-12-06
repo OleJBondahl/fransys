@@ -17,7 +17,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V", at = ["DC"] }]
-nominal_current = "0.1 A"
 
 [[function]]
 name = "signal"

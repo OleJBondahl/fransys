@@ -34,7 +34,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "400 V" }]
-nominal_power = "4000 W"
 
 [[function]]
 name = "run"

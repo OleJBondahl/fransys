@@ -19,5 +19,3 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "400 V", at = ["AC"] }]
-nominal_power = "4000 W"
-nominal_current = "8 A"

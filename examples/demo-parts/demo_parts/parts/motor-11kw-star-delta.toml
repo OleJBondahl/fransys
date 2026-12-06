@@ -19,8 +19,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "400 V", at = ["AC"] }]
-nominal_power = "11000 W"
-nominal_current = "21 A"
 
 [[function]]
 name = "end"

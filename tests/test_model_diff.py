@@ -477,15 +477,15 @@ def test_boundary_rating_change_is_one_changed_row(old, new, was, now):
 
 def test_boundary_operating_two_changed_keys_give_two_rows_and_no_more():
     """Two `operating` keys change at once: exactly two rows, one per key, and a field
-    untouched on both sides (here `capacity`, both `None`) produces no row."""
-    before = _x1_boundary(operating=Operating(fault_time_constant=Unit.MS(5), nominal_current=Unit.A(2)))
-    after = _x1_boundary(operating=Operating(fault_time_constant=Unit.MS(15), nominal_current=Unit.A(3)))
+    untouched on both sides (here `max_current`, both empty) produces no row."""
+    before = _x1_boundary(operating=Operating(fault_time_constant=Unit.MS(5), capacity=Unit.AH(2)))
+    after = _x1_boundary(operating=Operating(fault_time_constant=Unit.MS(15), capacity=Unit.AH(3)))
     result = diff(before, after)
     boundary_changes = {c.field: (c.before, c.after) for c in result.changes if c.section == "boundary"}
     assert len(boundary_changes) == 2
     assert boundary_changes == {
         "operating.fault_time_constant": ('{"unit":"MS","value":"5"}', '{"unit":"MS","value":"15"}'),
-        "operating.nominal_current": ('{"unit":"A","value":"2"}', '{"unit":"A","value":"3"}'),
+        "operating.capacity": ('{"unit":"AH","value":"2"}', '{"unit":"AH","value":"3"}'),
     }
 
 

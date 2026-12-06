@@ -98,7 +98,7 @@ def _dc_loop() -> Model:
             id=make_id(OperatingFacet, ("Dn",)),
             key=("Dn",),
             subject=make_id(FunctionTemplate, ("D", "f")),
-            operating=Operating(nominal_current=Unit.A("2.5")),
+            operating=Operating(capacity=Unit.AH("2.5")),
         )
     )
     return plant.model()

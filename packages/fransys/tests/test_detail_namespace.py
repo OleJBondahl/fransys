@@ -97,7 +97,8 @@ from fransys.colours import BK
 # ELEC-CHECK-PRUNE (R4374 Q2): the `[ratings]` house record is gone: it moves once more (ead722978d2c... before).
 # ELEC-CHECK-PRUNE (R4378): SCHEMA_VERSION 39 -> 40, which the digest holds: only that moves it (adfd55b1dbff... before).
 # ELEC-CHECK-PRUNE re-merge: the two ELEC-CHECK-PRUNE moves above on top of the PIN-CAP demo part (45f79f3d24fa... on main) give this pin.
-_DIGEST_BEFORE_THE_MOVE = "27103446a73350ec68aae7a0181f15dc36a41459fe49ede3bb70093dc60d690e"
+# KI-049-FIELDS-DELETE: the demo parts drop three unread Operating fields (27103446a733... before).
+_DIGEST_BEFORE_THE_MOVE = "149c7a0939d0ab8a1f11467fbaef0cf2fb5bd9a9e34cd73ed10ff6e12e0d9350"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():

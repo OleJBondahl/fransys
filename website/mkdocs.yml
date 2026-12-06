@@ -1,5 +1,5 @@
 # The docs site config (decision 0105). Zensical (experimental) and Material for MkDocs both read it.
-# `scripts/build_site.py` copies it to .fransys/mkdocs.yml (the project root: Zensical keeps site_dir
+# `internal/scripts/build_site.py` copies it to .fransys/mkdocs.yml (the project root: Zensical keeps site_dir
 # inside it) and appends the `nav:` it generates. Pages are staged into .fransys/site-src/.
 site_name: Fransys
 site_url: https://olejbondahl.github.io/fransys/

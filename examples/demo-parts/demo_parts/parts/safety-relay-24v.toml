@@ -17,7 +17,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V", at = ["DC"] }]
-nominal_current = "0.1 A"
 
 # An input loop leaves on its pulse output and returns on its input: S11 is the load side, the
 # first pin a series wires out of, and S12 the line side it comes back in on.

@@ -33,7 +33,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V" }]
-resistance = "1600 ohm"
 """
 
 
@@ -121,7 +120,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V" }]
-resistance = "1600 ohm"
 """
     root = _library(tmp_path, relay + body)
     assert "PORT_NAME_SHARED" in _codes(root)

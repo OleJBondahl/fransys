@@ -283,12 +283,9 @@ _.route_crossing_penalty  # OTHER fransys-layout/src/fransys_layout/engines/cabl
 _.dots  # OTHER fransys-el/src/fransys_el/draw_symbols.py:77
 # SlotSide.C: the centre side, built by name from symdef's Centre (matched exhaustively)
 # F8 (2026-10-02): data-only record fields, no reader yet (model-0125); renamed by model-0381
-_.nominal_power  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:27
-_.resistance  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:26
 _.max_current  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:22
 _.fault_current  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:23
 _.fault_time_constant  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:24
-_.nominal_current  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:28
 _.voltage  # FIELDS fransys-model/src/fransys_model/vocab/operating.py:21
 _.frames  # OTHER fransys-render/src/fransys_render/sheets.py:48
 # PageGraph (CP-S1 R6): findings fields computed in layout's page_graph, read by el's drawn_shorts

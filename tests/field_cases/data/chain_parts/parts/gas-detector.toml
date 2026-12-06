@@ -17,7 +17,6 @@ ports = [
 
 [function.operating]
 voltage = [{ min = "18 V", max = "32 V" }]
-nominal_current = "0.1 A"
 
 [[function]]
 name = "sig"

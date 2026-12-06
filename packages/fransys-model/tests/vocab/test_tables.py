@@ -20,6 +20,7 @@ from fransys_model.vocab.core import Item
 from fransys_model.vocab.facets import SupplyFacet
 from fransys_model.vocab.facets.terminal import TerminalFacet
 from fransys_model.vocab.tables import (
+    _kind_of_class,
     aspect_nodes,
     conductors,
     facet_subject,
@@ -199,3 +200,12 @@ def test_facet_subject_refuses_a_record_that_is_not_a_facet() -> None:
     assert excinfo.value.kind == "item"
     assert excinfo.value.record_id == item.id
     assert str(excinfo.value).startswith(type(item).__qualname__)
+
+
+def test_kind_of_reads_each_class_once() -> None:
+    """A second `kind_of` on the same class is answered by the per-class memo, not by `vars`."""
+    kind_of(Item)
+    before = _kind_of_class.cache_info()
+    assert kind_of(Item) == "item"
+    after = _kind_of_class.cache_info()
+    assert (after.hits - before.hits, after.misses - before.misses) == (1, 0)

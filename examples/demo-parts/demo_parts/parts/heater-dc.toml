@@ -17,4 +17,3 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V", at = ["DC"] }]
-nominal_power = "50 W"

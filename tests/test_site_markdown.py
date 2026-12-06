@@ -67,11 +67,3 @@ def test_the_built_link_check_fails_on_a_source_md_path_and_a_dead_link(tmp_path
     (site / "guide" / "index.html").write_text('<a href="../gone/">x</a><a href="../#nope">y</a>')
     with pytest.raises(site_markdown.SiteLinkError, match=r"gone/ does not exist"):
         site_markdown.check_links(site, "")
-
-
-def test_a_findings_row_gets_its_anchor_and_the_markdown_copy_drops_it(src: Path) -> None:
-    build_site = importlib.import_module("build_site")
-    row = "| NET_UNREALISED | ERROR | x |\n"
-    assert build_site.anchor_rows(row) == '| <a id="net_unrealised"></a>NET_UNREALISED | ERROR | x |\n'
-    (src / "rows.md").write_text("# Rows\n\n" + build_site.anchor_rows(row))
-    assert "<a id" not in site_markdown.markdown_copy(src, src, "rows.md")

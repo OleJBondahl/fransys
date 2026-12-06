@@ -85,7 +85,7 @@ def test_function_operating_loads_with_subject_key_values_and_origin(tmp_path):
     (voltage,) = facet.operating.voltage
     assert (voltage.nom, voltage.min, voltage.max) == (Quantity(Decimal(24), Unit.V), Quantity(Decimal(18), Unit.V), None)
     assert facet.operating.capacity == Quantity(Decimal("7.2"), Unit.AH)
-    assert facet.operating.nominal_current is None
+    assert facet.operating.fault_time_constant is None
     origin = model.origins[facet.id]
     assert origin.line == _line_of(text, "[function.operating]")
 
@@ -237,7 +237,7 @@ def test_good_value_is_accepted(tmp_path, good):
 
 @pytest.mark.parametrize(
     "body",
-    ['nominal_current = "5 V"\n', 'capacity = "5 A"\n', 'voltage = [{ nom = "5 A" }]\n', 'fault_current = [{ max = "5 V", at = ["DC"] }]\n'],
+    ['fault_time_constant = "5 A"\n', 'capacity = "5 A"\n', 'voltage = [{ nom = "5 A" }]\n', 'fault_current = [{ max = "5 V", at = ["DC"] }]\n'],
 )
 def test_an_operating_field_takes_its_unit_kind(tmp_path, body):
     found = _one(tmp_path, "function.operating", body, "RATING_VALUE_INVALID")
@@ -248,6 +248,12 @@ def test_an_operating_field_takes_its_unit_kind(tmp_path, body):
 def test_unknown_field_is_refused(tmp_path, table):
     found = _one(tmp_path, table, 'watts = "5"\n', "FIELD_UNKNOWN")
     assert "'watts'" in found.message
+
+
+@pytest.mark.parametrize("key", ["resistance", "nominal_power", "nominal_current"])
+def test_a_deleted_operating_field_is_refused(tmp_path, key):
+    found = _one(tmp_path, "function.operating", f'{key} = "5 A"\n', "FIELD_UNKNOWN")
+    assert f"'{key}'" in found.message
 
 
 def test_operating_field_is_unknown_in_a_rating_table(tmp_path):

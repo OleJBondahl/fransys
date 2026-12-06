@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import Box, PinRef, PlacementProblem, Size, route_astar
-from fransys_layout.core.flow_values import Cell, Column, Lane
+from fransys_layout.core.flow_values import Attach, Cell, Column, Fan, Lane
 from fransys_layout.core.junctions import page_junctions
 from fransys_layout.core.occupancy import cells_between
-from fransys_layout.core.outputs import Placed, Routes, Wire
+from fransys_layout.core.outputs import Placed, Routes, Trunk, Wire
 from fransys_layout.core.route import _links_here, route_page, route_pages
 from fransys_layout.core.route_counts import collinear, demand
 from fransys_layout.core.route_fixed import Laid
@@ -32,6 +33,9 @@ from .route_fixtures import (
     three_end_env,
     two_links_one_gap,
 )
+
+if TYPE_CHECKING:
+    from fransys_layout.core.route_env import RouteEnv
 
 PLANTED = {
     "card": card_with_coils,
@@ -154,6 +158,26 @@ def test_a_link_end_on_the_other_pin_of_a_through_cell_is_joined_by_the_conducto
     env = replace(three_end_env(), ink=pair, net_of=nets, columns=(column,))
     assert [[a.pin.sym for a in ln.ends] for ln in _links_here(env)] == [["a", "b"]]
     assert not _links_here(replace(env, columns=()))
+
+
+def _end_beside_a_trunk_env(*, ink: str, trunked: bool = True) -> RouteEnv:
+    """A link (a, b); a's ink part also holds c, which the fan trunk draws, and b stands alone in its part."""
+    env = link_env({"a": (40, 40, "S"), "b": (200, 40, "S"), "c": (120, 40, "S")}, {"t": ("a", "b")})
+    fan = Fan("f", ("t",), (Attach(None, 0, 0, PinRef("c", "p"), net="t"),), (), None, 1, "S")
+    trunks = (Trunk("f", 1, 100, 40, 200, 1, 0, ((40, 200),)),) if trunked else ()
+    pairs = frozenset((PinRef(x, "p"), PinRef(y, "p")) for x, y in ink.split())
+    return replace(env, bands=((16, 64),), fans={"f": fan}, trunks=trunks, ink=pairs)
+
+
+@pytest.mark.parametrize(
+    ("ink", "trunked", "joined_ends"),
+    [("ac", True, [["a", "c"]]), ("", True, []), ("ac", False, []), ("aa", True, [])],
+    ids=["kept", "no-ink-pair", "trunk-absent", "same-symbol"],
+)
+def test_a_link_end_alone_in_its_ink_part_joins_the_pin_a_trunk_draws_there(ink: str, *, trunked: bool, joined_ends: list[list[str]]) -> None:
+    """R4582: the fan trunk draws c but lacks a; the ink conductor a-c is the link's wire, not dropped as a part of one end."""
+    env = _end_beside_a_trunk_env(ink=ink, trunked=trunked)
+    assert [[a.pin.sym for a in ln.ends] for ln in _links_here(env)] == joined_ends
 
 
 def test_two_ink_parts_of_one_net_share_no_cell() -> None:

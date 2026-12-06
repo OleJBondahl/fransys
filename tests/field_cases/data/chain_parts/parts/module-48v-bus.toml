@@ -17,7 +17,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "48 V" }]
-nominal_current = "2 A"
 
 [[function]]
 name = "bus"

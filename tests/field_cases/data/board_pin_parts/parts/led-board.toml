@@ -41,7 +41,6 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V", at = ["DC"] }]
-nominal_power = "2.4 W"
 
 [function.rating]
 voltage = [{ nom = "24 V", at = ["DC"] }]

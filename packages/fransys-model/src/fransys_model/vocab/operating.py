@@ -14,8 +14,7 @@ class Operating:
     its `at`; `max_current` is a source's continuous limit, the most that flows through it in either
     direction, charging included, one `Range` per current kind; `fault_current` is its prospective
     current into a bolted fault, one `Range` per current kind, and `fault_time_constant` the DC time
-    constant. `capacity` is set on a battery only. `resistance`, `nominal_power` and `nominal_current`
-    are each stated at the nominal voltage; the part loader fills them, and no check reads them.
+    constant. `capacity` is set on a battery only.
     """
 
     voltage: tuple[Range, ...] = ()
@@ -23,6 +22,3 @@ class Operating:
     fault_current: tuple[Range, ...] = ()
     fault_time_constant: Quantity | None = None
     capacity: Quantity | None = None
-    resistance: Quantity | None = None
-    nominal_power: Quantity | None = None
-    nominal_current: Quantity | None = None

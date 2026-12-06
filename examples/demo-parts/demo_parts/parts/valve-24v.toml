@@ -18,4 +18,3 @@ ports = [
 
 [function.operating]
 voltage = [{ nom = "24 V" }]
-nominal_current = "0.2 A"

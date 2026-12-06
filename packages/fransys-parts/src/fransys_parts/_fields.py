@@ -194,9 +194,6 @@ OPERATING_FIGURES = {"voltage": Unit.V, "max_current": Unit.A, "fault_current": 
 OPERATING_QUANTITIES = {
     "fault_time_constant": Unit.MS,
     "capacity": Unit.AH,
-    "resistance": Unit.OHM,
-    "nominal_power": Unit.W,
-    "nominal_current": Unit.A,
 }
 OPERATING_FIELDS = {key: _Field(list, required=False, elem_type=dict) for key in OPERATING_FIGURES} | {
     key: _Field(str, required=False) for key in OPERATING_QUANTITIES

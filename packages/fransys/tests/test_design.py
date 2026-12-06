@@ -61,7 +61,12 @@ def test_changed_fact_makes_the_module_stale_and_whitespace_does_not(tmp_path, m
     part.write_text(part.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
     design(module)
 
-    part.write_text(part.read_text(encoding="utf-8").replace('"2.4 W"', '"3.0 W"'), encoding="utf-8")
+    part.write_text(
+        part.read_text(encoding="utf-8").replace(
+            'nom = "24 V", at = ["DC"] }]\n\n[function.rating]', 'nom = "12 V", at = ["DC"] }]\n\n[function.rating]'
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(AuthorError, match="design_plant_parts"):
         design(module)
 

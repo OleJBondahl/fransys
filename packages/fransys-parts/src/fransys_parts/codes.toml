@@ -103,7 +103,7 @@ severity = "ERROR"
 stage = "library load"
 who = "consumer"
 cause = "A part-file has a bare TOML float, which the contract forbids (quote values as strings)."
-fix = "A number is a quoted string in a part file, never a bare TOML float. Write: nominal_current = \"24.5 A\""
+fix = "A number is a quoted string in a part file, never a bare TOML float. Write: capacity = \"7.2 Ah\""
 page = "findings-build"
 
 [[code]]

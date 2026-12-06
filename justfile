@@ -75,7 +75,7 @@ api PACKAGE:
 
 # the docs site (experimental): stages into .fransys/site-src/, builds strict into .fransys/site/
 site EXAMPLES_DIR:
-    uv run --group site python scripts/build_site.py {{EXAMPLES_DIR}}
+    uv run --group site python internal/scripts/build_site.py --root . {{EXAMPLES_DIR}}
 
 # the maintainers' own recipes live in internal/; the public export leaves that folder out (PM12)
 import? 'internal/internal.just'

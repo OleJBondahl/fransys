@@ -262,7 +262,7 @@ def test_a_bad_outline_or_marker_raises_naming_it(field, value, message):
 
 
 def test_a_box_is_the_symbol_drawn_symbol_builds_at_its_offsets():
-    texts = (("1",), ("2",), ("3",))
+    texts = (("1", "1"), ("2", "2"), ("3", "3"))
     drawn = sym(key="generic-box", texts=texts, offsets=(("1", 0), ("2", 16), ("3", 32)))
     base = drawn_symbol("generic-box", texts, library=LIBRARY, offsets={"1": 0, "2": 16, "3": 32})
     text = svg(drawing([drawn]), LIBRARY, STYLE)

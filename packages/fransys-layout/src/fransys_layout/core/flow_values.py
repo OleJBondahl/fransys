@@ -119,6 +119,7 @@ class Reach:
     """The end of a lane when the tap at `pin` is its outermost live tap (`Trunk.reach`, R3982).
 
     `side` is 0 for the left end and 1 for the right, `lane` the lane index (0 for a plain fan), `at` the tap's x and `end` the end's x.
+    `arrowed`: the end is held where a cut end's marker stood, so it falls back to `at` once that cut end is withdrawn.
     """
 
     side: int
@@ -126,6 +127,7 @@ class Reach:
     pin: PinRef
     at: int
     end: int
+    arrowed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,0 +1,28 @@
+schema = 1
+name = "Capacitor, polarized"
+kind = "symbol"
+status = "unverified"
+reference = { standard = "IEC 60617", number = "capacitor-polarised" }
+
+ports = [
+  { id = "plus",  at = [0, -2], dir = "N" },
+  { id = "minus", at = [0, 2],  dir = "S" },
+]
+
+paths = [
+  { from = "plus", to = "minus", kind = "impedance", through = true },
+]
+
+elements = [
+  { line = [[0, -2], [0, -0.25]] },
+  { line = [[0, 2], [0, 0.25]] },
+  { line = [[-1, -0.25], [1, -0.25]] },
+  { line = [[-1, 0.25], [1, 0.25]] },
+  { line = [[1.125, -0.5], [1.875, -0.5]] },
+  { line = [[1.5, -0.875], [1.5, -0.125]] },
+]
+
+[slots]
+tag = { at = [-1.5, 0], side = "W", box = [6, 2] }
+"marking.plus" = { at = [0.25, -1.5], side = "E", box = [1.5, 1] }
+"marking.minus" = { at = [0.25, 1.5], side = "E", box = [1.5, 1] }

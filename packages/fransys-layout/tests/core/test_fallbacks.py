@@ -11,14 +11,16 @@ from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import PinRef
+from fransys_layout.core.clearance import Keep
 from fransys_layout.core.flow_values import Attach, CrossLink
 from fransys_layout.core.outputs import Refused
 from fransys_layout.core.solve import solve
 from fransys_layout.core.topology import _tagged
-from fransys_layout.core.values import RefKind
+from fransys_layout.core.values import Box, RefKind
 
 from .conftest import MARKERS
 from .pipeline_fixtures import cut_of, placed_from
@@ -137,3 +139,27 @@ def test_a_lone_rest_end_of_a_split_net_keeps_its_wire_to_one_lost_end() -> None
     problem: Any = SimpleNamespace(nets=(SimpleNamespace(id="n", tagged=((b, c),)),))
     out = _tagged((link,), problem)
     assert [(ln.tagged, [x.pin for x in ln.ends]) for ln in out] == [(False, [b, c]), (False, [a, b])]
+
+
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_a_case_of_two_rounds_files_one_marker_stood_blocked_per_stood_marker(monkeypatch) -> None:
+    """Only the last round's markers are reported: a wall under every slot stands each marker blocked in both rounds, and each is reported once."""
+    _refusing(monkeypatch, ENDS)
+    prob = ring_beside_a_tall_chain()
+    wall = [Keep("", Box(x, y, 0, 0), "pin", "other") for x in range(0, prob.area.w, 8) for y in range(0, prob.area.h, 8)]
+    monkeypatch.setattr("fransys_layout.core.text_markers.pin_keeps", lambda _env: {1: wall})
+    rounds: list[int] = []
+    real = loop_stage.placed_marks
+
+    def spy(*args):
+        rounds.append(1)
+        return real(*args)
+
+    monkeypatch.setattr(loop_stage, "placed_marks", spy)
+    cut = cut_of(prob, OPTIONS)
+    rnd = loop_stage.route_round(cut, placed_from(cut, prob, OPTIONS), prob, OPTIONS)
+    stood = [f for f in rnd.missed if f.code == "MARKER_STOOD_BLOCKED"]
+    assert len(rounds) == 2
+    assert stood
+    assert len(stood) == len(rnd.markers)
+    assert len({(f.page, f.subject, f.text) for f in stood}) == len(stood)

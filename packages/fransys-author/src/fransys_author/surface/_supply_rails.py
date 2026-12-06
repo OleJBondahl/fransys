@@ -31,9 +31,6 @@ class SupplyRail(SeriesElement):
     def _series_width(self) -> int | None:
         return 1
 
-    def _conductor_rows(self) -> tuple[WiringRow, ...]:
-        return (self.row,)
-
     @override
     def _series_ends(self, design: Design, width: int | None) -> Ends:
         end = (End(self.pin, self.mark),)
@@ -59,9 +56,6 @@ class _Rails(SeriesElement):
         # `ac_supply` appends N after the phases, so N is always the last rail.
         ends = tuple(End(rail.pin, rail.mark) for rail in self._rails[:width])
         return Ends(ends, ends)
-
-    def _conductor_rows(self) -> tuple[WiringRow, ...]:
-        return tuple(rail.row for rail in self._rails)
 
     if not TYPE_CHECKING:  # the subclass declares its rails; ty must see no catch-all
 

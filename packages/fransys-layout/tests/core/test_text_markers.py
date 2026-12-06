@@ -34,7 +34,7 @@ from fransys_layout.core.text_ends import (
     mark_env,
     pin_stand,
 )
-from fransys_layout.core.text_markers import Standing, _all_keeps, _missed, _moved, _order, _room, placed_marks, stagger, stand_ref
+from fransys_layout.core.text_markers import Standing, _all_keeps, _missed, _moved, _order, _room, _slot, placed_marks, stagger, stand_ref
 from fransys_layout.core.values import Box, Bundle, CutEnd, Finding, MarkerBoxes, OutlineRoom, Pin, Ref, RefEnd, RefKind, StandClass
 
 from . import pipeline_fixtures
@@ -531,6 +531,7 @@ def test_a_placed_symbols_pin_text_is_a_keep_of_its_page() -> None:
     assert [k for k in keeps[pg.page] if k.kind == "text"] == [Keep("", ink, "text", "k00")]
 
 
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
 def test_a_marker_with_every_slot_refused_stands_at_its_first_and_asks_room(monkeypatch: pytest.MonkeyPatch) -> None:
     """R845: pins of another net all along its side leave no slot: it stands at its first, inside the page, and asks room (R2411)."""
     pairs = stand_ref(_pair_env(), _pair_ref())
@@ -540,6 +541,7 @@ def test_a_marker_with_every_slot_refused_stands_at_its_first_and_asks_room(monk
     keeps = {1: [_pin_at(replace(box, y=y - 1)) for y in range(0, AREA.h, 8)]}
     refused = stagger(pairs, OPTIONS, AREA, keeps, {})[1]
     assert refused.marker == lifted
+    assert refused.blocked  # MARKER-STANDS-BLOCKED: the last exit of `_slot`
     assert isinstance(refused.ask, Demand)
     assert isinstance(_stag(pairs, OPTIONS, AREA, keeps, {"n": frozenset({"other"})})[1], Marker)
     prob = _bundle_of_cut_pins(8, pole=0)
@@ -550,7 +552,7 @@ def test_a_marker_with_every_slot_refused_stands_at_its_first_and_asks_room(monk
     monkeypatch.setattr("fransys_layout.core.text_markers.pin_keeps", lambda _env: {1: wall})
     marks, findings, asks, _ = placed_marks(cut, pl, prob, OPTIONS, {})
     assert marks
-    assert findings == ()
+    assert [f.code for f in findings] == ["MARKER_STOOD_BLOCKED"] * len(marks)  # MARKER-STANDS-BLOCKED: one per stood marker
     assert asks
 
 
@@ -565,10 +567,11 @@ def test_the_anchor_outlines_are_keeps_the_markers_clear(monkeypatch: pytest.Mon
     monkeypatch.setattr("fransys_layout.core.text_markers.anchor_pages", lambda *_: ((over,), ()))
     marks, findings, asks, _ = placed_marks(cut, pl, prob, OPTIONS, {})
     assert marks
-    assert findings == ()
+    assert [f.code for f in findings] == ["MARKER_STOOD_BLOCKED"] * len(marks)  # MARKER-STANDS-BLOCKED: one per stood marker
     assert asks
 
 
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
 def test_a_marker_fed_by_a_fixed_wire_stands_unmoved_at_its_stand_and_only_a_stand_off_the_page_is_refused() -> None:
     """R2210: a fixed wire ends at the stub's stand; another net's wire through its box leaves no slot: it stands there, unmoved."""
     pairs = [(m, st) for m, st in stand_ref(_pair_env(), _pair_ref())][:1]
@@ -580,6 +583,9 @@ def test_a_marker_fed_by_a_fixed_wire_stands_unmoved_at_its_stand_and_only_a_sta
     assert _stag([(fed, stand)], OPTIONS, AREA, {1: [through, own]}, {"n": frozenset({"n"})})[0] == fed
     assert _stag([(fed, stand)], OPTIONS, AREA, {1: [through]}, {"n": frozenset({"n"})})[0] != fed
     assert isinstance(_stag([(fed, stand)], OPTIONS, Size(1, 1), {1: [through, own]}, {"n": frozenset({"n"})})[0], Demand)
+    ctx = (OPTIONS, AREA, {1: [through, own]}, {"n": frozenset({"n"})})
+    assert _slot(fed, stand, 8, ctx).blocked  # MARKER-STANDS-BLOCKED: a fed end stands blocked
+    assert not stagger([(fed, stand)], OPTIONS, AREA, {1: [own]}, {"n": frozenset({"n"})})[0].blocked
 
 
 def test_a_boundary_stub_steps_straight_out_until_its_box_is_clear_of_a_foreign_wire() -> None:
@@ -779,6 +785,29 @@ def test_a_marker_keeps_clear_of_the_frame_lines_the_placement_holds() -> None:
     assert clear(marker_box(marks[0], options), outline_keeps([frame], room, 1), {}) == ()
 
 
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_an_arrow_at_a_lane_end_that_stands_blocked_files_one_marker_stood_blocked_and_a_clear_one_none() -> None:
+    """`Trunk.blocked` reaches the stand and the verdict: the marker stands where the lane end does, reported once."""
+    ref = Ref("f", RefKind.ARROW, (RefEnd(1, "c1", PIN, 0), RefEnd(1, "c2", PIN, 1)))
+    first, second = _fan_env().trunks[(1, "f")]
+    for blocked in (True, False):
+        env = replace(_fan_env(), trunks={(1, "f"): (replace(first, blocked=((blocked, blocked),)), second)})
+        marker, stand = stand_ref(env, ref)[0]
+        assert stand.blocked is blocked
+        got = stagger([(marker, stand)], OPTIONS, AREA, {}, {})
+        assert [k.blocked for k in got] == [blocked]
+
+
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_a_stub_at_its_mating_port_stands_blocked_only_where_its_box_meets_a_keep() -> None:
+    """The mating exit of `_slot` stands the stub whatever it meets; only a hit makes it blocked."""
+    (marker, stand), *_ = stand_ref(_pair_env(), _pair_ref())
+    mated, box = replace(stand, mating=True), marker_box(marker, OPTIONS)
+    wall = Keep("", Box(box.x, box.y, box.w, box.h), "wire", "", "other", None, ((box.x, box.y), (box.x + box.w, box.y)))
+    assert _slot(marker, mated, 8, (OPTIONS, AREA, {1: [wall]}, {})) == Standing(marker, None, blocked=True)
+    assert _slot(marker, mated, 8, (OPTIONS, AREA, {}, {})) == Standing(marker, None, blocked=False)
+
+
 def test_an_arrow_whose_lane_end_found_no_stand_is_refused_so_its_marker_is_unplaced() -> None:
     """layout-0507: `Trunk.stood` False at the end reaches `_slot`, which gives the arrow no slot."""
     ref = Ref("f", RefKind.ARROW, (RefEnd(1, "c1", PIN, 0), RefEnd(1, "c2", PIN, 1)))
@@ -901,6 +930,7 @@ def test_a_tag_with_a_foreign_trunk_under_its_pins_asks_the_room_of_the_clear_sl
 
 
 @pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
 def test_a_tag_pair_whose_second_end_has_no_clear_slot_inside_the_page_stands_whole(monkeypatch: pytest.MonkeyPatch) -> None:
     """R2411: a pair end with no clear slot stands at its first while its drawn box is inside the page: no end is dropped, no MARKER_UNPLACED."""
     prob = _bundle_of_cut_pins()
@@ -910,7 +940,7 @@ def test_a_tag_pair_whose_second_end_has_no_clear_slot_inside_the_page_stands_wh
     wall = [Keep("", Box(x, y, 0, 0), "pin", "other") for x in range(0, AREA.w, 8) for y in range(0, AREA.h, 8)]
     monkeypatch.setattr("fransys_layout.core.text_markers.pin_keeps", lambda _env: {1: wall})
     marks, findings, asks, _ = placed_marks(cut, place_pages(cut, prob, OPTIONS), prob, OPTIONS, {})
-    assert (len(marks), findings) == (2, ())
+    assert (len(marks), [f.code for f in findings]) == (2, ["MARKER_STOOD_BLOCKED"] * 2)  # one per stood end of the pair
     assert asks
 
 

@@ -103,8 +103,9 @@ def test_a_series_that_reaches_no_supply_writes_hinted_wires_and_no_facet(lib: D
     assert len([r for r in records if isinstance(r, Conductor)]) == len(hints) == 3
     assert not [r for r in records if isinstance(r, WireFacet)]
     assert {h.gauge_mm2 for h in hints} == {Decimal("0.75")}
-    assert hints[0].rows["AC_L1"].colour == "BK"
-    assert hints[0].rows["DC_SIGNAL"].colour == "BU"
+    assert hints[0].rows["AC_L1"].colour == "BN"  # WM1: L1 is BN
+    assert hints[0].rows["DC_SIGNAL"].colour == "WH"  # WM1: control and signal rows are WH
+    assert {"PE", "OTHER"} <= hints[0].rows.keys()
 
 
 def test_a_parallel_of_a_button_and_a_contactor_aux_in_a_one_pole_series(lib: Draft) -> None:

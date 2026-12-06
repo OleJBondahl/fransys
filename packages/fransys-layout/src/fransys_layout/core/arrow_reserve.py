@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from .band import arrow_hang, trunk_room
 from .cut_costs import item_height
-from .cut_end_rooms import arrow_ends, arrow_room, cut_ends, stub_room
+from .cut_end_rooms import arrow_ends, arrow_poles, arrow_room, cut_ends, stub_room
 from .geometry import marker_box_at, sized, stub_views
 from .ref_kind import kind_of
 from .values import MarkerBoxes, RefKind, StandClass
@@ -156,6 +156,22 @@ def arrow_rows(refs: Iterable[Ref], plans: Iterable[PagePlan], fans: Iterable[Fa
         if (p.page, f.id) in ats
         for row in range(len(p.rows))
         if (ends := tuple((c.lead, (c.key[0], c.key[1])) for c in cut_ends(refs, p, (f,), row) if c.right and c.key[0] is not None))
+    }
+
+
+def arrow_sides(
+    refs: Iterable[Ref], plans: Iterable[PagePlan], fans: Iterable[Fan]
+) -> Mapping[tuple[int, str, int], tuple[frozenset[int], frozenset[int]]]:
+    """Each page, fan and row with a cut end at either trunk end, with the (left, right) poles whose lane ends there (`arrow_poles`)."""
+    refs, fans = tuple(refs), tuple(fans)
+    ats = {(e.page, f.id) for r in refs for f in fans if r.net in (f.id, *f.nets) for e in r.ends}
+    return {
+        (p.page, f.id, row): poles
+        for p in plans
+        for f in fans
+        if (p.page, f.id) in ats
+        for row in range(len(p.rows))
+        if any(poles := arrow_poles(f, refs, p, row))
     }
 
 

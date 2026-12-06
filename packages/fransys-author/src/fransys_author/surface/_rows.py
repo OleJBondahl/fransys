@@ -1,4 +1,4 @@
-"""Wire rows: the IEC 60204-1 default table and a scope's table; the rows are `fransys_model`'s."""
+"""Wire rows: the default table (colours only) and a scope's table; the rows are `fransys_model`'s."""
 
 from typing import TYPE_CHECKING, Final
 lazy from decimal import Decimal
@@ -26,11 +26,16 @@ AC_CONTROL: Final = WiringRow.AC_CONTROL
 type RowValue = str | tuple[str, float | str | Decimal]
 type Spec = tuple[str, Decimal | None]
 
-IEC: Final[Mapping[WiringRow, Spec]] = {
-    **dict.fromkeys((AC_L1, AC_L2, AC_L3), ("BK", None)),
+# Colours only: the size is the call's, else the pass's 0.5 on a control wire (WM1, designer R4591).
+DEFAULT_ROWS: Final[Mapping[WiringRow, Spec]] = {
+    DC_SUPPLY: ("RD", None),
+    DC_GROUND: ("BK", None),
+    WiringRow.PE: ("GNYE", None),
+    AC_L1: ("BN", None),
+    AC_L2: ("BK", None),
+    AC_L3: ("GY", None),
     AC_N: ("BU", None),
-    AC_CONTROL: ("RD", None),
-    **dict.fromkeys((DC_SUPPLY, DC_CONTROL, DC_GROUND, DC_SIGNAL), ("BU", None)),
+    **dict.fromkeys((DC_CONTROL, AC_CONTROL, DC_SIGNAL, WiringRow.OTHER), ("WH", None)),
 }
 
 

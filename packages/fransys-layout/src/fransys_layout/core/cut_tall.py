@@ -10,7 +10,7 @@ at both ends; `cut_pages` fills the pages in once the DP has run.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from .cut_costs import with_wires
 from .cut_dp import wide_room
@@ -36,7 +36,7 @@ class Fold:
     """A column cut into `pieces`, top to bottom or by lane.
 
     bounds[lane]: each piece's first cell, the lane length last. lane_of[k]: each lane's index in piece k.
-    tags[k]: per lane crossing cut k, (net, above, below). taps: per parted join end, (root attach, new attach).
+    tags[k]: per lane crossing cut k, (net, above, below). taps: per parted join end, (root attach, new attach); joints: its TAG pair when untapped.
     """
 
     pieces: tuple[Column, ...]
@@ -44,6 +44,7 @@ class Fold:
     lane_of: tuple[tuple[int | None, ...], ...]
     tags: tuple[tuple[tuple[Tag, ...], ...], ...]
     taps: tuple[tuple[Attach, Attach], ...] = ()
+    joints: tuple[Ref, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,7 +94,7 @@ def split_tall(
     fans = tuple(_rewrite_fan(f, folds) for f in flow.fans)
     links = tuple(replace(x, ends=_moved(x.ends, folds)) for x in flow.cross_links)
     new_blocks = tuple(_rewrite_blocks(bl, folds, env) for bl in blocks)
-    refs = tuple(r for f in folds.values() for r in _tags(f))
+    refs = tuple(r for f in folds.values() for r in (*_tags(f), *f.joints))
     return replace(flow, columns=columns, fans=fans, cross_links=links), new_blocks, refs
 
 
@@ -197,7 +198,8 @@ def _split(c: Column, bounds: Sequence[tuple[int, ...]], env: Tall, piece_of: Se
         ends = _tall_ends(c, bounds, k, tags) if piece_of is None else _wide_ends(c, held, piece_of)
         piece = build_column(f"{c.id}#{chr(97 + k)}", lanes, ends, env.syms, env.options)
         out.append(replace(piece, hops=c.hops[bounds[0][k] : bounds[0][k + 1] - 1] if piece_of is None else c.hops))
-    return Fold(tuple(out), tuple(bounds), tuple(lane_of), tags, () if piece_of is None else _taps(c, piece_of, env))
+    taps, joints = ((), ()) if piece_of is None else _taps(c, piece_of, env, out)
+    return Fold(tuple(out), tuple(bounds), tuple(lane_of), tags, taps, joints)
 
 
 def _tall_ends(
@@ -276,17 +278,23 @@ def _lane_end(c: Column, ends: Sequence[End], *, parted: bool, at: tuple[int, in
     return End("fan", root.net, _own_pin(c, side, i), fan=root.fan) if root.kind == "fan" else End("open", root.net, _own_pin(c, side, i))
 
 
-def _taps(c: Column, piece_of: Sequence[int], env: Tall) -> tuple[tuple[Attach, Attach], ...]:
-    """For each parted join end rooted in a fan, the root's attach and the new one at the lane's own pin."""
-    out: list[tuple[Attach, Attach]] = []
+def _taps(c: Column, piece_of: Sequence[int], env: Tall, pieces: Sequence[Column]) -> tuple[tuple[tuple[Attach, Attach], ...], tuple[Ref, ...]]:
+    """For each parted join end, the root fan's attach and the new one at the lane's own pin, else a TAG pair to its partner (ROW-WRAP)."""
+    taps: list[tuple[Attach, Attach]] = []
+    joints: list[Ref] = []
+    owner = _owner(c)
     for side, i in _parted(c, piece_of):
         ends = (c.heads, c.feet)[side]
         root, r = ends[_root(c, ends, i)], _root(c, ends, i)
         found = [a for f in env.fans for a in (*f.drivers, *f.legs) if a.column == c.id and a.lane == r and a.pin == root.pin]
         if root.kind == "fan" and found:
             cell = len(c.lanes[i].cells) - 1 if side else 0
-            out.append((found[0], Attach(c.id, i, cell, _own_pin(c, side, i), found[0].pole, net=found[0].net)))
-    return tuple(out)
+            taps.append((found[0], Attach(c.id, i, cell, _own_pin(c, side, i), found[0].pole, net=found[0].net)))
+        else:
+            far = cast("PinRef", ends[i].pin)  # _parted lists only join ends that carry a pin
+            ref_ends = (RefEnd(0, pieces[piece_of[i]].id, _own_pin(c, side, i)), RefEnd(0, pieces[piece_of[owner[far.sym]]].id, far))
+            joints.append(Ref(env.net_of[far], RefKind.TAG, ref_ends))
+    return tuple(taps), tuple(joints)
 
 
 def _ends(lanes: tuple[tuple[Tag, ...], ...], *, below: bool) -> tuple[End, ...]:

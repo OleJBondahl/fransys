@@ -23,6 +23,7 @@ from .house_text import (
     StubText,
     TitleBlockForm,
     WireLabelText,
+    WiringForm,
     Words,
 )
 
@@ -39,14 +40,15 @@ _FORMS = {
     "title_block": TitleBlockForm,
     "revision_table": RevisionTableForm,
     "revision": RevisionForm,
+    "wiring": WiringForm,
 }
 _LAST = {"export": ExportForm, "designation": DesignationForm}
 HOUSE_TABLES = (*_FORMS, "words", "lists", *_LAST)
 
 
 def _field(key: str, value: object) -> object:
-    """A `*_mm` length is an exact decimal of the mm; a list is a tuple."""
-    if key.endswith("_mm"):
+    """A `*_mm` length or `*_mm2` size is an exact decimal; a list is a tuple."""
+    if key.endswith(("_mm", "_mm2")):
         return Decimal(str(float(cast("float", value))))
     return tuple(value) if isinstance(value, (list, tuple)) else value
 

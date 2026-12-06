@@ -16,8 +16,11 @@ if TYPE_CHECKING:
 type Taken = tuple[int, int, int]
 """A horizontal run already laid: its y and its x range."""
 
-type Span = tuple[int, int, frozenset[str]]
-"""A bend's x range and the symbols its wire belongs to."""
+type Legs = tuple[XY, XY]
+"""A jog's top and bottom pin points: the feet of its two vertical legs."""
+
+type Span = tuple[int, int, frozenset[str]] | tuple[int, int, frozenset[str], Legs]
+"""A bend's x range and the symbols its wire belongs to, with the jog's pin points when its legs count."""
 
 
 type Hard = tuple[Sequence[Keep], Mapping[str, Sequence[XY]]]
@@ -30,11 +33,20 @@ def taken_rows(runs: Sequence[tuple[XY, XY]]) -> tuple[Taken, ...]:
 
 
 def _free(y: int, span: Span, taken: Sequence[Taken], hard: Hard, grid: int) -> bool:
-    """No taken run on the grid row over the span, and no keep it passes (`through_keeps`, the body rule of `body_hit`)."""
-    x0, x1, own = span
+    """No taken run on the grid row over the span, and no keep it passes (`through_keeps`, the body rule of `body_hit`).
+
+    A span that names its jog's pin points (`Legs`) also keeps the two vertical legs, pin to row, clear of the bodies.
+    """
+    match span:
+        case (x0, x1, own, ends):
+            pass
+        case (x0, x1, own):
+            ends = ()
     keeps, pins = hard
-    return not any(t[0] // grid == y // grid and t[1] <= x1 and x0 <= t[2] for t in taken) and not through_keeps(
-        Box(x0, y, x1 - x0, 0), keeps, (), own, pins
+    legs = (Box(x, min(y, py), 0, abs(py - y)) for x, py in ends)
+    bodies = tuple(k for k in keeps if k.kind == "body")
+    return not any(t[0] // grid == y // grid and t[1] <= x1 and x0 <= t[2] for t in taken) and not (
+        through_keeps(Box(x0, y, x1 - x0, 0), keeps, ends, own, pins) or any(through_keeps(leg, bodies, ends, own, pins) for leg in legs)
     )
 
 
@@ -48,8 +60,8 @@ def bend_rows(
 ) -> list[int | None]:
     """The row index of each level (spans[k] are level k's x spans; ys the rows' y, top down).
 
-    A level takes the first row at or beyond its depth, below the one before it, that no taken run in its grid row or
-    hard footprint keep meets over its spans; with none free it has no row, None: a loss (R1225).
+    A level takes the first row at or beyond its depth, below the one before it, that `_free` frees over its spans;
+    with none free it has no row, None: a loss (R1225).
     """
     room = len(ys)
     rows: list[int | None] = []

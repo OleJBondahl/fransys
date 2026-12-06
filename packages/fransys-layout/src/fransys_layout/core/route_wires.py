@@ -230,7 +230,7 @@ def _stair(env: RouteEnv, key: tuple[int, int, bool, int], members: Sequence[Jog
     level = levels(spans, range(len(ordered)))
     ys = _rows(env, key, len(ordered))
     by_level = [
-        [(*s, own_syms(env, net_of_key(j.net), j.net)) for k, s, j in zip(level, spans, ordered, strict=True) if k == n]
+        [(*s, own_syms(env, net_of_key(j.net), j.net), (j.top, j.bottom)) for k, s, j in zip(level, spans, ordered, strict=True) if k == n]
         for n in range(max(level) + 1)
     ]
     rows = bend_rows(ys, by_level, taken, (keeps, pin_points(env.placed)), grid=env.options.wiring_grid)

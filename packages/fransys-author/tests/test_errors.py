@@ -5,13 +5,15 @@ from typing import Any, NamedTuple
 
 import pytest
 from fransys_author import AuthorError
+from fransys_author._origin import caller_origin
+from fransys_author._power import SeriesPower
 from fransys_author.design import Design
 from fransys_author.surface import Design as SurfaceDesign
 from fransys_author.surface import design as surface_design
 from fransys_author.surface import unit as fr_unit
 
 from fransys_model.kernel import make_id
-from fransys_model.vocab import Revision, UnitRelease, UnusedBoundary
+from fransys_model.vocab import Conductor, Revision, UnitRelease, UnusedBoundary, WireRowHint
 
 
 @pytest.mark.parametrize(
@@ -529,3 +531,23 @@ def test_a_child_under_a_root_that_sets_drawn_with_is_refused(parts, other, fix)
     ):
         d.device("M9", None, pins=("U",), external=True, parent=rack, drawn_with=second if other else skid)
     d.device("M9", None, pins=("U",), external=True, parent=rack)
+
+
+def test_a_series_on_a_port_bridged_after_it_is_a_power_path_in_the_draft(parts):
+
+    d = Design(parts)
+    x1 = d.strip("X1")
+    t1, t2, t3 = (x1.terminal("TEST-TB") for _ in range(3))
+    feed = SeriesPower(whole_supply=True, start=frozenset(), reached=frozenset({t1.inner.id}))
+    branch = SeriesPower(whole_supply=False, start=frozenset({t2.inner.id}), reached=frozenset({t2.inner.id}))
+    other = SeriesPower(whole_supply=False, start=frozenset({t3.inner.id}), reached=frozenset({t3.inner.id}))
+    d._series.extend([branch, feed, other])  # the branch is written before the bridge and before the feed
+    for name, series in (("branch", branch), ("other", other)):
+        key = ("hint", name)
+        hint = WireRowHint(
+            id=make_id(WireRowHint, key), key=key, subject=make_id(Conductor, key), rows=frozendict(), gauge_mm2=None, label=None, power=False
+        )
+        d._add_hint(series, hint, caller_origin())
+    d.bridge(t1, t2)  # after both series
+    hints = {h.key[-1]: h.power for h in d.draft().records() if isinstance(h, WireRowHint)}
+    assert hints == {"branch": True, "other": False}

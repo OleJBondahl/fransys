@@ -10,7 +10,7 @@ from symdef import body_box
 from electrical_symbols._library import LIBRARY
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Mapping
 
 # A placement's symbol key is the generic box's `reference.number`.
 GENERIC_BOX_KEY = "generic-box"
@@ -39,11 +39,6 @@ def box_port_name(function: str, port: str) -> str:
     return f"{function}.{port}"
 
 
-def box_port_marking(name: str) -> str:
-    """The marking printed beside a box port: `name` after the last `.` (an item view's port)."""
-    return name.rsplit(".", 1)[-1]
-
-
 def marking_slot(port: str) -> str:
     """The slot id that prints a port's marking on a box or a drawn symbol: `marking.<port>`."""
     return f"marking.{port}"
@@ -59,10 +54,11 @@ def draw_order(x: float, side: str) -> tuple[float, bool]:
     return (x, side != NORTH)
 
 
-def default_order(names: Iterable[str], key: Callable[[str], Any] = str) -> tuple[str, ...]:
-    """The drawing order of box ports nobody ordered: by `key` of the printed marking.
+def default_order(markings: Mapping[str, str], key: Callable[[str], Any] = str) -> tuple[str, ...]:
+    """The drawing order of box ports nobody ordered: their names by `key` of the printed marking.
 
-    The caller passes the natural key (`natural_key`), so `A2` stands before `A10`; the function
-    in an item view's `<function>.<port>` name never counts (layout-0250).
+    `markings` maps each port name to its marking (`derive.port_marking`). The caller passes the
+    natural key (`natural_key`), so `A2` stands before `A10`; the function in an item view's
+    `<function>.<port>` name never counts (layout-0250).
     """
-    return tuple(sorted(names, key=lambda name: (key(box_port_marking(name)), name)))
+    return tuple(sorted(markings, key=lambda name: (key(markings[name]), name)))

@@ -104,10 +104,11 @@ def _lead_hit(m: Marker, st: Stand, keeps: Sequence[Keep]) -> tuple[Keep, ...]:
 
 
 class Standing(NamedTuple):
-    """Where a marker stands (None: nowhere) and the room it asks for (None: none)."""
+    """Where a marker stands (None: nowhere), the room it asks for (None: none) and whether it stands blocked (MARKER_STOOD_BLOCKED)."""
 
     marker: Marker | None
     ask: Demand | None
+    blocked: bool = False
 
 
 def _owners(m: Marker, own: Mapping[str, frozenset[str]]) -> tuple[frozenset[str], frozenset[str]]:
@@ -150,10 +151,17 @@ def _cure(cure: Marker | None, m: Marker, options: Options, seen: Sequence[Keep]
 
 
 def _floor(m: Marker, st: Stand, options: Options, area: Size, ask: Marker | None = None) -> Standing:
-    """The marker stands where it is while its drawn box is inside the page (R2411); `ask` sizes the room Demand, none: no Demand when it stands."""
+    """The marker stands blocked where it is while its drawn box is inside the page (R2411); `ask` sizes the room Demand (none: no Demand)."""
     if inside(marker_box(m, options, drawn=True), area):
-        return Standing(m, None if ask is None else _room(ask, st, options))
+        return Standing(m, None if ask is None else _room(ask, st, options), blocked=True)
     return Standing(None, _room(ask or m, st, options))
+
+
+def _hit(m: Marker, st: Stand, page: tuple[Options, Size], seen: tuple[Sequence[Keep], frozenset[str]]) -> tuple[Keep, ...] | None:
+    """The keeps the marker's box at its slot hits; None: it leaves the page or its row band."""
+    options, area = page
+    limits = Limits(area, st.band)._replace(drawn=marker_box(m, options, drawn=True))
+    return fit(marker_box(m, options), seen[0], seen[1], limits, (m.x, m.y))
 
 
 def _slot(m: Marker, st: Stand, step: int, ctx: tuple[Options, Size, Mapping[int, Sequence[Keep]], Mapping[str, frozenset[str]]]) -> Standing:
@@ -167,13 +175,11 @@ def _slot(m: Marker, st: Stand, step: int, ctx: tuple[Options, Size, Mapping[int
     seen = [k for k in here if k.kind not in ("footprint", "body")]  # the stand itself is as the placement left it
     owner, mine = _owners(m, own)
     fed, first, cure = _fed(m, st, keeps), m, None  # the wire that feeds a marker belongs to its stand
-    if st.mating:  # a stub at its pin's mating port does not slide; a collision there is a looks finding
-        return _floor(m, st, options, area)
+    if st.mating:  # a stub at its pin's mating port does not slide; a collision there stands it blocked
+        return _floor(m, st, options, area)._replace(blocked=_hit(m, st, (options, area), (seen, owner)) != ())
     if not st.stood:  # the lane end found no stand at placement: no room (layout-0507)
         return Standing(None, _room(m, st, options))
-    while (
-        hit := fit(marker_box(m, options), seen, owner, Limits(area, st.band)._replace(drawn=marker_box(m, options, drawn=True)), (m.x, m.y))
-    ) is not None:
+    while (hit := _hit(m, st, (options, area), (seen, owner))) is not None:
         if _open(m, options, hit or _lead_hit(m, st, here), seen, mine):
             return Standing(m, None)
         if fed:  # a fed end always stands (R2210)
@@ -207,6 +213,7 @@ def stagger(
     out: list[Standing] = []
     for (m, st), (lv, step) in zip(pairs, got, strict=True):
         put = _slot(_moved(m, st, 0 if st.mating or _fed(m, st, keeps) else lv, step), st, step, (options, area, stood, own))
+        put = put._replace(blocked=True) if put.marker is not None and st.blocked else put  # the lane end stands blocked: its marker does too
         out.append(put)
         if placed := put.marker:  # a placed box is a keep for every marker after it, owned by its net (KI-1006, R4030)
             stood.setdefault(placed.page, []).append(Keep("", marker_box(placed, options, drawn=True), "marker", placed.net, placed.net))
@@ -230,10 +237,10 @@ def _all_keeps(env: MarkEnv, placement: Placement, problem: PlacementProblem, op
 def placed_marks(
     cut: CutResult, placement: Placement, problem: PlacementProblem, options: Options, fixed: Mapping[int, Fixed]
 ) -> tuple[tuple[Marker, ...], tuple[Finding, ...], tuple[Demand, ...], tuple[PinRef, ...]]:
-    """The markers inside the page, in the plan's order, MARKER_UNPLACED for each other and the room Demand of each (layout-0559).
+    """The markers inside the page, MARKER_UNPLACED for each other and the room Demand of each (layout-0559).
 
-    A slot on a fixed wire is refused as on another net's pin (R872). A pair (not a stub or copy) keeps all its ends or none and raises one
-    MARKER_UNPLACED: an arrow, a tag or a star here (R1488, R1566).
+    A kept marker that stands blocked gets one MARKER_STOOD_BLOCKED. A slot on a fixed wire is refused as on another net's pin (R872).
+    A pair (not a stub or copy) keeps all its ends or none and raises one MARKER_UNPLACED: an arrow, a tag or a star (R1488, R1566).
     """
     env = mark_env(cut, placement, problem, options)
     keeps = _all_keeps(env, placement, problem, options, fixed)
@@ -250,6 +257,7 @@ def placed_marks(
         missed += _missed(ref, ps, got)
         if kind_of(ref) in LONE_KINDS or all(k.marker for k in got):
             kept += [k.marker for k in got if k.marker]
+            missed += [_stood(k.marker) for k in got if k.marker and k.blocked]
     return tuple(kept), tuple(missed), tuple(k.ask for k in placed if k.ask), legless_pins(env, cut.spec.reference_plan)
 
 
@@ -259,10 +267,21 @@ def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Standing
     return lone if kind_of(ref) in LONE_KINDS else lone[:1]
 
 
+def _stood(m: Marker) -> Finding:
+    """The finding of a marker that stands where it is for want of a clear slot: it names the marker and its page, and NEXT-SLOT."""
+    text = f"{_named(m)}: no clear place on its page; it stands at its preferred place, where it meets other ink; NEXT-SLOT will place it"
+    return Finding("MARKER_STOOD_BLOCKED", text, m.page, f"{m.end.sym},{m.net}")
+
+
+def _named(m: Marker) -> str:
+    """The marker, its pin, its net and the conductor's far pins: how a marker finding names it."""
+    far = f" for the conductor to {', '.join(f'{p.sym}/{p.pin}' for p in m.far)}" if m.far else ""
+    return f"{m.kind} marker at {m.end.sym}/{m.end.pin} of net {m.net}{far}"
+
+
 def _unplaced(m: Marker, ask: Demand, *, alone: bool) -> Finding:
     """The finding names the conductor, the unmet room demand, and what the drop costs: one end, or the whole pair (R1566)."""
-    far = f" for the conductor to {', '.join(f'{p.sym}/{p.pin}' for p in m.far)}" if m.far else ""
     drop = "this end is dropped" if alone else "the whole pair is dropped, so no marker carries the conductor"
-    text = f"{m.kind} marker at {m.end.sym}/{m.end.pin} of net {m.net}{far}: no place on its page; "
+    text = f"{_named(m)}: no place on its page; "
     text += f"its room demand of {ask.room} G on side {ask.side} of {ask.owner} stays unmet, {drop}"
     return Finding("MARKER_UNPLACED", text, m.page, f"{m.end.sym},{m.net}")

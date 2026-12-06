@@ -77,6 +77,9 @@ class Stand:
     band: tuple[int, int] | None = None  # the row band a pin's marker box stays in (R1333)
     span: int = 0  # the G from the arrow's lane to the last lane below it at its end: the flag stretches over it (BUNDLE-ARROW)
     mating: bool = False  # the stub stands at its pin's mating port: it stays there, off the wire side
+    blocked: bool = (
+        False  # True: the lane end stands where a wire it cannot cross stops it (Trunk.blocked); a marker placed there is MARKER_STOOD_BLOCKED
+    )
     stood: bool = True  # False: the lane end found no stand at placement (Trunk.stood); the marker is MARKER_UNPLACED (layout-0507)
 
 
@@ -230,7 +233,8 @@ def _lane_stand(env: MarkEnv, t: Trunk, key: tuple[PinRef, str], index: int) -> 
     x0, x1, y, stood = lane_line(t, pole, lanes, env.options.wiring_grid)
     x0, x1 = _reach_x(t, key[0], pole if lanes > 1 else 0, 0, x0), _reach_x(t, key[0], pole if lanes > 1 else 0, 1, x1)
     span = lane_span(t, pole, lanes, env.options.wiring_grid, right=side == "E")
-    return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], span=max(span, 0))
+    blocked = t.blocked[pole][side == "E"] if t.blocked else False
+    return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], blocked=blocked, span=max(span, 0))
 
 
 def _own_lane_stand(env: MarkEnv, ref: Ref, trunk: Trunk, key: tuple[PinRef, str]) -> Stand:

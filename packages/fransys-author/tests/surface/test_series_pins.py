@@ -9,7 +9,7 @@ from fransys_author.surface import Design, design
 
 from fransys_model.vocab import Conductor, WireFacet, WireRowHint
 
-_ROWS = "BK BK BK BU RD BU BU BU BU"
+_ROWS = "RD BK GNYE BN BK GY BU WH WH WH WH"  # DEFAULT_ROWS in order (WM1)
 # Recorded from main (detail.wire at 7257c3f06) before the call was deleted: (record, ends, colours, gauge).
 _OLD = {
     "pair": [("facet", "H1.1-X1.1", "BK", "0.75"), ("wire", "H1.1-X1.1", None, None)],
@@ -38,6 +38,7 @@ def _ends(key: tuple[str, ...]) -> str:
 
 
 def _records(d: Design) -> list[tuple[str, str, str | None, str | None]]:
+    d.draft()  # the row hints are written when the draft is read
     found = []
     for r in d._engine._design._draft._records.values():
         if isinstance(r, Conductor):

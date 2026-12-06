@@ -14,12 +14,12 @@ from electrical_symbols import (
     is_generic_box,
     marking_slot,
 )
-from electrical_symbols.box_ports import PORT_PITCH, box_port_marking
+from electrical_symbols.box_ports import PORT_PITCH
 
 
 def test_a_marking_slot_is_marking_dot_the_port():
     assert marking_slot("A1") == "marking.A1"
-    assert marking_slot(box_port_marking(box_port_name("K1", "x.y"))) == "marking.y"
+    assert marking_slot(box_port_name("K1", "x.y")) == "marking.K1.x.y"
 
 
 def test_only_the_box_key_is_a_generic_box():
@@ -27,12 +27,8 @@ def test_only_the_box_key_is_a_generic_box():
     assert not is_generic_box("circuit-breaker")
 
 
-def test_a_box_port_name_is_the_function_dot_the_port_and_its_marking_is_the_port():
-    name = box_port_name("K1", "A1")
-    assert name == "K1.A1"
-    assert box_port_marking(name) == "A1"
-    assert box_port_marking("A1") == "A1"
-    assert box_port_marking(box_port_name("K1", "x.y")) == "y"
+def test_a_box_port_name_is_the_function_dot_the_port():
+    assert box_port_name("K1", "A1") == "K1.A1"
 
 
 @pytest.mark.parametrize(
@@ -56,9 +52,10 @@ def test_the_grid_constants_agree_with_the_box_it_draws():
 
 
 def test_default_order_sorts_the_names():
-    assert default_order(["b", "K1.A2", "a", "K1.A1"]) == ("K1.A1", "K1.A2", "a", "b")
+    marks = {"b": "b", "K1.A2": "A2", "a": "a", "K1.A1": "A1"}
+    assert default_order(marks) == ("K1.A1", "K1.A2", "a", "b")
 
 
 def test_default_order_keys_the_printed_marking_not_the_function():
-    names = ["b.S11", "a.S21", "b.S12", "a.S22"]
+    names = {"b.S11": "S11", "a.S21": "S21", "b.S12": "S12", "a.S22": "S22"}
     assert default_order(names) == ("b.S11", "b.S12", "a.S21", "a.S22")

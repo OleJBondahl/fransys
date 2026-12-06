@@ -62,8 +62,8 @@ def _model(records: tuple[Any, ...] = ()):
     return freeze(draft)
 
 
-def test_fourteen_kinds_are_facade_written_library_kinds() -> None:
-    assert len(HOUSE_TEXT_KINDS) == 14
+def test_fifteen_kinds_are_facade_written_library_kinds() -> None:
+    assert len(HOUSE_TEXT_KINDS) == 15
     assert set(HOUSE_TEXT_KINDS) <= set(LIBRARY_KINDS)
 
 
@@ -81,6 +81,7 @@ def test_each_builder_keys_its_record_by_its_table() -> None:
             "title_block",
             "revision_table",
             "revision",
+            "wiring",
             "words",
             "lists",
             "export",

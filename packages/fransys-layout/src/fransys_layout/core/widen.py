@@ -277,10 +277,10 @@ def widen(
     problem: PlacementProblem,
     options: Options,
 ) -> tuple[CutResult, Placement, Round, PlacementProblem, tuple[Finding, ...]]:
-    """Widen until a pass grants nothing new: cut again with the measures, place, re-mark, route.
+    """Widen until a pass grants nothing new and no page is over: cut again with the measures, place, re-mark, route.
 
     Each pass hands its lost links to the cut as `Net.tagged` (layout-0508); grants only grow, so the loop ends (R1967).
-    With nothing to grow, no page over and no loss at the start, the inputs come back with the gap tracks filled.
+    A quiet pass over a page runs once more (layout-0661). With nothing to grow, no page over and no loss at the start, the inputs come back.
     """
     over: tuple[Finding, ...] = ()
     held: dict[str | tuple[str, str], RowReserve] = {}
@@ -296,12 +296,12 @@ def widen(
             problem2, asked, roomed_for = _marker_room(problem, rnd.asks, roomed_for, options)
         if i == 0 and problem2 is problem and not rose and not _grew(placement, rnd.routes) and not overflows(placement, cut, problem, options):
             return cut, _counted(placement, reserves_of(placement, rnd.routes)), rnd, problem, ()
-        if settled(i, options, asked, quiet=problem2 is problem and not rose):
+        if settled(i, options, asked, quiet=problem2 is problem and not rose and not over):
             break
         held = keep_legs(held, block_reserves(cut, problem.annexes, options))
         grown = _widened(cut, placement, rnd.routes, (problem2, options, held))
-        if marker_only and grown[2] and not overflows(placement, cut, problem, options):  # no room the page cannot hold: the marker stays unplaced
-            break
+        if grown[2] and ((marker_only and not overflows(placement, cut, problem, options)) or (over and problem2 is problem and not rose)):
+            break  # the marker stays unplaced where no page can hold its room, or a page over stays over after one more pass: the finding stands
         cut, placement, over = grown
         problem, rnd = problem2, route_round(cut, placement, problem2, options, rnd.memo)
     return cut, placement, rnd, problem, over

@@ -400,3 +400,7 @@ def test_every_list_column_names_words_that_exist() -> None:
             assert set(column) == {"field", "pdf", "csv"}, name
             assert column["pdf"] in words, (name, column)
             assert column["csv"] in words, (name, column)
+
+
+def test_wiring_toml_holds_the_control_wire_size() -> None:
+    assert _table("wiring") == {"control_size_mm2": 0.5}

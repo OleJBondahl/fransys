@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import combinations
 from typing import TYPE_CHECKING
 
 from fransys_model.kernel import natural_key
@@ -12,7 +13,8 @@ from .clearance import Keep, reach
 from .constraints import Graph
 from .cut_end_rooms import arrow_room
 from .errors import CoreError
-from .geometry import cell_footprint, pin_xy, union, view_of
+from .geometry import cell_anchor, cell_footprint, overlaps, pin_xy, union, view_of
+from .geometry import shift as moved
 from .marker_flags import pair_steps
 from .node_names import box_y_node, col_node
 from .pack import box_edge, cell_node
@@ -91,6 +93,29 @@ def stack_constraints(g: Graph, pc: PlacedColumn, env: PageEnv, rooms: Mapping[S
                 g.after(a, b, gap)
         for i, cell in enumerate(cells):
             _same_symbol(g, pc, li, i, cell)
+
+
+def _keep_out(g: Graph, pc: PlacedColumn, env: PageEnv, y: Mapping[str, int], levels: Sequence[AbstractSet[str]]) -> None:
+    """A cell whose footprint meets another lane's body or footprint stands over it or under it, never on it (R4006, R4009, R4628).
+
+    `y` is the order so far, solved: the upper keeps wire_min and box_gap between its footprint and the lower's.
+    `levels` are the node sets an alignment levels: two cells on one stand side by side, so the pair keeps no order.
+    """
+    ats = []  # (lane index, node, cell, footprint, body), each moved to its solved place
+    for li, (lane, offset) in enumerate(zip(pc.lanes, pc.offsets, strict=True)):
+        for i, cell in enumerate(lane):
+            node, sym = cell_node(pc.id, li, i), env.syms[cell.sym]
+            dx, dy = offset - cell_anchor(sym, cell)[0], y[node]
+            ats.append((li, node, cell, moved(_footprint(env, cell), dx, dy), moved(view_of(sym, cell.orient).body, dx, dy)))
+    for (a_lane, a_node, a_cell, a_foot, a_body), (b_lane, b_node, b_cell, b_foot, b_body) in combinations(ats, 2):  # one lane's order is its stack's
+        if a_lane == b_lane or a_cell.sym == b_cell.sym or not (overlaps(a_foot, b_body) or overlaps(b_foot, a_body) or overlaps(a_foot, b_foot)):
+            continue
+        if any(a_node in line and b_node in line for line in levels):
+            continue
+        a_first = (a_body.y, a_node) <= (b_body.y, b_node)
+        up_node, up_cell, down_node, down_cell = (a_node, a_cell, b_node, b_cell) if a_first else (b_node, b_cell, a_node, a_cell)
+        u, d = _footprint(env, up_cell), _footprint(env, down_cell)
+        g.after(up_node, down_node, grid_up(u.y + u.h + env.options.wire_min + env.options.box_gap - d.y, env.options.wiring_grid))
 
 
 def join_constraints(g: Graph, env: PageEnv) -> None:
@@ -196,6 +221,11 @@ def _y_graph(
     for r in range(len(env.plan.rows)):
         _row_graph(g, r, env, rooms, free)
     join_constraints(g, env)
+    if (solved := g.solve()) is None:  # the stacks, rows and joins alone are cyclic: no order to keep out of
+        raise YCycleError(_cycle_text(env, g))
+    levels = [{n for n, _ in line} for al in page_aligns(env) for line in al.lines]
+    for pc in env.pcs.values():
+        _keep_out(g, pc, env, solved, levels)
     refused = frozenset[str]().union(*(trunk_constraints(g, f, env, tangled) for f in _trunked(env)))
     return g, refused, trunk_levels(g, spans, env.options)
 

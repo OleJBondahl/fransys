@@ -1,0 +1,169 @@
+{
+  "anchors": [],
+  "body_box": [
+    [
+      -0.5,
+      -3
+    ],
+    [
+      0,
+      3
+    ]
+  ],
+  "elements": [
+    {
+      "line": [
+        [
+          0,
+          -3
+        ],
+        [
+          0,
+          -1.5
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1.5
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "arc": [
+        0,
+        -1
+      ],
+      "end": -90,
+      "r": 0.5,
+      "start": 90,
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "arc": [
+        0,
+        0
+      ],
+      "end": -90,
+      "r": 0.5,
+      "start": 90,
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "arc": [
+        0,
+        1
+      ],
+      "end": -90,
+      "r": 0.5,
+      "start": 90,
+      "style": "solid",
+      "weight": "normal"
+    }
+  ],
+  "keepout_box": [
+    [
+      -0.5,
+      -3
+    ],
+    [
+      0,
+      3
+    ]
+  ],
+  "kind": "symbol",
+  "name": "Inductor, general symbol",
+  "nodes": [
+    {
+      "ports": [
+        "in"
+      ]
+    },
+    {
+      "ports": [
+        "out"
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "from": "in",
+      "kind": "impedance",
+      "through": true,
+      "to": "out"
+    }
+  ],
+  "ports": [
+    {
+      "at": [
+        0,
+        -3
+      ],
+      "description": "",
+      "dir": "N",
+      "id": "in"
+    },
+    {
+      "at": [
+        0,
+        3
+      ],
+      "description": "",
+      "dir": "S",
+      "id": "out"
+    }
+  ],
+  "reference": {
+    "number": "inductor",
+    "standard": "IEC 60617"
+  },
+  "schema": 1,
+  "slots": {
+    "marking.in": {
+      "at": [
+        0.25,
+        -2.25
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "E"
+    },
+    "marking.out": {
+      "at": [
+        0.25,
+        2.25
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "E"
+    },
+    "tag": {
+      "at": [
+        -1.5,
+        0
+      ],
+      "box": [
+        6,
+        2
+      ],
+      "side": "W"
+    }
+  },
+  "status": "unverified"
+}

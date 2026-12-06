@@ -2,7 +2,7 @@
 
 from fransys_model.kernel import CodeInfo, Severity
 
-from . import codes_account, codes_block, codes_netlist, codes_set
+from . import codes_account, codes_block, codes_marker, codes_netlist, codes_set
 
 _CORE: tuple[CodeInfo, ...] = (
     CodeInfo(
@@ -290,6 +290,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
     *_CORE,
     *codes_netlist.FINDING_CODES,
     *codes_block.FINDING_CODES,
+    *codes_marker.FINDING_CODES,
     *codes_set.FINDING_CODES,
     *codes_account.FINDING_CODES,
 )

@@ -16,7 +16,7 @@ def _box(x: int, y: int, orient: Orientation = "R0") -> DrawnSymbol:
         x=x,
         y=y,
         orient=orient,
-        texts=(("P1",), ("P2",)),
+        texts=(("P1", "P1"), ("P2", "P2")),
         offsets=(("P1", 8), ("P2", 40)),
     )
 

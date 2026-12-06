@@ -15,7 +15,7 @@ from symdef import (
 )
 from symdef import text_width as symdef_text_width
 
-from electrical_symbols.box_ports import G_PER_MODULE, GENERIC_BOX_KEY, box_port_marking, marking_slot
+from electrical_symbols.box_ports import G_PER_MODULE, GENERIC_BOX_KEY, marking_slot
 from electrical_symbols.generic_box import generic_box
 
 if TYPE_CHECKING:
@@ -29,12 +29,12 @@ _ROW = "contact-row"
 _TITLES = ("no", "nc")  # the head's two title slots, and each row's two cell slots
 
 
-def box_marking_widths(library: Library, names: Sequence[str]) -> tuple[int, ...]:
+def box_marking_widths(library: Library, markings: Sequence[str]) -> tuple[int, ...]:
     """The width in G of each port's marking set 1 M high in the library font, rounded up.
 
     `generic_box` takes these as `marking_widths`; the layout and the placer both read them here.
     """
-    widths = (symdef_text_width(library.font, box_port_marking(n), 1.0) for n in names)
+    widths = (symdef_text_width(library.font, text, 1.0) for text in markings)
     return tuple(math.ceil(round(width, 9) * G_PER_MODULE) for width in widths)
 
 
@@ -46,13 +46,13 @@ def _box(
     *,
     turn: bool,
 ) -> Symbol:
-    """A generic box: one port per row, named by its first cell, at its offset (G) when given."""
+    """A generic box: one port per row, named by its first cell, its marking the second, at its offset (G) when given."""
     names = tuple(row[0] for row in texts)
     return generic_box(
         names,
         tuple(sides[n] for n in names) if sides else (),
         offsets=tuple(offsets[n] / G_PER_MODULE for n in names) if offsets else (),
-        marking_widths=box_marking_widths(library, names),
+        marking_widths=box_marking_widths(library, [row[1] for row in texts]),
         turn=turn,
     )
 
@@ -96,7 +96,7 @@ def drawn_symbol(  # noqa: PLR0913 -- one keyword per fact of the box, `turn` th
     """The symbol of library `key` over `texts`, the rows of cell strings a drawn record holds.
 
     No texts: `library.get(key)`. The generic box key: a box with a port per row, named by the
-    row's first cell. A contact head key: the fitted table, head row first, its keep-out's
+    row's first cell and marked by its second. A contact head key: the fitted table, head row first, its keep-out's
     top-left at the origin. Any other key with texts is refused. `offsets` (port name to G) put a
     box's ports at those x; the body then ends one pitch past the last (model-0129). `sides` (port
     name to `n` or `s`) puts each box port on its side; none: the alternating sides. `turn` reads a
@@ -115,13 +115,13 @@ def drawn_symbol(  # noqa: PLR0913 -- one keyword per fact of the box, `turn` th
 def drawn_slots(key: str, texts: Sequence[Sequence[str]]) -> dict[str, str]:
     """The string of each slot of `drawn_symbol(key, texts)` that holds text, by slot id.
 
-    A box marks each port (`marking.<port>`); a table sets its titles, its heading and, for row
+    A box marks each port (`marking.<name>`, the row's second cell, `derive.port_marking`); a table sets its titles, its heading and, for row
     k from 1, `k.no` and `k.nc`. Empty texts, or a key that takes none, give no strings.
     """
     if not texts:
         return {}
     if key == GENERIC_BOX_KEY:
-        return {marking_slot(row[0]): box_port_marking(row[0]) for row in texts}
+        return {marking_slot(name): marking for name, marking in texts}
     head, *rows = texts
     found = _head_texts(key, head)
     for k, row in enumerate(rows, 1):

@@ -25,6 +25,8 @@ class WiringRow(StrEnum):
     AC_L3 = "AC_L3"
     AC_N = "AC_N"
     AC_CONTROL = "AC_CONTROL"
+    PE = "PE"
+    OTHER = "OTHER"
 
 
 _BY_MARK: Final = {
@@ -48,7 +50,9 @@ _AC_ROWS: Final = frozenset({WiringRow.AC_L1, WiringRow.AC_L2, WiringRow.AC_L3, 
 
 
 def control_of(row: WiringRow) -> WiringRow:
-    """The control row of the path `row` belongs to: AC_CONTROL or DC_CONTROL."""
+    """The control row of the path `row` belongs to: AC_CONTROL or DC_CONTROL; PE and OTHER belong to no path and come back."""
+    if row in {WiringRow.PE, WiringRow.OTHER}:
+        return row
     return WiringRow.AC_CONTROL if row in _AC_ROWS else WiringRow.DC_CONTROL
 
 

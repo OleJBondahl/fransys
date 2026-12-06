@@ -108,19 +108,24 @@ def _placed_attachments(env: RouteEnv, line: Line, row: tuple[int, int]) -> list
 
 
 def _live_ends(
-    line: Line, lost: Collection[tuple[str, PinRef]], at: tuple[int, tuple[int, int] | None], legs: Sequence[int] = ()
+    line: Line,
+    lost: Collection[tuple[str, PinRef]],
+    at: tuple[int, tuple[int, int] | None],
+    legs: Sequence[int] = (),
+    standing: tuple[Collection[int], Collection[int]] | None = None,
 ) -> tuple[int, int] | None:
     """Lane j's drawn ends: each side from its outermost live tap (`Trunk.reach`), reaching every leg and arrow end on it; None when none.
 
-    `at` is the lane j and its placed ends; `legs` the x each leg and each reference end of the lane leaves from.
+    `at` is the lane j and its placed ends; `legs` the x each leg and each reference end of the lane leaves from. `standing` the (left, right) poles
+    that still end at a cut end: a reach end held at an arrow that is withdrawn falls back to its tap's x; None: every arrow stands.
     """
     j, placed = at
     mine = [r for r in line.trunk.reach if r.lane == j]
     if placed is None or not mine:
         return placed
-    live = [r for r in mine if (line.member(j), r.pin) not in lost]
-    lo = min(((r.at, r.end) for r in live if r.side == 0), default=None)  # the outermost live tap: the least x
-    hi = max(((r.at, r.end) for r in live if r.side == 1), default=None)
+    live = [(r, r.at if r.arrowed and standing and j not in standing[r.side] else r.end) for r in mine if (line.member(j), r.pin) not in lost]
+    lo = min(((r.at, end) for r, end in live if r.side == 0), default=None)  # the outermost live tap: the least x
+    hi = max(((r.at, end) for r, end in live if r.side == 1), default=None)
     ends = (lo[1], hi[1]) if lo and hi else None
     if not legs:
         return ends
@@ -134,7 +139,8 @@ def _drawn_lane_ends(env: RouteEnv, line: Line, lost: Collection[tuple[str, PinR
     stands = {pole if line.fan.lanes > 1 else 0 for pole, _ in env.arrowed.get((t.page, t.fan, t.row), ())}  # a reference end stands on the lane end
     placed = [(t.x0, t.x1)] if line.fan.lanes == 1 else list(t.lane_ends)
     legs += [(j, end[1]) for j in stands if j < len(placed) and (end := placed[j])]
-    return tuple(_live_ends(line, lost, (j, p), [x for lane, x in legs if lane == j]) for j, p in enumerate(placed))
+    standing = env.standing.get((t.page, t.fan, t.row), (frozenset[int](), frozenset[int]()))
+    return tuple(_live_ends(line, lost, (j, p), [x for lane, x in legs if lane == j], standing) for j, p in enumerate(placed))
 
 
 def _trunk_line(env: RouteEnv, line: Line, lost: Collection[tuple[str, PinRef]]) -> tuple[Wire, ...]:

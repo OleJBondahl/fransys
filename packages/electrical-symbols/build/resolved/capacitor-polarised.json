@@ -1,0 +1,192 @@
+{
+  "anchors": [],
+  "body_box": [
+    [
+      -1,
+      -2
+    ],
+    [
+      1.875,
+      2
+    ]
+  ],
+  "elements": [
+    {
+      "line": [
+        [
+          0,
+          -2
+        ],
+        [
+          0,
+          -0.25
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          0.25
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1,
+          -0.25
+        ],
+        [
+          1,
+          -0.25
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          -1,
+          0.25
+        ],
+        [
+          1,
+          0.25
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          1.125,
+          -0.5
+        ],
+        [
+          1.875,
+          -0.5
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          1.5,
+          -0.875
+        ],
+        [
+          1.5,
+          -0.125
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    }
+  ],
+  "keepout_box": [
+    [
+      -1,
+      -2
+    ],
+    [
+      1.875,
+      2
+    ]
+  ],
+  "kind": "symbol",
+  "name": "Capacitor, polarized",
+  "nodes": [
+    {
+      "ports": [
+        "plus"
+      ]
+    },
+    {
+      "ports": [
+        "minus"
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "from": "plus",
+      "kind": "impedance",
+      "through": true,
+      "to": "minus"
+    }
+  ],
+  "ports": [
+    {
+      "at": [
+        0,
+        -2
+      ],
+      "description": "",
+      "dir": "N",
+      "id": "plus"
+    },
+    {
+      "at": [
+        0,
+        2
+      ],
+      "description": "",
+      "dir": "S",
+      "id": "minus"
+    }
+  ],
+  "reference": {
+    "number": "capacitor-polarised",
+    "standard": "IEC 60617"
+  },
+  "schema": 1,
+  "slots": {
+    "marking.minus": {
+      "at": [
+        0.25,
+        1.5
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "E"
+    },
+    "marking.plus": {
+      "at": [
+        0.25,
+        -1.5
+      ],
+      "box": [
+        1.5,
+        1
+      ],
+      "side": "E"
+    },
+    "tag": {
+      "at": [
+        -1.5,
+        0
+      ],
+      "box": [
+        6,
+        2
+      ],
+      "side": "W"
+    }
+  },
+  "status": "unverified"
+}

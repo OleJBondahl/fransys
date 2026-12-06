@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="20mm" viewBox="-4 -4 8 8">
+<title>Operational amplifier</title>
+<g fill="none" stroke="#000" stroke-linecap="butt" stroke-linejoin="miter">
+<polygon points="-2,-2 2,0 -2,2" stroke-width="0.1"/>
+<line x1="-3" y1="-1" x2="-2" y2="-1" stroke-width="0.1"/>
+<line x1="-3" y1="1" x2="-2" y2="1" stroke-width="0.1"/>
+<line x1="2" y1="0" x2="3" y2="0" stroke-width="0.1"/>
+<line x1="0" y1="-3" x2="0" y2="-1" stroke-width="0.1"/>
+<line x1="0" y1="3" x2="0" y2="1" stroke-width="0.1"/>
+<line x1="-1.5" y1="-1" x2="-0.75" y2="-1" stroke-width="0.1"/>
+<line x1="-1.5" y1="1" x2="-0.75" y2="1" stroke-width="0.1"/>
+<line x1="-1.125" y1="0.625" x2="-1.125" y2="1.375" stroke-width="0.1"/>
+</g>
+</svg>

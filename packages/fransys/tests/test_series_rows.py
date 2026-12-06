@@ -31,19 +31,19 @@ def test_a_split_branch_starts_on_a_control_net_and_takes_control_rows() -> None
     d.series(dc.plus, s1.nc, s2.no, k2.coil, dc.minus)
     d.series(s1.nc, k3.aux, k4.aux, k2.coil, wire=0.5)
     rows = _rows(d)
-    assert _wire(rows, "-S1:62", "-K3:13") == (WH, 0.5)
+    assert _wire(rows, "-S1:62", "-K3:13") == (RD, 0.5)  # WM1: the NC at rest carries the 24 V rail
     assert _wire(rows, "-K3:14", "-K4:13") == (WH, 0.5)
     assert _wire(rows, "-K4:14", "-K2:A1") == (WH, 0.5)
 
 
-def test_a_series_that_reaches_no_supply_is_resolved_at_build_end_or_an_error_names_it() -> None:
+def test_a_series_that_reaches_no_supply_takes_the_other_row_and_no_error() -> None:
     d = fr.design("demo_parts")
     k3, k4 = d.device("K3", "DEMO-CTR-3P-24"), d.device("K4", "DEMO-CTR-3P-24")
     d.series(k3.aux, k4.aux, wire=0.5)
     d.series(k4.aux["14"], k3.aux["13"], wire=(BK, 0.5))
     result = fr.build(d)
-    expect_codes(result, "WIRE_ROW_UNRESOLVED")
-    assert "wire=" in next(f for f in result.findings if f.code == "WIRE_ROW_UNRESOLVED").message
+    assert "WIRE_ROW_UNRESOLVED" not in {f.code for f in result.findings}  # WM1: OTHER is the residue
+    assert {(r.colour, float(r.cross_section_mm2)) for r in fr.derive.wire_rows(result.model)} == {(WH, 0.5), (BK, 0.5)}
 
 
 class _Io(NamedTuple):
@@ -67,22 +67,32 @@ def _unit_rows() -> dict[frozenset[str], tuple[str, float]]:
         c.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)
         return _Io()
 
-    d = fr.design("demo_parts", wiring=_HOUSE)
+    d = fr.design("demo_parts", wiring={fr.DC_SUPPLY: BN, fr.DC_CONTROL: BU, fr.DC_GROUND: BU})
     d.add(cab, "U1")
     return _rows(d)
 
 
-def test_a_unit_with_no_wiring_draws_the_iec_default_not_its_parents_rows() -> None:
+def test_a_unit_with_no_wiring_draws_the_default_not_its_parents_rows() -> None:
     rows = _unit_rows()
-    assert {colour for colour, _ in rows.values()} == {BU}
+    assert {colour for colour, _ in rows.values()} == {RD, WH, BK}  # WM1 colours, not the parent's BN and BU
 
 
-def test_a_row_with_no_size_and_no_size_on_the_series_raises() -> None:
+def test_a_control_series_with_no_size_takes_half_a_square_millimetre() -> None:
     d = fr.design("demo_parts")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     s1, k1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("K1", "DEMO-CTR-3P-24")
-    with pytest.raises(fr.AuthorError, match=r"give a size: wire=0.75, or a row with a size"):
-        d.series(dc.plus, s1.no, k1.coil, dc.minus)
+    d.series(dc.plus, s1.no, k1.coil, dc.minus)
+    assert {size for _, size in _rows(d).values()} == {0.5}
+
+
+def test_a_power_series_with_no_size_is_refused_at_build_with_the_fix_wire() -> None:
+    d = fr.design("demo_parts")
+    dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
+    s1, e1 = d.device("S1", "DEMO-SWITCH-DC-2P"), d.device("E1", "DEMO-HEATER-24")
+    d.series(dc, s1.main, e1.load)
+    result = fr.build(d)
+    expect_codes(result, "WIRE_ROW_UNRESOLVED")
+    assert "wire=" in next(f for f in result.findings if f.code == "WIRE_ROW_UNRESOLVED").message
 
 
 def test_a_wiring_key_that_is_not_a_row_raises_and_names_the_rows() -> None:
@@ -108,8 +118,8 @@ def test_an_ac_control_path_takes_the_rail_rows_at_its_ends_and_control_between(
     s1, k2 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("K2", "DEMO-CTR-3P-24")
     d.series(ac.L1, s1.no, k2.coil, ac.N, wire=0.75)
     rows = _rows(d)
-    assert _wire(rows, "-X2:1", "-S1:53") == (BK, 0.75)  # AC_L1
-    assert _wire(rows, "-S1:54", "-K2:A1") == (RD, 0.75)  # AC_CONTROL
+    assert _wire(rows, "-X2:1", "-S1:53") == (BN, 0.75)  # AC_L1 (WM1: BN)
+    assert _wire(rows, "-K2:A1", "-S1:54") == (WH, 0.75)  # AC_CONTROL (WM1: WH)
     assert _wire(rows, "-K2:A2", "-X2:2") == (BU, 0.75)  # AC_N
 
 
@@ -217,14 +227,14 @@ def test_a_detail_wire_with_a_row_table_takes_that_rows_colour_and_size() -> Non
     assert _wire(_rows(d), "-K1:A2", "-K2:A1") == (BN, 1.0)
 
 
-def test_a_detail_wire_by_size_with_no_row_on_either_end_is_hinted_and_errors_at_build() -> None:
+def test_a_detail_wire_by_size_with_no_row_on_either_end_takes_the_other_row() -> None:
     d = fr.design("demo_parts", wiring=_HOUSE)
     k1, k2 = d.device("K1", "DEMO-CTR-3P-24"), d.device("K2", "DEMO-CTR-3P-24")
     d.series(k1.coil["A1"], k2.coil["A1"], wire=0.75)
     d.series(k2.coil["A2"], k1.coil["A2"], wire=(BK, 0.75))
     result = fr.build(d)
-    expect_codes(result, "WIRE_ROW_UNRESOLVED")
-    assert [f.code for f in result.findings if f.code == "WIRE_ROW_UNRESOLVED"] == ["WIRE_ROW_UNRESOLVED"]
+    assert "WIRE_ROW_UNRESOLVED" not in {f.code for f in result.findings}
+    assert _wire(_rows(d), "-K1:A1", "-K2:A1") == (WH, 0.75)  # WM1: OTHER is WH
 
 
 def test_a_supplied_series_through_a_cable_gives_cable_rows_and_no_wire_row_on_the_cable_span() -> None:

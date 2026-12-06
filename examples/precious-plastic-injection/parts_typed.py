@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal, Never, override
 from fransys import Pin, Throw, TypedDevice, TypedFn
 
 SOURCES = ("example_parts",)
-LIBRARY_DIGEST = "a8e565725ddc86805594b32d77db3b01f69fd5eece44a6cf987c9ef51bca6239"
+LIBRARY_DIGEST = "b1807e0ea67caef78398a097089ab8a6d53e27f4802bb9ce7cfe453935f80a02"
 
 
 class P_1085039__port_1(TypedFn):

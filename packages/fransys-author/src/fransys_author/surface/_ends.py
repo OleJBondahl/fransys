@@ -15,7 +15,7 @@ from fransys_author.surface._throws import whole_changeover
 from fransys_model.derive import contact_kind_of
 
 if TYPE_CHECKING:
-    from .design import Design
+    from fransys_author.surface._ledger import Ledger
 
 _ALLOWED = (
     "a device, a function, a pin or a tuple of pins, a supply or rail, a terminal strip, fixed terminals (x1[3], x1[1:4]), a cable or a parallel"
@@ -29,19 +29,19 @@ class Parallel(SeriesElement):
     """
 
     def __init__(self, members: tuple[object, ...]) -> None:
-        """Hold `members`; `d.parallel` makes these."""
+        """Hold `members`; `fr.parallel` makes these."""
         self._members = members
 
-    def _branches(self, design: Design, width: int | None) -> list[Ends]:
+    def _branches(self, design: Ledger, width: int | None) -> list[Ends]:
         return [end for member in self._members for end in branches(design, member, width)]
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         """The first member's ends; the series reads every member through `branches`."""
         return self._branches(design, width)[0]
 
 
-def _fn_ends(design: Design, fn: Fn) -> Ends:
+def _fn_ends(design: Ledger, fn: Fn) -> Ends:
     if contact_kind_of(fn._fn.kind) == "co":
         raise whole_changeover(fn._label, fn._fn)
     ends = ends_of(design._pairing_facts, fn._fn, partless_ok=True)
@@ -50,13 +50,13 @@ def _fn_ends(design: Design, fn: Fn) -> Ends:
         msg = (
             f"{where} has no line/load pole pair, so a bare function end cannot pair its pins by "
             f"position: name them with `{where.lower()}.pins` (connector order, or a slice of "
-            f"it), or wire them with d.series(pin, pin, wire=...)"
+            f"it), or wire them with fr.series(pin, pin, wire=...)"
         )
         raise AuthorError(msg)
     return ends
 
 
-def _mixed_ends(design: Design, items: tuple[Fn | Port, ...]) -> Ends:
+def _mixed_ends(design: Ledger, items: tuple[Fn | Port, ...]) -> Ends:
     """The ends of `(L, N)`: a one-pole function gives its pole pair, a pin stands as both."""
     found = [_one_pole(design, item) if isinstance(item, Fn) else _pin(item) for item in items]
     return Ends(tuple(e.line[0] for e in found), tuple(e.load[0] for e in found))
@@ -67,7 +67,7 @@ def _pin(pin: Port) -> Ends:
     return Ends(end, end)
 
 
-def _one_pole(design: Design, fn: Fn) -> Ends:
+def _one_pole(design: Ledger, fn: Fn) -> Ends:
     ends = _fn_ends(design, fn)
     if len(ends.line) != 1:
         where = f"{fn._label}.{fn._fn.name}"
@@ -79,7 +79,7 @@ def _one_pole(design: Design, fn: Fn) -> Ends:
     return ends
 
 
-def _device_ends(design: Design, device: Device, width: int | None) -> Ends:
+def _device_ends(design: Ledger, device: Device, width: int | None) -> Ends:
     """The ends of the one function of `device` that has `width` poles."""
     facts = design._pairing_facts
     if all(facts.partless(f) for f in device._item.functions):
@@ -88,7 +88,7 @@ def _device_ends(design: Design, device: Device, width: int | None) -> Ends:
     return ends_of(facts, fn)
 
 
-def _tuple_ends(design: Design, element: Terminal | tuple[Any, ...], width: int | None) -> Ends:
+def _tuple_ends(design: Ledger, element: Terminal | tuple[Any, ...], width: int | None) -> Ends:
     """The ends of a terminal or a tuple: pins, functions and pins, or fixed terminals."""
     if is_pin_tuple(element):
         return pin_tuple(cast("tuple[Port, ...]", element))._series_ends(design, width)
@@ -97,7 +97,7 @@ def _tuple_ends(design: Design, element: Terminal | tuple[Any, ...], width: int 
     return fixed(element)._series_ends(design, width)
 
 
-def _ends_for(design: Design, element: object, width: int | None) -> Ends:
+def _ends_for(design: Ledger, element: object, width: int | None) -> Ends:
     if isinstance(element, Port):
         return side_ends(design, element) or pin_tuple((element,))._series_ends(design, width)
     if isinstance(element, Terminal | tuple):
@@ -112,14 +112,14 @@ def _ends_for(design: Design, element: object, width: int | None) -> Ends:
     return element._series_ends(design, width)
 
 
-def branches(design: Design, element: object, width: int | None) -> list[Ends]:
+def branches(design: Ledger, element: object, width: int | None) -> list[Ends]:
     """The ends of `element` at `width`: one set, or one per member of a `Parallel`."""
     if isinstance(element, Parallel):
         return element._branches(design, width)
     return [_ends_for(design, element, width)]
 
 
-def width_of(design: Design, element: object) -> int | None:
+def width_of(design: Ledger, element: object) -> int | None:
     """The width `element` sets for its series, `None` when it sets none."""
     if isinstance(element, Fn):
         return len(_fn_ends(design, element).line)

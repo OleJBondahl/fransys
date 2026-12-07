@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from fransys_model.kernel import AuthoringKey, Draft, Id, Origin
     from fransys_model.vocab import Port
 
-_WITH_NET = "a PE net beside d.earth in one scope: d.earth is the scope's one PE net, so join every PE pin with d.earth"
+_WITH_NET = "a PE net beside fr.earth in one scope: fr.earth is the scope's one PE net, so join every PE pin with fr.earth"
 
 
 class _Entry:
@@ -28,10 +28,10 @@ class _Entry:
 
 
 class Nets:
-    """Per net key, the ports of every `net=` of a series and `d.earth` naming it: one `Net`, built when the draft is given out.
+    """Per net key, the ports of every `net=` of a series and `fr.earth` naming it: one `Net`, built when the draft is given out.
 
-    A later call that adds a pin to a given-out net, or any `d.earth`, would be lost, so it raises.
-    A scope's `PE` net comes from `d.earth` or is declared, never both.
+    A later call that adds a pin to a given-out net, or any `fr.earth`, would be lost, so it raises.
+    A scope's `PE` net comes from `fr.earth` or is declared, never both.
     """
 
     def __init__(self) -> None:
@@ -49,7 +49,7 @@ class Nets:
     ) -> None:
         """Add `ports` to the net `key`; raises on a clash of facts, or a pin the draft already left out."""
         if earth and self.closed:
-            msg = "d.earth came after the draft was read (fr.build or d.draft()): make every d.earth call first"
+            msg = "fr.earth came after the draft was read (fr.build or d.draft()): make every fr.earth call first"
             raise AuthorError(msg)
         entry = self._entries.setdefault(proto.key, _Entry(proto, origin, earth=earth))
         if entry.earth != earth:
@@ -66,12 +66,12 @@ class Nets:
         entry.ports.update(dict.fromkeys(ports))
 
     def refuse_declared(self, key: AuthoringKey) -> None:
-        """Raise when the scope's PE net `key` is declared and `d.earth` already collects for it."""
+        """Raise when the scope's PE net `key` is declared and `fr.earth` already collects for it."""
         if key in self._entries:
             raise AuthorError(_WITH_NET)
 
     def earth(self, key: AuthoringKey, ports: tuple[Id[Port], ...], origin: Origin, draft: Draft) -> None:
-        """Add `d.earth` ports to the scope's PE net `key`; raises when a PE net was declared in the scope."""
+        """Add `fr.earth` ports to the scope's PE net `key`; raises when a PE net was declared in the scope."""
         if key not in self._entries and draft.record_of(make_id(Net, key)) is not None:
             raise AuthorError(_WITH_NET)
         self.collect(earth_net(key, ()), ports, origin, earth=True)

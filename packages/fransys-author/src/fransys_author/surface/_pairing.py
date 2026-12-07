@@ -20,22 +20,21 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from fransys_author.handles import Fn, Port
+    from fransys_author.surface._ledger import Ledger
     from fransys_model.kernel import Draft, Id
     from fransys_model.vocab import Function
-
-    from .design import Design
 
 _PHASE = tuple(ConductorMark)
 NO_SIDE_FIX = (
     "its part states no line side. The part's author adds the port key `side` in the part file; "
-    "otherwise wire its pins with d.series(pin, pin, wire=...)"
+    "otherwise wire its pins with fr.series(pin, pin, wire=...)"
 )
 PARTLESS_FIX = (
     "{what} belongs to a device with no part, so this call cannot read its poles. A series takes "
     "such a device only as its last element: make it the last element, or wire it per core "
-    "with d.series(pin, pin, wire=...)"
+    "with fr.series(pin, pin, wire=...)"
 )
-_BY_HAND = "wire the poles one by one with d.series(pin, pin, wire=...)"
+_BY_HAND = "wire the poles one by one with fr.series(pin, pin, wire=...)"
 
 
 def label_of(el: object) -> str:
@@ -84,7 +83,7 @@ class SeriesElement(SeriesPart, ABC):
     """A handle that stands in a series; `Device`, `Fn` and `Pin` are dispatched apart."""
 
     @abstractmethod
-    def _series_ends(self, design: Design, width: int | None) -> Ends: ...
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends: ...
 
 
 class SeriesBridge(SeriesPart, ABC):
@@ -94,7 +93,7 @@ class SeriesBridge(SeriesPart, ABC):
     """
 
     @abstractmethod
-    def _series_between(self, design: Design, before: tuple[object, Ends], after: tuple[object, Ends], series: str) -> None: ...
+    def _series_between(self, design: Ledger, before: tuple[object, Ends], after: tuple[object, Ends], series: str) -> None: ...
 
 
 class PartFacts:
@@ -218,7 +217,7 @@ def split_pe(ports: Iterable[Port], owner: str) -> tuple[tuple[Port, ...], Port 
     if len(pe) > 1:
         msg = (
             f"{owner} has {len(pe)} PE pins ({', '.join(p.name for p in pe)}) on one side: "
-            "pair one PE end; wire the other with d.earth or a strip bridge"
+            "pair one PE end; wire the other with fr.earth or a strip bridge"
         )
         raise AuthorError(msg)
     return kept, next(iter(pe), None)

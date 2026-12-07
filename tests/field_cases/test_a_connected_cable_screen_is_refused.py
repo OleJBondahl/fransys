@@ -43,7 +43,7 @@ def test_a_pair_never_lands_a_pole_on_a_screen_core() -> None:
     x1, x2 = d.terminal_strip("X1", "DEMO-TB-2.5", 8), d.terminal_strip("X2", "DEMO-TB-2.5", 8)
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=5)
     with pytest.raises(fr.AuthorError, match="free cores for 5 poles"):
-        d.pair(x1[1:6], w1, x2[1:6])
+        fr.pair(x1[1:6], w1, x2[1:6])
 
 
 def test_a_claim_hint_names_no_screen_core() -> None:

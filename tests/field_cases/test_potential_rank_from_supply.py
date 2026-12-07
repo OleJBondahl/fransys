@@ -32,7 +32,7 @@ def _plant(d, arm: tuple[Any, ...]) -> None:
         (psu.output["+"], [lamp["1"] for lamp in lamps]),
         (psu.output["-"], [lamp["2"] for lamp in lamps]),
     ):
-        d.series(rail, *members, wire=(BU, 0.5))  # a chain: no pin takes more than two conductors
+        fr.series(rail, *members, wire=(BU, 0.5))  # a chain: no pin takes more than two conductors
 
 
 def _pin_order(arm: tuple[Any, ...]) -> list[str]:

@@ -30,12 +30,12 @@ def _cab(u: Any) -> _Open:
     w2 = u.cable("W2", "DEMO-CBL-3X0.34", length_m=1)
     w2.core(1, t1.secondary["2U"], k.coil["A1"])
     w2.core(2, t1.secondary["2V"], k.coil["A2"])
-    u.series(x3[1].inner, t2.primary["1U"], wire=("BK", 0.75))
-    u.series(x3[2].inner, t2.primary["1V"], wire=("BK", 0.75))
-    u.series(t2.secondary["2U"], q.pole_1["1"], wire=("BK", 0.75))
-    u.series(t2.secondary["2V"], q.pole_2["3"], wire=("BK", 0.75))
-    u.series(q.pole_1["2"], x4[1].inner, wire=("BK", 0.75))
-    u.series(q.pole_2["4"], x4[2].inner, wire=("BK", 0.75))
+    fr.series(x3[1].inner, t2.primary["1U"], wire=("BK", 0.75))
+    fr.series(x3[2].inner, t2.primary["1V"], wire=("BK", 0.75))
+    fr.series(t2.secondary["2U"], q.pole_1["1"], wire=("BK", 0.75))
+    fr.series(t2.secondary["2V"], q.pole_2["3"], wire=("BK", 0.75))
+    fr.series(q.pole_1["2"], x4[1].inner, wire=("BK", 0.75))
+    fr.series(q.pole_2["4"], x4[2].inner, wire=("BK", 0.75))
     return _Open()
 
 

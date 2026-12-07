@@ -26,7 +26,7 @@ _CORE: tuple[CodeInfo, ...] = (
             "A net joins a pin on one half of a generic box to a column of parts hung on its other half, "
             "so it is drawn as a tag pair, not a wire round the box (CROSS-HALF-TAGS)."
         ),
-        fix=("Wire the parts to the box pins in one path. Write: d.series(<subject>, <other>)"),
+        fix=("Wire the parts to the box pins in one path. Write: fr.series(<subject>, <other>)"),
         page="findings-render",
     ),
     CodeInfo(
@@ -177,7 +177,7 @@ _CORE: tuple[CodeInfo, ...] = (
             "Two consecutive cells of a lane have no pin facing each other, or a facing pin on "
             "no net, so no wire is drawn between them; the message names the cells."
         ),
-        fix=("Put the facing pins of <subject> and its neighbour on one net. Write: d.series(pin_a, pin_b)."),
+        fix=("Put the facing pins of <subject> and its neighbour on one net. Write: fr.series(pin_a, pin_b)."),
         page="findings-wires",
     ),
     CodeInfo(
@@ -198,7 +198,7 @@ _CORE: tuple[CodeInfo, ...] = (
         stage="render",
         who="consumer",
         cause=("A box is drawn but belongs to no block, or to more than one, so layout places it by no rule; the message names it."),
-        fix=("Wire <subject> to one function block, or remove it. Write: d.series(a, b, ...) to draw it in a block."),
+        fix=("Wire <subject> to one function block, or remove it. Write: fr.series(a, b, ...) to draw it in a block."),
         page="findings-render",
     ),
     CodeInfo(

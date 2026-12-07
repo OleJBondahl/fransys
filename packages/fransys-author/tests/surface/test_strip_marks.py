@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+import fransys as fr
 import pytest
 from fransys_author import AuthorError
 from fransys_author.surface import Design, design, unit
@@ -56,8 +57,8 @@ def test_a_run_marked_interface_makes_its_terminals_boundary() -> None:
     d = design(pair_library(), place="C1")
     io = d.add(cab, "U1")
     lamp = d.device("H1", "DEMO-LAMP-24")
-    d.series(io.X2[1], lamp.lamp["1"], wire=("BK", 1.5))
-    d.series(io.X2[2], lamp.lamp["2"], wire=("BK", 1.5))
+    fr.series(io.X2[1], lamp.lamp["1"], wire=("BK", 1.5))
+    fr.series(io.X2[2], lamp.lamp["2"], wire=("BK", 1.5))
     assert not _codes(d) & {"UNIT_BOUNDARY_BYPASSED"}
 
 
@@ -133,7 +134,7 @@ def _codes_wiring_terminal(number: int) -> set[str]:
     d = design(pair_library(), place="C1")
     io = d.add(cab, "U1")
     lamp = d.device("H1", "DEMO-LAMP-24")
-    d.series(io.X2[number], lamp.lamp["1"], wire=("BK", 1.5))
+    fr.series(io.X2[number], lamp.lamp["1"], wire=("BK", 1.5))
     return _codes(d)
 
 

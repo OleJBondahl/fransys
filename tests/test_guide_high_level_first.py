@@ -18,8 +18,8 @@ def test_a_branch_across_several_elements_is_a_second_series():
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
     s1, s2 = (d.device(t, "DEMO-CTR-BLOCK-1NO1NC") for t in ("S1", "S2"))
     k2, k3, k4 = (d.device(t, "DEMO-CTR-3P-24") for t in ("K2", "K3", "K4"))
-    d.series(dc.plus, s1.nc, s2.no, k2.coil, dc.minus, wire=(BU, 0.75))
-    d.series(s1.nc, k3.aux, k4.aux, k2.coil, wire=(WH, 0.5))
+    fr.series(dc.plus, s1.nc, s2.no, k2.coil, dc.minus, wire=(BU, 0.75))
+    fr.series(s1.nc, k3.aux, k4.aux, k2.coil, wire=(WH, 0.5))
     white = {w[:2] for w in _cols(d) if w[2:] == ("WH", "0.5")}
     assert white == {("-K3:13", "-S1:62"), ("-K3:14", "-K4:13"), ("-K2:A1", "-K4:14")}
 
@@ -32,17 +32,17 @@ def _coils(*, series: bool, lamp_in_series: bool = False, chain_colour=BU):
     ks = [d.device(f"K{i}", "DEMO-RLY-2CO-24") for i in (1, 2, 3)]
     lamp = d.device("H1", "DEMO-LAMP-24")
     if not series:
-        d.series(psu.output["+"], ks[0].coil["A1"], wire=(BU, 0.75))
-        d.series(ks[0].coil["A2"], ks[1].coil["A1"], wire=(BU, 0.75))
-        d.series(ks[1].coil["A2"], ks[2].coil["A1"], wire=(BU, 0.75))
-        d.series(ks[2].coil["A2"], psu.output["-"], wire=(BU, 0.75))
+        fr.series(psu.output["+"], ks[0].coil["A1"], wire=(BU, 0.75))
+        fr.series(ks[0].coil["A2"], ks[1].coil["A1"], wire=(BU, 0.75))
+        fr.series(ks[1].coil["A2"], ks[2].coil["A1"], wire=(BU, 0.75))
+        fr.series(ks[2].coil["A2"], psu.output["-"], wire=(BU, 0.75))
     else:
-        d.series(dc.plus, *(k.coil for k in ks), dc.minus, wire=(chain_colour, 0.75))
+        fr.series(dc.plus, *(k.coil for k in ks), dc.minus, wire=(chain_colour, 0.75))
     if lamp_in_series:
-        d.series(ks[0].coil, lamp.lamp, dc.minus, wire=(BU, 0.75))
+        fr.series(ks[0].coil, lamp.lamp, dc.minus, wire=(BU, 0.75))
     else:
-        d.series(ks[0].coil["A2"], lamp.lamp["1"], wire=(BU, 0.75))
-        d.series(lamp.lamp["2"], psu.output["-"], wire=(BU, 0.75))
+        fr.series(ks[0].coil["A2"], lamp.lamp["1"], wire=(BU, 0.75))
+        fr.series(lamp.lamp["2"], psu.output["-"], wire=(BU, 0.75))
     return d
 
 
@@ -66,12 +66,12 @@ def _fault(*, series: bool):
     f1 = d.device("F1", "DEMO-FUSE-DC-160")
     dc = d.dc_supply("HV", plus=x1[1], minus=x1[2], voltage=24)
     if series:
-        d.series(dc.plus, f1.element, x1, wire=(BK, 1.5))
-        d.series(dc.minus, x1, wire=(BK, 1.5))
+        fr.series(dc.plus, f1.element, x1, wire=(BK, 1.5))
+        fr.series(dc.minus, x1, wire=(BK, 1.5))
     else:
-        d.series(dc.plus.pin, f1[1], wire=(BK, 1.5))
-        d.series(f1[2], x1[3], wire=(BK, 1.5))
-        d.series(dc.minus.pin, x1[4], wire=(BK, 1.5))
+        fr.series(dc.plus.pin, f1[1], wire=(BK, 1.5))
+        fr.series(f1[2], x1[3], wire=(BK, 1.5))
+        fr.series(dc.minus.pin, x1[4], wire=(BK, 1.5))
     return d
 
 
@@ -85,16 +85,16 @@ def _growing_run(*, series: bool):
     psu = d.device("G1", "DEMO-PSU-24")
     feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     back = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
-    d.series(psu.output["+"], feed, wire=(BU, 0.75))
-    d.series(back, psu.output["-"], wire=(BU, 0.75))
+    fr.series(psu.output["+"], feed, wire=(BU, 0.75))
+    fr.series(back, psu.output["-"], wire=(BU, 0.75))
     d.dc_supply("24VDC", plus=feed[1], minus=back[1], voltage=24)
     for tag in ("H1", "H2", "H3"):
         lamp = d.device(tag, "DEMO-LAMP-24").lamp
         if series:
-            d.series(feed, lamp, back, wire=(BU, 0.75))
+            fr.series(feed, lamp, back, wire=(BU, 0.75))
         else:
-            d.series(feed, lamp["1"], wire=(BU, 0.75))
-            d.series(lamp["2"], back, wire=(BU, 0.75))
+            fr.series(feed, lamp["1"], wire=(BU, 0.75))
+            fr.series(lamp["2"], back, wire=(BU, 0.75))
     return d
 
 

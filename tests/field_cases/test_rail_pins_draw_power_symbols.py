@@ -26,8 +26,8 @@ def _build() -> fr.BuildResult:
         zero = d.terminal_strip("X2", "DEMO-TB-2.5", _LAMPS).run("L", _LAMPS, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         for number, lamp in enumerate(lamps, start=1):
-            d.series(lamp.lamp["1"], live[number].outer, wire=(BU, 0.5))
-            d.series(lamp.lamp["2"], zero[number].outer, wire=(BU, 0.5))
+            fr.series(lamp.lamp["1"], live[number].outer, wire=(BU, 0.5))
+            fr.series(lamp.lamp["2"], zero[number].outer, wire=(BU, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc)
 

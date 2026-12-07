@@ -101,14 +101,14 @@ def test_ac_marks_pair_in_phase_order_whatever_the_order_given(lib: Draft) -> No
     got = pair([l3, l1, l2], ends_of(facts, motor).line)
     assert _names(got) == [("2", "U"), ("4", "V"), ("6", "W")]
     n = End(l3.port, ConductorMark.N)
-    with pytest.raises(AuthorError, match=r"carries L1, L2, N where the load takes L1, L2, L3: .*d\.series"):
+    with pytest.raises(AuthorError, match=r"carries L1, L2, N where the load takes L1, L2, L3: .*fr\.series"):
         pair([l1, l2, n], ends_of(facts, motor).line)
 
 
 def test_a_pole_with_a_link_and_no_side_fact_names_the_part_key_and_the_call(lib: Draft) -> None:
     d = design(lib, place="C1")
     facts, q1 = _fn(d, "Q1", "TEST-MCB-NOSIDE", "main")
-    with pytest.raises(AuthorError, match=r"'main' pole 1/2 has no line side: .*`side`.*d\.series"):
+    with pytest.raises(AuthorError, match=r"'main' pole 1/2 has no line side: .*`side`.*fr\.series"):
         poles(facts, q1)
 
 
@@ -124,7 +124,7 @@ def test_a_count_mismatch_names_both_counts(lib: Draft) -> None:
     assert len(pair(ends_of(facts, coil).load, ends_of(facts, coil).line)) == 1
     with pytest.raises(AuthorError, match=r"source leaves with 1 pole \(.*\) but the load takes 3 poles .*: give the load one pin .* its 3 contacts"):
         pair(ends_of(facts, coil).load, ends_of(facts, q1).line)
-    with pytest.raises(AuthorError, match=r"3 poles .* but the load takes 2 poles \(.*\): wire the poles one by one with d\.series"):
+    with pytest.raises(AuthorError, match=r"3 poles .* but the load takes 2 poles \(.*\): wire the poles one by one with fr\.series"):
         pair(ends_of(facts, q1).load, ends_of(facts, q1).line[:2])
 
 

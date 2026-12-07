@@ -27,8 +27,8 @@ def _placed_tags() -> tuple[list[Any], list[Any]]:
     d = fr.design("demo_parts")
     for i in range(1, _PAIRS + 1):
         first, second = d.device(f"P{i}", "DEMO-LAMP-24"), d.device(f"Q{i}", "DEMO-LAMP-24")
-        d.series(first.lamp["2"], second.lamp["1"], wire=(BU, 0.5))
-        d.series(first.lamp["1"], second.lamp["2"], wire=(BU, 0.5))
+        fr.series(first.lamp["2"], second.lamp["1"], wire=(BU, 0.5))
+        fr.series(first.lamp["1"], second.lamp["2"], wire=(BU, 0.5))
     model = built(d).model
     kit = symbol_kit(model, LIBRARY)
     conventions = house()

@@ -24,7 +24,7 @@ from .ref_kind import LONE_KINDS, kind_of
 from .row_extent import grid_up
 from .stand_fit import Limits, fit
 from .text_ends import bundle_nets, end_stand, legless_pins, mark_env, pin_keeps, who
-from .values import Box, Finding, RefKind
+from .values import Box, Finding, RefKind, StandClass
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -85,6 +85,11 @@ def _fed(m: Marker, st: Stand, keeps: Mapping[int, Sequence[Keep]]) -> bool:
     """
     at = (m.x, m.y)
     return any(k.kind == "wire" and any(own_end(at, e) for e in k.ends) and not _toward(k.box, at, st.side) for k in keeps.get(m.page, ()))
+
+
+def _leads(m: Marker) -> bool:
+    """True for a stub that stands at a leg or trunk end: fed, it may step out on a lead wire (NEXT-SLOT); a pin stand has its lead from the pin."""
+    return m.kind is RefKind.STUB and m.stand is not StandClass.PIN
 
 
 def _room(m: Marker, st: Stand, options: Options) -> Demand:
@@ -181,8 +186,8 @@ def _slot(m: Marker, st: Stand, step: int, ctx: tuple[Options, Size, Mapping[int
         return Standing(None, _room(m, st, options))
     while (hit := _hit(m, st, (options, area), (seen, owner))) is not None:
         if _open(m, options, hit or _lead_hit(m, st, here), seen, mine):
-            return Standing(m, None)
-        if fed:  # a fed end always stands (R2210)
+            return Standing(replace(m, lead_from=(first.x, first.y)) if fed and m != first else m, None)  # a fed stub steps out on a lead (NEXT-SLOT)
+        if fed and not _leads(m):  # a fed arrow, copy or pin-stand marker stands (R2210)
             return _floor(m, st, options, area)
         cure = _cure(cure, m, options, seen, owner)
         m, seen = _moved(m, st, 1, _stride(m, st, options, seen, step)), here
@@ -215,8 +220,9 @@ def stagger(
         put = _slot(_moved(m, st, 0 if st.mating or _fed(m, st, keeps) else lv, step), st, step, (options, area, stood, own))
         put = put._replace(blocked=True) if put.marker is not None and st.blocked else put  # the lane end stands blocked: its marker does too
         out.append(put)
-        if placed := put.marker:  # a placed box is a keep for every marker after it, owned by its net (KI-1006, R4030)
-            stood.setdefault(placed.page, []).append(Keep("", marker_box(placed, options, drawn=True), "marker", placed.net, placed.net))
+        if placed := put.marker:  # a placed box is a keep for every marker after it, owned by its marker, not its net (KI-1006, R4030, R4676)
+            owner = f"{placed.net}@{placed.end.sym}.{placed.end.pin}/{placed.x},{placed.y}"
+            stood.setdefault(placed.page, []).append(Keep("", marker_box(placed, options, drawn=True), "marker", owner, placed.net))
     return out
 
 
@@ -268,8 +274,8 @@ def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Standing
 
 
 def _stood(m: Marker) -> Finding:
-    """The finding of a marker that stands where it is for want of a clear slot: it names the marker and its page, and NEXT-SLOT."""
-    text = f"{_named(m)}: no clear place on its page; it stands at its preferred place, where it meets other ink; NEXT-SLOT will place it"
+    """The finding of a marker that stands where it is for want of a clear slot: it names the marker and its page."""
+    text = f"{_named(m)}: no free slot is left on its side of its page; it stands at its preferred place, where it meets other ink"
     return Finding("MARKER_STOOD_BLOCKED", text, m.page, f"{m.end.sym},{m.net}")
 
 

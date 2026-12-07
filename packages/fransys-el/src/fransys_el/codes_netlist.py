@@ -24,7 +24,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         fix=(
             "Give both ends a location so layout can route or cut them; check `layout.route`, "
             "`layout.symbol_placement` and `layout.page`. Wire the open end's function into a function block, "
-            "or move its device into a unit. Write: d.series(a, b, ...) to draw it in its block."
+            "or move its device into a unit. Write: fr.series(a, b, ...) to draw it in its block."
         ),
         page="findings-wires",
     ),

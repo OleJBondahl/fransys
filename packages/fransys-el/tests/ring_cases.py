@@ -70,11 +70,11 @@ def drawn_supply_model() -> Model:
         g1 = d.device("G1", None, pins=("P", "M"), external=True)
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     with d.function("LOOP", "Supply loop"):
-        d.series(g1["P"], k1.coil["A1"], wire=(BU, 0.75))
-        d.series(g1["P"], k2.coil["A1"], wire=(BU, 0.75))
-        d.series(k2.coil["A2"], k1.co_1["11"], wire=(BU, 0.75))
-        d.series(k1.co_1["14"], g1["M"], wire=(BU, 0.75))
-        d.series(k1.coil["A2"], g1["M"], wire=(BU, 0.75))
+        fr.series(g1["P"], k1.coil["A1"], wire=(BU, 0.75))
+        fr.series(g1["P"], k2.coil["A1"], wire=(BU, 0.75))
+        fr.series(k2.coil["A2"], k1.co_1["11"], wire=(BU, 0.75))
+        fr.series(k1.co_1["14"], g1["M"], wire=(BU, 0.75))
+        fr.series(k1.coil["A2"], g1["M"], wire=(BU, 0.75))
     return fr.build(d).model
 
 
@@ -91,8 +91,8 @@ def channels_model(count: int = 2) -> Model:
             relay = d.device(f"K{n + 1}", "DEMO-RLY-2CO-24")
             relays.append(relay)
             feed = live[1 + n % BANK].inner if n < 2 * BANK else relays[n - BANK].coil["A1"]  # a point takes 2 (R1266): the rest chain pin to pin
-            d.series(feed, relay.coil["A1"], wire=(BU, 0.5))
-            d.series(plc[pins[n]], relay.coil["A2"], wire=(BU, 0.5))
+            fr.series(feed, relay.coil["A1"], wire=(BU, 0.5))
+            fr.series(plc[pins[n]], relay.coil["A2"], wire=(BU, 0.5))
     return fr.build(d).model
 
 

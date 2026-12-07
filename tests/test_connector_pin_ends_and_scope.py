@@ -30,10 +30,10 @@ def _inner(u: Any) -> _Open:
 def _outer(u: Any) -> _Open:
     j1 = u.device("X1", "DEMO-HSG-4F", contacts="DEMO-CRIMP-F")
     lamp = u.device("H1", "DEMO-LAMP-24")
-    u.series(j1[1], lamp["1"], wire=(BK, 0.5))
+    fr.series(j1[1], lamp["1"], wire=(BK, 0.5))
     psu = u.device("T1", "DEMO-PSU-24")
     u.dc_supply("S", psu)
-    u.series(lamp["2"], psu.output["-"], wire=(BK, 0.5))
+    fr.series(lamp["2"], psu.output["-"], wire=(BK, 0.5))
     u.add(_inner, "U2")
     return _Open()
 

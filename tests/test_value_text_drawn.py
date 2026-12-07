@@ -19,8 +19,8 @@ def _page_svg() -> str:
     cab = d.location("C1", "Cabinet")
     resistor = d.device("R1", "DEMO-RES-10K")
     relay = d.device("K1", "DEMO-RLY-2CO-24")
-    d.series(resistor.resistor["1"], relay.coil["A1"], wire=(BU, 0.5))
-    d.series(resistor.resistor["2"], relay.coil["A2"], wire=(BU, 0.5))
+    fr.series(resistor.resistor["1"], relay.coil["A1"], wire=(BU, 0.5))
+    fr.series(resistor.resistor["2"], relay.coil["A2"], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))

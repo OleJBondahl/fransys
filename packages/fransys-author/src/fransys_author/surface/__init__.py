@@ -29,6 +29,7 @@ from ._strip import Run, TerminalStrip
 from ._supplies import AcSupply, DcSupply, SupplyRail
 from ._throws import Throw
 from ._units import UnitDef, unit
+from ._verbs import earth, layout, mate, pair, parallel, poles, series
 from .design import Design, design
 
 __all__ = [
@@ -71,6 +72,13 @@ __all__ = [
     "UnitDef",
     "added_unit",
     "design",
+    "earth",
+    "layout",
+    "mate",
+    "pair",
+    "parallel",
+    "poles",
     "refuse",
+    "series",
     "unit",
 ]

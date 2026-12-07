@@ -5,7 +5,7 @@ Fixed by author-0056 (API-FRICTION-2 C5): `fn.pole(n)` counts from 1 in pole ord
 import fransys as fr
 import pytest
 from _field_shared import wire_ends
-from fransys.colours import BK
+from fransys.colours import BK, BU
 
 
 def _design(build):
@@ -17,13 +17,16 @@ def _design(build):
 
 def _pole_to_breaker(d, s1) -> None:
     f2 = d.device("F2", "DEMO-MCB-C6")
-    d.series(s1.main.pole(2), f2.element, wire=(BK, 0.75))
-    d.earth(f2["2"])
+    fr.series(s1.main.pole(2), f2.element, wire=(BK, 0.75))
+    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
+    rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
+    d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
+    fr.series(f2["2"], zero[1].outer, wire=(BU, 0.75))
 
 
 def _pole_to_relay(d, s1) -> None:
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
-    d.series(s1.main.pole(1), k1.co_1.no, wire=(BK, 0.75))
+    fr.series(s1.main.pole(1), k1.co_1.no, wire=(BK, 0.75))
 
 
 def test_pole_two_load_feeds_the_one_pole_breaker_and_pole_one_is_untouched() -> None:
@@ -42,7 +45,7 @@ def test_a_pole_past_the_count_names_the_function_and_its_count() -> None:
     def build(d, s1) -> None:
         f2 = d.device("F2", "DEMO-MCB-C6")
         with pytest.raises(fr.AuthorError, match=r"S1\.main has 2 poles; pole\(3\)"):
-            d.series(s1.main.pole(3), f2.element, wire=(BK, 0.75))
+            fr.series(s1.main.pole(3), f2.element, wire=(BK, 0.75))
 
     _design(build)
 
@@ -60,7 +63,7 @@ def test_a_changeover_is_refused_by_name() -> None:
     def build(d, s1) -> None:
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         with pytest.raises(fr.AuthorError, match=r"K1\.co_1\.no or K1\.co_1\.nc"):
-            d.series(k1.co_1.pole(1), s1.main.pole(1), wire=(BK, 0.75))
+            fr.series(k1.co_1.pole(1), s1.main.pole(1), wire=(BK, 0.75))
 
     _design(build)
 
@@ -68,7 +71,10 @@ def test_a_changeover_is_refused_by_name() -> None:
 def test_pole_one_of_a_one_pole_function_is_the_function() -> None:
     def build(d, s1) -> None:
         f2 = d.device("F2", "DEMO-MCB-C6")
-        d.series(s1.main.pole(1), f2.element.pole(1), wire=(BK, 0.75))
-        d.earth(f2["2"])
+        fr.series(s1.main.pole(1), f2.element.pole(1), wire=(BK, 0.75))
+        zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
+        rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
+        d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
+        fr.series(f2["2"], zero[1].outer, wire=(BU, 0.75))
 
     assert frozenset(("-S1:2", "-F2:1")) in wire_ends(_design(build))

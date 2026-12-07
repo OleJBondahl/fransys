@@ -41,7 +41,7 @@ def _joined_connectors(u: fr.Design, pairs: tuple[tuple[str, str], ...]) -> tupl
         outer.append(u.device(name, "MATE-CONN-6", interface=True))
         inner = u.device(inner_name, "MATE-CONN-6")
         for pin in "123456":
-            u.series(outer[-1][pin], inner[pin], wire=(BU, 0.5))
+            fr.series(outer[-1][pin], inner[pin], wire=(BU, 0.5))
     return tuple(outer)
 
 
@@ -68,15 +68,15 @@ def _built(*, plugs: int, pins: int) -> fr.BuildResult:
         plug_list = []
         for n, end in enumerate(child[:plugs]):
             plug_list.append(u.device(None, "MATE-CONN-6", name=f"plug{n}"))
-            u.mate(plug_list[-1], end)
+            fr.mate(plug_list[-1], end)
             for pin, spec in enumerate(_ORDER[:pins], 1):
                 fn, port = spec.split(".")
                 if plugs == 2:
-                    u.series(plug_list[-1][str(pin)], getattr(multi, fn)[port], wire=(BU, 0.5))
+                    fr.series(plug_list[-1][str(pin)], getattr(multi, fn)[port], wire=(BU, 0.5))
         if plugs == 3:  # a chain device pin, plug0, plug1, plug2: no pin takes more than two conductors
             for pin, spec in enumerate(_ORDER[:pins], 1):
                 fn, port = spec.split(".")
-                u.series(getattr(multi, fn)[port], *(plug[str(pin)] for plug in plug_list), wire=(BU, 0.5))
+                fr.series(getattr(multi, fn)[port], *(plug[str(pin)] for plug in plug_list), wire=(BU, 0.5))
         return _Open()
 
     d = fr.design("demo_parts", "mate_parts")

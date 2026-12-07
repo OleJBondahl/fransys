@@ -28,7 +28,7 @@ def _build() -> fr.BuildResult:
             *((q.main[str(2 * n)], x1[n].inner) for n in (1, 2, 3)),
         ]
         for a, b in pairs:
-            d.series(a, b, wire=_BK)
+            fr.series(a, b, wire=_BK)
     return fr.build(d, cabinet_document(cab))
 
 

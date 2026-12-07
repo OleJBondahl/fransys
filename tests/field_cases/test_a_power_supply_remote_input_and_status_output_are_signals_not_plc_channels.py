@@ -15,8 +15,8 @@ def _build(*, status_into_do: bool):
     rack = d.rack("U1")
     plc = d.device("A1", "DEMO-PLC-DIO-1", parent=rack)
     psu = d.device("G1", "DEMO-PSU-SIGNAL")
-    d.series(plc.do_1["O1"], psu.remote["REM"], wire=(BK, 1.0))  # a DO feeds the remote input: right
-    d.series(
+    fr.series(plc.do_1["O1"], psu.remote["REM"], wire=(BK, 1.0))  # a DO feeds the remote input: right
+    fr.series(
         psu.status["OK"], (plc.do_1["O1"] if status_into_do else plc.di_1["I1"]), wire=(BK, 1.0)
     )  # the status output feeds a DI: right; a DO: wrong
     return fr.build(d)

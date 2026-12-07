@@ -9,8 +9,7 @@ from fransys_model.derive import contact_kind_of, sideless_pins
 
 if TYPE_CHECKING:
     from fransys_author.handles import Port
-
-    from .design import Design
+    from fransys_author.surface._ledger import Ledger
 
 type _Pins = tuple[Port, ...]
 
@@ -30,7 +29,7 @@ class _Bare(SeriesElement):
         return len(self._ends.line)
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         return self._ends
 
 
@@ -38,7 +37,7 @@ def _label(element: object) -> str:
     return fn_label(cast("Fn", element))
 
 
-def _pins(design: Design, element: object) -> _Pins:
+def _pins(design: Ledger, element: object) -> _Pins:
     """The pins of a function with no pole; empty for any other element."""
     if not isinstance(element, Fn) or contact_kind_of(element._fn.kind) == "co":
         return ()
@@ -47,7 +46,7 @@ def _pins(design: Design, element: object) -> _Pins:
     return split_pe(element._fn.ports, label_of(element))[0]
 
 
-def _in_pin_order(design: Design, ends: tuple[object, object], pins: tuple[_Pins, _Pins]) -> tuple[_Pins, _Pins]:
+def _in_pin_order(design: Ledger, ends: tuple[object, object], pins: tuple[_Pins, _Pins]) -> tuple[_Pins, _Pins]:
     """Both ends' pins in pin order; raise `derive`'s text when they cannot pair."""
     facts = design._pairing_facts
     by_id = [{facts.port_template(port).id: port for port in end} for end in pins]
@@ -61,7 +60,7 @@ def _in_pin_order(design: Design, ends: tuple[object, object], pins: tuple[_Pins
     )
 
 
-def bare_series(design: Design, elements: tuple[object, ...]) -> tuple[object, ...]:
+def bare_series(design: Ledger, elements: tuple[object, ...]) -> tuple[object, ...]:
     """`elements` with both end functions as pin-order elements when both have no pole.
 
     Any other function with no pole is left as it is, and raises "has no pole pair" when the series

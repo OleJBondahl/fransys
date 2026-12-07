@@ -18,12 +18,12 @@ def _chain(d: Any, first: int, live: Any, rail: Any, lamps: Any) -> None:
     """Two relays in series from `live` to the rail, each with a contact feeding its lamp."""
     ks = [d.device(f"K{first + i}", "DEMO-RLY-2CO-24") for i in range(2)]
     ps = [d.device(f"P{first + i}", "DEMO-LAMP-24") for i in range(2)]
-    d.series(live.inner, ks[0].coil["A1"], wire=(BU, 0.5))
-    d.series(ks[0].coil["A2"], ks[1].coil["A1"], wire=(BU, 0.5))
-    d.series(ks[1].coil["A2"], rail, wire=(BU, 0.5))
+    fr.series(live.inner, ks[0].coil["A1"], wire=(BU, 0.5))
+    fr.series(ks[0].coil["A2"], ks[1].coil["A1"], wire=(BU, 0.5))
+    fr.series(ks[1].coil["A2"], rail, wire=(BU, 0.5))
     for k, p, end in zip(ks, ps, lamps, strict=True):
-        d.series(k.co_1["14"], p.lamp["1"], wire=(BU, 0.5))
-        d.series(p.lamp["2"], end, wire=(BU, 0.5))
+        fr.series(k.co_1["14"], p.lamp["1"], wire=(BU, 0.5))
+        fr.series(p.lamp["2"], end, wire=(BU, 0.5))
 
 
 def _built(chains: int) -> fr.BuildResult:

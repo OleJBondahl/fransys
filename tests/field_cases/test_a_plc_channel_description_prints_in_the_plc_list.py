@@ -19,9 +19,9 @@ def _design(description: str | None) -> fr.Design:
     rack = d.rack("U1")
     plc = d.device("A1", "DEMO-PLC-DIO-MIXED", parent=rack)
     sensor = d.device("M1", "DEMO-RLY-2CO-24")
-    d.series(sensor.co_1["14"], plc.di_1["I1"], wire=(BK, 1.0))
+    fr.series(sensor.co_1["14"], plc.di_1["I1"], wire=(BK, 1.0))
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 1)
-    d.series(sensor.co_1["11"], strip[1].inner, wire=(BK, 1.0))
+    fr.series(sensor.co_1["11"], strip[1].inner, wire=(BK, 1.0))
     sensor.co_1.plc(fr.DI, "Door", description=description)
     return d
 

@@ -18,7 +18,7 @@ def built() -> fr.Model:
     with d.function("DRV", "Drive"):
         m = d.device("M1", "DEMO-MOTOR-4KW", place=l0)
         for pin, far in (("U", "X1"), ("V", "X2"), ("W", "X3")):
-            d.series(m[pin], d.device(far, "DEMO-CONN-2P", place=l0)[1], wire=(BU, 0.5))
+            fr.series(m[pin], d.device(far, "DEMO-CONN-2P", place=l0)[1], wire=(BU, 0.5))
     return fr.build(d).model
 
 

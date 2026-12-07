@@ -54,7 +54,7 @@ def models():
         a = d.device("PF1", "DEMO-CONN-2P", place=l0)
         b = d.device("PF2", "DEMO-CONN-2P", place=l0)
         d.cable("CBL", "DEMO-CBL-4G1.5", name="cc", place=l0).core(1, a[1], b[1])
-    d.series(a[2], b[2], wire=(BU, 0.5))
+    fr.series(a[2], b[2], wire=(BU, 0.5))
     with d.function("STRIP", "Strip"):
         d.terminal_strip("X1", "DEMO-TB-2.5", 2, place=l0)
     return {"loose_design": built(d).model}

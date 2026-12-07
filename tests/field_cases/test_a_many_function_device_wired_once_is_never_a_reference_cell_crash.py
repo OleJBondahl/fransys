@@ -20,7 +20,7 @@ def _crash_wide(u: Any) -> _Io:
     with u.function("F1", "Monitoring"):
         monitor = u.device("B1", "FLD-GAS-MONITOR")
         controller = u.device("A1", "FLD-AI-CTRL-80")
-    u.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
+    fr.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
     return _Io(B1=monitor)
 
 

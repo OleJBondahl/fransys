@@ -15,9 +15,9 @@ WRAPS = {  # census 2026-10-25: the 7 builds of R847
     "mcc": 0,  # PIN-CAPACITY (R4280): busbar and 24 V taps leave no fan, so its row-wrap pair is gone, was 1; CUT-CONT-D1: was 2
     # PIN-CAP (R4288, R4289): RCD feeds are one parallel from Q1; the F1 wrap at p1 rows 0-1 is gone, was 4.
     # BLOCK-SPAN-ROW R4515 (R4513, R3774, layout-0644): correct cut, 4 pages to 3; nets F1, F5, F6 wrap, was 3.
-    "distribution_board": 5,  # KI-1130 (R2646): was 2; R1730: ARROW row wraps of net f:U1-F1, at cuts 4 and 16; was 0
+    "distribution_board": 4,  # R4001: was 5; KI-1130 (R2646): was 2; R1730: ARROW wraps of f:U1-F1, cuts 4 and 16
     # PIN-CAP (R4288, R4289): same corpus change, one more ARROW wrap of f:U1-F1 (p4 rows 1-2), was 9.
-    "distribution_board_large": 10,  # KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
+    "distribution_board_large": 9,  # R4001: was 10; KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
     "skid_v48_m6": 0,  # PIN-CAP-P1 (R4289): valve supply on a bridged strip; was 3 (TEXT-IN-LOOP 1 R1450: was 2)
     "demo-skid": 0,  # PIN-CAP-P1 (R4289): was 1
 }

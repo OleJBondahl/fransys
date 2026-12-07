@@ -24,17 +24,17 @@ def _inputs(hint: Callable[[Any, Any, Any], None]) -> tuple[Any, Any]:
         psu = d.device("G1", "DEMO-PSU-24")
     with d.function("F2", "Two") as two:
         d.device("K2", "DEMO-RLY-2CO-24")
-    d.series(di.di_1["1"], k1.co_1["14"], wire=(BU, 0.5))
-    d.series(k1.co_1["11"], h1.lamp[1], wire=(BU, 0.5))
-    d.series(h1.lamp[2], psu.output["-"], wire=(BU, 0.5))
+    fr.series(di.di_1["1"], k1.co_1["14"], wire=(BU, 0.5))
+    fr.series(k1.co_1["11"], h1.lamp[1], wire=(BU, 0.5))
+    fr.series(h1.lamp[2], psu.output["-"], wire=(BU, 0.5))
     hint(d, (one, two), (k1, h1, di))
     return d, cabinet_document(cab)
 
 
-def _cycle(d: Any, groups: Any, _devices: Any) -> None:
+def _cycle(_d: Any, groups: Any, _devices: Any) -> None:
     one, two = groups
-    d.layout.order(one, two)
-    d.layout.order(two, one)
+    fr.layout.order(one, two)
+    fr.layout.order(two, one)
 
 
 def test_an_order_cycle_is_an_error_finding_naming_the_hints_origins() -> None:
@@ -53,7 +53,7 @@ def _draws_nothing(result: Any) -> list[Any]:
 def _empty(d: Any, groups: Any, _devices: Any) -> None:
     with d.function("F3", "Three") as three:
         pass
-    d.layout.order(groups[0], three)
+    fr.layout.order(groups[0], three)
 
 
 def test_an_order_hint_naming_a_group_with_no_member_is_an_error_naming_it_and_the_fix() -> None:
@@ -67,7 +67,7 @@ def test_an_order_hint_naming_a_group_with_no_member_is_an_error_naming_it_and_t
 
 
 def test_an_order_hint_naming_drawn_groups_gives_no_such_error() -> None:
-    assert _draws_nothing(built(*_inputs(lambda d, groups, _devices: d.layout.order(*groups)))) == []
+    assert _draws_nothing(built(*_inputs(lambda _d, groups, _devices: fr.layout.order(*groups)))) == []
 
 
 def test_a_group_that_draws_one_function_of_its_split_relay_is_ordered_where_it_draws() -> None:
@@ -76,6 +76,6 @@ def test_a_group_that_draws_one_function_of_its_split_relay_is_ordered_where_it_
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
     with d.function("RUN", "Run") as run:
         g1 = d.device("G1", "DEMO-PSU-24")
-        d.series(g1.output["+"], k1.coil, g1.output["-"], wire=(BU, 0.5))
-    d.layout.order(mod, run)
+        fr.series(g1.output["+"], k1.coil, g1.output["-"], wire=(BU, 0.5))
+    fr.layout.order(mod, run)
     assert _draws_nothing(built(d)) == []

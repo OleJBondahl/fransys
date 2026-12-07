@@ -10,7 +10,7 @@ lazy from fransys_author.handles import Port
 lazy from fransys_model.vocab import ConductorMark, WiringRow
 
 if TYPE_CHECKING:
-    from fransys_author.surface.design import Design
+    from fransys_author.surface._ledger import Ledger
 
 
 @dataclass(frozen=True)
@@ -32,7 +32,7 @@ class SupplyRail(SeriesElement):
         return 1
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         end = (End(self.pin, self.mark),)
         return Ends(end, end)
 
@@ -51,7 +51,7 @@ class _Rails(SeriesElement):
         return len(self._rails)
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         """The first `width` rails: a path with no N pole leaves N, the last rail, unwired."""
         # `ac_supply` appends N after the phases, so N is always the last rail.
         ends = tuple(End(rail.pin, rail.mark) for rail in self._rails[:width])

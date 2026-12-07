@@ -14,7 +14,7 @@ __all__ = ["check_order_hint_cycle", "check_order_hint_draws_nothing"]
 
 
 def check_order_hint_cycle(model: Model) -> tuple[Finding, ...]:
-    """One ERROR naming the Origin of each hint in a cycle of `d.layout.order` hints, else none."""
+    """One ERROR naming the Origin of each hint in a cycle of `fr.layout.order` hints, else none."""
     hints = tuple(layout_of(model, OrderHint).values())
     graph: dict[object, set[object]] = {}
     for hint in hints:

@@ -34,8 +34,8 @@ def _built() -> Model:
         relay = d.device("K1", "DEMO-RLY-4CO-24")
     for pole, pin in FEEDS.items():
         contact = getattr(relay, f"co_{pole}")
-        d.series(source.X1[str(pole)], contact[f"{pole}1"], wire=WIRE)
-        d.series(contact[f"{pole}4"], card[pin], wire=WIRE)
+        fr.series(source.X1[str(pole)], contact[f"{pole}1"], wire=WIRE)
+        fr.series(contact[f"{pole}4"], card[pin], wire=WIRE)
     return fr.build(d, unit_document(cab)).model
 
 

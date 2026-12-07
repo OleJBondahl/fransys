@@ -3,6 +3,7 @@
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, override
 
+import fransys as fr
 import pytest
 from _wire_records import wire_records
 from author_catalogue import _library, _part
@@ -16,6 +17,7 @@ from fransys_model.vocab import Conductor, FunctionKind, PartCategory, WireFacet
 
 if TYPE_CHECKING:
     from fransys_author.surface import Design
+    from fransys_author.surface._ledger import Ledger
 
     from fransys_model.kernel import Draft
 
@@ -52,7 +54,7 @@ class _Source(SeriesElement):
         return len(self.ports)
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         ends = tuple(End(port, None) for port in self.ports)
         return Ends(ends, ends)
 
@@ -64,7 +66,7 @@ class _Bridge(SeriesBridge):
         self.seen: list[Any] = []
 
     @override
-    def _series_between(self, design: Design, before: Any, after: Any, series: str) -> None:
+    def _series_between(self, design: Ledger, before: Any, after: Any, series: str) -> None:
         self.seen.append((before, after))
 
 
@@ -72,7 +74,7 @@ def test_breaker_contactor_overload_motor_equal_the_engine_script(lib: Draft) ->
     d = design(lib, place="C1")
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
     f1, m1 = d.device("F1", "TEST-OL-3P"), d.device("M1", "TEST-MOTOR-3P")
-    d.series(q1.main, k1, f1, m1, wire=("BK", 2.5))
+    fr.series(q1.main, k1, f1, m1, wire=("BK", 2.5))
 
     twin = design(lib, place="C1")
     wiring = twin._engine.wiring(colour="BK", gauge="2.5")
@@ -89,7 +91,7 @@ def test_breaker_contactor_overload_motor_equal_the_engine_script(lib: Draft) ->
 
 def test_the_wire_is_a_colour_and_mm2_tuple(lib: Draft) -> None:
     d = design(lib, place="C1")
-    d.series(d.device("Q1", "TEST-MCB-3P").main, d.device("K1", "TEST-KM-3P"), wire=("BK", 2.5))
+    fr.series(d.device("Q1", "TEST-MCB-3P").main, d.device("K1", "TEST-KM-3P"), wire=("BK", 2.5))
     assert wire_records(d)
 
 
@@ -97,7 +99,7 @@ def test_a_series_that_reaches_no_supply_writes_hinted_wires_and_no_facet(lib: D
     """Each made hop is a conductor and a `WireRowHint` over the table in force, no `WireFacet`."""
     d = design(lib, place="C1")
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
-    d.series(q1.main, k1, wire=0.75)
+    fr.series(q1.main, k1, wire=0.75)
     records = d.draft().records()
     hints = [r for r in records if isinstance(r, WireRowHint)]
     assert len([r for r in records if isinstance(r, Conductor)]) == len(hints) == 3
@@ -112,7 +114,7 @@ def test_a_parallel_of_a_button_and_a_contactor_aux_in_a_one_pole_series(lib: Dr
     d = design(lib, place="C1")
     s0, s1 = d.device("S5", "TEST-BTN-NC"), d.device("S1", "TEST-BTN-NO")
     k1 = d.device("K1", "TEST-KM-3P")
-    d.series(s0.contact, d.parallel(s1, k1.aux), k1.coil, wire=WIRE)
+    fr.series(s0.contact, fr.parallel(s1, k1.aux), k1.coil, wire=WIRE)
 
     twin = design(lib, place="C1")
     wiring = twin._engine.wiring(colour="BK", gauge="2.5")
@@ -129,7 +131,7 @@ def test_a_parallel_of_a_button_and_a_contactor_aux_in_a_one_pole_series(lib: Dr
 def test_a_one_port_function_ends_a_series(lib: Draft) -> None:
     d = design(lib, place="C1")
     s1, a1 = d.device("S1", "TEST-BTN-NO"), d.device("A1", "TEST-PLC-CH")
-    d.series(s1.contact, a1.channel, wire=WIRE)
+    fr.series(s1.contact, a1.channel, wire=WIRE)
     twin = design(lib, place="C1")
     t1 = twin._engine.item("TEST-BTN-NO", tag="S1", name="S1")
     ta = twin._engine.item("TEST-PLC-CH", tag="A1", name="A1")
@@ -139,7 +141,7 @@ def test_a_one_port_function_ends_a_series(lib: Draft) -> None:
 
 def test_a_protocol_element_sets_the_width_and_a_device_takes_it(lib: Draft) -> None:
     d = design(lib, place="C1")
-    d.series(_Source(d, 3), d.device("Q1", "TEST-MCB-3P"), wire=WIRE)
+    fr.series(_Source(d, 3), d.device("Q1", "TEST-MCB-3P"), wire=WIRE)
     assert len(wire_records(d)) == 6
 
 
@@ -148,7 +150,7 @@ def test_a_bridge_lands_between_its_neighbours_and_wires_nothing(lib: Draft) -> 
     bridge = _Bridge()
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
     main = q1.main
-    d.series(main, bridge, k1, wire=WIRE)
+    fr.series(main, bridge, k1, wire=WIRE)
     ((before, after),) = bridge.seen
     assert before[0] is main
     assert after[0] is k1
@@ -161,7 +163,7 @@ def test_a_bridge_needs_a_plain_element_on_each_side(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1 = d.device("Q1", "TEST-MCB-3P")
     with pytest.raises(AuthorError, match="a cable sits between two elements"):
-        d.series(q1.main, _Bridge(), wire=WIRE)
+        fr.series(q1.main, _Bridge(), wire=WIRE)
 
 
 def test_three_poles_into_one_names_the_counts(lib: Draft) -> None:
@@ -169,30 +171,30 @@ def test_three_poles_into_one_names_the_counts(lib: Draft) -> None:
     q1, s1 = d.device("Q1", "TEST-MCB-3P"), d.device("S1", "TEST-BTN-NO")
     with pytest.raises(
         AuthorError,
-        match=r"Q1\.main leaves with 3 poles .* S1\.contact takes 1 pole .*d\.series",
+        match=r"Q1\.main leaves with 3 poles .* S1\.contact takes 1 pole .*fr\.series",
     ):
-        d.series(q1.main, s1.contact, wire=WIRE)
+        fr.series(q1.main, s1.contact, wire=WIRE)
 
 
 def test_two_functions_of_the_width_name_both(lib: Draft) -> None:
     d = design(lib, place="C1")
     s1, q1 = d.device("S1", "TEST-BTN-NO"), d.device("Q1", "TEST-MCB-AUX")
     with pytest.raises(AuthorError, match="Q1: aux and main both have poles, say which"):
-        d.series(s1.contact, q1, wire=WIRE)
+        fr.series(s1.contact, q1, wire=WIRE)
 
 
 def test_a_device_without_poles_is_named(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1, k2 = d.device("Q1", "TEST-MCB-3P"), d.device("K2", "TEST-COIL")
-    with pytest.raises(AuthorError, match=r"K2 has no pole pair: .*`side`.*d\.series"):
-        d.series(q1.main, k2, wire=WIRE)
+    with pytest.raises(AuthorError, match=r"K2 has no pole pair: .*`side`.*fr\.series"):
+        fr.series(q1.main, k2, wire=WIRE)
 
 
 def test_a_function_without_poles_is_named(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1, k2 = d.device("Q1", "TEST-MCB-3P"), d.device("K2", "TEST-COIL")
     with pytest.raises(AuthorError, match=r"K2\.coil has no line/load pole pair.*k2\.coil\.pins"):
-        d.series(q1.main, k2.coil, wire=WIRE)
+        fr.series(q1.main, k2.coil, wire=WIRE)
 
 
 def test_a_device_with_no_function_of_the_width_lists_what_it_has(lib: Draft) -> None:
@@ -200,9 +202,9 @@ def test_a_device_with_no_function_of_the_width_lists_what_it_has(lib: Draft) ->
     q1, s1 = d.device("Q1", "TEST-MCB-3P"), d.device("S1", "TEST-BTN-NO")
     with pytest.raises(
         AuthorError,
-        match=r"S1 has no function of 3 poles; it has: contact \(1\)\. .*d\.series",
+        match=r"S1 has no function of 3 poles; it has: contact \(1\)\. .*fr\.series",
     ):
-        d.series(q1.main, s1, wire=WIRE)
+        fr.series(q1.main, s1, wire=WIRE)
     with pytest.raises(
         AuthorError,
         match=(
@@ -210,33 +212,33 @@ def test_a_device_with_no_function_of_the_width_lists_what_it_has(lib: Draft) ->
             r".*K1\.aux"
         ),
     ):
-        d.series(_Source(d, 2), d.device("K1", "TEST-KM-3P"), wire=WIRE)
+        fr.series(_Source(d, 2), d.device("K1", "TEST-KM-3P"), wire=WIRE)
 
 
 def test_a_pin_in_the_middle_of_a_series_must_match_the_width(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
     with pytest.raises(AuthorError, match=r"leaves with 3 poles .* takes 1 pole"):
-        d.series(q1.main, k1.main["1"], k1.main, wire=WIRE)
+        fr.series(q1.main, k1.main["1"], k1.main, wire=WIRE)
     assert not wire_records(d)
 
 
 def test_a_series_without_a_width_names_what_sets_it(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
-    with pytest.raises(AuthorError, match=r"set no width: Q1, K1\. Name a supply.*d\.series\(pin, pin, \.\.\.\)"):
-        d.series(q1, k1, wire=WIRE)
+    with pytest.raises(AuthorError, match=r"set no width: Q1, K1\. Name a supply.*fr\.series\(pin, pin, \.\.\.\)"):
+        fr.series(q1, k1, wire=WIRE)
 
 
 def test_a_series_or_parallel_needs_two_and_a_known_element(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1 = d.device("Q1", "TEST-MCB-3P")
     with pytest.raises(AuthorError, match="at least 2 elements, got 1"):
-        d.series(q1.main, wire=WIRE)
+        fr.series(q1.main, wire=WIRE)
     with pytest.raises(AuthorError, match="at least 2 members, got 1"):
-        d.parallel(q1.main)
+        fr.parallel(q1.main)
     with pytest.raises(AuthorError, match=r"a series takes a device.*not int"):
-        d.series(q1.main, 7, wire=WIRE)
+        fr.series(q1.main, 7, wire=WIRE)
 
 
 def test_a_series_element_without_ends_or_a_bridge_without_between_cannot_be_made() -> None:
@@ -255,7 +257,7 @@ def test_a_series_element_without_ends_or_a_bridge_without_between_cannot_be_mad
 def test_a_parallel_followed_by_a_parallel_is_a_loop_through_each_group_in_the_order_listed(lib: Draft) -> None:
     d = design(lib, place="C1")
     s0, a1, a2, b1, b2 = (d.device(t, "TEST-BTN-NO") for t in ("S5", "S1", "S2", "S3", "S4"))
-    d.series(s0.contact, d.parallel(a1.contact, a2.contact), d.parallel(b1.contact, b2.contact), wire=WIRE)
+    fr.series(s0.contact, fr.parallel(a1.contact, a2.contact), fr.parallel(b1.contact, b2.contact), wire=WIRE)
 
     twin = design(lib, place="C1")
     t0, t1, t2, t3, t4 = (twin._engine.item("TEST-BTN-NO", tag=t, name=t).fn("contact") for t in ("S5", "S1", "S2", "S3", "S4"))

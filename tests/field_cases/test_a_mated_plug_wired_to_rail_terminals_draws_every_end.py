@@ -27,8 +27,8 @@ def _parent(u: fr.Design) -> _Io:
     x2 = u.terminal_strip("X2", "DEMO-TB-2.5").run("GND", 2, bridged=True, rail=True)
     u.dc_supply("24V", plus=x1[1], minus=x2[1], voltage=24, names=("24V", "GND"))
     plug = u.device("X3", "DEMO-CONN-2P")
-    u.mate(plug, child.c)
-    u.series((x1[2], x2[2]), (plug["1"], plug["2"]), wire=(("RD", 0.5), ("BK", 0.5)))
+    fr.mate(plug, child.c)
+    fr.series((x1[2], x2[2]), (plug["1"], plug["2"]), wire=(("RD", 0.5), ("BK", 0.5)))
     return _Io(child.c)
 
 

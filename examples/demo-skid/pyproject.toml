@@ -1,6 +1,6 @@
 [project]
 name = "demo-skid"
-version = "0.23.60"
+version = "0.23.61"
 description = "Demo skid cabinet design used by Fransys's tests and docs."
 requires-python = ">=3.15"
 dependencies = []

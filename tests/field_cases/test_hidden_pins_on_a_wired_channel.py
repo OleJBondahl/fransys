@@ -16,8 +16,8 @@ def _build(*, hide: bool, crossed: bool) -> fr.BuildResult:
     module = d.device("K1", "DEMO-PLC-AI-4", place=cab)
     header = d.device("X1", "DEMO-CONN-2P", place=cab)
     first, second = ("2", "1") if crossed else ("1", "2")
-    d.series(header["1"], module.ai_1[first], wire=("WH", 0.5))
-    d.series(header["2"], module.ai_1[second], wire=("WH", 0.5))
+    fr.series(header["1"], module.ai_1[first], wire=("WH", 0.5))
+    fr.series(header["2"], module.ai_1[second], wire=("WH", 0.5))
     return fr.build(d, unit_document(cab))
 
 

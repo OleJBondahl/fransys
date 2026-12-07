@@ -2,7 +2,7 @@
 
 import itertools
 from dataclasses import replace
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, Any, cast, override
 
 from fransys_model.kernel import AuthoringKey, Draft, Id, MergeConflictError, Origin, Record, make_id
 from fransys_model.layout import OrderHint
@@ -42,7 +42,7 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
     defaults for every item it creates, inherited by a nested scope unless overridden.
     """
 
-    __slots__ = ("_at", "_block", "_design", "_group", "_held", "_prefix", "_release", "_unit")
+    __slots__ = ("_at", "_block", "_design", "_group", "_held", "_ledger", "_prefix", "_release", "_unit")
 
     def __init__(  # noqa: PLR0913 -- this scope's own prefix, defaults, unit and unit release [public keyword API kept, decision 0444]
         self,
@@ -63,6 +63,7 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
         self._unit = unit
         self._release = release
         self._held: list[tuple[Boundary, Origin, bool]] | None = None
+        self._ledger: Any = None  # the surface's ledger of this scope, set by the surface `Design` (author-0002)
 
     # -- structure --------------------------------------------------------------
 
@@ -132,13 +133,13 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
     def order(self, *groups: Group) -> None:
         """Draw each neighbour pair of `groups` in order: one `order_hint` each."""
         if len(groups) < _MINIMUM_ORDER_GROUPS:
-            msg = f"d.layout.order needs at least {_MINIMUM_ORDER_GROUPS} groups, got {len(groups)}"
+            msg = f"fr.layout.order needs at least {_MINIMUM_ORDER_GROUPS} groups, got {len(groups)}"
             raise AuthorError(msg)
         for group in groups:
             if not isinstance(group, Group):
                 msg = (
-                    f"d.layout.order takes group handles, got {group!r} ({type(group).__name__}): "
-                    "pass the handle of `with d.function(...) as pumps`, e.g. d.layout.order(pumps, valves)"
+                    f"fr.layout.order takes group handles, got {group!r} ({type(group).__name__}): "
+                    "pass the handle of `with d.function(...) as pumps`, e.g. fr.layout.order(pumps, valves)"
                 )
                 raise AuthorError(msg)
         origin = caller_origin()

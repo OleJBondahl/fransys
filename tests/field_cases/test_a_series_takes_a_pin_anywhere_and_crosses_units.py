@@ -20,8 +20,8 @@ class _Io(NamedTuple):
 def _sub(u: fr.Design) -> _Io:
     strip = u.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True)
     lamp = u.device("H1", "DEMO-LAMP-24")
-    u.series(strip[1].inner, lamp["1"], wire=(BK, 0.75))
-    u.series(lamp["2"], strip[2].inner, wire=(BK, 0.75))
+    fr.series(strip[1].inner, lamp["1"], wire=(BK, 0.75))
+    fr.series(lamp["2"], strip[2].inner, wire=(BK, 0.75))
     return _Io(strip)
 
 
@@ -34,9 +34,9 @@ def test_a_pin_in_the_middle_builds_with_every_connection_drawn() -> None:
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     f1, h1 = d.device("F1", "DEMO-MCB-C6"), d.device("H1", "DEMO-LAMP-24")
-    d.series(x1[1].outer, f1.element["1"], h1["1"], wire=(BK, 1.5))
-    d.series(f1.element["2"], h1["2"], wire=(BK, 1.5))
-    d.series(x1[2].outer, h1["2"], wire=(BK, 1.5))
+    fr.series(x1[1].outer, f1.element["1"], h1["1"], wire=(BK, 1.5))
+    fr.series(f1.element["2"], h1["2"], wire=(BK, 1.5))
+    fr.series(x1[2].outer, h1["2"], wire=(BK, 1.5))
     result = fr.build(d)
     assert "CONNECTION_NOT_DRAWN" not in {f.code for f in result.findings}
     assert len(_ends(result)) == 4
@@ -45,8 +45,8 @@ def test_a_pin_in_the_middle_builds_with_every_connection_drawn() -> None:
 def test_a_series_across_two_child_units_builds_with_every_connection_drawn() -> None:
     d = fr.design("demo_parts")
     a, b = d.add(_sub, "U1"), d.add(_sub, "U2")
-    d.series(a.strip[1].outer, b.strip[1].outer, wire=(BK, 0.75))
-    d.series(a.strip[2].outer, b.strip[2].outer, wire=(BK, 0.75))
+    fr.series(a.strip[1].outer, b.strip[1].outer, wire=(BK, 0.75))
+    fr.series(a.strip[2].outer, b.strip[2].outer, wire=(BK, 0.75))
     result = fr.build(d)
     expect_codes(result, "ITEM_WITHOUT_PART")
     assert "CONNECTION_NOT_DRAWN" not in {f.code for f in result.findings}

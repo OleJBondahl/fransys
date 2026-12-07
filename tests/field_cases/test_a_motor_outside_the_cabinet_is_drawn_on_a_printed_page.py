@@ -23,7 +23,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-mini-mcc", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
 def _cabinet(c: fr.Design) -> _Io:
     x = c.terminal_strip("X1", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5", interface=True)
-    c.earth(x.run("PE", 1)[1])
+    fr.earth(x.run("PE", 1)[1])
     return _Io(x)
 
 
@@ -33,7 +33,7 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     strip = d.add(_cabinet, "U1", place=None)
     m = d.device("M1", "DEMO-MOTOR-4KW")
     cable = d.cable("W11", "DEMO-CBL-4G1.5", length_m=25)
-    d.series(strip.out, cable, m.motor, wire=2.5)
+    fr.series(strip.out, cable, m.motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
     return fr.build(d, fr.document(preset, "demo-mini-mcc", cover=tmp_path / "c.md"))
@@ -59,10 +59,10 @@ def test_a_motor_no_unit_feeds_gives_the_unprinted_set_error(tmp_path: Path) -> 
     field = d.location("FIELD", "Field")
     strip = d.add(_cabinet, "U1", place=None)
     m = d.device("M1", "DEMO-MOTOR-4KW")
-    d.series(strip.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), m.motor, wire=2.5)
+    fr.series(strip.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), m.motor, wire=2.5)
     a = d.device("M2", "DEMO-MOTOR-4KW", place=field)
     b = d.device("M3", "DEMO-MOTOR-4KW", place=field)
-    d.series(a.motor, d.cable("W12", "DEMO-CBL-4G1.5", length_m=5), b.motor, wire=2.5)
+    fr.series(a.motor, d.cable("W12", "DEMO-CBL-4G1.5", length_m=5), b.motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
     result = fr.build(d, fr.document(preset, "demo-mini-mcc", cover=tmp_path / "c.md"))
@@ -87,15 +87,15 @@ def test_a_bundled_motor_cable_cut_at_the_cabinet_boundary_draws_its_leads_to_th
         with c.function("M1", "Feeder 1"):
             x = c.terminal_strip("X1", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5", interface=True)
             f, q = c.device("F11", "DEMO-MCB-3P"), c.device("Q11", "DEMO-CTR-3P-NC")
-            c.series(bus, f.element, q.main, c.device("B11", "DEMO-OVERLOAD-3P").main, x, wire=2.5)
-            c.earth(x.run("PE", 1)[1])
+            fr.series(bus, f.element, q.main, c.device("B11", "DEMO-OVERLOAD-3P").main, x, wire=2.5)
+            fr.earth(x.run("PE", 1)[1])
         return _Io(x)
 
     d = fr.design("demo_parts", place="PLANT")
     d.location("PLANT", "Plant room")
     strip = d.add(feeder, "U1", place=None)
     with d.function("M1", "Motor 1"):
-        d.series(strip.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), d.device("M1", "DEMO-MOTOR-4KW").motor, wire=2.5)
+        fr.series(strip.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), d.device("M1", "DEMO-MOTOR-4KW").motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
     fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-feeder", cover=tmp_path / "c.md"))
     floating, stubs = [], 0
@@ -110,7 +110,7 @@ def test_a_bundled_motor_cable_cut_at_the_cabinet_boundary_draws_its_leads_to_th
         }
         floating += [(s.x, s.y) for s in part.drawing.symbols if is_marker(s) and (s.x, s.y) not in ends | joined]
         stubs += sum(is_marker(s) for s in part.drawing.symbols)
-    assert stubs == 3
+    assert stubs == 4  # R4001: the PE core stands a stub on its unflagged terminal pin, no earth symbol (was 3)
     assert floating == []
 
 

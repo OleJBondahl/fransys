@@ -75,18 +75,18 @@ def _unit(names: dict[str, str]):
             (c2.aux, b1.f83),
         ]
         for a, b in wires:
-            d.series(a, b, wire=0.5)
-        d.series(t2[6], s1.co_1[11], wire=1.0)
-        d.series(t4[4].inner, s2.coil.A1, wire=(BU, 0.5))
-        d.series(s1.co_1.no, s2.co_1.no, wire=1.0)
-        d.series(s2.co_1.no, r1.co[14], wire=1.0)
-        d.series(s2.co_1.no, r2.co[14], wire=1.0)
-        d.series((r1.co[11],), (c1.coil.X1,), wire=0.5)
-        d.series((r2.co[11],), (c2.coil.X1,), wire=0.5)
-        d.series(b1.f92, j1.f5, wire=(BU, 0.5))
-        d.series(t1[2].inner, s1.coil.A1, wire=(BU, 0.5))
-        d.series(m1.f28["p14"], b1.f86[names["GND56"]], wire=(BU, 0.5))
-        d.series(b1.f89[names["CANL"]], n1.f130["p118"], wire=(BU, 0.25))
+            fr.series(a, b, wire=0.5)
+        fr.series(t2[6], s1.co_1[11], wire=1.0)
+        fr.series(t4[4].inner, s2.coil.A1, wire=(BU, 0.5))
+        fr.series(s1.co_1.no, s2.co_1.no, wire=1.0)
+        fr.series(s2.co_1.no, r1.co[14], wire=1.0)
+        fr.series(s2.co_1.no, r2.co[14], wire=1.0)
+        fr.series((r1.co[11],), (c1.coil.X1,), wire=0.5)
+        fr.series((r2.co[11],), (c2.coil.X1,), wire=0.5)
+        fr.series(b1.f92, j1.f5, wire=(BU, 0.5))
+        fr.series(t1[2].inner, s1.coil.A1, wire=(BU, 0.5))
+        fr.series(m1.f28["p14"], b1.f86[names["GND56"]], wire=(BU, 0.5))
+        fr.series(b1.f89[names["CANL"]], n1.f130["p118"], wire=(BU, 0.25))
         return Io()
 
     return unit

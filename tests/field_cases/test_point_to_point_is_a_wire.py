@@ -26,8 +26,8 @@ def _build(*, potential: bool = True) -> fr.BuildResult:
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(1, _LAMPS + 1)]
     # one supply per PSU: the solo pair's rails are named apart, the voltages stay 24 V and 0 V
     d.dc_supply("FEED", feed)
-    d.series(solo.output["+"], lone["1"], wire=_WIRE)
-    d.series(solo.output["-"], lone["2"], wire=_WIRE)
+    fr.series(solo.output["+"], lone["1"], wire=_WIRE)
+    fr.series(solo.output["-"], lone["2"], wire=_WIRE)
     if potential:
         d.dc_supply("SOLO", solo, names=("SOLO_24", "SOLO_0"))
     for pin, source, strip in (
@@ -35,9 +35,9 @@ def _build(*, potential: bool = True) -> fr.BuildResult:
         ("2", feed.output["-"], "XN"),
     ):  # a PSU pin takes two conductors: each fans out through one bridged run
         run = d.terminal_strip(strip, "DEMO-TB-2.5").run(strip, _LAMPS + 1, bridged=True)
-        d.series(source, run[1].outer, wire=_WIRE)
+        fr.series(source, run[1].outer, wire=_WIRE)
         for n, lamp in enumerate(lamps, 2):
-            d.series(run[n].inner, lamp[pin], wire=_WIRE)
+            fr.series(run[n].inner, lamp[pin], wire=_WIRE)
     doc = unit_document(cab)
     return fr.build(d, doc)
 

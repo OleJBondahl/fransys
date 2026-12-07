@@ -49,7 +49,7 @@ def test_every_pin_of_every_function_of_a_pinned_box_is_on_its_side(
         box = d.device("U1", mpn)
         pins = [box[f"{c}{f}"] for f in range(functions) for c in "ab"]
         for n, pin in enumerate(pins, start=1):
-            d.series(strip[n].outer, pin, wire=(BU, 0.5))
+            fr.series(strip[n].outer, pin, wire=(BU, 0.5))
     sides = item_box(fr.build(d, unit_document(cab)).model, "U1").sides
     assert len(sides) == 2 * functions
     assert set(sides.values()) == {"n" if side == "top" else "s"}

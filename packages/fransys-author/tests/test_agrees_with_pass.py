@@ -1,9 +1,10 @@
 """The author's PLC channel pick against `allocate_plc`'s binding for the same taken set (EL-6).
 
-Two identical designs: one the author wires (`d.series` takes the lowest free channel), one left
+Two identical designs: one the author wires (`fr.series` takes the lowest free channel), one left
 unwired with the same requests, for the pass to bind. Both use `plc_channel_tie`, `channel_takes`.
 """
 
+import fransys as fr
 import pytest
 from author_catalogue import _ORIGIN
 from fransys_author.surface import AI, DI, DO, design
@@ -50,10 +51,10 @@ def _author_picks(draft, module, steps, fixed):
     d, a1, fns = _built(draft, module, steps)
     picks = {}
     for i, ((way, _, _), fn) in enumerate(zip(steps, fns, strict=True)):
-        before = set(d._taken_channels)
+        before = set(d._ledger._taken_channels)
         end = getattr(a1, fixed) if i == 0 and fixed else a1
-        d.series(fn, end, wire=WIRE) if way == "in" else d.series(end, fn, wire=WIRE)
-        (taken,) = set(d._taken_channels) - before
+        fr.series(fn, end, wire=WIRE) if way == "in" else fr.series(end, fn, wire=WIRE)
+        (taken,) = set(d._ledger._taken_channels) - before
         picks[fn._fn.id] = taken
     return picks
 

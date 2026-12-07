@@ -34,8 +34,8 @@ def _unit(name: str, mpn: str, *, wired: bool) -> fr.UnitDef[_Io]:
         x1 = u.device("X1", mpn, interface=True)
         if wired:
             lamp = u.device("H1", "DEMO-LAMP-24")
-            u.series(x1["1"], lamp["1"], wire=(BU, 0.5))
-            u.series(lamp["2"], x1["2"], wire=(BU, 0.5))
+            fr.series(x1["1"], lamp["1"], wire=(BU, 0.5))
+            fr.series(lamp["2"], x1["2"], wire=(BU, 0.5))
         return _Io(x1)
 
     return board
@@ -46,11 +46,11 @@ def _built(*, second_wired: bool, third: bool = False) -> fr.BuildResult:
     d = fr.design("demo_parts")
     first = d.add(_unit("demo-mate-a", "DEMO-HSG-4M", wired=True), "A")
     second = d.add(_unit("demo-mate-b", "DEMO-HSG-4F", wired=second_wired), "B")
-    d.mate(first.X1, second.X1)
+    fr.mate(first.X1, second.X1)
     documents = [unit_document(first), unit_document(second)]
     if third:
         other = d.add(_unit("demo-mate-c", "DEMO-HSG-4F", wired=True), "C")
-        d.mate(first.X1, other.X1)
+        fr.mate(first.X1, other.X1)
         documents.append(unit_document(other))
     return fr.build(d, *documents)
 
@@ -63,8 +63,8 @@ def _rail(u: fr.Design, tag: str) -> tuple[fr.SupplyRail, fr.SupplyRail]:
     """A 24 V supply with a lamp across it, so both rails hold three pins; the pair's supply ends are returned."""
     dc = u.dc_supply("24VDC", u.device(f"G{tag}", "DEMO-PSU-24").output, names=("P24", "P0"))
     lamp = u.device(f"H{tag}", "DEMO-LAMP-24")
-    u.series(dc.plus, lamp["1"], wire=(BU, 0.5))
-    u.series(lamp["2"], dc.minus, wire=(BU, 0.5))
+    fr.series(dc.plus, lamp["1"], wire=(BU, 0.5))
+    fr.series(lamp["2"], dc.minus, wire=(BU, 0.5))
     return dc.plus, dc.minus
 
 
@@ -72,18 +72,18 @@ def _rail(u: fr.Design, tag: str) -> tuple[fr.SupplyRail, fr.SupplyRail]:
 def _rail_board(u: fr.Design) -> _Plug:
     x1 = u.device("X1", "DEMO-HSG-4F", interface=True)
     plus, minus = _rail(u, "1")
-    u.series(plus, x1["1"], wire=(BU, 0.5))
-    u.series(x1["2"], minus, wire=(BU, 0.5))
+    fr.series(plus, x1["1"], wire=(BU, 0.5))
+    fr.series(x1["2"], minus, wire=(BU, 0.5))
     return _Plug(x1)
 
 
 @fr.unit("demo-mate-rail-top", revision=1, interface_version=1, date="2026-02-02", text="First", by="XX")
 def _rail_top(u: fr.Design) -> _Plug:
     plug = u.device(None, "DEMO-HSG-4M", name="kx1")
-    u.mate(plug, u.add(_rail_board, "A2").X1)
+    fr.mate(plug, u.add(_rail_board, "A2").X1)
     plus, minus = _rail(u, "2")
-    u.series(plus, plug["1"], wire=(BU, 0.5))
-    u.series(plug["2"], minus, wire=(BU, 0.5))
+    fr.series(plus, plug["1"], wire=(BU, 0.5))
+    fr.series(plug["2"], minus, wire=(BU, 0.5))
     return _Plug(plug)
 
 
@@ -106,8 +106,8 @@ def test_a_function_on_two_mates_stays_refused() -> None:
 def _rails_board(u: fr.Design) -> _Plug:
     x1 = u.device("X1", "DEMO-HSG-4F", interface=True)
     lamp = u.device("H1", "DEMO-LAMP-24")
-    u.series(x1["1"], lamp["1"], wire=(BU, 0.5))
-    u.series(lamp["2"], x1["2"], wire=(BU, 0.5))
+    fr.series(x1["1"], lamp["1"], wire=(BU, 0.5))
+    fr.series(lamp["2"], x1["2"], wire=(BU, 0.5))
     return _Plug(x1)
 
 
@@ -115,14 +115,14 @@ def _rails_board(u: fr.Design) -> _Plug:
 def _rails_top(u: fr.Design) -> _Plug:
     """A free plug mated to a child board, its pins on the 24 V and 0 V rails; a lamp from each pin, joined at a node (the series_parallel case)."""
     plug = u.device(None, "DEMO-HSG-4M", name="kx1")
-    u.mate(plug, u.add(_rails_board, "A2").X1)
+    fr.mate(plug, u.add(_rails_board, "A2").X1)
     plus, minus = _rail(u, "2")
     from_plus, from_minus = u.device("H3", "DEMO-LAMP-24"), u.device("H4", "DEMO-LAMP-24")
-    u.series(plus, plug["1"], wire=(BU, 0.5))
-    u.series(plug["2"], minus, wire=(BU, 0.5))
-    u.series(plug["1"], from_plus["1"], wire=(BU, 0.5))
-    u.series(plug["2"], from_minus["1"], wire=(BU, 0.5))
-    u.series(from_plus["2"], from_minus["2"], wire=(BU, 0.5))
+    fr.series(plus, plug["1"], wire=(BU, 0.5))
+    fr.series(plug["2"], minus, wire=(BU, 0.5))
+    fr.series(plug["1"], from_plus["1"], wire=(BU, 0.5))
+    fr.series(plug["2"], from_minus["1"], wire=(BU, 0.5))
+    fr.series(from_plus["2"], from_minus["2"], wire=(BU, 0.5))
     return _Plug(plug)
 
 

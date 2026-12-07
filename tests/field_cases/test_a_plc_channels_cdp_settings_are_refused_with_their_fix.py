@@ -10,8 +10,8 @@ from fransys.colours import BK
 
 def _wired_relay(d: fr.Design, tag: str, channel: fr.Pin, strip: fr.TerminalStrip, at: int):
     relay = d.device(tag, "DEMO-RLY-2CO-24")
-    d.series(relay.co_1["14"], channel, wire=(BK, 1.0))
-    d.series(relay.co_1["11"], strip[at].inner, wire=(BK, 1.0))
+    fr.series(relay.co_1["14"], channel, wire=(BK, 1.0))
+    fr.series(relay.co_1["11"], strip[at].inner, wire=(BK, 1.0))
     return relay
 
 

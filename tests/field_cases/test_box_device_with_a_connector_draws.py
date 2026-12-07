@@ -22,12 +22,12 @@ def _built() -> fr.BuildResult:
         m1 = d.device("M1", "DEMO-RED-2IN-NET")
     for n, psu in enumerate(psus, start=1):
         group = getattr(m1, f"in_{n}")
-        d.series(psu.output["+"], group[f"{n}+"], wire=(BN, 1.5))
-        d.series(psu.output["-"], group[f"{n}-"], wire=(BU, 1.5))
+        fr.series(psu.output["+"], group[f"{n}+"], wire=(BN, 1.5))
+        fr.series(psu.output["-"], group[f"{n}-"], wire=(BU, 1.5))
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
-    d.series(m1.out["+"], live[1].outer, wire=(BN, 1.5))
-    d.series(m1.out["-"], zero[1].outer, wire=(BU, 1.5))
-    d.series(m1.svc["1"], live[2].outer, wire=(BN, 0.5))
+    fr.series(m1.out["+"], live[1].outer, wire=(BN, 1.5))
+    fr.series(m1.out["-"], zero[1].outer, wire=(BU, 1.5))
+    fr.series(m1.svc["1"], live[2].outer, wire=(BN, 0.5))
     return fr.build(d, unit_document(cab))
 
 
@@ -52,7 +52,7 @@ def test_two_boxes_wired_below_one_box_stand_in_one_column(monkeypatch: pytest.M
     with d.function("G", "Group"):
         card, *boxes = (d.device(tag, part) for tag, part in (("U1", "BOX-BOTTOM"), ("U2", "BOX-TOP"), ("U3", "BOX-TOP")))
         for n, pin in enumerate(("p1", "p2", "p3", "p4")):
-            d.series(card[pin], boxes[n // 2][f"p{n % 2 + 1}"], wire=(BU, 0.5))
+            fr.series(card[pin], boxes[n // 2][f"p{n % 2 + 1}"], wire=(BU, 0.5))
     built = fr.build(d, unit_document(cab))
     assert not {f.code for f in built.findings} & {"CHAIN_REFUSED", "CONNECTION_NOT_DRAWN", "WIRE_AS_REFERENCE", "OVERLAP", "OUT_OF_PAGE"}
     card, first, second = (item_box(built.model, f"U{n}") for n in (1, 2, 3))

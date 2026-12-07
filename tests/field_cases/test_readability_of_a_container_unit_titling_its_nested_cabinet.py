@@ -28,12 +28,12 @@ def _cabinet(u: Any) -> _Out:
     u.dc_supply("S", psu)
     plus = u.terminal_strip("XP", "DEMO-TB-2.5-TWIN", 11, bridged=True)
     minus = u.terminal_strip("XN", "DEMO-TB-2.5-TWIN", 6, bridged=True)
-    u.series(psu.output["+"], plus[1].inner, wire=WIRE)
-    u.series(psu.output["-"], minus[1].inner, wire=WIRE)
+    fr.series(psu.output["+"], plus[1].inner, wire=WIRE)
+    fr.series(psu.output["-"], minus[1].inner, wire=WIRE)
     for n, (lamp, di) in enumerate(zip(lamps, inputs, strict=True)):
-        u.series(plus[2 + 2 * n].inner, lamp["1"], wire=WIRE)
-        u.series(plus[3 + 2 * n].inner, di.di_1["1"], wire=WIRE)
-        u.series(minus[2 + n].inner, lamp["2"], wire=WIRE)
+        fr.series(plus[2 + 2 * n].inner, lamp["1"], wire=WIRE)
+        fr.series(plus[3 + 2 * n].inner, di.di_1["1"], wire=WIRE)
+        fr.series(minus[2 + n].inner, lamp["2"], wire=WIRE)
     return _Out()
 
 
@@ -44,8 +44,8 @@ def _container(u: Any) -> _Out:
         psu = u.device("T1", "DEMO-PSU-24")
         lamp = u.device("H1", "DEMO-LAMP-24")
     u.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
-    u.series(psu.output["+"], lamp["1"], wire=WIRE)
-    u.series(psu.output["-"], lamp["2"], wire=WIRE)
+    fr.series(psu.output["+"], lamp["1"], wire=WIRE)
+    fr.series(psu.output["-"], lamp["2"], wire=WIRE)
     return _Out()
 
 

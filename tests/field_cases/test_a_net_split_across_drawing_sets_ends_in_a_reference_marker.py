@@ -24,7 +24,7 @@ def _build() -> fr.BuildResult:
     room = d.location("R", "Room")
     cab = d.add(_cab, "U1", place=room)
     sensor = d.device("B1", "DEMO-SENSOR-2W", place=room)
-    d.series(sensor["1"], cab.card.di_1["1"], wire=(BU, 0.5))
+    fr.series(sensor["1"], cab.card.di_1["1"], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Room\n", encoding="utf-8")
     cabinet = fr.DocumentPreset.CABINET_SCHEMATIC

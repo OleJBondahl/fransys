@@ -19,23 +19,23 @@ def _shape(d):
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply("24V", psu)
     rail = d.terminal_strip("X3", "DEMO-TB-2.5").run("24V", 2, bridged=True, rail=True)
-    d.series(psu.output["+"], rail[1], wire=("RD", 0.75))
+    fr.series(psu.output["+"], rail[1], wire=("RD", 0.75))
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 15, interface=True)
     r17 = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run("17", 3, bridged=True)
     with d.function("IN", "Inputs"):
         plc = d.device("K1", "DEMO-PLC-DI-16")
     for t, ch in ((9, 1), (6, 2), (3, 3), (12, 4), (15, 6), (2, 7)):
-        d.series(x1[t].inner, plc[str(ch)], wire=("BK", 0.75))
+        fr.series(x1[t].inner, plc[str(ch)], wire=("BK", 0.75))
     for t, n in ((1, 1), (4, 1), (7, 2), (10, 2), (13, 3)):
-        d.series(x1[t].inner, r17[n].inner, wire=("BK", 0.75))
-    d.series(r17[1].outer, rail[2], wire=("RD", 0.75))
+        fr.series(x1[t].inner, r17[n].inner, wire=("BK", 0.75))
+    fr.series(r17[1].outer, rail[2], wire=("RD", 0.75))
     prev = x1[5].outer
     for i in range(4):
         with d.function(f"S{i}", f"Sig {i}"):
             h = d.device(f"Q{i}", "DEMO-LAMP-24")
-        d.series(prev, h.lamp[1], wire=("BK", 0.75))
+        fr.series(prev, h.lamp[1], wire=("BK", 0.75))
         prev = h.lamp[1]
-        d.series(h.lamp[2], d.device(f"G{i}", None, external=True, pins=("P",)).P, wire=("BK", 0.75))
+        fr.series(h.lamp[2], d.device(f"G{i}", None, external=True, pins=("P",)).P, wire=("BK", 0.75))
     return _Io(x1)
 
 

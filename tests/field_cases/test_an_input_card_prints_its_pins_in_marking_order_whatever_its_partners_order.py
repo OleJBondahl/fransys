@@ -33,14 +33,14 @@ def _result(shape: str):
             with d.function(group, f"Group {group}"):
                 for n in channels:
                     contactor = d.device(f"Q{n}", "DEMO-CTR-3P-NC")
-                    d.series(source.X1[str(n)], contactor.aux["14"], wire=WIRE)
-                    d.series(contactor.aux["13"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
+                    fr.series(source.X1[str(n)], contactor.aux["14"], wire=WIRE)
+                    fr.series(contactor.aux["13"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
     else:
         for n in range(1, 7):
             with d.function(f"B{n}", f"Block {n}"):
                 contact = d.device(f"S{n}", "DEMO-BLOCK-1NO")
-                d.series(source.X1[str(n)], contact.no["13"], wire=WIRE)
-                d.series(contact.no["14"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
+                fr.series(source.X1[str(n)], contact.no["13"], wire=WIRE)
+                fr.series(contact.no["14"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
     return fr.build(d, unit_document(cab))
 
 

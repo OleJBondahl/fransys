@@ -33,8 +33,8 @@ def card_case_drafts(channels: int = 32, cards: int = 1) -> tuple[Any, ...]:
     with d.function("B", "Relays"):
         for i, pin in enumerate(pins):
             relay = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
-            d.series(boxes[pin][pin], relay.coil["A1"], wire=(BU, 0.5))
-            d.series(relay.coil["A2"], zero[i + 1].outer, wire=(BU, 0.5))
+            fr.series(boxes[pin][pin], relay.coil["A1"], wire=(BU, 0.5))
+            fr.series(relay.coil["A2"], zero[i + 1].outer, wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
@@ -46,8 +46,8 @@ def lamps_drafts() -> tuple[Any, ...]:
     d = fr.design("demo_parts", place="CAB")
     cab = d.location("CAB", "Cabinet")
     first, second = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
-    d.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
-    d.series(first.coil["A1"], second.coil["A2"], wire=(BU, 0.5))
+    fr.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
+    fr.series(first.coil["A1"], second.coil["A2"], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)

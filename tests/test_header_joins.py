@@ -94,8 +94,8 @@ def test_a_joined_relay_port_is_connected_and_an_unjoined_one_is_not() -> None:
     m1 = d.device("M1", "DEMO-RELAY-MOD-2")
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     k2 = d.device("K2", "DEMO-RLY-2CO-24")
-    d.series(k1.coil["A1"], k2.coil["A1"], wire=("BK", 1.0))
-    d.series(m1.k1["A1"], k1.coil["A1"], wire=("BK", 1.0))  # M1:A2 is open but joined to J1:2
+    fr.series(k1.coil["A1"], k2.coil["A1"], wire=("BK", 1.0))
+    fr.series(m1.k1["A1"], k1.coil["A1"], wire=("BK", 1.0))  # M1:A2 is open but joined to J1:2
     result = fr.build(d)
     expect_codes(result, _HALF_CONNECTED)
     model = result.model

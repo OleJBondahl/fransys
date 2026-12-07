@@ -29,8 +29,8 @@ def _build() -> fr.BuildResult:
         contactor = d.device("Q1", "DEMO-CTR-3P-24")
         d.device("F1", "DEMO-OVERLOAD-3P", mounted_on=contactor)
         t = [strip[i] for i in range(1, 3)]
-    d.series(t[0], t[1], wire=fr.BUSBAR)
-    d.series(contactor.main["1"], t[0].outer, wire=(BK, 1.5))
+    fr.series(t[0], t[1], wire=fr.BUSBAR)
+    fr.series(contactor.main["1"], t[0].outer, wire=(BK, 1.5))
     return fr.build(d)
 
 
@@ -66,8 +66,8 @@ def _board(plugs: int, cover: Path) -> fr.BuildResult:
         plugs_made = [d.device(None, "BUSBAR-RECEPT", name=f"plug{n}", interface=True) for n in range(1, plugs + 1)]
         for n, plug in enumerate(plugs_made, 1):
             fuse = d.device(f"F{n}", "DEMO-FUSE-ABAT")
-            d.series(plug.main["internal"], fuse.element["1"], wire=fr.BUSBAR)
-            d.series(fuse.element["2"], d.device(None, "BUSBAR-RECEPT", name=f"lug{n}").main["internal"], wire=fr.BUSBAR)
+            fr.series(plug.main["internal"], fuse.element["1"], wire=fr.BUSBAR)
+            fr.series(fuse.element["2"], d.device(None, "BUSBAR-RECEPT", name=f"lug{n}").main["internal"], wire=fr.BUSBAR)
         return _Io(plugs_made[0])
 
     d = fr.design("demo_parts", "busbar_parts")

@@ -32,12 +32,12 @@ def _build() -> list[Any]:
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-CTR-3P-24")
     h1 = d.device("H1", "DEMO-LAMP-24")
 
-    d.series(ac, q0.element, q1.main, f1.main, m1, wire=2.5)
-    d.series(dc.plus, s1.nc, d.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus)
-    d.series(dc.plus, k1.co_1.no, k2.coil, dc.minus)
-    d.series(k1.co_1.nc, s2.nc, wire={fr.DC_SUPPLY: (WH, 0.5)})
-    d.series(s2.nc["62"], h1["1"])  # the branch ends on a lamp, not on the ground: closed at rest it would short 24 V to 0 V
-    d.series(h1["2"], k2.coil["A2"])  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
+    fr.series(ac, q0.element, q1.main, f1.main, m1, wire=2.5)
+    fr.series(dc.plus, s1.nc, fr.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus)
+    fr.series(dc.plus, k1.co_1.no, k2.coil, dc.minus)
+    fr.series(k1.co_1.nc, s2.nc, wire={fr.DC_SUPPLY: (WH, 0.5)})
+    fr.series(s2.nc["62"], h1["1"])  # the branch ends on a lamp, not on the ground: closed at rest it would short 24 V to 0 V
+    fr.series(h1["2"], k2.coil["A2"])  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
     return list(fr.derive.wire_rows(fr.build(d).model))
 
 
@@ -104,7 +104,7 @@ def test_a_parallel_fed_from_a_rail_gives_every_loop_conductor_the_rail_colour()
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     s1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC")
     h1, h2, h3 = (d.device(tag, "DEMO-LAMP-24") for tag in ("H1", "H2", "H3"))
-    d.series(dc.plus, s1.no, d.parallel(h3.lamp, h1.lamp, h2.lamp), dc.minus)
+    fr.series(dc.plus, s1.no, fr.parallel(h3.lamp, h1.lamp, h2.lamp), dc.minus)
     rows = list(fr.derive.wire_rows(fr.build(d).model))
     loop = [r for r in rows if all(end.endswith(":2") or end == "-G1:-" for end in (r.from_, r.to))]
     assert len(loop) == 3, [(r.from_, r.to) for r in rows]

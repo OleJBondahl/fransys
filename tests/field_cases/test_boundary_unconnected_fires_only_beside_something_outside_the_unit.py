@@ -16,8 +16,8 @@ class _Io(NamedTuple):
 def _switch(u: Any) -> _Io:
     sw = u.device("SF1", "DEMO-SW-8P", interface=True)
     lamp = u.device("H1", "DEMO-LAMP-24")
-    u.series(sw.p1["1"], lamp["1"], wire=("RD", 50))
-    u.series(sw.p2["1"], lamp["2"], wire=("BK", 50))
+    fr.series(sw.p1["1"], lamp["1"], wire=("RD", 50))
+    fr.series(sw.p2["1"], lamp["2"], wire=("BK", 50))
     return _Io(sw)
 
 

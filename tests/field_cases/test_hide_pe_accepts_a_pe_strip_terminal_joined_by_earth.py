@@ -22,13 +22,13 @@ def _build(tmp_path: Path, *, hide: bool, runs: bool = False) -> fr.BuildResult:
         f1 = d.device("F1", "DEMO-OVERLOAD-3P")
         m1 = d.device("M1", "DEMO-MOTOR-4KW")
         w1 = d.cable("W1", "DEMO-CBL-4G1.5")
-        d.series(ac, q1.main, f1.main, wire=(BK, 2.5))
+        fr.series(ac, q1.main, f1.main, wire=(BK, 2.5))
         w1.core(GNYE, pe[1].outer, m1.motor.PE)
-        d.series(f1.main, w1, m1.motor)
-        d.earth(pe[2].outer)
+        fr.series(f1.main, w1, m1.motor)
+        fr.earth(pe[2].outer)
         if runs:
             ends = [d.terminal_strip(f"PE{k}", "DEMO-TB-PE-2.5", 1, interface=False) for k in (3, 4, 5)]
-            d.earth(*(e[1].outer for e in ends))
+            fr.earth(*(e[1].outer for e in ends))
     return fr.build(d, unit_document(cab), settings=fr.settings(toml))
 
 

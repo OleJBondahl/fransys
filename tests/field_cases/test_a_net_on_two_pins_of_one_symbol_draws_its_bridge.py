@@ -19,11 +19,11 @@ def _built(*, linked: bool) -> Any:
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     with d.function("B", "Relay bank"):
         fed = d.device("K1", "DEMO-RLY-2CO-24")
-        d.series(live[1].inner, fed.coil["A1"], wire=(BU, 0.5))
-        d.series(live[2].inner, fed.coil["A2"], wire=(BU, 0.5))
+        fr.series(live[1].inner, fed.coil["A1"], wire=(BU, 0.5))
+        fr.series(live[2].inner, fed.coil["A2"], wire=(BU, 0.5))
         shorted = d.device("K2", "DEMO-RLY-2CO-24")
         if linked:
-            d.series(shorted.coil["A1"], shorted.coil["A2"], wire=(BU, 0.5))
+            fr.series(shorted.coil["A1"], shorted.coil["A2"], wire=(BU, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc).model
 

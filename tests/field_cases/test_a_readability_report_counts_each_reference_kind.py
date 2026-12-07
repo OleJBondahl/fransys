@@ -19,14 +19,14 @@ def _build() -> fr.BuildResult:
     with d.function("B", "Group B"):
         j2 = d.device("X3", "DEMO-CONN-2P")
     wire = (BU, 0.75)
-    d.series(feed.run("L", 1)[1].inner, k1.coil["A1"], wire=wire)
-    d.series(k1.co_1["11"], feed.run("M", 1)[1].inner, wire=wire)
-    d.series(k1.co_1["14"], h1.lamp["1"], wire=wire)
-    d.series(h1.lamp["2"], h2.lamp["2"], wire=wire)
-    d.series(h1.lamp["2"], h3.lamp["2"], wire=wire)
-    d.series(k1.coil["A2"], h2.lamp["1"], wire=wire)
-    d.series(h3.lamp["1"], d.device("G1", None, external=True, pins=("P",)).P, wire=wire)
-    d.series(j1.x1["2"], j2.x1["2"], wire=wire)
+    fr.series(feed.run("L", 1)[1].inner, k1.coil["A1"], wire=wire)
+    fr.series(k1.co_1["11"], feed.run("M", 1)[1].inner, wire=wire)
+    fr.series(k1.co_1["14"], h1.lamp["1"], wire=wire)
+    fr.series(h1.lamp["2"], h2.lamp["2"], wire=wire)
+    fr.series(h1.lamp["2"], h3.lamp["2"], wire=wire)
+    fr.series(k1.coil["A2"], h2.lamp["1"], wire=wire)
+    fr.series(h3.lamp["1"], d.device("G1", None, external=True, pins=("P",)).P, wire=wire)
+    fr.series(j1.x1["2"], j2.x1["2"], wire=wire)
     return fr.build(d, unit_document(cabinet))
 
 

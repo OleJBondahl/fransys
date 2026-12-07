@@ -98,8 +98,8 @@ def _inner(u: Any) -> _Strip:
     x2 = u.terminal_strip("X2", "DEMO-TB-2.5")
     x2.run("SPARE", 1)  # no wire reaches it: a spare terminal
     lamp = u.device("P1", "DEMO-LAMP-24")
-    u.series(lamp.lamp["1"], x2.run("A", 1)[1].inner, wire=("WH", 0.75))
-    u.series(lamp.lamp["2"], x2.run("0V", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(lamp.lamp["1"], x2.run("A", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(lamp.lamp["2"], x2.run("0V", 1)[1].inner, wire=("WH", 0.75))
     return _Strip(run)
 
 
@@ -108,8 +108,8 @@ def _outer(u: Any) -> _Lamp:
     h2 = u.device("H1", "DEMO-LAMP-24")
     x7 = u.terminal_strip("X3", "DEMO-TB-2.5")
     inner = u.add(_inner, "U2")
-    u.series(h2.lamp["2"], x7.run("0V", 1)[1].inner, wire=("WH", 0.75))
-    u.series(h2.lamp["1"], inner.X1[1].outer, wire=("WH", 0.75))
+    fr.series(h2.lamp["2"], x7.run("0V", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(h2.lamp["1"], inner.X1[1].outer, wire=("WH", 0.75))
     return _Lamp(h2)
 
 
@@ -118,8 +118,8 @@ def _box(u: Any) -> _Strip:
     run = u.terminal_strip("X4", "DEMO-TB-2.5", interface=True).run("SIG", 1)
     lamp = u.device("P2", "DEMO-LAMP-24")
     x6 = u.terminal_strip("X6", "DEMO-TB-2.5")
-    u.series(lamp.lamp["1"], x6.run("A", 1)[1].inner, wire=("WH", 0.75))
-    u.series(lamp.lamp["2"], x6.run("0V", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(lamp.lamp["1"], x6.run("A", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(lamp.lamp["2"], x6.run("0V", 1)[1].inner, wire=("WH", 0.75))
     return _Strip(run)
 
 
@@ -134,8 +134,8 @@ def test_a_terminal_a_cut_reaches_is_drawn_with_its_reference_and_a_spare_is_lis
     box = d.add(_box, "U3", place=c1)
     outside = d.device("H9", "DEMO-LAMP-24", place=c1)
     ret = d.terminal_strip("X9", "DEMO-TB-2.5", place=c1)
-    d.series(outside.lamp["1"], box.X1[1].outer, wire=("WH", 0.75))
-    d.series(outside.lamp["2"], ret.run("0V", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(outside.lamp["1"], box.X1[1].outer, wire=("WH", 0.75))
+    fr.series(outside.lamp["2"], ret.run("0V", 1)[1].inner, wire=("WH", 0.75))
     docs = [unit_document(name) for name in ("demo-cut-outer", "demo-cut-inner", "demo-cut-box")]
     result = built(d, *docs)
     fr.write(result, root / "out", intermediates=root / "inter")
@@ -177,10 +177,10 @@ def _rail_box(u: fr.Design) -> _Rail:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
     plus, minus = x1.run("24V", 2, bridged=True, rail=True), x1.run("GND", 2, bridged=True, rail=True)
     dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
-    u.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
-    u.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
-    u.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
-    u.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
+    fr.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
+    fr.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
+    fr.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
     return _Rail((plus[1], plus[2], minus[1], minus[2]))
 
 
@@ -192,7 +192,7 @@ def _rail_model() -> Any:
     lamps = (d.device("H1", "DEMO-LAMP-24"), d.device("H2", "DEMO-LAMP-24"))
     for pair, pole in ((io.terminals[:2], "1"), (io.terminals[2:], "2")):
         for terminal, lamp in zip(pair, lamps, strict=True):
-            d.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
+            fr.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
     return built(d, unit_document("demo-rail-box")).model
 
 

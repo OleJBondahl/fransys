@@ -18,16 +18,16 @@ def _built() -> fr.BuildResult:
     s1 = d.device("S1", "DEMO-SWITCH-DC-2P")
     f2, f5 = d.device("F2", "DEMO-FUSE-DC-160"), d.device("F5", "DEMO-FUSE-DC-160")
     a4 = d.device("A4", "DEMO-MONITOR-JOINS")
-    d.series(s1.main.pole(1), f2.element, wire=(RD, 0.5))
-    d.series(f2.element[2], a4.LA[1], wire=(RD, 0.5))
-    d.series(s1.main.pole(2), f5.element, wire=(BK, 0.5))
-    d.series(f5.element[2], a4.LB[1], wire=(BK, 0.5))
+    fr.series(s1.main.pole(1), f2.element, wire=(RD, 0.5))
+    fr.series(f2.element[2], a4.LA[1], wire=(RD, 0.5))
+    fr.series(s1.main.pole(2), f5.element, wire=(BK, 0.5))
+    fr.series(f5.element[2], a4.LB[1], wire=(BK, 0.5))
     lamps = [d.device(f"P{n}", "DEMO-LAMP-24") for n in range(1, 5)]
     for pin, lamp in zip((a4.LA[2], a4.LB[2], a4.K[3], a4.K[4]), lamps, strict=True):
-        d.series(pin, lamp["1"], wire=(BK, 0.5))
+        fr.series(pin, lamp["1"], wire=(BK, 0.5))
     returns = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     for n, lamp in enumerate(lamps, start=1):
-        d.series(lamp["2"], returns[n].outer, wire=(BK, 0.5))
+        fr.series(lamp["2"], returns[n].outer, wire=(BK, 0.5))
     return fr.build(d, unit_document(cab))
 
 

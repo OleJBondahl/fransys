@@ -25,7 +25,7 @@ def _wired(c: Any) -> _Io:
     h1 = c.device("H1", "DEMO-LAMP-24")
     psu = c.device("G1", "DEMO-PSU-24")
     for a, b in ((psu.output["+"], h1.lamp["1"]), (h1.lamp["2"], psu.output["-"])):
-        c.series(a, b, wire=("RD", 50))
+        fr.series(a, b, wire=("RD", 50))
     return _Io(H1=h1)
 
 

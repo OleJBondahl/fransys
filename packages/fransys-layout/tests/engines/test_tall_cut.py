@@ -35,11 +35,11 @@ def _series_result(n: int, tap: tuple[int, int] | None = None) -> fr.BuildResult
             run_a, run_b = strip.run("A", 1), strip.run("B", 1)
             _ = run_a[1], run_b[1]
             fuses = [d.device(f"G{i}", "DEMO-FUSE-DC-160") for i in range(1, n + 1)]
-        d.series(*[f.element for f in fuses], wire=(RD, 1.0))
-        d.series(run_a[1].inner, fuses[0].element["1"], wire=(RD, 1.0))
-        d.series(fuses[-1].element["2"], run_b[1].inner, wire=(RD, 1.0))
+        fr.series(*[f.element for f in fuses], wire=(RD, 1.0))
+        fr.series(run_a[1].inner, fuses[0].element["1"], wire=(RD, 1.0))
+        fr.series(fuses[-1].element["2"], run_b[1].inner, wire=(RD, 1.0))
         if tap is not None:
-            d.series(fuses[tap[0] - 1].element["2"], fuses[tap[1] - 1].element["1"], wire=(RD, 1.0))
+            fr.series(fuses[tap[0] - 1].element["2"], fuses[tap[1] - 1].element["1"], wire=(RD, 1.0))
         return _Cab()
 
     d = fr.design("demo_parts")

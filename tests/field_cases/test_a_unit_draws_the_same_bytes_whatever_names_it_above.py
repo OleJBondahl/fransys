@@ -23,8 +23,8 @@ def _inner(u: Any) -> _Io:
     second = u.device("P2", "DEMO-LAMP-24")
     third = u.device("P3", "DEMO-LAMP-24")
     for pin in ("1", "2"):
-        u.series(first[pin], second[pin], wire=("WH", 0.75))
-        u.series(first[pin], third[pin], wire=("WH", 0.75))
+        fr.series(first[pin], second[pin], wire=("WH", 0.75))
+        fr.series(first[pin], third[pin], wire=("WH", 0.75))
     return _Io(first)
 
 
@@ -34,7 +34,7 @@ def _outer(u: Any) -> _Io:
     lamp = u.device("P9", "DEMO-LAMP-24")
     peer = u.device("P8", "DEMO-LAMP-24")
     for pin in ("1", "2"):
-        u.series(lamp[pin], peer[pin], wire=("WH", 0.75))
+        fr.series(lamp[pin], peer[pin], wire=("WH", 0.75))
     return _Io(lamp)
 
 

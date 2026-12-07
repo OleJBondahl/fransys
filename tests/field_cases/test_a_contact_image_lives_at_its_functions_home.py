@@ -27,11 +27,11 @@ def _cab(c: fr.Design) -> _Io:
     h1 = c.device("H1", "DEMO-LAMP-24")
     psu = c.device("G1", "DEMO-PSU-24")
     wire = ("WH", 0.75)
-    c.series(psu.output["+"], k1.coil["A1"], wire=wire)
-    c.series(k1.coil["A2"], psu.output["-"], wire=wire)
-    c.series(psu.output["+"], k1.co_1["11"], wire=wire)
-    c.series(k1.co_1["14"], h1.lamp["1"], wire=wire)
-    c.series(h1.lamp["2"], psu.output["-"], wire=wire)
+    fr.series(psu.output["+"], k1.coil["A1"], wire=wire)
+    fr.series(k1.coil["A2"], psu.output["-"], wire=wire)
+    fr.series(psu.output["+"], k1.co_1["11"], wire=wire)
+    fr.series(k1.co_1["14"], h1.lamp["1"], wire=wire)
+    fr.series(h1.lamp["2"], psu.output["-"], wire=wire)
     return _Io(k1)
 
 

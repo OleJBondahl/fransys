@@ -16,12 +16,12 @@ def _build(*, to_box: bool) -> fr.BuildResult:
     with d.function("B", "Relays"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
-        d.series(box["P1"], box["P4"] if to_box else k1.coil["A1"], wire=(BU, 0.5))
+        fr.series(box["P1"], box["P4"] if to_box else k1.coil["A1"], wire=(BU, 0.5))
         if not to_box:
-            d.series(box["P4"], k1.coil["A1"], wire=(BU, 0.5))
-            d.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.5))
-        d.series(box["P2"], k2.coil["A1"], wire=(BU, 0.5))
-        d.series(box["P3"], k2.coil["A2"], wire=(BU, 0.5))
+            fr.series(box["P4"], k1.coil["A1"], wire=(BU, 0.5))
+            fr.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.5))
+        fr.series(box["P2"], k2.coil["A1"], wire=(BU, 0.5))
+        fr.series(box["P3"], k2.coil["A2"], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
 

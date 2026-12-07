@@ -18,8 +18,8 @@ def test_a_channel_pin_wired_under_a_board_is_a_placement_problem() -> None:
     rack = d.device("R1", "DEMO-PCB-IO")
     card = d.device("KE1", "DEMO-PLC-DO-2", parent=rack, position=1)
     relay = d.device("K1", "DEMO-RLY-2CO-24")
-    d.series(card.do_1["1"], relay.coil["A1"], wire=(BU, 0.5))
-    d.series(card.do_2["2"], relay.coil["A2"], wire=(BU, 0.5))
+    fr.series(card.do_1["1"], relay.coil["A1"], wire=(BU, 0.5))
+    fr.series(card.do_2["2"], relay.coil["A2"], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))

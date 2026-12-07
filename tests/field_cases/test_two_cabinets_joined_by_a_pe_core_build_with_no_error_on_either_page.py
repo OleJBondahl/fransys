@@ -19,9 +19,9 @@ class _Side(NamedTuple):
 def _cabinet(tag: str) -> fr.UnitDef[_Side]:
     @fr.unit(_UNITS[tag], revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title=tag, number=f"{tag}-1")
     def body(u: fr.Design) -> _Side:
-        u.earth(u.device(f"M{tag}", "DEMO-MOTOR-4KW").motor["PE"])
+        fr.earth(u.device(f"M{tag}", "DEMO-MOTOR-4KW").motor["PE"])
         pe = u.terminal_strip(f"X{tag}", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True).run("PE", 1)[1]
-        u.earth(pe)
+        fr.earth(pe)
         return _Side(pe)
 
     return body

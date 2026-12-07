@@ -17,8 +17,8 @@ class _Io(NamedTuple):
 def _hub(d: fr.Design) -> _Io:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True)
     h1 = d.device("A1", "DEMO-HUB-PWR", interface=("port_1",))
-    d.series(x1[1].inner, h1.PWR["+"], wire=(BK, 0.5))
-    d.series(x1[2].inner, h1.PWR["-"], wire=(BK, 0.5))
+    fr.series(x1[1].inner, h1.PWR["+"], wire=(BK, 0.5))
+    fr.series(x1[2].inner, h1.PWR["-"], wire=(BK, 0.5))
     return _Io(x1)
 
 

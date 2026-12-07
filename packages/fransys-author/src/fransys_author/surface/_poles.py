@@ -1,4 +1,4 @@
-"""`d.poles`: one-pole contacts of one device as one multi-pole element (API-CLARITY C6.4)."""
+"""`fr.poles`: one-pole contacts of one device as one multi-pole element (API-CLARITY C6.4)."""
 
 from typing import TYPE_CHECKING, override
 
@@ -9,8 +9,8 @@ from fransys_author.surface._throws import THROWS, Throw, states_selector
 from fransys_model.derive import contact_kind_of, is_contact_kind, pole_count
 
 if TYPE_CHECKING:
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._pairing import PartFacts
-    from fransys_author.surface.design import Design
 
 _KIND_WORDS = "contact_no, contact_nc, contact_co or switch"
 
@@ -22,7 +22,7 @@ class Poles(SeriesElement):
     """
 
     def __init__(self, members: tuple[Fn, ...], *, selector: bool) -> None:
-        """Hold `members`; `d.poles` makes these."""
+        """Hold `members`; `fr.poles` makes these."""
         self._members, self._selector = members, selector
         self._label = f"{members[0]._label}.{members[0]._fn.name}"
 
@@ -50,7 +50,7 @@ class Poles(SeriesElement):
         return len(self._members)
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         if self._changeover():
             msg = "a changeover group is two throws: use its .no or .nc"
             raise AuthorError(msg)
@@ -73,31 +73,28 @@ def _refusal(facts: PartFacts, first: Fn, member: Fn) -> str | None:
     """Why `member` cannot stand in a group led by `first`, `None` when it can."""
     fn, where = member._fn, f"{member._label}.{member._fn.name}"
     if not is_contact_kind(fn.kind):
-        return f"{where} is a {fn.kind.value} function: d.poles groups {_KIND_WORDS} functions"
+        return f"{where} is a {fn.kind.value} function: fr.poles groups {_KIND_WORDS} functions"
     if fn.item != first._fn.item:
-        return f"{where} is not a function of {first._label}: d.poles groups one device's contacts"
+        return f"{where} is not a function of {first._label}: fr.poles groups one device's contacts"
     if fn.kind is not first._fn.kind:
         kinds = f"{fn.kind.value} function, not {first._fn.kind.value}"
         return f"{where} is a {kinds}: one kind per group"
     if (count := pole_count(template_poles(facts, member._fn))) != 1:
-        return f"{where} has {count} poles: d.poles groups one-pole functions"
+        return f"{where} has {count} poles: fr.poles groups one-pole functions"
     return None
 
 
 def _members(functions: tuple[object, ...]) -> tuple[Fn, ...]:
-    """`functions` as surface functions; none, or anything else, raises."""
-    if not functions:
-        msg = "d.poles groups one function or more"
-        raise AuthorError(msg)
+    """`functions` as surface functions; anything else raises."""
     members = tuple(one for one in functions if isinstance(one, Fn))
     if len(members) != len(functions):
         other = next(one for one in functions if not isinstance(one, Fn))
-        msg = f"d.poles takes functions of one device (k1.co_1), not {type(other).__name__}"
+        msg = f"fr.poles takes functions of one device (k1.co_1), not {type(other).__name__}"
         raise AuthorError(msg)
     return members
 
 
-def _check(design: Design, members: tuple[Fn, ...], *, selector: bool) -> None:
+def _check(design: Ledger, members: tuple[Fn, ...], *, selector: bool) -> None:
     """Raise on the first member that cannot stand in this group, naming it."""
     facts, ids = design._pairing_facts, [m._fn.id for m in members]
     for member in members:
@@ -110,7 +107,7 @@ def _check(design: Design, members: tuple[Fn, ...], *, selector: bool) -> None:
             raise AuthorError(msg)
 
 
-def group(design: Design, functions: tuple[object, ...], *, selector: bool) -> Poles:
+def group(design: Ledger, functions: tuple[object, ...], *, selector: bool) -> Poles:
     """Check `functions`, write their `PoleGroup` and return the group element."""
     members = _members(functions)
     _check(design, members, selector=selector)

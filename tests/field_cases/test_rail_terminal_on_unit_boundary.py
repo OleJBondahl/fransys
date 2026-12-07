@@ -40,10 +40,10 @@ def _box(u: fr.Design) -> _Io:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
     plus, minus = x1.run("24V", 2, bridged=True, rail=True), x1.run("GND", 2, bridged=True, rail=True)
     dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
-    u.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
-    u.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
-    u.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
-    u.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
+    fr.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
+    fr.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
+    fr.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
     return _Io((plus[1], plus[2], minus[1], minus[2]))
 
 
@@ -54,7 +54,7 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     lamps = (d.device("H1", "DEMO-LAMP-24"), d.device("H2", "DEMO-LAMP-24"))
     for pair, pole in ((io.rail[:2], "1"), (io.rail[2:], "2")):
         for terminal, lamp in zip(pair, lamps, strict=True):
-            d.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
+            fr.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
     (tmp_path / "own.md").write_text("# Rail box\n", encoding="utf-8")
     (tmp_path / "box.md").write_text("# Container\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
@@ -127,9 +127,9 @@ def _source_unit(key: str, names: tuple[str, str] | None) -> Any:
         lamp = u.device("P1", "DEMO-LAMP-24")
         strip = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True).run("GND", 1)
         dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24, names=names)
-        u.series(dc.plus.pin, lamp.lamp["1"], wire=("RD", 0.75))
-        u.series(dc.minus.pin, lamp.lamp["2"], wire=("BK", 0.75))
-        u.series(lamp.lamp["2"], strip[1].inner, wire=("BK", 0.75))
+        fr.series(dc.plus.pin, lamp.lamp["1"], wire=("RD", 0.75))
+        fr.series(dc.minus.pin, lamp.lamp["2"], wire=("BK", 0.75))
+        fr.series(lamp.lamp["2"], strip[1].inner, wire=("BK", 0.75))
         return _Gnd(strip[1])
 
     return make
@@ -158,10 +158,10 @@ def _gnd_top(*, bonded: bool, unit: Any) -> Any:
     @fr.unit("demo-gnd-top", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def top(u: fr.Design) -> _Top:
         first, second, recv = u.add(unit, "X2"), u.add(unit, "X3"), u.add(_gnd_receiver, "R1")
-        u.series(first.out.outer, recv.ground[1].outer, wire=("BK", 0.75))
-        u.series(second.out.outer, recv.ground[2].outer, wire=("BK", 0.75))
+        fr.series(first.out.outer, recv.ground[1].outer, wire=("BK", 0.75))
+        fr.series(second.out.outer, recv.ground[2].outer, wire=("BK", 0.75))
         if bonded:
-            u.series(first.out.outer, second.out.outer, wire=("BK", 0.75))
+            fr.series(first.out.outer, second.out.outer, wire=("BK", 0.75))
         return _Top()
 
     return top
@@ -247,8 +247,8 @@ def _cross_src(u: fr.Design) -> _Cross:
     u.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     u.dc_supply("S", psu)
     for pole, end in (("+", 1), ("-", 2)):
-        u.series(psu.output[pole], lamp.lamp[end], wire=("RD", 0.5))
-        u.series(psu.output[pole], x[end].inner, wire=("RD", 0.5))
+        fr.series(psu.output[pole], lamp.lamp[end], wire=("RD", 0.5))
+        fr.series(psu.output[pole], x[end].inner, wire=("RD", 0.5))
     return _Cross(x)
 
 
@@ -258,7 +258,7 @@ def _cross_load(u: fr.Design) -> _Cross:
     x = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True).run("G", 2)
     for lamp in lamps:
         for end in (1, 2):
-            u.series(x[end].inner, lamp.lamp[end], wire=("RD", 0.5))
+            fr.series(x[end].inner, lamp.lamp[end], wire=("RD", 0.5))
     return _Cross(x)
 
 
@@ -268,7 +268,7 @@ def _not_drawn(tmp_path: Path) -> fr.BuildResult:
     plant = d.location("PLANT", "Plant room")
     one, two = d.add(_cross_src, "U1", place=None), d.add(_cross_load, "U2", place=None)
     for end in (1, 2):
-        d.series(one.strip[end].outer, two.strip[end].outer, wire=("RD", 0.5))
+        fr.series(one.strip[end].outer, two.strip[end].outer, wire=("RD", 0.5))
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
     for name in ("cross-src", "cross-load", "plant"):
         (tmp_path / f"{name}.md").write_text("# Unit\n", encoding="utf-8")
@@ -290,11 +290,11 @@ def _bare_grounds(u: fr.Design) -> _Cross:
     psu, h1, h2 = u.device("T1", "DEMO-PSU-24"), u.device("H1", "DEMO-LAMP-24"), u.device("H2", "DEMO-LAMP-24")
     u.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     u.dc_supply("S", psu)
-    u.series(psu.output["+"], x10[1].inner, wire=("BU", 0.5))
-    u.series(x10[1].inner, h1.lamp[1], wire=("BU", 0.5))
-    u.series(x10[2].inner, h2.lamp[1], wire=("BU", 0.5))
-    u.series(psu.output["-"], h1.lamp[2], wire=("BU", 0.5))
-    u.series(psu.output["-"], h2.lamp[2], wire=("BU", 0.5))
+    fr.series(psu.output["+"], x10[1].inner, wire=("BU", 0.5))
+    fr.series(x10[1].inner, h1.lamp[1], wire=("BU", 0.5))
+    fr.series(x10[2].inner, h2.lamp[1], wire=("BU", 0.5))
+    fr.series(psu.output["-"], h1.lamp[2], wire=("BU", 0.5))
+    fr.series(psu.output["-"], h2.lamp[2], wire=("BU", 0.5))
     return _Cross(x10)
 
 
@@ -318,7 +318,7 @@ class _Board(NamedTuple):
 @fr.unit("demo-busbar-board", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _busbar_board(u: fr.Design) -> _Board:
     x, w = (u.device(name, "MATE-CONN-6", interface=True) for name in ("X", "W"))
-    u.series(x["2"], w["2"], wire=fr.BUSBAR)
+    fr.series(x["2"], w["2"], wire=fr.BUSBAR)
     return _Board(x, w)
 
 
@@ -326,11 +326,11 @@ def _busbar_cabinet(tmp_path: Path) -> fr.BuildResult:
     @fr.unit("demo-busbar-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def cab(c: fr.Design) -> _Board:
         board = c.add(_busbar_board, "A1")
-        c.mate(c.device(None, "MATE-CONN-6", name="plug"), board.x)
+        fr.mate(c.device(None, "MATE-CONN-6", name="plug"), board.x)
         strip = c.terminal_strip("T1", "DEMO-TB-2.5")
         live, zero = strip.run("24V", 2, bridged=True, rail=True), strip.run("0V", 3, bridged=True, rail=True)
         c.dc_supply("0V-SRC", plus=live[1], minus=zero[1], voltage=24, names=("24V", "GND"))
-        c.series(board.w["2"], zero[2], wire=("WH", 0.25))
+        fr.series(board.w["2"], zero[2], wire=("WH", 0.25))
         return _Board(board.x, board.w)
 
     d = fr.design("demo_parts", "mate_parts")

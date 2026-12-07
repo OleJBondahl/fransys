@@ -22,8 +22,8 @@ def _sense(*, unused: bool, wired: bool) -> Any:
         holder = u.device("F1", "DEMO-FUSE-HOLDER-PCB", parent=board, unused=unused)
         if wired:
             lamp = u.device("H1", "DEMO-LAMP-24", parent=board)
-            u.series(holder["1"], lamp["1"], wire=("RD", 50))
-            u.series(holder["2"], lamp["2"], wire=("BU", 50))
+            fr.series(holder["1"], lamp["1"], wire=("RD", 50))
+            fr.series(holder["2"], lamp["2"], wire=("BU", 50))
         return _Io()
 
     d = fr.design("demo_parts")
@@ -56,8 +56,8 @@ def _lone_lamp(cover: Path, *, unused: bool) -> Any:
     def unit(u: Any) -> _Io:
         u.device("H1", "DEMO-LAMP-24", unused=unused)
         h2, h3 = u.device("H2", "DEMO-LAMP-24"), u.device("H3", "DEMO-LAMP-24")
-        u.series(h2["1"], h3["1"], wire=("RD", 50))  # a drawn page
-        u.series(h2["2"], h3["2"], wire=("BU", 50))
+        fr.series(h2["1"], h3["1"], wire=("RD", 50))  # a drawn page
+        fr.series(h2["2"], h3["2"], wire=("BU", 50))
         return _Io()
 
     d = fr.design("demo_parts", place="C1")

@@ -30,8 +30,8 @@ def _board(u: Any) -> Any:
     with u.function("F1", "Board circuit"):
         x = u.device("X1", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
         lamp = u.device("K1", "DEMO-LAMP-24", parent=pcb)
-    u.series(x[1], lamp["1"], wire=(BK, 0.5))
-    u.series(x[2], lamp["2"], wire=(BU, 0.5))
+    fr.series(x[1], lamp["1"], wire=(BK, 0.5))
+    fr.series(x[2], lamp["2"], wire=(BU, 0.5))
     return _Io(X1=x)
 
 

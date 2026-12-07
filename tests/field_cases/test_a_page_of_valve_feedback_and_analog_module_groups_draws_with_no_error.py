@@ -23,7 +23,7 @@ def _filler(d: Any, order: list[Any], tag: str, name: str, rails: Any) -> None:
         for k in range(n):
             lamp = d.device(f"{tag}H{k + 1}", "DEMO-LAMP-24")
             t = len(order) * 8 + 2 + k
-            d.series(x24[t].inner, lamp.lamp, x0[t].inner, wire=(BU, 0.5))
+            fr.series(x24[t].inner, lamp.lamp, x0[t].inner, wire=(BU, 0.5))
     order.append(g)
 
 
@@ -41,12 +41,12 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
         dc = d.dc_supply("S", psu)
         x24 = d.terminal_strip("X24", "DEMO-TB-FUSE-2.5", 29, bridged=True)
         x0 = d.terminal_strip("X1", "DEMO-TB-2.5", 29, bridged=True)
-        d.series(dc.plus, x24[1].inner, wire=(BU, 0.5))
-        d.series(dc.minus, x0[1].inner, wire=(BU, 0.5))
+        fr.series(dc.plus, x24[1].inner, wire=(BU, 0.5))
+        fr.series(dc.minus, x0[1].inner, wire=(BU, 0.5))
     f24 = d.terminal_strip("XD24", "DEMO-TB-2.5", 124, bridged=True)
     f0 = d.terminal_strip("XD1", "DEMO-TB-2.5", 124, bridged=True)
-    d.series(x24[27].inner, f24[1].inner, wire=(BU, 0.5))
-    d.series(x0[27].inner, f0[1].inner, wire=(BU, 0.5))
+    fr.series(x24[27].inner, f24[1].inner, wire=(BU, 0.5))
+    fr.series(x0[27].inner, f0[1].inner, wire=(BU, 0.5))
     rails = (f24, f0)
     order.append(g)
     for t in ("S2", "S3"):
@@ -61,8 +61,8 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
         with d.function(f"VP{k}", f"Valve power {k}") as g:
             act = d.device(f"V{k}", "DEMO-ACT-4P-2SW")
             w = d.cable(f"W{k}", "DEMO-CBL-8G0.75", length_m=10)
-            d.series(x24[8 + k].outer, w, act.power, w, x0[8 + k].outer)
-            d.series(x24[11 + k].outer, w, act.drive, w, x0[11 + k].outer)
+            fr.series(x24[8 + k].outer, w, act.power, w, x0[8 + k].outer)
+            fr.series(x24[11 + k].outer, w, act.drive, w, x0[11 + k].outer)
         order.append(g)
         acts.append(act)
         cables.append(w)
@@ -81,7 +81,7 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
         with d.function(f"VB{k}", f"Valve feedback {k}"):
             for s, core_pair in ((acts[k - 1].sw_1, 0), (acts[k - 1].sw_2, 1)):
                 t = 2 * k + core_pair if k < 3 else 6 + core_pair
-                d.series(x24[t].outer, cables[k - 1], s, cables[k - 1], di[0 if k < 3 else 1])
+                fr.series(x24[t].outer, cables[k - 1], s, cables[k - 1], di[0 if k < 3 else 1])
     # 1 gas inputs
     _filler(d, order, "GI", "Gas inputs", rails)
     # 2 pressure sensors on module A, 3 RTD sensors, 1 fan-current sensor, 1 current transmitter
@@ -101,31 +101,31 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
             f = getattr(mod, f"rtd_{ch}")
             for pin in ("1", "2", "3"):
                 mp = str(int(pin) + 4 * (ch - 1))
-                d.pair(f[mp], w, s.loop["2" if pin == "3" else pin])
+                fr.pair(f[mp], w, s.loop["2" if pin == "3" else pin])
             w.spare()
         order.append(g)
     with d.function("CT", "Fan current and transmitter") as g:
         fan = d.device("B6", "DEMO-SENSOR-2W")
-        d.series(x24[21].inner, fan.sig["1"], wire=(BU, 0.5))
-        d.series(fan.sig["2"], x0[21].inner, wire=(BU, 0.5))
+        fr.series(x24[21].inner, fan.sig["1"], wire=(BU, 0.5))
+        fr.series(fan.sig["2"], x0[21].inner, wire=(BU, 0.5))
         s = d.device("B7", "DEMO-SENSOR-2W")
         w = d.cable("WT", "DEMO-CBL-3X0.34", length_m=10)
-        d.pair(ai_b.ai_1, w, s.sig)
+        fr.pair(ai_b.ai_1, w, s.sig)
     order.append(g)
     # 1 PLC controller, 1 analog module group, 1 digital output group
     with d.function("PLC", "Controller") as g:
         cpu = d.device("A90", "DEMO-PLC-CPU", parent=rack)
-        d.series(x24[20].inner, cpu.power["24V"], wire=(BU, 0.5))
-        d.series(cpu.power["0V"], x0[20].inner, wire=(BU, 0.5))
+        fr.series(x24[20].inner, cpu.power["24V"], wire=(BU, 0.5))
+        fr.series(cpu.power["0V"], x0[20].inner, wire=(BU, 0.5))
     order.append(g)
     order.append(am)
     with d.function("DO", "Digital outputs") as g:
         do = d.device("A7", "DEMO-PLC-DO-2", parent=rack)
         lamp = d.device("HO", "DEMO-LAMP-24")
-        d.series(do.do_1["1"], lamp.lamp["1"], wire=(BU, 0.5))
-        d.series(lamp.lamp["2"], x0[22].inner, wire=(BU, 0.5))
+        fr.series(do.do_1["1"], lamp.lamp["1"], wire=(BU, 0.5))
+        fr.series(lamp.lamp["2"], x0[22].inner, wire=(BU, 0.5))
     order.append(g)
-    d.layout.order(*order)
+    fr.layout.order(*order)
     if hide:
         d.layout.profile(hide_unused_pins=True)
     return d, cab

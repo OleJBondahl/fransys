@@ -14,10 +14,10 @@ def test_a_fixed_channel_inside_a_parallel_is_skipped_by_a_later_whole_module() 
     d, dc, a1 = plc_di_design()
     first = d.device("S1", "DEMO-PB-NC")
     first.sw.plc(fr.DI, "First")
-    d.series(dc, first.sw, d.parallel(a1.di_1, a1.di_3), wire=(BU, 0.75))  # each member's run ends on its PLC input
+    fr.series(dc, first.sw, fr.parallel(a1.di_1, a1.di_3), wire=(BU, 0.75))  # each member's run ends on its PLC input
     second = d.device("S3", "DEMO-PB-NC")
     second.sw.plc(fr.DI, "Second")
-    d.series(dc, second.sw, a1, wire=(BU, 0.75))
+    fr.series(dc, second.sw, a1, wire=(BU, 0.75))
     result = fr.build(d)
     rows = plc_channel_rows(result.model)
     assert {row.signal_name: row.pin for row in rows if row.signal_name} == {
@@ -32,5 +32,5 @@ def test_a_one_pin_channel_in_the_middle_of_a_loop_is_overfilled() -> None:
     first = d.device("S1", "DEMO-PB-NC")
     coil = d.device("K1", "DEMO-CTR-3P-24")
     minus = d.dc_supply("24VDC-B", d.device("G2", "DEMO-PSU-24"), names=("N24", "N0")).minus
-    d.series(dc, first.sw, d.parallel(a1.di_1, coil.coil), minus, wire=(BU, 0.75))
+    fr.series(dc, first.sw, fr.parallel(a1.di_1, coil.coil), minus, wire=(BU, 0.75))
     expect_codes(fr.build(d), "POINT_OVERFILLED")  # the loop puts feed, line and load on the one-pin channel A1:1 (R4295, R4299)

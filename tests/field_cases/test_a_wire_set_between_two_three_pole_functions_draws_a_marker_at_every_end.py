@@ -27,7 +27,7 @@ def _built(shape: str) -> fr.BuildResult:
     else:
         pairs = [(k.main[p], m.motor[q]) for k, m in ((k1, m1), (k2, m2)) for p, q in _PHASES]
     for a, b in pairs:
-        d.series(a, b, wire=(BK, 2.5))
+        fr.series(a, b, wire=(BK, 2.5))
     return fr.build(d, unit_document(cab), unit_document(fld))
 
 

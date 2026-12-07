@@ -26,11 +26,11 @@ def _cabinet(phases: int, *, rail: bool) -> Any:
         with u.function("SUP", "Supply"):
             x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
             ls = tuple(x1.run(f"L{k}", 1) for k in range(1, phases + 1))
-            pe1 = x1.run("PE", 1)
+            pe1 = x1.run("PE", 1, rail=True)
             for k, run in enumerate(ls, 1):
                 lamp = u.device(f"H{k}", "DEMO-LAMP-24")
-                u.series(run[1].inner, lamp["1"], wire=(BU, 0.5))
-                u.series(lamp["2"], pe1[1].inner, wire=(GNYE, 0.5))
+                fr.series(run[1].inner, lamp["1"], wire=(BU, 0.5))
+                fr.series(lamp["2"], pe1[1].inner, wire=(GNYE, 0.5))
         x3 = u.terminal_strip("X3", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         pe3 = x3.run("PE", 2, bridged=rail, rail=rail)
         outgoing = []
@@ -38,8 +38,8 @@ def _cabinet(phases: int, *, rail: bool) -> Any:
             with u.function(f"P{n}", f"Pump {n}"):
                 outgoing.append(pe3[n])
         for pe in outgoing:
-            u.series(pe1[1], pe, wire=fr.BUSBAR)
-        u.earth(pe1[1], *outgoing)
+            fr.series(pe1[1], pe, wire=fr.BUSBAR)
+        fr.earth(pe1[1], *outgoing)
         return _Io(ls, pe1, pe3)
 
     return cab
@@ -52,13 +52,13 @@ def _build(phases: int, *, rail: bool = False) -> fr.BuildResult:
     with d.function("IN", "Incoming"):
         x0 = d.terminal_strip("X2", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", external=True)
         for k, run in enumerate(cab.LS, 1):
-            d.series(x0.run(f"L{k}", 1)[1].inner, run[1].outer, wire=(BU, 0.5))
-        d.series(x0.run("PE", 1)[1].inner, cab.PE[1].outer, wire=(GNYE, 0.5))
+            fr.series(x0.run(f"L{k}", 1)[1].inner, run[1].outer, wire=(BU, 0.5))
+        fr.series(x0.run("PE", 1)[1].inner, cab.PE[1].outer, wire=(GNYE, 0.5))
     with d.function("OUT", "Outgoing"):
         x9 = d.terminal_strip("X9", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", external=True)
         outs = x9.run("PE", 2)
         for n in (1, 2):
-            d.series(cab.PE_OUT[n].outer, outs[n].inner, wire=(GNYE, 0.5))
+            fr.series(cab.PE_OUT[n].outer, outs[n].inner, wire=(GNYE, 0.5))
     return fr.build(d, unit_document(cabinet), unit_document(cab))
 
 
@@ -88,10 +88,9 @@ def free() -> fr.BuildResult:
     return _build(phases=0, rail=True)
 
 
-def test_a_flagged_pe_strip_draws_no_symbol_at_its_terminals_and_the_unflagged_ones_do(free: fr.BuildResult) -> None:
-    """G08-POWER: the declared PE rail strip X3 draws no earth symbol; an unflagged terminal on the net draws its own."""
+def test_a_flagged_pe_strip_draws_no_symbol_at_its_terminals(free: fr.BuildResult) -> None:
+    """G08-POWER, R4001: the declared PE rail strip X3 draws no earth symbol at its terminals; the rail flag decides."""
     assert _earth_symbols_at(free, "X3") == 0
-    assert _earth_symbols_at(free, "X1") > 0
 
 
 def test_a_blocked_earth_run_draws_its_symbols(

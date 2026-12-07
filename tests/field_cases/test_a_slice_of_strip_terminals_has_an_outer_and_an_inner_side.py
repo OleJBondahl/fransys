@@ -27,25 +27,25 @@ def _design() -> tuple[fr.Design, fr.TerminalStrip, Any]:
 
 def _outer_run_by_slice() -> set[frozenset[Any]]:
     d, x1, q = _design()
-    d.series(x1[1:4].outer, q.element, wire=(BK, 2.5))
+    fr.series(x1[1:4].outer, q.element, wire=(BK, 2.5))
     return _ends(d)
 
 
 def _outer_run_by_tuple() -> set[frozenset[Any]]:
     d, x1, q = _design()
-    d.series((x1[1].outer, x1[2].outer, x1[3].outer), q.element, wire=(BK, 2.5))
+    fr.series((x1[1].outer, x1[2].outer, x1[3].outer), q.element, wire=(BK, 2.5))
     return _ends(d)
 
 
 def _inner_run_by_slice() -> set[frozenset[Any]]:
     d, x1, q = _design()
-    d.series(q.element, x1[1:4].inner, wire=(BK, 2.5))
+    fr.series(q.element, x1[1:4].inner, wire=(BK, 2.5))
     return _ends(d)
 
 
 def _inner_run_by_tuple() -> set[frozenset[Any]]:
     d, x1, q = _design()
-    d.series(q.element, (x1[1].inner, x1[2].inner, x1[3].inner), wire=(BK, 2.5))
+    fr.series(q.element, (x1[1].inner, x1[2].inner, x1[3].inner), wire=(BK, 2.5))
     return _ends(d)
 
 

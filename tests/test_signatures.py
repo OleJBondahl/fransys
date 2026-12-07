@@ -108,5 +108,5 @@ def test_signature_and_hints_resolve(obj: object) -> None:
         typing.get_type_hints(obj)
 
 
-def test_terminal_scope_is_not_a_constructor_parameter() -> None:
-    assert "_scope" not in inspect.signature(fr.Terminal).parameters
+def test_terminal_scope_is_a_keyword_only_constructor_field() -> None:
+    assert inspect.signature(fr.Terminal).parameters["_scope"].kind is inspect.Parameter.KEYWORD_ONLY

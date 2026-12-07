@@ -32,8 +32,8 @@ def _board(u: Any) -> _Io:
     pcb = u.device("A1", "DEMO-PCB-IO")
     x7 = u.device("X7", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
     lamp = u.device("H1", "DEMO-LAMP-24", parent=pcb)
-    u.series(x7[1], lamp["1"], wire=(BK, 0.5))
-    u.series(x7[2], lamp["2"], wire=(BK, 0.5))
+    fr.series(x7[1], lamp["1"], wire=(BK, 0.5))
+    fr.series(x7[2], lamp["2"], wire=(BK, 0.5))
     return _Io(x7)
 
 
@@ -43,14 +43,14 @@ def _cabinet(u: Any) -> _Open:
     board = u.add(_board, "U1")
     pe = u.terminal_strip("X2", "DEMO-TB-PE-2.5")
     for i, name in enumerate(("M1", "M2"), 1):
-        u.series(u.device(name, "DEMO-MOTOR-4KW").motor["PE"], pe[i].inner, wire=(GNYE, 2.5))
+        fr.series(u.device(name, "DEMO-MOTOR-4KW").motor["PE"], pe[i].inner, wire=(GNYE, 2.5))
     far = u.device("P6", "DEMO-CONN-2P")
-    u.series(far[2], board.X7[3], wire=(BK, 0.5))
+    fr.series(far[2], board.X7[3], wire=(BK, 0.5))
     strip = u.terminal_strip("X1", "DEMO-TB-2.5")
     head = u.device("S1", "DEMO-HEAD-ESTOP")
     block = u.device(None, "DEMO-BLOCK-1NC", name="block-1", parent=head)
-    u.series(strip[1].inner, block["11"], wire=(BK, 0.5))
-    u.series(block["12"], strip[2].inner, wire=(BK, 0.5))
+    fr.series(strip[1].inner, block["11"], wire=(BK, 0.5))
+    fr.series(block["12"], strip[2].inner, wire=(BK, 0.5))
     return _Open()
 
 
@@ -74,7 +74,7 @@ def _parallel_loop() -> Any:
     def _loop(u: Any) -> _Open:
         dc = u.dc_supply("24VDC", u.device("G1", "DEMO-PSU-24"))
         lamps = [u.device(f"H{n}", "DEMO-LAMP-24") for n in (1, 2, 3)]
-        u.series(dc.plus, u.parallel(lamps[2].lamp, lamps[0].lamp, lamps[1].lamp), dc.minus, wire=(BK, 0.5))
+        fr.series(dc.plus, fr.parallel(lamps[2].lamp, lamps[0].lamp, lamps[1].lamp), dc.minus, wire=(BK, 0.5))
         return _Open()
 
     d.add(_loop, "C1", place=cab)

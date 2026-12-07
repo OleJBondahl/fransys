@@ -46,14 +46,14 @@ def motor_feeder_case_drafts(starters: int = 3, *, control: bool = True) -> tupl
             for i, (a, b) in enumerate((("1", "2"), ("3", "4"), ("5", "6"))):
                 t = x3[3 * s + i + 1]
                 src = q0.element[b] if s == 0 else x3[3 * (s - 1) + i + 1].inner
-                d.series(src, t.inner, wire=POWER)
-                d.series(t.outer, f.element[a], wire=POWER)
-                d.series(f.element[b], q.main[a], wire=POWER)
-                d.series(q.main[b], ol.main[a], wire=POWER)
-                d.series(ol.main[b], m.motor["UVW"[i]], wire=POWER)
+                fr.series(src, t.inner, wire=POWER)
+                fr.series(t.outer, f.element[a], wire=POWER)
+                fr.series(f.element[b], q.main[a], wire=POWER)
+                fr.series(q.main[b], ol.main[a], wire=POWER)
+                fr.series(ol.main[b], m.motor["UVW"[i]], wire=POWER)
             if control:
-                d.series(live, ol.aux, q.aux_nc, q.coil, rail, wire=CONTROL)
-                d.series(live, q.aux, h.lamp, rail, wire=CONTROL)
+                fr.series(live, ol.aux, q.aux_nc, q.coil, rail, wire=CONTROL)
+                fr.series(live, q.aux, h.lamp, rail, wire=CONTROL)
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)

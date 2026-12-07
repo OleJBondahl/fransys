@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+import fransys as fr
 import pytest
 from fransys_author import AuthorError
 from fransys_author.surface import design
@@ -89,7 +90,7 @@ def test_wired_then_spare_and_marked_twice_raise(lib: Draft) -> None:
 def test_series_marks_an_unlanded_gnye_core_spare(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1, x1 = d.device("Q1", "TEST-MCB-3P"), d.terminal_strip("X1", "TEST-TERM")  # no PE anywhere
-    d.series(q1.main, d.cable("W1", FOUR), x1, wire=("BK", 2.5))
+    fr.series(q1.main, d.cable("W1", FOUR), x1, wire=("BK", 2.5))
     assert 4 in open_core_at(d)
 
 

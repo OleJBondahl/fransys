@@ -64,20 +64,20 @@ def build_field(d: fr.Design, supply: Supply, plc: Plc, strings: int) -> Field:
         _terminals(pack, 2)
     ov_loop = tuple(run[1] for run in ov_runs)
     for n, terminal in enumerate(ov_loop, start=1):
-        d.series(terminal, getattr(plc.dio, f"di_{4 + n}")[str(4 + n)], wire=(WHITE, SIGNAL_GAUGE))
+        fr.series(terminal, getattr(plc.dio, f"di_{4 + n}")[str(4 + n)], wire=(WHITE, SIGNAL_GAUGE))
     for n, run in enumerate(switches, start=1):
-        d.series(
+        fr.series(
             (supply.x1[LEVEL_POLES[n - 1]].inner, supply.x2[LEVEL_POLES[n - 1]].inner),
             (run[1], run[3]),
             wire=((RD, SIGNAL_GAUGE), (BK, SIGNAL_GAUGE)),
         )
-        d.series(run[2], getattr(plc.di, f"di_{n}")[str(n)], wire=(WHITE, SIGNAL_GAUGE))
+        fr.series(run[2], getattr(plc.di, f"di_{n}")[str(n)], wire=(WHITE, SIGNAL_GAUGE))
     for pin in (1, 2):
-        d.series(lt01[pin], plc.ai.ai_current_1[pin], wire=(WHITE, SIGNAL_GAUGE))
+        fr.series(lt01[pin], plc.ai.ai_current_1[pin], wire=(WHITE, SIGNAL_GAUGE))
     for (channel, first), run in zip(((1, 1), (2, 5)), rtds, strict=True):
         for pin in (1, 2, 3):
-            d.series(run[pin], getattr(plc.rtd, f"rtd_{channel}")[str(first + pin - 1)], wire=(WHITE, SIGNAL_GAUGE))
-    d.series((supply.x1[POLE_PACK].inner, supply.x2[POLE_PACK].inner), (pack[1], pack[2]), wire=((RD, PACK_SUPPLY_GAUGE), (BK, PACK_SUPPLY_GAUGE)))
+            fr.series(run[pin], getattr(plc.rtd, f"rtd_{channel}")[str(first + pin - 1)], wire=(WHITE, SIGNAL_GAUGE))
+    fr.series((supply.x1[POLE_PACK].inner, supply.x2[POLE_PACK].inner), (pack[1], pack[2]), wire=((RD, PACK_SUPPLY_GAUGE), (BK, PACK_SUPPLY_GAUGE)))
     return Field(
         ov_loop,
         _terminals(lt01, 2),
@@ -97,16 +97,16 @@ def build_estop(d: fr.Design, strings: tuple[String, ...], supply: Supply, plc: 
         x3 = d.terminal_strip("X3", TERMINAL, interface=True)
         out = x3.run("ESTOP_OUT", 1)[1]
         back = x3.run("ESTOP_BACK", 1)[1]
-    d.series(supply.x1[POLE_ESTOP].inner, s1.nc_1, wire=(RD, 0.5))
-    d.series(s1.nc_1, out, wire=(WHITE, 0.5))
-    d.series(strings[0].j1_plug[3], back, wire=(WHITE, 0.5))
-    d.series(supply.x1[POLE_S1_CONTACT_2].inner, s1.nc_2, wire=(RD, SIGNAL_GAUGE))
-    d.series(s1.nc_2, plc.di.di_3["3"], wire=(WHITE, SIGNAL_GAUGE))
+    fr.series(supply.x1[POLE_ESTOP].inner, s1.nc_1, wire=(RD, 0.5))
+    fr.series(s1.nc_1, out, wire=(WHITE, 0.5))
+    fr.series(strings[0].j1_plug[3], back, wire=(WHITE, 0.5))
+    fr.series(supply.x1[POLE_S1_CONTACT_2].inner, s1.nc_2, wire=(RD, SIGNAL_GAUGE))
+    fr.series(s1.nc_2, plc.di.di_3["3"], wire=(WHITE, SIGNAL_GAUGE))
     return Estop(out, back)
 
 
 def build_ntcs(d: fr.Design, bdv: Any) -> None:
     for k, (pin_a, pin_b) in enumerate(NTC_PORTS, start=1):
         ntc = d.device(f"NTC-0{k}", NTC)
-        d.series(getattr(bdv, f"temp_{k}")[pin_a], ntc.ntc["1"], wire=(WHITE, SIGNAL_GAUGE))
-        d.series(getattr(bdv, f"temp_{k}")[pin_b], ntc.ntc["2"], wire=(WHITE, SIGNAL_GAUGE))
+        fr.series(getattr(bdv, f"temp_{k}")[pin_a], ntc.ntc["1"], wire=(WHITE, SIGNAL_GAUGE))
+        fr.series(getattr(bdv, f"temp_{k}")[pin_b], ntc.ntc["2"], wire=(WHITE, SIGNAL_GAUGE))

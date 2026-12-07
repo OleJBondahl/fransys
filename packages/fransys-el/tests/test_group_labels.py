@@ -20,7 +20,7 @@ def _feed(d: fr.Design) -> _Feed:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True)
     h1 = d.device("H1", "DEMO-LAMP-24")
     with d.function("FEED", "Unit's own feed"):
-        d.series(x1[1], h1, x1[2], wire=(BU, 0.75))
+        fr.series(x1[1], h1, x1[2], wire=(BU, 0.75))
     return _Feed(x1)
 
 
@@ -30,8 +30,8 @@ def _model():
     g2 = d.device("G2", "DEMO-PSU-24")
     dc = d.dc_supply("24VDC2", g2.output)
     with d.function("FEED", "The design's feed"):
-        d.series(dc.plus, io.X1[1], wire=(BU, 0.75))
-        d.series(io.X1[2], dc.minus, wire=(BU, 0.75))
+        fr.series(dc.plus, io.X1[1], wire=(BU, 0.75))
+        fr.series(io.X1[2], dc.minus, wire=(BU, 0.75))
     return built(d).model
 
 

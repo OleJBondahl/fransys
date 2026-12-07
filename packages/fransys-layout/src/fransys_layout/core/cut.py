@@ -66,7 +66,7 @@ def cut_pages(
         for cell in (cell for lane in c.lanes for cell in lane.cells):
             done.where.setdefault(cell.sym, done.where[c.id])
     where = done.where
-    tagged = across(flow, where, done.refs, problem.nets)
+    tagged = across(flow, where, problem.nets)
     flow = tag_links(flow, tagged)
     planned = with_copies(
         [*(on_pages(r, where) for r in folds), *done.refs, *spilled(blocks, flow, where, problem), *tagged],

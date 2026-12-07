@@ -12,7 +12,7 @@ def _no_pe_design() -> fr.Design:
     q1 = d.device("Q1", "DEMO-ISO-4P")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
     q2 = d.device("Q2", "DEMO-ISO-4P")
-    d.series(q1.main, w1, q2.main)
+    fr.series(q1.main, w1, q2.main)
     return d
 
 
@@ -21,7 +21,7 @@ def _pe_design() -> fr.Design:
     q1 = d.device("Q1", "DEMO-MCB-3P")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
     m1 = d.device("M1", "DEMO-MOTOR-4KW")
-    d.series(q1.element, w1, m1.motor)
+    fr.series(q1.element, w1, m1.motor)
     return d
 
 
@@ -50,8 +50,8 @@ def test_with_a_pe_end_the_earth_core_lands_on_that_pe_pin_only() -> None:
 def test_with_a_pe_end_too_few_cores_says_free_cores_not_missing_pe() -> None:
     d = fr.design("demo_parts")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
-    d.series(d.device("Q1", "DEMO-MCB-3P").element, w1, d.device("M1", "DEMO-MOTOR-4KW").motor)
+    fr.series(d.device("Q1", "DEMO-MCB-3P").element, w1, d.device("M1", "DEMO-MOTOR-4KW").motor)
     q2 = d.device("Q2", "DEMO-MCB-3P")
     with pytest.raises(AuthorError, match=r"W1 has 0 free cores for 3 poles") as raised:
-        d.series(q2.element, w1, d.device("M2", "DEMO-MOTOR-4KW").motor)
+        fr.series(q2.element, w1, d.device("M2", "DEMO-MOTOR-4KW").motor)
     assert "PE end" not in str(raised.value)

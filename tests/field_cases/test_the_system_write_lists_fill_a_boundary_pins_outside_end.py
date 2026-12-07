@@ -22,7 +22,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-edge-inner", text="1", by="AB", **_REL)
 def _inner(d: Any) -> _Io:
     x1 = d.terminal_strip("X1", _TB, 1, interface=True)
-    d.series(x1[1].inner, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    fr.series(x1[1].inner, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
     return _Io(x1)
 
 
@@ -30,7 +30,7 @@ def _inner(d: Any) -> _Io:
 def _box(d: Any) -> _Io:
     inner = d.add(_inner, "U1")
     x9 = d.terminal_strip("X9", _TB, 1, interface=True)
-    d.series(inner.X1[1].outer, x9[1].inner, wire=(BK, 2.5))
+    fr.series(inner.X1[1].outer, x9[1].inner, wire=(BK, 2.5))
     return _Io(x9)
 
 
@@ -130,7 +130,7 @@ def written_unit_cable(tmp_path_factory: pytest.TempPathFactory) -> _Written:
     w9 = d.cable("W9", "DEMO-CBL-4G1.5", place=field)
     w9.core(1, k9.coil["A1"], motor["U"])
     x8 = d.terminal_strip("X8", _TB, 1, place=field)
-    d.series(k9.coil["A2"], x8[1].outer, wire=(BK, 2.5))
+    fr.series(k9.coil["A2"], x8[1].outer, wire=(BK, 2.5))
     (root / "cab.md").write_text("# cab\n", encoding="utf-8")
     cab = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-edge-cab", cover=root / "cab.md")
     result = fr.build(d, cab, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, field, cover=root / "cab.md"))

@@ -30,7 +30,7 @@ def _bar(revision: int, wired: tuple[str, ...]) -> Any:
         pe = u.terminal_strip("X1", "DEMO-TB-PE-2.5")
         motors = {n: u.device(n, "DEMO-MOTOR-4KW") for n in ("M1", "M2", "M3")}
         for i, name in enumerate(wired, 1):
-            u.series(motors[name].motor["PE"], pe[i], wire=(GNYE, 2.5))
+            fr.series(motors[name].motor["PE"], pe[i], wire=(GNYE, 2.5))
         return _Open()
 
     return bar

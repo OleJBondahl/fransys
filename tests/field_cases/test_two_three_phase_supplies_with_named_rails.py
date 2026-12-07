@@ -22,8 +22,8 @@ def _design(names: tuple[str, ...]) -> fr.Design:
     it = d.ac_supply("AUX230V", _STAR_VOLTS, *(x1[n] for n in (1, 2, 3)), names=names)
     q2 = d.device("Q2", "DEMO-CTR-3P-24")
     for pole, rail in enumerate((mains.L1, mains.L2, mains.L3)):
-        d.series(rail, d.device(f"F{pole + 1}", "DEMO-MCB-C6").element, out_a, wire=(BK, 2.5))
-    d.series(it, q2.main, out_b, wire=(BK, 2.5))
+        fr.series(rail, d.device(f"F{pole + 1}", "DEMO-MCB-C6").element, out_a, wire=(BK, 2.5))
+    fr.series(it, q2.main, out_b, wire=(BK, 2.5))
     return d
 
 

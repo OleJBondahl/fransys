@@ -46,7 +46,7 @@ finding is raised, and the device is no interface field. A device the unit retur
 too. A function declared unused but wired gives `UNUSED_POINT_WIRED`. The tuple the function returns names the devices a
 container can reach: `io.X1` is the field `X1`. A misspelt field is a type-checker error. A field may hold a nested unit's interface field. That connector, strip, run or terminal becomes this unit's interface too, one level at a time, and prints its full path. The black box a page draws for a nested unit is the unit directly in the page's unit that holds it. A field that holds a strip, a run or a terminal is
 typed `fr.TerminalStrip`, `fr.Run` or `fr.Terminal`.
-`d.series` from a container reach the unit strip's free boundary terminals, the PE core the unit's PE run, and never add one.
+`fr.series` from a container reach the unit strip's free boundary terminals, the PE core the unit's PE run, and never add one.
 Carry a strip or a run in the interface when a container wires several terminals in one series, as `io.x5[1:5]`. Separate `fr.Terminal` fields cannot be sliced.
 
 A device with several functions takes the names of the boundary ones: `interface=("x1",),
@@ -146,10 +146,10 @@ def cabinet(d: fr.Design) -> CabinetIo:
 d = fr.design("demo_parts")
 pc = d.add(cabinet, "PC")
 lamp = d.device("H1", "DEMO-LAMP-24")
-d.series(pc.x3[1], lamp["1"], wire=("RD", 2.5))
-d.series(pc.x3[2], lamp["2"], wire=("BU", 2.5))
+fr.series(pc.x3[1], lamp["1"], wire=("RD", 2.5))
+fr.series(pc.x3[2], lamp["2"], wire=("BU", 2.5))
 m1, m2 = d.device("U1", "DEMO-MODULE-2P-COM4"), d.device("U2", "DEMO-MODULE-2P-COM4")
-d.series(m1.plus, m2.plus, wire=("RD", 1.5))
+fr.series(m1.plus, m2.plus, wire=("RD", 1.5))
 d.unused(pc.x3[3], pc.x3[4], m1.minus, m2.minus)  # two boundary points and two ports left open on purpose
 assert not [f for f in fr.check(fr.build(d)) if f.code in {"BOUNDARY_UNCONNECTED", "FUNCTION_HALF_CONNECTED"}]
 ```
@@ -193,16 +193,16 @@ assert len(fr.derive.units(fr.build(d).model)) == 2
 ## Reaching a unit from outside
 
 A container reaches a unit's connector with a cable core onto its pin, `d.cable("W1", P.CBL).core(1, plug[1], io.X1[1])`.
-A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused for now (`MATES_DISABLED`). A `d.series` wire onto a male or female connector of a nested
+A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused for now (`MATES_DISABLED`). A `fr.series` wire onto a male or female connector of a nested
 unit gives the warning `CONNECTOR_WIRED_WITHOUT_MATE`; a cable core onto it and a screw terminal give none.
 
 A unit built alone, with nothing outside it, leaves its interface unconnected, and
 `BOUNDARY_UNCONNECTED` stays silent: an open interface is what the next integrator connects.
 The finding fires once the unit sits inside something larger and an interface device is neither
 wired nor `unused`.
-A terminal joined only by `d.earth` counts as open too: give it `interface=False`, or earth it in the parent with `d.earth`.
+A terminal joined only by `fr.earth` counts as open too: give it `interface=False`, or earth it in the parent with `fr.earth`.
 
-Nets do not cross a unit boundary. Join across it with `d.series(a, b, wire=...)`. A net with pins in two units that no wire joins gives
+Nets do not cross a unit boundary. Join across it with `fr.series(a, b, wire=...)`. A net with pins in two units that no wire joins gives
 `NET_ACROSS_UNIT_BOUNDARY_OPEN` or `NET_ACROSS_UNIT_BOUNDARY_JOINED`, which names the net and the boundary pin.
 
 The container below wires terminal 1 of strip unit `U1` to terminal 1 of strip unit `U2`. The wire
@@ -236,7 +236,7 @@ class Cabinet(NamedTuple):
 def cabinet(d):
     a = d.add(supply, "U1")
     b = d.add(load, "U2")
-    d.series(a.x1[1], b.x1[1], wire=("BU", 0.75))
+    fr.series(a.x1[1], b.x1[1], wire=("BU", 0.75))
     return Cabinet()
 
 
@@ -267,7 +267,7 @@ child of the board: `parent=board`. The enclosure receptacles are not part of th
 stay in the enclosure. For the board's parts and nets to draw, the board must be the only top-level
 device of its own unit. So make the board assembly its own unit: the board plus its mounted parts.
 Nest that unit in the enclosure unit, which holds the receptacles. Join the board's interface
-connector to the receptacles with `d.series(..., wire=...)`; the wire crosses the unit
+connector to the receptacles with `fr.series(..., wire=...)`; the wire crosses the unit
 boundary and draws as a boundary connection. The board's parts draw on the board unit's pages, not
 the enclosure's. A board that shares its unit with another top-level device is refused: `BOARD_SHARES_UNIT` is an ERROR
 that names the board; give it a unit of its own.

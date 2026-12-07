@@ -72,7 +72,7 @@ _OWN: tuple[CodeInfo, ...] = (
             "The finding names the channel's pins and every request; none of them binds, and "
             "none goes to the free queue."
         ),
-        fix=('Keep one PLC request per channel and wire each other request to a channel of its own. Write: d.series(k1.coil["A1"], a1.di_1)'),
+        fix=('Keep one PLC request per channel and wire each other request to a channel of its own. Write: fr.series(k1.coil["A1"], a1.di_1)'),
         page="findings-build",
     ),
     CodeInfo(
@@ -84,7 +84,7 @@ _OWN: tuple[CodeInfo, ...] = (
             "A PLC request is wired so that several free channels of its signal tie: its net "
             "reaches them all, or all by a direct conductor. It gets no binding."
         ),
-        fix=('Wire the request straight to one channel of its signal, or free the other channels. Write: d.series(k1.coil["A1"], a1.di_1)'),
+        fix=('Wire the request straight to one channel of its signal, or free the other channels. Write: fr.series(k1.coil["A1"], a1.di_1)'),
         page="findings-build",
     ),
     CodeInfo(
@@ -93,7 +93,7 @@ _OWN: tuple[CodeInfo, ...] = (
         stage="build",
         who="consumer",
         cause="A device is wired to a PLC channel that carries its own settings (a name, routing, a scale or configured=False).",
-        fix="Wire the device to a channel without settings. Write: d.series(K1.coil, A1.do_2)",
+        fix="Wire the device to a channel without settings. Write: fr.series(K1.coil, A1.do_2)",
         page="findings-validators",
     ),
     CodeInfo(
@@ -151,10 +151,10 @@ _OWN: tuple[CodeInfo, ...] = (
         stage="build",
         who="consumer",
         cause=(
-            "A `d.layout.order` hint names a group in which no function is drawn: its devices are drawn in another group "
+            "A `fr.layout.order` hint names a group in which no function is drawn: its devices are drawn in another group "
             "(a series written there draws them there) or it holds none. The message names the group and where its members are drawn."
         ),
-        fix=("Order the group the message names as the one its members are drawn in, or drop the hint. Write: d.layout.order(run, lamps)"),
+        fix=("Order the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.order(run, lamps)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -162,8 +162,8 @@ _OWN: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="build",
         who="consumer",
-        cause=("Authored `d.layout.order` hints contradict each other in a cycle (a before b, b before a), so no page order can honour them."),
-        fix=("Drop one hint of the cycle the message names. Write: d.layout.order(a, b) for one direction only"),
+        cause=("Authored `fr.layout.order` hints contradict each other in a cycle (a before b, b before a), so no page order can honour them."),
+        fix=("Drop one hint of the cycle the message names. Write: fr.layout.order(a, b) for one direction only"),
         page="findings-build",
     ),
     CodeInfo(

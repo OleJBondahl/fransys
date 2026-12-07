@@ -32,8 +32,8 @@ _SIDES = {
 }
 
 
-def _wire(d: fr.Design, a: Any, b: Any) -> None:
-    d.series(a, b, wire=(BU, 0.5))
+def _wire(_d: fr.Design, a: Any, b: Any) -> None:
+    fr.series(a, b, wire=(BU, 0.5))
 
 
 def _ends(model: fr.Model, tags: set[str]) -> dict[Id[Port], tuple[str, Side]]:

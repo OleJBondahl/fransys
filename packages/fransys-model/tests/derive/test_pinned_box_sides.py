@@ -24,10 +24,10 @@ def _model() -> fr.Model:
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         only = d.device("A1", None, pins=("P", "M"), external=True)
         mixed = d.device("A2", None, pins=("P", "M", "S"), external=True)
-        d.series(live[1].outer, only["P"], wire=(BU, 0.5))
-        d.series(zero[1].outer, only["M"], wire=(BU, 0.5))
-        d.series(live[2].outer, mixed["P"], wire=(BU, 0.5))
-        d.series(zero[2].outer, mixed["M"], wire=(BU, 0.5))
+        fr.series(live[1].outer, only["P"], wire=(BU, 0.5))
+        fr.series(zero[1].outer, only["M"], wire=(BU, 0.5))
+        fr.series(live[2].outer, mixed["P"], wire=(BU, 0.5))
+        fr.series(zero[2].outer, mixed["M"], wire=(BU, 0.5))
     return built(d).model
 
 
@@ -38,8 +38,8 @@ def _supply_model() -> fr.Model:
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         lamp = d.device("H1", "DEMO-LAMP-24")
-        d.series(psu.output["+"], lamp.lamp["1"], wire=(BU, 0.5))
-        d.series(psu.output["-"], lamp.lamp["2"], wire=(BU, 0.5))
+        fr.series(psu.output["+"], lamp.lamp["1"], wire=(BU, 0.5))
+        fr.series(psu.output["-"], lamp.lamp["2"], wire=(BU, 0.5))
     return built(d).model
 
 
@@ -50,8 +50,8 @@ def _heater_model() -> fr.Model:
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         heater = d.device("H1", "DEMO-HEATER-24")
-        d.series(psu.output["+"], heater["+"], wire=(BU, 0.5))
-        d.series(psu.output["-"], heater["-"], wire=(BU, 0.5))
+        fr.series(psu.output["+"], heater["+"], wire=(BU, 0.5))
+        fr.series(psu.output["-"], heater["-"], wire=(BU, 0.5))
     return built(d).model
 
 

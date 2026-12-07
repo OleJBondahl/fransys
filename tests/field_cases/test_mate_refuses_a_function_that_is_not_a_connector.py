@@ -20,13 +20,13 @@ class _Io(NamedTuple):
 @fr.unit("demo-mated-board", revision=1, interface_version=1, date="2026-02-02", text="First", by="XX")
 def _mated_board(u: fr.Design) -> _Io:
     first, second = u.device("X1", _PLUG, interface=True), u.device("X2", _PLUG, interface=True)
-    u.mate(first, second)
+    fr.mate(first, second)
     return _Io(first, second)
 
 
 def _design_mate(_cover: Path) -> tuple[fr.Design, tuple[fr.Draft, ...]]:
     d = fr.design("demo_parts")
-    d.mate(d.device("P1", _PLUG), d.device("P2", _PLUG))
+    fr.mate(d.device("P1", _PLUG), d.device("P2", _PLUG))
     return d, ()
 
 

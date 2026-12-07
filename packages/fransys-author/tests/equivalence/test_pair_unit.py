@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, NamedTuple
 
+import fransys as fr
 from equivalence_helpers import assert_same_model
 from fransys_author.design import Design
 from fransys_author.surface import Design as SurfaceDesign
@@ -41,7 +42,7 @@ def surface(lib: Draft) -> Draft:
     d = design(lib, place="C1")
     io = d.add(board, "IO")
     p1 = d.device("P1", "DEMO-CONN-2P")
-    d.mate(p1, io.X1)
+    fr.mate(p1, io.X1)
     return d.draft()
 
 

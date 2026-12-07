@@ -26,8 +26,8 @@ def _carrier(declare: Any = None) -> fr.BuildResult:
     d = fr.design("demo_parts")
     pc = d.add(_cabinet, "PC")
     h9 = d.device("H9", "DEMO-LAMP-24")  # outside the unit: the unit is not standalone
-    d.series(pc.x3[1], h9["1"], wire=("RD", 2.5))
-    d.series(pc.x3[2], h9["2"], wire=("BU", 2.5))
+    fr.series(pc.x3[1], h9["1"], wire=("RD", 2.5))
+    fr.series(pc.x3[2], h9["2"], wire=("BU", 2.5))
     if declare is not None:
         declare(d, pc)
     return fr.build(d)
@@ -68,8 +68,8 @@ def test_a_point_that_is_no_boundary_is_refused() -> None:
     d = fr.design("demo_parts")
     pc = d.add(_few, "PC")
     h9 = d.device("H9", "DEMO-LAMP-24")
-    d.series(pc.x3[1], h9["1"], wire=("RD", 2.5))
-    d.series(pc.x3[2], h9["2"], wire=("BU", 2.5))
+    fr.series(pc.x3[1], h9["1"], wire=("RD", 2.5))
+    fr.series(pc.x3[2], h9["2"], wire=("BU", 2.5))
     assert "UNUSED_NOT_BOUNDARY" not in _checked(fr.build(d))
     d.unused(pc.x3[3])
     refused = fr.build(d)
@@ -85,7 +85,7 @@ def test_a_point_listed_twice_is_refused() -> None:
 def _chain(declare: Any = None) -> fr.BuildResult:
     d = fr.design("demo_parts")
     m1, m2 = d.device("U1", "DEMO-MODULE-2P-COM4"), d.device("U2", "DEMO-MODULE-2P-COM4")
-    d.series(m1.plus, m2.plus, wire=("RD", 1.5))
+    fr.series(m1.plus, m2.plus, wire=("RD", 1.5))
     if declare is not None:
         declare(d, m1, m2)
     return fr.build(d)

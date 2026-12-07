@@ -61,10 +61,10 @@ def strip_case_drafts(cover: Path) -> tuple[fr.Design, fr.Draft]:
         bank = [d.device(f"K{i + 1}", "DEMO-RLY-2CO-24", place=room) for i in range(_RELAYS)]
     ends: dict[int, Any] = {}  # a terminal point takes one conductor (R1266): each terminal's relays chain from coil pin to coil pin
     for i, relay in enumerate(bank):
-        d.series(ends.get(i % _TERMINALS, feed[1 + i % _TERMINALS].inner), relay.coil["A1"], wire=("WH", 0.75))
+        fr.series(ends.get(i % _TERMINALS, feed[1 + i % _TERMINALS].inner), relay.coil["A1"], wire=("WH", 0.75))
         ends[i % _TERMINALS] = relay.coil["A1"]
     for a, b in itertools.pairwise(bank):
-        d.series(a.coil["A2"], b.coil["A2"], wire=("BU", 0.75))
+        fr.series(a.coil["A2"], b.coil["A2"], wire=("BU", 0.75))
     cover.write_text("# Cabinet\n", encoding="utf-8")
     return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, room, cover=cover)
 

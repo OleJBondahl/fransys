@@ -14,6 +14,8 @@ from fransys_model.vocab import Boundary, Function
 from ._unused import UnitResult, _handles, _own
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from fransys_author.design import Scope
 
 
@@ -54,11 +56,11 @@ def _pass_through(scope: Scope, names: dict[Any, str]) -> None:
             scope._design._add(record, caller_origin())
 
 
-def write_boundaries(scope: Scope, result: UnitResult) -> None:
+def write_boundaries(scope: Scope, result: UnitResult) -> Iterable[Any]:
     """Write the boundaries `scope` held, each named by its first field, and stop holding.
 
     A field that holds a boundary function of a directly nested unit makes it this unit's too
-    (author-0032).
+    (author-0032). Returns the ids of the functions the fields hold.
     """
     names: dict[Any, str] = {}
     for field in result._fields:
@@ -70,3 +72,4 @@ def write_boundaries(scope: Scope, result: UnitResult) -> None:
             continue  # `unused=` alone marks a boundary only on a function the interface holds
         scope._design._add(dataclasses.replace(record, name=record.name or names.get(record.function)), origin)
     _pass_through(scope, names)
+    return names.keys()

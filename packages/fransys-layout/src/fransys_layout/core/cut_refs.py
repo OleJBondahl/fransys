@@ -78,10 +78,50 @@ def references(
     return link_over_pinless(link_over_empty_rows(out, rows))
 
 
+_NetPin = tuple[str, PinRef]
+
+
+def star_of(pairs: Iterable[Ref]) -> dict[_NetPin, frozenset[_NetPin]]:
+    """The star of each (net, pin) the handed `pairs` end: the set of pins a chain of pairs links it to.
+
+    Pairs join their end pins; two pins are in one star when a chain of pairs links them (MARKER-ONE-PER-PIN, R4695).
+    """
+    stars: dict[_NetPin, frozenset[_NetPin]] = {}
+    for r in pairs:
+        pins = [(r.net, e.pin) for e in r.ends if e.pin is not None]
+        joined = frozenset(pins).union(*(stars.get(p, ()) for p in pins))
+        stars.update(dict.fromkeys(joined, joined))
+    return stars
+
+
+def _joined(refs: Sequence[Ref]) -> list[Ref]:
+    """`refs` with the tag refs of one star merged into the first of them: its ends are theirs, one end for each pin and page."""
+    stars = star_of(r for r in refs if r.kind is RefKind.TAG)
+    groups: dict[object, list[int]] = {}
+    for i, r in enumerate(refs):
+        if r.kind is RefKind.TAG:
+            groups.setdefault(next((stars[r.net, e.pin] for e in r.ends if e.pin is not None), i), []).append(i)
+    out: list[Ref | None] = list(refs)
+    for first, *rest in (g for g in groups.values() if len(g) > 1):
+        ends: dict[tuple[PinRef | str | None, int], RefEnd] = {}
+        for i in (first, *rest):
+            for e in refs[i].ends:
+                ends.setdefault((e.pin or e.column, e.page), e)
+        out[first] = replace(refs[first], ends=tuple(ends.values()))
+        for i in rest:
+            out[i] = None
+    return [r for r in out if r is not None]
+
+
 def with_copies(refs: Sequence[Ref], copied: Sequence[Ref]) -> list[Ref]:
-    """`refs` less each tag pair a copy of its net ends at one of its pins, then the copies (PAGE-CUT)."""
+    """`refs` less each tag pair a copy of its net ends at one of its pins, then the copies (PAGE-CUT).
+
+    Tag refs of one net that share a pin are one star (`star_of`): they join into the first of them, so a pin holds
+    one tag of its net and a pair inside a star adds nothing (MARKER-ONE-PER-PIN, R4695, R4711).
+    """
     ended = {(r.net, e.pin) for r in copied for e in r.ends}
-    return [*(r for r in refs if r.kind is not RefKind.TAG or not any((r.net, e.pin) in ended for e in r.ends)), *copied]
+    kept = [r for r in refs if r.kind is not RefKind.TAG or not any((r.net, e.pin) in ended for e in r.ends)]
+    return [*_joined(kept), *copied]
 
 
 def on_pages(ref: Ref, where: Mapping[str, int]) -> Ref:
@@ -124,13 +164,12 @@ def spilled(
     return out
 
 
-def across(flow: FlowGraph, where: Mapping[str, int], planned: Collection[Ref], nets: Iterable[Net] = ()) -> list[Ref]:
+def across(flow: FlowGraph, where: Mapping[str, int], nets: Iterable[Net] = ()) -> list[Ref]:
     """A tag pair for each across-body link (layout-0440), each handed link the cut left on one page (`Net.tagged`, layout-0508) and each apart pair.
 
-    The cut plans the pair, so placement reserves its room; a link the cut already planned as references keeps those. An apart pair
+    The cut plans the pair, so placement reserves its room; `with_copies` joins it with any ref of its net that shares a pin. An apart pair
     (`Net.apart`, layout-0635) is a tag pair of its own and joins no link.
     """
-    done = {(r.net, e.pin) for r in planned for e in r.ends}
     handed = {(n.id, frozenset(t)) for n in nets for t in n.tagged}
     column = {a.pin: a.column for ln in flow.cross_links for a in ln.ends}
     cells = {c.sym: col.id for col in flow.columns for lane in col.lanes for c in lane.cells}
@@ -147,14 +186,15 @@ def across(flow: FlowGraph, where: Mapping[str, int], planned: Collection[Ref], 
     return [
         Ref(net, RefKind.TAG, tuple(RefEnd(where[col or p.sym], col, p) for p in ends for col in [column[p] if p in column else cells.get(p.sym)]))
         for net, ends in dict.fromkeys(wanted)
-        if all(p.sym in where for p in ends) and not all((net, p) in done for p in ends)
+        if all(p.sym in where for p in ends)
     ]
 
 
 def tag_links(flow: FlowGraph, tags: Collection[Ref]) -> FlowGraph:
     """`flow` with each link `across` planned as a tag pair flagged `tagged`: a planned pair is never routed, its markers join its ends.
 
-    A handed link is one or the other: planned at every end by the cut and routed where its ends share a page, or a tag pair (R1727).
+    A handed link is one or the other: planned at every end by the cut and routed where its ends share a page, or a tag pair (R1727);
+    a cut tag pair whose pins the handed star already ends is dropped by `with_copies` (R4677).
     """
     keys = {(r.net, frozenset(e.pin for e in r.ends)) for r in tags}
     links = tuple(replace(ln, tagged=True) if (ln.net, frozenset(a.pin for a in ln.ends)) in keys else ln for ln in flow.cross_links)

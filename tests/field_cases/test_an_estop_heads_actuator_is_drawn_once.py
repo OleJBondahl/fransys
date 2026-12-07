@@ -20,10 +20,10 @@ def _head_example() -> Model:
     first = d.device(None, "DEMO-BLOCK-1NC", name="nc-1", parent=s1)
     second = d.device(None, "DEMO-BLOCK-1NC-21", name="nc-2", parent=s1)
     wire = (BU, 0.5)
-    d.series(strip[1], first["11"], wire=wire)
-    d.series(first["12"], strip[2], wire=wire)
-    d.series(strip[3], second["21"], wire=wire)
-    d.series(second["22"], strip[4], wire=wire)
+    fr.series(strip[1], first["11"], wire=wire)
+    fr.series(first["12"], strip[2], wire=wire)
+    fr.series(strip[3], second["21"], wire=wire)
+    fr.series(second["22"], strip[4], wire=wire)
     return fr.build(d, cabinet_document(cabinet)).model
 
 

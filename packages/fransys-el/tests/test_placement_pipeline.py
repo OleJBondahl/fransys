@@ -32,11 +32,11 @@ def strip_design(terminals: int) -> fr.Design:
     dc = d.dc_supply("24VDC", g1.output)
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", terminals, bridged=True)
     with d.function("FEED", "Strip feed"):
-        d.series(dc.plus, x1[1].inner, wire=(BU, 0.75))  # one feed on the bridged strip, a relay on each free point (R4289)
+        fr.series(dc.plus, x1[1].inner, wire=(BU, 0.75))  # one feed on the bridged strip, a relay on each free point (R4289)
         back = dc.minus
         for n in range(1, terminals + 1):
             k = d.device(f"K{n}", "DEMO-RLY-2CO-24")
-            d.series(x1[n].outer, k.coil, back, wire=(BU, 0.75))
+            fr.series(x1[n].outer, k.coil, back, wire=(BU, 0.75))
             back = k.coil["A2"]  # the return chains coil pin to coil pin: a pin takes 2 conductors (R4280)
     return d
 

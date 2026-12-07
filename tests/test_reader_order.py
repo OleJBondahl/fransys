@@ -79,7 +79,7 @@ def _board(salt: str):
     def board(u: fr.Design) -> _Io:
         pcb = u.device("A1", "DEMO-PCB-IO", name=f"{salt}pcb")
         j1 = u.device("X1", "DEMO-CONN-4P-MIXED", parent=pcb, interface=True, name=f"{salt}j1")
-        u.series(j1["2"], j1["10"], wire=(BK, 0.5))
+        fr.series(j1["2"], j1["10"], wire=(BK, 0.5))
         return _Io(j1.x1)
 
     return board
@@ -97,16 +97,16 @@ def _circuit(d: fr.Design, strips: dict[int, fr.TerminalStrip], n: int, salt: st
     k = d.device(f"K{n}", "DEMO-RLY-2CO-24", place=cabinet, name=f"{salt}k{n}")
     q = d.device(f"Q{n}", "DEMO-CTR-3P-NC", place=cabinet, name=f"{salt}q{n}")
     h = d.device(f"H{n}", "DEMO-LAMP-24", place=d.location(f"L{n}", ""), name=f"{salt}h{n}")
-    d.series(strips[1][1 if n in (1, 2) else 5].inner, q.coil["A1"], wire=(RD, 0.75))
-    d.series(q.coil["A2"], k.coil["A1"], wire=(RD, 0.75))
-    d.series(k.coil["A2"], strips[2][n].inner, wire=(BK, 0.75))
-    d.series(q.aux_nc["21"], k.co_2["21"], wire=(RD, 0.75))
-    d.series(q.aux["13"], k.co_1["11"], wire=(RD, 0.75))
-    d.series(q.main["1"], strips[10][n].inner, wire=(RD, 0.75))
-    d.series(k.co_1["14"], h[1], wire=(RD, 0.75))
-    d.series(h[2], strips[2][n].inner, wire=(BK, 0.75))
-    d.series(q.aux["14"], strips[1][n + 1].inner, wire=(RD, 0.75))
-    d.series(q.aux_nc["22"], strips[11][n].inner, wire=(RD, 0.75))
+    fr.series(strips[1][1 if n in (1, 2) else 5].inner, q.coil["A1"], wire=(RD, 0.75))
+    fr.series(q.coil["A2"], k.coil["A1"], wire=(RD, 0.75))
+    fr.series(k.coil["A2"], strips[2][n].inner, wire=(BK, 0.75))
+    fr.series(q.aux_nc["21"], k.co_2["21"], wire=(RD, 0.75))
+    fr.series(q.aux["13"], k.co_1["11"], wire=(RD, 0.75))
+    fr.series(q.main["1"], strips[10][n].inner, wire=(RD, 0.75))
+    fr.series(k.co_1["14"], h[1], wire=(RD, 0.75))
+    fr.series(h[2], strips[2][n].inner, wire=(BK, 0.75))
+    fr.series(q.aux["14"], strips[1][n + 1].inner, wire=(RD, 0.75))
+    fr.series(q.aux_nc["22"], strips[11][n].inner, wire=(RD, 0.75))
     with d.function(f"F{n}", f"Loom {n}"):
         _loom(d, cabinet, n, salt)
 
@@ -146,8 +146,8 @@ def _design_and_rest(salt: str) -> tuple[fr.Design, fr.Location, tuple[Any, ...]
     # layout-0218: a box with nothing connected is drawn nowhere; a lamp across pins 1 and 2
     # keeps B1 drawn
     lamp = d.device("P1", "DEMO-LAMP-24", place=cabinet, name=f"{salt}p1")
-    d.series(b1["1"], lamp.lamp["1"], wire=(BK, 0.5))
-    d.series(lamp.lamp["2"], b1["2"], wire=(BK, 0.5))
+    fr.series(b1["1"], lamp.lamp["1"], wire=(BK, 0.5))
+    fr.series(lamp.lamp["2"], b1["2"], wire=(BK, 0.5))
     for n in _NS:
         _circuit(d, strips, n, salt)
     return d, cabinet, (*places.values(), *boards.values())
@@ -441,14 +441,14 @@ def _variant(salt: str) -> fr.BuildResult:
     (`GNYE_NOT_PE`) and one floating strip with no terminals (`STRIP_WITHOUT_TAG`). The canary
     """
     d, cabinet = _design(salt)
-    lamps = [d.device(f"P{c}", "DEMO-LAMP-24", place=cabinet, name=f"{salt}p{c}") for c in "ABCD"]
-    d.earth(lamps[0][1], lamps[1][1])
-    d.series(lamps[0][1], lamps[1][1], wire=(RD, 0.75))
-    d.series(lamps[2][1], lamps[3][1], wire=(GNYE, 0.75))
+    motors = [d.device(f"M{c}", "DEMO-MOTOR-4KW", place=cabinet, name=f"{salt}m{c}") for c in "ABCD"]
+    fr.earth(motors[0]["PE"], motors[1]["PE"])
+    fr.series(motors[0]["PE"], motors[1]["PE"], wire=(RD, 2.5))
+    fr.series(motors[2]["PE"], motors[3]["PE"], wire=(GNYE, 2.5))
     d.terminal_strip(None, "DEMO-TB-2.5", place=cabinet, name=f"{salt}bare")
     for n in _NS:  # a lamp pair joined at pin 1 only: each lamp is open at pin 2 (FUNCTION_HALF_CONNECTED)
         pair = [d.device(f"{c}{n}", "DEMO-LAMP-24", place=cabinet, name=f"{salt}{c.lower()}{n}") for c in "EG"]
-        d.series(pair[0][1], pair[1][1], wire=(BK, 0.75))
+        fr.series(pair[0][1], pair[1][1], wire=(BK, 0.75))
     return fr.build(d)
 
 

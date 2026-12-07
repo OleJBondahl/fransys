@@ -22,12 +22,12 @@ def _bank(u: fr.Design) -> _Io:
     with u.function("R", "Relays"):
         relays = [u.device(f"K{i + 1}", "DEMO-RLY-2CO-24") for i in range(_RELAYS)]
     zero = u.terminal_strip("X2", "DEMO-TB-2.5", _RELAYS).run("0V", _RELAYS, bridged=True)
-    u.series(feed[1].inner, relays[0].coil["A1"], wire=("WH", 0.75))
-    u.series(feed[1].outer, relays[-1].coil["A1"], wire=("WH", 0.75))
+    fr.series(feed[1].inner, relays[0].coil["A1"], wire=("WH", 0.75))
+    fr.series(feed[1].outer, relays[-1].coil["A1"], wire=("WH", 0.75))
     for a, b in itertools.pairwise(relays):
-        u.series(a.coil["A1"], b.coil["A1"], wire=("WH", 0.75))
+        fr.series(a.coil["A1"], b.coil["A1"], wire=("WH", 0.75))
     for n, relay in enumerate(relays, 1):
-        u.series(relay.coil["A2"], zero[n].inner, wire=("BU", 0.75))
+        fr.series(relay.coil["A2"], zero[n].inner, wire=("BU", 0.75))
     return _Io(feed)
 
 

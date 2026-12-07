@@ -63,31 +63,31 @@ class _Nothing(NamedTuple):
 
 
 def _build() -> fr.BuildResult:
-    """A 24 V PSU feeds three lamps; PE on lamps P4-P6 (three ports) and P12-P13 (two); a wire P10-P11; a second PSU wired to P8."""
+    """A 24 V PSU feeds three lamps; PE on motors M4-M6 (three ports) and M12-M13 (two); a wire P10-P11; a second PSU wired to P8."""
     d = fr.design("demo_parts")
     with d.function("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(1, 4)]
-        earthed = [d.device(f"P{i}", "DEMO-LAMP-24") for i in (4, 5, 6)]
-        pair = [d.device(f"P{i}", "DEMO-LAMP-24") for i in (12, 13)]
+        earthed = [d.device(f"M{i}", "DEMO-MOTOR-4KW") for i in (4, 5, 6)]
+        pair = [d.device(f"M{i}", "DEMO-MOTOR-4KW") for i in (12, 13)]
         signal = [d.device(f"P{i}", "DEMO-LAMP-24") for i in (10, 11)]
         psu2 = d.device("T2", "DEMO-PSU-24")
         lone = d.device("P8", "DEMO-LAMP-24")
     d.dc_supply("24VDC", psu, names=("P24", "P0"))
     for src, lamp in zip((psu.output["+"], *(x[1] for x in lamps)), lamps, strict=False):  # a pin takes two conductors: loop pin to pin
-        d.series(src, lamp[1], wire=_WIRE)
-    every = (*lamps, *earthed, *pair, *signal)
+        fr.series(src, lamp[1], wire=_WIRE)
+    every = (*lamps, *signal)
     for src, lamp in zip((psu.output["-"], *(x[2] for x in every)), every, strict=False):
-        d.series(src, lamp[2], wire=_WIRE)
-    d.series(earthed[0][1], earthed[1][1], wire=(GNYE, 0.75))
-    d.series(earthed[1][1], earthed[2][1], wire=(GNYE, 0.75))
-    d.earth(earthed[0][1], earthed[1][1], earthed[2][1])
-    d.series(pair[0][1], pair[1][1], wire=(GNYE, 0.75))
-    d.earth(pair[0][1], pair[1][1])
-    d.series(signal[0][1], signal[1][1], wire=_WIRE)
+        fr.series(src, lamp[2], wire=_WIRE)
+    fr.series(earthed[0].motor["PE"], earthed[1].motor["PE"], wire=(GNYE, 0.75))
+    fr.series(earthed[1].motor["PE"], earthed[2].motor["PE"], wire=(GNYE, 0.75))
+    fr.earth(*(m.motor["PE"] for m in earthed))
+    fr.series(pair[0].motor["PE"], pair[1].motor["PE"], wire=(GNYE, 0.75))
+    fr.earth(*(m.motor["PE"] for m in pair))
+    fr.series(signal[0][1], signal[1][1], wire=_WIRE)
     d.dc_supply("SOLO", psu2, names=("SOLO_24", "SOLO_0"))
-    d.series(psu2.output["+"], lone[1], wire=_WIRE)
-    d.series(psu2.output["-"], lone[2], wire=_WIRE)
+    fr.series(psu2.output["+"], lone[1], wire=_WIRE)
+    fr.series(psu2.output["-"], lone[2], wire=_WIRE)
     return built_once(d)
 
 
@@ -108,13 +108,13 @@ def test_rail_pins_stand_their_power_kind(model: Model) -> None:
     assert result[_port(model, "P1", "1")] is PowerKind.SUPPLY
     assert result[_port(model, "P3", "1")] is PowerKind.SUPPLY
     assert result[_port(model, "P1", "2")] is PowerKind.GROUND
-    assert result[_port(model, "P5", "1")] is PowerKind.PE
+    assert result[_port(model, "M5", "PE")] is PowerKind.PE
 
 
 @pytest.mark.rule("G08-POWER")
 def test_a_symbol_prints_its_text_for_a_supply_its_rails_and_source_for_a_ground_and_pe_for_earth(model: Model) -> None:
     """The one identity the stands and the drawn netlist both join by (R3699); one set draws every pin, so no group is split."""
-    supply, ground, earth = (_port(model, tag, pin) for tag, pin in (("P1", "1"), ("P1", "2"), ("P5", "1")))
+    supply, ground, earth = (_port(model, tag, pin) for tag, pin in (("P1", "1"), ("P1", "2"), ("M5", "PE")))
     assert power_identity(model, supply, PowerKind.SUPPLY, "24V") == "24V"
     assert power_identity(model, ground, PowerKind.GROUND, "ignored") == (port_rails(model, ground), rail_source_unit(model, ground))
     assert power_identity(model, earth, PowerKind.PE, None) == "PE"
@@ -122,10 +122,10 @@ def test_a_symbol_prints_its_text_for_a_supply_its_rails_and_source_for_a_ground
 
 
 def test_a_two_port_earth_net_is_a_wire_as_a_two_port_24v_net_is(model: Model) -> None:
-    """Can-fail (R1289): a PE branch with no port-count test makes P12 stand the earth symbol."""
+    """Can-fail (R1289): a PE branch with no port-count test makes M12 stand the earth symbol."""
     result = stands(model)
-    assert _port(model, "P12", "1") not in result
-    assert _port(model, "P13", "1") not in result
+    assert _port(model, "M12", "PE") not in result
+    assert _port(model, "M13", "PE") not in result
 
 
 def test_a_pin_that_stands_a_symbol_is_connected_by_its_stand() -> None:
@@ -133,10 +133,8 @@ def test_a_pin_that_stands_a_symbol_is_connected_by_its_stand() -> None:
     d = fr.design("demo_parts")
     with d.function("F", "Group"):
         pe = d.terminal_strip("PE", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
-        lamp = d.device("P1", "DEMO-LAMP-24")
-        d.earth(lamp.lamp["1"], pe[1].outer, pe[2].outer)
-        zero = d.terminal_strip("A1", "DEMO-TB-2.5", 1).run("L", 1)
-        d.series(lamp.lamp["2"], zero[1].outer, wire=_WIRE)
+        motor = d.device("M1", "DEMO-MOTOR-4KW")
+        fr.earth(motor.motor["PE"], pe[1].outer, pe[2].outer)
     model = built_once(d).model
     assert stands(model)
     assert set(stands(model)) <= connected_ports(model)
@@ -151,13 +149,13 @@ def _rail_design(*, flag_second: bool = False, potentials: bool = True, two_unit
             live = owner.terminal_strip("X1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=True)
             zero = owner.terminal_strip("A1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True)
             lamp = owner.device("P1", "DEMO-LAMP-24")
-            owner.series(lamp.lamp["1"], live[2].outer, wire=_WIRE)
-            owner.series(lamp.lamp["2"], zero[2].outer, wire=_WIRE)
+            fr.series(lamp.lamp["1"], live[2].outer, wire=_WIRE)
+            fr.series(lamp.lamp["2"], zero[2].outer, wire=_WIRE)
             if potentials:
                 owner.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
             if second:
                 other = owner.terminal_strip("X2", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=flag_second)
-                owner.series(live[3].outer, other[1].outer, wire=_WIRE)
+                fr.series(live[3].outer, other[1].outer, wire=_WIRE)
 
     if two_units:
 
@@ -202,7 +200,7 @@ def _g3_source(u: fr.Design) -> _Out:
     psu = u.device("T1", "DEMO-PSU-24")
     strip = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True).run("GND", 1)
     dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24, names=("24V", "GND"))
-    u.series(dc.minus.pin, strip[1].inner, wire=_WIRE)
+    fr.series(dc.minus.pin, strip[1].inner, wire=_WIRE)
     return _Out(strip[1])
 
 
@@ -218,10 +216,10 @@ def _cross_boundary(*, bonded: bool) -> fr.BuildResult:
     @fr.unit("demo-g3-top", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def top(u: fr.Design) -> _Nothing:
         one, two, recv = u.add(_g3_source, "X3"), u.add(_g3_source, "X4"), u.add(_g3_receiver, "R1")
-        u.series(one.out.outer, recv.first[1].outer, wire=_WIRE)
-        u.series(two.out.outer, recv.second[1].outer, wire=_WIRE)
+        fr.series(one.out.outer, recv.first[1].outer, wire=_WIRE)
+        fr.series(two.out.outer, recv.second[1].outer, wire=_WIRE)
         if bonded:
-            u.series(one.out.outer, two.out.outer, wire=_WIRE)
+            fr.series(one.out.outer, two.out.outer, wire=_WIRE)
         return _Nothing()
 
     d = fr.design("demo_parts", place="C1")
@@ -267,26 +265,23 @@ def test_a_group_on_two_potentials_has_none_and_is_an_error() -> None:
     expect_codes(built_once(d), "RAIL_WITHOUT_POTENTIAL", "NET_SHORTED", "NET_POTENTIAL_CONFLICT")
 
 
-def _flagged_strip_case(potential: str, lamps: int) -> Model:
-    """`lamps` lamp pins wired to the one flagged terminal of a strip, on 24 V or on PE."""
+def _flagged_strip_case(lamps: int) -> Model:
+    """`lamps` lamp pins wired to the one flagged terminal of a strip, on 24 V."""
     d = fr.design("demo_parts")
     with d.function("F", "Group"):
         flag = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 1).run("L", 1, rail=True)
         zero = d.terminal_strip("A1", "DEMO-TB-2.5", lamps).run("L", lamps)
         devices = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(1, lamps + 1)]
         for k, lamp in enumerate(devices, 1):
-            d.series(lamp[1], flag[1].outer, wire=(GNYE, 0.5) if potential == "PE" else _WIRE)
-            d.series(lamp[2], zero[k].outer, wire=_WIRE)
-        if potential == "PE":
-            d.earth(flag[1].outer, *(lamp[1] for lamp in devices))
-        else:
-            d.dc_supply("S", plus=flag[1], minus=zero[1], voltage=24)
+            fr.series(lamp[1], flag[1].outer, wire=_WIRE)
+            fr.series(lamp[2], zero[k].outer, wire=_WIRE)
+        d.dc_supply("S", plus=flag[1], minus=zero[1], voltage=24)
     return built_once(d).model
 
 
 def test_a_rail_terminal_port_maps_to_the_stands_of_its_net_and_no_stand_maps_to_itself() -> None:
     """Can-fail (KI-732): a `rail_drawn_by` that is empty fails the first assert; one that lists a stand as a key, the second."""
-    model = _flagged_strip_case("24V", 2)
+    model = _flagged_strip_case(2)
     drawn_by = rail_drawn_by(model)
     assert drawn_by
     assert all(pins and set(pins) <= stands(model).keys() for pins in drawn_by.values())
@@ -305,10 +300,10 @@ def _rail_box(u: fr.Design) -> _Rail:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
     plus, minus = x1.run("24V", 2, bridged=True, rail=True), x1.run("GND", 2, bridged=True, rail=True)
     dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
-    u.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
-    u.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
-    u.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
-    u.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
+    fr.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
+    fr.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
+    fr.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
     u.unused(plus[1])
     u.unused(minus[1])
     return _Rail(plus[2], minus[2])
@@ -321,8 +316,8 @@ def test_a_port_that_ends_a_boundary_rail_wire_maps_to_the_inside_pins_that_stan
     box = d.add(_rail_box, "U1")
     terminal = box.rail
     h1 = d.device("H1", "DEMO-LAMP-24")
-    d.series(terminal.outer, h1.lamp["1"], wire=("RD", 0.75))
-    d.series(h1.lamp["2"], box.ground.outer, wire=("BK", 0.75))
+    fr.series(terminal.outer, h1.lamp["1"], wire=("RD", 0.75))
+    fr.series(h1.lamp["2"], box.ground.outer, wire=("BK", 0.75))
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
     model = built_once(d, fr.document(preset, "demo-rail-box", cover=tmp_path / "c.md"), fr.document(preset, cabinet, cover=tmp_path / "c.md")).model
@@ -330,24 +325,6 @@ def test_a_port_that_ends_a_boundary_rail_wire_maps_to_the_inside_pins_that_stan
     drawn_by = rail_drawn_by(model)
     assert {p for p in drawn_by if p in wired}
     assert all(pins and set(pins) <= stands(model).keys() for pins in drawn_by.values())
-
-
-@pytest.mark.parametrize("lamps", [1, 2])
-def test_pe_follows_the_24v_path_through_a_flagged_terminal(lamps: int) -> None:
-    """Can-fail (R1289): a PE-only branch in `_kinds`, `stands` or `connected_ports` makes the two shapes differ."""
-
-    def shape(potential: str) -> tuple[frozenset[tuple[str, str]], frozenset[tuple[str, str]], int]:
-        model = _flagged_strip_case(potential, lamps)
-        tag_of = {
-            p.id: (next(i.tag or "" for i in items(model).values() if i.id == functions(model)[p.function].item), p.name)
-            for p in ports(model).values()
-        }
-        standing = frozenset(tag_of[p] for p, kind in stands(model).items() if kind is not PowerKind.GROUND)
-        joined = frozenset(tag_of[p] for p in connected_ports(model) if tag_of[p][0].startswith("P"))
-        rails = sum(is_rail_terminal(model, t) for t in terminal_items(model))
-        return standing, joined, rails
-
-    assert shape("PE") == shape("24V")
 
 
 def _pe_cabinet(tmp_path: Path, *, hide: bool = False) -> fr.BuildResult:
@@ -358,11 +335,11 @@ def _pe_cabinet(tmp_path: Path, *, hide: bool = False) -> fr.BuildResult:
     motor = d.device("M1", "DEMO-MOTOR-4KW")
     zero = d.terminal_strip("A1", "DEMO-TB-2.5", 4).run("L", 4)
     for k, pin in enumerate("UVW", 1):
-        d.series(motor.motor[pin], zero[k].outer, wire=_WIRE)
-    d.series(motor.motor["PE"], bar[1].inner, wire=(GNYE, 2.5))
-    d.earth(motor.motor["PE"], bar[1])
+        fr.series(motor.motor[pin], zero[k].outer, wire=_WIRE)
+    fr.series(motor.motor["PE"], bar[1].inner, wire=(GNYE, 2.5))
+    fr.earth(motor.motor["PE"], bar[1])
     other = d.terminal_strip("A2", "DEMO-TB-2.5", 1)
-    d.series(zero[4].inner, other[1].inner, wire=_WIRE)
+    fr.series(zero[4].inner, other[1].inner, wire=_WIRE)
     tmp_path.mkdir(parents=True, exist_ok=True)
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md")
@@ -381,6 +358,8 @@ def test_the_pe_conductors_are_the_wire_and_the_jumper_on_the_pe_rail_terminals(
         for c in pe
     )
     assert {c for c in conductors(model) if is_bridge(model, c)} <= pe
+    drawn_by = rail_drawn_by(model)
+    assert _port(model, "M1", "PE") in {p for pins in drawn_by.values() for p in pins}
 
 
 def test_hide_pe_leaves_out_exactly_the_pe_conductors_and_the_lists_keep_them(tmp_path: Path) -> None:
@@ -446,10 +425,10 @@ def _fused_rails(*, parallel: bool = False) -> tuple[Model, dict[str, Id[Port]]]
         d.dc_supply("S3", plus=f2[2], minus=minus, voltage=24, names=("V2", "0V"))
         hops += [(f1[2], f2[1]), (f2[2], lamps[2]["1"]), (f2[2], lamps[3]["1"])]
     for a, b in hops:
-        d.series(a, b, wire=_WIRE)
+        fr.series(a, b, wire=_WIRE)
     fed = lamps[: 2 if parallel else 4]
     for src, lamp in zip((minus, *(x["2"] for x in fed)), fed, strict=False):  # loop pin to pin: a pin takes two conductors
-        d.series(lamp["2"], src, wire=_WIRE)
+        fr.series(lamp["2"], src, wire=_WIRE)
     built = built_once(d)
     expect_codes(built, "POTENTIAL_IN_TWO_SUPPLIES")  # each fed net declares a supply of its own: the shared 0 V is the known price of the shape
     return built.model, {"supply": plus.id, "f1": f1[2].id, "f2": f2[2].id}
@@ -477,10 +456,10 @@ def _lamps_fed(d: fr.Design, feed: Any, *taps: Any) -> None:
         lamps = [d.device(f"H{k}", "DEMO-LAMP-24") for k in range(1, len(taps) + 1)]
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply("S", psu)
-    d.series(psu.output["+"], feed, wire=_WIRE)
+    fr.series(psu.output["+"], feed, wire=_WIRE)
     for tap, lamp in zip(taps, lamps, strict=True):
-        d.series(tap, lamp.lamp[1], wire=_WIRE)
-        d.series(psu.output["-"], lamp.lamp[2], wire=_WIRE)
+        fr.series(tap, lamp.lamp[1], wire=_WIRE)
+        fr.series(psu.output["-"], lamp.lamp[2], wire=_WIRE)
 
 
 def _bridged_model(d: fr.Design, cab: Location) -> Model:
@@ -519,17 +498,28 @@ def test_a_flagged_rail_keeps_its_symbols_at_each_device_pin_whose_terminal_is_b
     assert not [p for p in kinds if p.startswith("-XR")]
 
 
-@pytest.mark.rule("G08-POWER")
-def test_a_bridged_pe_strip_keeps_its_symbols_at_each_device_pe_pin() -> None:
+def _earthed_motors(*, flagged: bool) -> dict[str, PowerKind]:
     d = fc_design("PE", place="CAB")
     cab = d.location("CAB", "Cabinet")
-    bar = d.terminal_strip("XP", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 3, bridged=True)
+    bar = d.terminal_strip("XP", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 3, bridged=True, rail=flagged)
     m1, m2 = d.device("M1", "DEMO-MOTOR-4KW"), d.device("M2", "DEMO-MOTOR-4KW")
     for k, motor in enumerate((m1, m2), 1):
-        d.series(motor.motor["PE"], bar[k].inner, wire=(GNYE, 2.5))
-        d.earth(motor.motor["PE"], bar[k])
-    kinds = _stand_kinds(_bridged_model(d, cab))
-    assert {kinds.get("-M1:PE"), kinds.get("-M2:PE"), kinds.get("-XP:PE:3")} == {PowerKind.PE}, kinds
+        fr.series(motor.motor["PE"], bar[k].inner, wire=(GNYE, 2.5))
+        fr.earth(motor.motor["PE"], bar[k])
+    return _stand_kinds(_bridged_model(d, cab))
+
+
+@pytest.mark.rule("G08-POWER")
+def test_an_unflagged_pe_strip_stands_no_symbol_at_its_terminals_or_the_pins_wired_to_them() -> None:
+    """R4001: the rail flag decides; an unflagged PE terminal draws as a terminal with its wires (was: a symbol on each of its ports)."""
+    assert _earthed_motors(flagged=False) == {}
+
+
+@pytest.mark.rule("G08-POWER")
+def test_a_flagged_pe_strip_keeps_its_symbols_at_each_device_pe_pin() -> None:
+    kinds = _earthed_motors(flagged=True)
+    assert {kinds.get("-M1:PE"), kinds.get("-M2:PE")} == {PowerKind.PE}, kinds
+    assert not [p for p in kinds if p.startswith("-XP")]
 
 
 @pytest.mark.rule("G08-POWER")
@@ -546,7 +536,7 @@ def test_a_pin_wired_to_a_bridged_terminal_prints_the_potential_of_the_whole_net
 @fr.unit("demo-busbar-board", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _busbar_board(u: fr.Design) -> _Pair:
     x, w = (u.device(name, "DEMO-CONN-4P", interface=True) for name in ("X", "W"))
-    u.series(x["2"], w["2"], wire=fr.BUSBAR)
+    fr.series(x["2"], w["2"], wire=fr.BUSBAR)
     return _Pair(x, w)
 
 
@@ -557,11 +547,11 @@ def test_every_rail_terminal_a_split_group_pin_wires_to_has_a_drawer(tmp_path: P
     @fr.unit("demo-busbar-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def cab(c: fr.Design) -> _Pair:
         board = c.add(_busbar_board, "A3")
-        c.mate(c.device(None, "DEMO-CONN-4P", name="plug"), board.x)
+        fr.mate(c.device(None, "DEMO-CONN-4P", name="plug"), board.x)
         strip = c.terminal_strip("T1", "DEMO-TB-2.5")
         live, zero = strip.run("24V", 2, bridged=True, rail=True), strip.run("0V", 3, bridged=True, rail=True)
         c.dc_supply("0V-SRC", plus=live[1], minus=zero[1], voltage=24, names=("24V", "GND"))
-        c.series(board.w["2"], zero[2], wire=_WIRE)
+        fr.series(board.w["2"], zero[2], wire=_WIRE)
         return _Pair(board.x, board.w)
 
     d = fr.design("demo_parts")

@@ -15,8 +15,8 @@ def _build() -> fr.BuildResult:
     d.revision(1, date="2026-11-21", text="First issue", created="XX")
     q1 = d.device("Q1", "DEMO-MPCB-1P")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
-    d.series(x1[1].inner, q1.element["1"], wire=("BN", 1.5))
-    d.series(q1.element["2"], x1[2].inner, wire=("BK", 1.5))
+    fr.series(x1[1].inner, q1.element["1"], wire=("BN", 1.5))
+    fr.series(q1.element["2"], x1[2].inner, wire=("BK", 1.5))
     return fr.build(d, cabinet_document(cab))
 
 

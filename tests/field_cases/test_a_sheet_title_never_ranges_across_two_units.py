@@ -28,8 +28,8 @@ def _board(u: Any) -> _Io:
     with u.function("F1", "Board circuit"):
         x = u.device("X1", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
         lamp = u.device("K1", "DEMO-LAMP-24", parent=pcb)
-    u.series(x[1], lamp["1"], wire=(BK, 0.5))
-    u.series(x[2], lamp["2"], wire=(BK, 0.5))
+    fr.series(x[1], lamp["1"], wire=(BK, 0.5))
+    fr.series(x[2], lamp["2"], wire=(BK, 0.5))
     return _Io(x)
 
 
@@ -43,7 +43,7 @@ def _cabinet(u: Any) -> _Open:
     cable = u.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
     cable.core(1, board.X1[1], h2["1"])
     cable.core(2, board.X1[2], h1["2"])
-    u.series(h1["1"], h2["2"], wire=(BK, 0.5))
+    fr.series(h1["1"], h2["2"], wire=(BK, 0.5))
     return _Open()
 
 

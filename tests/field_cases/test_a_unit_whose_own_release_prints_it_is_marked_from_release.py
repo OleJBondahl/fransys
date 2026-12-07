@@ -24,7 +24,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-mini-mcc", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
 def _cabinet(c: fr.Design) -> _Io:
     x = c.terminal_strip("X1", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5", interface=True)
-    c.earth(x.run("PE", 1)[1])
+    fr.earth(x.run("PE", 1)[1])
     return _Io(x)
 
 
@@ -34,7 +34,7 @@ def _system_build(tmp_path: Path, *, from_release: bool) -> fr.BuildResult:
     d.revision(1, date="2026-01-01", text="first", created="AB")
     cabinet = d.add(_cabinet, "U1", from_release=from_release)
     m = d.device("M1", "DEMO-MOTOR-4KW", external=True)
-    d.series(cabinet.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), m.motor, wire=2.5)
+    fr.series(cabinet.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), m.motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Plant\n", encoding="utf-8")
     return fr.build(d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=tmp_path / "c.md"))
 

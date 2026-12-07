@@ -20,9 +20,9 @@ def _built():
     cab = d.location("CAB", "Cabinet")
     first, second = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     third = d.device("K3", "DEMO-RLY-2CO-24")
-    d.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
-    d.series(second.coil["A2"], third.coil["A1"], wire=(BU, 0.5))
-    d.series(third.coil["A2"], first.coil["A1"], wire=(BU, 0.5))
+    fr.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
+    fr.series(second.coil["A2"], third.coil["A1"], wire=(BU, 0.5))
+    fr.series(third.coil["A2"], first.coil["A1"], wire=(BU, 0.5))
     drafts = (d, unit_document(cab))
     model = built(*drafts).model
     return model, symbol_kit(model, LIBRARY)

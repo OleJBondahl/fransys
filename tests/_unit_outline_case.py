@@ -26,8 +26,12 @@ def _cab(u: Any) -> _Io:
     x = u.terminal_strip("X", "DEMO-TB-2.5", TERMINALS, interface=True)
     buttons = [u.device(f"S{n}", "DEMO-PB-NO") for n in range(1, TERMINALS + 1)]
     for n, button in enumerate(buttons, 1):
-        u.series(x[n].inner, button.sw["A"], wire=(BU, 0.5))
-    u.earth(*(button.sw["B"] for button in buttons))
+        fr.series(x[n].inner, button.sw["A"], wire=(BU, 0.5))
+    zero = u.terminal_strip("Z", "DEMO-TB-2.5", TERMINALS, bridged=True, rail=True)
+    live = u.terminal_strip("P", "DEMO-TB-2.5", 1)
+    u.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
+    for n, button in enumerate(buttons, 1):
+        fr.series(button.sw["B"], zero[n].inner, wire=(BU, 0.5))
     return _Io(x)
 
 
@@ -42,7 +46,7 @@ def unit_outline_case_drafts() -> tuple[fr.Design, Any, Any]:
     cab = d.add(_cab, "U1", place=room)
     field = d.terminal_strip("X9", "DEMO-TB-2.5", TERMINALS, external=True, place=room)
     for n in range(1, TERMINALS + 1):
-        d.series(cab.X[n].outer, field[n].inner, wire=(BU, 0.5))
+        fr.series(cab.X[n].outer, field[n].inner, wire=(BU, 0.5))
     scratch = tempfile.mkdtemp()
     atexit.register(shutil.rmtree, scratch, ignore_errors=True)
     cover = Path(scratch) / "cover.md"

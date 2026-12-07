@@ -20,10 +20,10 @@ def _rows() -> dict[str, int]:
     wire = (BU, 0.5)
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply("CONTROL", psu)
-    d.series(psu.output["+"], q2["1"], wire=wire)
-    d.series(q2["2"], h1["1"], wire=wire)
-    d.series(h1["2"], q1["2"], wire=wire)
-    d.series(q1["1"], psu.output["-"], wire=wire)
+    fr.series(psu.output["+"], q2["1"], wire=wire)
+    fr.series(q2["2"], h1["1"], wire=wire)
+    fr.series(h1["2"], q1["2"], wire=wire)
+    fr.series(q1["1"], psu.output["-"], wire=wire)
     model = fr.build(d, cabinet_document(_cabinet)).model
     return {text.text.removeprefix("-"): text.box.y for drawing in drawn_pages(model).values() for text in drawing.texts if text.kind == "TAG"}
 

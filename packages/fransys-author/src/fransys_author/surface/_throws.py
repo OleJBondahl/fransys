@@ -15,8 +15,8 @@ lazy from fransys_author.handles import Fn as EngineFn
 
 if TYPE_CHECKING:
     from fransys_author.handles import Port
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._pairing import PartFacts
-    from fransys_author.surface.design import Design
 
 THROWS = {word: role for role, word in THROW_WORDS.items() if role is not PinRole.COMMON}
 
@@ -55,10 +55,10 @@ def states_selector(facts: PartFacts, fn: EngineFn) -> bool:
 class Throw(SeriesElement):
     """One throw of changeovers in a series: line at the common, load at the throw.
 
-    A selector (its throws on the line side, or a `d.poles` group with `selector=True`) is
+    A selector (its throws on the line side, or a `fr.poles` group with `selector=True`) is
     entered at the throws and left at the commons. Several functions are one pole each, in order.
 
-    Does not wire by itself: it stands in a `d.series` call.
+    Does not wire by itself: it stands in a `fr.series` call.
     """
 
     def __init__(self, fns: tuple[EngineFn, ...], name: str, *, selector: bool = False) -> None:
@@ -72,7 +72,7 @@ class Throw(SeriesElement):
         return len(self._commons)
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         facts = design._pairing_facts
         poles = [pole for fn in self._fns for pole in _poles(facts, fn, self._role)]
         commons = tuple(End(common, facts.mark(common)) for common, _ in poles)

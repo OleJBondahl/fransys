@@ -20,7 +20,7 @@ class _Unit(NamedTuple):
 def _tall(c: Any) -> _Unit:
     dc = c.dc_supply("24VDC", c.device("G1", "DEMO-PSU-24"))
     contacts = [c.device(f"S{n}", "DEMO-CTR-BLOCK-1NO1NC").no for n in range(1, CONTACTS + 1)]
-    c.series(dc.plus, *contacts, c.device("K1", "DEMO-RLY-2CO-24").coil, dc.minus, wire=0.75)
+    fr.series(dc.plus, *contacts, c.device("K1", "DEMO-RLY-2CO-24").coil, dc.minus, wire=0.75)
     return _Unit()
 
 
@@ -46,7 +46,7 @@ def _wide(u: Any) -> _Unit:
     with u.function("F1", "Monitoring"):
         monitor = u.device("B1", "FLD-GAS-MONITOR")
         controller = u.device("A1", "FLD-AI-CTRL-80")
-    u.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
+    fr.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
     return _Unit()
 
 

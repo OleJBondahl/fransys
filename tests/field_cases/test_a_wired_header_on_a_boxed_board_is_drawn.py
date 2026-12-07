@@ -22,8 +22,8 @@ def _board(u: fr.Design) -> _Headers:
     k1 = u.device("K1", "DEMO-RLY-2CO-24", parent=pcb)
     j1 = u.device("X1", "DEMO-CONN-4P", parent=pcb, interface=True)
     j2 = u.device("X2", "DEMO-CONN-4P", parent=pcb, interface=True)
-    u.series(j1["1"], k1.coil["A1"], wire=(WH, 0.5))
-    u.series(j1["3"], k1.coil["A2"], wire=(WH, 0.5))
+    fr.series(j1["1"], k1.coil["A1"], wire=(WH, 0.5))
+    fr.series(j1["3"], k1.coil["A2"], wire=(WH, 0.5))
     return _Headers(j1, j2)
 
 

@@ -28,8 +28,8 @@ def _station(u):
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True)
     run = x1.run("DI", 1)
     k1 = u.device("K1", "DEMO-RLY-2CO-24")
-    u.series(run, k1.coil, wire=(BU, 0.75))
-    u.series(k1.coil["A2"], u.device("G1", None, external=True, pins=("P",)).P, wire=(BU, 0.75))
+    fr.series(run, k1.coil, wire=(BU, 0.75))
+    fr.series(k1.coil["A2"], u.device("G1", None, external=True, pins=("P",)).P, wire=(BU, 0.75))
     return _Station()
 
 

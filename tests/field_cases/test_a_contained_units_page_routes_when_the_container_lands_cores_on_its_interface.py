@@ -21,7 +21,7 @@ def _u1(d: fr.Design) -> _Out:
     t = d.terminal_strip("T", "DEMO-TB-2.5", N, interface=True)
     di = d.device("DI", "DEMO-PLC-DI-16")
     for n in range(1, N + 1):
-        d.series(getattr(di, f"di_{n}"), t[n], wire=(WH, 0.5))
+        fr.series(getattr(di, f"di_{n}"), t[n], wire=(WH, 0.5))
     return _Out(t)
 
 

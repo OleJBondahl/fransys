@@ -26,12 +26,12 @@ def _model(*, hide: bool = False):
     d.dc_supply("S", psu)
     with d.function("CH", "Chain"):
         mods = [d.device(f"D{i}", "DEMO-MODULE-2P-COM4") for i in range(1, 4)]
-    d.series(psu.output["-"], mods[0].pwr["minus"], wire=(BK, 1.0))
-    d.series(psu.output["+"], mods[2].pwr["plus"], wire=(RD, 1.0))
+    fr.series(psu.output["-"], mods[0].pwr["minus"], wire=(BK, 1.0))
+    fr.series(psu.output["+"], mods[2].pwr["plus"], wire=(RD, 1.0))
     for a, b in pairwise(mods):
-        d.series(a.pwr["plus"], b.pwr["minus"], wire=(RD, 1.0))
+        fr.series(a.pwr["plus"], b.pwr["minus"], wire=(RD, 1.0))
         for pin in "1234":
-            d.series(a.OUT[pin], b.IN[pin], wire=(BK, 0.5))
+            fr.series(a.OUT[pin], b.IN[pin], wire=(BK, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc).model
 

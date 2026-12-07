@@ -26,8 +26,8 @@ def _build(names: tuple[str, ...]) -> fr.BuildResult:
     with d.function("G1", "Lamps"):
         for k, name in enumerate(names):
             lamp = d.device(name, "DEMO-LAMP-24")
-            d.series(strip[2 * k + 1].inner, lamp[1], wire=(BU, 0.5))
-            d.series(lamp[2], strip[2 * k + 2].inner, wire=(BU, 0.5))
+            fr.series(strip[2 * k + 1].inner, lamp[1], wire=(BU, 0.5))
+            fr.series(lamp[2], strip[2 * k + 2].inner, wire=(BU, 0.5))
     return fr.build(d, cabinet_document(cabinet))
 
 

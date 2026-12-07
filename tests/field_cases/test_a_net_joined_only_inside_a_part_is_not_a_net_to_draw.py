@@ -16,7 +16,7 @@ class _Io(NamedTuple):
 def _mod(u: fr.Design) -> _Io:
     dc = u.dc_supply("24VDC", u.device("G1", "DEMO-PSU-24").output)
     m1 = u.device("M1", "DEMO-RELAY-MOD-2")
-    u.series(dc.plus, u.device("F1", "DEMO-FUSE-DC-160").element, m1.j1["1"], wire=0.75)
+    fr.series(dc.plus, u.device("F1", "DEMO-FUSE-DC-160").element, m1.j1["1"], wire=0.75)
     return _Io(m1)
 
 

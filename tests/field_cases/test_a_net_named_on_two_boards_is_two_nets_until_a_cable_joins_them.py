@@ -20,8 +20,8 @@ class Io(NamedTuple):
 def _board(u):
     x7 = u.device("X7", "DEMO-HSG-4F", interface=True, contacts="DEMO-CRIMP-F")
     k1 = u.device("K1", "DEMO-LAMP-24")
-    u.series(x7[1], k1["1"], wire=(BK, 0.5), net="Q1_AUX_A")
-    u.series(x7[2], k1["2"], wire=(BK, 0.5))
+    fr.series(x7[1], k1["1"], wire=(BK, 0.5), net="Q1_AUX_A")
+    fr.series(x7[2], k1["2"], wire=(BK, 0.5))
     return Io(x7)
 
 

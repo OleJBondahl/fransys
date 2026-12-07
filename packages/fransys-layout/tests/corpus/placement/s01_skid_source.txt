@@ -42,15 +42,15 @@ def design():
             for i, (a, b) in enumerate((("1", "2"), ("3", "4"), ("5", "6"))):
                 t = x3[3 * s + i + 1]
                 src = q0.element[b] if s == 0 else x3[3 * (s - 1) + i + 1].inner
-                d.series(src, t.inner, wire=(BK, 1.5))
-                d.series(t.outer, f.element[a], wire=(BK, 1.5))
-                d.series(f.element[b], q.main[a], wire=(BK, 1.5))
-                d.series(q.main[b], ol.main[a], wire=(BK, 1.5))
-                d.series(ol.main[b], mo.motor["UVW"[i]], wire=(BK, 1.5))
-            d.series(live[next(li)].outer, q.aux["13"], **w)
-            d.series(q.aux["14"], h.lamp["1"], **w)
-            d.series(h.lamp["2"], rail[next(ri)].outer, **w)
-            d.series(q.coil["A2"], rail[next(ri)].outer, **w)
+                fr.series(src, t.inner, wire=(BK, 1.5))
+                fr.series(t.outer, f.element[a], wire=(BK, 1.5))
+                fr.series(f.element[b], q.main[a], wire=(BK, 1.5))
+                fr.series(q.main[b], ol.main[a], wire=(BK, 1.5))
+                fr.series(ol.main[b], mo.motor["UVW"[i]], wire=(BK, 1.5))
+            fr.series(live[next(li)].outer, q.aux["13"], **w)
+            fr.series(q.aux["14"], h.lamp["1"], **w)
+            fr.series(h.lamp["2"], rail[next(ri)].outer, **w)
+            fr.series(q.coil["A2"], rail[next(ri)].outer, **w)
             starters.append((q, ol))
     nch = M + V
     with d.function("G3", "PLC"):
@@ -61,27 +61,27 @@ def design():
     chans = [getattr(dos[c // 2], f"do_{c % 2 + 1}")[str(c % 2 + 1)] for c in range(nch)]
     with d.function("G4", "Valve relays"):
         f8 = d.device("F8", "DEMO-MCB-C6")
-        d.series(live[next(li)].outer, f8.element["1"], **w)
+        fr.series(live[next(li)].outer, f8.element["1"], **w)
         fan = d.terminal_strip("X12", "DEMO-TB-2.5", V + 1).run("F", V + 1, bridged=True)
-        d.series(f8.element["2"], fan[1].outer, **w)
+        fr.series(f8.element["2"], fan[1].outer, **w)
         relays = [d.device(f"K{i + 4}", "DEMO-RLY-2CO-24") for i in range(V)]
     with d.function("G5", "Valves"):
         valves = [d.device(f"Y{i + 4}", "DEMO-LAMP-24") for i in range(V)]
     for i, (k, y) in enumerate(zip(relays, valves, strict=True)):
-        d.series(chans[M + i], k.coil["A1"], **w)
-        d.series(k.coil["A2"], rail[next(ri)].outer, **w)
-        d.series(fan[i + 2].outer, k.co_1["11"], **w)
-        d.series(k.co_1["14"], y.lamp["1"], **w)
-        d.series(y.lamp["2"], rail[next(ri)].outer, **w)
+        fr.series(chans[M + i], k.coil["A1"], **w)
+        fr.series(k.coil["A2"], rail[next(ri)].outer, **w)
+        fr.series(fan[i + 2].outer, k.co_1["11"], **w)
+        fr.series(k.co_1["14"], y.lamp["1"], **w)
+        fr.series(y.lamp["2"], rail[next(ri)].outer, **w)
     for s, (q, ol) in enumerate(starters):
-        d.series(chans[s], q.coil["A1"], **w)
+        fr.series(chans[s], q.coil["A1"], **w)
     fb = []
     for q, ol in starters:
         fb += [(q.aux_nc, "21", "22"), (ol.aux, "95", "96")]
     fb += [(k.co_2, "21", "24") for k in relays]
     for i, (fun, a, b) in enumerate(fb[:16]):
-        d.series(live[next(li)].outer, fun[a], **w)
-        d.series(fun[b], getattr(di, f"di_{i + 1}")[str(i + 1)], **w)
+        fr.series(live[next(li)].outer, fun[a], **w)
+        fr.series(fun[b], getattr(di, f"di_{i + 1}")[str(i + 1)], **w)
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Skid\n", encoding="utf-8")
     return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)

@@ -11,8 +11,8 @@ if TYPE_CHECKING:
     from fransys_author.handles import Fn as EngineFn
     from fransys_author.surface._pairing import Ends
 
-_FIX = "make it the last element, or wire it per core with d.series(pin, pin, wire=...)"
-_EARTH = "declare the earth pin apart and wire it with d.earth"
+_FIX = "make it the last element, or wire it per core with fr.series(pin, pin, wire=...)"
+_EARTH = "declare the earth pin apart and wire it with fr.earth"
 
 
 def _fns(element: object) -> list[EngineFn]:

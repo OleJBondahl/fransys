@@ -19,11 +19,14 @@ def _problem():
     d = fr.design("demo_parts", place="CAB")
     first, second = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     third = d.device("K3", "DEMO-RLY-2CO-24")
-    d.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
-    d.series(first.coil["A2"], third.coil["A1"], wire=(BU, 0.5))
-    d.earth(first.coil["A1"])
-    d.earth(second.coil["A2"])
-    d.earth(third.coil["A2"])
+    fr.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
+    fr.series(first.coil["A2"], third.coil["A1"], wire=(BU, 0.5))
+    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 3, bridged=True, rail=True)
+    rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
+    d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
+    fr.series(first.coil["A1"], zero[1].outer, wire=(BU, 0.5))
+    fr.series(second.coil["A2"], zero[2].outer, wire=(BU, 0.5))
+    fr.series(third.coil["A2"], zero[3].outer, wire=(BU, 0.5))
     model = built(d).model
     return build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)[0]
 
@@ -60,7 +63,7 @@ def test_a_net_cut_to_one_symbol_is_kept_with_its_pin_as_the_cut_end() -> None:
 def test_a_net_whole_in_the_set_has_no_cut() -> None:
     problem = _problem()
     net = _shared(problem)
-    scoped = _scoped(problem, sorted({p.sym for p in net.pins}))
+    scoped = _scoped(problem, sorted(s.id for s in problem.symbols))
     assert all(n.cut == () for n in scoped.nets)
     assert net in scoped.nets
 
@@ -108,8 +111,11 @@ class _Open(NamedTuple):
 def _ext(u):
     k1 = u.device("K1", "DEMO-RLY-2CO-24")
     x90 = u.terminal_strip("X90", None, 3, external=True)
-    u.series(x90[1].outer, k1.coil["A1"], wire=("WH", 0.5))
-    u.earth(k1.coil["A2"])
+    fr.series(x90[1].outer, k1.coil["A1"], wire=("WH", 0.5))
+    zero = u.terminal_strip("X91", "DEMO-TB-2.5", 1, rail=True)
+    rail = u.terminal_strip("X92", "DEMO-TB-2.5", 1)
+    u.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
+    fr.series(k1.coil["A2"], zero[1].outer, wire=("BU", 0.5))
     return _Open()
 
 

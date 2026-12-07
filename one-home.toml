@@ -834,6 +834,7 @@
 "enum:fransys_model.vocab.enums::OperatedBy" = 1
 "name:electrical_symbols._version::LIBRARY_VERSION" = 1
 "name:fransys.pipeline::check" = 1
+"name:fransys_author.surface._verbs::poles" = 1
 "name:fransys_el.placement_kit::Pick" = 1
 "name:fransys_el.placement_pins::nodes_of" = 1
 "name:fransys_kicad.check::check" = 1

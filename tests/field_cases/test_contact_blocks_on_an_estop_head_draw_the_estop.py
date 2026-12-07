@@ -27,10 +27,10 @@ def _design() -> tuple[fr.Design, object, Any, Any]:
     with d.function("G2", "Stop circuit 2"):
         second = d.device(None, "DEMO-BLOCK-1NC-21", name="block-2", parent=head)
     wire = (BU, 0.5)
-    d.series(strip[1].inner, first["11"], wire=wire)
-    d.series(first["12"], strip[2].inner, wire=wire)
-    d.series(strip[3].inner, second["21"], wire=wire)
-    d.series(second["22"], strip[4].inner, wire=wire)
+    fr.series(strip[1].inner, first["11"], wire=wire)
+    fr.series(first["12"], strip[2].inner, wire=wire)
+    fr.series(strip[3].inner, second["21"], wire=wire)
+    fr.series(second["22"], strip[4].inner, wire=wire)
     return d, cabinet, first, second
 
 

@@ -18,10 +18,12 @@ surface_docstring_lines = 15
 "packages/fransys-layout/src/fransys_layout/core/widen.py::widen" = 21
 
 [module_code_lines]
+"packages/fransys-layout/src/fransys_layout/core/outputs.py" = 301
 "packages/fransys/src/fransys/derive.py" = 329
 
 [surface_types]
 "packages/electrical-symbols/src/electrical_symbols/box_ports.py::default_order" = 1
+"packages/fransys-author/src/fransys_author/surface/_verbs.py::pair" = 2
 "packages/fransys-el/src/fransys_el/placement_options.py::house_conventions" = 1
 "packages/fransys-layout/src/fransys_layout/core/jsonform.py::from_plain" = 1
 "packages/fransys-layout/src/fransys_layout/core/jsonform.py::to_plain" = 2

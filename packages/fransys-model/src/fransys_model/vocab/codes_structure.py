@@ -118,7 +118,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause="A mate end is not a connector or terminal (a relay coil, say).",
-        fix="Mate only connector or terminal functions. Write: d.mate(plug, connector)",
+        fix="Mate only connector or terminal functions. Write: fr.mate(plug, connector)",
         page="findings-validators",
     ),
     CodeInfo(
@@ -127,7 +127,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("A mate's two functions have different port names, so some ports have no counterpart."),
-        fix=("Mate two connectors whose port names match, so every port has a counterpart. Write: d.mate(j1, j2)"),
+        fix=("Mate two connectors whose port names match, so every port has a counterpart. Write: fr.mate(j1, j2)"),
         page="findings-validators",
     ),
     CodeInfo(

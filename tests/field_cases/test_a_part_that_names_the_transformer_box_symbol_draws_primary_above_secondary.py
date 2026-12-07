@@ -19,10 +19,10 @@ def _drawn() -> list[dict[str, float]]:
         t = d.device("T1", "TBOX-TRAFO")
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
         x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
-        d.series(x1[1].inner, t.primary["1U"], wire=("BK", 0.75))
-        d.series(x1[2].inner, t.primary["1V"], wire=("BK", 0.75))
-        d.series(t.secondary["2U"], x2[1].inner, wire=("BK", 0.75))
-        d.series(t.secondary["2V"], x2[2].inner, wire=("BK", 0.75))
+        fr.series(x1[1].inner, t.primary["1U"], wire=("BK", 0.75))
+        fr.series(x1[2].inner, t.primary["1V"], wire=("BK", 0.75))
+        fr.series(t.secondary["2U"], x2[1].inner, wire=("BK", 0.75))
+        fr.series(t.secondary["2V"], x2[2].inner, wire=("BK", 0.75))
     result = fr.build(d, unit_document(cab))
     found = [s for page in drawn_pages(result.model).values() for s in page.symbols if s.key == KEY]
     return [{port: at[1] for at, port in port_points(s, LIBRARY)} for s in found]

@@ -11,10 +11,10 @@ def _terminal_cabinet(*, series: bool):
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, description="Field strip")
     k1 = d.device("K1", "DEMO-CO-4P-24")
     if series:
-        d.series(x1, k1.coil, x1, wire=(BK, 1.5))
+        fr.series(x1, k1.coil, x1, wire=(BK, 1.5))
     else:
-        d.series(x1[1].inner, k1.coil["A1"], wire=(BK, 1.5))
-        d.series(x1[2].inner, k1.coil["A2"], wire=(BK, 1.5))
+        fr.series(x1[1].inner, k1.coil["A1"], wire=(BK, 1.5))
+        fr.series(x1[2].inner, k1.coil["A2"], wire=(BK, 1.5))
     return d
 
 
@@ -31,16 +31,16 @@ def _lamps(*, series: bool, after_contact: bool, colour=BU):
         k = d.device(f"K{i}", "DEMO-RLY-2CO-24")
         h = d.device(f"H{i}", "DEMO-LAMP-24")
         if series and after_contact:
-            d.series(dc.plus, k.co_1.no, h.lamp, dc.minus, wire=(colour, 0.75))
+            fr.series(dc.plus, k.co_1.no, h.lamp, dc.minus, wire=(colour, 0.75))
         elif series:
-            d.series(dc.plus, h.lamp, dc.minus, wire=(colour, 0.75))
+            fr.series(dc.plus, h.lamp, dc.minus, wire=(colour, 0.75))
         else:
             if after_contact:
-                d.series(psu.output["+"], k.co_1["11"], wire=(BU, 0.75))
-                d.series(k.co_1["14"], h.lamp["1"], wire=(BU, 0.75))
+                fr.series(psu.output["+"], k.co_1["11"], wire=(BU, 0.75))
+                fr.series(k.co_1["14"], h.lamp["1"], wire=(BU, 0.75))
             else:
-                d.series(psu.output["+"], h.lamp["1"], wire=(BU, 0.75))
-            d.series(h.lamp["2"], psu.output["-"], wire=(BU, 0.75))
+                fr.series(psu.output["+"], h.lamp["1"], wire=(BU, 0.75))
+            fr.series(h.lamp["2"], psu.output["-"], wire=(BU, 0.75))
     return d
 
 
@@ -60,17 +60,17 @@ def _relays(*, series: bool):
     psu = d.device("G1", "DEMO-PSU-24")
     plus = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     minus = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
-    d.series(psu.output["+"], plus, wire=(BU, 0.75))
-    d.series(minus, psu.output["-"], wire=(BU, 0.75))
+    fr.series(psu.output["+"], plus, wire=(BU, 0.75))
+    fr.series(minus, psu.output["-"], wire=(BU, 0.75))
     d.dc_supply("24VDC", plus=plus[1], minus=minus[1], voltage=24)
     for i in range(1, 13):
         with d.function(f"F{i}", f"Relay {i}"):
             k = d.device(f"K{i}", "DEMO-RLY-2CO-24")
         if series:
-            d.series(plus, k.coil, minus, wire=(BU, 0.75))
+            fr.series(plus, k.coil, minus, wire=(BU, 0.75))
         else:
-            d.series(plus, k.coil["A1"], wire=(BU, 0.75))
-            d.series(k.coil["A2"], minus, wire=(BU, 0.75))
+            fr.series(plus, k.coil["A1"], wire=(BU, 0.75))
+            fr.series(k.coil["A2"], minus, wire=(BU, 0.75))
     return d
 
 

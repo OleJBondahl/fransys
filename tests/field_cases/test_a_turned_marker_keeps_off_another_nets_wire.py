@@ -31,15 +31,15 @@ def _reversing(d):
         q1 = d.device("Q1", "DEMO-MCB-3P")
         f1 = d.device("F1", "DEMO-OVERLOAD-3P")
         m1 = d.device("M1", "DEMO-MOTOR-4KW")
-        d.series(ac, q1.element, kf.main, f1.main, m1.motor, wire=PWR)
+        fr.series(ac, q1.element, kf.main, f1.main, m1.motor, wire=PWR)
         for src, dst in ((2, 3), (4, 1), (6, 5)):
-            d.series(q1.element[src], kr.main[dst], wire=PWR)
+            fr.series(q1.element[src], kr.main[dst], wire=PWR)
         for out, inp in ((2, 1), (4, 3), (6, 5)):
-            d.series(kr.main[out], f1.main[inp], wire=PWR)
+            fr.series(kr.main[out], f1.main[inp], wire=PWR)
     with d.function("CTRL", "Control"):
         s0 = d.device("S1", "DEMO-PB-NC")
-        d.series(dc.plus, f1.aux, s0.sw, kf.coil, dc.minus, wire=CTRL)
-        d.series(s0.sw, kr.coil, dc.minus, wire=CTRL)
+        fr.series(dc.plus, f1.aux, s0.sw, kf.coil, dc.minus, wire=CTRL)
+        fr.series(s0.sw, kr.coil, dc.minus, wire=CTRL)
     return _Io()
 
 

@@ -10,13 +10,16 @@ def _sensors(*, series: bool, colour=BU):
     d = fr.design("demo_parts")
     with d.function("SENS", "Sensors"):
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
+        live = d.terminal_strip("X2", "DEMO-TB-2.5", 16, bridged=True, rail=True)
+        zero = d.terminal_strip("X3", "DEMO-TB-2.5", 1)
+        d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         for n in range(16, 0, -1):
             b = d.device(f"B{n}", "DEMO-SWITCH-2P")
-            d.earth(b.sw.A)
+            fr.series(live[n].inner, b.sw.A, wire=(colour, 0.75))
             if series:
-                d.series(b.sw, x1, wire=(colour, 0.75))
+                fr.series(b.sw, x1, wire=(colour, 0.75))
             else:
-                d.series(b.sw.B, x1[17 - n], wire=(colour, 0.75))
+                fr.series(b.sw.B, x1[17 - n], wire=(colour, 0.75))
     return d
 
 

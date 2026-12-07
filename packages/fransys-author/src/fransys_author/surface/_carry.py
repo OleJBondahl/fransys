@@ -10,7 +10,7 @@ from fransys_author.surface._ends import Parallel
 
 if TYPE_CHECKING:
     from fransys_author.handles import Port
-    from fransys_author.surface.design import Design
+    from fransys_author.surface._ledger import Ledger
 
 
 def element_name(element: object) -> str:
@@ -25,11 +25,11 @@ def element_name(element: object) -> str:
 
 
 def series_name(elements: tuple[object, ...]) -> str:
-    """The call as the engineer wrote it, `d.series(400V, Q0, W1, M1)`, for a message."""
-    return f"d.series({', '.join(element_name(element) for element in elements)})"
+    """The call as the engineer wrote it, `fr.series(400V, Q0, W1, M1)`, for a message."""
+    return f"fr.series({', '.join(element_name(element) for element in elements)})"
 
 
-def refuse_carried(design: Design | None, ports: tuple[Port, ...]) -> None:
+def refuse_carried(design: Ledger | None, ports: tuple[Port, ...]) -> None:
     """Raise when a port already took a series' protective core, naming that series."""
     carried = {} if design is None else design._carried
     for port in ports:
@@ -39,7 +39,7 @@ def refuse_carried(design: Design | None, ports: tuple[Port, ...]) -> None:
             raise AuthorError(msg)
 
 
-def earth_pin(design: Design, port: Port) -> None:
-    """Join `port` to the `PE` net alone, as `d.earth` does; one net per pin."""
+def earth_pin(design: Ledger, port: Port) -> None:
+    """Join `port` to the `PE` net alone, as `fr.earth` does; one net per pin."""
     net = earth_net(scoped(port.key, "pe"), (port.id,))
     design._engine._design._add(net, caller_origin())

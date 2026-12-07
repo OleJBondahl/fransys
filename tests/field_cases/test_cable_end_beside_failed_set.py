@@ -18,9 +18,9 @@ def _unit(u: Any) -> _Io:
     with u.function("F1", "Monitoring"):
         monitor = u.device("B1", "FLD-GAS-MONITOR")
         controller = u.device("A1", "FLD-AI-CTRL-80")
-    u.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
+    fr.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
     strip = u.terminal_strip("X1", "DEMO-TB-2.5", 1, interface=True)
-    u.series(strip[1].inner, monitor.X1["2"], wire=("BK", 1.0))
+    fr.series(strip[1].inner, monitor.X1["2"], wire=("BK", 1.0))
     return _Io(X1=strip)
 
 
@@ -30,7 +30,7 @@ def _build() -> fr.BuildResult:
     field = d.location("EXT", "External")
     ext = d.device("Q1", None, external=True, pins=("1", "2", "3"), place=field)
     w1 = d.cable("W1", "DEMO-CBL-3X0.34")
-    d.series(ext["1"], w1, unit.X1[1].outer)
+    fr.series(ext["1"], w1, unit.X1[1].outer)
     w1.spare(2, 3)
     return fr.build(d, cabinet_document(field), unit_document(unit))
 

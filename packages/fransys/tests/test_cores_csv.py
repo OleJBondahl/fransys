@@ -39,7 +39,7 @@ def _worked() -> fr.BuildResult:
     w1.core(2, x1[2], h1.input["N"])
     w1.spare(3, at=x1[7])
     w1.core(GNYE, pe[1], h1.input["PE"])
-    d.earth(pe[1])
+    fr.earth(pe[1])
     return fr.build(d)
 
 

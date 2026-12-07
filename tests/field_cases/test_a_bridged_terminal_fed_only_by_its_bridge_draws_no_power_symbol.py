@@ -21,9 +21,9 @@ def _built() -> fr.BuildResult:
         psu = d.device("T1", "DEMO-PSU-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     dc = d.dc_supply("S", psu)
-    d.series(dc.plus, xf[1], wire=(BU, 0.5))
-    d.series(xf[2].outer, xg[2].inner, wire=(BU, 0.5))
-    d.series(dc.minus, xg[1], wire=(BU, 0.5))
+    fr.series(dc.plus, xf[1], wire=(BU, 0.5))
+    fr.series(xf[2].outer, xg[2].inner, wire=(BU, 0.5))
+    fr.series(dc.minus, xg[1], wire=(BU, 0.5))
     return fr.build(d, cabinet_document(cab))
 
 

@@ -26,22 +26,22 @@ def _unit(d: Any) -> _Io:
     with d.function("A", "Feed"):
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True)
         f1, f2 = d.device("Q1", "DEMO-FUSE-DC-160"), d.device("Q2", "DEMO-FUSE-DC-160")
-        d.series(x1[1].inner, f1.element, wire=(RD, 70))
-        d.series(x1[2].inner, f2.element, wire=(BK, 70))
+        fr.series(x1[1].inner, f1.element, wire=(RD, 70))
+        fr.series(x1[2].inner, f2.element, wire=(BK, 70))
     with d.function("B", "Chain"):
         mods = [d.device(f"N{k}", "CHAIN-MODULE-48V-BUS") for k in range(1, 19)]
-        d.series(f2.element, mods[0].pw, wire=(BK, 70))
-        d.series(*(m.pw for m in mods), wire=(RD, 70))
-        d.series(mods[-1].pw["P+"], f1.element[2], wire=(RD, 70))
+        fr.series(f2.element, mods[0].pw, wire=(BK, 70))
+        fr.series(*(m.pw for m in mods), wire=(RD, 70))
+        fr.series(mods[-1].pw["P+"], f1.element[2], wire=(RD, 70))
         for lower, upper in pairwise(mods):
-            d.series(lower.bus.pins[4:], upper.bus.pins[:4], wire=COMMS)
+            fr.series(lower.bus.pins[4:], upper.bus.pins[:4], wire=COMMS)
     with d.function("C", "Strip"):
         x2 = d.terminal_strip("X2", None, 8, bridged=((1, 2), (3, 4), (5, 6), (7, 8)), external=True, interface=(2, 4, 6, 8))
-        d.series((x2[1].outer, x2[3].outer, x2[5].outer), mods[0].bus.pins[:3], wire=COMMS[:3])
-        d.series(mods[-1].bus.OUT_3, x2[7].outer, wire=COMMS[3])
+        fr.series((x2[1].outer, x2[3].outer, x2[5].outer), mods[0].bus.pins[:3], wire=COMMS[:3])
+        fr.series(mods[-1].bus.OUT_3, x2[7].outer, wire=COMMS[3])
     with d.function("D", "Detector"):
         det = d.device("BQ1", "CHAIN-GAS-DETECTOR", interface=True)
-        d.series(det.sup[2], det.sig[6], wire=(BK, 0.75))
+        fr.series(det.sup[2], det.sig[6], wire=(BK, 0.75))
     return _Io()
 
 

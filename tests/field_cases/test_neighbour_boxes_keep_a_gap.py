@@ -60,8 +60,8 @@ def test_a_card_box_clears_the_end_of_every_lane_of_its_column(card: str, *, cha
         s1, f1, k1 = u.device("S1", "DEMO-SWITCH-DC-2P"), u.device("F1", "DEMO-FUSE-DC-160"), u.device("K1", "DEMO-CONTACTOR-DC")
         pins = u.device(card, None, pins=("13", "14", "23", "24", "43", "44"), external=True)
         long_pole = (f1.element, k1.pole, x1[1].inner) if chained else (x1[2].inner,)
-        u.series(s1.main.pole(1), pins["13"], wire=(BK, 100))
-        u.series(s1.main.pole(2), *long_pole, wire=(RD, 100))
+        fr.series(s1.main.pole(1), pins["13"], wire=(BK, 100))
+        fr.series(s1.main.pole(2), *long_pole, wire=(RD, 100))
         return _Io(x1)
 
     d = fr.design("demo_parts")

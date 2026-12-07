@@ -32,20 +32,20 @@ def _built(shape: str, salt: str) -> fr.BuildResult:
             card = d.device("K1", f"WIDE-DI-16P{sfx}")
         with d.function("F", "Feed"):
             strip = d.terminal_strip("X1", "WIDE-TB-2.5", 9)
-            d.series(strip[8].inner, card.power["24V"], wire=wire)
-            d.series(card.power["0V"], strip[9].inner, wire=wire)
+            fr.series(strip[8].inner, card.power["24V"], wire=wire)
+            fr.series(card.power["0V"], strip[9].inner, wire=wire)
             for n in range(1, 7):
                 if n == 1 and chain:
                     series = [d.device(f"Q{k}", f"WIDE-CONTACT-1NO{sfx}").no for k in range(1, chain + 1)]
-                    d.series(strip[n].inner, *series, card.di_1[f"1{ch}"], wire=wire)
+                    fr.series(strip[n].inner, *series, card.di_1[f"1{ch}"], wire=wire)
                     continue
                 contact = d.device(f"F{n}", f"WIDE-CONTACT-1NO{sfx}")
-                d.series(strip[n].inner, contact.no["13" + long], wire=wire)
-                d.series(contact.no["14" + long], getattr(card, f"di_{n}")[f"{n}{ch}"], wire=wire)
+                fr.series(strip[n].inner, contact.no["13" + long], wire=wire)
+                fr.series(contact.no["14" + long], getattr(card, f"di_{n}")[f"{n}{ch}"], wire=wire)
             for n in (1, 2):
                 switch = d.device(f"S{n}", f"WIDE-SWITCH-2P{sfx}")
-                d.series((strip[7].inner if n == 1 else strip[7].outer), switch.sw["A" + long], wire=wire)
-                d.series(switch.sw["B" + long], getattr(card, f"di_{6 + n}")[f"{6 + n}{ch}"], wire=wire)
+                fr.series((strip[7].inner if n == 1 else strip[7].outer), switch.sw["A" + long], wire=wire)
+                fr.series(switch.sw["B" + long], getattr(card, f"di_{6 + n}")[f"{6 + n}{ch}"], wire=wire)
         return fr.build(d, unit_document(cab))
 
 

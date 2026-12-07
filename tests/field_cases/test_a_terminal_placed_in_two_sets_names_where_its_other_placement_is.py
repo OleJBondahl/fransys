@@ -35,8 +35,8 @@ def _unit(u: fr.Design) -> _Io:
     feed = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2, interface=True)
     with u.function("R", "Relay"):
         coil = u.device("K1", "DEMO-RLY-2CO-24").coil
-        u.series(feed[1].inner, coil["A1"], wire=("WH", 0.75))
-        u.series(feed[2].inner, coil["A2"], wire=("BU", 0.75))
+        fr.series(feed[1].inner, coil["A1"], wire=("WH", 0.75))
+        fr.series(feed[2].inner, coil["A2"], wire=("BU", 0.75))
     return _Io(feed)
 
 

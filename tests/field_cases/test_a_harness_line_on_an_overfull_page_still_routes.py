@@ -73,7 +73,7 @@ def _tail(u: Any, start: Any, count: int, tag: str = "K") -> Any:
     """`count` contactor coils in series after `start`: one tall column; the last coil's X2."""
     for i in range(count):
         coil = u.device(f"{tag}{i + 1}", "FLD-CTR").coil
-        u.series(start, coil["X1"], wire=WIRE)
+        fr.series(start, coil["X1"], wire=WIRE)
         start = coil["X2"]
     return start
 
@@ -86,10 +86,10 @@ def _contactors(u: Any, board: Any, count: int, deep: int) -> None:
         for n, end in enumerate((q.coil["X1"], q.coil["X2"], q.aux["T1"], q.aux["T2"]), start=1):
             if i == 0 and n == 1 and deep:
                 first = u.device("G1", "FLD-CTR").coil
-                u.series(pin[1].outer, first["X1"], wire=WIRE)
-                u.series(_tail(u, first["X2"], deep - 1, "H"), end, wire=WIRE)
+                fr.series(pin[1].outer, first["X1"], wire=WIRE)
+                fr.series(_tail(u, first["X2"], deep - 1, "H"), end, wire=WIRE)
             else:
-                u.series(pin[4 * i + n].outer, end, wire=WIRE)
+                fr.series(pin[4 * i + n].outer, end, wire=WIRE)
 
 
 def _top_with(contactors: int, deep: int) -> Any:

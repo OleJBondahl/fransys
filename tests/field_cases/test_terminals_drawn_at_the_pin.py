@@ -29,25 +29,25 @@ def _feed(d: fr.Design, groups: list[str], *, coils: list[int], pin: str = "A1")
             if number == 0:
                 switch = d.device("S1", "DEMO-SWITCH-2P")
                 terminal = strip[1]
-                d.series(switch.sw["B"], terminal.outer, wire=(BU, 0.5))
+                fr.series(switch.sw["B"], terminal.outer, wire=(BU, 0.5))
                 psu = d.device("T1", "DEMO-PSU-24")
                 d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
                 d.dc_supply("S", psu)
-                d.series(psu.output["+"], switch.sw["A"], wire=(BU, 0.5))
+                fr.series(psu.output["+"], switch.sw["A"], wire=(BU, 0.5))
             for k, at in enumerate(coils, start=1):
                 if at == number:
                     relay = d.device(f"K{k}", "DEMO-RLY-2CO-24")
-                    d.series(terminal.inner, relay.coil[pin], wire=(BU, 0.5))
+                    fr.series(terminal.inner, relay.coil[pin], wire=(BU, 0.5))
                     other = relay.coil["A1" if pin == "A2" else "A2"]
                     if number == 0:  # the coil's open pin returns to the 0 V rail, below it
-                        d.series(other, psu.output["-"], wire=(BU, 0.5))
+                        fr.series(other, psu.output["-"], wire=(BU, 0.5))
                     else:  # on a later page the open pin is fed from above, through a lamp, so the coil stands as before
                         lamp = d.device(f"H{k}", "DEMO-LAMP-24")
-                        d.series(
+                        fr.series(
                             psu.output["+"] if prev is None else prev.lamp[1], lamp.lamp[1], wire=(BU, 0.5)
                         )  # a pin takes two conductors: the lamps chain
                         prev = lamp
-                        d.series(lamp.lamp[2], other, wire=(BU, 0.5))
+                        fr.series(lamp.lamp[2], other, wire=(BU, 0.5))
     return opened
 
 

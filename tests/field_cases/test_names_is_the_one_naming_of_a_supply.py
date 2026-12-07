@@ -22,10 +22,10 @@ def _model() -> fr.BuildResult:
         "24V", psu.output, plus=psu.output["P"], minus=psu.output["M"],
         names=("24V", "GND"),
     )  # fmt: skip
-    d.series(psu.output["P"], plus[1].inner, wire=wire)
-    d.series(psu.output["M"], minus[1].inner, wire=("BK", 0.75))
-    d.series(plus[2].inner, lamp.lamp["1"], wire=wire)
-    d.series(minus[2].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(psu.output["P"], plus[1].inner, wire=wire)
+    fr.series(psu.output["M"], minus[1].inner, wire=("BK", 0.75))
+    fr.series(plus[2].inner, lamp.lamp["1"], wire=wire)
+    fr.series(minus[2].inner, lamp.lamp["2"], wire=("BK", 0.75))
     return fr.build(d, system_document())
 
 

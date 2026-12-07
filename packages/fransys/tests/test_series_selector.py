@@ -18,8 +18,8 @@ def _selector(c) -> None:
     b = c.ac_supply("B", "230", xb[1], xb[2], xb[3], names=("B_L1", "B_L2", "B_L3"))
     qa, qb = c.device("QA", "DEMO-MCB-3P"), c.device("QB", "DEMO-MCB-3P")
     q1, m1 = c.device("Q1", "DEMO-SEL-3P-24"), c.device("M1", "DEMO-MOTOR-4KW")
-    c.series(a, qa.element, q1.co.no, m1, wire=2.5)
-    c.series(b, qb.element, q1.co.nc, wire=2.5)
+    fr.series(a, qa.element, q1.co.no, m1, wire=2.5)
+    fr.series(b, qb.element, q1.co.nc, wire=2.5)
 
 
 @pytest.fixture(scope="module")

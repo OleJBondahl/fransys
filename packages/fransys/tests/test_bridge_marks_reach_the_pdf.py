@@ -28,8 +28,8 @@ def _feed(d: Any) -> _Io:
     x4 = d.terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=(2, 6))
     with d.function("DRV", "Drives"):
         s1 = d.device("S1", "DEMO-PB-NC")
-        d.series(x4[2].inner, s1.sw["A"], wire=("RD", 0.75))
-        d.series(x4[1].inner, s1.sw["B"], wire=("RD", 0.75))
+        fr.series(x4[2].inner, s1.sw["A"], wire=("RD", 0.75))
+        fr.series(x4[1].inner, s1.sw["B"], wire=("RD", 0.75))
     return _Io(x4)
 
 

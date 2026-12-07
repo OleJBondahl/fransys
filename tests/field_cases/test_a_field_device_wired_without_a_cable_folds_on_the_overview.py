@@ -24,9 +24,9 @@ def _cab(u: fr.Design) -> _Io:
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         cabled, loose, neutral = x1.run("L1", 1), x1.run("L2", 1), x1.run("N", 2)
         lamp = u.device("H1", "DEMO-LAMP-24")
-        u.series(cabled[1].inner, lamp["1"], wire=(BU, 0.5))
+        fr.series(cabled[1].inner, lamp["1"], wire=(BU, 0.5))
         back = u.terminal_strip("X2", "DEMO-TB-2.5").run("N", 1)
-        u.series(back[1].inner, lamp["2"], wire=(BU, 0.5))
+        fr.series(back[1].inner, lamp["2"], wire=(BU, 0.5))
     return _Io(cabled, loose, neutral)
 
 
@@ -41,8 +41,8 @@ def built() -> fr.BuildResult:
         cable.core(1, on_cable["1"], unit.cabled[1])
         cable.core(2, on_cable["2"], unit.neutral[1])
         on_wire = d.device("H9", "DEMO-LAMP-24")
-        d.series(unit.loose[1].outer, on_wire["1"], wire=(BU, 0.5))
-        d.series(unit.neutral[2].outer, on_wire["2"], wire=(BU, 0.5))
+        fr.series(unit.loose[1].outer, on_wire["1"], wire=(BU, 0.5))
+        fr.series(unit.neutral[2].outer, on_wire["2"], wire=(BU, 0.5))
     return fr.build(d, system_document(), unit_document(unit))
 
 

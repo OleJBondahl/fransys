@@ -656,9 +656,11 @@ def test_a_trunk_end_stub_stands_on_the_end_the_router_draws_the_trunk_to(reach:
     assert _lane_stand(env, trunk, key, 0) == _lane_stand(_env("E", "R0"), replace(trunk, x1=end, lane_ends=((100, end),), reach=()), key, 0)
 
 
-@pytest.mark.parametrize("case", ["hanging", "fed-foreign-wire", "unfed-foreign-wire"])
-def test_a_leg_stub_touches_a_hanging_box_and_a_fed_stub_stands_over_a_foreign_wire(case: str) -> None:
-    """LEG-WALKED (layout-0591, R2222): a leg stub stands beside a hanging; fed it stands over a foreign wire (WOM counts it), unfed it is refused."""
+@pytest.mark.parametrize("case", ["hanging", "fed-foreign-wire", "fed-no-slot", "unfed-foreign-wire"])
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_a_leg_stub_touches_a_hanging_box_and_a_fed_stub_steps_past_a_foreign_wire_and_stands_with_no_slot(case: str) -> None:
+    """LEG-WALKED (layout-0591, R2222): a leg stub stands beside a hanging; fed it steps past a foreign wire on a lead (NEXT-SLOT),
+    with no slot left it stands and reports; unfed it is refused."""
     pin = PinRef("a", "in")
     fans = {"f0": Fan("f0", ("n0",), (Attach("c", 0, 0, pin, 0, net="n0"),), (), "H", 1, "S")}
     trunks = [Trunk("f0", 1, 100, 40, 480, 1, 0, ((40, 480),))]
@@ -677,9 +679,21 @@ def test_a_leg_stub_touches_a_hanging_box_and_a_fed_stub_stands_over_a_foreign_w
         for a, b in itertools.pairwise(leg)
     ]
     foreign = [Keep("", Box(edge.x - 20, y := edge.y + edge.h // 2, 20, 0), "wire", "n1", None, None, ((edge.x - 20, y), (edge.x, y)))]
-    unfed, wires = case[0] == "u", hung_keeps(hung) if case == "hanging" else foreign  # unfed: the stub may move, and with no room it is the Demand
+    wall = [Keep("", Box(edge.x - 20, edge.y, 20, AREA.h), "wire", "n1", None, None, ((edge.x - 20, edge.y), (edge.x - 20, AREA.h)))]
+    unfed, wires = (
+        case[0] == "u",
+        hung_keeps(hung) if case == "hanging" else wall if case == "fed-no-slot" else foreign,
+    )  # unfed: the stub may move, and with no room it is the Demand
     got = _stag([(stub, stand)], OPTIONS, Size(1, 1) if unfed else AREA, {1: [*wires, *([] if unfed else fixed)]}, {})
+    if case == "fed-foreign-wire":  # the next free slot along its side, a lead from the stand to it
+        assert isinstance(got[0], Marker)
+        assert (got[0].lead_from, got[0].x, got[0].y > stub.y) == ((stub.x, stub.y), stub.x, True)
+        assert got[0] == replace(stub, y=got[0].y, lead_from=(stub.x, stub.y))
+        return
     assert isinstance(got[0], Demand) if unfed else got[0] == stub  # fed: the Marker stands at `first`
+    if case == "fed-no-slot":  # no slot is left on its side: it stands at its stand and reports
+        ctx = (OPTIONS, AREA, {1: [*wires, *fixed]}, {})
+        assert _slot(stub, stand, 8, ctx).blocked
 
 
 def test_a_marker_stands_beside_the_lanes_of_every_fan_that_meets_its_symbol() -> None:
@@ -1006,3 +1020,31 @@ def test_the_keeps_a_marker_clears_hold_each_symbols_slot_ink_and_no_marker_stan
         for k in keeps[m.page]
         if k.kind == "keepout" and k.owner != m.end.sym and overlaps(marker_box(m, OPTIONS, drawn=True), k.box)
     ]
+
+
+def _two_stubs_of_one_net() -> list[tuple[Marker, Stand]]:
+    """Two stubs of net n at different stands on different sides (no stagger group), whose first slots overlap."""
+    a = Marker("n", RefKind.STUB, 1, 200, 500, PIN, "R0")
+    b = Marker("n", RefKind.STUB, 1, 204, 496, PinRef("S", "q"), "R0")
+    return [(a, Stand(200, 500, PIN, "R0", "E")), (b, Stand(204, 496, PinRef("S", "q"), "R0", "N"))]
+
+
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_two_stubs_of_one_net_at_different_stands_do_not_overlap() -> None:
+    """R4676: a placed marker's keep is its own, not its net's: another stub of the same net clears it."""
+    pairs = _two_stubs_of_one_net()
+    assert overlaps(marker_box(pairs[0][0], OPTIONS, drawn=True), marker_box(pairs[1][0], OPTIONS, drawn=True))
+    first, second = (s.marker for s in stagger(pairs, OPTIONS, AREA, {}, {"n": frozenset({"n"})}))
+    assert first is not None
+    assert second is not None
+    assert not overlaps(marker_box(first, OPTIONS, drawn=True), marker_box(second, OPTIONS, drawn=True))
+
+
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_a_wire_of_the_stubs_own_net_may_still_pass_its_box() -> None:
+    """R4676: only a marker's keep left the net's exemption; a wire of the same net crossing the box does not move the stub."""
+    stub, stand = _two_stubs_of_one_net()[0]
+    box = marker_box(stub, OPTIONS)
+    wire = Wire("n", 1, ((box.x + box.w // 2, box.y - 8), (box.x + box.w // 2, box.y + box.h + 8)), "trunk")
+    own = {"n": frozenset({"n"})}
+    assert _stag([(stub, stand)], OPTIONS, AREA, {1: list(wire_keeps([wire]))}, own) == [stub]

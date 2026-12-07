@@ -30,8 +30,8 @@ def _board(u: Any) -> _Board:
     x1 = u.device("X1", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
     x2 = u.device("X2", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
     k1 = u.device("K1", "DEMO-LAMP-24", parent=pcb)
-    u.series(x1[1], k1["1"], wire=(BK, 0.5))
-    u.series(x2[1], k1["2"], wire=(BK, 0.5))
+    fr.series(x1[1], k1["1"], wire=(BK, 0.5))
+    fr.series(x2[1], k1["2"], wire=(BK, 0.5))
     return _Board(x1, x2)
 
 

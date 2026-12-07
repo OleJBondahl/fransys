@@ -27,10 +27,10 @@ def _strips(*, series: bool, colour=BU):
     h1 = d.device("H1", "DEMO-LAMP-24")
     with d.function("FEED", "Lamp feed"):
         if series:
-            d.series(x1, h1.lamp, x1, wire=(colour, 0.75))
+            fr.series(x1, h1.lamp, x1, wire=(colour, 0.75))
         else:
-            d.series(x1[1].inner, h1[1], wire=(BU, 0.75))
-            d.series(x1[2].outer, h1[2], wire=(BU, 0.75))
+            fr.series(x1[1].inner, h1[1], wire=(BU, 0.75))
+            fr.series(x1[2].outer, h1[2], wire=(BU, 0.75))
     return d
 
 

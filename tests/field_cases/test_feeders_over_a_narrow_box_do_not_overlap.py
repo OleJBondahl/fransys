@@ -28,10 +28,10 @@ def _built(name: str = "T") -> fr.BuildResult:
         m1 = d.device("M1", "DEMO-RED-2IN")
     for n, psu in enumerate(psus, start=1):
         group = getattr(m1, f"in_{n}")
-        d.series(psu.output["+"], group[f"{n}+"], wire=(BN, 1.5))
-        d.series(psu.output["-"], group[f"{n}-"], wire=(BU, 1.5))
-    d.series(m1.out["+"], live[1].outer, wire=(BN, 1.5))
-    d.series(m1.out["-"], zero[1].outer, wire=(BU, 1.5))
+        fr.series(psu.output["+"], group[f"{n}+"], wire=(BN, 1.5))
+        fr.series(psu.output["-"], group[f"{n}-"], wire=(BU, 1.5))
+    fr.series(m1.out["+"], live[1].outer, wire=(BN, 1.5))
+    fr.series(m1.out["-"], zero[1].outer, wire=(BU, 1.5))
     doc = unit_document(cab)
     return fr.build(d, doc)
 

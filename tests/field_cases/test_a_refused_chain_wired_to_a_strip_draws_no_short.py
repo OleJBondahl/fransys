@@ -19,11 +19,11 @@ def _built() -> fr.BuildResult:
     with d.function("STRING", "Chain"):
         mods = [d.device(f"G{k}", "DEMO-MODULE-COM44") for k in (1, 2, 3)]
         for lower, upper in pairwise(mods):
-            d.series(lower.comms.pins[4:], upper.comms.pins[:4], wire=COMMS)
+            fr.series(lower.comms.pins[4:], upper.comms.pins[:4], wire=COMMS)
     with d.function("JB", "Junction"):
         x2 = d.terminal_strip("X2", None, 4, external=True)
-        d.series((x2[1].outer, x2[2].outer, x2[3].outer), mods[0].comms.pins[:3], wire=COMMS[:3])
-        d.series(mods[-1].comms.COM_OUT_3, x2[4].outer, wire=COMMS[3])
+        fr.series((x2[1].outer, x2[2].outer, x2[3].outer), mods[0].comms.pins[:3], wire=COMMS[:3])
+        fr.series(mods[-1].comms.COM_OUT_3, x2[4].outer, wire=COMMS[3])
     return fr.build(d, unit_document(cab))
 
 

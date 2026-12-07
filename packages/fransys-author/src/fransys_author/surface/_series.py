@@ -1,6 +1,6 @@
 """Surface mixin for `series` and `parallel`; supplies and cables are its two bases."""
 
-from functools import cached_property, partial
+from functools import partial
 from typing import TYPE_CHECKING
 lazy from collections.abc import Callable
 
@@ -9,21 +9,18 @@ from fransys_author._power import SeriesPower
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Port, Terminal
 from fransys_author.surface._bare import bare_series
-from fransys_author.surface._cable import Cables
 from fransys_author.surface._carry import refuse_carried, series_name
 from fransys_author.surface._channels import take_channels
 from fransys_author.surface._detail_rows import hint_maker
 from fransys_author.surface._ends import Parallel, branches, width_of
 from fransys_author.surface._fixed import fixed_count
-from fransys_author.surface._pairing import Ends, PartFacts, SeriesBridge, SeriesPart
+from fransys_author.surface._pairing import Ends, SeriesBridge, SeriesPart
 from fransys_author.surface._partless_end import only_last
 from fransys_author.surface._pin_tuple import is_lone_pin
-from fransys_author.surface._poles import Poles, group
 from fransys_author.surface._potential import hops, reached
 from fransys_author.surface._rows import AC_N
 from fransys_author.surface._shorts import refuse_lone_tied_poles, refuse_tied_poles
 from fransys_author.surface._strip import TerminalStrip
-from fransys_author.surface._supplies import Supplies
 from fransys_author.surface._supply_rails import _Rails
 from fransys_author.surface._throws import turn_throws
 from fransys_author.surface._unit_strip import is_unit_strip
@@ -31,17 +28,16 @@ from fransys_author.surface._wire import LinkWire, PoleWire, RowWire, WireArg, r
 from fransys_model.derive import crosses_unit, item_of_port
 
 if TYPE_CHECKING:
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._potential import Hop, PortId
     from fransys_author.wiring import Wiring
-
-    from .design import Design
 
 type _Maker = Callable[[Port, Port, int], Callable[..., None]]  # the pole is the pair's index
 
 _MINIMUM = 2
 
 
-def _supply_width(design: Design, supply: _Rails, after: tuple[object, ...]) -> int:
+def _supply_width(design: Ledger, supply: _Rails, after: tuple[object, ...]) -> int:
     """The phases, or the phases and N, as the first fixed pole count after the supply says (S3)."""
     total = len(supply._rails)
     phases = [rail.name for rail in supply._rails if rail.row is not AC_N]
@@ -58,14 +54,14 @@ def _supply_width(design: Design, supply: _Rails, after: tuple[object, ...]) -> 
             f"{label} has {count} pole{'' if count == 1 else 's'}, the path from {supply._name} "
             f"carries {len(phases)} ({', '.join(phases)}) or {total} (with N): run each pole "
             f"between the rails with its own "
-            f"d.series({supply._name}.<rail>, {label}, ..., <rail>), "
+            f"fr.series({supply._name}.<rail>, {label}, ..., <rail>), "
             f"or use a {len(phases)}-pole function"
         )
         raise AuthorError(msg)
     return total
 
 
-def _width(design: Design, elements: tuple[object, ...]) -> int:
+def _width(design: Ledger, elements: tuple[object, ...]) -> int:
     for i, element in enumerate(elements):
         width = width_of(design, element)
         if width is None:
@@ -80,12 +76,12 @@ def _width(design: Design, elements: tuple[object, ...]) -> int:
     names = ", ".join(str(getattr(e, "_label", type(e).__name__)) for e in elements if not is_lone_pin(e) and not isinstance(e, TerminalStrip))
     msg = (
         f"these elements set no width: {names}. Name a supply, a rail or a function with poles to set the width, "
-        "or wire the pins one by one with d.series(pin, pin, ...)"
+        "or wire the pins one by one with fr.series(pin, pin, ...)"
     )
     raise AuthorError(msg)
 
 
-def _faces_other_unit(design: Design, strip: Terminal, around: tuple[object, ...]) -> bool:
+def _faces_other_unit(design: Ledger, strip: Terminal, around: tuple[object, ...]) -> bool:
     """Whether `strip`, the end of a series, is wired to a pin or terminal of another unit than its own (R1507)."""
     before, after = around
     other = after if before is None else before if after is None else None
@@ -98,7 +94,7 @@ def _faces_other_unit(design: Design, strip: Terminal, around: tuple[object, ...
     return crosses_unit(draft_view(design._engine._design._draft), strip.id, item)
 
 
-def _entered(design: Design, found: list[Ends], element: object, around: tuple[object, ...]) -> list[Ends]:
+def _entered(design: Ledger, found: list[Ends], element: object, around: tuple[object, ...]) -> list[Ends]:
     """A strip's hop lands on the side that faces the unit holding the other end (R1507).
 
     A unit's strip seen from outside, at either end of a series, lands outer. Any other strip
@@ -128,7 +124,7 @@ def _refuse_shorts(element: object, width: int, before: Ends | None) -> None:
         refuse_lone_tied_poles(element, width, before)
 
 
-def _resolve(design: Design, elements: tuple[object, ...], width: int) -> list[list[Ends]]:
+def _resolve(design: Ledger, elements: tuple[object, ...], width: int) -> list[list[Ends]]:
     """The ends of every element; a bridge has none and needs a plain element on each side."""
     only_last(design._pairing_facts, elements)
     refuse_carried(design, tuple(e for e in elements if isinstance(e, Port)))
@@ -148,7 +144,7 @@ def _resolve(design: Design, elements: tuple[object, ...], width: int) -> list[l
     return found
 
 
-def _wire_hops(design: Design, maker: _Maker, joins: list[Hop], skip: set[PortId], net: str | None) -> set[PortId]:
+def _wire_hops(design: Ledger, maker: _Maker, joins: list[Hop], skip: set[PortId], net: str | None) -> set[PortId]:
     """Wire each join a cable does not land; a common a series wired is skipped (S7).
 
     The pins of every join, skipped or not, join the net `net` when named. Returns the port ids touched.
@@ -169,7 +165,7 @@ def _commons(elements: tuple[object, ...]) -> set[PortId]:
     return {port.id for element in elements for port in getattr(element, "_commons", ())}
 
 
-def _read(design: Design, wire: WireArg, width: int) -> Wiring | RowWire | PoleWire | LinkWire:
+def _read(design: Ledger, wire: WireArg, width: int) -> Wiring | RowWire | PoleWire | LinkWire:
     """`wire=` read once; a per-pole tuple must give one spec for each of the `width` poles."""
     read = read_wire(design, wire)
     if isinstance(read, PoleWire) and len(read.wirings) != width:
@@ -178,7 +174,7 @@ def _read(design: Design, wire: WireArg, width: int) -> Wiring | RowWire | PoleW
     return read
 
 
-def _maker(design: Design, wire: Wiring | RowWire | PoleWire | LinkWire, *, power: SeriesPower) -> _Maker:
+def _maker(design: Ledger, wire: Wiring | RowWire | PoleWire | LinkWire, *, power: SeriesPower) -> _Maker:
     """One `(colour, size)` for all wires, one per pole, else a hint; a link kind makes links."""
     if isinstance(wire, LinkWire):
         return lambda _a, _b, _p: partial(design._engine.link, kind=wire.link)
@@ -190,7 +186,7 @@ def _maker(design: Design, wire: Wiring | RowWire | PoleWire | LinkWire, *, powe
     return lambda _a, _b, _p: hinted
 
 
-def _land_bridges(design: Design, elements: tuple[object, ...], found: list[list[Ends]]) -> None:
+def _land_bridges(design: Ledger, elements: tuple[object, ...], found: list[list[Ends]]) -> None:
     """Hand each bridge its two neighbours and their ends, and the series' name."""
     series = series_name(elements)
     for i, element in enumerate(elements):
@@ -199,50 +195,15 @@ def _land_bridges(design: Design, elements: tuple[object, ...], found: list[list
             element._series_between(design, before, after, series)
 
 
-class Series(Supplies, Cables):
-    """The calls of this mixin: `series` and `parallel`."""
-
-    @cached_property
-    def _pairing_facts(self: "Design") -> PartFacts:
-        """The part facts of this design, indexed once (poles, sides, conductor marks)."""
-        return PartFacts(self.library, self._engine._design._draft)
-
-    def series(self: "Design", *elements: object, wire: WireArg = None, net: str | None = None) -> None:
-        """Wire the elements end to end: each one's load to the next one's line, one wire per pole.
-
-        `wire=` is a size, a table of rows, one `(colour, size)`, or one per pole in a tuple;
-        `fr.BUSBAR` or `fr.TRACE` joins by a link of that kind: no wire, the pins share a net.
-        `net=` names the net the wired pins belong to; every call naming it adds to the one net.
-        Does not create devices or decide the drawing.
-        """
-        if len(elements) < _MINIMUM:
-            msg = f"d.series joins at least {_MINIMUM} elements, got {len(elements)}"
-            raise AuthorError(msg)
-        elements = turn_throws(bare_series(self, take_channels(self, elements)))
-        width = _width(self, elements)
-        found = _resolve(self, elements, width)
-        commons, joins = _commons(elements), hops(elements, found)
-        power = SeriesPower(getattr(elements[0], "_whole_supply", False), frozenset(reached(found[:1])), frozenset(reached(found)))
-        self._engine._design._series.append(power)
-        maker = _maker(self, _read(self, wire, width), power=power)
-        touched = _wire_hops(self, maker, joins, commons & self._wired_commons, net)
-        _land_bridges(self, elements, found)
-        self._wired_commons |= commons & touched
-
-    def poles(self: "Design", *functions: object, selector: bool = False) -> Poles:
-        """Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.
-
-        A changeover group gives `q.no` and `q.nc`; `selector=True` turns its throws to the line.
-        Does not wire anything: a series wires the group.
-        """
-        return group(self, functions, selector=selector)
-
-    def parallel(self: "Design", *members: object) -> Parallel:
-        """Group `members` so a series puts each between the previous load and the next line.
-
-        Does not connect anything by itself.
-        """
-        if len(members) < _MINIMUM:
-            msg = f"d.parallel groups at least {_MINIMUM} members, got {len(members)}"
-            raise AuthorError(msg)
-        return Parallel(members)
+def wire_series(design: Ledger, elements: tuple[object, ...], wire: WireArg, net: str | None) -> None:
+    """Wire `elements` end to end in `design`: the body of `fr.series`."""
+    elements = turn_throws(bare_series(design, take_channels(design, elements)))
+    width = _width(design, elements)
+    found = _resolve(design, elements, width)
+    commons, joins = _commons(elements), hops(elements, found)
+    power = SeriesPower(getattr(elements[0], "_whole_supply", False), frozenset(reached(found[:1])), frozenset(reached(found)))
+    design._engine._design._series.append(power)
+    maker = _maker(design, _read(design, wire, width), power=power)
+    touched = _wire_hops(design, maker, joins, commons & design._wired_commons, net)
+    _land_bridges(design, elements, found)
+    design._wired_commons |= commons & touched

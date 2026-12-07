@@ -66,7 +66,7 @@ class SymbolChoice:
 
 @record(kind="layout.pole_group")
 class PoleGroup:
-    """Draw these one-pole contacts of one device as one multi-pole symbol (`d.poles`).
+    """Draw these one-pole contacts of one device as one multi-pole symbol (`fr.poles`).
 
     `functions` is the pole order the author gave, pole 1 first; a function is listed once.
     With `selector`, the throws of a changeover group face the line (author-0046, layout-0227).

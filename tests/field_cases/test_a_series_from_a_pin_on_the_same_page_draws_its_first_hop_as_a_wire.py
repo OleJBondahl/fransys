@@ -24,8 +24,8 @@ def _design() -> fr.Design:
         k1 = u.device("K1", "DEMO-RLY-2CO-24")
         k2 = u.device("K2", "DEMO-CTR-3P-24")
         k3 = u.device("K3", "DEMO-RLY-2CO-24")
-        u.series(dc.plus, k1.co_1.no, k2.coil, dc.minus, wire=0.75)
-        u.series(k1.co_1.nc, k3.coil, dc.minus, wire=0.75)
+        fr.series(dc.plus, k1.co_1.no, k2.coil, dc.minus, wire=0.75)
+        fr.series(k1.co_1.nc, k3.coil, dc.minus, wire=0.75)
         return _Io(g1)
 
     d = fr.design("demo_parts")

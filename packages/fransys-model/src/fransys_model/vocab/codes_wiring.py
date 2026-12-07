@@ -46,10 +46,10 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause="A protective (green-yellow) core of a cable lands on no PE pin (no series, or parked off the PE net), so it would print spare.",
         fix=(
-            "Give the cabinet a PE terminal, join the device's PE pin to protective earth with d.earth, "
+            "Give the cabinet a PE terminal, join the device's PE pin to protective earth with fr.earth, "
             "and run the cable's series to the device so the core lands on its PE pin. "
             'Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); '
-            'd.earth(m1.motor["PE"], pe[1]); d.series(x1[1:4], w1, m1.motor)'
+            'fr.earth(m1.motor["PE"], pe[1]); fr.series(x1[1:4], w1, m1.motor)'
         ),
         page="findings-validators",
     ),
@@ -59,7 +59,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("A green-yellow conductor is on a net that a declared net lists and that is not PE (IEC 60445 keeps green-yellow for PE)."),
-        fix=("Use green-yellow only on the PE net, which `d.earth` declares. Write: d.earth(*pins)"),
+        fix=("Use green-yellow only on the PE net, which `fr.earth` declares. Write: fr.earth(*pins)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -68,7 +68,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("A green-yellow conductor is on a net that is not PE and that no declared net lists (IEC 60445 keeps green-yellow for PE)."),
-        fix=("Use green-yellow only on the PE net, which `d.earth` declares. Write: d.earth(*pins)"),
+        fix=("Use green-yellow only on the PE net, which `fr.earth` declares. Write: fr.earth(*pins)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -89,7 +89,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "A declared net joins pins in different units, no wire joins it, and a "
             "boundary pin has no other way across; a net does not cross a unit boundary."
         ),
-        fix=("Join across the boundary with a wire, and keep nets inside one unit. Write: d.series(a, b, wire=...)"),
+        fix=("Join across the boundary with a wire, and keep nets inside one unit. Write: fr.series(a, b, wire=...)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -102,7 +102,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "every boundary pin has another way across; a net does not cross a unit "
             "boundary."
         ),
-        fix=("Join across the boundary with a wire, and keep nets inside one unit. Write: d.series(a, b, wire=...)"),
+        fix=("Join across the boundary with a wire, and keep nets inside one unit. Write: fr.series(a, b, wire=...)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -120,7 +120,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("A declared net's ports fall into more than one physical net, and no single board holds them all. Not for the PE net."),
-        fix=("Put every port of the declared net on one board, or wire them into one net. Write: d.series(a, b)"),
+        fix=("Put every port of the declared net on one board, or wire them into one net. Write: fr.series(a, b)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -129,7 +129,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("A single wire on a PE net is not green-yellow (an empty colour is not a finding)."),
-        fix=("Colour a PE wire green-yellow. Write: d.series(a, b, wire=(fr.colours.GNYE, 0.75))"),
+        fix=("Colour a PE wire green-yellow. Write: fr.series(a, b, wire=(fr.colours.GNYE, 0.75))"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -138,7 +138,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause="A port with role PE is on a net that is not PE.",
-        fix="Put a port with role PE on the PE net. Write: d.earth(*pins)",
+        fix="Put a port with role PE on the PE net. Write: fr.earth(*pins)",
         page="findings-validators",
     ),
     CodeInfo(
@@ -195,7 +195,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("A two-port coil, load, contact, switch, protection or actuator is connected at one port and open at the other."),
-        fix="Wire both ports of the function. Write: d.series(a, b)",
+        fix="Wire both ports of the function. Write: fr.series(a, b)",
         page="findings-validators",
     ),
     CodeInfo(

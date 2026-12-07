@@ -4,7 +4,8 @@ from fransys_model.derive.facts.closure import PhysicalNet, joined_nets, net_of,
 from fransys_model.derive.facts.conductor_facts import conductor_ends, is_bridge
 from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
-from fransys_model.derive.facts.potentials import pe_firsts, physical_potentials
+from fransys_model.derive.facts.item_predicates import terminal_items
+from fransys_model.derive.facts.potentials import on_pe_net, pe_firsts, physical_potentials
 from fransys_model.elecdef import Current
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab import Item, Net, Port, PowerKind
@@ -48,11 +49,10 @@ def _agreed(kinds: set[PowerKind]) -> PowerKind:
 def _piece_kind(model: Model, piece: PhysicalNet, whole: PhysicalNet) -> PowerKind:
     """The kind of wire `piece` of physical net `whole`: `NONE` for a wire, else `PE`, else the one potential's, read on the whole net.
 
-    A wire is a piece of two ports or a lone pin a bridge cut off `whole`; a PE terminal's two sides are a link, which stays.
+    A wire is a piece of two ports or a lone pin a bridge cut off `whole`.
     """
-    link = whole.ports[0] in pe_firsts(model) and len({item_of_port(model, p) for p in piece.ports}) == 1
     cut_off = len(piece.ports) < _WIRE_PORTS and len(piece.ports) < len(whole.ports)
-    if not link and (len(piece.ports) == _WIRE_PORTS or cut_off):
+    if len(piece.ports) == _WIRE_PORTS or cut_off:
         return PowerKind.NONE
     if whole.ports[0] in pe_firsts(model):
         return PowerKind.PE
@@ -67,12 +67,27 @@ def _kinds(model: Model) -> frozendict[Id[Port], PowerKind]:
     return frozendict({piece.ports[0]: _piece_kind(model, piece, whole) for piece, whole in pieces if whole is not None})
 
 
+def _unflagged_pe_terminal_port(model: Model, port: Id[Port]) -> bool:
+    """Whether `port` is a pin of an unflagged terminal on the PE net: it draws as a terminal with its wires, no earth symbol (R4001)."""
+    item = item_of_port(model, port)
+    return item in terminal_items(model) and not is_rail_terminal(model, item) and on_pe_net(model, port)
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def _wired_to_pe_terminal(model: Model) -> frozenset[Id[Port]]:
+    """The pins whose drawn conductor ends at an unflagged PE terminal: that wire is drawn, so the pin stands no earth symbol (R4001)."""
+    ends = [conductor_ends(model, c) for c in conductors(model) if not is_bridge(model, c)]
+    return frozenset(p for one, other in ends for p, far in ((one, other), (other, one)) if _unflagged_pe_terminal_port(model, far))
+
+
 def port_power_kind(model: Model, port: Id[Port]) -> PowerKind:
     """The `PowerKind` of the wire piece of `port`; `NONE` when `port` is not in `model`.
 
     A load pin wired to a 24 V terminal gets the kind of that net though no `Net` lists it; a pin
     only a bridge joins to the rail gets none. Cost: O(1) once per model digest, like `port_rails`.
     """
+    if _unflagged_pe_terminal_port(model, port) or port in _wired_to_pe_terminal(model):
+        return PowerKind.NONE
     first = _piece_first(model).get(port)
     return PowerKind.NONE if first is None else _kinds(model).get(first, PowerKind.NONE)
 

@@ -20,16 +20,16 @@ def _texts() -> dict[str, list[str]]:
         k1 = d.device("K1", "DEMO-CTR-3P-24")
         k2, k3 = (d.device(tag, "DEMO-RLY-2CO-24") for tag in ("K2", "K3"))
         # layout-0218: unwired, K1's coil and aux draw nothing; one wire draws both
-        d.series(k1.coil["A1"], k1.aux["13"], wire=(BU, 0.5))
-    d.series(k1.aux["14"], k2.coil["A1"], wire=(BU, 0.5))
-    d.series(k1.coil["A2"], k3.coil["A1"], wire=(BU, 0.5))
+        fr.series(k1.coil["A1"], k1.aux["13"], wire=(BU, 0.5))
+    fr.series(k1.aux["14"], k2.coil["A1"], wire=(BU, 0.5))
+    fr.series(k1.coil["A2"], k3.coil["A1"], wire=(BU, 0.5))
     ends = [k1.main[pin] for pin in "135"] + [k2.coil["A2"], k3.coil["A2"]]
     star = d.terminal_strip("X1", "DEMO-TB-2.5").run(
         "P", len(ends), bridged=True
     )  # a pole pin takes two conductors: the star runs through one bridged run
-    d.series(ends[0], star[1].outer, wire=(BU, 0.5))
+    fr.series(ends[0], star[1].outer, wire=(BU, 0.5))
     for n, end in enumerate(ends[1:], 2):
-        d.series(star[n].inner, end, wire=(BU, 0.5))
+        fr.series(star[n].inner, end, wire=(BU, 0.5))
     model = fr.build(d, cabinet_document(_cabinet)).model
     return {port_designation(model, m.port): marker_text(model, m).split("\n") for m in layout_of(model, LinkMarker).values()}
 

@@ -1,4 +1,4 @@
-"""API-CLARITY C6.4: `d.poles` groups one-pole contacts of one device (author-0046, layout-0227)."""
+"""API-CLARITY C6.4: `fr.poles` groups one-pole contacts of one device (author-0046, layout-0227)."""
 
 from types import SimpleNamespace
 
@@ -20,7 +20,7 @@ def test_a_changeover_group_with_no_selector_takes_the_line_at_its_commons() -> 
     d = fr.design("demo_parts")
     a, qa, m1 = _three_phase(d)
     k1 = d.device("K1", "DEMO-RLY-4CO-24")
-    d.series(a, qa.element, d.poles(k1.co_1, k1.co_2, k1.co_3).no, m1, wire=2.5)
+    fr.series(a, qa.element, fr.poles(k1.co_1, k1.co_2, k1.co_3).no, m1, wire=2.5)
     ends = wire_ends(d)
     for pole, line, motor in ((1, "2", "U"), (2, "4", "V"), (3, "6", "W")):
         assert frozenset((f"-QA:{line}", f"-K1:{pole}1")) in ends
@@ -32,7 +32,7 @@ def test_a_make_group_stands_in_a_series_as_its_members_do() -> None:
         d = fr.design("demo_parts")
         dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
         k1, k2 = d.device("K1", "DEMO-CTR-3P-24"), d.device("K2", "DEMO-CTR-3P-24")
-        d.series(dc.plus, d.poles(k1.aux) if grouped else k1.aux, k2.coil, dc.minus, wire=0.75)
+        fr.series(dc.plus, fr.poles(k1.aux) if grouped else k1.aux, k2.coil, dc.minus, wire=0.75)
         return wire_ends(d)
 
     assert build(grouped=True) == build(grouped=False)
@@ -41,7 +41,7 @@ def test_a_make_group_stands_in_a_series_as_its_members_do() -> None:
 def test_the_group_is_one_record_in_the_authors_pole_order() -> None:
     d = fr.design("demo_parts")
     k1 = d.device("K1", "DEMO-RLY-4CO-24")
-    d.poles(k1.co_3, k1.co_1, selector=True)
+    fr.poles(k1.co_3, k1.co_1, selector=True)
     model = fr.build(d).model
     (group,) = layout_of(model, PoleGroup).values()
     assert [functions(model)[f].key[-1] for f in group.functions] == ["co_3", "co_1"]
@@ -60,24 +60,24 @@ def _refusal(make) -> str:
 @pytest.mark.parametrize(
     ("make", "text"),
     [
-        (lambda x: x.d.poles(), "d.poles groups one function or more"),
-        (lambda x: x.d.poles(x.k1), "not Device"),
-        (lambda x: x.d.poles(x.k1.coil), "K1.coil is a coil function"),
-        (lambda x: x.d.poles(x.k1.co_1, x.k2.aux), "K2.aux is not a function of K1"),
-        (lambda x: x.d.poles(x.k2.aux, x.k2.aux_nc), "K2.aux_nc is a contact_nc function, not"),
-        (lambda x: x.d.poles(x.k2.main), "K2.main has 3 poles"),
-        (lambda x: x.d.poles(x.k1.co_1, x.k1.co_1), "K1.co_1 is in a pole group already"),
+        (lambda _x: fr.poles(), "fr.poles groups one function or more"),
+        (lambda x: fr.poles(x.k1), "not Device"),
+        (lambda x: fr.poles(x.k1.coil), "K1.coil is a coil function"),
+        (lambda x: fr.poles(x.k1.co_1, x.k2.aux), "K2.aux is not a function of K1"),
+        (lambda x: fr.poles(x.k2.aux, x.k2.aux_nc), "K2.aux_nc is a contact_nc function, not"),
+        (lambda x: fr.poles(x.k2.main), "K2.main has 3 poles"),
+        (lambda x: fr.poles(x.k1.co_1, x.k1.co_1), "K1.co_1 is in a pole group already"),
         (
-            lambda x: (x.d.poles(x.k1.co_1), x.d.poles(x.k1.co_2, x.k1.co_1)),
+            lambda x: (fr.poles(x.k1.co_1), fr.poles(x.k1.co_2, x.k1.co_1)),
             "K1.co_1 is in a pole group already",
         ),
         (
-            lambda x: x.d.poles(x.k2.aux, selector=True),
+            lambda x: fr.poles(x.k2.aux, selector=True),
             "selector=True turns changeover throws; K2.aux is a contact_no function",
         ),
-        (lambda x: x.d.poles(x.k2.aux).no, "a group of contact_no functions has no throws"),
+        (lambda x: fr.poles(x.k2.aux).no, "a group of contact_no functions has no throws"),
         (
-            lambda x: x.d.series(x.k2.coil, x.d.poles(x.k1.co_1), x.k2.coil),
+            lambda x: fr.series(x.k2.coil, fr.poles(x.k1.co_1), x.k2.coil),
             "a changeover group is two throws",
         ),
     ],

@@ -14,7 +14,7 @@ def _built() -> fr.BuildResult:
     s1 = d.device("S1", "DEMO-LOOP-4P")
     x1 = d.terminal_strip("X1", None, 2, external=True)
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=20, external=True)
-    d.series((s1.loop[2], s1.loop[4]), w1, (x1[1].outer, x1[2].outer))
+    fr.series((s1.loop[2], s1.loop[4]), w1, (x1[1].outer, x1[2].outer))
     return fr.build(d, unit_document(cab))
 
 

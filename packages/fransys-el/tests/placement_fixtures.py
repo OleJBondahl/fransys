@@ -54,10 +54,10 @@ def _demo_design() -> fr.Design:
     m1 = d.device("M1", "DEMO-MOTOR-4KW")
     a1 = d.device("A1", "DEMO-PLC-DI-16")
     with d.function("CTRL", "Relay control"):
-        d.series(dc.plus, s1.sw, k1.coil, dc.minus, wire=(BU, 0.75))
-        d.series(dc.plus, k1.co_1.no, a1, wire=(BU, 0.75))
+        fr.series(dc.plus, s1.sw, k1.coil, dc.minus, wire=(BU, 0.75))
+        fr.series(dc.plus, k1.co_1.no, a1, wire=(BU, 0.75))
     with d.function("POWER", "Motor feed"):
-        d.series(x1, q1.element, m1.motor, wire=(BU, 2.5))
+        fr.series(x1, q1.element, m1.motor, wire=(BU, 2.5))
     return d
 
 
@@ -79,19 +79,19 @@ def _strip(p: _Parts) -> None:
     s2 = p.d.device("S2", "DEMO-PB-NO")
     s3 = p.d.device("S3", "DEMO-PB-NO")
     with p.d.function("FEED", "Strip feed"):
-        p.d.series(s2.sw["A"], p.x1[1].inner, wire=(BU, 0.75))
-        p.d.series(p.x1[1].outer, s3.sw["A"], wire=(BU, 0.75))
+        fr.series(s2.sw["A"], p.x1[1].inner, wire=(BU, 0.75))
+        fr.series(p.x1[1].outer, s3.sw["A"], wire=(BU, 0.75))
     with p.d.function("LOAD", "Strip load"):
-        p.d.series(s2.sw["B"], s3.sw["B"], wire=(BU, 0.75))
+        fr.series(s2.sw["B"], s3.sw["B"], wire=(BU, 0.75))
 
 
 def _relay(p: _Parts) -> None:
     s1 = p.d.device("S1", "DEMO-PB-NO")
     k1 = p.d.device("K1", "DEMO-RLY-2CO-24")
     with p.d.function("RELAY", "Relay"):
-        p.d.series(s1.sw["B"], k1.coil["A1"], wire=(BU, 0.75))
-        p.d.series(k1.coil["A2"], s1.sw["A"], wire=(BU, 0.75))
-        p.d.series(k1.co_1.no, k1.co_2.no, wire=(BU, 0.75))
+        fr.series(s1.sw["B"], k1.coil["A1"], wire=(BU, 0.75))
+        fr.series(k1.coil["A2"], s1.sw["A"], wire=(BU, 0.75))
+        fr.series(k1.co_1.no, k1.co_2.no, wire=(BU, 0.75))
 
 
 def _three_pole(p: _Parts) -> None:
@@ -99,18 +99,18 @@ def _three_pole(p: _Parts) -> None:
     q2 = p.d.device("Q2", "DEMO-MCB-3P")
     with p.d.function("BREAKERS", "Breaker pair"):
         if p.crossed:
-            p.d.series(q1.element["2"], q2.element["3"], wire=(BU, 2.5))
-            p.d.series(q1.element["4"], q2.element["1"], wire=(BU, 2.5))
-            p.d.series(q1.element["6"], q2.element["5"], wire=(BU, 2.5))
+            fr.series(q1.element["2"], q2.element["3"], wire=(BU, 2.5))
+            fr.series(q1.element["4"], q2.element["1"], wire=(BU, 2.5))
+            fr.series(q1.element["6"], q2.element["5"], wire=(BU, 2.5))
         else:
-            p.d.series(q1.element, q2.element, wire=(BU, 2.5))
+            fr.series(q1.element, q2.element, wire=(BU, 2.5))
 
 
 def _generic(p: _Parts) -> None:
     b1 = p.d.device("B1", "DEMO-SENSOR-2W")
     a2 = p.d.device("A2", "DEMO-PLC-DI-2")
     with p.d.function("SENSE", "Two-wire sensor"):
-        p.d.series(b1.sig["2"], a2.di_1["1"], wire=(BU, 0.75))
+        fr.series(b1.sig["2"], a2.di_1["1"], wire=(BU, 0.75))
 
 
 def _unit(p: _Parts) -> None:
@@ -121,13 +121,13 @@ def _unit(p: _Parts) -> None:
     s8 = p.d.device("S8", "DEMO-PB-NO")
     s9 = p.d.device("S9", "DEMO-PB-NO")
     with p.d.function("FIELD", "Unit feed"):
-        p.d.series(io.X1[1].inner, s4.sw["A"], wire=(BU, 0.75))
-        p.d.series(io.X1[1].outer, s5.sw["A"], wire=(BU, 0.75))
-        p.d.series(s4.sw["B"], io.X1[2].inner, wire=(BU, 0.75))
-        p.d.series(s5.sw["B"], io.X1[2].outer, wire=(BU, 0.75))
-        p.d.series(s5.sw["A"], s8.sw["A"], wire=(BU, 0.75))
-        p.d.series(s8.sw["B"], s9.sw["A"], wire=(BU, 0.75))
-        p.d.series(s9.sw["B"], s8.sw["A"], wire=(BU, 0.75))  # the loop closes on s8: a pin takes 2 conductors (R4280)
+        fr.series(io.X1[1].inner, s4.sw["A"], wire=(BU, 0.75))
+        fr.series(io.X1[1].outer, s5.sw["A"], wire=(BU, 0.75))
+        fr.series(s4.sw["B"], io.X1[2].inner, wire=(BU, 0.75))
+        fr.series(s5.sw["B"], io.X1[2].outer, wire=(BU, 0.75))
+        fr.series(s5.sw["A"], s8.sw["A"], wire=(BU, 0.75))
+        fr.series(s8.sw["B"], s9.sw["A"], wire=(BU, 0.75))
+        fr.series(s9.sw["B"], s8.sw["A"], wire=(BU, 0.75))  # the loop closes on s8: a pin takes 2 conductors (R4280)
 
 
 _BLOCKS = {"strip": _strip, "relay": _relay, "three_pole": _three_pole, "generic": _generic, "unit": _unit}

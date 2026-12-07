@@ -227,6 +227,7 @@ def layout() -> CoreLayout:
                     (PinRef("K2", "1"),),
                     values.StandClass.TRUNK_END,
                     8,
+                    (2, 4),
                 ),
             ),
             (Anchored("K1", "1", 1, 24, 8, "R90", BOX, (24, 8), ((16, 8), (24, 8))),),

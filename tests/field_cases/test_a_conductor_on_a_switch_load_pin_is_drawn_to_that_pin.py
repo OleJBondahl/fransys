@@ -26,9 +26,9 @@ def _design(*, landed: bool) -> fr.Design:
             x2 = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN", 3)
             q1 = d.device("Q1", "DEMO-SWITCH-DC-2P")
             r1 = d.device("R1", "DEMO-LAMP-24")
-        d.series(q1.main[2], x2[2], wire=(BU, 0.75))
-        d.series(x2[2] if landed else q1.main[2], r1[1], wire=(BU, 0.75))
-        d.series(r1[2], x2[3], wire=(BU, 0.75))
+        fr.series(q1.main[2], x2[2], wire=(BU, 0.75))
+        fr.series(x2[2] if landed else q1.main[2], r1[1], wire=(BU, 0.75))
+        fr.series(r1[2], x2[3], wire=(BU, 0.75))
         return _Io(x2)
 
     d = fr.design("demo_parts")

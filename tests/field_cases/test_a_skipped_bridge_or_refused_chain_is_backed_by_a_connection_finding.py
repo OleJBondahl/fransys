@@ -25,10 +25,10 @@ def _bridge(cover: Path) -> fr.BuildResult:
         s = {n: d.device(f"S{n}", "DEMO-PB-NO").sw for n in "123456"}
         h1 = d.device("H1", "DEMO-LAMP-24").lamp
         for a, b in (("1", "2"), ("1", "3"), ("2", "4"), ("2", "5"), ("4", "3"), ("3", "6")):
-            d.series(s[a]["B"], s[b]["A"], wire=(BU, 0.5))
+            fr.series(s[a]["B"], s[b]["A"], wire=(BU, 0.5))
         for a in ("5", "6"):
-            d.series(s[a]["B"], h1["1"], wire=(BU, 0.5))
-        d.series(h1["2"], s["1"]["A"], wire=(BU, 0.5))
+            fr.series(s[a]["B"], h1["1"], wire=(BU, 0.5))
+        fr.series(h1["2"], s["1"]["A"], wire=(BU, 0.5))
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
 
 
@@ -39,10 +39,10 @@ def _ring(cover: Path) -> fr.BuildResult:
     with d.function("STRING", "Ring"):
         mods = [d.device(f"G{k}", "DEMO-MODULE-COM44") for k in (1, 2, 3)]
         for lower, upper in pairwise([*mods, mods[0]]):
-            d.series(lower.comms.pins[4:], upper.comms.pins[:4], wire=COMMS)
+            fr.series(lower.comms.pins[4:], upper.comms.pins[:4], wire=COMMS)
     with d.function("JB", "Junction"):
         x2 = d.terminal_strip("X2", None, 3, external=True)
-        d.series((x2[1].outer, x2[2].outer, x2[3].outer), mods[0].comms.pins[:3], wire=COMMS[:3])
+        fr.series((x2[1].outer, x2[2].outer, x2[3].outer), mods[0].comms.pins[:3], wire=COMMS[:3])
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
 
 

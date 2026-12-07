@@ -36,11 +36,11 @@ def _groups_in_page_order(tmp_path: Path, *, ranked: bool) -> list[str]:
             with c.function(f"F{i}", f"Relay {i}") as group:
                 k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
                 feed = c.terminal_strip(f"X{i}", "DEMO-TB-2.5", 2)
-                c.series(feed, k.coil, feed, wire=(BU, 0.75))
+                fr.series(feed, k.coil, feed, wire=(BU, 0.75))
             names[group.id] = f"F{i}"
             groups[i] = group
         if ranked:
-            c.layout.order(groups[3], groups[2], groups[1])
+            fr.layout.order(groups[3], groups[2], groups[1])
         return _Cabinet()
 
     cover = tmp_path / "cover.md"

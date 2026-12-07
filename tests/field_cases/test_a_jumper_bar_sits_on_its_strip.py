@@ -16,8 +16,8 @@ def _design() -> tuple[fr.Design, fr.TerminalStrip]:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
     run = x1.run("L", 3, bridged=True)
     h1 = d.device("H1", "DEMO-LAMP-24")
-    d.series(h1[1], run[1], wire=("BK", 1.5))
-    d.series(h1[2], x1.run("N", 1)[1], wire=("BU", 1.5))
+    fr.series(h1[1], run[1], wire=("BK", 1.5))
+    fr.series(h1[2], x1.run("N", 1)[1], wire=("BU", 1.5))
     return d, x1
 
 

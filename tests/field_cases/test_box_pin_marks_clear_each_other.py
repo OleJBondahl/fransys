@@ -35,8 +35,8 @@ def _built(tmp_path: Path, count: int) -> fr.BuildResult:
     strip = d.terminal_strip("X1", "DEMO-TB-2.5")
     for n in range(1, count + 1):
         fn = getattr(box, f"c{n}")
-        d.series(fn[f"SIGNAL_CHANNEL_{n:02d}"], strip[2 * n - 1], wire=(BU, 0.5))
-        d.series(fn[f"RET_{n:02d}"], strip[2 * n], wire=(BU, 0.5))
+        fr.series(fn[f"SIGNAL_CHANNEL_{n:02d}"], strip[2 * n - 1], wire=(BU, 0.5))
+        fr.series(fn[f"RET_{n:02d}"], strip[2 * n], wire=(BU, 0.5))
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
 

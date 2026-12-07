@@ -19,7 +19,7 @@ class _Io(NamedTuple):
 def _leaf(d: fr.Design) -> _Io:
     door = d.location("DOOR", "")
     x1, s1 = d.device("X1", "DEMO-CONN-2P", interface=True, unused=True), d.device("S1", "DEMO-CONN-2P", place=door)
-    d.series(x1.x1.pins[0], s1.x1.pins[0], wire=(RD, 0.5))
+    fr.series(x1.x1.pins[0], s1.x1.pins[0], wire=(RD, 0.5))
     return _Io(d.terminal_strip("X2", "DEMO-TB-2.5", 4, interface=True))
 
 

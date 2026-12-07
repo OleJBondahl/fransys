@@ -26,8 +26,8 @@ def _box(*, hide: bool) -> Any:
         lamp = u.device("P1", "DEMO-LAMP-24")
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True)
         sig = x1.run("SIG", 2)
-        u.series(sig[1].inner, lamp.lamp["1"], wire=("WH", 0.75))
-        u.series(lamp.lamp["2"], u.device("G1", None, external=True, pins=("P",)).P, wire=("WH", 0.75))
+        fr.series(sig[1].inner, lamp.lamp["1"], wire=("WH", 0.75))
+        fr.series(lamp.lamp["2"], u.device("G1", None, external=True, pins=("P",)).P, wire=("WH", 0.75))
         return _Io(sig[1], sig[2])
 
     return box

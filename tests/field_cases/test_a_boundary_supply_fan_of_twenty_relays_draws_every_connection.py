@@ -29,8 +29,8 @@ def _source(u: Any) -> _Io:
     psu = u.device("T1", "DEMO-PSU-24")
     u.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     dc = u.dc_supply("S", psu)
-    u.series(dc.plus, xd[1].inner, wire=_W)
-    u.series(dc.minus, xd[2].inner, wire=_W)
+    fr.series(dc.plus, xd[1].inner, wire=_W)
+    fr.series(dc.minus, xd[2].inner, wire=_W)
     return _Io(xd)
 
 
@@ -44,10 +44,10 @@ def _load_unit(key: str, groups_n: int) -> Any:
         groups = []
         with u.function("IN", "IN") as g:
             fuse = u.device("FI", "DEMO-FUSE-DC-160")
-            u.series(xc[1].inner, fuse[1], wire=_W)
+            fr.series(xc[1].inner, fuse[1], wire=_W)
             dc = u.dc_supply("S", plus=fuse[2], minus=xc[2].inner, voltage=24)
             rail = u.terminal_strip("XP", "DEMO-TB-2.5", groups_n * _PER + 1, bridged=True)
-            u.series(dc.plus, rail[1].inner, wire=_W)
+            fr.series(dc.plus, rail[1].inner, wire=_W)
         groups.append(g)
         n = 1
         for gi in range(groups_n):
@@ -55,14 +55,14 @@ def _load_unit(key: str, groups_n: int) -> Any:
                 for j in range(_PER):
                     relay = u.device(f"R{gi}{j}", "DEMO-RLY-2CO-24")
                     lamp = u.device(f"H{gi}{j}", "DEMO-LAMP-24")
-                    u.series(rail[n + 1].inner, relay.coil["A1"], wire=_W)
-                    u.series(relay.coil["A2"], xg[n].inner, wire=_W)
-                    u.series(rail[n + 1].outer, relay.co_1[11], wire=_W)
-                    u.series(relay.co_1[14], lamp["1"], wire=_W)
-                    u.series(lamp["2"], xg[n].outer, wire=_W)
+                    fr.series(rail[n + 1].inner, relay.coil["A1"], wire=_W)
+                    fr.series(relay.coil["A2"], xg[n].inner, wire=_W)
+                    fr.series(rail[n + 1].outer, relay.co_1[11], wire=_W)
+                    fr.series(relay.co_1[14], lamp["1"], wire=_W)
+                    fr.series(lamp["2"], xg[n].outer, wire=_W)
                     n += 1
             groups.append(g)
-        u.layout.order(*groups)
+        fr.layout.order(*groups)
         return _Io(xc)
 
     return load
@@ -79,8 +79,8 @@ def _build(salt: str, relays: int) -> fr.BuildResult:
         load = d.add(_LOADS[relays], "U2", place=None)
         source = d.add(_source, "U1", place=None)
         cable = d.cable("W2", "DEMO-CBL-8G0.75", length_m=5)
-        d.series(source.X[1], cable, load.X[1], wire=1.5)
-        d.series(source.X[2], cable, load.X[2], wire=1.5)
+        fr.series(source.X[1], cable, load.X[1], wire=1.5)
+        fr.series(source.X[2], cable, load.X[2], wire=1.5)
         return fr.build(d, unit_document("sup-src"), unit_document("sup-load" if relays == 20 else "sup-load16"))
 
 

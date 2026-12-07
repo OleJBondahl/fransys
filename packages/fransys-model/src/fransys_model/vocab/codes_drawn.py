@@ -33,7 +33,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="consumer",
         cause=("A net of two or more ends has under two drawn pins, so it is left out. A lone pin gives none. The message names the port."),
-        fix="Give the net a second drawn pin. Write: d.series(a, <subject>)",
+        fix="Give the net a second drawn pin. Write: fr.series(a, <subject>)",
         page="findings-wires",
     ),
     CodeInfo(

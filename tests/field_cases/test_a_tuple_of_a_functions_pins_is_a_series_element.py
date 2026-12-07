@@ -22,13 +22,13 @@ def _sensor() -> tuple[fr.Design, fr.TerminalStrip, Any]:
 def test_three_cores_land_on_pins_one_two_and_four() -> None:
     d, x3, s1 = _sensor()
     w1 = d.cable("W1", "DEMO-CBL-8G0.75")
-    d.series(x3[1:4], w1, (s1.x1[1], s1.x1[2], s1.x1[4]), wire=(BK, 1.5))
+    fr.series(x3[1:4], w1, (s1.x1[1], s1.x1[2], s1.x1[4]), wire=(BK, 1.5))
     assert _ends(d) == {frozenset((("X3", str(strip)), ("S1", str(pin)))) for strip, pin in ((1, 1), (2, 2), (3, 4))}
 
 
 def test_a_tuple_of_pins_pairs_with_a_strip_in_order() -> None:
     d, x3, s1 = _sensor()
-    d.series(x3[1:3], (s1.x1[4], s1.x1[2]), wire=(BK, 1.5))
+    fr.series(x3[1:3], (s1.x1[4], s1.x1[2]), wire=(BK, 1.5))
     assert _ends(d) == {
         frozenset((("X3", "1"), ("S1", "4"))),
         frozenset((("X3", "2"), ("S1", "2"))),
@@ -41,12 +41,12 @@ def test_fn_pins_gives_the_pins_typed_in_order() -> None:
 
 
 def test_a_pin_repeated_in_a_tuple_names_the_pin() -> None:
-    d, x3, s1 = _sensor()
+    _, x3, s1 = _sensor()
     with pytest.raises(AuthorError, match=r"names pin 2 twice"):
-        d.series(x3[1:3], (s1.x1[2], s1.x1[2]), wire=(BK, 1.5))
+        fr.series(x3[1:3], (s1.x1[2], s1.x1[2]), wire=(BK, 1.5))
 
 
 def test_a_tuple_of_pins_and_terminals_is_refused_by_name() -> None:
-    d, x3, s1 = _sensor()
+    _, x3, s1 = _sensor()
     with pytest.raises(AuthorError, match=r"fixed terminals.*or the pins of one device"):
-        d.series(x3[1:3], (s1.x1[2], x3[3]), wire=(BK, 1.5))
+        fr.series(x3[1:3], (s1.x1[2], x3[3]), wire=(BK, 1.5))

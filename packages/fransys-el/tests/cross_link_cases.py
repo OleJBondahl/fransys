@@ -44,9 +44,9 @@ def seal_in_model() -> Model:
     s1, s2 = d.device("S1", "DEMO-PB-NO"), d.device("S2", "DEMO-PB-NO")
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     with d.function("SEAL", "Seal-in"):
-        d.series(supply[1], s2.sw, s1.sw, k1.coil, supply[2], wire=(BU, 0.75))
-        d.series(s2.sw["B"], k1.co_1["11"], wire=(BU, 0.75))
-        d.series(k1.co_1["14"], k1.coil["A1"], wire=(BU, 0.75))
+        fr.series(supply[1], s2.sw, s1.sw, k1.coil, supply[2], wire=(BU, 0.75))
+        fr.series(s2.sw["B"], k1.co_1["11"], wire=(BU, 0.75))
+        fr.series(k1.co_1["14"], k1.coil["A1"], wire=(BU, 0.75))
     return built(d).model
 
 
@@ -59,13 +59,13 @@ def pilot_model(*, crossed: bool = False) -> Model:
     supply = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     with d.function("PILOT", "Pilot beside its coil"):
-        d.series(supply[1], k1.coil, supply[2], wire=(BU, 0.75))
-        d.series(supply[1], k2.coil, k1.co_1["11"], wire=(BU, 0.75))
-        d.series(k1.co_1["14"], supply[2], wire=(BU, 0.75))
+        fr.series(supply[1], k1.coil, supply[2], wire=(BU, 0.75))
+        fr.series(supply[1], k2.coil, k1.co_1["11"], wire=(BU, 0.75))
+        fr.series(k1.co_1["14"], supply[2], wire=(BU, 0.75))
         if crossed:
             k3 = d.device("K3", "DEMO-RLY-2CO-24")
-            d.series(k2.coil["A2"], k3.coil["A1"], wire=(BU, 0.75))
-            d.series(k3.coil["A2"], k1.coil["A1"], wire=(BU, 0.75))  # chained pin to pin: a point takes 2 (R1266)
+            fr.series(k2.coil["A2"], k3.coil["A1"], wire=(BU, 0.75))
+            fr.series(k3.coil["A2"], k1.coil["A1"], wire=(BU, 0.75))  # chained pin to pin: a point takes 2 (R1266)
     return built(d).model
 
 
@@ -77,8 +77,8 @@ class _Io(NamedTuple):
 def _block(d: Any) -> _Io:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True)
     load = d.device("K9", "DEMO-RLY-2CO-24")
-    d.series(x1[1].inner, load.coil["A1"], wire=(BU, 0.75))
-    d.series(x1[2].inner, load.coil["A2"], wire=(BU, 0.75))
+    fr.series(x1[1].inner, load.coil["A1"], wire=(BU, 0.75))
+    fr.series(x1[2].inner, load.coil["A2"], wire=(BU, 0.75))
     return _Io(x1)
 
 
@@ -88,7 +88,7 @@ def two_units_model() -> Model:
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     u0, u1 = d.add(_block, "BLK2"), d.add(_block, "BLK1")
     with d.function("FEED", "Feed"):
-        d.series(k1.co_1["14"], u0.x1[1].outer, wire=(BU, 0.75))
-        d.series(k1.co_1["14"], u1.x1[1].outer, wire=(BU, 0.75))
-        d.series(u0.x1[2].outer, u1.x1[2].outer, wire=(BU, 0.75))
+        fr.series(k1.co_1["14"], u0.x1[1].outer, wire=(BU, 0.75))
+        fr.series(k1.co_1["14"], u1.x1[1].outer, wire=(BU, 0.75))
+        fr.series(u0.x1[2].outer, u1.x1[2].outer, wire=(BU, 0.75))
     return built(d).model

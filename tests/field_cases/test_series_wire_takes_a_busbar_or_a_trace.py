@@ -1,6 +1,6 @@
 """Field case: a series joins by a busbar or a trace, and a link never bypasses a fuse.
 The bug: a bolted path or board copper had only `d.detail.busbar(a, b)`, one call per pair, off every series.
-Fixed by SERIES-CONDUCTOR (R3827, R3837): `d.series(..., wire=fr.BUSBAR)` and `fr.TRACE` (ConductorKind.TRACE)."""
+Fixed by SERIES-CONDUCTOR (R3827, R3837): `fr.series(..., wire=fr.BUSBAR)` and `fr.TRACE` (ConductorKind.TRACE)."""
 
 from typing import Any
 
@@ -21,8 +21,8 @@ def _branch(kind: ConductorKind) -> tuple[fr.BuildResult, Any]:
     k1 = d.device("K1", "DEMO-CONTACTOR-DC")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, external=True)
     dc = d.dc_supply("HV", g1.string)
-    d.series(dc.plus, f1, k1, x1, wire=kind)
-    d.series(dc.minus, x1, wire=(BK, 1.5))
+    fr.series(dc.plus, f1, k1, x1, wire=kind)
+    fr.series(dc.minus, x1, wire=(BK, 1.5))
     result = fr.build(d)
     return result, f1.element
 

@@ -31,8 +31,8 @@ def drawn() -> list[tuple[frozenset[str], str]]:
     pins = [("sel-no", "13", "14"), ("sel-nc", "11", "12"), ("ls", "13", "14")]
     pins += [("ls", "21", "22"), ("pb", "A", "B")]
     for n, (name, a, b) in enumerate(pins):
-        d.series(strip[2 * n + 1].inner, devices[name][a], wire=(BU, 0.5))
-        d.series(devices[name][b], strip[2 * n + 2].inner, wire=(BU, 0.5))
+        fr.series(strip[2 * n + 1].inner, devices[name][a], wire=(BU, 0.5))
+        fr.series(devices[name][b], strip[2 * n + 2].inner, wire=(BU, 0.5))
     model = fr.build(d, cabinet_document(cabinet)).model
     return [
         (frozenset(text for _, text in symbol.slots), symbol.key)

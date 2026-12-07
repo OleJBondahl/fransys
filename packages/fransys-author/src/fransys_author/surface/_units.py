@@ -127,7 +127,9 @@ class Units:
         for entry in (*definition.history, definition.entry):
             scope.revision(**entry)
         scope._held = []
-        result = definition.build(type(self)(self.library, scope=scope))
+        body = type(self)(self.library, scope=scope)
+        body._ledger.container = self._ledger
+        result = definition.build(body)
         if not (isinstance(result, tuple) and hasattr(result, "_fields")):
             msg = (
                 f"unit {definition.name!r} must return an instance of a typing.NamedTuple class, "
@@ -136,7 +138,7 @@ class Units:
             )
             raise AuthorError(msg)
         fields = cast("UnitResult", result)  # the check above: a NamedTuple instance
-        write_boundaries(scope, fields)
+        body._ledger.interface = frozenset(write_boundaries(scope, fields))
         remember_added(scope._design, result, scope._unit)
         return result
 

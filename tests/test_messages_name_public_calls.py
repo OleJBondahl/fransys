@@ -91,6 +91,6 @@ def test_the_scan_can_fail():
 
 
 def test_the_scan_passes_public_names():
-    assert offences("run d.series(a, b); a fixed terminal is x1[3].outer") == []
-    assert offences("d.layout.order(g1, g2) and fr.unit and fr.build") == []
+    assert offences("run fr.series(a, b); a fixed terminal is x1[3].outer") == []
+    assert offences("fr.layout.order(g1, g2) and fr.unit and fr.build") == []
     assert offences("d.wire moved to d.series in 0.19.0") == []

@@ -23,7 +23,7 @@ def _make_unit(*, wire_inside: bool = False, count: int = 3, unused: tuple[int, 
         x1 = d.terminal_strip("X1", _TB, count, pe=_PE, interface=tuple(range(1, count + 1)), unused=unused)
         pe = x1.run("PE", 1, interface=not pe_unused, unused=pe_unused)
         if wire_inside:
-            d.series(x1[1].inner, d.device("M9", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+            fr.series(x1[1].inner, d.device("M9", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
         return _Io(x1, pe)
 
     return unit
@@ -46,7 +46,7 @@ def _unit_alone() -> fr.BuildResult:
 def test_wire_from_a_container_lands_on_the_outer_side() -> None:
     d = fr.design("demo_parts", place="C1")
     s = d.add(_make_unit(unused=(2, 3), pe_unused=True), "U1")
-    d.series(s.x1[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    fr.series(s.x1[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
     result = fr.build(d)
     assert _sides(result, "1") == ["external"]
     assert _sides(_unit_alone(), "1") == []
@@ -55,8 +55,8 @@ def test_wire_from_a_container_lands_on_the_outer_side() -> None:
 def test_a_later_series_skips_the_terminal_wired_from_the_container() -> None:
     d = fr.design("demo_parts", place="C1")
     s = d.add(_make_unit(count=4), "U1")
-    d.series(s.x1[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
-    d.series(
+    fr.series(s.x1[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    fr.series(
         s.x1,
         d.cable("W1", "DEMO-CBL-4G1.5"),
         d.device("M2", "DEMO-MOTOR-4KW").motor,

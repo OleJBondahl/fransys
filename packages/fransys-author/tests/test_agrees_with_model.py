@@ -87,7 +87,7 @@ def test_author_and_model_poles_of_every_skid_function() -> None:
     model = fr.build(d, document).model
     seen = set()
     for fn in _author_functions(d):
-        pairs = poles(d._pairing_facts, fn)
+        pairs = poles(d._ledger._pairing_facts, fn)
         author = tuple((a.name, b.name) for a, b in pairs)
         found = poles_of(model, [p.template for p in fn.ports if p.template is not None])
         mine = tuple((p.ends[0].name, p.ends[1].name) for p in found)

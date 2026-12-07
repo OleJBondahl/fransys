@@ -1,5 +1,6 @@
-"""A demo lamp stands in a `d.series`: its ports state their sides (DEMO-LAMP-SIDE, A1)."""
+"""A demo lamp stands in a `fr.series`: its ports state their sides (DEMO-LAMP-SIDE, A1)."""
 
+import fransys as fr
 import fransys_parts
 import pytest
 from fransys_author.surface import design
@@ -20,7 +21,7 @@ def _series(demo):
     dc = d.dc_supply("24VDC", psu.output)
     s1 = d.device("S1", "DEMO-SWITCH-2P")
     h1 = d.device("H1", "DEMO-LAMP-24")
-    d.series(dc.plus, s1.sw, h1.lamp, dc.minus, wire=WIRE)
+    fr.series(dc.plus, s1.sw, h1.lamp, dc.minus, wire=WIRE)
     return d, psu, s1, h1
 
 

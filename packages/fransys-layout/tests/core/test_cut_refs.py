@@ -27,10 +27,11 @@ from fransys_layout.core import (
 )
 from fransys_layout.core.blocks import assign_blocks
 from fransys_layout.core.cut import cut_pages
+from fransys_layout.core.cut_account_check import carriers
 from fransys_layout.core.cut_ends import ReferenceLaneError, lane_ends
 from fransys_layout.core.cut_ledger import _pole_carried, account
 from fransys_layout.core.cut_loss import arrowed, restood, whole, withdrawn
-from fransys_layout.core.cut_refs import _column_pin, across, with_copies
+from fransys_layout.core.cut_refs import _column_pin, across, star_of, with_copies
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import Attach, CrossLink, CutResult, Fan, FlowGraph
 from fransys_layout.core.geometry import marker_box_at
@@ -84,6 +85,94 @@ def test_a_tag_pair_that_a_copy_of_its_net_ends_at_one_of_its_pins_is_not_planne
     planned = with_copies([tag, tag, other], [copy])
     assert planned == [other, copy]
     assert no_pin_holds_two_ends_of_one_net(planned)
+
+
+def _tag(*pins: PinRef, cut: int = -1) -> Ref:
+    """A tag ref of net n with one end on page 1 at each of `pins`."""
+    return Ref("n", RefKind.TAG, tuple(RefEnd(1, None, p) for p in pins), cut)
+
+
+def _pins(names: str) -> list[PinRef]:
+    return [PinRef(s, "e") for s in names]
+
+
+@pytest.mark.parametrize(
+    ("pairs", "stars"),
+    [
+        ([], []),
+        (["ab"], ["ab"]),
+        (["ab", "bc"], ["abc"]),  # a chain
+        (["ab", "cd"], ["ab", "cd"]),  # disjoint
+        (["ab", "cd", "bc"], ["abcd"]),  # a pair that joins two stars
+        (["abc", "ab", "cd"], ["abcd"]),  # a star, a pair inside it, a pair reaching out
+        (["ab", "ba"], ["ab"]),  # the same pins twice
+    ],
+)
+def test_star_of_is_the_set_of_pins_a_chain_of_pairs_links(pairs: list[str], stars: list[str]) -> None:
+    """MARKER-ONE-PER-PIN R4695: each pin the pairs end maps to its connected component, and nothing else is mapped."""
+    got = star_of(_tag(*_pins(p)) for p in pairs)
+    assert {frozenset(v) for v in got.values()} == {frozenset(("n", PinRef(s, "e")) for s in star) for star in stars}
+    assert all(k in v for k, v in got.items())
+    assert set(got) == {("n", PinRef(s, "e")) for p in pairs for s in p}
+
+
+def test_star_of_keeps_the_nets_apart_and_skips_a_pinless_end() -> None:
+    """The same pins on two nets are two stars; an end with no pin joins nothing."""
+    a, b = _pins("ab")
+    other = Ref("m", RefKind.TAG, (RefEnd(1, None, a), RefEnd(1, None, b)))
+    pinless = Ref("n", RefKind.TAG, (RefEnd(1, None, a), RefEnd(1, None, None)))
+    got = star_of([_tag(a, b), other, pinless])
+    assert got[("n", a)] == frozenset({("n", a), ("n", b)})
+    assert got[("m", a)] == frozenset({("m", a), ("m", b)})
+
+
+@pytest.mark.rule("PAGE-CUT")
+def test_tag_refs_of_one_net_that_share_a_pin_join_into_the_first_and_the_reader_still_finds_every_partner() -> None:
+    """R4677, R4711: a cut pair inside the handed star goes; a pair reaching out and a pair that joins two stars join it.
+    `carriers` (the reader's join) carries every directed end as before."""
+    a, b, c, d = _pins("abcd")
+    star, cut_pair, reaching = _tag(a, b, c), _tag(a, b, cut=3), _tag(a, d, cut=3)
+    planned = with_copies([cut_pair, reaching, star], [])
+    assert planned == [_tag(a, b, d, c, cut=3)]
+    ends = [*permutations((a, b, c), 2), (a, d), (d, a)]
+    pieces = [[p] for p in (a, b, c, d)]
+    kept = carriers(ends, pieces, planned, ((), (), {}))
+    full = carriers(ends, pieces, [cut_pair, reaching, star], ((), (), {}))
+    assert kept == full
+
+
+@pytest.mark.rule("PAGE-CUT")
+def test_two_stars_a_pair_joins_become_one_and_disjoint_stars_and_other_nets_stay() -> None:
+    """R4695: stars a-b and c-d on one net; the cut pair b-c joins them. The star e-f shares no pin and stays."""
+    a, b, c, d, e, f = _pins("abcdef")
+    other_net = Ref("m", RefKind.TAG, tuple(RefEnd(1, None, p) for p in (a, b)))
+    refs = [_tag(a, b), _tag(c, d), _tag(e, f), other_net, _tag(b, c, cut=3)]
+    assert with_copies(refs, []) == [_tag(a, b, c, d), _tag(e, f), other_net]
+
+
+@pytest.mark.rule("PAGE-CUT")
+def test_the_three_tags_at_one_pin_of_bank_80_are_one_star_with_one_end_at_that_pin() -> None:
+    """R4711 witness: K73-K25 (cut 21), K25-K41 (cut 42) and the star K25-K9-A1 share K25.out; one ref ends it once."""
+    k73, k25, k41, k9, a1 = (PinRef(s, "e") for s in ("K73", "K25", "K41", "K9", "A1"))
+    star = Ref("n", RefKind.TAG, (RefEnd(1, "c:k25", k25), RefEnd(1, "c:k9", k9), RefEnd(1, "c:a1", a1)))  # the column an end names differs
+    refs = [_tag(k73, k25, cut=21), _tag(k25, k41, cut=42), star]
+    (joined,) = with_copies(refs, [])
+    assert [e.pin for e in joined.ends] == [k73, k25, k41, k9, a1]
+    assert no_pin_holds_two_ends_of_one_net([joined])
+
+
+@pytest.mark.rule("PAGE-CUT")
+def test_no_star_holds_two_pins_of_one_drawn_piece_a_star_joins_by_pin_and_never_through_a_piece() -> None:
+    """R4711 P4: K41 has pins a and b on one net, one tag each (K25-K41.a, K41.b-K57). They share no pin: two stars, each holding one K41 pin.
+    A tag chain through one pin (K25-K41.a, K41.a-K57) is one star holding K41.a once."""
+    k25, k41a, k41b, k57 = PinRef("K25", "o"), PinRef("K41", "a"), PinRef("K41", "b"), PinRef("K57", "i")
+    apart = with_copies([_tag(k25, k41a), _tag(k41b, k57)], [])
+    assert apart == [_tag(k25, k41a), _tag(k41b, k57)]
+    for star in apart:
+        pieces = [e.pin.sym for e in star.ends if e.pin is not None]
+        assert len(pieces) == len(set(pieces))
+    (chain,) = with_copies([_tag(k25, k41a), _tag(k41a, k57)], [])
+    assert [e.pin for e in chain.ends] == [k25, k41a, k57]
 
 
 def test_a_copy_has_one_end_for_each_page_beyond_the_hubs_own() -> None:
@@ -580,15 +669,15 @@ def test_a_pin_gets_a_leg_only_when_a_conductor_leaves_its_lane_or_no_pair_joins
     assert bool(_lane_legs(poles, far, arrow=arrow)) is leg
 
 
-def test_a_tagged_link_gets_its_tag_unless_every_pin_is_already_a_planned_end() -> None:
-    """layout-0508: a lost link with a pin no planned reference ends still needs its tag; one fully referenced does not."""
+def test_a_tagged_link_gets_its_tag_and_with_copies_joins_it_with_the_planned_refs_that_share_a_pin() -> None:
+    """layout-0508, layout-0666: a handed link is planned a tag pair even when the cut planned its pins; the join makes one star."""
     a, b = PinRef("a", "p"), PinRef("b", "p")
     flow: Any = SimpleNamespace(columns=(), cross_links=[CrossLink("n", tuple(Attach(None, 0, 0, p, net="n") for p in (a, b)), tagged=True)])
-    where = {"a": 1, "b": 1}
-    whole = [Ref("n", RefKind.TAG, (RefEnd(1, None, a), RefEnd(1, None, b)))]
-    part = [Ref("n", RefKind.STUB, (RefEnd(1, None, a),))]
-    assert across(flow, where, whole) == []
-    assert [(r.net, r.kind, [e.pin for e in r.ends]) for r in across(flow, where, part)] == [("n", RefKind.TAG, [a, b])]
+    got = across(flow, {"a": 1, "b": 1})
+    assert [(r.net, r.kind, [e.pin for e in r.ends]) for r in got] == [("n", RefKind.TAG, [a, b])]
+    assert with_copies([Ref("n", RefKind.TAG, (RefEnd(1, None, a), RefEnd(1, None, b)), 3), *got], []) == [
+        Ref("n", RefKind.TAG, (RefEnd(1, None, a), RefEnd(1, None, b)), 3)
+    ]
 
 
 def test_an_apart_pair_is_planned_as_a_tag_pair_that_joins_no_link() -> None:
@@ -597,7 +686,7 @@ def test_an_apart_pair_is_planned_as_a_tag_pair_that_joins_no_link() -> None:
     link = CrossLink("n", tuple(Attach(None, 0, 0, p, net="n") for p in (a, b, c)))
     flow: Any = SimpleNamespace(columns=(), cross_links=[link])
     nets: Any = [SimpleNamespace(id="n", tagged=(), apart=((b, c),))]
-    got = across(flow, dict.fromkeys("abc", 1), [], nets)
+    got = across(flow, dict.fromkeys("abc", 1), nets)
     assert [[e.pin for e in r.ends] for r in got] == [[b, c]]
 
 
@@ -606,7 +695,7 @@ def test_apart_pairs_sharing_a_pin_are_one_tag_pair() -> None:
     a, b, c = (PinRef(s, "p") for s in "abc")
     flow: Any = SimpleNamespace(columns=(), cross_links=[])
     nets: Any = [SimpleNamespace(id="n", tagged=(), apart=((a, b), (b, c)))]
-    got = across(flow, dict.fromkeys("abc", 1), [], nets)
+    got = across(flow, dict.fromkeys("abc", 1), nets)
     assert [[e.pin for e in r.ends] for r in got] == [[a, b, c]]
 
 

@@ -186,7 +186,7 @@ def test_every_row_has_an_effect_and_an_example():
 
 
 def test_the_collector_sees_calls():
-    assert {"fr.build", "d.device", "d.layout.order", "Cable.core"} <= set(calls())
+    assert {"fr.build", "d.device", "fr.layout.order", "Cable.core"} <= set(calls())
     assert "d.layout.profile" not in calls()
 
 

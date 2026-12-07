@@ -36,7 +36,7 @@ def _rails(*, loads: int) -> fr.Design:
         for n in range(loads):
             s = d.device(f"S{n}", "DEMO-PB-NO")
             k = d.device(f"K{n}", "DEMO-RLY-2CO-24")
-            d.series(dc.plus, s.sw, k.coil, dc.minus, wire=(BU, 0.75))
+            fr.series(dc.plus, s.sw, k.coil, dc.minus, wire=(BU, 0.75))
     return d
 
 
@@ -44,7 +44,7 @@ def _earth() -> fr.Design:
     d = fr.design("demo_parts")
     g1 = d.device("G1", "DEMO-PSU-24-PE")
     g2 = d.device("G2", "DEMO-PSU-24-PE")
-    d.earth(g1.input["PE"], g2.input["PE"])
+    fr.earth(g1.input["PE"], g2.input["PE"])
     return d
 
 

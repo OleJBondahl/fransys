@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, Any
 
+import fransys as fr
 import pytest
 from author_catalogue import _ORIGIN, _function, _library, _part
 from fransys_author import AuthorError
@@ -69,41 +70,41 @@ def _button(d: Design, tag: str) -> Any:
 def test_paths_ending_at_a_module_take_its_inputs_in_call_order(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1 = d.device("A1", "TEST-PLC-IO")
-    d.series(_button(d, "S1").contact, a1, wire=WIRE)
+    fr.series(_button(d, "S1").contact, a1, wire=WIRE)
     assert _wired(d, a1.di_1["I1"])
     assert not _wired(d, a1.di_2["I2"])
-    d.series(_button(d, "S2").contact, a1, wire=WIRE)
+    fr.series(_button(d, "S2").contact, a1, wire=WIRE)
     assert _wired(d, a1.di_2["I2"])
 
 
 def test_a_fixed_channel_is_taken_and_a_later_call_skips_it(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1 = d.device("A1", "TEST-PLC-IO")
-    d.series(_button(d, "S1").contact, a1.di_1, wire=WIRE)
-    d.series(_button(d, "S2").contact, a1, wire=WIRE)
+    fr.series(_button(d, "S1").contact, a1.di_1, wire=WIRE)
+    fr.series(_button(d, "S2").contact, a1, wire=WIRE)
     assert _wired(d, a1.di_2["I2"])
 
 
 def test_a_fixed_channel_inside_a_parallel_is_taken(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1, k1 = d.device("A1", "TEST-PLC-IO"), d.device("K1", "TEST-KM-3P")
-    d.series(_button(d, "S1").contact, d.parallel(a1.di_1, k1.coil), wire=WIRE)
-    d.series(_button(d, "S2").contact, a1, wire=WIRE)
+    fr.series(_button(d, "S1").contact, fr.parallel(a1.di_1, k1.coil), wire=WIRE)
+    fr.series(_button(d, "S2").contact, a1, wire=WIRE)
     assert _wired(d, a1.di_2["I2"])
 
 
 def test_a_module_with_every_channel_taken_raises(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1 = d.device("A1", "TEST-PLC-IN")
-    d.series(_button(d, "S1").contact, a1, wire=WIRE)
+    fr.series(_button(d, "S1").contact, a1, wire=WIRE)
     with pytest.raises(AuthorError, match="every di channel of A1 is taken"):
-        d.series(_button(d, "S2").contact, a1, wire=WIRE)
+        fr.series(_button(d, "S2").contact, a1, wire=WIRE)
 
 
 def test_a_path_starting_at_a_module_takes_its_lowest_free_output(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1, k1 = d.device("A1", "TEST-PLC-IO"), d.device("K1", "TEST-KM-3P")
-    d.series(a1, k1.coil, wire=WIRE)
+    fr.series(a1, k1.coil, wire=WIRE)
     assert _wired(d, a1.do_1["O1"])
     assert not _wired(d, a1.di_1["I1"])
 
@@ -112,28 +113,28 @@ def test_a_module_in_the_middle_of_a_path_raises(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1 = d.device("A1", "TEST-PLC-IO")
     with pytest.raises(AuthorError, match="middle of a path"):
-        d.series(_button(d, "S1").contact, a1, _button(d, "S2").contact, wire=WIRE)
+        fr.series(_button(d, "S1").contact, a1, _button(d, "S2").contact, wire=WIRE)
 
 
 def test_a_module_with_no_channel_this_way_raises(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1, k1 = d.device("A1", "TEST-PLC-IN"), d.device("K1", "TEST-KM-3P")
     with pytest.raises(AuthorError, match="A1 has no PLC output"):
-        d.series(a1, k1.coil, wire=WIRE)
+        fr.series(a1, k1.coil, wire=WIRE)
 
 
 def test_two_kinds_and_no_request_raises_naming_both(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1 = d.device("A1", "TEST-PLC-MIX")
     with pytest.raises(AuthorError, match=r"ai_current and di inputs.*fr\.AI.*fr\.DI"):
-        d.series(_button(d, "S1").contact, a1, wire=WIRE)
+        fr.series(_button(d, "S1").contact, a1, wire=WIRE)
 
 
 def test_a_request_settles_the_kind(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1, s1 = d.device("A1", "TEST-PLC-MIX"), _button(d, "S1")
     s1.contact.plc(AI, "Level")
-    d.series(s1.contact, a1, wire=WIRE)
+    fr.series(s1.contact, a1, wire=WIRE)
     assert _wired(d, a1.ai_1["AI1"])
     assert not _wired(d, a1.di_1["I1"])
 
@@ -143,12 +144,12 @@ def test_a_request_the_module_cannot_serve_this_way_raises(lib: Draft) -> None:
     a1, s1 = d.device("A1", "TEST-PLC-MIX"), _button(d, "S1")
     s1.contact.plc(DO, "Wrong way")
     with pytest.raises(AuthorError, match="A1 has no do input for the request 'Wrong way'"):
-        d.series(s1.contact, a1, wire=WIRE)
+        fr.series(s1.contact, a1, wire=WIRE)
 
 
 def test_a_request_farther_along_the_path_still_settles_the_kind(lib: Draft) -> None:
     d = design(lib, place="C1")
     a1, s1, s2 = d.device("A1", "TEST-PLC-MIX"), _button(d, "S1"), _button(d, "S2")
     s1.contact.plc(DI, "Start")
-    d.series(s1.contact, s2.contact, a1, wire=WIRE)
+    fr.series(s1.contact, s2.contact, a1, wire=WIRE)
     assert _wired(d, a1.di_1["I1"])

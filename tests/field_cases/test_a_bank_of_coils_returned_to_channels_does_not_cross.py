@@ -29,8 +29,8 @@ def _built() -> Any:
     with d.function("B", "Relay bank"):
         for i in range(COUNT):
             relay = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
-            d.series(live[1 + i % 4].inner, relay.coil["A1"], wire=(BU, 0.5))
-            d.series(plc[PINS[i]], relay.coil["A2"], wire=(BU, 0.5))
+            fr.series(live[1 + i % 4].inner, relay.coil["A1"], wire=(BU, 0.5))
+            fr.series(plc[PINS[i]], relay.coil["A2"], wire=(BU, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc).model
 

@@ -24,6 +24,7 @@ lazy from fransys_author.surface._device import Device
 lazy from fransys_author.surface._handles import Fn
 
 if TYPE_CHECKING:
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface.design import Design
 
 _AC = cast("tuple[tuple[ConductorMark, int], ...]", RAIL_DEFAULTS["ac"])
@@ -32,7 +33,7 @@ _ONE_OR_THREE = (1, 3)
 
 
 def _declare(
-    design: Design,
+    design: Ledger,
     name: str,
     current: str,
     rails: Sequence[tuple[SupplyRail, str | Decimal]],
@@ -49,7 +50,7 @@ def _declare(
         design._engine.net(rail.potential, rail.pin, cls="power", potential=rail.potential)
 
 
-def _refuse_branch(design: Design, name: str, pins: tuple[Port, ...]) -> None:
+def _refuse_branch(design: Ledger, name: str, pins: tuple[Port, ...]) -> None:
     """A pin of a fuse or breaker feeds a branch; it is no source (authoring guide, author-0055)."""
     for pin in pins:
         if design._pairing_facts.protective(pin):
@@ -57,12 +58,12 @@ def _refuse_branch(design: Design, name: str, pins: tuple[Port, ...]) -> None:
                 f"ac_supply {name!r}: pin {pin.name} of {pin.key[0]} belongs to a fuse or "
                 "breaker, and a fused branch is not a supply. Start the branch as a second series "
                 "from the common feed, or wire a branch looped at its line screws with "
-                "d.series(pin, pin, wire=...), one hop per pole"
+                "fr.series(pin, pin, wire=...), one hop per pole"
             )
             raise AuthorError(msg)
 
 
-def _phases(design: Design, name: str, phases: tuple[Port | Terminal, ...]) -> tuple[Port, ...]:
+def _phases(design: Ledger, name: str, phases: tuple[Port | Terminal, ...]) -> tuple[Port, ...]:
     """The phase pins as ports; only one or three phases make a supply."""
     if len(phases) not in _ONE_OR_THREE:
         msg = f"ac_supply {name!r} takes 1 or 3 phase pins, not {len(phases)}"
@@ -99,18 +100,18 @@ class Supplies:
         `voltage` is each phase's RMS to the star point; `names=` renames the rails, one per pin.
         Does not read the voltage from a part.
         """
-        pins = _phases(self, name, phases)
+        pins = _phases(self._ledger, name, phases)
         printed = _ac_names(len(pins), names, has_n=n is not None)
         rails = [
             (SupplyRail(mark.value, pin, printed[i], mark, phase, rail_row(mark)), str(voltage))
             for i, ((mark, phase), pin) in enumerate(zip(_AC, pins, strict=False))
         ]
         if n is not None:
-            neutral = _port(self, n)
-            _refuse_branch(self, name, (neutral,))
+            neutral = _port(self._ledger, n)
+            _refuse_branch(self._ledger, name, (neutral,))
             rail = SupplyRail(_NEUTRAL.value, neutral, printed[-1], _NEUTRAL, None, rail_row(_NEUTRAL))
             rails.append((rail, "0"))
-        _declare(self, name, "ac", rails)
+        _declare(self._ledger, name, "ac", rails)
         return AcSupply(name, (rail for rail, _ in rails))
 
     def dc_supply(  # noqa: PLR0913 -- the call's own spec signature [public keyword API kept, decision 0444]
@@ -129,17 +130,17 @@ class Supplies:
         Does not find a pin by name: with no `source` the pins and `voltage=` are required.
         """
         given: dict[ConductorMark, Port | None] = {
-            PLUS: None if plus is None else _port(self, plus),
-            MINUS: None if minus is None else _port(self, minus),
+            PLUS: None if plus is None else _port(self._ledger, plus),
+            MINUS: None if minus is None else _port(self._ledger, minus),
         }
         if mid is not None:
-            given[MID] = _port(self, mid)
+            given[MID] = _port(self._ledger, mid)
         if source is None:
             found = _bare_facts(name, given, voltage)
         else:
-            label, fn = _source(self, source, given)
-            _forbid_voltage(self, label, fn, voltage)
-            found = _dc_facts(self, f"dc_supply {name!r}: {label}.{fn.name}", fn, given, voltage)
+            label, fn = _source(self._ledger, source, given)
+            _forbid_voltage(self._ledger, label, fn, voltage)
+            found = _dc_facts(self._ledger, f"dc_supply {name!r}: {label}.{fn.name}", fn, given, voltage)
         rails = _dc_rails(found[3], found[:3], names)
-        _declare(self, name, "dc", rails)
+        _declare(self._ledger, name, "dc", rails)
         return DcSupply(name, (rail for rail, _ in rails))

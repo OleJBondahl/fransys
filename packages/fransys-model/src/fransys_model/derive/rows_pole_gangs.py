@@ -1,4 +1,4 @@
-"""The row of `pole_gangs`: one `d.poles` group drawn as one multi-pole symbol."""
+"""The row of `pole_gangs`: one `fr.poles` group drawn as one multi-pole symbol."""
 
 from fransys_model.kernel import value
 lazy from fransys_model.kernel import Id

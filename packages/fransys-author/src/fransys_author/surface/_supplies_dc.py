@@ -15,7 +15,7 @@ lazy from fransys_author.surface._device import Device
 
 if TYPE_CHECKING:
     from fransys_author.handles import Fn as EngineFn
-    from fransys_author.surface.design import Design
+    from fransys_author.surface._ledger import Ledger
     from fransys_model.vocab import Part
 
 PLUS, MINUS, MID = RAIL_DEFAULTS["dc"]
@@ -23,7 +23,7 @@ _ZERO = RAIL_DEFAULTS["dc_zero"]
 _TWO_OR_THREE = (2, 3)  # names= is (plus, minus) or (plus, minus, mid)
 
 
-def _marked(design: Design, fn: EngineFn, mark: ConductorMark, given: Port | None) -> Port | None:
+def _marked(design: Ledger, fn: EngineFn, mark: ConductorMark, given: Port | None) -> Port | None:
     """The pin `given`, else the one pin of `fn` with `mark`; two such pins raise."""
     if given is not None:
         return given
@@ -35,7 +35,7 @@ def _marked(design: Design, fn: EngineFn, mark: ConductorMark, given: Port | Non
     return found[0] if found else None
 
 
-def _source(design: Design, source: Device | Fn, given: dict[ConductorMark, Port | None]) -> tuple[str, EngineFn]:
+def _source(design: Ledger, source: Device | Fn, given: dict[ConductorMark, Port | None]) -> tuple[str, EngineFn]:
     """The label and engine function a `dc_supply` source stands for."""
     if isinstance(source, Fn):
         return source._label, source._fn
@@ -49,7 +49,7 @@ def _source(design: Design, source: Device | Fn, given: dict[ConductorMark, Port
     return source._label, pool[0]
 
 
-def _nominal(design: Design, fn: EngineFn) -> Decimal | None:
+def _nominal(design: Ledger, fn: EngineFn) -> Decimal | None:
     template = design._pairing_facts.function_template(fn)
     part = cast("Part", design.library.record_of(template.part))
     operating = design._engine.operating((part.manufacturer, part.mpn), template.name)
@@ -59,7 +59,7 @@ def _nominal(design: Design, fn: EngineFn) -> Decimal | None:
     return figure(operating.voltage, None, Unit.V) if dc is None else dc
 
 
-def _forbid_voltage(design: Design, label: str, fn: EngineFn, voltage: str | int | Decimal | None) -> None:
+def _forbid_voltage(design: Ledger, label: str, fn: EngineFn, voltage: str | int | Decimal | None) -> None:
     """A source whose part states its nominal voltage takes no `voltage=`."""
     nominal = _nominal(design, fn)
     if nominal is not None and voltage is not None:
@@ -68,7 +68,7 @@ def _forbid_voltage(design: Design, label: str, fn: EngineFn, voltage: str | int
 
 
 def _dc_facts(
-    design: Design,
+    design: Ledger,
     where: str,
     fn: EngineFn,
     given: dict[ConductorMark, Port | None],

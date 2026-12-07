@@ -25,8 +25,8 @@ def _cabinet(u: Any) -> _Io:
     with u.function("SUP", "Incoming supply"):
         run = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True).run("L1", 2)
         lamp = u.device("H1", "DEMO-LAMP-24")
-        u.series(run[1].inner, lamp["1"], wire=(BK, 0.5))
-        u.series(run[2].inner, lamp["2"], wire=(BK, 0.5))
+        fr.series(run[1].inner, lamp["1"], wire=(BK, 0.5))
+        fr.series(run[2].inner, lamp["2"], wire=(BK, 0.5))
     return _Io(U=run)
 
 

@@ -40,9 +40,9 @@ def cab_unit(revision: int) -> fr.UnitDef[Cab]:
 def wire(
     d: fr.Design, k: fr.Device, cab: fr.Device, ac: fr.AcSupply, dc: fr.DcSupply, w: fr.Cable
 ) -> str | None:
-    d.series(k.coil["A2"], cab.main["2"], wire=("BK", 2.5))
-    d.series(k.coil.A1, k["0V"], wire=("BK", 2.5))
-    d.series(ac.L1, k.co.no, k.co.nc, dc.plus, wire=("BK", 2.5))
+    fr.series(k.coil["A2"], cab.main["2"], wire=("BK", 2.5))
+    fr.series(k.coil.A1, k["0V"], wire=("BK", 2.5))
+    fr.series(ac.L1, k.co.no, k.co.nc, dc.plus, wire=("BK", 2.5))
     rail: fr.SupplyRail = dc.minus
     pin: fr.Pin = k.coil["A2"]
     fn: fr.Fn = k.coil
@@ -56,9 +56,9 @@ from demo_typed import DEMO_RLY_2CO_24
 
 def wire(d: fr.Design, ac: fr.AcSupply, dc: fr.DcSupply) -> None:
     k = d.device("K1", DEMO_RLY_2CO_24)
-    d.series(ac.L1, k.co_1.no, dc.plus, wire=("BK", 2.5))
-    d.series(ac.L1, k.co_1.nc, dc.plus, wire=("BK", 2.5))
-    d.series(ac.L1, k.co_1.xx, dc.plus, wire=("BK", 2.5))
+    fr.series(ac.L1, k.co_1.no, dc.plus, wire=("BK", 2.5))
+    fr.series(ac.L1, k.co_1.nc, dc.plus, wire=("BK", 2.5))
+    fr.series(ac.L1, k.co_1.xx, dc.plus, wire=("BK", 2.5))
 """
 
 GENERIC = """

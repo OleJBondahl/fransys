@@ -40,7 +40,9 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("A wire or cable-product core colour is not a recognized IEC 60757 colour code (or combination)."),
-        fix=("Use an IEC 60757 code: a base code, two combined, a base with a core number, or SH. Write: d.series(a, b, wire=(fr.colours.BU, 0.75))"),
+        fix=(
+            "Use an IEC 60757 code: a base code, two combined, a base with a core number, or SH. Write: fr.series(a, b, wire=(fr.colours.BU, 0.75))"
+        ),
         page="findings-validators",
     ),
     CodeInfo(
@@ -49,7 +51,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause="A wire joins plugs of two harnesses.",
-        fix=("Keep each wire within one harness, or join the two harnesses through a cable. Write: d.pair(a, w1, b)"),
+        fix=("Keep each wire within one harness, or join the two harnesses through a cable. Write: fr.pair(a, w1, b)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -64,7 +66,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         ),
         fix=(
             "Give the wire a (colour, size), or a size with a row table; a rail never crosses"
-            " a unit boundary. Write: d.series(a, b, wire=(fr.colours.BU, 0.75))"
+            " a unit boundary. Write: fr.series(a, b, wire=(fr.colours.BU, 0.75))"
         ),
         page="findings-build",
     ),

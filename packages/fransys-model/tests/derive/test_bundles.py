@@ -37,9 +37,9 @@ def _feed() -> fr.Design:
     q = d.device("Q1", _MCB)
     motors = [d.device(f"M{n}", _MOTOR) for n in (1, 2, 3)]
     for load, pin in _PHASES:
-        d.series(q.element[load], motors[0][pin], wire=_WIRE)
+        fr.series(q.element[load], motors[0][pin], wire=_WIRE)
         for near, far in pairwise(motors):
-            d.series(near[pin], far[pin], wire=_WIRE)
+            fr.series(near[pin], far[pin], wire=_WIRE)
     return d
 
 
@@ -87,8 +87,8 @@ def test_a_feed_through_in_line_terminals_stays_one_trunk() -> None:
     q, m = d.device("Q1", _MCB), d.device("M1", _MOTOR)
     x = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN")
     for number, (load, pin) in enumerate(_PHASES, 1):
-        d.series(q.element[load], x[number].inner, wire=_WIRE)
-        d.series(x[number].inner, m[pin], wire=_WIRE)
+        fr.series(q.element[load], x[number].inner, wire=_WIRE)
+        fr.series(x[number].inner, m[pin], wire=_WIRE)
     model = built_once(d).model
     (trunk,) = {_lane(model, "Q1", load)[0] for load, _ in _PHASES}
     assert [_lane(model, "M1", pin) for _, pin in _PHASES] == [(trunk, n) for n in range(3)]
@@ -99,7 +99,7 @@ def _two_breakers(order: tuple[tuple[str, str], ...]) -> fr.Model:
     d = fr.design("demo_parts")
     q1, q2 = d.device("Q1", _MCB), d.device("Q2", _MCB)
     for load, line in order:
-        d.series(q1.element[load], q2.element[line], wire=_WIRE)
+        fr.series(q1.element[load], q2.element[line], wire=_WIRE)
     return built_once(d).model
 
 
@@ -119,7 +119,7 @@ def test_a_trunk_with_two_nets_on_one_pole_is_in_no_bundle() -> None:
     d = fr.design("demo_parts")
     q = [d.device(f"Q{n}", _MCB) for n in (1, 2, 3, 4)]
     for a, pin_a, b, pin_b in ((0, "2", 1, "1"), (1, "3", 2, "4"), (2, "2", 3, "1")):
-        d.series(q[a].element[pin_a], q[b].element[pin_b], wire=_WIRE)
+        fr.series(q[a].element[pin_a], q[b].element[pin_b], wire=_WIRE)
     model = built_once(d).model
     assert bundle_of(model, _port(model, "Q1", "2")) is None
     assert _lane(model, "Q1", "1")[1] == 0  # a breaker's untouched side is a bundle still
@@ -142,7 +142,7 @@ def test_one_wired_pole_is_no_bundle() -> None:
     d = fr.design("demo_parts")
     q = d.device("Q1", _MCB)
     x = d.terminal_strip("X2", "DEMO-TB-2.5")
-    d.series(q.element["4"], x[1].inner, wire=_WIRE)
+    fr.series(q.element["4"], x[1].inner, wire=_WIRE)
     model = built_once(d).model
     assert bundle_of(model, _port(model, "Q1", "4")) is None
     assert bundle_of(model, _port(model, "Q1", "2")) is None
@@ -153,9 +153,9 @@ def test_nets_that_part_partway_are_one_bundle_over_the_span_they_share() -> Non
     d = fr.design("demo_parts")
     q = d.device("Q1", _MCB)
     m1, m2 = d.device("M1", _MOTOR), d.device("M2", _MOTOR)
-    d.series(q.element["2"], m1["U"], wire=_WIRE)
-    d.series(q.element["4"], m1["V"], wire=_WIRE)
-    d.series(q.element["6"], m2["W"], wire=_WIRE)
+    fr.series(q.element["2"], m1["U"], wire=_WIRE)
+    fr.series(q.element["4"], m1["V"], wire=_WIRE)
+    fr.series(q.element["6"], m2["W"], wire=_WIRE)
     model = built_once(d).model
     lanes = [_lane(model, "Q1", pin) for pin in ("2", "4", "6")]
     assert [pole for _, pole in lanes] == [0, 1, 2]
@@ -167,8 +167,8 @@ def test_a_function_with_no_declared_pole_link_forms_no_pole_bundle() -> None:
     """A 4-pin connector declares no pole link: its pins pair no poles, so nets from pins 1 and 3 do not bundle."""
     d = fr.design("demo_parts")
     a, b = d.device("X1", "DEMO-CONN-4P"), d.device("X3", "DEMO-CONN-4P")
-    d.series(a[1], b[1], wire=_WIRE)
-    d.series(a[3], b[3], wire=_WIRE)
+    fr.series(a[1], b[1], wire=_WIRE)
+    fr.series(a[3], b[3], wire=_WIRE)
     model = built_once(d).model
     assert bundle_of(model, _port(model, "X1", "1")) is None
     assert bundle_of(model, _port(model, "X1", "3")) is None

@@ -16,8 +16,8 @@ def _design() -> fr.Design:
     ai = d.device("A1", "DEMO-PLC-AI-4", parent=rack)
     sensors = [d.device(f"M{n}", "DEMO-RLY-2CO-24") for n in (1, 2)]
     for sensor, channel, pins in zip(sensors, (ai.ai_1, ai.ai_2), (("1", "2"), ("5", "6")), strict=True):
-        d.series(sensor.co_1["14"], channel[pins[0]], wire=(BK, 1.0))
-        d.series(sensor.co_1["11"], channel[pins[1]], wire=(BK, 1.0))
+        fr.series(sensor.co_1["14"], channel[pins[0]], wire=(BK, 1.0))
+        fr.series(sensor.co_1["11"], channel[pins[1]], wire=(BK, 1.0))
     sensors[0].co_1.plc(fr.AI, "Tank_level_A", routing="Controller.Section.Tank_level_A").scale(raw=(0, 32767), eng=("0", "100"))
     sensors[1].co_1.plc(fr.AI, "Tank_level_B", routing="")
     ai.ai_3.plc(name="unused").scale("%", raw=(0, 32767), eng=("0", "100"))
@@ -26,12 +26,12 @@ def _design() -> fr.Design:
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 4)
     for n, (signal_name, channel, pin) in enumerate((("Door", mixed.di_1, "I1"), ("Gate", mixed.di_2, "I2")), start=3):
         sensor = d.device(f"M{n}", "DEMO-RLY-2CO-24")
-        d.series(sensor.co_1["14"], channel[pin], wire=(BK, 1.0))
-        d.series(sensor.co_1["11"], strip[n - 2].inner, wire=(BK, 1.0))
+        fr.series(sensor.co_1["14"], channel[pin], wire=(BK, 1.0))
+        fr.series(sensor.co_1["11"], strip[n - 2].inner, wire=(BK, 1.0))
         sensor.co_1.plc(fr.DI, signal_name)
     coil = d.device("K1", "DEMO-RLY-2CO-24")
-    d.series(mixed.do_2["O2"], coil.coil["A1"], wire=(BK, 1.0))
-    d.series(coil.coil["A2"], strip[4].inner, wire=(BK, 1.0))
+    fr.series(mixed.do_2["O2"], coil.coil["A1"], wire=(BK, 1.0))
+    fr.series(coil.coil["A2"], strip[4].inner, wire=(BK, 1.0))
     coil.coil.plc(fr.DO, "Fan")
     return d
 

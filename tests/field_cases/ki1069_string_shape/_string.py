@@ -68,7 +68,7 @@ class String(NamedTuple):
 
 def _plug(d: fr.Design, child: fr.Device | fr.Fn, part: Any, name: str) -> Any:
     plug = d.device(None, part, name=name)
-    d.mate(plug, child)
+    fr.mate(plug, child)
     return plug
 
 
@@ -90,35 +90,35 @@ def _string(d: fr.Design, n: int, supply: Supply, dc_pos: fr.Terminal, dc_neg: f
     string_neg = d.device(None, HVCONN_NEG, name=f"string_neg{n}", interface=True)
     f_pos = d.device(f"F{2 * n}", FUSE)
     f_neg = d.device(f"F{2 * n + 1}", FUSE)
-    d.series(string_pos.main["internal"], f_pos.fuse["1"], wire=fr.BUSBAR)
-    d.series(f_pos.fuse["2"], q_pos.main["A1"], wire=fr.BUSBAR)
-    d.series(q_pos.main["A2"], dc_pos.inner, wire=fr.BUSBAR)
-    d.series(f_pos.fuse["2"], pch.hv_in.terminal["external"], wire=fr.BUSBAR)
-    d.series(pch.hv_out.terminal["external"], dc_pos.inner, wire=fr.BUSBAR)
-    d.series(string_neg.main["internal"], f_neg.fuse["1"], wire=fr.BUSBAR)
-    d.series(f_neg.fuse["2"], sensor.current_path["HIGH"], wire=fr.BUSBAR)
-    d.series(sensor.current_path["LOW"], q_neg.main["A1"], wire=fr.BUSBAR)
-    d.series(q_neg.main["A2"], dc_neg.inner, wire=fr.BUSBAR)
-    d.series(supply.pe_bar[n], sensor.main["1"], wire=(GNYE, CHASSIS_GAUGE))
+    fr.series(string_pos.main["internal"], f_pos.fuse["1"], wire=fr.BUSBAR)
+    fr.series(f_pos.fuse["2"], q_pos.main["A1"], wire=fr.BUSBAR)
+    fr.series(q_pos.main["A2"], dc_pos.inner, wire=fr.BUSBAR)
+    fr.series(f_pos.fuse["2"], pch.hv_in.terminal["external"], wire=fr.BUSBAR)
+    fr.series(pch.hv_out.terminal["external"], dc_pos.inner, wire=fr.BUSBAR)
+    fr.series(string_neg.main["internal"], f_neg.fuse["1"], wire=fr.BUSBAR)
+    fr.series(f_neg.fuse["2"], sensor.current_path["HIGH"], wire=fr.BUSBAR)
+    fr.series(sensor.current_path["LOW"], q_neg.main["A1"], wire=fr.BUSBAR)
+    fr.series(q_neg.main["A2"], dc_neg.inner, wire=fr.BUSBAR)
+    fr.series(supply.pe_bar[n], sensor.main["1"], wire=(GNYE, CHASSIS_GAUGE))
     plugs = {field: _plug(d, getattr(pcb, field), part, f"kx{n}_{field}") for field, part in HOUSING.items() if not (field == "can_out" and last)}
     pole = BOARD_POLES[n - 1]
-    d.series(
+    fr.series(
         (supply.x1[pole].inner, supply.x2[pole].inner), (plugs["pwr_estop"][1], plugs["pwr_estop"][2]), wire=((RD, POWER_GAUGE), (BK, POWER_GAUGE))
     )
     for pin, sensor_pin in enumerate(SENSOR_PINS, start=1):
-        d.series(plugs["current_sensor"][pin], sensor.main[sensor_pin], wire=(WHITE, SIGNAL_GAUGE))
-    d.series(plugs["hvil"][2], string_pos.hvil["hvil_internal"], wire=(WHITE, POWER_GAUGE))
-    d.series(string_neg.hvil["hvil_internal"], plugs["hvil"][1], wire=(WHITE, POWER_GAUGE))
+        fr.series(plugs["current_sensor"][pin], sensor.main[sensor_pin], wire=(WHITE, SIGNAL_GAUGE))
+    fr.series(plugs["hvil"][2], string_pos.hvil["hvil_internal"], wire=(WHITE, POWER_GAUGE))
+    fr.series(string_neg.hvil["hvil_internal"], plugs["hvil"][1], wire=(WHITE, POWER_GAUGE))
     for offset, contactor in ((0, q_pos), (4, q_neg)):
         for index, (function, port) in enumerate(CONTACTOR_PINS, start=1):
-            d.series(plugs["contactors"][offset + index], getattr(contactor, function)[port], wire=(WHITE, POWER_GAUGE))
+            fr.series(plugs["contactors"][offset + index], getattr(contactor, function)[port], wire=(WHITE, POWER_GAUGE))
     coil = _plug(d, pch.coil, PCH_COIL_HOUSING, f"pch{n}_coil")
-    d.series(plugs["contactors"][9], coil[1], wire=(WHITE, POWER_GAUGE))
-    d.series(plugs["contactors"][10], coil[2], wire=(WHITE, POWER_GAUGE))
+    fr.series(plugs["contactors"][9], coil[1], wire=(WHITE, POWER_GAUGE))
+    fr.series(plugs["contactors"][10], coil[2], wire=(WHITE, POWER_GAUGE))
     for pin, (function, port) in enumerate(BDV_CAN_PINS, start=1):
-        d.series(plugs["bdv_can"][pin], getattr(bdv, function)[port], wire=(WHITE, SIGNAL_GAUGE))
+        fr.series(plugs["bdv_can"][pin], getattr(bdv, function)[port], wire=(WHITE, SIGNAL_GAUGE))
     for pin, (function, port) in enumerate(BDV_J8_PINS, start=1):
-        d.series(plugs["bdv"][pin], getattr(bdv, function)[port], wire=(WHITE, SIGNAL_GAUGE))
+        fr.series(plugs["bdv"][pin], getattr(bdv, function)[port], wire=(WHITE, SIGNAL_GAUGE))
     if n == 1:
         build_ntcs(d, bdv)
     return String(
@@ -133,6 +133,6 @@ def _string(d: fr.Design, n: int, supply: Supply, dc_pos: fr.Terminal, dc_neg: f
     )
 
 
-def wire_plc_can(d: fr.Design, strings: tuple[String, ...], plc: Any) -> None:
+def wire_plc_can(_d: fr.Design, strings: tuple[String, ...], plc: Any) -> None:
     for pin, plc_pin in zip((1, 2, 3), PLC_CAN_PINS, strict=True):
-        d.series(strings[0].can_in[pin], plc.X4[plc_pin], wire=(WHITE, SIGNAL_GAUGE))
+        fr.series(strings[0].can_in[pin], plc.X4[plc_pin], wire=(WHITE, SIGNAL_GAUGE))

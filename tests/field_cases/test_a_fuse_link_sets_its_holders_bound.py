@@ -18,9 +18,9 @@ def _build() -> tuple[fr.BuildResult, Any]:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 1, external=True)
     x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 1, external=True)
     dc = d.dc_supply("HV", g1.string)
-    d.series(dc.plus.pin, f1[1], wire=("BK", 1.5))
-    d.series(f1[2], x1[1].inner, wire=("BK", 1.5))
-    d.series(dc.minus.pin, x2[1].inner, wire=("BK", 1.5))
+    fr.series(dc.plus.pin, f1[1], wire=("BK", 1.5))
+    fr.series(f1[2], x1[1].inner, wire=("BK", 1.5))
+    fr.series(dc.minus.pin, x2[1].inner, wire=("BK", 1.5))
     return fr.build(d), link
 
 

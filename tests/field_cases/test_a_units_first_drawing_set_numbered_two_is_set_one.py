@@ -33,8 +33,8 @@ def _built() -> Model:
     def container(c: Any) -> Any:
         io = c.add(_supply_cab, "U1")
         lamp = c.device("H1", "DEMO-LAMP-24")
-        c.series(lamp["1"], io.T1.output["+"], wire=("WH", 0.5))
-        c.series(lamp["2"], io.T1.output["-"], wire=("WH", 0.5))
+        fr.series(lamp["1"], io.T1.output["+"], wire=("WH", 0.5))
+        fr.series(lamp["2"], io.T1.output["-"], wire=("WH", 0.5))
         return io
 
     d = fr.design("demo_parts")

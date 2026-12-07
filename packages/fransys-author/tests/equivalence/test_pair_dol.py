@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, Any
 
+import fransys as fr
 from equivalence_helpers import assert_same_model
 from fransys_author.design import Design
 from fransys_author.surface import design
@@ -78,8 +79,8 @@ def surface(lib: Draft) -> Draft:
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="DEMO-TB-PE-2.5")
     w1 = d.cable("W1", "TEST-CBL-4")
     m1 = d.device("M1", "TEST-MOTOR-3P", place=None)
-    d.series(ac, q0.main, q1.main, f1, x1, w1, m1, wire=(BK, 2.5))
-    d.series(dc.plus, s1, d.parallel(s2, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
+    fr.series(ac, q0.main, q1.main, f1, x1, w1, m1, wire=(BK, 2.5))
+    fr.series(dc.plus, s1, fr.parallel(s2, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
     return d.draft()
 
 
@@ -96,9 +97,9 @@ def efficient(lib: Draft) -> Draft:
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="DEMO-TB-PE-2.5")
     w1 = d.cable("W1", "TEST-CBL-4")
     m1 = d.device("M1", "TEST-MOTOR-3P", place=None)
-    d.series(ac, i["Q2"].main, i["Q1"].main, i["F1"], x1, w1, m1, wire=(BK, 2.5))
-    latch = d.parallel(i["S2"], i["Q1"].aux)
-    d.series(dc.plus, i["S1"], latch, i["F1"].aux, i["Q1"].coil, dc.minus, wire=(BU, 0.75))
+    fr.series(ac, i["Q2"].main, i["Q1"].main, i["F1"], x1, w1, m1, wire=(BK, 2.5))
+    latch = fr.parallel(i["S2"], i["Q1"].aux)
+    fr.series(dc.plus, i["S1"], latch, i["F1"].aux, i["Q1"].coil, dc.minus, wire=(BU, 0.75))
     return d.draft()
 
 

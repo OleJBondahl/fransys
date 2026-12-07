@@ -33,11 +33,11 @@ def _build(root: Path, *, blocks: int) -> tuple[fr.BuildResult, list[str]]:
         with d.function(f"F{i}", f"Relay and lamp circuit {i}"):
             relays.append(d.device(f"K{i}", "DEMO-RLY-2CO-24"))
     for a, b in pairwise([*relays, *relays[:1]]):
-        d.series(a.coil["A2"], b.coil["A1"], wire=("WH", 0.75))
+        fr.series(a.coil["A2"], b.coil["A1"], wire=("WH", 0.75))
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     h1 = d.device("H1", "DEMO-LAMP-24")
-    d.series(x1.run("SIG", 1)[1].inner, h1.lamp["1"], wire=("WH", 0.75))
-    d.series(x1[2].inner, h1.lamp["2"], wire=("WH", 0.75))
+    fr.series(x1.run("SIG", 1)[1].inner, h1.lamp["1"], wire=("WH", 0.75))
+    fr.series(x1[2].inner, h1.lamp["2"], wire=("WH", 0.75))
     result = fr.build(d, unit_document(cabinet))
     pdf = written_pdf(result, root)
     document = pypdfium2.PdfDocument(pdf)

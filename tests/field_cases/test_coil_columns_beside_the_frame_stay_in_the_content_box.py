@@ -25,10 +25,10 @@ def _control(d: Any) -> _Strips:
         for n in range(1, _COLUMNS + 1):
             coil = d.device(f"K{n}", "DEMO-CTR-3P-24").coil
             first, second = (d.device(f"B{n}{m}", "DEMO-PB-NC").sw for m in (1, 2))
-            d.series(plus, first["A"], wire=("RD", 0.75))
-            d.series(first["B"], second["A"], wire=("RD", 0.75))
-            d.series(second["B"], coil["A1"], wire=("RD", 0.75))
-            d.series(coil["A2"], minus, wire=("BK", 0.75))
+            fr.series(plus, first["A"], wire=("RD", 0.75))
+            fr.series(first["B"], second["A"], wire=("RD", 0.75))
+            fr.series(second["B"], coil["A1"], wire=("RD", 0.75))
+            fr.series(coil["A2"], minus, wire=("BK", 0.75))
     return _Strips(x4)
 
 

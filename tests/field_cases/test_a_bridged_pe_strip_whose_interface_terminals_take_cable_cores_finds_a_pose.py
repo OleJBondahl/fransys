@@ -22,8 +22,8 @@ def _strip_unit(d: Any) -> _Io:
     pe = d.terminal_strip("PE", _PE, 5, bridged=True, interface=(4, 5))
     runs = [d.terminal_strip(tag, _TB, 2, pe=_PE).run("PE", 1, interface=False) for tag in ("X1", "X2", "X4")]
     for i, run in enumerate(runs, start=1):
-        d.series(run, pe[i].outer, wire=(GNYE, 2.5))
-    d.earth(*(run[1] for run in runs))
+        fr.series(run, pe[i].outer, wire=(GNYE, 2.5))
+    fr.earth(*(run[1] for run in runs))
     return _Io(pe)
 
 

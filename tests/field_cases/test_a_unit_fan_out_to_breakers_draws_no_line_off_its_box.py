@@ -22,9 +22,9 @@ def _fanout(n: int) -> Any:
         for i in range(n):
             f = d.device(f"F{i + 1}", "DEMO-MCB-2P")
             lamp = d.device(f"H{i + 1}", "DEMO-LAMP-24")
-            d.series(x1[1 + i].inner, f.pole_1["1"], wire=(BN, 2.5))
-            d.series(f.pole_1["2"], lamp["1"], wire=(BN, 2.5))
-            d.series(lamp["2"], x1[n + 1 + i].inner, wire=(BN, 2.5))
+            fr.series(x1[1 + i].inner, f.pole_1["1"], wire=(BN, 2.5))
+            fr.series(f.pole_1["2"], lamp["1"], wire=(BN, 2.5))
+            fr.series(lamp["2"], x1[n + 1 + i].inner, wire=(BN, 2.5))
         return _Io(x1)
 
     return fanout

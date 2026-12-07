@@ -33,7 +33,7 @@ def _keywords(call: Callable[..., object]) -> set[str]:
     except TypeError, ValueError:
         return set()
     named = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
-    return {p.name for p in signature.parameters.values() if p.kind in named} - _SKIPPED
+    return {p.name for p in signature.parameters.values() if p.kind in named and not p.name.startswith("_")} - _SKIPPED
 
 
 def _calls_of(obj: object) -> list[Callable[..., object]]:

@@ -42,11 +42,11 @@ def _cabinet(u: Any) -> _Open:
             q = u.device(f"Q{k}", "DEMO-CTR-3P-24")
             o = u.device(f"O{k}", "DEMO-OVERLOAD-3P")
             xo = u.terminal_strip(f"XO{k}", "DEMO-TB-2.5", 3)
-            u.series(tuple(r[k + 1].outer for r in runs), f.element, q.main, o.main, tuple(xo[j].outer for j in (1, 2, 3)), wire=_WIRE)
+            fr.series(tuple(r[k + 1].outer for r in runs), f.element, q.main, o.main, tuple(xo[j].outer for j in (1, 2, 3)), wire=_WIRE)
     with u.function("C1", "Changeover"):
         co = u.device("Q9", "DEMO-CO-4P-24")
         for i, r in enumerate(runs, start=1):
-            u.series(r[5].outer, co.co[f"{i}1"], wire=_WIRE)
+            fr.series(r[5].outer, co.co[f"{i}1"], wire=_WIRE)
     for i in (1, 2, 3):
         cable.core(i, co.co[f"{i}1"], far.X9[i].outer)
     return _Open()

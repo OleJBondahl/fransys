@@ -33,7 +33,7 @@ def data(tmp_path_factory) -> dict[str, Any]:
         far = d.device("H8", "DEMO-LAMP-24", place=fld)
         for lamp, tag, place in ((far, "FLD", fld), (near, "ER", er)):
             neutral = d.terminal_strip(f"X{tag}", "DEMO-TB-2.5", place=place)
-            d.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
+            fr.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
         d.cable("W1", "DEMO-CBL-4G1.5", length_m=10).core(1, far["1"], first.out[1])
         d.cable("W2", "DEMO-CBL-4G1.5", length_m=10).core(1, near["1"], second.out[1])
     written = fr.write(fr.build(d, system_document(), unit_document(first), unit_document(second)), tmp_path_factory.mktemp("out"))

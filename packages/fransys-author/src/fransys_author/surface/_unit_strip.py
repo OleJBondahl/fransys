@@ -1,4 +1,4 @@
-"""A unit's interface strip seen from a container: `d.series` reaches it.
+"""A unit's interface strip seen from a container: `fr.series` reaches it.
 
 The one place that decides it (decision author-0023); the series and the wire both call it.
 """
@@ -12,13 +12,13 @@ from fransys_model.derive import unused_functions, wired_inside_outside
 if TYPE_CHECKING:
     from fransys_author.design import Scope
     from fransys_author.handles import Terminal
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._strip import TerminalStrip
-    from fransys_author.surface.design import Design
     from fransys_model.kernel import Id
     from fransys_model.vocab import Function, Port
 
 
-def is_unit_strip(strip: TerminalStrip | Terminal, design: Design | None) -> bool:
+def is_unit_strip(strip: TerminalStrip | Terminal, design: Ledger | None) -> bool:
     """True when `strip` (or one of its terminals) was made inside a unit, not `design`'s own."""
     return design is not None and strip._scope is not None and strip._scope is not design._engine
 
@@ -27,14 +27,14 @@ def _unit_name(strip: TerminalStrip) -> str:
     return "/".join(cast("Scope", strip._scope)._prefix)
 
 
-def _boundary_reading(design: Design) -> tuple[set[Id[Port]], set[Id[Port]], set[Id[Function]]]:
+def _boundary_reading(design: Ledger) -> tuple[set[Id[Port]], set[Id[Port]], set[Id[Function]]]:
     """Ports wired inside the unit, ports wired outside it, and the functions declared unused."""
     view = draft_view(design._engine._design._draft)
     inside, outside = wired_inside_outside(view)
     return set(inside), set(outside), set(unused_functions(view))
 
 
-def _reach(strip: TerminalStrip, design: Design, count: int) -> tuple[Terminal, ...]:
+def _reach(strip: TerminalStrip, design: Ledger, count: int) -> tuple[Terminal, ...]:
     """The next `count` boundary terminals of `strip` for a container (author-0040).
 
     In order, a terminal wired inside and free outside; never one declared unused.
@@ -57,20 +57,20 @@ def _reach(strip: TerminalStrip, design: Design, count: int) -> tuple[Terminal, 
     return tuple(strip._made[n] for n in numbers)
 
 
-def take(strip: TerminalStrip, design: Design | None, count: int) -> tuple[Terminal, ...]:
+def take(strip: TerminalStrip, design: Ledger | None, count: int) -> tuple[Terminal, ...]:
     """The next `count` terminals a series or a wire takes from `strip` as seen from `design`."""
     if design is not None and is_unit_strip(strip, design):
         return _reach(strip, design, count)
     return strip._take(count)
 
 
-def take_pe(strip: TerminalStrip, design: Design | None) -> Terminal:
+def take_pe(strip: TerminalStrip, design: Ledger | None) -> Terminal:
     """The PE terminal a PE conductor takes from `strip`: the unit's PE run, else a new one."""
-    if not is_unit_strip(strip, design):
+    if design is None or not is_unit_strip(strip, design):
         return strip._take_pe()
     run = strip._pe_run
     if run is None:
         unit = _unit_name(strip)
         msg = f"{strip._tag} of unit {unit} has no PE run: the unit makes one with run('PE', n)"
         raise AuthorError(msg)
-    return _reach(run, cast("Design", design), 1)[0]
+    return _reach(run, design, 1)[0]

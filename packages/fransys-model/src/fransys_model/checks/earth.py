@@ -29,7 +29,7 @@ def _gnye_finding(model: Model, conductor: Conductor, subjects: tuple[Id[Any], .
     if on_declared_net(model, conductor.a):
         text = f"conductor {ref(conductor)} is green-yellow but its net is not PE"
         return finding(GNYE_NOT_PE_DECLARED, subjects, text)
-    text = f"conductor {ref(conductor)} is green-yellow (GNYE) but is not on a PE net: recolour it, or declare the PE net with d.earth"
+    text = f"conductor {ref(conductor)} is green-yellow (GNYE) but is not on a PE net: recolour it, or declare the PE net with fr.earth"
     return finding(GNYE_NOT_PE_UNDECLARED, subjects, text)
 
 

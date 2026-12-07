@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal, Never, override
 from fransys import Pin, Throw, TypedDevice, TypedFn
 
 SOURCES = ("example_parts",)
-LIBRARY_DIGEST = "b1807e0ea67caef78398a097089ab8a6d53e27f4802bb9ce7cfe453935f80a02"
+LIBRARY_DIGEST = "2149dda5f77d76cb1b7a86d1b818ec852e01b2a05a9092748c2da2f70502ae3f"
 
 
 class P_1085039__port_1(TypedFn):
@@ -276,38 +276,24 @@ class P_3LD2054_0TK51(TypedDevice[Literal["main"], "P_3LD2054_0TK51"]):
         def __getitem__(self, m: Literal["1L1", "2T1", "3L2", "4T2", "5L3", "6T3"]) -> Pin: ...
 
 
-class P_3NW7033__pole_1(TypedFn):
+class P_3NW7033__main(TypedFn):
     P_1: Pin
     P_2: Pin
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Pin: ...
-
-
-class P_3NW7033__pole_2(TypedFn):
     P_3: Pin
     P_4: Pin
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["3", 3, "4", 4]) -> Pin: ...
-
-
-class P_3NW7033__pole_3(TypedFn):
     P_5: Pin
     P_6: Pin
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["5", 5, "6", 6]) -> Pin: ...
+        def __getitem__(
+            self, m: Literal["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6]
+        ) -> Pin: ...
 
 
-class P_3NW7033(TypedDevice[Literal["pole_1", "pole_2", "pole_3"], "P_3NW7033"]):
+class P_3NW7033(TypedDevice[Literal["main"], "P_3NW7033"]):
     mpn: ClassVar[str] = "3NW7033"
-    pole_1: P_3NW7033__pole_1
-    pole_2: P_3NW7033__pole_2
-    pole_3: P_3NW7033__pole_3
+    main: P_3NW7033__main
     P_1: Pin
     P_2: Pin
     P_3: Pin
@@ -356,8 +342,8 @@ class P_40_61_9_024_1000__coil(TypedFn):
 
 
 class P_40_61_9_024_1000__contact(TypedFn):
-    no: Throw
-    nc: Throw
+    make: Throw
+    brk: Throw
     P_11: Pin
     P_12: Pin
     P_14: Pin
@@ -598,13 +584,22 @@ class P_750_8212(TypedDevice[Literal["field", "system", "x1", "x2"], "P_750_8212
         def __getitem__(self, m: Literal["+", "-", "0V", "24 V"]) -> Pin: ...
 
 
-class LADN22__nc(TypedFn):
+class LADN22__brk(TypedFn):
     P_61_NC: Pin
     P_62: Pin
     if TYPE_CHECKING:
 
         @override
         def __getitem__(self, m: Literal["61/NC", "62", 62]) -> Pin: ...
+
+
+class LADN22__make(TypedFn):
+    P_53_NO: Pin
+    P_54: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["53/NO", "54", 54]) -> Pin: ...
 
 
 class LADN22__nc_2(TypedFn):
@@ -616,15 +611,6 @@ class LADN22__nc_2(TypedFn):
         def __getitem__(self, m: Literal["71/NC", "72", 72]) -> Pin: ...
 
 
-class LADN22__no(TypedFn):
-    P_53_NO: Pin
-    P_54: Pin
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["53/NO", "54", 54]) -> Pin: ...
-
-
 class LADN22__no_2(TypedFn):
     P_83_NO: Pin
     P_84: Pin
@@ -634,18 +620,18 @@ class LADN22__no_2(TypedFn):
         def __getitem__(self, m: Literal["83/NO", "84", 84]) -> Pin: ...
 
 
-class LADN22(TypedDevice[Literal["nc", "nc_2", "no", "no_2"], "LADN22"]):
+class LADN22(TypedDevice[Literal["brk", "make", "nc_2", "no_2"], "LADN22"]):
     mpn: ClassVar[str] = "LADN22"
-    nc: LADN22__nc
+    brk: LADN22__brk
+    make: LADN22__make
     nc_2: LADN22__nc_2
-    no: LADN22__no
     no_2: LADN22__no_2
     P_61_NC: Pin
     P_62: Pin
-    P_71_NC: Pin
-    P_72: Pin
     P_53_NO: Pin
     P_54: Pin
+    P_71_NC: Pin
+    P_72: Pin
     P_83_NO: Pin
     P_84: Pin
     if TYPE_CHECKING:
@@ -653,7 +639,7 @@ class LADN22(TypedDevice[Literal["nc", "nc_2", "no", "no_2"], "LADN22"]):
         @override
         def __getitem__(
             self,
-            m: Literal["61/NC", "62", 62, "71/NC", "72", 72, "53/NO", "54", 54, "83/NO", "84", 84],
+            m: Literal["61/NC", "62", 62, "53/NO", "54", 54, "71/NC", "72", 72, "83/NO", "84", 84],
         ) -> Pin: ...
 
 
@@ -741,6 +727,15 @@ class LC1D09BD(TypedDevice[Literal["aux", "aux_nc", "coil", "main"], "LC1D09BD"]
         ) -> Pin: ...
 
 
+class LRD08__brk(TypedFn):
+    P_95: Pin
+    P_96: Pin
+    if TYPE_CHECKING:
+
+        @override
+        def __getitem__(self, m: Literal["95", 95, "96", 96]) -> Pin: ...
+
+
 class LRD08__main(TypedFn):
     P_1_L1: Pin
     P_2_T1: Pin
@@ -756,16 +751,7 @@ class LRD08__main(TypedFn):
         ) -> Pin: ...
 
 
-class LRD08__nc(TypedFn):
-    P_95: Pin
-    P_96: Pin
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["95", 95, "96", 96]) -> Pin: ...
-
-
-class LRD08__no(TypedFn):
+class LRD08__make(TypedFn):
     P_97: Pin
     P_98: Pin
     if TYPE_CHECKING:
@@ -774,19 +760,19 @@ class LRD08__no(TypedFn):
         def __getitem__(self, m: Literal["97", 97, "98", 98]) -> Pin: ...
 
 
-class LRD08(TypedDevice[Literal["main", "nc", "no"], "LRD08"]):
+class LRD08(TypedDevice[Literal["brk", "main", "make"], "LRD08"]):
     mpn: ClassVar[str] = "LRD08"
+    brk: LRD08__brk
     main: LRD08__main
-    nc: LRD08__nc
-    no: LRD08__no
+    make: LRD08__make
+    P_95: Pin
+    P_96: Pin
     P_1_L1: Pin
     P_2_T1: Pin
     P_3_L2: Pin
     P_4_T2: Pin
     P_5_L3: Pin
     P_6_T3: Pin
-    P_95: Pin
-    P_96: Pin
     P_97: Pin
     P_98: Pin
     if TYPE_CHECKING:
@@ -795,16 +781,16 @@ class LRD08(TypedDevice[Literal["main", "nc", "no"], "LRD08"]):
         def __getitem__(
             self,
             m: Literal[
+                "95",
+                95,
+                "96",
+                96,
                 "1/L1",
                 "2/T1",
                 "3/L2",
                 "4/T2",
                 "5/L3",
                 "6/T3",
-                "95",
-                95,
-                "96",
-                96,
                 "97",
                 97,
                 "98",

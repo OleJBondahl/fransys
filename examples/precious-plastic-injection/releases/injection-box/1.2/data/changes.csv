@@ -1,0 +1,15 @@
+section,change,subject,field,before,after
+unit,changed,injection-box,revision,1.1,1.2
+conductors,changed,-X2:HE1+:1 -X2:HE1+:2,kind,jumper,bridge
+conductors,changed,-X2:HE1+:2 -X2:HE1+:3,kind,jumper,bridge
+conductors,changed,-X2:HE1-:1 -X2:HE1-:2,kind,jumper,bridge
+conductors,changed,-X2:HE1-:2 -X2:HE1-:3,kind,jumper,bridge
+conductors,changed,-X3:L:1 -X3:L:2,kind,jumper,bridge
+conductors,changed,-X3:L:2 -X3:L:3,kind,jumper,bridge
+conductors,changed,-X3:L:3 -X3:L:4,kind,jumper,bridge
+conductors,changed,-X3:N:1 -X3:N:2,kind,jumper,bridge
+conductors,changed,-X3:N:2 -X3:N:3,kind,jumper,bridge
+conductors,changed,-X3:N:3 -X3:N:4,kind,jumper,bridge
+conductors,changed,-X3:N:4 -X3:N:5,kind,jumper,bridge
+conductors,changed,-X3:SW:1 -X3:SW:2,kind,jumper,bridge
+conductors,changed,-X3:SW:2 -X3:SW:3,kind,jumper,bridge

@@ -1,4 +1,4 @@
-designation,group,index,side_a,side_b,jumper_group
+designation,group,index,side_a,side_b,bridged_run
 -X1:L:1,L,1,-X3:L:1,+EXT-F1:2,
 -X1:N:1,N,1,-X3:N:1,+EXT-F1:N 4,
 -X2:HE1+:1,HE1+,1,-X3:N:4,+MACH-E1:1,1

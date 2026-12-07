@@ -72,7 +72,7 @@ layout warnings of G29.
   `rail_bond`; that call went with the rail flag (0.22), and the two PE bonding wires are drawn
   again: `fr.series(incoming_pe, pe, wire=(GNYE, 1.5))` per pump. PE is not a rail.
 - **G3.** `+EXT-X0` and the switch `+EXT-K1` are parts owned by others. Closed at v0.3.1 by the
-  external flag: `d.strip("X0", at=ext, external=True)` and `d.item("1085039", tag="K1", at=ext,
+  external flag: `d.strip("X0", at=ext, external=True)` and `d.item("1085039", designation="K1", at=ext,
   external=True)`. The BOM has no line for the switch, and the `-W1` drawing marks its `+EXT-X0`
   end "by others".
 

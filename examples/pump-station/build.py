@@ -75,26 +75,25 @@ def pump(
     # overload relay plugs onto the contactor's output blades (`mounted_on`), so no wire joins them.
     poles = (("1", "2", "1/L1", "2/T1"), ("3", "4", "3/L2", "4/T2"), ("5", "6", "5/L3", "6/T3"))
     for i, (feed, out, line, load) in enumerate(poles):
-        holder_pole = (fuse_holder.pole_1, fuse_holder.pole_2, fuse_holder.pole_3)[i]
-        fr.series(phases[i], holder_pole[feed], wire=(colours[i], 1.5))
-        fr.series(holder_pole[out], contactor.main[line], wire=(colours[i], 1.5))
+        fr.series(phases[i], fuse_holder.main[feed], wire=(colours[i], 1.5))
+        fr.series(fuse_holder.main[out], contactor.main[line], wire=(colours[i], 1.5))
         fr.series(overload.main[load], motor_terminals[i], wire=(colours[i], 1.5))
 
     # Coil circuit: the interface relay's make contact, through the
     # overload relay's break contact 95-96 to the contactor coil, and back to GND.
-    fr.series(relay_contact, overload.nc["95"], wire=(WH, 1.5))
-    fr.series(overload.nc["96"], contactor.coil["A1"], wire=(WH, 1.5))
+    fr.series(relay_contact, overload.brk["95"], wire=(WH, 1.5))
+    fr.series(overload.brk["96"], contactor.coil["A1"], wire=(WH, 1.5))
     fr.series(contactor.coil["A2"], gnd[0], wire=(BK, 1.5))
 
     # Running lamp: 24 V through the aux block's make contact, so it follows the contactor.
-    fr.series(v24[0], aux_block.no["53/NO"], wire=(RD, 1.5))
-    fr.series(aux_block.no["54"], lamp.lamp["X1"], wire=(WH, 1.5))
+    fr.series(v24[0], aux_block.make["53/NO"], wire=(RD, 1.5))
+    fr.series(aux_block.make["54"], lamp.lamp["X1"], wire=(WH, 1.5))
     fr.series(lamp.lamp["X2"], gnd[1], wire=(BK, 1.5))
 
     # PLC feedback: the overload relay's make contact (97-98) and the aux block's second make
     # contact (83-84 of the aux block), each fed from 24 V and returning to a DI channel.
-    fr.series(v24[1], overload.no["97"], wire=(RD, 1.5))
-    fr.series(overload.no["98"], di_overload, wire=(WH, 1.5))
+    fr.series(v24[1], overload.make["97"], wire=(RD, 1.5))
+    fr.series(overload.make["98"], di_overload, wire=(WH, 1.5))
     fr.series(v24[2], aux_block.no_2["83/NO"], wire=(RD, 1.5))
     fr.series(aux_block.no_2["84"], di_running, wire=(WH, 1.5))
     return aux_block, overload
@@ -102,10 +101,10 @@ def pump(
 
 @fr.unit(
     "pump-cabinet",
-    revision=11,
+    revision=13,
     interface_version=1,
-    date="2026-11-06",
-    text="Re-release on Fransys v0.22.6; the design is unchanged (R1807).",
+    date="2026-12-07",
+    text="jumper -> bridge listing word, 0.23.63",
     by="SK",
     title="Pump cabinet",
     number="SKX-PC-2",
@@ -169,12 +168,24 @@ def pump(
             "text": "No mate, board unit or harness line: the interface relays are wired in the cabinet, and the Ethernet link is a cable (R1216, R1253)",
             "created": "SK",
         },
+        {
+            "revision": 11,
+            "date": "2026-11-06",
+            "text": "Re-release on Fransys v0.22.6; the design is unchanged (R1807).",
+            "created": "SK",
+        },
+        {
+            "revision": 12,
+            "date": "2026-12-07",
+            "text": "The fuse holder -F1 is one three-pole function and the -X2 24V and GND runs are declared rails (R4705, R4721).",
+            "created": "SK",
+        },
     ],
 )
 def cabinet(u):
     """The pump cabinet: incoming feed, control supply, PLC, interface relays and two pump starters."""
     # -- =SUP: incoming terminals and main switch ------------------------------------------
-    with u.function("SUP", "Incoming supply"):
+    with u.group("SUP", "Incoming supply"):
         # One strip, one run per conductor: a run is a named group of terminals (L1, N, PE).
         x1 = u.terminal_strip("X1", P.P_2002_1201, pe=P.P_2002_1207, interface=True)
         x1_l1, x1_l2, x1_l3, x1_n = (x1.run(kind, 1) for kind in ("L1", "L2", "L3", "N"))
@@ -201,7 +212,7 @@ def cabinet(u):
             fr.series(q1.main[port], rail[1], wire=(colour, 2.5))
 
     # -- =CTL: miniature circuit breaker and the 24 V DC power supply ----------------------
-    with u.function("CTL", "Control supply"):
+    with u.group("CTL", "Control supply"):
         f1 = u.device("F1", P.P_5SY6506_7)
         fr.series(l1[2], f1.pole["1"], wire=(BN, 1.5))
         fr.series(x1_n[1], f1.pole["3 N"], wire=(BU, 1.5))
@@ -215,13 +226,16 @@ def cabinet(u):
         # the first. 24V: supply, controller system, controller field, one per interface relay, then three per
         # pump. GND: supply, controller system, controller field, then two per pump.
         x2 = u.terminal_strip("X2", P.P_2002_1201)
-        v24, gnd = x2.run("24V", 11, bridged=True), x2.run("GND", 7, bridged=True)
+        v24, gnd = (
+            x2.run("24V", 11, rail=True, bridged=True),
+            x2.run("GND", 7, rail=True, bridged=True),
+        )
         u.dc_supply("24V", plus=v24[1], minus=gnd[1], voltage=24, names=("24V", "GND"))
         fr.series(t1.output["+"], v24[1], wire=(RD, 1.5))
         fr.series(t1.output["-"], gnd[1], wire=(BK, 1.5))
 
     # -- =PLC: WAGO controller and I/O modules ---------------------------------------------
-    with u.function("PLC", "WAGO PLC"):
+    with u.group("PLC", "WAGO PLC"):
         rack = u.rack("U1")
         # The rack container is -U1; its modules carry the rack scheme as explicit tags,
         # counting up per type (C1 controller, DI1, DO1, E1 end module).
@@ -258,7 +272,7 @@ def cabinet(u):
     pump_pe = []
     for row in PUMPS:
         n = row.n
-        with u.function(f"P{n}", f"Pump {n}"):
+        with u.group(f"P{n}", f"Pump {n}"):
             # The interface relay between the PLC output and the contactor coil: a 24 V DC relay
             # with no diode, since the PLC module handles the coil.
             relay = u.device(row.relay, P.P_40_61_9_024_1000)
@@ -279,7 +293,7 @@ def cabinet(u):
             )
             pump_pe.append(motor_pe[n])  # taken here, so the PE terminal joins the pump's block
             # The PLC channels: the two feedback contacts in, the interface relay's coil out.
-            overload.no.plc(fr.DI, f"P{n}_OVERLOAD")
+            overload.make.plc(fr.DI, f"P{n}_OVERLOAD")
             aux_block.no_2.plc(fr.DI, f"P{n}_RUNNING")
             relay.coil.plc(fr.DO, f"P{n}_RUN")
 
@@ -292,7 +306,7 @@ def cabinet(u):
     )
 
 
-d = fr.design(P, place="EXT")
+d = fr.design(P, location="EXT")
 d.location("EXT", "External")
 d.project(
     title="Two-pump station",
@@ -334,10 +348,10 @@ d.revision(
     created="SK",
 )
 
-cab = d.add(cabinet, "U1", place=None)
+cab = d.add(cabinet, "U1", location=None)
 
 # -- outside the cabinet, at +EXT ----------------------------------------------------------
-with d.function("SUP", "Incoming supply"):
+with d.group("SUP", "Incoming supply"):
     # The upstream terminals, by others, and the incoming cable.
     x0 = d.terminal_strip("X0", P.P_2002_1201, pe=P.P_2002_1207, external=True)
     upstream = [x0.run(kind, 1) for kind in ("L1", "L2", "L3", "N", "PE")]
@@ -349,14 +363,14 @@ with d.function("SUP", "Incoming supply"):
 
 for row in PUMPS:
     n = row.n
-    with d.function(f"P{n}", f"Pump {n}"):
+    with d.group(f"P{n}", f"Pump {n}"):
         motor = d.device(f"M{n}", P.P_1LE1003_0EB42_2AA4)
         cable = d.cable(f"W{n}1", P.P_1119304, length_m=15)
         ends = (cab.U, cab.V, cab.W, cab.PE_PUMP)
         for core, (run, pin) in enumerate(zip(ends, ("U1", "V1", "W1", "PE"), strict=True), 1):
             cable.core(core, run[n], motor[pin])  # ty: ignore[invalid-argument-type] -- the pin is one of the part's literal pin names
 
-with d.function("PLC", "WAGO PLC"):
+with d.group("PLC", "WAGO PLC"):
     # The network switch is by others; a patch cable joins it to the controller's first
     # Ethernet port, every one of its eight cores landed on both ends.
     switch = d.device("K1", P.P_1085039, external=True)

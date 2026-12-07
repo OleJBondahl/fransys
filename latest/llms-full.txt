@@ -1,10 +1,10 @@
-# Fransys 0.23.62
+# Fransys 0.23.63
 
 > The whole guide, the part-file contracts and the API pages in one file.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/index.md -->
 
 # Fransys
 
@@ -13,7 +13,7 @@ producing their schematics, parts lists and manufacturing exports from one model
 lists every consumer task with its one spelling, then the install and the shape of a script.
 
 Fransys is in Beta: the API may change between minor versions until 1.0.0, and each release's guide says what changed.
-Paste the block in [AGENTS.md](https://olejbondahl.github.io/fransys/0.23.62/guide/AGENTS/index.md) into your project's `AGENTS.md` or `CLAUDE.md`, so a coding agent finds the docs and `python -m fransys help KEY`.
+Paste the block in [AGENTS.md](https://olejbondahl.github.io/fransys/0.23.63/guide/AGENTS/index.md) into your project's `AGENTS.md` or `CLAUDE.md`, so a coding agent finds the docs and `python -m fransys help KEY`.
 
 ## The public surface
 
@@ -38,7 +38,7 @@ and give layout the structure it draws. The detail calls in the table are for th
 (detail.md).
 
 1. A cabinet or a board is a unit: `@fr.unit`, then `d.add` (units.md).
-2. Name places with `d.location`. Put each circuit in its own block, `with d.function(tag, text):`.
+2. Name places with `d.location`. Put each circuit in its own block, `with d.group(tag, text):`.
 3. Declare every supply with `d.dc_supply` or `d.ac_supply`. Start and end each path on its rails.
 4. Write each current path as one `fr.series(...)`, source first. Devices, functions, rails, strips,
    runs and cables are its elements.
@@ -73,9 +73,9 @@ from `fransys.colours`.
 | load a library, start a design | `d = fr.design("demo_parts")` | parts.md, Loading a library |
 | load a library, no design | `fr.parts(*names)` | parts.md |
 | lint a library | `fr.lint(*names)` | parts.md, Linting a library |
-| name a place | `hold = d.location("HOLD", text)`, then `place=hold` | authoring.md, name a place |
-| name a function block | `with d.function("M1", text):` | authoring.md, name a function block |
-| add a device | `d.device("Q1", P.X, place=, parent=, mounted_on=)` | authoring.md, add a device |
+| name a place | `hold = d.location("HOLD", text)`, then `location=hold` | authoring.md, name a place |
+| name a group block | `with d.group("M1", text):` | authoring.md, name a group block |
+| add a device | `d.device("Q1", P.X, location=, parent=, mounted_on=)` | authoring.md, add a device |
 | a device outside the cabinet, with named pins only | `d.device("Q8", None, external=True, pins=("L1", "L2"))` | detail.md, Equipment others supply |
 | read a function or pin | `Q1.coil`, `Q1["A1"]`, `Q1[2]` | authoring.md, read a function or pin |
 | add a terminal strip, take a terminal | `d.terminal_strip("X1", P.X, n)`, `X1[3]` | authoring.md, Strips and terminals |
@@ -86,15 +86,15 @@ from `fransys.colours`.
 | a branch across part of a path | a second `fr.series(split, ..., join, wire=...)` | series.md, Branch inside a series |
 | a series from one pin, or a branch looped at a fuse's line pins | `fr.series(k1.coil["A1"], a1.di_1)`, `fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)` | keywords-handles.md |
 | bridge adjacent plain terminals | `d.terminal_strip("X4", P.X, 6, bridged=(2, 6))` | authoring.md, Bridges |
-| a pinout the plan fixes, a swap or a jumper between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
+| a pinout the plan fixes, a swap or a bridge between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
 | add a cable | `d.cable("W1", P.X, length_m=)` in a `d.series`, which takes the next free core | series.md, Cables |
 | a signal pair through a cable, pin for pin | `fr.pair(a, cable, b)` | keywords-design.md, d.pair |
 | choose one core of a cable | `W1.core(BN, a, b)` | detail.md, W1.core |
 | name a wire colour | `from fransys.colours import BU`, then `wire=(BU, 0.75)` | series.md, Wire colours |
 | colour wires by what they carry | `fr.design(..., wiring=)` or `wire={row: ...}` | series.md, Wire colours |
-| a changeover throw in a series | `k1.co_1.no`, `.nc` | series.md, A changeover in a series |
+| a changeover throw in a series | `k1.co_1.make`, `.brk` | series.md, A changeover in a series |
 | earth pins | `fr.earth(*pins)` | series.md, earth pins |
-| a busbar or a board trace | `fr.series(a, b, wire=fr.BUSBAR)` or `wire=fr.TRACE` | series.md, A busbar or a trace |
+| a busbar | `fr.series(a, b, wire=fr.BUSBAR)` | series.md, A busbar |
 | AC or DC supply and rails | `d.ac_supply(...)`, `d.dc_supply(...)` | authoring.md, AC or DC supply and rails |
 | name a place inside a place | `d.location("BATT", text, within="HOLD")` | authoring.md, A place inside a place |
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
@@ -103,14 +103,14 @@ from `fransys.colours`.
 | add a harness | refused for now (`MATES_DISABLED`): use a cable | harnesses.md, add a harness |
 | group PLC modules in a rack | `d.rack` | authoring.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | authoring.md, request a PLC channel |
-| wire a path to a PLC channel | `fr.series(dc.plus, s1.no, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
+| wire a path to a PLC channel | `fr.series(dc.plus, s1.make, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
 | title block, revision | `d.project(...)`, `d.revision(...)` | authoring.md, title block, revision |
 | advise the drawing | `order`, `sheet`, `profile` | detail.md, Layout profile |
 | define a unit | `@fr.unit(name, revision=, interface_version=, ...)`, which returns `fr.UnitDef` | units.md, define a unit |
 | add a unit instance, reach its boundary | `d.add(fn, "U1")` returns the unit's `NamedTuple`, `io.X1` | units.md, Nesting units |
 | mark some terminals of a strip a unit boundary | `d.terminal_strip("X1", P.X, 4, interface=(1, 2))`, `unused=` the same | units.md, The boundary |
 | mark a boundary device: the boundary mark | `interface=True`, `unused=True` on `d.device` | units.md, The boundary |
-| declare an internal device's spare functions | `d.device("AI1", P.X, unused=True)`: left off the page, counted in SPARE_FUNCTIONS | authoring.md, name a function block |
+| declare an internal device's spare functions | `d.device("AI1", P.X, unused=True)`: left off the page, counted in SPARE_FUNCTIONS | authoring.md, name a group block |
 | build the model | `fr.build(d, *documents)` | build.md |
 | set the paper or a consumer's settings for a build | `s = fr.settings("fransys.toml", paper={fr.PageKind.BLOCK_DIAGRAM: "A2"})`, then `fr.build(d, settings=s)` | settings.md |
 | add a document | `fr.document(preset, subject, cover=)` | documents.md |
@@ -227,7 +227,7 @@ fr.write(result, Path("out"))
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/parts/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/parts/index.md -->
 
 # Parts
 
@@ -434,7 +434,7 @@ A push button, an emergency stop, a selector or a limit switch states what opera
 contacts in `[part]`: `operated_by = "push"`, `"mushroom"`, `"turn"` or `"position"`. Its
 contacts are `switch` functions, and the drawing picks the symbol from the operator and the
 rest state: a push button closed at rest draws `push-button-break`. A part that wants one
-actuator over several contacts states one `switch` function per contact.
+actuator over several contacts states one `switch` function per contact. Name a make contact's function `make` and a break contact's `brk`; the device reads it as `s1.make` and `s1.brk`.
 
 A complete device, such as a limit switch, states it on itself. A head sold apart from its
 contact blocks states it and has no function. Each block holds one `switch` and joins the head
@@ -450,12 +450,12 @@ Both blocks print `-S1`, and each draws the emergency-stop symbol.
 
 ## A valve with two end switches on one common
 
-A part whose one common closes to either of two throws states one `contact_co` function with a `common` port and two `make` ports, and a `switched` link from the common to each throw. The drawing picks `two-make-contact`: two make contacts with their upper ends joined at a dot. The first throw in marking order (`B2`) draws on the left, the second (`B3`) on the right.
+A part whose one common closes to either of two throws states one `contact_changeover` function with a `common` port and two `make` ports, and a `switched` link from the common to each throw. The drawing picks `two-make-contact`: two make contacts with their upper ends joined at a dot. The first throw in marking order (`B2`) draws on the left, the second (`B3`) on the right.
 
 ```toml
 [[function]]
 name = "sw"
-kind = "contact_co"
+kind = "contact_changeover"
 ports = [
     { name = "B1", role = "common" },
     { name = "B2", role = "make" },
@@ -542,7 +542,7 @@ shows. A link states a breaking minimum only in a part-level `[block]`: it takes
 
 A part with no function and no footprint, put in another device with `parent=`, is an accessory. A fuse link in its PCB
 holder is one: the link prints `F1` and has no number or row. An authored tag makes it an ordinary item.
-`parent=` also takes a terminal strip, for a jumper bar on a bridged run.
+`parent=` also takes a terminal strip, for a bridge bar on a bridged run.
 
 An untagged device with `parent=` and `unused=True` is an accessory whatever its part holds, a function or a footprint.
 It prints its holder's designation and has no row or netlist line, and draws nothing. One BOM line counts the part's tagged and accessory uses.
@@ -555,7 +555,7 @@ f1 = d.device("F1", "DEMO-FUSE-HOLDER-PCB")
 link = d.device(None, "DEMO-FUSE-LINK-4A-T", name="link", parent=f1)
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
 x1.run("L", 3, bridged=True)
-bar = d.device(None, "DEMO-JUMPER-BAR-3P", name="bar", parent=x1)
+bar = d.device(None, "DEMO-BRIDGE-BAR-3P", name="bar", parent=x1)
 model = fr.build(d).model
 assert fr.derive.item_designation(model, link.id) == "F1"
 assert fr.derive.item_designation(model, bar.id) == "X1"
@@ -568,8 +568,8 @@ import fransys as fr
 
 d = fr.design("demo_parts")
 f1 = d.device("F1", "DEMO-FUSE-HOLDER-PCB")
-d.device(None, "DEMO-JUMPER-BAR-3P", name="f1_bar_a", parent=f1)
-d.device(None, "DEMO-JUMPER-BAR-3P", name="f1_bar_b", parent=f1)
+d.device(None, "DEMO-BRIDGE-BAR-3P", name="f1_bar_a", parent=f1)
+d.device(None, "DEMO-BRIDGE-BAR-3P", name="f1_bar_b", parent=f1)
 ```
 
 ## A cable part whose cross-section is not known
@@ -650,11 +650,11 @@ A part file has no key for three things. Author each on the design, or leave it 
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md -->
 
 # Authoring a design
 
-This page teaches how to write a design with `fr.design`: places, function blocks, devices, terminal
+This page teaches how to write a design with `fr.design`: places, group blocks, devices, terminal
 strips, wires, cables, supplies, PLC requests and layout advice. Each task has one spelling, shown
 first written out and then with Python around it.
 
@@ -666,29 +666,29 @@ Each task is shown twice and builds the same model both times. The easy level wr
 one device and one wire per line. The efficient level uses the same calls with Python around them: a
 loop over a table, a function for a circuit that repeats. Both use the same calls.
 
-The pairs below are: a function block with devices, and a terminal strip with a series. The branched series pair is on `series.md`.
+The pairs below are: a group block with devices, and a terminal strip with a series. The branched series pair is on `series.md`.
 The sections after them list the one-call tasks.
 
-## Name a place and a function block
+## Name a place and a group block
 
 A place is where units and field devices stand: a room, a site, a ship's hold. `d.location("HOLD", text)`
-names it and returns its `fr.Location`; `place=` on `d.device` takes that handle and puts devices there. `fr.design(place="HOLD")` declares the default place, and `d.location("HOLD", "")` then returns its handle. A cabinet is not a place.
-It is a unit that holds components, units and wires (see `units.md`). A function block is one circuit,
-such as one pump's or one string's: `with d.function("LAMPS", text):` puts every device made inside it
+names it and returns its `fr.Location`; `location=` on `d.device` takes that handle and puts devices there. `fr.design(location="HOLD")` declares the default place, and `d.location("HOLD", "")` then returns its handle. A cabinet is not a place.
+It is a unit that holds components, units and wires (see `units.md`). A group block is one circuit,
+such as one pump's or one string's: `with d.group("LAMPS", text):` puts every device made inside it
 in that block, and a circuit is never a place. Tags are bare: `"HOLD"`, never `"+HOLD"`, and a prefixed
 tag raises.
 
-What `place=` changes, on every call that takes it.
+What `location=` changes, on every call that takes it.
 
 | value | effect |
 |---|---|
-| `...` (the default) | The item takes the design's place, the one `fr.design(place=)` named. With none named, it has no place. |
+| `...` (the default) | The item takes the design's place, the one `fr.design(location=)` named. With none named, it has no place. |
 | `hold` | The `fr.Location` that `d.location("HOLD", text)` returned. The item stands in that place. Its designation gains the prefix `+HOLD`, or `+HOLD+BATT` in a nested place. A name string raises an error, and so does a handle for a place this design has not declared; the error lists the declared places. |
 | `None` | The item has no place, even when the design names one. |
 
 A place sorts the lists by place and sets the `+` part of the printed designation. It does not move a cell on a drawing: `fr.series` does.
 
-`d.device(tag, part, place=, parent=, mounted_on=, interface=, unused=, name=)` adds one device.
+`d.device(tag, part, location=, parent=, mounted_on=, interface=, unused=, name=)` adds one device.
 `unused=` works on a boundary device and on an internal one.
 On an internal device, `unused=True` declares its unwired functions as spares. A spare is left off the page and counted in `SPARE_FUNCTIONS` (INFO). Without it, a function on no net gives `FUNCTION_NOT_WIRED` (WARNING). `d.unused(...)` is another call: it declares open boundary points of a nested unit.
 A contact block with `parent=` an operator head prints the head's tag, as `-S1:11` (guide `parts.md`).
@@ -706,13 +706,13 @@ with it; a cable's conductors carry no flag. Every drawing marks it: dashed boxe
 An external device or strip may take `None` for its part, when only its terminal names are known. It needs a tag. A part-less device names its pins with `pins=`. A part-less strip offers only `.outer`: see `detail.md`, "Equipment others supply".
 
 ```python
-# easy: function block
+# easy: group block
 import fransys as fr
 from fransys.colours import BU
 
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
-with d.function("RUN", "Pump run"):
+with d.group("RUN", "Pump run"):
     k1 = d.device("K1", "DEMO-CTR-3P-24")
     k2 = d.device("K2", "DEMO-CTR-3P-24")
     h1 = d.device("H1", "DEMO-LAMP-24")
@@ -722,7 +722,7 @@ with d.function("RUN", "Pump run"):
 ```
 
 ```python
-# efficient: function block
+# efficient: group block
 import fransys as fr
 from fransys.colours import BU
 
@@ -730,7 +730,7 @@ LAMPS = {"H1": "K1", "H2": "K2"}  # lamp tag -> the contactor whose auxiliary co
 
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
-with d.function("RUN", "Pump run"):
+with d.group("RUN", "Pump run"):
     for tag, contactor in LAMPS.items():
         k = d.device(contactor, "DEMO-CTR-3P-24")
         lamp = d.device(tag, "DEMO-LAMP-24")
@@ -772,7 +772,7 @@ A series that starts on a strip and goes on to a function leaves the strip on it
 One that goes on to a cable leaves it on the outer side.
 
 With `count`, the strip makes all its terminals at once, so spares exist and count in the lists. A
-terminal joins the function block where it is first taken, and a spare joins the strip's own group.
+terminal joins the group block where it is first taken, and a spare joins the strip's own group.
 There is no `group=` keyword. A series picks the side itself. `x1[1].outer` is
 the field side, and `W1.core(...)` lands there. `fr.series(x1[3].outer, f1.element)` pins the side.
 A series of only fixed terminals takes its width from the first; one terminal is one pole.
@@ -788,22 +788,22 @@ from fransys.colours import BU
 d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
 h1 = d.device("H1", "DEMO-LAMP-24")
-with d.function("FEED", "Lamp feed"):
+with d.group("FEED", "Lamp feed"):
     fr.series(x1, h1.lamp, x1, wire=(BU, 0.75))
 ```
 
 ### Bridges
 
-`X1.run(label, n, bridged=True)` takes `n` terminals as a named run, joined by jumpers when
+`X1.run(label, n, bridged=True)` takes `n` terminals as a named run, joined by bridges when
 `bridged=True`. A run's `bridged=` bridges a named run, and a strip's bridges plain terminals. Two terminals are a run of two.
-Made inside a function block, a run puts all its terminals in that block. Made outside every block, it puts
+Made inside a group block, a run puts all its terminals in that block. Made outside every block, it puts
 none: each terminal joins the block it is first wired in.
 
-`bridged=(first, last)` bridges terminals `first` to `last` only, one jumper between each
+`bridged=(first, last)` bridges terminals `first` to `last` only, one bridge between each
 consecutive pair. A pair outside 1 to `n`, or with `first >= last`, raises and names the range.
 
 A strip with a `count` bridges plain terminals with no run and no label:
-`d.terminal_strip("X4", part, 6, bridged=(2, 6))` jumpers terminals 2 to 6, `bridged=((2, 3), (5, 6))`
+`d.terminal_strip("X4", part, 6, bridged=(2, 6))` bridges terminals 2 to 6, `bridged=((2, 3), (5, 6))`
 makes two bridges, and `bridged=True` bridges them all. A bad range raises and names the fix.
 
 `X1.run(label, bridged=True)` takes no size. The run grows as connections take its terminals, and
@@ -923,7 +923,7 @@ its next free terminal.
 |---|---|
 | Order | A call takes the lowest free channel when it runs. Calls take channels in the order they run. |
 | Direction | A module that ends a path gives an input. A module that starts a path gives an output. A module in the middle of a path raises. |
-| Kind | The request on a function of the path, `s1.no.plc(fr.DI, name)`, names the kind. With no request, the module's only kind for that direction. Two kinds and no request raises, naming both kinds and the request that settles it. |
+| Kind | The request on a function of the path, `s1.make.plc(fr.DI, name)`, names the kind. With no request, the module's only kind for that direction. Two kinds and no request raises, naming both kinds and the request that settles it. |
 | Fixed | `a1.di_7` is a fixed channel, for one that an existing PLC program or IO list fixes. A fixed channel is taken, and the lowest-free rule skips it. |
 
 Sixteen sensors from a table in IO-list order get channels 1 to 16:
@@ -971,7 +971,7 @@ adds a history line. Both are optional.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/series/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/series/index.md -->
 
 # Wiring a design
 
@@ -1014,8 +1014,8 @@ s2 = d.device("S2", "DEMO-CTR-BLOCK-1NO1NC")
 k2 = d.device("K2", "DEMO-CTR-3P-24")
 k3 = d.device("K3", "DEMO-CTR-3P-24")
 k4 = d.device("K4", "DEMO-CTR-3P-24")
-fr.series(dc.plus, s1.nc, s2.no, k2.coil, dc.minus, wire=(BU, 0.75))
-fr.series(s1.nc, k3.aux, k4.aux, k2.coil, wire=(WH, 0.5))
+fr.series(dc.plus, s1.brk, s2.make, k2.coil, dc.minus, wire=(BU, 0.75))
+fr.series(s1.brk, k3.aux, k4.aux, k2.coil, wire=(WH, 0.5))
 ```
 
 ```python
@@ -1028,16 +1028,16 @@ psu = d.device("G1", "DEMO-PSU-24")
 dc = d.dc_supply("24VDC", psu.output)
 s1, s2 = (d.device(tag, "DEMO-CTR-BLOCK-1NO1NC") for tag in ("S1", "S2"))
 k2, k3, k4 = (d.device(tag, "DEMO-CTR-3P-24") for tag in ("K2", "K3", "K4"))
-fr.series(dc.plus, s1.nc, s2.no, k2.coil, dc.minus, wire=(BU, 0.75))
-fr.series(s1.nc, *(k.aux for k in (k3, k4)), k2.coil, wire=(WH, 0.5))
+fr.series(dc.plus, s1.brk, s2.make, k2.coil, dc.minus, wire=(BU, 0.75))
+fr.series(s1.brk, *(k.aux for k in (k3, k4)), k2.coil, wire=(WH, 0.5))
 ```
 
 ### A changeover in a series
 
-`k1.co_1.no` and `k1.co_1.nc` are the two throws of a changeover, each a series element: line at the
+`k1.co_1.make` and `k1.co_1.brk` are the two throws of a changeover, each a series element: line at the
 common, load at the throw. The first series that reaches the common wires it once, for both series.
-Passing the whole changeover raises: a changeover is two throws, so use `K1.co_1.no` or `K1.co_1.nc`.
-Between two fixed terminals a throw is entered and the common leaves: `fr.series(x6[2], k1.co_1.no, x7[2])`.
+Passing the whole changeover raises: a changeover is two throws, so use `K1.co_1.make` or `K1.co_1.brk`.
+Between two fixed terminals a throw is entered and the common leaves: `fr.series(x6[2], k1.co_1.make, x7[2])`.
 After a supply the common is wired to the supply's poles.
 
 ```python
@@ -1048,8 +1048,8 @@ dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
 k1 = d.device("K1", "DEMO-RLY-2CO-24")
 k2 = d.device("K2", "DEMO-CTR-3P-24")
 k3 = d.device("K3", "DEMO-RLY-2CO-24")
-fr.series(dc.plus, k1.co_1.no, k2.coil, dc.minus, wire=0.75)
-fr.series(k1.co_1.nc, k3.coil, dc.minus, wire=0.75)
+fr.series(dc.plus, k1.co_1.make, k2.coil, dc.minus, wire=0.75)
+fr.series(k1.co_1.brk, k3.coil, dc.minus, wire=0.75)
 ```
 
 A selector part has its throws on the line side. The series enters it at its throws and draws it
@@ -1059,7 +1059,7 @@ turned.
 
 `fr.poles(k1.co_1, k1.co_2, k1.co_3)` groups one-pole contacts of one device, in pole order, as one
 element. It draws as one multi-pole symbol, and each contact keeps its place in the coil's table.
-A changeover group gives `.no` and `.nc`. `selector=True` turns its throws to the line, here
+A changeover group gives `.make` and `.brk`. `selector=True` turns its throws to the line, here
 selecting supply A or B for M1:
 
 ```python
@@ -1070,8 +1070,8 @@ b = d.ac_supply("B", "230", xb[1], xb[2], xb[3], names=("B_L1", "B_L2", "B_L3"))
 qa, qb = d.device("QA", "DEMO-MCB-3P"), d.device("QB", "DEMO-MCB-3P")
 k1, m1 = d.device("K1", "DEMO-RLY-4CO-24"), d.device("M1", "DEMO-MOTOR-4KW")
 q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)
-fr.series(a, qa.element, q.no, m1, wire=2.5)
-fr.series(b, qb.element, q.nc, wire=2.5)
+fr.series(a, qa.element, q.make, m1, wire=2.5)
+fr.series(b, qb.element, q.brk, wire=2.5)
 ```
 
 The pair below feeds a coil from a supply through a bridged run.
@@ -1140,7 +1140,7 @@ A series wires each element's load poles to the next element's line poles. The r
 - A path from a supply with `n=` joins N only where an element has a pole for it. A path of three poles
   from a three-phase supply leaves N unwired.
 - Connectors pair their pins in pin order when they are a series' two ends.
-- A tuple of one device's pins, `(s1.x1[1], s1.x1[4])`, is an element, first or last only; the written order is the pole order. `Fn.pins` lists them. A one-pole function and a pin make a two-wide end the same way: `(q1.pole_1, n1.N)`. A terminal slice has `.outer` and `.inner` as one terminal has: `x1[1:4].outer`.
+- A tuple of one device's pins, `(s1.x1[1], s1.x1[4])`, is an element, first or last only; the written order is the pole order. `Fn.pins` lists them. A one-pole function and a pin make a two-wide end the same way: `(f1.element, n1.N)`. A terminal slice has `.outer` and `.inner` as one terminal has: `x1[1:4].outer`.
 
 A refusal starts with one of these texts. Each has one fix.
 
@@ -1154,7 +1154,7 @@ A refusal starts with one of these texts. Each has one fix.
 | `<element> has N poles; a path from S takes` | pass the supply's phases, or the phases and N |
 | `row <row> value <n> is a bare number, a size` | give the colour and the size as a tuple, such as `("BK", 1.5)` |
 | `<a> leaves with N poles but <b> takes M` | `<a>` has one pin: give `<b>` one pin for this connector, or use a part that models its contacts; `<b>` has one pin: use a function of N poles there, or, only for a pinout the plan fixes, wire the poles one by one with `fr.series(pin, pin, wire=...)`; both have several: name as many pins as the neighbours have poles, or, only for a pinout the plan fixes, wire them with `fr.series(pin, pin, wire=...)` |
-| `a changeover is two throws` | pass `K1.co_1.no` or `K1.co_1.nc` |
+| `a changeover is two throws` | pass `K1.co_1.make` or `K1.co_1.brk` |
 | `a cable sits between two elements that are not cables` | put a plain element on each side of the cable |
 | `<run a> and <run b> both take poles`, `<run> takes poles` | a bridged run in a series, alone or in a parallel, shorts its poles: give each pole its own sized run and take `(x1.run("L1", n, bridged=True)[1], ...)` as a tuple, one terminal per pole |
 
@@ -1178,10 +1178,10 @@ fr.series(dc.plus, x1, w1, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(
 A core with a fixed colour or number is `W1.core(BN, a, b)`: see `detail.md`.
 Use `fr.pair(x8[1:3], w1, b1.sig)` rather than `fr.series` when the ends state no line or load side: core `i` joins pin `i` to pin `i`. A PE terminal or PE pin among the ends takes the cable's GNYE core, as in a series; the other pins pair in order.
 
-### A busbar or a trace
+### A busbar
 
-`wire=fr.BUSBAR` joins each pair as a bolted path, a rack's internal jumper or a fuse holder's bar. `wire=fr.TRACE` joins
-each pair as copper on a board. Each is a conductor that closes the net and has no wire-list row, colour or size.
+`wire=fr.BUSBAR` joins each pair as a bolted path, a rack's internal bridge or a fuse holder's bar.
+It is a conductor that closes the net and has no wire-list row, colour or size.
 It takes the same elements as any series, so a contactor branch and a fuse can be one series. The same pin twice raises.
 
 ```python
@@ -1190,7 +1190,6 @@ import fransys as fr
 d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
 fr.series(x1[1], x1[2], wire=fr.BUSBAR)
-fr.series(x1[3], x1[4], wire=fr.TRACE)
 ```
 
 ## Wire colours
@@ -1213,7 +1212,7 @@ it draws the IEC 60204-1 default: AC phases `BK`, `AC_N` `BU`, `AC_CONTROL` `RD`
 - a size, `wire=0.75`: every wire takes its row's colour at that size.
 - a table, `wire={fr.DC_CONTROL: (WH, 0.75)}`: replaces only those rows for this series.
 - a spec, `wire=(BU, 0.75)`: every wire gets that colour and size, and the rows are ignored.
-- a link, `wire=fr.BUSBAR` or `wire=fr.TRACE`: no wire is made (see A busbar or a trace).
+- a link, `wire=fr.BUSBAR`: no wire is made (see A busbar).
 
 A wire whose row has no size and no size on the series is `WIRE_ROW_UNRESOLVED`. A size alone, `wire=0.75`, leaves the colour to the row and gives the same error when no row resolves; write `wire=(BU, 0.75)`. A net has a row when the wire ends on a rail of its own unit, on a pin that states `source_row`, or on a PLC channel. A wire that ends only on strips, devices or the other unit's pins has none, so give it `wire=(colour, size)`. A rail never crosses a unit boundary.
 
@@ -1236,7 +1235,7 @@ d = fr.design("demo_parts", wiring={
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
 s1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC")
 k1 = d.device("K1", "DEMO-CTR-3P-24")
-fr.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)  # RD, WH, BK, each 0.75 mm2
+fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)  # RD, WH, BK, each 0.75 mm2
 ```
 
 ## Earth pins
@@ -1263,7 +1262,7 @@ fr.earth(m1.motor["PE"], pe[1])
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/drawn-ledger/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/drawn-ledger/index.md -->
 
 # The required-drawn ledger
 
@@ -1296,7 +1295,7 @@ d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
 k1 = d.device("K1", "DEMO-RLY-2CO-24")
 k2 = d.device("K2", "DEMO-CTR-3P-24")
-fr.series(dc.plus, k1.co_1.no, k2.coil, dc.minus, wire=0.75)
+fr.series(dc.plus, k1.co_1.make, k2.coil, dc.minus, wire=0.75)
 model = fr.build(d).model
 rows = fr.derive.required_drawn(model, tuple(fr.derive.ports(model)))
 ends = [r for r in rows if isinstance(r, fr.derive.ConductorEnd)]
@@ -1306,7 +1305,7 @@ assert len(ends) % 2 == 0  # two rows per conductor
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/detail/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/detail/index.md -->
 
 # Detail calls
 
@@ -1329,7 +1328,7 @@ smallest shape.
 `fr.series(a, b, wire=(BU, 0.75))` draws one wire between two named pins. `wire=` takes a size, a table of rows,
 a `(colour, size)`, or one `(colour, size)` per pole in a tuple. A size or a table takes the row of the net.
 More than two pins draw a chain, one wire per neighbouring pair, and a pin stands anywhere in a series. A strip
-or a run as a pin stands for its next free terminal. Use a bare-pin series only for a wire no core call can write: a pinout the plan fixes, a swap, or a jumper between two named pins. For a supply, a rail or a function with a line side, use the ordinary `fr.series`.
+or a run as a pin stands for its next free terminal. Use a bare-pin series only for a wire no core call can write: a pinout the plan fixes, a swap, or a bridge between two named pins. For a supply, a rail or a function with a line side, use the ordinary `fr.series`.
 
 ### A wire with no row
 
@@ -1382,7 +1381,7 @@ from fransys.colours import BU
 d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
 h1 = d.device("H1", "DEMO-LAMP-24")
-with d.function("FEED", "Lamp feed"):
+with d.group("FEED", "Lamp feed"):
     fr.series(x1[1], h1[1], wire=(BU, 0.75))
 fr.series(x1[2].outer, h1[2], wire=(BU, 0.75))
 ```
@@ -1553,7 +1552,7 @@ def markers(own):
         fr.series(zero[1], psu.output["-"], wire=(BU, 0.75))
         c.dc_supply("24VDC", plus=run[1], minus=zero[1], voltage=24)
         for i in range(1, 31):
-            with c.function(f"F{i}", f"Lamp {i}"):
+            with c.group(f"F{i}", f"Lamp {i}"):
                 lamp = c.device(f"H{i}", "DEMO-LAMP-24")
                 fr.series(run[i + 1] if own else run[2 + (i - 1) // 2], lamp.lamp["1"], wire=(BU, 0.75))
                 fr.series(lamp.lamp["2"], zero[i + 1] if own else zero[2 + (i - 1) // 2], wire=(BU, 0.75))
@@ -1574,15 +1573,15 @@ assert markers(own=True) == 0
 leaves the drawing a choice.
 A net from a pin on one half of a box to a column hung on the other half draws as a tag pair, not a wire round the box. It gives one `TAG_ACROSS_BODY` warning per box. Wire the parts to the box pins in one path with `fr.series`.
 
-The profile keywords, and the rule that a unit sets its own, are in [`layout-numbers.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/layout-numbers/index.md#profile-keywords).
+The profile keywords, and the rule that a unit sets its own, are in [`layout-numbers.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/layout-numbers/index.md#profile-keywords).
 
 ```python
 import fransys as fr
 
 d = fr.design("demo_parts")
-with d.function("RUN", "Pump run") as run:
+with d.group("RUN", "Pump run") as run:
     d.device("K1", "DEMO-RLY-2CO-24")
-with d.function("LAMPS", "Lamps") as lamps:
+with d.group("LAMPS", "Lamps") as lamps:
     d.device("H1", "DEMO-LAMP-24")
 fr.layout.order(run, lamps)
 d.layout.profile(hide_unused_pins=True)
@@ -1590,7 +1589,7 @@ d.layout.profile(hide_unused_pins=True)
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/harnesses/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/harnesses/index.md -->
 
 # Harnesses
 
@@ -1644,7 +1643,7 @@ prints it: on a unit's own document no text names that unit's tag.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md -->
 
 # Units
 
@@ -1903,7 +1902,7 @@ ones on top. The group stands at the left of its page and stays whole on one pag
 
 Instance tags count up inside their parent, the cabinet unit: `-U1`, `-U2`, with no prefix. One level
 up, in the top design, they print behind the cabinet's own tag: `-U1-U2-X1`. A circuit, such as one
-pump's or one string's, is a function block (`with d.function(...)`), never a place. A place is where
+pump's or one string's, is a group block (`with d.group(...)`), never a place. A place is where
 units and field devices stand: a room, a site, a ship's hold.
 
 ## A board with parts mounted on it
@@ -2109,7 +2108,7 @@ documents and lists. A unit's release name is the `unit=` value. The tuple `d.ad
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md -->
 
 # Building a design
 
@@ -2251,7 +2250,7 @@ assert "/guide/findings-pdf/#document_no_drawings\n" in text
 assert text.endswith("notes: DOCUMENT_EMPTY_LIST 4\n")
 ```
 
-The fix and the URL come from the code's row in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md). Print the report on every build.
+The fix and the URL come from the code's row in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md). Print the report on every build.
 
 ## Which route carries which finding
 
@@ -2517,7 +2516,7 @@ assert fr.derive.item_designation(result.model, h1.id) == "H1"
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md -->
 
 # Documents
 
@@ -2766,7 +2765,7 @@ document's subject, as the unit example on this page does.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/reading/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/reading/index.md -->
 
 # Reading a model
 
@@ -2836,7 +2835,7 @@ A box draws the pins of an energy-in function above those of an energy-out one.
 declared `energy` when it has one, else `True` for a `supply`, else `False`. A box draws
 a function that takes or gives energy above a signal function.
 
-`no_conductor_at(model, port)` is `True` when no conductor (wire, jumper, cable core
+`no_conductor_at(model, port)` is `True` when no conductor (wire, bridge, cable core
 or link) ends at `port`. Unlike `unconnected_ports`, a mate or a declared net does not count.
 
 `port_is_unused(model, port)` is `True` when no conductor ends at `port` and no declared
@@ -2868,7 +2867,7 @@ designations joined by one space in a fixed order, the text the wire list and sl
 as a tuple of function ids in id order. Any function kind can be a boundary.
 
 `fransys.derive.FunctionKind` is the enum of a `Function`'s `kind`: `COIL`,
-`CONTACT_NO`, `TERMINAL`, `CONNECTOR`, `SUPPLY`, and so on. `FunctionKind.carries_energy` is true for `SUPPLY` and `LOAD`, the kinds that may declare an energy direction.
+`CONTACT_MAKE`, `TERMINAL`, `CONNECTOR`, `SUPPLY`, and so on. `FunctionKind.carries_energy` is true for `SUPPLY` and `LOAD`, the kinds that may declare an energy direction.
 
 `fransys.derive.connector_facets(model)` returns every `connector` facet, by the function
 template it describes, as a `frozendict[Id[FunctionTemplate], ConnectorFacet]`.
@@ -3006,7 +3005,7 @@ fr.series(dc.plus, x1, wire=(BN, 0.75))
 
 result = fr.build(d)  # no document: no layout
 model = result.model
-ids = {item.tag: item.id for item in fr.derive.items(model).values() if item.tag}
+ids = {item.tag: item.id for item in fr.derive.items(model).values() if item.tag}  # the record field is still `tag`; it becomes `designation` at S4
 
 (unit_id,) = fr.derive.units(model)
 release = fr.derive.unit_release(model, unit_id)
@@ -3026,7 +3025,7 @@ assert fr.derive.printed_designation(model, ids["X11"]) == "-X11"
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/layout-numbers/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/layout-numbers/index.md -->
 
 # Layout numbers
 
@@ -3047,12 +3046,12 @@ A document's sheet is set for the whole build with `fr.settings(paper=...)` and 
 
 ## Grid pitch and printed sizes
 
-`module_mm` sets the grid pitch and must equal the library's 2.5: symbols never scale. A crowded page is never fixed by size. Split the content into function blocks (`drawing.md`). A well-formed design that still overflows is a Fransys defect: send the smallest model.
-The text sizes are the library's fixed heights, not a profile keyword and not a setting. Never use the text size to make a page fit: a page that is too full needs less on the page, split into function blocks.
+`module_mm` sets the grid pitch and must equal the library's 2.5: symbols never scale. A crowded page is never fixed by size. Split the content into group blocks (`drawing.md`). A well-formed design that still overflows is a Fransys defect: send the smallest model.
+The text sizes are the library's fixed heights, not a profile keyword and not a setting. Never use the text size to make a page fit: a page that is too full needs less on the page, split into group blocks.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/reading-rows/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/reading-rows/index.md -->
 
 # Reading: rows, columns and printed texts
 
@@ -3064,7 +3063,7 @@ The columns of each list are the `[[lists.<name>.columns]]` tables of the settin
 
 - `export_form_of(model)` gives the `[export]` record of a build: the report kinds, the name signs, `data_dir` and the CSV delimiter, encoding, quoting and newline. `export_path(form, name)` is a file's path from `out_dir`, `export_bytes(form, name, text)` its bytes, and `csv_dialect(form)` the `csv` dialect of the CSV form.
 - `list_columns(model, name)` gives the row field names the list prints, in order. By default `bom` is `('mpn', 'revision', 'manufacturer', 'description', 'count', 'designations')`, `plc` is `('pin', 'channel_name', 'signal', 'signal_name', 'description', 'wired_to')` and `wires` is `('from_', 'to', 'colour', 'cross_section_mm2', 'label')`. `connectors` holds the connector fields, then the pin fields (`marking`, `net`, `mate_port_designation`, `ends`); a line repeats the connector fields on each pin.
-- `list_pdf_columns(model, name)` gives the columns the PDF prints, where they differ from the CSV: `terminal` leaves out `jumper_group`, `cables` leaves out `pairs`, and `connectors` prints the pin fields only. It raises for a list with no `pdf_columns`.
+- `list_pdf_columns(model, name)` gives the columns the PDF prints, where they differ from the CSV: `terminal` leaves out `bridged_run`, `cables` leaves out `pairs`, and `connectors` prints the pin fields only. It raises for a list with no `pdf_columns`.
 - `list_pdf_heading(model, name, field)` gives the heading a PDF table prints for a column: the `[words]` text of its `pdf` key. It raises when the list has no such column.
 - `list_csv_header(model, name, field)` gives the header cell the CSV writes for a column: the `[words]` text of its `csv` key.
 - `CELL_SEPARATOR` is `'; '`. It joins the parts of one list cell that holds more than one value, such as several far ends of a terminal. Empty parts are left out.
@@ -3088,7 +3087,7 @@ Every row is a frozen record. A row is the one shape an output reads, so the lay
 - `BoardNetlist` is a board's parts, footprints and nets. Fields: `board`, `board_designation`, `parts`, `nets` and `without_footprint`. `without_footprint` lists the board's parts whose part carries no footprint; a netlist cannot place them, so `parts` omits them. An accessory prints its holder's designation, so it is never listed.
 - `NetlistPart` is one placed part of a `BoardNetlist`. Fields: `item`, `designation` (relative to the board), `mpn`, `footprint_library`, `footprint_name` and `installed`. `installed` is the item's own flag: a part not installed stays listed, and the output decides what to do with it.
 - `NetlistNet` is one net of a `BoardNetlist`. Fields: `name` and `pins`, the ports it joins.
-- `TerminalRow` is one terminal of a strip's connection list. Fields: `terminal`, `designation`, `group`, `index`, `internal`, `external`, `internal_ends`, `external_ends`, `jumper_group`. An unused terminal has empty `internal` and `external` tuples. Bridged terminals share one `jumper_group` number. The `internal_ends[i]` is the far end of `internal[i]`, and the same for `external`.
+- `TerminalRow` is one terminal of a strip's connection list. Fields: `terminal`, `designation`, `group`, `index`, `internal`, `external`, `internal_ends`, `external_ends`, `bridged_run`. An unused terminal has empty `internal` and `external` tuples. Bridged terminals share one `bridged_run` number. The `internal_ends[i]` is the far end of `internal[i]`, and the same for `external`.
 
 ## Row functions
 
@@ -3120,7 +3119,7 @@ These functions give the one text and the one order that each list uses. A list 
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/reading-records/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/reading-records/index.md -->
 
 # Reading: records, lookups and ratings
 
@@ -3138,7 +3137,7 @@ reached as `fr.derive.NAME`.
 - `Port` is a connection point on a function. Its fields are `id`, `key`, `function`, `template`, `name`, `role`, `marking` and `ext`. `template` is `None` for a port without a part template. The `marking` field is the pin text printed on the drawing: `None` prints the port's name, an empty string prints nothing, and any other string prints as given.
 - `PortBoundary` says which side of a unit boundary a port is on. Its members are `GENERIC`, `INTERNAL` and `EXTERNAL`. A terminal's two ports are `INTERNAL` (panel side) and `EXTERNAL` (field cable side). A port's `pin_role` is an `elecdef.PinRole` or `None`: a contact's ports are `COMMON`, `BREAK` (closed at rest) or `MAKE` (closed when operated), a protective earth pin is `PE`.
 - `Conductor` is a physical connection with exactly two ends. Its fields are `id`, `key`, `a`, `b`, `kind`, `carrier` (the item that carries it, or `None`) and `ext`. `a` and `b` are stored in id order, so they do not say a direction. The table is `conductors`.
-- `ConductorKind` says what realises a conductor. Its members are `WIRE`, `CORE`, `JUMPER`, `BUSBAR`, `MOUNT`, `RAIL` and `LEAD`. `MOUNT`, `BUSBAR`, `RAIL` and `LEAD` are links: they close a net and are never wires.
+- `ConductorKind` says what realises a conductor. Its members are `WIRE`, `CORE`, `BRIDGE`, `BUSBAR`, `MOUNT`, `RAIL` and `LEAD`. `MOUNT`, `BUSBAR`, `RAIL` and `LEAD` are links: they close a net and are never wires.
 - `PhysicalNet` is one net found from real connectivity: a maximal set of ports joined by conductors. Its only field is `ports`, sorted by id. It differs from a declared net, which is the intent the author wrote. Two closures over the same wiring compare equal.
 - `NetClass` says what kind of potential or signal a `Net` carries. Its members are `POWER`, `CONTROL`, `SIGNAL`, `PE` and `GENERIC`. A 24 V supply rail is `POWER`; a 4-20 mA transmitter loop is `SIGNAL`. Read it as `net.net_class` on a row of `fr.derive.nets`.
 
@@ -3168,7 +3167,7 @@ Use `item_location` when a list needs an item's place and the place may be inher
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/keywords/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/keywords/index.md -->
 
 # Keywords and handles
 
@@ -3207,7 +3206,7 @@ rtd = fr.elecdef.Signal.RTD  # no short name; pass it as the `signal` of `plc`
 
 Handles are the objects a design returns and the reader holds. A consumer does not build them.
 
-- `Device`: one device, such as `Q1`. It reaches a function by name (`Q1.coil`) and a pin by brackets (`Q1[2]`). An unknown function or pin raises and lists the candidates. `Q1.tag` is the tag the call gave, or `None`. It is generic, `fr.Device[Names, Gives]`, and the bare `fr.Device` is every device but a box: the device of `d.device(tag, None, external=True, pins=...)` is a `fr.Device[Any, fr.Pin]` (its attributes are pins).
+- `Device`: one device, such as `Q1`. It reaches a function by name (`Q1.coil`) and a pin by brackets (`Q1[2]`). An unknown function or pin raises and lists the candidates. `Q1.designation` is the designation the call gave, or `None`. It is generic, `fr.Device[Names, Gives]`, and the bare `fr.Device` is every device but a box: the device of `d.device(designation, None, external=True, pins=...)` is a `fr.Device[Any, fr.Pin]` (its attributes are pins).
 - `Fn`: one function of a device, such as `K1.coil`. It reaches a pin by brackets (`Q1.main[2]`) or by name (`K1.coil.A1`). An unknown pin raises and lists the pins it has. It is generic in the pin names, `fr.Fn[Names]`; the bare `fr.Fn` accepts any. `Fn.plc` requests a PLC channel.
 - `Pin`: one port of one `Fn`. It has an `id`, an authoring `key`, a `name` that brackets match, and a `role`, such as `INTERNAL` or `EXTERNAL`.
 - `Run`: a run of terminals on a strip, from `x1.run(...)`. It reaches a terminal by brackets (`run[1]`).
@@ -3216,8 +3215,8 @@ Handles are the objects a design returns and the reader holds. A consumer does n
 - `DcSupply`: what `d.dc_supply` returns. It holds the rails `plus`, `minus` and `mid`.
 - `SupplyRail`: one rail of a supply, such as `supply.L1` or `supply.plus`.
 - `UnitDef`: what `@fr.unit` returns, the release of one unit. `d.add(definition, "U1")` builds it; a function that takes build arguments returns one.
-- `Throw`: one throw of a changeover, `k1.co.no` or `k1.co.nc`. It stands in a `fr.series` call as an element. A consumer does not build one (its `fns` are the changeover functions). A generated parts module declares it on every changeover function.
-- `Location`: a declared place, what `d.location(name, text)` returns. `place=` on `d.device`, `d.cable`, `d.terminal_strip`, `d.add`, `d.harness` and `d.rack` takes it; a name string is refused.
+- `Throw`: one throw of a changeover, `k1.co.make` or `k1.co.brk`. It stands in a `fr.series` call as an element. A consumer does not build one (its `fns` are the changeover functions). A generated parts module declares it on every changeover function.
+- `Location`: a declared place, what `d.location(name, text)` returns. `location=` on `d.device`, `d.cable`, `d.terminal_strip`, `d.add`, `d.harness` and `d.rack` takes it; a name string is refused.
 - `TypedDevice`: the base a generated parts module subclasses once for each part. Its `mpn` is its whole contract. It adds no behaviour: the subclass only declares functions and pins.
 - `TypedFn`: the base a generated parts module subclasses for one function of one part. It adds no behaviour. Its subclass declares pins for the type checker.
 - `BuildResult`: the result of `fr.build`, and only `fr.build` makes one: `BuildResult(...)` raises `TypeError`, and so does `dataclasses.replace` with another `model` or `findings`; annotate with it and never construct it. It holds `model`, the frozen and laid-out `Model`, `findings`, every finding collected while building it, and `settings`, the `Settings` the build used. `drawings` holds each schematic page's `Drawing`, with its placed `rows` (see `readability.md`). `page_svgs` holds each schematic page's SVG, drawn once and reused by `check` and `write`. `diagrams` holds the block-diagram sheets the document keeps, and is empty when it keeps none.
@@ -3233,7 +3232,7 @@ A script written in this guide's spellings type-checks with no `ty: ignore` and 
 - A box device (`d.device(..., external=True, pins=...)`) is annotated `fr.Device[Any, fr.Pin]`.
 - On a `fr.Device`, a device-level pin by attribute (`q1.A1`) types as `fr.Fn` and is a ty error where a pin is needed. Write `q1["A1"]`; both run.
 - Every handle in "Handle types" has a name on `fr`, so `fr.Device`, `fr.AcSupply` or `fr.UnitDef[Io]` annotates a parameter or a return.
-- A function of a device is a `fr.Fn`: `k1.coil` and `q1.main` type as `fr.Fn`. A pin by brackets is a `fr.Pin`: `k1.coil["A2"]`, `q1["2"]` and `k1.coil.A1`. `k1.co.no` and `k1.co.nc` are changeover throws (`fr.Throw`); a generated changeover function declares both.
+- A function of a device is a `fr.Fn`: `k1.coil` and `q1.main` type as `fr.Fn`. A pin by brackets is a `fr.Pin`: `k1.coil["A2"]`, `q1["2"]` and `k1.coil.A1`. `k1.co.make` and `k1.co.brk` are changeover throws (`fr.Throw`); a generated changeover function declares both.
 - A pin chosen by an `int` loop variable is a ty error against a typed part's pin names: loop over `fn.pins`. A computed name, `f"CH {n}"`, is a ty error too.
 - A wrong function or pin name is a run-time error. It raises and lists the names the part has. A pin named `+` or `-` is the attribute `_plus` or `_minus`.
 - A unit with build arguments is a factory that returns `fr.UnitDef` (units.md, "Variants and revised copies").
@@ -3284,76 +3283,76 @@ rarely does.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/keywords-design/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/keywords-design/index.md -->
 
 # Keywords of the d calls
 
 This page has one table for each `d.*` call: each keyword, its default, its effect and an example.
 A call that takes only `*args` has no table; one sentence says what it takes.
 
-`place=` is the same on every call that takes it, and takes the `fr.Location` that `d.location` returns: see its table in `authoring.md`.
+`location=` is the same on every call that takes it, and takes the `fr.Location` that `d.location` returns: see its table in `authoring.md`.
 The `fr.*` functions are in `keywords-output.md`, the handle methods and layout hints in `keywords-handles.md`.
 
 ## `d.device`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| `tag` | required | The printed tag, with no lowercase letter. `None` numbers the device from its class code and needs `name=`. | `d.device("Q1", P.Q)` |
-| [`part`](https://olejbondahl.github.io/fransys/0.23.62/guide/parts/index.md#the-typed-parts-module) | required | A part class or an MPN string. `None` makes an `external=True` box of `pins=`, with no BOM line. | `d.device("Q1", "DEMO-MCB-3P")` |
-| [`pins`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `None` | Names the pins of a part-less box (`part=None`); each is an attribute too, `ext.U` as `ext["U"]`. | `d.device("A1", None, pins=("1", "2"), external=True)` |
-| [`place`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `...` | Where the device stands. | `d.device("Q1", P.Q, place=hold)` |
-| [`parent`](https://olejbondahl.github.io/fransys/0.23.62/guide/parts/index.md#an-accessory-in-its-holder) | `None` | The device, strip or cable that holds this one; an accessory prints its holder's designation. | `d.device("J1", P.HSG, parent=k1)` |
-| `name` | `None` | The key a released number holds to. Needed when `tag=None`. | `d.device(None, P.Q, name="main-breaker")` |
-| [`interface`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#the-interface) | `False` | Marks functions as the unit's boundary: `True` all, a tuple those. | `d.device("X1", P.CONN, interface=True)` |
-| [`unused`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#the-interface) | `False` | Marks functions as unused, so no unused-pin finding is raised: `True` all, a tuple those. | `d.device("X1", P.CONN, unused=("x2",))` |
+| `designation` | required | The printed tag, with no lowercase letter. `None` numbers the device from its class code and needs `name=`. | `d.device("Q1", P.Q)` |
+| [`part`](https://olejbondahl.github.io/fransys/0.23.63/guide/parts/index.md#the-typed-parts-module) | required | A part class or an MPN string. `None` makes an `external=True` box of `pins=`, with no BOM line. | `d.device("Q1", "DEMO-MCB-3P")` |
+| [`pins`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `None` | Names the pins of a part-less box (`part=None`); each is an attribute too, `ext.U` as `ext["U"]`. | `d.device("A1", None, pins=("1", "2"), external=True)` |
+| [`location`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `...` | Where the device stands. | `d.device("Q1", P.Q, location=hold)` |
+| [`parent`](https://olejbondahl.github.io/fransys/0.23.63/guide/parts/index.md#an-accessory-in-its-holder) | `None` | The device, strip or cable that holds this one; an accessory prints its holder's designation. | `d.device("J1", P.HSG, parent=k1)` |
+| `name` | `None` | The key a released number holds to. Needed when `designation=None`. | `d.device(None, P.Q, name="main-breaker")` |
+| [`interface`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#the-interface) | `False` | Marks functions as the unit's boundary: `True` all, a tuple those. | `d.device("X1", P.CONN, interface=True)` |
+| [`unused`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#the-interface) | `False` | Marks functions as unused, so no unused-pin finding is raised: `True` all, a tuple those. | `d.device("X1", P.CONN, unused=("x2",))` |
 | `mounted_on` | `None` | Mounts the device on a carrier, as a contactor on a protective switch; the carrier's load pins join this device's line pins pole by pole. | `d.device("K1", P.CTR, mounted_on=q1)` |
 | `description` | `''` | Designation-list text in place of the part's description. | `d.device("Q1", P.Q, description="Pump breaker")` |
 | `position` | `None` | The physical order within the parent, such as a PLC module's slot. | `d.device("A2", P.DI8, parent=rack, position=2)` |
 | `installed` | `True` | `False` keeps the device in drawings but drops it from the BOM. | `d.device("Q9", P.Q, installed=False)` |
-| [`external`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `False` | `True` marks the device as supplied by others: no BOM line, and drawings mark it dashed "(by others)". | `d.device("M1", P.MOTOR, external=True)` |
-| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.device("M9", None, external=True, pins=("U", "V", "W"), place=igg, drawn_with=skid)` |
-| [`contacts`](https://olejbondahl.github.io/fransys/0.23.62/guide/harnesses/index.md#add-crimp-contacts) | `None` | Fits a contact part in every pin of a housing, or a pin-to-part mapping for mixed contacts. | `d.device("P1", P.HSG, parent=w1, contacts="DEMO-CRIMP-M")` |
+| [`external`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `False` | `True` marks the device as supplied by others: no BOM line, and drawings mark it dashed "(by others)". | `d.device("M1", P.MOTOR, external=True)` |
+| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.device("M9", None, external=True, pins=("U", "V", "W"), location=igg, drawn_with=skid)` |
+| [`contacts`](https://olejbondahl.github.io/fransys/0.23.63/guide/harnesses/index.md#add-crimp-contacts) | `None` | Fits a contact part in every pin of a housing, or a pin-to-part mapping for mixed contacts. | `d.device("P1", P.HSG, parent=w1, contacts="DEMO-CRIMP-M")` |
 
 ## `d.terminal_strip`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| `tag` | required | The printed tag. `None` numbers the strip and needs `name=`. | `d.terminal_strip("X1", P.TB, 10)` |
+| `designation` | required | The printed tag. `None` numbers the strip and needs `name=`. | `d.terminal_strip("X1", P.TB, 10)` |
 | `part` | required | The terminal part. `None` makes part-less terminals with only `.outer`; needs `external=True`. | `d.terminal_strip("X9", None, external=True)` |
-| [`count`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#strips-and-terminals) | `None` | The number of terminals. `X1[3]` makes terminal 3 on first use. | `d.terminal_strip("X1", P.TB, count=10)` |
-| `name` | `None` | The key a released number holds to. Needed when `tag=None`. | `d.terminal_strip(None, P.TB, name="field")` |
+| [`count`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#strips-and-terminals) | `None` | The number of terminals. `X1[3]` makes terminal 3 on first use. | `d.terminal_strip("X1", P.TB, count=10)` |
+| `name` | `None` | The key a released number holds to. Needed when `designation=None`. | `d.terminal_strip(None, P.TB, name="field")` |
 | `description` | `''` | Designation-list text in place of the part's. | `d.terminal_strip("X1", P.TB, description="Field strip")` |
-| [`place`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `...` | Where the strip stands. | `d.terminal_strip("X1", P.TB, place=hold)` |
-| [`pe`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#strips-and-terminals) | `None` | The part of the strip's protective-earth terminals. A run labelled `"PE"` takes it and raises without one. | `d.terminal_strip("X1", P.TB, pe="DEMO-TB-PE-2.5")` |
-| [`interface`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#strips-and-terminals) | `False` | Marks terminals as the unit's boundary: `True` all, a tuple those. | `d.terminal_strip("X1", P.TB, 4, interface=(1, 2))` |
-| [`unused`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#strips-and-terminals) | `False` | Marks terminals as unused: `True` all, a tuple those. | `d.terminal_strip("X1", P.TB, 4, unused=(3, 4))` |
-| [`bridged`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#bridges) | `False` | Bridges plain terminals: `True` bridges all, `(first, last)` a range, a tuple of ranges several. | `d.terminal_strip("X4", P.TB, 6, bridged=(2, 6))` |
-| [`rail`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#power-rails) | `False` | Declares the strip's one bridged group a power rail; several ranges raise; several runs of one potential may each be flagged when wiring inside the unit joins them. | `d.terminal_strip("X1", P.TB, 4, bridged=True, rail=True)` |
-| [`external`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `False` | `True` flags the strip and its terminals as by others. | `d.terminal_strip("X9", P.TB, 4, external=True)` |
-| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.terminal_strip("X9", P.TB, 4, external=True, drawn_with=skid)` |
+| [`location`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `...` | Where the strip stands. | `d.terminal_strip("X1", P.TB, location=hold)` |
+| [`pe`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#strips-and-terminals) | `None` | The part of the strip's protective-earth terminals. A run labelled `"PE"` takes it and raises without one. | `d.terminal_strip("X1", P.TB, pe="DEMO-TB-PE-2.5")` |
+| [`interface`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#strips-and-terminals) | `False` | Marks terminals as the unit's boundary: `True` all, a tuple those. | `d.terminal_strip("X1", P.TB, 4, interface=(1, 2))` |
+| [`unused`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#strips-and-terminals) | `False` | Marks terminals as unused: `True` all, a tuple those. | `d.terminal_strip("X1", P.TB, 4, unused=(3, 4))` |
+| [`bridged`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#bridges) | `False` | Bridges plain terminals: `True` bridges all, `(first, last)` a range, a tuple of ranges several. | `d.terminal_strip("X4", P.TB, 6, bridged=(2, 6))` |
+| [`rail`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#power-rails) | `False` | Declares the strip's one bridged group a power rail; several ranges raise; several runs of one potential may each be flagged when wiring inside the unit joins them. | `d.terminal_strip("X1", P.TB, 4, bridged=True, rail=True)` |
+| [`external`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `False` | `True` flags the strip and its terminals as by others. | `d.terminal_strip("X9", P.TB, 4, external=True)` |
+| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.terminal_strip("X9", P.TB, 4, external=True, drawn_with=skid)` |
 
 ## `d.cable`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| `tag` | required | The printed tag. `None` numbers the cable and needs `name=`. | `d.cable("W1", P.CBL)` |
+| `designation` | required | The printed tag. `None` numbers the cable and needs `name=`. | `d.cable("W1", P.CBL)` |
 | `part` | required | The cable part, which gives the cores. | `d.cable("W1", "DEMO-CBL-4G1.5")` |
 | `length_m` | `None` | The length in metres, stored as whole millimetres, printed in the cable list. | `d.cable("W1", P.CBL, length_m=5)` |
-| [`place`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `...` | Where the cable stands. | `d.cable("W1", P.CBL, place=hold)` |
-| [`parent`](https://olejbondahl.github.io/fransys/0.23.62/guide/series/index.md#cables) | `None` | The harness that holds the cable. | `d.cable("W5", P.CBL, parent=h1)` |
-| `name` | `None` | The key a released number holds to. Needed when `tag=None`. | `d.cable(None, P.CBL, name="motor-cable")` |
+| [`location`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `...` | Where the cable stands. | `d.cable("W1", P.CBL, location=hold)` |
+| [`parent`](https://olejbondahl.github.io/fransys/0.23.63/guide/series/index.md#cables) | `None` | The harness that holds the cable. | `d.cable("W5", P.CBL, parent=h1)` |
+| `name` | `None` | The key a released number holds to. Needed when `designation=None`. | `d.cable(None, P.CBL, name="motor-cable")` |
 | `external` | `False` | `True` flags the cable as supplied by others; its cores carry no flag. | `d.cable("W1", P.CBL, external=True)` |
-| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.cable("W1", P.CBL, external=True, drawn_with=skid)` |
+| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.cable("W1", P.CBL, external=True, drawn_with=skid)` |
 
 ## `d.add`
 
 | keyword | default | effect | example |
 |---|---|---|---|
 | `definition` | required | The unit made by `fr.unit`. The call returns the unit function's result. | `u1 = d.add(board, "U1")` |
-| `tag` | required | The instance's printed tag, with no lowercase letter. | `d.add(board, "U1")` |
-| [`place`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `...` | Where the instance stands. | `d.add(board, "U1", place=hold)` |
+| `designation` | required | The instance's printed tag, with no lowercase letter. | `d.add(board, "U1")` |
+| [`location`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `...` | Where the instance stands. | `d.add(board, "U1", location=hold)` |
 | `name` | `None` | The identity a released number holds to, when it must differ from the tag. | `d.add(board, "U1", name="module1")` |
-| [`from_release`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#which-document-prints-a-set) | `False` | Says the unit's own release prints its interior: the system document shows its boundary only and the build gives no `UNPRINTED_SET`. | `d.add(board, "U1", from_release=True)` |
+| [`from_release`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#which-document-prints-a-set) | `False` | Says the unit's own release prints its interior: the system document shows its boundary only and the build gives no `UNPRINTED_SET`. | `d.add(board, "U1", from_release=True)` |
 
 ## `d.unused`
 
@@ -3368,42 +3367,42 @@ listed twice are refused; see `units.md`, which holds the worked example.
 | keyword | default | effect | example |
 |---|---|---|---|
 | `name` | required | The supply's name. Its rails are `ac.L1` and so on. | `d.ac_supply("230V", 230, x0[1], n=x0[2])` |
-| [`voltage`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | required | Each phase's RMS voltage to the star point. | `d.ac_supply("400V", 400, q1["L1"], q1["L2"], q1["L3"])` |
-| [`n`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | The neutral pin. A series joins N only where an element has a pole. | `n=q1["N"]` |
-| [`names`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | Renames the potentials: one name per phase pin, then one for `n`. The rails keep their names. | `names=("A", "B", "C")` |
+| [`voltage`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | required | Each phase's RMS voltage to the star point. | `d.ac_supply("400V", 400, q1["L1"], q1["L2"], q1["L3"])` |
+| [`n`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | The neutral pin. A series joins N only where an element has a pole. | `n=q1["N"]` |
+| [`names`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | Renames the potentials: one name per phase pin, then one for `n`. The rails keep their names. | `names=("A", "B", "C")` |
 
 ## `d.dc_supply`
 
 | keyword | default | effect | example |
 |---|---|---|---|
 | `name` | required | The supply's name. Its rails are `dc.plus` and `dc.minus`. | `d.dc_supply("24VDC", psu.output)` |
-| [`source`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | A device or function whose L+ and L- pins and voltage are the supply. Without it, `plus`, `minus` and `voltage` are required. | `d.dc_supply("24VDC", g1.output)` |
-| [`plus`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | The plus pin, with no `source`. | `plus=x1[1]` |
-| [`minus`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | The minus pin, with no `source`. | `minus=x1[2]` |
-| [`mid`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | A middle conductor at 0 V; plus and minus are then plus and minus the voltage. | `mid=x1[3]` |
-| [`voltage`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | The voltage, required when no `source` or its part states none. | `voltage=24` |
-| [`names`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | Renames the potentials, in the order plus, minus, mid. | `names=("P24", "M24")` |
+| [`source`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | A device or function whose L+ and L- pins and voltage are the supply. Without it, `plus`, `minus` and `voltage` are required. | `d.dc_supply("24VDC", g1.output)` |
+| [`plus`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | The plus pin, with no `source`. | `plus=x1[1]` |
+| [`minus`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | The minus pin, with no `source`. | `minus=x1[2]` |
+| [`mid`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | A middle conductor at 0 V; plus and minus are then plus and minus the voltage. | `mid=x1[3]` |
+| [`voltage`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | The voltage, required when no `source` or its part states none. | `voltage=24` |
+| [`names`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#ac-or-dc-supply-and-rails) | `None` | Renames the potentials, in the order plus, minus, mid. | `names=("P24", "M24")` |
 
 ## `fr.earth`
 
 `fr.earth(*pins)` takes the pins to join to protective earth, one `PE` net. A terminal lands on its inner side. It writes no conductor: a device pin with none draws one earth symbol; a terminal point needs its series wire. Example: `fr.earth(x1[3], q1["PE"])`.
 
-## `d.function`
+## `d.group`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`name`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | required | The function block's name, printed `=name`. Devices made inside the `with` block belong to it, which sets their designation. | `with d.function("RUN", "Pump run"):` |
-| [`text`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | required | The block's description, printed on the pages that draw it. | `with d.function("RUN", "Pump run"):` |
+| [`name`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | required | The group block's name, printed `=name`. Devices made inside the `with` block belong to it, which sets their designation. | `with d.group("RUN", "Pump run"):` |
+| [`text`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | required | The block's description, printed on the pages that draw it. | `with d.group("RUN", "Pump run"):` |
 
-A function block that holds only a connection draws nothing of its own. Put the devices of that circuit in the block, and the circuit draws there.
+A group block that holds only a connection draws nothing of its own. Put the devices of that circuit in the block, and the circuit draws there.
 
 ## `d.location`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`name`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | required | The place's tag, printed `+name`. | `d.location("HOLD", "Engine hold")` |
-| [`text`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | required | The place's description. | `d.location("HOLD", "Engine hold")` |
-| [`within`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#a-place-inside-a-place) | `None` | The outer place, which must exist; the place prints `+outer+name`. `None` puts it at the root. | `d.location("BATT", "Batteries", within="HOLD")` |
+| [`name`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | required | The place's tag, printed `+name`. | `d.location("HOLD", "Engine hold")` |
+| [`text`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | required | The place's description. | `d.location("HOLD", "Engine hold")` |
+| [`within`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#a-place-inside-a-place) | `None` | The outer place, which must exist; the place prints `+outer+name`. `None` puts it at the root. | `d.location("BATT", "Batteries", within="HOLD")` |
 
 ## `d.harness`
 
@@ -3411,21 +3410,21 @@ Refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`tag`](https://olejbondahl.github.io/fransys/0.23.62/guide/harnesses/index.md#add-a-harness) | `None` | The part-less harness's tag. `None` numbers it and needs `name=`. | `d.harness("H1")` |
+| [`designation`](https://olejbondahl.github.io/fransys/0.23.63/guide/harnesses/index.md#add-a-harness) | `None` | The part-less harness's tag. `None` numbers it and needs `name=`. | `d.harness("H1")` |
 | `name` | `None` | The key a released number holds to. | `d.harness(None, name="main-loom")` |
-| [`place`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `...` | Where the harness stands. `None` gives it no place. | `d.harness("H1", place=None)` |
+| [`location`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `...` | Where the harness stands. `None` gives it no place. | `d.harness("H1", location=None)` |
 | `external` | `False` | `True` flags the harness as by others. | `d.harness("H1", external=True)` |
-| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.harness("H1", external=True, drawn_with=skid)` |
+| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.harness("H1", external=True, drawn_with=skid)` |
 
 ## `d.rack`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| `tag` | required | The part-less PLC rack's tag. Modules go under it with `parent=`. | `d.rack("U1")` |
+| `designation` | required | The part-less PLC rack's tag. Modules go under it with `parent=`. | `d.rack("U1")` |
 | `name` | `None` | The key a released number holds to. | `d.rack("U1", name="plc")` |
-| [`place`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `...` | Where the rack stands. `None` gives it no place. | `d.rack("U1", place=hold)` |
+| [`location`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `...` | Where the rack stands. `None` gives it no place. | `d.rack("U1", location=hold)` |
 | `external` | `False` | `True` flags the rack as by others. | `d.rack("U1", external=True)` |
-| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.rack("U1", external=True, drawn_with=skid)` |
+| [`drawn_with`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.rack("U1", external=True, drawn_with=skid)` |
 
 ## `fr.mate`
 
@@ -3433,8 +3432,8 @@ Refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`a`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#plug-a-connector) | required | The connector to plug in: a one-function device, or that function. | `fr.mate(j1, j2)` |
-| [`b`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#plug-a-connector) | required | The connector `a` plugs into. | `fr.mate(j1, j2)` |
+| [`a`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#plug-a-connector) | required | The connector to plug in: a one-function device, or that function. | `fr.mate(j1, j2)` |
+| [`b`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#plug-a-connector) | required | The connector `a` plugs into. | `fr.mate(j1, j2)` |
 
 ## `fr.series`
 
@@ -3442,8 +3441,8 @@ Refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`wire`](https://olejbondahl.github.io/fransys/0.23.62/guide/series/index.md#colour-by-what-a-wire-carries) | `None` | The wire of every pole: a size, a table of rows that replaces only those rows, one `(colour, size)`, or a tuple of them in pole order; `fr.BUSBAR` or `fr.TRACE` joins by a link and makes no wire. `None` uses the rows' defaults; a row with no size is `WIRE_ROW_UNRESOLVED`. A series through a cable whose part has a core table needs no `wire=`. | `fr.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))`; `fr.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))` |
-| [`net`](https://olejbondahl.github.io/fransys/0.23.62/guide/series/index.md#wire-along-a-current-path) | `None` | The name of the net the wired pins belong to. Every series in one scope that names it adds its pins to that one net; two scopes that each name it have two nets. `None` leaves the net unnamed. | `fr.series(a, b, wire=(BU, 0.5), net="SDA")` |
+| [`wire`](https://olejbondahl.github.io/fransys/0.23.63/guide/series/index.md#colour-by-what-a-wire-carries) | `None` | The wire of every pole: a size, a table of rows that replaces only those rows, one `(colour, size)`, or a tuple of them in pole order; `fr.BUSBAR` joins by a link and makes no wire. `None` uses the rows' defaults; a row with no size is `WIRE_ROW_UNRESOLVED`. A series through a cable whose part has a core table needs no `wire=`. | `fr.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))`; `fr.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))` |
+| [`net`](https://olejbondahl.github.io/fransys/0.23.63/guide/series/index.md#wire-along-a-current-path) | `None` | The name of the net the wired pins belong to. Every series in one scope that names it adds its pins to that one net; two scopes that each name it have two nets. `None` leaves the net unnamed. | `fr.series(a, b, wire=(BU, 0.5), net="SDA")` |
 
 ## `fr.pair`
 
@@ -3451,9 +3450,9 @@ Refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`a`](https://olejbondahl.github.io/fransys/0.23.62/guide/detail/index.md#when-a-detail-call-is-right) | required | The first end: terminals (`x8[1:3]`; field side), a function (`b1.sig`, pins in connector order), or pins (`b1.sig[1]`), as `fr.series` reads them. | `x8[1:3]` |
-| [`cable`](https://olejbondahl.github.io/fransys/0.23.62/guide/detail/index.md#when-a-detail-call-is-right) | required | The cable between the ends. | `w3` |
-| [`b`](https://olejbondahl.github.io/fransys/0.23.62/guide/detail/index.md#when-a-detail-call-is-right) | required | The second end, with as many pins as `a`; a strip or a device raises. Both ends need the same number of pins, or the call raises. | `b1.sig` |
+| [`a`](https://olejbondahl.github.io/fransys/0.23.63/guide/detail/index.md#when-a-detail-call-is-right) | required | The first end: terminals (`x8[1:3]`; field side), a function (`b1.sig`, pins in connector order), or pins (`b1.sig[1]`), as `fr.series` reads them. | `x8[1:3]` |
+| [`cable`](https://olejbondahl.github.io/fransys/0.23.63/guide/detail/index.md#when-a-detail-call-is-right) | required | The cable between the ends. | `w3` |
+| [`b`](https://olejbondahl.github.io/fransys/0.23.63/guide/detail/index.md#when-a-detail-call-is-right) | required | The second end, with as many pins as `a`; a strip or a device raises. Both ends need the same number of pins, or the call raises. | `b1.sig` |
 
 Example: `fr.pair(x8[1:3], w3, b1.sig)`.
 
@@ -3467,31 +3466,31 @@ Example: `fr.pair(x8[1:3], w3, b1.sig)`.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`selector`](https://olejbondahl.github.io/fransys/0.23.62/guide/series/index.md#contacts-that-switch-together) | `False` | `True` turns a changeover group's throws to the line side: a series enters at the throws, and the group draws turned. `False` keeps the line at the commons. It raises on a part that states a selector or a group that is not changeovers. | `q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)` |
+| [`selector`](https://olejbondahl.github.io/fransys/0.23.63/guide/series/index.md#contacts-that-switch-together) | `False` | `True` turns a changeover group's throws to the line side: a series enters at the throws, and the group draws turned. `False` keeps the line at the commons. It raises on a part that states a selector or a group that is not changeovers. | `q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)` |
 
 ## `d.project`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`title`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#title-block-revision) | required | The project title, printed in every title block. | `d.project(title="Pump", ...)` |
-| [`number`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#title-block-revision) | required | The drawing number, printed in the title block. | `number="DC-1"` |
-| [`customer`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#title-block-revision) | required | The customer, printed in the title block. | `customer="Demo Ltd"` |
+| [`title`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#title-block-revision) | required | The project title, printed in every title block. | `d.project(title="Pump", ...)` |
+| [`number`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#title-block-revision) | required | The drawing number, printed in the title block. | `number="DC-1"` |
+| [`customer`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#title-block-revision) | required | The customer, printed in the title block. | `customer="Demo Ltd"` |
 | `revision` | required | The current revision, an integer from 1; its date is the matching `d.revision` entry's. | `revision=2` |
-| [`author`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#presets-cover-and-notes-text) | required | The author, printed in the Author cell. | `author="AB"` |
-| [`notice`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#presets-cover-and-notes-text) | `None` | Not accepted: passing it raises `AuthorError`. Use `fr.document(notice=)`. | `fr.document(preset, None, cover=c, notice="...")` |
+| [`author`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#presets-cover-and-notes-text) | required | The author, printed in the Author cell. | `author="AB"` |
+| [`notice`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#presets-cover-and-notes-text) | `None` | Not accepted: passing it raises `AuthorError`. Use `fr.document(notice=)`. | `fr.document(preset, None, cover=c, notice="...")` |
 | `version` | `1` | The project's release version, which `d.revision` entries take by default. Set it before any `d.revision`. | `version=2` |
 
 ## `d.revision`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`revision`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | required | The revision number of this history entry. | `d.revision(1, date="2026-01-01", text="first", created="AB")` |
-| [`date`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | required | The entry's date, shown in the title block for the current revision. | `date="2026-01-01"` |
-| [`text`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | required | What the revision changed. | `text="first issue"` |
-| [`created`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | required | Who made the revision. | `created="AB"` |
+| [`revision`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | required | The revision number of this history entry. | `d.revision(1, date="2026-01-01", text="first", created="AB")` |
+| [`date`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | required | The entry's date, shown in the title block for the current revision. | `date="2026-01-01"` |
+| [`text`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | required | What the revision changed. | `text="first issue"` |
+| [`created`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | required | Who made the revision. | `created="AB"` |
 | `checked` | `''` | Who checked it. | `checked="CD"` |
 | `approved` | `''` | Who approved it. | `approved="EF"` |
-| [`version`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | `None` | The entry's version. `None` takes the project's version, or 1 before `d.project`. | `version=2` |
+| [`version`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | `None` | The entry's version. `None` takes the project's version, or 1 before `d.project`. | `version=2` |
 
 ## `d.draft`
 
@@ -3501,7 +3500,7 @@ Example: `fr.pair(x8[1:3], w3, b1.sig)`.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/keywords-handles/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/keywords-handles/index.md -->
 
 # Keywords of the handle methods and layout hints
 
@@ -3515,11 +3514,11 @@ The design calls are in `keywords-design.md`, the `fr.*` functions in `keywords-
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`signal`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#how-channels-are-numbered) | `None` | Required on a device. The `fr.elecdef.Signal` of the PLC channel this function needs, such as `fr.DI`. It picks the channel kind allocated. A module's channel handle (`ai.ai_3`) already has its signal and takes none. | `k1.coil.plc(fr.DO, "pump-run")` |
-| [`name`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#request-a-plc-channel) | `None` | Required on a device. The channel's name. It prints in the PLC lists and on the channel's address, and is the channel's `Name` in the Wago rack XML. On a spare channel's handle it names the spare (`unused`). | `k1.coil.plc(fr.DO, "pump-run")` |
-| [`routing`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#the-wago-rack-xml-follows-the-cdp-reference) | `None` | The channel's CDP routing path, never parsed. `None` writes no `Routing`, `""` writes `Routing=""`, a path writes the path. | `k1.coil.plc(fr.DO, "pump-run", routing="Controller.Section.Pump_run")` |
-| [`configured`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#the-wago-rack-xml-follows-the-cdp-reference) | `True` | `False` on a module's channel handle leaves the channel out of the Wago rack XML; the other channels keep their `Nr`. It takes no name, routing or scale; a device refuses it. | `ai.ai_4.plc(configured=False)` |
-| [`description`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#request-a-plc-channel) | `None` | One line of text for the PLC list, which prints it in its own column beside the signal name. It stays in the list: the drawing does not print it, and it never reaches the Wago rack XML, where the channel `Name` stays the bare name. A blank string or one with a line break raises. | `k1.coil.plc(fr.DO, "pump-run", description="Start the main pump")` |
+| [`signal`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#how-channels-are-numbered) | `None` | Required on a device. The `fr.elecdef.Signal` of the PLC channel this function needs, such as `fr.DI`. It picks the channel kind allocated. A module's channel handle (`ai.ai_3`) already has its signal and takes none. | `k1.coil.plc(fr.DO, "pump-run")` |
+| [`name`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#request-a-plc-channel) | `None` | Required on a device. The channel's name. It prints in the PLC lists and on the channel's address, and is the channel's `Name` in the Wago rack XML. On a spare channel's handle it names the spare (`unused`). | `k1.coil.plc(fr.DO, "pump-run")` |
+| [`routing`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#the-wago-rack-xml-follows-the-cdp-reference) | `None` | The channel's CDP routing path, never parsed. `None` writes no `Routing`, `""` writes `Routing=""`, a path writes the path. | `k1.coil.plc(fr.DO, "pump-run", routing="Controller.Section.Pump_run")` |
+| [`configured`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#the-wago-rack-xml-follows-the-cdp-reference) | `True` | `False` on a module's channel handle leaves the channel out of the Wago rack XML; the other channels keep their `Nr`. It takes no name, routing or scale; a device refuses it. | `ai.ai_4.plc(configured=False)` |
+| [`description`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#request-a-plc-channel) | `None` | One line of text for the PLC list, which prints it in its own column beside the signal name. It stays in the list: the drawing does not print it, and it never reaches the Wago rack XML, where the channel `Name` stays the bare name. A blank string or one with a line break raises. | `k1.coil.plc(fr.DO, "pump-run", description="Start the main pump")` |
 
 `fn.plc(...).scale(...)` sets a per-channel engineering range; see `Fn.scale`. On a spare analogue channel's handle, `scale` scales that channel.
 
@@ -3535,20 +3534,20 @@ A pin, or a tuple of one device's pins, is a series element anywhere. First, its
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`unit`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#request-a-plc-channel) | `None` | The engineering unit of the scaled value. It prints in the Wago rack XML only, not in the PLC list. `None` writes no `Unit`; `""` raises. | `ai.scale("bar", raw=(0, 27648), eng=("0", "10"))` |
-| [`raw`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#request-a-plc-channel) | required | The raw range as two integers. | `raw=(0, 27648)` |
-| [`eng`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#request-a-plc-channel) | required | The engineering range as two strings or Decimals. Floats are refused. | `eng=("0", "10")` |
+| [`unit`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#request-a-plc-channel) | `None` | The engineering unit of the scaled value. It prints in the Wago rack XML only, not in the PLC list. `None` writes no `Unit`; `""` raises. | `ai.scale("bar", raw=(0, 27648), eng=("0", "10"))` |
+| [`raw`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#request-a-plc-channel) | required | The raw range as two integers. | `raw=(0, 27648)` |
+| [`eng`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#request-a-plc-channel) | required | The engineering range as two strings or Decimals. Floats are refused. | `eng=("0", "10")` |
 
 ## `TerminalStrip.run`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`label`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#bridges) | required | The run's label. It prints on each terminal of the run. A run labelled `"PE"` takes the strip's `pe=` part. | `x1.run("24V", 4)` |
-| [`count`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#bridges) | `None` | The number of terminals in the run. With none, the run is bridged and grows as it is used. | `x1.run("24V", 4)` |
-| [`bridged`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#bridges) | `False` | Bridges the run's terminals with jumpers: `True` bridges all, `(first, last)` bridges a range. | `x1.run("24V", 4, bridged=True)` |
-| [`rail`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#power-rails) | `False` | Declares the bridged run a power rail: its terminals draw as the rail's power symbol, not as terminals. A run of one terminal is allowed. A fused terminal in the group is `RAIL_ON_FUSED`: flag the supply side of the fuse. | `x1.run("24V", 4, bridged=True, rail=True)` |
-| [`interface`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#the-interface) | `False` | Marks the run's terminals as the unit's boundary: `True` marks all, a tuple of terminal numbers marks those. | `x1.run("24V", 4, interface=True)` |
-| [`unused`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#the-interface) | `False` | Marks the run's terminals as unused: `True` marks all, a tuple marks those. | `x1.run("SPARE", 2, unused=True)` |
+| [`label`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#bridges) | required | The run's label. It prints on each terminal of the run. A run labelled `"PE"` takes the strip's `pe=` part. | `x1.run("24V", 4)` |
+| [`count`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#bridges) | `None` | The number of terminals in the run. With none, the run is bridged and grows as it is used. | `x1.run("24V", 4)` |
+| [`bridged`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#bridges) | `False` | Bridges the run's terminals with bridges: `True` bridges all, `(first, last)` bridges a range. | `x1.run("24V", 4, bridged=True)` |
+| [`rail`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#power-rails) | `False` | Declares the bridged run a power rail: its terminals draw as the rail's power symbol, not as terminals. A run of one terminal is allowed. A fused terminal in the group is `RAIL_ON_FUSED`: flag the supply side of the fuse. | `x1.run("24V", 4, bridged=True, rail=True)` |
+| [`interface`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#the-interface) | `False` | Marks the run's terminals as the unit's boundary: `True` marks all, a tuple of terminal numbers marks those. | `x1.run("24V", 4, interface=True)` |
+| [`unused`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#the-interface) | `False` | Marks the run's terminals as unused: `True` marks all, a tuple marks those. | `x1.run("SPARE", 2, unused=True)` |
 
 `TerminalStrip.label` is the strip's label as the design printed it (`"X5"`); `Run.label` is the run's own label (`"PE"`). Both are read-only.
 
@@ -3558,9 +3557,9 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`which`](https://olejbondahl.github.io/fransys/0.23.62/guide/detail/index.md#w1core) | required | The core, by colour or by 1-based number. | `w1.core(BN, a, b)` |
-| [`a`](https://olejbondahl.github.io/fransys/0.23.62/guide/detail/index.md#w1core) | required | The first pin of the core. With no `b`, the core is a shield core, refused for now (`SCREEN_DISABLED`). | `w1.core(1, x1[1], m1["U"])` |
-| [`b`](https://olejbondahl.github.io/fransys/0.23.62/guide/detail/index.md#w1core) | `None` | The second pin of the core. `None` is for a shield core only, which is refused for now. | `w1.core(BN, x1[1], m1["U"])` |
+| [`which`](https://olejbondahl.github.io/fransys/0.23.63/guide/detail/index.md#w1core) | required | The core, by colour or by 1-based number. | `w1.core(BN, a, b)` |
+| [`a`](https://olejbondahl.github.io/fransys/0.23.63/guide/detail/index.md#w1core) | required | The first pin of the core. With no `b`, the core is a shield core, refused for now (`SCREEN_DISABLED`). | `w1.core(1, x1[1], m1["U"])` |
+| [`b`](https://olejbondahl.github.io/fransys/0.23.63/guide/detail/index.md#w1core) | `None` | The second pin of the core. `None` is for a shield core only, which is refused for now. | `w1.core(BN, x1[1], m1["U"])` |
 
 ## `Cable.spare`
 
@@ -3572,7 +3571,7 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 
 ## `fr.layout.order`
 
-`fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.function("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`.
+`fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.group("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`.
 
 ## Keywords a consumer never passes
 
@@ -3582,7 +3581,7 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/keywords-output/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/keywords-output/index.md -->
 
 # Keywords of the fr functions
 
@@ -3598,23 +3597,23 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`place`](https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/index.md#name-a-place-and-a-function-block) | `None` | Declares the first location, a bare tag, and makes it the default place. With `None` the design has no location until you call `d.location`; `place=` on a call takes the `fr.Location` handle. | `fr.design("demo_parts", place="C1")` |
-| [`wiring`](https://olejbondahl.github.io/fransys/0.23.62/guide/series/index.md#colour-by-what-a-wire-carries) | `None` | Replaces the default wire colour and size of the rows it names, for this design. Rows not named keep the IEC 60204-1 default. | `fr.design("demo_parts", wiring={fr.DC_SUPPLY: (BU, 1.5)})` |
+| [`location`](https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/index.md#name-a-place-and-a-group-block) | `None` | Declares the first location, a bare tag, and makes it the default place. With `None` the design has no location until you call `d.location`; `location=` on a call takes the `fr.Location` handle. | `fr.design("demo_parts", location="C1")` |
+| [`wiring`](https://olejbondahl.github.io/fransys/0.23.63/guide/series/index.md#colour-by-what-a-wire-carries) | `None` | Replaces the default wire colour and size of the rows it names, for this design. Rows not named keep the IEC 60204-1 default. | `fr.design("demo_parts", wiring={fr.DC_SUPPLY: (BU, 1.5)})` |
 
 ## `fr.unit`
 
 | keyword | default | effect | example |
 |---|---|---|---|
 | `name` | required | The unit release name. Instances print it, and the release folder under `fr.release` carries it. | `@fr.unit("pump-board", revision=2, ...)` |
-| [`revision`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | required | The current revision. It is the last entry of the unit's history. | `revision=2` |
+| [`revision`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | required | The current revision. It is the last entry of the unit's history. | `revision=2` |
 | `interface_version` | required | The unit's boundary version. You bump it by hand when the interface changes. | `interface_version=1` |
-| [`date`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | required | Date of the current revision, as written in its history entry. | `date="2026-01-01"` |
-| [`text`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | required | What the current revision changed, as written in its history entry. | `text="added the fuse"` |
-| [`by`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | required | Who made the current revision. It prints in the history as `created`. | `by="AB"` |
-| [`version`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | `1` | The release version. Revisions count within a version, and `fr.release` names the folder `<version>.<revision>`. | `version=2` |
+| [`date`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | required | Date of the current revision, as written in its history entry. | `date="2026-01-01"` |
+| [`text`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | required | What the current revision changed, as written in its history entry. | `text="added the fuse"` |
+| [`by`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | required | Who made the current revision. It prints in the history as `created`. | `by="AB"` |
+| [`version`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | `1` | The release version. Revisions count within a version, and `fr.release` names the folder `<version>.<revision>`. | `version=2` |
 | `title` | `''` | The unit's own title-block title. Empty gives a `TITLE_BLOCK_UNIT_IDENTITY_MISSING` warning on its document. | `title="Pump board"` |
 | `number` | `''` | The unit's own title-block number. Empty gives a `TITLE_BLOCK_UNIT_IDENTITY_MISSING` warning on its document. | `number="DWG-101"` |
-| [`history`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#recording-revisions) | `()` | Earlier revisions of the unit. Each entry is a mapping of the `d.revision` keywords `revision`, `date`, `text` and `created`. | `history=[{"revision": 1, "date": "2025-12-01", "text": "first", "created": "AB"}]` |
+| [`history`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#recording-revisions) | `()` | Earlier revisions of the unit. Each entry is a mapping of the `d.revision` keywords `revision`, `date`, `text` and `created`. | `history=[{"revision": 1, "date": "2025-12-01", "text": "first", "created": "AB"}]` |
 
 ## `fr.document`
 
@@ -3622,11 +3621,11 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`preset`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#presets-cover-and-notes-text) | required | The `fr.DocumentPreset` that fixes the deliverable's default page kinds (documents.md). | `fr.document(fr.DocumentPreset.SYSTEM, None, cover=Path("cover.md"))` |
-| [`subject`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#subjects) | required | What the document is about: what `d.location(...)` returns, a unit release name, a unit instance, or `None` for the system preset. Another value raises `TypeError`. | `fr.document(preset, "pump-board", cover=cover)` |
-| [`cover`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#presets-cover-and-notes-text) | required | The Markdown cover file, stored verbatim. Its stem is the document's key. A missing file raises `FileNotFoundError`. A `<stem>.notes.md` beside it becomes the notes page. Both use [this Markdown subset](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#cover-and-notes-markdown). | `cover=Path("cover.md")` |
-| [`logo`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#presets-cover-and-notes-text) | `None` | An SVG file for the title block's logo cell. `None` leaves the cell empty. A missing file raises. | `logo=Path("logo.svg")` |
-| [`notice`](https://olejbondahl.github.io/fransys/0.23.62/guide/documents/index.md#presets-cover-and-notes-text) | `''` | The title block's IP notice text, printed on every page of this document. Empty leaves the cell empty. | `notice="Property of Demo Ltd"` |
+| [`preset`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#presets-cover-and-notes-text) | required | The `fr.DocumentPreset` that fixes the deliverable's default page kinds (documents.md). | `fr.document(fr.DocumentPreset.SYSTEM, None, cover=Path("cover.md"))` |
+| [`subject`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#subjects) | required | What the document is about: what `d.location(...)` returns, a unit release name, a unit instance, or `None` for the system preset. Another value raises `TypeError`. | `fr.document(preset, "pump-board", cover=cover)` |
+| [`cover`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#presets-cover-and-notes-text) | required | The Markdown cover file, stored verbatim. Its stem is the document's key. A missing file raises `FileNotFoundError`. A `<stem>.notes.md` beside it becomes the notes page. Both use [this Markdown subset](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#cover-and-notes-markdown). | `cover=Path("cover.md")` |
+| [`logo`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#presets-cover-and-notes-text) | `None` | An SVG file for the title block's logo cell. `None` leaves the cell empty. A missing file raises. | `logo=Path("logo.svg")` |
+| [`notice`](https://olejbondahl.github.io/fransys/0.23.63/guide/documents/index.md#presets-cover-and-notes-text) | `''` | The title block's IP notice text, printed on every page of this document. Empty leaves the cell empty. | `notice="Property of Demo Ltd"` |
 
 ## `fr.readability`
 
@@ -3640,8 +3639,8 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`path`](https://olejbondahl.github.io/fransys/0.23.62/guide/settings/index.md#the-toml-file) | `None` | The consumer's TOML file, merged key by key over our defaults. `None` gives our defaults. | `fr.settings("fransys.toml")` |
-| [`paper`](https://olejbondahl.github.io/fransys/0.23.62/guide/settings/index.md#the-paper-per-drawing-type) | `None` | A mapping of a `fr.PageKind` to a paper format's name, for that drawing type. | `fr.settings(paper={fr.PageKind.BLOCK_DIAGRAM: "A2"})` |
+| [`path`](https://olejbondahl.github.io/fransys/0.23.63/guide/settings/index.md#the-toml-file) | `None` | The consumer's TOML file, merged key by key over our defaults. `None` gives our defaults. | `fr.settings("fransys.toml")` |
+| [`paper`](https://olejbondahl.github.io/fransys/0.23.63/guide/settings/index.md#the-paper-per-drawing-type) | `None` | A mapping of a `fr.PageKind` to a paper format's name, for that drawing type. | `fr.settings(paper={fr.PageKind.BLOCK_DIAGRAM: "A2"})` |
 
 ## `fr.build`
 
@@ -3649,8 +3648,8 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`releases`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#keeping-designations-fixed-across-revisions) | `None` | A release root. Numbering pins are seeded from the releases stored there, so a released unit keeps its numbers. `None` numbers freely. | `fr.build(d, releases=Path("releases"))` |
-| [`settings`](https://olejbondahl.github.io/fransys/0.23.62/guide/settings/index.md#frsettings) | `None` | The `fr.Settings` from `fr.settings(...)`, used for this build. `None` uses our defaults. | `fr.build(d, settings=fr.settings(paper={fr.PageKind.BLOCK_DIAGRAM: "A2"}))` |
+| [`releases`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#keeping-designations-fixed-across-revisions) | `None` | A release root. Numbering pins are seeded from the releases stored there, so a released unit keeps its numbers. `None` numbers freely. | `fr.build(d, releases=Path("releases"))` |
+| [`settings`](https://olejbondahl.github.io/fransys/0.23.63/guide/settings/index.md#frsettings) | `None` | The `fr.Settings` from `fr.settings(...)`, used for this build. `None` uses our defaults. | `fr.build(d, settings=fr.settings(paper={fr.PageKind.BLOCK_DIAGRAM: "A2"}))` |
 
 ## `fr.check`
 
@@ -3669,31 +3668,31 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 | keyword | default | effect | example |
 |---|---|---|---|
 | `result` | required | The built model whose exports are written. Any ERROR in `fr.check(result)` raises `BuildFailedError` and writes nothing. | `fr.write(result, Path("out"))` |
-| [`out_dir`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#export-file-names) | required | The folder that receives the exports: the CSV reports, WAGO XML, overview and one PDF per document. | `fr.write(result, Path("out"))` |
-| [`unit`](https://olejbondahl.github.io/fransys/0.23.62/guide/units/index.md#writing-one-unit) | `None` | Writes only that unit's own set, with no `overview.html`. `None` writes the whole model. | `fr.write(result, out, unit="pump-board")` |
-| [`intermediates`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#export-file-names) | `None` | A folder for SVGs, netlists and `.typ` sources. `None` keeps them in memory. | `intermediates=Path(".fransys")` |
-| [`releases`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#export-file-names) | `None` | A release root. With a stored release of the system there, `overview.html` marks what changed since it. `None` marks nothing. | `releases=Path("releases")` |
+| [`out_dir`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#export-file-names) | required | The folder that receives the exports: the CSV reports, WAGO XML, overview and one PDF per document. | `fr.write(result, Path("out"))` |
+| [`unit`](https://olejbondahl.github.io/fransys/0.23.63/guide/units/index.md#writing-one-unit) | `None` | Writes only that unit's own set, with no `overview.html`. `None` writes the whole model. | `fr.write(result, out, unit="pump-board")` |
+| [`intermediates`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#export-file-names) | `None` | A folder for SVGs, netlists and `.typ` sources. `None` keeps them in memory. | `intermediates=Path(".fransys")` |
+| [`releases`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#export-file-names) | `None` | A release root. With a stored release of the system there, `overview.html` marks what changed since it. `None` marks nothing. | `releases=Path("releases")` |
 
 ## `fr.export_names`
 
 | keyword | default | effect | example |
 |---|---|---|---|
 | `result` | required | The `BuildResult`. Returns the file name `fr.write` gives each export, keyed by kind and subject. Writes nothing. | `fr.export_names(result)` |
-| [`unit`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#export-file-names) | `None` | Names only that unit's exports, as `fr.write(unit=)` would. `None` names the whole model's, each unit set's files too, under the kind `"units/<unit name>/<kind>"`. | `fr.export_names(result, unit="pump-board")` |
+| [`unit`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#export-file-names) | `None` | Names only that unit's exports, as `fr.write(unit=)` would. `None` names the whole model's, each unit set's files too, under the kind `"units/<unit name>/<kind>"`. | `fr.export_names(result, unit="pump-board")` |
 
 ## `fr.release`
 
 | keyword | default | effect | example |
 |---|---|---|---|
 | `result` | required | The built model to release. Any ERROR raises `BuildFailedError` and writes nothing. | `fr.release(result, Path("releases"))` |
-| [`into`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#releasing-a-frozen-baseline) | required | The release root. The call writes `<into>/<name>/<version>.<revision>/`. An identical stored listing returns the existing path. | `fr.release(result, Path("releases"))` |
-| [`unit`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#releasing-a-frozen-baseline) | `None` | Releases that unit instead of the system. | `fr.release(result, into, unit="pump-board")` |
+| [`into`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#releasing-a-frozen-baseline) | required | The release root. The call writes `<into>/<name>/<version>.<revision>/`. An identical stored listing returns the existing path. | `fr.release(result, Path("releases"))` |
+| [`unit`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#releasing-a-frozen-baseline) | `None` | Releases that unit instead of the system. | `fr.release(result, into, unit="pump-board")` |
 
 ## `fr.releases`
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`root`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#listing-the-releases) | required | The release root to read. Returns each release folder in name, version, revision order. A missing root gives `()`. | `fr.releases(Path("releases"))` |
+| [`root`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#listing-the-releases) | required | The release root to read. Returns each release folder in name, version, revision order. A missing root gives `()`. | `fr.releases(Path("releases"))` |
 
 ## `fr.diff`
 
@@ -3709,7 +3708,7 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 | keyword | default | effect | example |
 |---|---|---|---|
 | `result` | required | The rebuilt model. Returns one `BASELINE_DIFFERS` ERROR per unit instance, or the system, whose listing drifted, and an INFO (`BASELINE_RULES_MOVED`, `BASELINE_ROWS_UNCHECKED`) for a release cut by an older fransys: `fr.rebaseline` clears it. | `fr.verify(result, Path("releases"))` |
-| [`baselines`](https://olejbondahl.github.io/fransys/0.23.62/guide/build/index.md#checking-a-baseline-stays-true) | required | The release root with the stored baselines. A unit with no stored baseline is not reported. | `fr.verify(result, Path("releases"))` |
+| [`baselines`](https://olejbondahl.github.io/fransys/0.23.63/guide/build/index.md#checking-a-baseline-stays-true) | required | The release root with the stored baselines. A unit with no stored baseline is not reported. | `fr.verify(result, Path("releases"))` |
 
 ## `fr.rebaseline`
 
@@ -3733,7 +3732,7 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/settings/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/settings/index.md -->
 
 # Settings
 
@@ -3971,7 +3970,7 @@ with tempfile.TemporaryDirectory() as folder:
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/moving-to-0.24/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/moving-to-0.24/index.md -->
 
 # Moving to 0.24
 
@@ -3979,15 +3978,46 @@ This page lists what a 0.24 release changed that needs a change on your side. Re
 
 ## Unreleased
 
+- Class codes containing A (QA, MA, ...) are now accepted.
 - BREAKING: the connection verbs move from the design to `fr`. `d.series`, `d.parallel`, `d.poles`, `d.mate`, `d.earth`, `d.pair` and `d.layout.order` raise and name the `fr` call: write `fr.series(...)`, `fr.parallel(...)`, `fr.poles(...)`, `fr.mate(...)`, `fr.earth(...)`, `fr.pair(...)` and `fr.layout.order(...)`. A verb reads its design from its handles, so it takes no design argument. A call whose handles come from two designs raises and names the design to reach through; a unit's interface strip counts as its container's. There is no alias. To rewrite your project, run `just fr-verbs PATH`: it lists each call it would move, and each it skips with the reason, then `just fr-verbs --apply PATH` moves them and adds `import fransys as fr` where it is missing. Only a name bound to a Design in the file moves; skipped calls are yours to fix by hand.
+- BREAKING: `fr.TRACE`, `ConductorKind.TRACE` and `ConductorKind.LEAD` are removed; `Scope.link(kind=)` takes only "mount" and "bus"; no replacement, no consumer used them. Board copper has no kind until PCB returns.
+- BREAKING: these names change. There is no alias: rename each one in your code.
+
+| Old | New |
+| --- | --- |
+| part TOML `kind = "contact_no"`, `"contact_nc"`, `"contact_co"` | `"contact_make"`, `"contact_break"`, `"contact_changeover"` (an old value is refused with `ENUM_VALUE`, which lists the new ones) |
+| a part function you named `no` or `nc` (`name = "no"`) and its handle `s1.no`, `s1.nc` | your own word: the demo parts and examples now name them `make` and `brk` (`s1.make`, `s1.brk`). Fransys checks no function name |
+| `.no`, `.nc` on a changeover (`k1.co_1.no`; a group `q.no`) | `.make`, `.brk` (`k1.co_1.make`, `k1.co_1.brk`; `q.make`, `q.brk`) |
+| `d.function(name, text)` | `d.group(name, text)` |
+| `tag=` on `d.device`, `d.terminal_strip`, `d.cable`, `d.harness`, `d.rack`, `d.add` | `designation=` |
+| `tag=` on the engine call `d.item` (and its `strip`, `cable`, `harness` forms) | `designation=` |
+| `Device.tag` | `Device.designation` |
+| `place=` on `fr.design` and on the device calls above | `location=` |
+| csv column `jumper_group` | `bridged_run` (head "Bridged run") |
+| settings keys `head_jumper_group`, `csv_jumper_group` | `head_bridged_run`, `csv_bridged_run` |
+| `TerminalRow.jumper_group` | `TerminalRow.bridged_run` |
+| `jumper_lanes`, `jumper_lane_count`, `JumperLane`, `JumperLanes` (derive) | `bridge_lanes`, `bridge_lane_count`, `BridgeLane`, `BridgeLanes` |
+| `ConductorKind.JUMPER`, saved value "jumper", conductor key `jumper` | `ConductorKind.BRIDGE`, "bridge", `bridge` |
+| demo part `DEMO-JUMPER-BAR-3P` | `DEMO-BRIDGE-BAR-3P` |
+
+The contact kind words change as the table says; a saved model holds the new words, and the listing holds no kind word. listing_version is 16. Rename the settings keys and any reader of the column.
+
+A release folder's `baseline/model.json` keeps the old kind words; nothing reads that file back, so no folder needs a rebuild for this change.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/moving-to-0.23/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/moving-to-0.23/index.md -->
 
 # Moving to 0.23
 
-This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](https://olejbondahl.github.io/fransys/0.23.62/guide/new-in-0.23/index.md).
+This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](https://olejbondahl.github.io/fransys/0.23.63/guide/new-in-0.23/index.md).
+
+## New in 0.23.63
+
+- BREAKING: the IEV word renames (`tag=` becomes `designation=`, `place=` becomes `location=`, `d.function` becomes `d.group`, `.no`/`.nc` on a changeover become `.make`/`.brk`, jumper becomes bridge, part kinds `contact_make`, `contact_break`, `contact_changeover`). There is no alias. moving-to-0.24.md lists every rename. Listing version 16.
+- Class codes containing A (QA, MA, ...) are now accepted.
+- A two-pole breaker is one function with two poles, drawn from its single-pole symbol.
+- A reference marker leads every wire fed to it, and wires route around a marker that stands in their way.
 
 ## New in 0.23.62
 
@@ -4143,11 +4173,11 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives `Sch
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/new-in-0.23/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/new-in-0.23/index.md -->
 
 # New in 0.23
 
-This page lists what each 0.23 release added, newest first. What needs a change in your code is in [moving-to-0.23.md](https://olejbondahl.github.io/fransys/0.23.62/guide/moving-to-0.23/index.md): the BREAKING lines, the part-file key change, what stays refused and the known issues.
+This page lists what each 0.23 release added, newest first. What needs a change in your code is in [moving-to-0.23.md](https://olejbondahl.github.io/fransys/0.23.63/guide/moving-to-0.23/index.md): the BREAKING lines, the part-file key change, what stays refused and the known issues.
 
 ## New in 0.23.52
 
@@ -4224,7 +4254,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.18
 
-- A join between pins at one level draws as a jog with a dot, not a jumper with no conductor behind it. 0.23.16 and 0.23.17 drew such a join wrongly (KI-737 closed).
+- A join between pins at one level draws as a jog with a dot, not a bridge with no conductor behind it. 0.23.16 and 0.23.17 drew such a join wrongly (KI-737 closed).
 - Known issue: a chain or hub can be drawn as ink with no conductor behind it. No shipped check counts it yet.
 
 ## New in 0.23.17
@@ -4317,7 +4347,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/moving-to-0.22/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/moving-to-0.22/index.md -->
 
 # Moving to 0.22
 
@@ -4444,7 +4474,7 @@ Each row is a name that 0.22 removed. A removed attribute raises an error that n
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md -->
 
 # Finding codes
 
@@ -4456,22 +4486,22 @@ A finding's message names each thing as the drawings print it. An item reads as 
 
 Every `Finding` row carries its own `fix`: `<valid values>. Write: <corrected call>`, filled with that finding's names and values. A test reads `exc.findings` (from `BuildFailedError`) or `fr.check(result)` and finds the template: `<subject>` and `<other>` stand for the finding's first and second subject. `fr.report` and the `BuildFailedError` message print them filled with those subjects' names. A code no call clears starts with `No call clears this:`. The worked example is in `build.md`, under "write".
 
-- [`findings-validators.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-validators/index.md): the model checks.
-- [`findings-build.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-build/index.md): the build, `release` and the library load.
-- [`findings-release.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-release/index.md): the build, `release`, `verify` and the baseline check.
-- [`findings-render.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-render/index.md): layout, placement and the page.
-- [`findings-wires.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-wires/index.md): the wires, junctions and power symbols the drawings show.
-- [`findings-pdf.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-pdf/index.md): the PDF output.
-- [`findings-kicad.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-kicad/index.md): the KiCad import.
-- [`findings-parts.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-parts/index.md): the part-file lint.
+- [`findings-validators.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-validators/index.md): the model checks.
+- [`findings-build.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-build/index.md): the build, `release` and the library load.
+- [`findings-release.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-release/index.md): the build, `release`, `verify` and the baseline check.
+- [`findings-render.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-render/index.md): layout, placement and the page.
+- [`findings-wires.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-wires/index.md): the wires, junctions and power symbols the drawings show.
+- [`findings-pdf.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-pdf/index.md): the PDF output.
+- [`findings-kicad.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-kicad/index.md): the KiCad import.
+- [`findings-parts.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-parts/index.md): the part-file lint.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings-validators/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings-validators/index.md -->
 
 # Finding codes: validators
 
-Codes the model checks emit. The build, release and library load codes are in [`findings-build.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-build/index.md). Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md).
+Codes the model checks emit. The build, release and library load codes are in [`findings-build.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-build/index.md). Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md).
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -4507,7 +4537,7 @@ Codes the model checks emit. The build, release and library load codes are in [`
 | PE_CORE_WITHOUT_SERIES | ERROR | validators | consumer | A protective (green-yellow) core of a cable lands on no PE pin (no series, or parked off the PE net), so it would print spare. | Give the cabinet a PE terminal, join the device's PE pin to protective earth with fr.earth, and run the cable's series to the device so the core lands on its PE pin. Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); fr.earth(m1.motor["PE"], pe[1]); fr.series(x1[1:4], w1, m1.motor) |
 | PE_NOT_GNYE | WARNING | validators | consumer | A single wire on a PE net is not green-yellow (an empty colour is not a finding). | Colour a PE wire green-yellow. Write: fr.series(a, b, wire=(fr.colours.GNYE, 0.75)) |
 | PE_PORT_OFF_PE | WARNING | validators | consumer | A port with role PE is on a net that is not PE. | Put a port with role PE on the PE net. Write: fr.earth(*pins) |
-| PLACEMENT_DUPLICATE | ERROR | validators | consumer | One item is placed more than once in the same aspect (function, location or product). | Place each item once in each aspect. Write: a1 = d.location("A1", "Field"), then d.device("X1", "DEMO-CONN-2P", place=a1) |
+| PLACEMENT_DUPLICATE | ERROR | validators | consumer | One item is placed more than once in the same aspect (function, location or product). | Place each item once in each aspect. Write: a1 = d.location("A1", "Field"), then d.device("X1", "DEMO-CONN-2P", location=a1) |
 | PLC_BINDING_SIGNAL_MISMATCH | ERROR | validators | consumer | A PLC binding's channel does not have the signal type the request asked for (or is not a declared channel at all). The message names the asked kind, the channel, its kind and both fixes. | Bind the request to a channel of the signal type it asked for. Write: K1.coil.plc(fr.DO, "pump-run") |
 | PLC_BINDING_WIRING_MISMATCH | ERROR | validators | consumer | A PLC binding disagrees with the wiring: the request or channel function is wired to a different channel or request than its binding. | Wire the request to the channel its binding names, or change the binding. Write: K1.coil.plc(fr.DO, "pump-run") |
 | PLC_CHANNEL_HAS_SETTINGS | ERROR | build | consumer | A device is wired to a PLC channel that carries its own settings (a name, routing, a scale or configured=False). | Wire the device to a channel without settings. Write: fr.series(K1.coil, A1.do_2) |
@@ -4537,11 +4567,11 @@ Codes the model checks emit. The build, release and library load codes are in [`
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings-build/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings-build/index.md -->
 
 # Finding codes: build, release and library load
 
-Codes the build, `release` and the library load emit when no model check names them. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md).
+Codes the build, `release` and the library load emit when no model check names them. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md).
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -4551,7 +4581,7 @@ Codes the build, `release` and the library load emit when no model check names t
 | EXPORT_NAME_CHARACTER | ERROR | validators | consumer | A project number, release name or document cover stem holds a sign character the export file name would turn into the reference sign, so two names could become one file; or a composed export file name that Windows refuses (a character such as a colon or a question mark, a trailing dot or a device name such as CON). | Rename it without "=", "+", a colon, a question mark or a device name. Write: d.project(title="Demo plant", number="P-1001", customer="Demo Co", revision=1, author="OJB") |
 | FILE_UNREADABLE | ERROR | library load | consumer | A part-file could not be read (missing file, permission error, or bad encoding). | No call clears this: fix the path, the file permissions or the UTF-8 encoding, then load again. |
 | FLOAT_FORBIDDEN | ERROR | library load | consumer | A part-file has a bare TOML float, which the contract forbids (quote values as strings). | A number is a quoted string in a part file, never a bare TOML float. Write: capacity = "7.2 Ah" |
-| HARNESS_END_AMBIGUOUS | ERROR | build | consumer | Two or more ends of one cable print the same text in its drawing. | Give each cable end its own text with distinct locations or distinct tags. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2) |
+| HARNESS_END_AMBIGUOUS | ERROR | build | consumer | Two or more ends of one cable print the same text in its drawing. | Give each cable end its own text with distinct locations or distinct tags. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2) |
 | MULTILINE_STRING | ERROR | library load | consumer | A part-file string contains a line break, which the contract forbids. | A string stays on one line; a line break is written as TOML's escaped `\n`. Write: description = "one line" |
 | NAME_KEY_TWICE | ERROR | validators | consumer | Two nets of one scope, or two items of one scope with an explicit name=, differ only in case or in the designation signs the export folds, so they would be one name in a file, a net or a signal. | Rename one so they differ by more than case or a designation sign. Write: d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24")) |
 | ORDER_HINT_CYCLE | ERROR | build | consumer | Authored `fr.layout.order` hints contradict each other in a cycle (a before b, b before a), so no page order can honour them. | Drop one hint of the cycle the message names. Write: fr.layout.order(a, b) for one direction only |
@@ -4560,18 +4590,18 @@ Codes the build, `release` and the library load emit when no model check names t
 | PLC_REQUEST_AMBIGUOUS | ERROR | build | consumer | A PLC request is wired so that several free channels of its signal tie: its net reaches them all, or all by a direct conductor. It gets no binding. | Wire the request straight to one channel of its signal, or free the other channels. Write: fr.series(k1.coil["A1"], a1.di_1) |
 | PLC_REQUEST_UNSERVABLE | ERROR | build | consumer | No free PLC channel of the requested signal type on the request's unit chain (its unit declares none, or every one is taken). | Add a PLC module with a free channel of the requested signal type to the unit or a parent unit, or move another request off one. Write: d.device("A1", "DEMO-PLC-DI-16") |
 | PORT_DESIGNATION_DUPLICATE | ERROR | build | consumer | Two or more ports of one item print the same designation text, so a drawing or list cannot tell them apart. | Give each port of one item its own printed pin marking in the part file. Write: marking = "A2" |
-| PRODUCT_DESIGNATION_DUPLICATE | ERROR | build | consumer | Two items print the same product designation (location plus own label): both at one location or, unplaced, both unnumbered alike in one unit instance. | Give each item a distinct location or label: place one elsewhere, or tag it. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2) |
-| REFERENCE_DESIGNATION_DUPLICATE | ERROR | build | consumer | Two items in the function or location aspect print the same full reference designation (e.g. two unit instances at one location). | Place the two items at different locations so their designations differ. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2) |
+| PRODUCT_DESIGNATION_DUPLICATE | ERROR | build | consumer | Two items print the same product designation (location plus own label): both at one location or, unplaced, both unnumbered alike in one unit instance. | Give each item a distinct location or label: place one elsewhere, or tag it. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2) |
+| REFERENCE_DESIGNATION_DUPLICATE | ERROR | build | consumer | Two items in the function or location aspect print the same full reference designation (e.g. two unit instances at one location). | Place the two items at different locations so their designations differ. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2) |
 | TOML_INVALID | ERROR | library load | consumer | A part-file is not valid TOML. | The file is valid TOML: fix the syntax error the message names. Write: name = "value" |
 | WIRE_ROW_UNRESOLVED | ERROR | build | consumer | A series or detail wire was written without a row, and at build end its net carries no rail of its unit, states no `source_row` and holds no PLC channel signal, or carries rails of two rows. The message names the net and the wire's two pins. | Give the wire a (colour, size), or a size with a row table; a rail never crosses a unit boundary. Write: fr.series(a, b, wire=(fr.colours.BU, 0.75)) |
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings-release/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings-release/index.md -->
 
 # Finding codes: build, release and verify
 
-Codes the build, `release`, `verify` and the baseline check emit. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md).
+Codes the build, `release`, `verify` and the baseline check emit. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md).
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -4595,11 +4625,11 @@ Codes the build, `release`, `verify` and the baseline check emit. Who acts is ex
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings-render/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings-render/index.md -->
 
 # Finding codes: layout and render
 
-Codes the layout, placement and page checks of the drawing stage emit. The wire and connection codes are in [`findings-wires.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-wires/index.md). Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md).
+Codes the layout, placement and page checks of the drawing stage emit. The wire and connection codes are in [`findings-wires.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-wires/index.md). Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md).
 
 A drawing set whose layout failed and drew nothing complete (PLACEMENT_PROBLEM, or an ERROR that stops its drawing) is not checked; every complete set is, and fr.write still refuses.
 
@@ -4641,7 +4671,7 @@ A drawing set whose layout failed and drew nothing complete (PLACEMENT_PROBLEM, 
 | PRINTED_TEXT_WRONG | ERROR | render | Fransys | A drawn text is not the one the model gives it: a pin marking, a tag, a contact table, a where-text or a frame title that differs from its derived text. | No call clears this: send the smallest model that shows it. The message names the page. |
 | REFERENCE_NOT_READABLE | ERROR | render | Fransys | A reference marker is not drawn as the model gives it: it prints a text other than the one derived, stands in another cell than the stored one, stands on no wire of its net, or a stub stands on the wire of another net, or one reference number names two groups in one drawing set. | No call clears this: send the smallest model that shows it. The message names the page. |
 | REFERENCE_OFF_DOCUMENT | WARNING | render | consumer | A printed reference points to a page that no page of its own document holds, and its text names no document. The message names the reference, its page and the target page. | Print both drawing sets in one document, or print the target's drawing set in a document so the reference names it. Write: fr.document(<preset>, <subject>, cover=<cover>) |
-| SET_WITHOUT_PAGE | ERROR | render | consumer | A drawing set holds symbols but every net of them has its other end in another set, so the core path gives it no page. The message names the set. | Put the set's functions in the unit and location of the functions they are wired to. Write: r = d.location("R", "Room"), then d.device("K1", "DEMO-RLY-2CO-24", place=r) with the same place. |
+| SET_WITHOUT_PAGE | ERROR | render | consumer | A drawing set holds symbols but every net of them has its other end in another set, so the core path gives it no page. The message names the set. | Put the set's functions in the unit and location of the functions they are wired to. Write: r = d.location("R", "Room"), then d.device("K1", "DEMO-RLY-2CO-24", location=r) with the same place. |
 | SPARE_FUNCTIONS | INFO | render | note | A function on no net, on an item that has other wired functions or declared `unused=`, is a spare: it is left off the schematic. One finding per document names the count and the items. | Nothing is wrong; wire the function if it is not a spare. |
 | SPARE_TERMINALS | INFO | render | note | A terminal none of whose nets has a second end is a spare: it stands in the terminal list and is not drawn on the schematic. One finding per document names the count and the strips. | Nothing is wrong; wire the terminal if it is not a spare. |
 | SYMBOL_PORT_MISSING | ERROR | render | consumer | A model port matches no port on its drawn symbol by any of the three binding rules. | Fix the part's port names, or map them with symbol_port keys. Write: symbol_port = 'in' on the port in the part file. |
@@ -4651,7 +4681,7 @@ A drawing set whose layout failed and drew nothing complete (PLACEMENT_PROBLEM, 
 | TITLE_BLOCK_NOTICE_OVERFLOW | WARNING | render | consumer | The `notice` text passed to `fr.document(notice=)` does not fit the notice cell and would be cut. | Shorten the notice of <subject> to fit its cell. Write: fr.document(<preset>, <subject>, cover=<cover>, notice=<shorter notice>) |
 | TITLE_BLOCK_NO_ROOM | WARNING | render | consumer | The sheet format's title-block band is under the required 20mm, or its title block is under the required 97.5mm wide. | Use a sheet format with a taller title-block band or a wider title block. Write: [paper] default = "A2" in the settings file, passed as fr.build(settings=fr.settings(path)) |
 | TITLE_BLOCK_STACK_OVERLAP | ERROR | render | consumer | The profile's text height needs a taller title-block band than the sheet format has, so a title-block label overlaps its value. | Use a sheet format whose title-block band is at least the named height, or the house text height. Write: [paper] default = "A2" in the settings file, passed as fr.build(settings=fr.settings(path)) |
-| TITLE_BLOCK_TEXT_OVERFLOW | WARNING | render | consumer | A one-line title-block field (title, number, customer, revision, date, author, page title, scope or sheet counter) does not fit its cell. | Shorten the field the message names. Write: d.project(title=<shorter text>, number=<number>, customer=<shorter text>, revision=<n>, author=<shorter text>) for the title, number, customer, revision or author, or d.function(<name>, <shorter text>) for a page title: the text of a block the page draws. |
+| TITLE_BLOCK_TEXT_OVERFLOW | WARNING | render | consumer | A one-line title-block field (title, number, customer, revision, date, author, page title, scope or sheet counter) does not fit its cell. | Shorten the field the message names. Write: d.project(title=<shorter text>, number=<number>, customer=<shorter text>, revision=<n>, author=<shorter text>) for the title, number, customer, revision or author, or d.group(<name>, <shorter text>) for a page title: the text of a block the page draws. |
 | UNKNOWN_SYMBOL_KEY | ERROR | el | consumer | A function's chosen symbol key is not in the installed symbol library; it is drawn as a generic box. | Fix the symbol key of <subject> in its rule, choice or part data, or install a library version that has it. Write: symbol = '<symbol>' in the part file. |
 | UNPRINTED_SET | ERROR | render | consumer | A drawing set has pages but no document prints it, so its items are not in any export. | Add a document for the set's unit or location, passing its handle as the subject, or nest the unit in one that has one. A unit whose own release prints it is placed with d.add(<unit>, <tag>, from_release=True). A by-others set prints on the SYSTEM document: add one, fr.document(fr.DocumentPreset.SYSTEM, ...) with d.project(...). Write: fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover) |
 | WHERE_TEXT_FAR | WARNING | render | Fransys | A where-text stands farther from the text before it than one line pitch, the distance the stack guarantees. | No call clears this: a Fransys layout limit, tracked in KI-1516. |
@@ -4659,18 +4689,18 @@ A drawing set whose layout failed and drew nothing complete (PLACEMENT_PROBLEM, 
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings-wires/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings-wires/index.md -->
 
 # Finding codes: wires and connections
 
-Codes about what the drawings draw of the model's connections: wires, junction dots, power symbols and rails. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md). Layout, placement and page codes are in [`findings-render.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings-render/index.md).
+Codes about what the drawings draw of the model's connections: wires, junction dots, power symbols and rails. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md). Layout, placement and page codes are in [`findings-render.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings-render/index.md).
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
 | CONNECTION_DRAWN_TWICE | ERROR | render | Fransys | Two routes on one page join the same ports: the wires of a page close a loop. | No call clears this: send the smallest model that shows it. The message names the page. |
 | CONNECTION_NOT_ACCOUNTED | WARNING | render | Fransys | No wire or marker accounts for a conductor end, or a wire and a stub both do, or two stubs do (CORE-ACCOUNT); the message names it. | No call clears this: send the smallest model that shows it. |
 | CONNECTION_NOT_DRAWN | ERROR | render | consumer | The drawn ports of one physical net do not lie in one drawn piece: a port no wire, dot, link or reference reaches, or two pieces with no reference pair between them. A group the model joins with a port off the document needs each drawn piece to end in a stub that names a port of the group outside it. | Give both ends a location so layout can route or cut them; check `layout.route`, `layout.symbol_placement` and `layout.page`. Wire the open end's function into a function block, or move its device into a unit. Write: fr.series(a, b, ...) to draw it in its block. |
-| CONNECTION_TO_UNDRAWN | ERROR | render | consumer | A connection, net group or rail has an end whose function layout never draws. | Put the missing end's item in a drawn unit or location, or remove the connection. Write: d.function(name, text) to place that item in a drawn group. |
+| CONNECTION_TO_UNDRAWN | ERROR | render | consumer | A connection, net group or rail has an end whose function layout never draws. | Put the missing end's item in a drawn unit or location, or remove the connection. Write: d.group(name, text) to place that item in a drawn group. |
 | DANGLING_WIRE_END | ERROR | render | Fransys | A Fransys drawing defect: a drawn wire ends where no symbol port, junction dot, reference marker, other wire or joined bundle lane end stands. | No call clears this: send the smallest model that shows it. The message names the page. |
 | DOT_ON_CROSSING | ERROR | render | Fransys | A junction dot stands where two wires cross through each other, so the page shows them joined when they are not. | No call clears this: send the smallest model that shows it. The message names the page. |
 | DRAWING_SHORTS_NETS | ERROR | render | Fransys | The wires, junction dots and references of the drawings join ports of two physical nets, or a wire ends on another net's wire with no junction dot. | No call clears this: send the smallest model that shows it. The message names the page. |
@@ -4692,11 +4722,11 @@ Codes about what the drawings draw of the model's connections: wires, junction d
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings-pdf/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings-pdf/index.md -->
 
 # Finding codes: PDF
 
-Codes the PDF output emits. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md).
+Codes the PDF output emits. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md).
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -4710,11 +4740,11 @@ Codes the PDF output emits. Who acts is explained in [`findings.md`](https://ole
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings-kicad/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings-kicad/index.md -->
 
 # Finding codes: KiCad
 
-Codes the KiCad import emits. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md).
+Codes the KiCad import emits. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md).
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -4729,11 +4759,11 @@ Codes the KiCad import emits. Who acts is explained in [`findings.md`](https://o
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/findings-parts/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/findings-parts/index.md -->
 
 # Finding codes: part files
 
-Codes the part-file lint emits, at `fr.lint` and when `fr.design` or `fr.parts` loads a library. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.62/guide/findings/index.md).
+Codes the part-file lint emits, at `fr.lint` and when `fr.design` or `fr.parts` loads a library. Who acts is explained in [`findings.md`](https://olejbondahl.github.io/fransys/0.23.63/guide/findings/index.md).
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -4741,13 +4771,13 @@ Codes the part-file lint emits, at `fr.lint` and when `fr.design` or `fr.parts` 
 | CABLE_PAIR_INVALID | ERROR | library load | part author | A `[cable_product]` `pairs` entry breaks a pair rule: a core is out of range, in two pairs, or `SH`, or a `screen` is not a unique `SH` core. | Each `pairs` entry has two integer `cores` in range, neither `SH` nor in another pair, and a `screen` that is one unique `SH` core. Write: pairs = [{ cores = [1, 2], screen = 3 }] |
 | CABLE_PRODUCT_CORE_COUNT | ERROR | library load | part author | A cable product's `core_count` differs from the number of its `core_colours`. | Make `core_count` equal the number of `core_colours`. Write: core_colours = ["BN", "BU"] |
 | CABLE_WITHOUT_PRODUCT | ERROR | library load | part author | A part with `category = "cable"` has no `[cable_product]` table, or a part with another category has one. | A `category = "cable"` part has a `[cable_product]` table, and no other part does. Write: [cable_product] |
-| CHANGEOVER_LINK | ERROR | library load | part author | A `switched` link of a `contact_co` function joins two ports whose roles are not `common` with `break` or `make`. | Each `switched` link of a `contact_co` joins its `common` port to a `break` or `make` port. Write: links = [{ a = "11", b = "12", kind = "switched" }] |
-| CHANGEOVER_ROLE | ERROR | library load | part author | A port of a `contact_co` function has a `role` other than `common`, `break` or `make`. | A `contact_co` port takes the role `common`, `break` or `make`. Write: role = "common" |
-| CHANGEOVER_SYMBOL_PORT | ERROR | library load | part author | A port of a `contact_co` function sets `symbol_port`. | A `contact_co` port takes no `symbol_port`, since its throw roles bind the drawing. Write: { name = "12", role = "break" } |
-| CLASS_CODE | ERROR | library load | part author | `class_code` is not 1 to 3 uppercase letters, starts with A, I or O, or starts with D, L, V, Y or Z. | Use 1 to 3 uppercase letters, the first as in IEC 81346-2, such as `K` or `QA`. Write: class_code = "K" |
+| CHANGEOVER_LINK | ERROR | library load | part author | A `switched` link of a `contact_changeover` function joins two ports whose roles are not `common` with `break` or `make`. | Each `switched` link of a `contact_changeover` joins its `common` port to a `break` or `make` port. Write: links = [{ a = "11", b = "12", kind = "switched" }] |
+| CHANGEOVER_ROLE | ERROR | library load | part author | A port of a `contact_changeover` function has a `role` other than `common`, `break` or `make`. | A `contact_changeover` port takes the role `common`, `break` or `make`. Write: role = "common" |
+| CHANGEOVER_SYMBOL_PORT | ERROR | library load | part author | A port of a `contact_changeover` function sets `symbol_port`. | A `contact_changeover` port takes no `symbol_port`, since its throw roles bind the drawing. Write: { name = "12", role = "break" } |
+| CLASS_CODE | ERROR | library load | part author | `class_code` is not 1 to 3 uppercase letters, or contains I or O. | Use 1 to 3 uppercase letters without I or O, such as `K` or `QA`. Write: class_code = "K" |
 | CONNECTOR_MARKING_REUSED | ERROR | library load | part author | Two connector functions of one part print the same label, their `marking` or else their `name`. | Each connector prints its own label, its `marking` or else its `name`. Write: marking = "X2" |
 | CONNECTOR_PIN_NOT_ON_WIRE_SIDE | ERROR | library load | part author | A port of a `connector` function sets `symbol_port` to a port other than `in`, the wire side of its symbol. | A connector pin binds the wire side of its symbol, so its wire end stands away from its mate marker. Write: symbol_port = "in" |
-| CONTACT_WITHOUT_SWITCHED_LINK | ERROR | library load | part author | A `contact_no`, `contact_nc`, `contact_co` or `switch` function has no `switched` link in its `links`. | A contact or switch function has a `switched` link joining two of its ports, or a different `kind`. Write: links = [{ a = "1", b = "2", kind = "switched" }] |
+| CONTACT_WITHOUT_SWITCHED_LINK | ERROR | library load | part author | A `contact_make`, `contact_break`, `contact_changeover` or `switch` function has no `switched` link in its `links`. | A contact or switch function has a `switched` link joining two of its ports, or a different `kind`. Write: links = [{ a = "1", b = "2", kind = "switched" }] |
 | ENERGY_ON_NON_POWER | ERROR | library load | part author | A function whose `kind` is not `supply` or `load` sets `energy`. | Only a `supply` or `load` function takes `energy`. Write: kind = "load" |
 | ENUM_VALUE | ERROR | library load | part author | A field typed as an enum holds a string that is no member of that enum. | The field takes one of the values the message lists, spelled as the contract gives them. Write: kind = "load" |
 | FACET_KIND_MISMATCH | ERROR | library load | part author | A `[function.connector]` sits on a function whose `kind` is not `connector`, a `[function.plc_channel]` on one whose `kind` is not `plc_channel`, or a `[function.signal]` on one whose `kind` is not `signal`. | A `[function.connector]` needs `kind = "connector"`, a `[function.plc_channel]` needs `kind = "plc_channel"`, and a `[function.signal]` needs `kind = "signal"`. Write: kind = "connector" |
@@ -4779,7 +4809,7 @@ Codes the part-file lint emits, at `fr.lint` and when `fr.design` or `fr.parts` 
 | PROTECTION_WITHOUT_TYPE | WARNING | library load | part author | A `protection` function has no `type` in its `[function.block]` table. | `[function.block]` needs a `type`: fuse, mcb, motor_breaker, overload or rcd. Write: type = "mcb" |
 | RATING_TABLE_EMPTY | ERROR | library load | part author | A `[rating]`, `[function.rating]` or `[function.operating]` table has no field. | A rating table holds at least one value, or the table is deleted. Write: voltage = [{ nom = "24 V", at = ["DC"] }] |
 | RATING_VALUE_INVALID | ERROR | library load | part author | A figure or quantity is not written as schema 2 asks: a quantity is a number, a space and a unit symbol, and a figure an inline table. | Write each quantity as a string such as "24 V", above zero in a rating, and each figure as an inline table. Write: voltage = [{ nom = "24 V", at = ["DC"] }] |
-| REST_DISAGREES_WITH_KIND | ERROR | library load | part author | A switched link's `rest` disagrees with its function's `kind`: `contact_no` is open at rest, `contact_nc` is closed. | `rest` is `open` for `contact_no` and `closed` for `contact_nc`, or change `kind`. Write: rest = "open" |
+| REST_DISAGREES_WITH_KIND | ERROR | library load | part author | A switched link's `rest` disagrees with its function's `kind`: `contact_make` is open at rest, `contact_break` is closed. | `rest` is `open` for `contact_make` and `closed` for `contact_break`, or change `kind`. Write: rest = "open" |
 | REST_ON_UNSWITCHED_LINK | ERROR | library load | part author | A link whose `kind` is not `switched` sets `rest`. | Only a `switched` link takes `rest`. Write: kind = "switched" |
 | SCHEMA_MIXED | ERROR | library load | part author | A part file's `schema` differs from the `schema` in its library's `library.toml`. | The file's `schema` is the value `library.toml` names, or both change in one commit. Write: schema = 2 |
 | SCHEMA_UNSUPPORTED | ERROR | library load | part author | A `schema` value is not in `SUPPORTED_SCHEMAS`, which today holds only 2. | The `schema` is an integer in the supported set, only 2 today. Write: schema = 2 |
@@ -4792,7 +4822,7 @@ Codes the part-file lint emits, at `fr.lint` and when `fr.design` or `fr.parts` 
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/examples/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/examples/index.md -->
 
 # Examples
 
@@ -4832,7 +4862,7 @@ w1 = d.cable("W1", "DEMO-CBL-4G1.5")
 m1 = d.device("M1", "DEMO-MOTOR-4KW")
 fr.series(ac, q0.element, q1.main, f1.main, x1, w1, m1, wire=(BK, 2.5))
 fr.series(ac.L1, g1.input, ac.N, wire=(BK, 2.5))
-fr.series(dc.plus, s1.nc, fr.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
+fr.series(dc.plus, s1.brk, fr.parallel(s2.make, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
 ```
 
 The efficient version builds the same model. The devices come from one table of tag and part
@@ -4862,8 +4892,8 @@ w1 = d.cable("W1", "DEMO-CBL-4G1.5")
 m1 = d.device("M1", "DEMO-MOTOR-4KW")
 fr.series(ac, i["Q0"].element, i["Q1"].main, i["F1"].main, x1, w1, m1, wire=(BK, 2.5))
 fr.series(ac.L1, i["G1"].input, ac.N, wire=(BK, 2.5))
-latch = fr.parallel(i["S2"].no, i["Q1"].aux)
-fr.series(dc.plus, i["S1"].nc, latch, i["F1"].aux, i["Q1"].coil, dc.minus, wire=(BU, 0.75))
+latch = fr.parallel(i["S2"].make, i["Q1"].aux)
+fr.series(dc.plus, i["S1"].brk, latch, i["F1"].aux, i["Q1"].coil, dc.minus, wire=(BU, 0.75))
 ```
 
 ## Sixteen sensors to a terminal strip
@@ -4880,7 +4910,7 @@ from fransys.colours import BU
 
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
-with d.function("SENS", "Sensors"):
+with d.group("SENS", "Sensors"):
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
     feed = d.terminal_strip("X0", "DEMO-TB-2.5").run("24V", bridged=True)
     fr.series(dc.plus, feed, wire=(BU, 0.75))
@@ -4930,7 +4960,7 @@ SENSORS = [f"B{n}" for n in range(16, 0, -1)]
 
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
-with d.function("SENS", "Sensors"):
+with d.group("SENS", "Sensors"):
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
     feed = d.terminal_strip("X0", "DEMO-TB-2.5").run("24V", bridged=True)
     fr.series(dc.plus, feed, wire=(BU, 0.75))
@@ -4969,7 +4999,7 @@ module's docstring states the engineering shape and the decision that fixed it.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/kicad/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/kicad/index.md -->
 
 # KiCad
 
@@ -5044,7 +5074,7 @@ under `[part]`. Each is an empty string marked `# TODO`. Then run `fr.lint` over
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/drawing/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/drawing/index.md -->
 
 # Drawing well
 
@@ -5052,11 +5082,11 @@ Layout draws the structure you author and invents none. This page says what layo
 
 ## How layout reads the model
 
-- **Function blocks.** `with d.function("P1", "Pump 1"):` groups the devices made inside it. Layout packs whole blocks onto pages, left to right, in order, and never reorders them to fill a gap. A block wider than a page is split between columns. `fr.layout.order` sets the order.
+- **Function blocks.** `with d.group("P1", "Pump 1"):` groups the devices made inside it. Layout packs whole blocks onto pages, left to right, in order, and never reorders them to fill a gap. A block wider than a page is split between columns. `fr.layout.order` sets the order.
 - **Page ends.** A page holds the blocks whose widths sum to the content width, 1312 grid units on the house A3 sheet. A column's width is the room it took when placed: symbols, pin labels, link markers and the column gap. Read how many pages a build took from `fr.readability(result)` (`fill_percent` of each page), not from positions. A page ends at the first block that does not fit, or at the end of a drawing set.
 - **Current paths.** Layout finds a current path where each net between two devices holds exactly two poles. A pole is the pair of pins a symbol passes current through, such as a coil or one contact. The path stands as one column, top to bottom, with straight wires. A net of three or more poles ends a path.
 - **How to author a path.** Author each path with `fr.series`. `fr.series(a, b, c, wire=...)` wires every hop pole to pole, so its elements form a path.
-- **Block edges end a path.** A path never crosses from one function block into the next. When the two blocks land on different pages, the wire between them is cut into a marker pair. Keep each circuit inside one block. A device with two or more functions can split across blocks, a coil here and a contact there. A function of such a device, written in another block's `fr.series`, draws in that block, and its coil's contact table names that page.
+- **Block edges end a path.** A path never crosses from one group block into the next. When the two blocks land on different pages, the wire between them is cut into a marker pair. Keep each circuit inside one block. A device with two or more functions can split across blocks, a coil here and a contact there. A function of such a device, written in another block's `fr.series`, draws in that block, and its coil's contact table names that page.
 - **Tall paths.** A path taller than the page continues at the top of the next column, on the same sheet while there is room, then on the next sheet. The wire across each cut becomes a marker pair. The path keeps its order, and nothing runs off the page.
 - **Coils on PLC channels.** A coil that a PLC channel drives stands under that channel's pin, always, whatever the row spacing. A column too tall for the page continues as tall paths do.
 - **Box pins in marking order.** A box prints its pins in marking order, whatever order its wired partners stand in, and the columns hung under it follow those pins.
@@ -5131,7 +5161,7 @@ def relays(c):
     plus, minus = supply(c)
     c.dc_supply("24VDC", plus=plus[1], minus=minus[1], voltage=24)
     for i in range(1, 13):
-        with c.function(f"F{i}", f"Relay {i}"):
+        with c.group(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
         fr.series(plus, k.coil, minus, wire=(BU, 0.75))
 
@@ -5143,7 +5173,7 @@ fed, _ = draw(relays)
 
 The pump-station example in the examples repository has this shape.
 
-1. One unit per cabinet, and one function block per circuit: incoming supply, control supply, PLC, one block per motor starter.
+1. One unit per cabinet, and one group block per circuit: incoming supply, control supply, PLC, one block per motor starter.
 2. Keep every device of a circuit inside its block, so no path crosses a block edge. Put each series in the block of the circuit it belongs to. If the page that results reads badly, report it; a block chosen to shape the page hides a layout defect.
 3. Declare each supply where it starts: `d.ac_supply` on the incoming terminals, `d.dc_supply` on the 24 V strip.
 4. Distribute through terminal strips with named, bridged runs, and give each consumer its own terminal.
@@ -5163,7 +5193,7 @@ Authored numbers live on the profile. A unit sets its own in its body, and a uni
 def circuits(c, hide):
     plus, minus = supply(c)
     for i in range(1, 34):
-        with c.function(f"F{i}", f"Relay {i}"):
+        with c.group(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
             fr.series(plus, k.coil, minus, wire=(BU, 0.75))
     c.layout.profile(hide_unused_pins=hide)
@@ -5216,7 +5246,7 @@ def drawn(body):
 def blocks(c, hint=None, count=3):
     groups = {}
     for i in range(1, count + 1):
-        with c.function(f"F{i}", f"Relay {i}") as group:
+        with c.group(f"F{i}", f"Relay {i}") as group:
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
             feed = c.terminal_strip(f"X{i}", "DEMO-TB-2.5", 2)
             fr.series(feed, k.coil, feed, wire=(BU, 0.75))  # a symbol with nothing connected is not drawn
@@ -5244,7 +5274,7 @@ The profile sets the numbers, and the hints set the page order.
 def numbers(c):
     plus, minus = supply(c)
     for i in range(1, 34):
-        with c.function(f"F{i}", f"Relay {i}"):
+        with c.group(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
             fr.series(plus, k.coil, minus, wire=(BU, 0.75))
 
@@ -5278,7 +5308,7 @@ The numbers that tell whether the printed pages can be read are in `fr.readabili
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/readability/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/readability/index.md -->
 
 # Reading the pages as numbers
 
@@ -5327,7 +5357,7 @@ def measured(c):
     for i in range(1, 6):
         k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
         h = c.device(f"H{i}", "DEMO-LAMP-24")
-        fr.series(plus, k.co_1.no, h.lamp, minus, wire=(BU, 0.75))
+        fr.series(plus, k.co_1.make, h.lamp, minus, wire=(BU, 0.75))
     return Cabinet()
 
 
@@ -5374,7 +5404,7 @@ def rows_unit(c):
     dc = c.dc_supply("24VDC", c.device("G1", "DEMO-PSU-24").output)
     k = c.device("K1", "DEMO-RLY-2CO-24")
     h = c.device("H1", "DEMO-LAMP-24")
-    fr.series(dc.plus, k.co_1.no, h.lamp, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, k.co_1.make, h.lamp, dc.minus, wire=(BU, 0.75))
     return Cabinet()
 
 
@@ -5390,7 +5420,7 @@ assert {"U1-K1", "U1-H1"} <= set(fr.derive.drawn_designations(result.model, wide
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/overview/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/overview/index.md -->
 
 # The system overview
 
@@ -5408,7 +5438,7 @@ With no document in the build there is no PDF, so the page has no links. The pag
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/guide/AGENTS/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/guide/AGENTS/index.md -->
 
 # For coding agents
 
@@ -5425,7 +5455,7 @@ your project's `CLAUDE.md` or `AGENTS.md` so every agent that works on the proje
 
 The part-file format is in
 [the part-file contract](https://olejbondahl.github.io/fransys/X.Y.Z/contracts/part-file/index.md), at the same version path.
-For type checking a design script, read [Type checking](https://olejbondahl.github.io/fransys/0.23.62/guide/keywords/index.md#type-checking).
+For type checking a design script, read [Type checking](https://olejbondahl.github.io/fransys/0.23.63/guide/keywords/index.md#type-checking).
 
 ## Offline fallback
 
@@ -5442,7 +5472,7 @@ are the reference.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/contracts/part-file/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/contracts/part-file/index.md -->
 
 # Part-file contract
 
@@ -5517,7 +5547,7 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 | Field | Type | Meaning |
 |---|---|---|
 | `name` | string | Function name, stamped onto every instance |
-| `kind` | string | A `FunctionKind` value: `"coil"`, `"contact_no"`, `"contact_nc"`, `"contact_co"`, `"protection"`, `"switch"`, `"terminal"`, `"connector"`, `"plc_channel"`, `"supply"`, `"load"`, `"sensor"`, `"signal"`, `"actuator"`, `"generic"` |
+| `kind` | string | A `FunctionKind` value: `"coil"`, `"contact_make"`, `"contact_break"`, `"contact_changeover"`, `"protection"`, `"switch"`, `"terminal"`, `"connector"`, `"plc_channel"`, `"supply"`, `"load"`, `"sensor"`, `"signal"`, `"actuator"`, `"generic"` |
 | `symbol` | string | Optional. Symbol key: a lowercase, hyphenated slug naming a symbol in `electrical-symbols`. A function with no `symbol` gets no authored `layout.symbol_choice`, and the layout engine's rules by kind apply |
 | `energy` | string | Optional, on a supply or load function only: `"in"` or `"out"`. Default: load in, supply out. Any other kind fails lint (`ENERGY_ON_NON_POWER`) |
 | `potential` | string | `"PE"` on a PE terminal; `role = "pe"` there fails lint (`PE_ROLE_ON_TERMINAL`) |
@@ -5529,8 +5559,8 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 | Field | Type | Meaning |
 |---|---|---|
 | `name` | string | The part's own terminal marking (`"13"`, `"A1"`). Unique within the part, except pins of connectors that print a label. Name a terminal as the device prints it (`IN1+`, `OUT-`); where printed names repeat on the part, by its function, numbered (`L`, `N`, `PE`, `24V1`, `GND1`, `S24V`, `F24V1`) (owner 2026-09-26, parts-0005) |
-| `role` | string | A pin's boundary and pin role in one word: `"generic"`, `"internal"`, `"external"`, `"pe"`, or a throw role `"common"`, `"break"` (closed at rest), `"make"` (closed when operated). Every port of a `contact_co` function takes a throw role, whatever its pin name (`CHANGEOVER_ROLE`, decisions model-0091, parts-0007) |
-| `symbol_port` | string | Optional. The role-named port of `symbol` this port maps to, e.g. `"in"`, `"out"`. A port with no `symbol_port` keeps its own name. A `symbol_port` on a function with no `symbol` is a lint error (`SYMBOL_PORT_WITHOUT_SYMBOL`). A `contact_co` port takes none: the drawing binds a changeover by its throw roles (`CHANGEOVER_SYMBOL_PORT`). A `connector` pin binds `in`, the wire side of its symbol: `out` stands at the mating face beside `mate` (`CONNECTOR_PIN_NOT_ON_WIRE_SIDE`) |
+| `role` | string | A pin's boundary and pin role in one word: `"generic"`, `"internal"`, `"external"`, `"pe"`, or a throw role `"common"`, `"break"` (closed at rest), `"make"` (closed when operated). Every port of a `contact_changeover` function takes a throw role, whatever its pin name (`CHANGEOVER_ROLE`, decisions model-0091, parts-0007) |
+| `symbol_port` | string | Optional. The role-named port of `symbol` this port maps to, e.g. `"in"`, `"out"`. A port with no `symbol_port` keeps its own name. A `symbol_port` on a function with no `symbol` is a lint error (`SYMBOL_PORT_WITHOUT_SYMBOL`). A `contact_changeover` port takes none: the drawing binds a changeover by its throw roles (`CHANGEOVER_SYMBOL_PORT`). A `connector` pin binds `in`, the wire side of its symbol: `out` stands at the mating face beside `mate` (`CONNECTOR_PIN_NOT_ON_WIRE_SIDE`) |
 | `marking` | string | Optional. What a drawing prints on this pin, when it differs from `name`. Omit it to print `name`; write `""` to print nothing |
 | `side` | string | Optional: `"line"` or `"load"`; else the marking fills it (parts-0010). A two-port function that a series passes through needs it when its marking gives no side |
 | `conductor` | string | Optional: `"L1"`, `"L2"`, `"L3"`, `"N"`, `"L+"`, `"L-"`, `"M"`; not `"PE"` (use `role = "pe"`), filled likewise |
@@ -5549,10 +5579,10 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 A `protective` link is a fuse or breaker, closed in service. It ends the physical net but not the
 supply rail (decision model-0122). An overload's main path is `conductive`.
 
-In a `contact_co` function, every `switched` link joins the `common` port to a `break` or a
+In a `contact_changeover` function, every `switched` link joins the `common` port to a `break` or a
 `make` port (`CHANGEOVER_LINK`). Two `make` ports and no `break`: `two-make-contact` (`no`, `no2`).
 
-Rest state (decision parts-0008): a `contact_no` or `contact_nc` may omit `rest` and must agree
+Rest state (decision parts-0008): a `contact_make` or `contact_break` may omit `rest` and must agree
 if it writes it. A `switch` or `generic` function must write `rest`. Lint, all
 `ERROR`: `SWITCHED_LINK_WITHOUT_REST`, `REST_DISAGREES_WITH_KIND`, `REST_ON_UNSWITCHED_LINK`,
 `CONTACT_WITHOUT_SWITCHED_LINK`, and `SYMBOL_REST_MISMATCH` (`make-contact` is open and
@@ -5785,7 +5815,7 @@ files, no Fransys code inside it.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/contracts/part-file-connectors/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/contracts/part-file-connectors/index.md -->
 
 # Part-file contract: connectors
 
@@ -5856,18 +5886,18 @@ field yet.
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/api/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/api/index.md -->
 
 # API reference
 
 Every name each public surface exports.
 
-- [`fransys`](https://olejbondahl.github.io/fransys/0.23.62/api/fransys/index.md)
-- [`fransys_model.derive`](https://olejbondahl.github.io/fransys/0.23.62/api/derive/index.md)
+- [`fransys`](https://olejbondahl.github.io/fransys/0.23.63/api/fransys/index.md)
+- [`fransys_model.derive`](https://olejbondahl.github.io/fransys/0.23.63/api/derive/index.md)
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/api/fransys/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/api/fransys/index.md -->
 
 # `fransys`
 
@@ -5910,14 +5940,14 @@ Does not raise on findings, write files or draw a page for a model that was neve
 ### design
 
 ```python
-def design(*libraries: str | ModuleType, place: str | None=None, wiring: Mapping[WiringRow, RowValue] | None=None) -> Design
+def design(*libraries: str | ModuleType, location: str | None=None, wiring: Mapping[WiringRow, RowValue] | None=None) -> Design
 ```
 
 Core: start a `Design` from part libraries or generated parts modules.
 
 Each library is checked fresh.
 
-`place` names the first location, as a bare tag. `wiring` maps rows (`fr.DC_SUPPLY`, ...)
+`location` names the first location, as a bare tag. `wiring` maps rows (`fr.DC_SUPPLY`, ...)
 to a colour or a (colour, size): it replaces those IEC 60204-1 default rows for the design.
 
 Does not write files, build, or create devices.
@@ -6064,7 +6094,7 @@ def poles(*functions: object, selector: bool=False) -> Poles
 
 Core: Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.
 
-A changeover group gives `q.no` and `q.nc`; `selector=True` turns its throws to the line.
+A changeover group gives `q.make` and `q.brk`; `selector=True` turns its throws to the line.
 Does not wire anything: a series wires the group.
 
 ### readability
@@ -6160,7 +6190,7 @@ def series(*elements: object, wire: WireArg=None, net: str | None=None) -> None
 Core: Wire the elements end to end: each one's load to the next one's line, one wire per pole.
 
 `wire=` is a size, a table of rows, one `(colour, size)`, or one per pole in a tuple;
-`fr.BUSBAR` or `fr.TRACE` joins by a link of that kind: no wire, the pins share a net.
+`fr.BUSBAR` joins by a link of that kind: no wire, the pins share a net.
 `net=` names the net the wired pins belong to; every call naming it adds to the one net.
 The handles must belong to one design, or to a unit's interface strip and its container's.
 Does not create devices or decide the drawing.
@@ -6315,7 +6345,10 @@ Does not have a `mid` rail unless the source has an M conductor.
 class Design
 ```
 
-One circuit under construction, built through one engine `Design`.
+One design under construction, built through one engine `Design`.
+
+The levels are circuit (implicit: `fr.series` makes it), group (`d.group`), unit (`d.add`)
+and system (the whole integrated design).
 
 Does not start a design: call fr.design.
 
@@ -6587,7 +6620,7 @@ class TerminalStrip
 
 One strip: `X1[3]` is its terminal 3, made on first use and the same handle after.
 
-A terminal joins the function block it is first taken in, else the strip's own group.
+A terminal joins the group block it is first taken in, else the strip's own group.
 Does not pick a terminal for `X1[3]`: a number is explicit; `take` picks the next free ones.
 
 ### Throw
@@ -6740,12 +6773,6 @@ GENERIC: NetClass
 SIGNAL: NetClass
 ```
 
-### TRACE
-
-```python
-TRACE: ConductorKind
-```
-
 ### derive
 
 ```python
@@ -6766,7 +6793,7 @@ layout: _LayoutVerbs
 
 ---
 
-<!-- source: https://olejbondahl.github.io/fransys/0.23.62/api/derive/index.md -->
+<!-- source: https://olejbondahl.github.io/fransys/0.23.63/api/derive/index.md -->
 
 # `fransys_model.derive`
 
@@ -6990,6 +7017,22 @@ def box_port_text(function: str, port: str) -> str
 ```
 
 An item view's box port name, `<function>.<port>`: the one place that text is built.
+
+### bridge_lane_count
+
+```python
+def bridge_lane_count(lanes: BridgeLanes) -> int
+```
+
+The distinct lanes `lanes` uses (the highest lane plus one), not one per group.
+
+### bridge_lanes
+
+```python
+def bridge_lanes(groups: tuple[int | None, ...]) -> BridgeLanes
+```
+
+Each bridged run's lane, from `groups` (each row's `bridged_run`), by group number.
 
 ### bridge_piece_key
 
@@ -7219,7 +7262,7 @@ The (part, name) of every changeover function template (its kind is the one fact
 def changeover_throws(model: Model, function: Id[Function]) -> tuple[Throws, ...]
 ```
 
-The poles of the `CONTACT_CO` function `function`, one `Throws` per common port.
+The poles of the `CONTACT_CHANGEOVER` function `function`, one `Throws` per common port.
 
 A common port gets a `Throws` when a `switched` internal link joins it to a `BREAK` or `MAKE`
 port of the same function. Roles come from the part's `PortTemplate`s, never a pin name.
@@ -7227,7 +7270,7 @@ Sorted by `common`; it never raises. Cached on `model.digest`.
 
 Args:
     model: The model to read.
-    function: The `CONTACT_CO` function whose poles are found.
+    function: The `CONTACT_CHANGEOVER` function whose poles are found.
 
 Returns:
     One `Throws` per common port, sorted by `common`; empty for a function that is not a
@@ -7372,7 +7415,7 @@ An id that is no conductor of `model` raises `KeyError`.
 def conductor_of(template: PortTemplate) -> ConductorMark | None
 ```
 
-The conductor of a pin: the stated mark, else the one its marking names (`CONDUCTOR_MARKS`).
+The conductor of a pin: the stated mark, else the one its marking names (`ConductorMark.of`).
 
 The marking is the pin's printed one, else its name. A marking that names no conductor gives
 none. Example: a pin marked `U1` is `L1`; a pin marked `13` has none.
@@ -8722,7 +8765,7 @@ def implied_rest(kind: FunctionKind) -> str | None
 
 `open` or `closed` for a contact kind that implies its rest state, else `None`.
 
-Example: `contact_no` is `open`; a changeover and a switch imply none.
+Example: `contact_make` is `open`; a changeover and a switch imply none.
 
 ### internal_links
 
@@ -8752,7 +8795,7 @@ Raises:
 def is_bridge(model: Model, conductor: Id[Conductor]) -> bool
 ```
 
-Whether `conductor` bridges two terminals of a strip: a `JUMPER` only.
+Whether `conductor` bridges two terminals of a strip: a `BRIDGE` only.
 
 ### is_cable
 
@@ -9090,22 +9133,6 @@ Returns:
 Raises:
     SchemaError: `node` is not an aspect node of `model`.
 
-### jumper_lane_count
-
-```python
-def jumper_lane_count(lanes: JumperLanes) -> int
-```
-
-The distinct lanes `lanes` uses (the highest lane plus one), not one per group.
-
-### jumper_lanes
-
-```python
-def jumper_lanes(groups: tuple[int | None, ...]) -> JumperLanes
-```
-
-Each jumper group's lane, from `groups` (each row's `jumper_group`), by group number.
-
 ### keep_whole_sets
 
 ```python
@@ -9217,7 +9244,7 @@ def link_state(model: Model, function: Id[Function], link: Id[InternalLink]) -> 
 The state in which the internal link `link` of the contact `function` is closed.
 
 A switched link's declared `rest` decides first (closed is `"rest"`, open `"operated"`).
-Otherwise `CONTACT_NO` implies `"operated"`, `CONTACT_NC` `"rest"`, and `CONTACT_CO` the roles
+Otherwise `CONTACT_MAKE` implies `"operated"`, `CONTACT_BREAK` `"rest"`, and `CONTACT_CHANGEOVER` the roles
 of the link's ends through `_pole` (common to `BREAK` `"rest"`, to `MAKE` `"operated"`).
 Anything else is `"both"`, an unknown id too; it never raises.
 
@@ -9498,7 +9525,7 @@ def new_in_revision_findings(model: Model, unit: Id[Unit], source: NumberingPins
 def no_conductor_at(model: Model, port: Id[Port]) -> bool
 ```
 
-Whether no conductor (wire, jumper, cable core or link) ends at `port`.
+Whether no conductor (wire, bridge, cable core or link) ends at `port`.
 
 Unlike `unconnected_ports`, a mate or a declared net does not count.
 
@@ -10226,7 +10253,7 @@ this holds for it or its mated pin, or a parent's black box needs it.
 def port_is_unused(model: Model, port: Id[Port]) -> bool
 ```
 
-Whether no conductor (wire, jumper, cable core or link) ends at `port` and no net has it.
+Whether no conductor (wire, bridge, cable core or link) ends at `port` and no net has it.
 
 A mate does not count. This is the one test of an unused port; a function is unused when all
 its ports are (`function_is_unused`).
@@ -10905,7 +10932,7 @@ def ring_out_rows(model: Model, document: Id[Document]) -> tuple[RingOutRow, ...
 The wires, then the cores, then the bridges of `document`'s unit, each in its home's order.
 
 Wires are `wire_rows`, cores `cable_rows` of the unit's `cable_list_rows`, a bridge a pair of
-consecutive members of a `TerminalRow.jumper_group`; nothing is sorted here.
+consecutive members of a `TerminalRow.bridged_run`; nothing is sorted here.
 
 Raises:
     KeyError: `document` names no document of `model`.
@@ -11924,7 +11951,7 @@ def wire_rows(model: Model, *, unit: Id[Unit] | None=None, context: Id[AspectNod
 
 One `WireRow` per `wire`-faceted `WIRE` conductor no harness carries, by `(from, to, id)`.
 
-A jumper, a cable core, a link and a harness wire never get a row. `from`/`to` are
+A bridge, a cable core, a link and a harness wire never get a row. `from`/`to` are
 the ends as the list prints them (`unit` and `context` act the same); `label` is `wire_text`.
 
 ### wired_inside_outside
@@ -12038,6 +12065,22 @@ class BoxPort
 ```
 
 A port of an item view: its printed box name and its rank in the box.
+
+### BridgeLane
+
+```python
+class BridgeLane
+```
+
+One bridged run's row span and its lane; `first` and `last` are 0-based row indexes.
+
+### BridgeLanes
+
+```python
+class BridgeLanes
+```
+
+Every bridged run's lane, in group-number order.
 
 ### BridgePieceRow
 
@@ -12181,10 +12224,9 @@ class ConductorKind
 What physical realisation a `Conductor` is.
 
 Example: a panel wire is `WIRE`; one core of the invented cable `W012` example
-is `CORE`; a bridge between two terminals is `JUMPER`.
-`JUMPER`, `MOUNT`, `BUSBAR`, `TRACE` and `LEAD` are links: a bridge between terminals,
-plug-on contacts, a rack's power jumper, board copper between two pins,
-a device's own lead ending in a pin of a fitted connector.
+is `CORE`; a bridge between two terminals is `BRIDGE`.
+`BRIDGE`, `MOUNT` and `BUSBAR` are links: a bridge between terminals,
+plug-on contacts, a rack's power bridge.
 A link joins its net and is never a wire: it has no `WireFacet`.
 
 ### ConnectorPin
@@ -12528,8 +12570,8 @@ class FunctionKind
 
 What kind of `Function` an item exposes.
 
-Example: the relay `-K1` example has one `COIL` function and `CONTACT_NO`/
-`CONTACT_CO` functions for its contacts.
+Example: the relay `-K1` example has one `COIL` function and `CONTACT_MAKE`/
+`CONTACT_CHANGEOVER` functions for its contacts.
 
 ### FunctionSymbol
 
@@ -12682,22 +12724,6 @@ class ItemPage
 ```
 
 One drawing page that shows an item: the PDF, the page's destination and its text.
-
-### JumperLane
-
-```python
-class JumperLane
-```
-
-One jumper group's row span and its lane; `first` and `last` are 0-based row indexes.
-
-### JumperLanes
-
-```python
-class JumperLanes
-```
-
-Every jumper group's lane, in group-number order.
 
 ### KeepWhole
 
@@ -13505,7 +13531,7 @@ class TerminalRow
 One terminal of a strip's connection list.
 
 An unused terminal has empty `internal`/`external` tuples; bridged terminals share one
-`jumper_group` number. `internal_ends` and `external_ends`
+`bridged_run` number. `internal_ends` and `external_ends`
 are the rendered far-end port designations of those conductors, aligned index for index
 with `internal` and `external`: `internal_ends[i]` is where `internal[i]` goes. After those come
 the open cores landing there (`-W1 GY spare`), which have no conductor. Given a

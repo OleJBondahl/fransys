@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/findings-render/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/findings-render/">
       
       
       
@@ -2026,7 +2026,7 @@
 <td>render</td>
 <td>consumer</td>
 <td>A drawing set holds symbols but every net of them has its other end in another set, so the core path gives it no page. The message names the set.</td>
-<td>Put the set's functions in the unit and location of the functions they are wired to. Write: r = d.location("R", "Room"), then d.device("K1", "DEMO-RLY-2CO-24", place=r) with the same place.</td>
+<td>Put the set's functions in the unit and location of the functions they are wired to. Write: r = d.location("R", "Room"), then d.device("K1", "DEMO-RLY-2CO-24", location=r) with the same place.</td>
 </tr>
 <tr>
 <td><a id="spare_functions"></a>SPARE_FUNCTIONS</td>
@@ -2106,7 +2106,7 @@
 <td>render</td>
 <td>consumer</td>
 <td>A one-line title-block field (title, number, customer, revision, date, author, page title, scope or sheet counter) does not fit its cell.</td>
-<td>Shorten the field the message names. Write: d.project(title=<shorter text>, number=<number>, customer=<shorter text>, revision=<n>, author=<shorter text>) for the title, number, customer, revision or author, or d.function(<name>, <shorter text>) for a page title: the text of a block the page draws.</td>
+<td>Shorten the field the message names. Write: d.project(title=<shorter text>, number=<number>, customer=<shorter text>, revision=<n>, author=<shorter text>) for the title, number, customer, revision or author, or d.group(<name>, <shorter text>) for a page title: the text of a block the page draws.</td>
 </tr>
 <tr>
 <td><a id="unknown_symbol_key"></a>UNKNOWN_SYMBOL_KEY</td>
@@ -2177,7 +2177,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

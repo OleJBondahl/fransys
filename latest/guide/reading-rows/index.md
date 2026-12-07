@@ -8,7 +8,7 @@ The columns of each list are the `[[lists.<name>.columns]]` tables of the settin
 
 - `export_form_of(model)` gives the `[export]` record of a build: the report kinds, the name signs, `data_dir` and the CSV delimiter, encoding, quoting and newline. `export_path(form, name)` is a file's path from `out_dir`, `export_bytes(form, name, text)` its bytes, and `csv_dialect(form)` the `csv` dialect of the CSV form.
 - `list_columns(model, name)` gives the row field names the list prints, in order. By default `bom` is `('mpn', 'revision', 'manufacturer', 'description', 'count', 'designations')`, `plc` is `('pin', 'channel_name', 'signal', 'signal_name', 'description', 'wired_to')` and `wires` is `('from_', 'to', 'colour', 'cross_section_mm2', 'label')`. `connectors` holds the connector fields, then the pin fields (`marking`, `net`, `mate_port_designation`, `ends`); a line repeats the connector fields on each pin.
-- `list_pdf_columns(model, name)` gives the columns the PDF prints, where they differ from the CSV: `terminal` leaves out `jumper_group`, `cables` leaves out `pairs`, and `connectors` prints the pin fields only. It raises for a list with no `pdf_columns`.
+- `list_pdf_columns(model, name)` gives the columns the PDF prints, where they differ from the CSV: `terminal` leaves out `bridged_run`, `cables` leaves out `pairs`, and `connectors` prints the pin fields only. It raises for a list with no `pdf_columns`.
 - `list_pdf_heading(model, name, field)` gives the heading a PDF table prints for a column: the `[words]` text of its `pdf` key. It raises when the list has no such column.
 - `list_csv_header(model, name, field)` gives the header cell the CSV writes for a column: the `[words]` text of its `csv` key.
 - `CELL_SEPARATOR` is `'; '`. It joins the parts of one list cell that holds more than one value, such as several far ends of a terminal. Empty parts are left out.
@@ -32,7 +32,7 @@ Every row is a frozen record. A row is the one shape an output reads, so the lay
 - `BoardNetlist` is a board's parts, footprints and nets. Fields: `board`, `board_designation`, `parts`, `nets` and `without_footprint`. `without_footprint` lists the board's parts whose part carries no footprint; a netlist cannot place them, so `parts` omits them. An accessory prints its holder's designation, so it is never listed.
 - `NetlistPart` is one placed part of a `BoardNetlist`. Fields: `item`, `designation` (relative to the board), `mpn`, `footprint_library`, `footprint_name` and `installed`. `installed` is the item's own flag: a part not installed stays listed, and the output decides what to do with it.
 - `NetlistNet` is one net of a `BoardNetlist`. Fields: `name` and `pins`, the ports it joins.
-- `TerminalRow` is one terminal of a strip's connection list. Fields: `terminal`, `designation`, `group`, `index`, `internal`, `external`, `internal_ends`, `external_ends`, `jumper_group`. An unused terminal has empty `internal` and `external` tuples. Bridged terminals share one `jumper_group` number. The `internal_ends[i]` is the far end of `internal[i]`, and the same for `external`.
+- `TerminalRow` is one terminal of a strip's connection list. Fields: `terminal`, `designation`, `group`, `index`, `internal`, `external`, `internal_ends`, `external_ends`, `bridged_run`. An unused terminal has empty `internal` and `external` tuples. Bridged terminals share one `bridged_run` number. The `internal_ends[i]` is the far end of `internal[i]`, and the same for `external`.
 
 ## Row functions
 

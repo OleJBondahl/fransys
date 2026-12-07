@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/reading/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/reading/">
       
       
       
@@ -1973,7 +1973,7 @@ A box draws the pins of an energy-in function above those of an energy-out one.<
 <p><code>gives_energy(model, function)</code> is <code>True</code> when <code>function</code> gives energy out: its part's
 declared <code>energy</code> when it has one, else <code>True</code> for a <code>supply</code>, else <code>False</code>. A box draws
 a function that takes or gives energy above a signal function.</p>
-<p><code>no_conductor_at(model, port)</code> is <code>True</code> when no conductor (wire, jumper, cable core
+<p><code>no_conductor_at(model, port)</code> is <code>True</code> when no conductor (wire, bridge, cable core
 or link) ends at <code>port</code>. Unlike <code>unconnected_ports</code>, a mate or a declared net does not count.</p>
 <p><code>port_is_unused(model, port)</code> is <code>True</code> when no conductor ends at <code>port</code> and no declared
 net has it. A mate does not count. <code>function_is_unused(model, function)</code> is <code>True</code> when
@@ -2000,7 +2000,7 @@ designations joined by one space in a fixed order, the text the wire list and sl
 <p><code>fransys.derive.boundary(model, unit)</code> returns a unit's interface functions
 as a tuple of function ids in id order. Any function kind can be a boundary.</p>
 <p><code>fransys.derive.FunctionKind</code> is the enum of a <code>Function</code>'s <code>kind</code>: <code>COIL</code>,
-<code>CONTACT_NO</code>, <code>TERMINAL</code>, <code>CONNECTOR</code>, <code>SUPPLY</code>, and so on. <code>FunctionKind.carries_energy</code> is true for <code>SUPPLY</code> and <code>LOAD</code>, the kinds that may declare an energy direction.</p>
+<code>CONTACT_MAKE</code>, <code>TERMINAL</code>, <code>CONNECTOR</code>, <code>SUPPLY</code>, and so on. <code>FunctionKind.carries_energy</code> is true for <code>SUPPLY</code> and <code>LOAD</code>, the kinds that may declare an energy direction.</p>
 <p><code>fransys.derive.connector_facets(model)</code> returns every <code>connector</code> facet, by the function
 template it describes, as a <code>frozendict[Id[FunctionTemplate], ConnectorFacet]</code>.</p>
 <h2 id="rows">Rows</h2>
@@ -2105,7 +2105,7 @@ A pin handle such as <code>housing[1]</code> has an <code>.id</code>; an item is
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>  <span class="c1"># no document: no layout</span>
 <span class="n">model</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">model</span>
-<span class="n">ids</span> <span class="o">=</span> <span class="p">{</span><span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="p">}</span>
+<span class="n">ids</span> <span class="o">=</span> <span class="p">{</span><span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="p">}</span>  <span class="c1"># the record field is still `tag`; it becomes `designation` at S4</span>
 
 <span class="p">(</span><span class="n">unit_id</span><span class="p">,)</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">units</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
 <span class="n">release</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">unit_release</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">unit_id</span><span class="p">)</span>
@@ -2156,7 +2156,7 @@ A pin handle such as <code>housing[1]</code> has an <code>.id</code>; an item is
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

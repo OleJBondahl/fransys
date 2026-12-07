@@ -221,6 +221,22 @@ def box_port_text(function: str, port: str) -> str
 
 An item view's box port name, `<function>.<port>`: the one place that text is built.
 
+### bridge_lane_count
+
+```python
+def bridge_lane_count(lanes: BridgeLanes) -> int
+```
+
+The distinct lanes `lanes` uses (the highest lane plus one), not one per group.
+
+### bridge_lanes
+
+```python
+def bridge_lanes(groups: tuple[int | None, ...]) -> BridgeLanes
+```
+
+Each bridged run's lane, from `groups` (each row's `bridged_run`), by group number.
+
 ### bridge_piece_key
 
 ```python
@@ -449,7 +465,7 @@ The (part, name) of every changeover function template (its kind is the one fact
 def changeover_throws(model: Model, function: Id[Function]) -> tuple[Throws, ...]
 ```
 
-The poles of the `CONTACT_CO` function `function`, one `Throws` per common port.
+The poles of the `CONTACT_CHANGEOVER` function `function`, one `Throws` per common port.
 
 A common port gets a `Throws` when a `switched` internal link joins it to a `BREAK` or `MAKE`
 port of the same function. Roles come from the part's `PortTemplate`s, never a pin name.
@@ -457,7 +473,7 @@ Sorted by `common`; it never raises. Cached on `model.digest`.
 
 Args:
     model: The model to read.
-    function: The `CONTACT_CO` function whose poles are found.
+    function: The `CONTACT_CHANGEOVER` function whose poles are found.
 
 Returns:
     One `Throws` per common port, sorted by `common`; empty for a function that is not a
@@ -602,7 +618,7 @@ An id that is no conductor of `model` raises `KeyError`.
 def conductor_of(template: PortTemplate) -> ConductorMark | None
 ```
 
-The conductor of a pin: the stated mark, else the one its marking names (`CONDUCTOR_MARKS`).
+The conductor of a pin: the stated mark, else the one its marking names (`ConductorMark.of`).
 
 The marking is the pin's printed one, else its name. A marking that names no conductor gives
 none. Example: a pin marked `U1` is `L1`; a pin marked `13` has none.
@@ -1952,7 +1968,7 @@ def implied_rest(kind: FunctionKind) -> str | None
 
 `open` or `closed` for a contact kind that implies its rest state, else `None`.
 
-Example: `contact_no` is `open`; a changeover and a switch imply none.
+Example: `contact_make` is `open`; a changeover and a switch imply none.
 
 ### internal_links
 
@@ -1982,7 +1998,7 @@ Raises:
 def is_bridge(model: Model, conductor: Id[Conductor]) -> bool
 ```
 
-Whether `conductor` bridges two terminals of a strip: a `JUMPER` only.
+Whether `conductor` bridges two terminals of a strip: a `BRIDGE` only.
 
 ### is_cable
 
@@ -2320,22 +2336,6 @@ Returns:
 Raises:
     SchemaError: `node` is not an aspect node of `model`.
 
-### jumper_lane_count
-
-```python
-def jumper_lane_count(lanes: JumperLanes) -> int
-```
-
-The distinct lanes `lanes` uses (the highest lane plus one), not one per group.
-
-### jumper_lanes
-
-```python
-def jumper_lanes(groups: tuple[int | None, ...]) -> JumperLanes
-```
-
-Each jumper group's lane, from `groups` (each row's `jumper_group`), by group number.
-
 ### keep_whole_sets
 
 ```python
@@ -2447,7 +2447,7 @@ def link_state(model: Model, function: Id[Function], link: Id[InternalLink]) -> 
 The state in which the internal link `link` of the contact `function` is closed.
 
 A switched link's declared `rest` decides first (closed is `"rest"`, open `"operated"`).
-Otherwise `CONTACT_NO` implies `"operated"`, `CONTACT_NC` `"rest"`, and `CONTACT_CO` the roles
+Otherwise `CONTACT_MAKE` implies `"operated"`, `CONTACT_BREAK` `"rest"`, and `CONTACT_CHANGEOVER` the roles
 of the link's ends through `_pole` (common to `BREAK` `"rest"`, to `MAKE` `"operated"`).
 Anything else is `"both"`, an unknown id too; it never raises.
 
@@ -2728,7 +2728,7 @@ def new_in_revision_findings(model: Model, unit: Id[Unit], source: NumberingPins
 def no_conductor_at(model: Model, port: Id[Port]) -> bool
 ```
 
-Whether no conductor (wire, jumper, cable core or link) ends at `port`.
+Whether no conductor (wire, bridge, cable core or link) ends at `port`.
 
 Unlike `unconnected_ports`, a mate or a declared net does not count.
 
@@ -3456,7 +3456,7 @@ this holds for it or its mated pin, or a parent's black box needs it.
 def port_is_unused(model: Model, port: Id[Port]) -> bool
 ```
 
-Whether no conductor (wire, jumper, cable core or link) ends at `port` and no net has it.
+Whether no conductor (wire, bridge, cable core or link) ends at `port` and no net has it.
 
 A mate does not count. This is the one test of an unused port; a function is unused when all
 its ports are (`function_is_unused`).
@@ -4135,7 +4135,7 @@ def ring_out_rows(model: Model, document: Id[Document]) -> tuple[RingOutRow, ...
 The wires, then the cores, then the bridges of `document`'s unit, each in its home's order.
 
 Wires are `wire_rows`, cores `cable_rows` of the unit's `cable_list_rows`, a bridge a pair of
-consecutive members of a `TerminalRow.jumper_group`; nothing is sorted here.
+consecutive members of a `TerminalRow.bridged_run`; nothing is sorted here.
 
 Raises:
     KeyError: `document` names no document of `model`.
@@ -5154,7 +5154,7 @@ def wire_rows(model: Model, *, unit: Id[Unit] | None=None, context: Id[AspectNod
 
 One `WireRow` per `wire`-faceted `WIRE` conductor no harness carries, by `(from, to, id)`.
 
-A jumper, a cable core, a link and a harness wire never get a row. `from`/`to` are
+A bridge, a cable core, a link and a harness wire never get a row. `from`/`to` are
 the ends as the list prints them (`unit` and `context` act the same); `label` is `wire_text`.
 
 ### wired_inside_outside
@@ -5268,6 +5268,22 @@ class BoxPort
 ```
 
 A port of an item view: its printed box name and its rank in the box.
+
+### BridgeLane
+
+```python
+class BridgeLane
+```
+
+One bridged run's row span and its lane; `first` and `last` are 0-based row indexes.
+
+### BridgeLanes
+
+```python
+class BridgeLanes
+```
+
+Every bridged run's lane, in group-number order.
 
 ### BridgePieceRow
 
@@ -5411,10 +5427,9 @@ class ConductorKind
 What physical realisation a `Conductor` is.
 
 Example: a panel wire is `WIRE`; one core of the invented cable `W012` example
-is `CORE`; a bridge between two terminals is `JUMPER`.
-`JUMPER`, `MOUNT`, `BUSBAR`, `TRACE` and `LEAD` are links: a bridge between terminals,
-plug-on contacts, a rack's power jumper, board copper between two pins,
-a device's own lead ending in a pin of a fitted connector.
+is `CORE`; a bridge between two terminals is `BRIDGE`.
+`BRIDGE`, `MOUNT` and `BUSBAR` are links: a bridge between terminals,
+plug-on contacts, a rack's power bridge.
 A link joins its net and is never a wire: it has no `WireFacet`.
 
 ### ConnectorPin
@@ -5758,8 +5773,8 @@ class FunctionKind
 
 What kind of `Function` an item exposes.
 
-Example: the relay `-K1` example has one `COIL` function and `CONTACT_NO`/
-`CONTACT_CO` functions for its contacts.
+Example: the relay `-K1` example has one `COIL` function and `CONTACT_MAKE`/
+`CONTACT_CHANGEOVER` functions for its contacts.
 
 ### FunctionSymbol
 
@@ -5912,22 +5927,6 @@ class ItemPage
 ```
 
 One drawing page that shows an item: the PDF, the page's destination and its text.
-
-### JumperLane
-
-```python
-class JumperLane
-```
-
-One jumper group's row span and its lane; `first` and `last` are 0-based row indexes.
-
-### JumperLanes
-
-```python
-class JumperLanes
-```
-
-Every jumper group's lane, in group-number order.
 
 ### KeepWhole
 
@@ -6735,7 +6734,7 @@ class TerminalRow
 One terminal of a strip's connection list.
 
 An unused terminal has empty `internal`/`external` tuples; bridged terminals share one
-`jumper_group` number. `internal_ends` and `external_ends`
+`bridged_run` number. `internal_ends` and `external_ends`
 are the rendered far-end port designations of those conductors, aligned index for index
 with `internal` and `external`: `internal_ends[i]` is where `internal[i]` goes. After those come
 the open cores landing there (`-W1 GY spare`), which have no conductor. Given a

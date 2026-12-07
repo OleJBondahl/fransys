@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/findings-build/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/findings-build/">
       
       
       
@@ -1785,7 +1785,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>Two or more ends of one cable print the same text in its drawing.</td>
-<td>Give each cable end its own text with distinct locations or distinct tags. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)</td>
+<td>Give each cable end its own text with distinct locations or distinct tags. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2)</td>
 </tr>
 <tr>
 <td><a id="multiline_string"></a>MULTILINE_STRING</td>
@@ -1857,7 +1857,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>Two items print the same product designation (location plus own label): both at one location or, unplaced, both unnumbered alike in one unit instance.</td>
-<td>Give each item a distinct location or label: place one elsewhere, or tag it. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)</td>
+<td>Give each item a distinct location or label: place one elsewhere, or tag it. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2)</td>
 </tr>
 <tr>
 <td><a id="reference_designation_duplicate"></a>REFERENCE_DESIGNATION_DUPLICATE</td>
@@ -1865,7 +1865,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>Two items in the function or location aspect print the same full reference designation (e.g. two unit instances at one location).</td>
-<td>Place the two items at different locations so their designations differ. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)</td>
+<td>Place the two items at different locations so their designations differ. Write: a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2)</td>
 </tr>
 <tr>
 <td><a id="toml_invalid"></a>TOML_INVALID</td>
@@ -1920,7 +1920,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

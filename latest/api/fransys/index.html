@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/api/fransys/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/api/fransys/">
       
       
       
@@ -2523,17 +2523,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#trace" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        TRACE
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#derive" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3516,17 +3505,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#trace" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        TRACE
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#derive" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3609,11 +3587,11 @@ render checks run only on a laid-out model (no <code>ERROR</code>, at least one 
 check always runs.</p>
 <p>Does not raise on findings, write files or draw a page for a model that was never laid out.</p>
 <h3 id="design">design</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">design</span><span class="p">(</span><span class="o">*</span><span class="n">libraries</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">ModuleType</span><span class="p">,</span> <span class="n">place</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">wiring</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">WiringRow</span><span class="p">,</span> <span class="n">RowValue</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Design</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">design</span><span class="p">(</span><span class="o">*</span><span class="n">libraries</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">ModuleType</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">wiring</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">WiringRow</span><span class="p">,</span> <span class="n">RowValue</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Design</span>
 </code></pre></div>
 <p>Core: start a <code>Design</code> from part libraries or generated parts modules.</p>
 <p>Each library is checked fresh.</p>
-<p><code>place</code> names the first location, as a bare tag. <code>wiring</code> maps rows (<code>fr.DC_SUPPLY</code>, ...)
+<p><code>location</code> names the first location, as a bare tag. <code>wiring</code> maps rows (<code>fr.DC_SUPPLY</code>, ...)
 to a colour or a (colour, size): it replaces those IEC 60204-1 default rows for the design.</p>
 <p>Does not write files, build, or create devices.</p>
 <h3 id="diff">diff</h3>
@@ -3696,7 +3674,7 @@ names give an empty Draft. Pass the result to <code>build</code> beside other dr
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">poles</span><span class="p">(</span><span class="o">*</span><span class="n">functions</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">selector</span><span class="p">:</span> <span class="nb">bool</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Poles</span>
 </code></pre></div>
 <p>Core: Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.</p>
-<p>A changeover group gives <code>q.no</code> and <code>q.nc</code>; <code>selector=True</code> turns its throws to the line.
+<p>A changeover group gives <code>q.make</code> and <code>q.brk</code>; <code>selector=True</code> turns its throws to the line.
 Does not wire anything: a series wires the group.</p>
 <h3 id="readability">readability</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">readability</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">BuildResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DrawnReading</span>
@@ -3754,7 +3732,7 @@ The text only reads the findings and their <code>CodeInfo</code>; it adds no rul
 </code></pre></div>
 <p>Core: Wire the elements end to end: each one's load to the next one's line, one wire per pole.</p>
 <p><code>wire=</code> is a size, a table of rows, one <code>(colour, size)</code>, or one per pole in a tuple;
-<code>fr.BUSBAR</code> or <code>fr.TRACE</code> joins by a link of that kind: no wire, the pins share a net.
+<code>fr.BUSBAR</code> joins by a link of that kind: no wire, the pins share a net.
 <code>net=</code> names the net the wired pins belong to; every call naming it adds to the one net.
 The handles must belong to one design, or to a unit's interface strip and its container's.
 Does not create devices or decide the drawing.</p>
@@ -3850,7 +3828,9 @@ Does not have a <code>mid</code> rail unless the source has an M conductor.</p>
 <h3 id="design_1">Design</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Design</span>
 </code></pre></div>
-<p>One circuit under construction, built through one engine <code>Design</code>.</p>
+<p>One design under construction, built through one engine <code>Design</code>.</p>
+<p>The levels are circuit (implicit: <code>fr.series</code> makes it), group (<code>d.group</code>), unit (<code>d.add</code>)
+and system (the whole integrated design).</p>
 <p>Does not start a design: call fr.design.</p>
 <h3 id="device">Device</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Device</span>
@@ -4008,7 +3988,7 @@ type than ours. <code>table(name)</code> gives any merged table of our TOML file
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">TerminalStrip</span>
 </code></pre></div>
 <p>One strip: <code>X1[3]</code> is its terminal 3, made on first use and the same handle after.</p>
-<p>A terminal joins the function block it is first taken in, else the strip's own group.
+<p>A terminal joins the group block it is first taken in, else the strip's own group.
 Does not pick a terminal for <code>X1[3]</code>: a number is explicit; <code>take</code> picks the next free ones.</p>
 <h3 id="throw">Throw</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Throw</span>
@@ -4086,9 +4066,6 @@ one and returns the other.</p>
 <h3 id="signal">SIGNAL</h3>
 <div class="highlight"><pre><span></span><code><span class="n">SIGNAL</span><span class="p">:</span> <span class="n">NetClass</span>
 </code></pre></div>
-<h3 id="trace">TRACE</h3>
-<div class="highlight"><pre><span></span><code><span class="n">TRACE</span><span class="p">:</span> <span class="n">ConductorKind</span>
-</code></pre></div>
 <h3 id="derive">derive</h3>
 <div class="highlight"><pre><span></span><code><span class="n">derive</span><span class="p">:</span> <span class="n">submodule</span>
 </code></pre></div>
@@ -4133,7 +4110,7 @@ one and returns the other.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

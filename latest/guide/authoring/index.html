@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/authoring/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/">
       
       
       
@@ -451,15 +451,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#name-a-place-and-a-function-block" class="md-nav__link">
+  <a href="#name-a-place-and-a-group-block" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Name a place and a function block
+        Name a place and a group block
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Name a place and a function block">
+    <nav class="md-nav" aria-label="Name a place and a group block">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1935,15 +1935,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#name-a-place-and-a-function-block" class="md-nav__link">
+  <a href="#name-a-place-and-a-group-block" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Name a place and a function block
+        Name a place and a group block
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Name a place and a function block">
+    <nav class="md-nav" aria-label="Name a place and a group block">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2122,7 +2122,7 @@
 
 
 <h1 id="authoring-a-design">Authoring a design</h1>
-<p>This page teaches how to write a design with <code>fr.design</code>: places, function blocks, devices, terminal
+<p>This page teaches how to write a design with <code>fr.design</code>: places, group blocks, devices, terminal
 strips, wires, cables, supplies, PLC requests and layout advice. Each task has one spelling, shown
 first written out and then with Python around it.</p>
 <p>A <code>Design</code> is one object with no global state. Every call returns a handle, never a string, and later calls take it. A design is a draft: <code>fr.build(d)</code> freezes it (see <code>build.md</code>).</p>
@@ -2130,16 +2130,16 @@ first written out and then with Python around it.</p>
 <p>Each task is shown twice and builds the same model both times. The easy level writes the circuit out,
 one device and one wire per line. The efficient level uses the same calls with Python around them: a
 loop over a table, a function for a circuit that repeats. Both use the same calls.</p>
-<p>The pairs below are: a function block with devices, and a terminal strip with a series. The branched series pair is on <code>series.md</code>.
+<p>The pairs below are: a group block with devices, and a terminal strip with a series. The branched series pair is on <code>series.md</code>.
 The sections after them list the one-call tasks.</p>
-<h2 id="name-a-place-and-a-function-block">Name a place and a function block</h2>
+<h2 id="name-a-place-and-a-group-block">Name a place and a group block</h2>
 <p>A place is where units and field devices stand: a room, a site, a ship's hold. <code>d.location("HOLD", text)</code>
-names it and returns its <code>fr.Location</code>; <code>place=</code> on <code>d.device</code> takes that handle and puts devices there. <code>fr.design(place="HOLD")</code> declares the default place, and <code>d.location("HOLD", "")</code> then returns its handle. A cabinet is not a place.
-It is a unit that holds components, units and wires (see <code>units.md</code>). A function block is one circuit,
-such as one pump's or one string's: <code>with d.function("LAMPS", text):</code> puts every device made inside it
+names it and returns its <code>fr.Location</code>; <code>location=</code> on <code>d.device</code> takes that handle and puts devices there. <code>fr.design(location="HOLD")</code> declares the default place, and <code>d.location("HOLD", "")</code> then returns its handle. A cabinet is not a place.
+It is a unit that holds components, units and wires (see <code>units.md</code>). A group block is one circuit,
+such as one pump's or one string's: <code>with d.group("LAMPS", text):</code> puts every device made inside it
 in that block, and a circuit is never a place. Tags are bare: <code>"HOLD"</code>, never <code>"+HOLD"</code>, and a prefixed
 tag raises.</p>
-<p>What <code>place=</code> changes, on every call that takes it.</p>
+<p>What <code>location=</code> changes, on every call that takes it.</p>
 <table>
 <thead>
 <tr>
@@ -2150,7 +2150,7 @@ tag raises.</p>
 <tbody>
 <tr>
 <td><code>...</code> (the default)</td>
-<td>The item takes the design's place, the one <code>fr.design(place=)</code> named. With none named, it has no place.</td>
+<td>The item takes the design's place, the one <code>fr.design(location=)</code> named. With none named, it has no place.</td>
 </tr>
 <tr>
 <td><code>hold</code></td>
@@ -2163,7 +2163,7 @@ tag raises.</p>
 </tbody>
 </table>
 <p>A place sorts the lists by place and sets the <code>+</code> part of the printed designation. It does not move a cell on a drawing: <code>fr.series</code> does.</p>
-<p><code>d.device(tag, part, place=, parent=, mounted_on=, interface=, unused=, name=)</code> adds one device.
+<p><code>d.device(tag, part, location=, parent=, mounted_on=, interface=, unused=, name=)</code> adds one device.
 <code>unused=</code> works on a boundary device and on an internal one.
 On an internal device, <code>unused=True</code> declares its unwired functions as spares. A spare is left off the page and counted in <code>SPARE_FUNCTIONS</code> (INFO). Without it, a function on no net gives <code>FUNCTION_NOT_WIRED</code> (WARNING). <code>d.unused(...)</code> is another call: it declares open boundary points of a nested unit.
 A contact block with <code>parent=</code> an operator head prints the head's tag, as <code>-S1:11</code> (guide <code>parts.md</code>).
@@ -2176,13 +2176,13 @@ An accessory takes its holder's designation, no number of its own.</p>
 <code>d.terminal_strip</code>, <code>d.cable</code> and <code>d.harness</code>. <code>drawn_with=</code> names the unit whose PDF prints it (<code>documents.md</code>). The item has no BOM line. A strip's terminals are external
 with it; a cable's conductors carry no flag. Every drawing marks it: dashed boxes with "(by others)", dashed outlines round schematic symbols.</p>
 <p>An external device or strip may take <code>None</code> for its part, when only its terminal names are known. It needs a tag. A part-less device names its pins with <code>pins=</code>. A part-less strip offers only <code>.outer</code>: see <code>detail.md</code>, "Equipment others supply".</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># easy: function block</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># easy: group block</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fransys.colours</span><span class="w"> </span><span class="kn">import</span> <span class="n">BU</span>
 
 <span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
 <span class="n">dc</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
-<span class="k">with</span> <span class="n">d</span><span class="o">.</span><span class="n">function</span><span class="p">(</span><span class="s2">"RUN"</span><span class="p">,</span> <span class="s2">"Pump run"</span><span class="p">):</span>
+<span class="k">with</span> <span class="n">d</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"RUN"</span><span class="p">,</span> <span class="s2">"Pump run"</span><span class="p">):</span>
     <span class="n">k1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"K1"</span><span class="p">,</span> <span class="s2">"DEMO-CTR-3P-24"</span><span class="p">)</span>
     <span class="n">k2</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"K2"</span><span class="p">,</span> <span class="s2">"DEMO-CTR-3P-24"</span><span class="p">)</span>
     <span class="n">h1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"H1"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
@@ -2190,7 +2190,7 @@ with it; a cable's conductors carry no flag. Every drawing marks it: dashed boxe
     <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k1</span><span class="o">.</span><span class="n">aux</span><span class="p">,</span> <span class="n">h1</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
     <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k2</span><span class="o">.</span><span class="n">aux</span><span class="p">,</span> <span class="n">h2</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="c1"># efficient: function block</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># efficient: group block</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fransys.colours</span><span class="w"> </span><span class="kn">import</span> <span class="n">BU</span>
 
@@ -2198,7 +2198,7 @@ with it; a cable's conductors carry no flag. Every drawing marks it: dashed boxe
 
 <span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
 <span class="n">dc</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
-<span class="k">with</span> <span class="n">d</span><span class="o">.</span><span class="n">function</span><span class="p">(</span><span class="s2">"RUN"</span><span class="p">,</span> <span class="s2">"Pump run"</span><span class="p">):</span>
+<span class="k">with</span> <span class="n">d</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"RUN"</span><span class="p">,</span> <span class="s2">"Pump run"</span><span class="p">):</span>
     <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">contactor</span> <span class="ow">in</span> <span class="n">LAMPS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">k</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">contactor</span><span class="p">,</span> <span class="s2">"DEMO-CTR-3P-24"</span><span class="p">)</span>
         <span class="n">lamp</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
@@ -2229,7 +2229,7 @@ A terminal is authored only on a strip: <code>d.item</code> of a terminal part r
 A series that starts on a strip and goes on to a function leaves the strip on its inner side.
 One that goes on to a cable leaves it on the outer side.</p>
 <p>With <code>count</code>, the strip makes all its terminals at once, so spares exist and count in the lists. A
-terminal joins the function block where it is first taken, and a spare joins the strip's own group.
+terminal joins the group block where it is first taken, and a spare joins the strip's own group.
 There is no <code>group=</code> keyword. A series picks the side itself. <code>x1[1].outer</code> is
 the field side, and <code>W1.core(...)</code> lands there. <code>fr.series(x1[3].outer, f1.element)</code> pins the side.
 A series of only fixed terminals takes its width from the first; one terminal is one pole.
@@ -2243,18 +2243,18 @@ a run they take <code>True</code> or a tuple too: <code>x1.run("24V", 4, bridged
 <span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
 <span class="n">x1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
 <span class="n">h1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"H1"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
-<span class="k">with</span> <span class="n">d</span><span class="o">.</span><span class="n">function</span><span class="p">(</span><span class="s2">"FEED"</span><span class="p">,</span> <span class="s2">"Lamp feed"</span><span class="p">):</span>
+<span class="k">with</span> <span class="n">d</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="s2">"FEED"</span><span class="p">,</span> <span class="s2">"Lamp feed"</span><span class="p">):</span>
     <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">h1</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
 </code></pre></div>
 <h3 id="bridges">Bridges</h3>
-<p><code>X1.run(label, n, bridged=True)</code> takes <code>n</code> terminals as a named run, joined by jumpers when
+<p><code>X1.run(label, n, bridged=True)</code> takes <code>n</code> terminals as a named run, joined by bridges when
 <code>bridged=True</code>. A run's <code>bridged=</code> bridges a named run, and a strip's bridges plain terminals. Two terminals are a run of two.
-Made inside a function block, a run puts all its terminals in that block. Made outside every block, it puts
+Made inside a group block, a run puts all its terminals in that block. Made outside every block, it puts
 none: each terminal joins the block it is first wired in.</p>
-<p><code>bridged=(first, last)</code> bridges terminals <code>first</code> to <code>last</code> only, one jumper between each
+<p><code>bridged=(first, last)</code> bridges terminals <code>first</code> to <code>last</code> only, one bridge between each
 consecutive pair. A pair outside 1 to <code>n</code>, or with <code>first &gt;= last</code>, raises and names the range.</p>
 <p>A strip with a <code>count</code> bridges plain terminals with no run and no label:
-<code>d.terminal_strip("X4", part, 6, bridged=(2, 6))</code> jumpers terminals 2 to 6, <code>bridged=((2, 3), (5, 6))</code>
+<code>d.terminal_strip("X4", part, 6, bridged=(2, 6))</code> bridges terminals 2 to 6, <code>bridged=((2, 3), (5, 6))</code>
 makes two bridges, and <code>bridged=True</code> bridges them all. A bad range raises and names the fix.</p>
 <p><code>X1.run(label, bridged=True)</code> takes no size. The run grows as connections take its terminals, and
 each new one is bridged to the one before. <code>feed[n]</code> names a terminal already taken; a higher <code>n</code>
@@ -2358,7 +2358,7 @@ its next free terminal.</p>
 </tr>
 <tr>
 <td>Kind</td>
-<td>The request on a function of the path, <code>s1.no.plc(fr.DI, name)</code>, names the kind. With no request, the module's only kind for that direction. Two kinds and no request raises, naming both kinds and the request that settles it.</td>
+<td>The request on a function of the path, <code>s1.make.plc(fr.DI, name)</code>, names the kind. With no request, the module's only kind for that direction. Two kinds and no request raises, naming both kinds and the request that settles it.</td>
 </tr>
 <tr>
 <td>Fixed</td>
@@ -2434,7 +2434,7 @@ adds a history line. Both are optional.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

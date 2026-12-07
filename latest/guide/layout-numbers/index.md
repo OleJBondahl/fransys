@@ -17,5 +17,5 @@ A document's sheet is set for the whole build with `fr.settings(paper=...)` and 
 
 ## Grid pitch and printed sizes
 
-`module_mm` sets the grid pitch and must equal the library's 2.5: symbols never scale. A crowded page is never fixed by size. Split the content into function blocks (`drawing.md`). A well-formed design that still overflows is a Fransys defect: send the smallest model.
-The text sizes are the library's fixed heights, not a profile keyword and not a setting. Never use the text size to make a page fit: a page that is too full needs less on the page, split into function blocks.
+`module_mm` sets the grid pitch and must equal the library's 2.5: symbols never scale. A crowded page is never fixed by size. Split the content into group blocks (`drawing.md`). A well-formed design that still overflows is a Fransys defect: send the smallest model.
+The text sizes are the library's fixed heights, not a profile keyword and not a setting. Never use the text size to make a page fit: a page that is too full needs less on the page, split into group blocks.

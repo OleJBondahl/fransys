@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/contracts/part-file/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/contracts/part-file/">
       
       
       
@@ -2352,7 +2352,7 @@ contract are copied from it and can go stale, the module cannot.</p>
 <tr>
 <td><code>kind</code></td>
 <td>string</td>
-<td>A <code>FunctionKind</code> value: <code>"coil"</code>, <code>"contact_no"</code>, <code>"contact_nc"</code>, <code>"contact_co"</code>, <code>"protection"</code>, <code>"switch"</code>, <code>"terminal"</code>, <code>"connector"</code>, <code>"plc_channel"</code>, <code>"supply"</code>, <code>"load"</code>, <code>"sensor"</code>, <code>"signal"</code>, <code>"actuator"</code>, <code>"generic"</code></td>
+<td>A <code>FunctionKind</code> value: <code>"coil"</code>, <code>"contact_make"</code>, <code>"contact_break"</code>, <code>"contact_changeover"</code>, <code>"protection"</code>, <code>"switch"</code>, <code>"terminal"</code>, <code>"connector"</code>, <code>"plc_channel"</code>, <code>"supply"</code>, <code>"load"</code>, <code>"sensor"</code>, <code>"signal"</code>, <code>"actuator"</code>, <code>"generic"</code></td>
 </tr>
 <tr>
 <td><code>symbol</code></td>
@@ -2399,12 +2399,12 @@ contract are copied from it and can go stale, the module cannot.</p>
 <tr>
 <td><code>role</code></td>
 <td>string</td>
-<td>A pin's boundary and pin role in one word: <code>"generic"</code>, <code>"internal"</code>, <code>"external"</code>, <code>"pe"</code>, or a throw role <code>"common"</code>, <code>"break"</code> (closed at rest), <code>"make"</code> (closed when operated). Every port of a <code>contact_co</code> function takes a throw role, whatever its pin name (<code>CHANGEOVER_ROLE</code>, decisions model-0091, parts-0007)</td>
+<td>A pin's boundary and pin role in one word: <code>"generic"</code>, <code>"internal"</code>, <code>"external"</code>, <code>"pe"</code>, or a throw role <code>"common"</code>, <code>"break"</code> (closed at rest), <code>"make"</code> (closed when operated). Every port of a <code>contact_changeover</code> function takes a throw role, whatever its pin name (<code>CHANGEOVER_ROLE</code>, decisions model-0091, parts-0007)</td>
 </tr>
 <tr>
 <td><code>symbol_port</code></td>
 <td>string</td>
-<td>Optional. The role-named port of <code>symbol</code> this port maps to, e.g. <code>"in"</code>, <code>"out"</code>. A port with no <code>symbol_port</code> keeps its own name. A <code>symbol_port</code> on a function with no <code>symbol</code> is a lint error (<code>SYMBOL_PORT_WITHOUT_SYMBOL</code>). A <code>contact_co</code> port takes none: the drawing binds a changeover by its throw roles (<code>CHANGEOVER_SYMBOL_PORT</code>). A <code>connector</code> pin binds <code>in</code>, the wire side of its symbol: <code>out</code> stands at the mating face beside <code>mate</code> (<code>CONNECTOR_PIN_NOT_ON_WIRE_SIDE</code>)</td>
+<td>Optional. The role-named port of <code>symbol</code> this port maps to, e.g. <code>"in"</code>, <code>"out"</code>. A port with no <code>symbol_port</code> keeps its own name. A <code>symbol_port</code> on a function with no <code>symbol</code> is a lint error (<code>SYMBOL_PORT_WITHOUT_SYMBOL</code>). A <code>contact_changeover</code> port takes none: the drawing binds a changeover by its throw roles (<code>CHANGEOVER_SYMBOL_PORT</code>). A <code>connector</code> pin binds <code>in</code>, the wire side of its symbol: <code>out</code> stands at the mating face beside <code>mate</code> (<code>CONNECTOR_PIN_NOT_ON_WIRE_SIDE</code>)</td>
 </tr>
 <tr>
 <td><code>marking</code></td>
@@ -2467,9 +2467,9 @@ contract are copied from it and can go stale, the module cannot.</p>
 </table>
 <p>A <code>protective</code> link is a fuse or breaker, closed in service. It ends the physical net but not the
 supply rail (decision model-0122). An overload's main path is <code>conductive</code>.</p>
-<p>In a <code>contact_co</code> function, every <code>switched</code> link joins the <code>common</code> port to a <code>break</code> or a
+<p>In a <code>contact_changeover</code> function, every <code>switched</code> link joins the <code>common</code> port to a <code>break</code> or a
 <code>make</code> port (<code>CHANGEOVER_LINK</code>). Two <code>make</code> ports and no <code>break</code>: <code>two-make-contact</code> (<code>no</code>, <code>no2</code>).</p>
-<p>Rest state (decision parts-0008): a <code>contact_no</code> or <code>contact_nc</code> may omit <code>rest</code> and must agree
+<p>Rest state (decision parts-0008): a <code>contact_make</code> or <code>contact_break</code> may omit <code>rest</code> and must agree
 if it writes it. A <code>switch</code> or <code>generic</code> function must write <code>rest</code>. Lint, all
 <code>ERROR</code>: <code>SWITCHED_LINK_WITHOUT_REST</code>, <code>REST_DISAGREES_WITH_KIND</code>, <code>REST_ON_UNSWITCHED_LINK</code>,
 <code>CONTACT_WITHOUT_SWITCHED_LINK</code>, and <code>SYMBOL_REST_MISMATCH</code> (<code>make-contact</code> is open and
@@ -2853,7 +2853,7 @@ files, no Fransys code inside it.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

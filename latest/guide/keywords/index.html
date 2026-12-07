@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/keywords/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/keywords/">
       
       
       
@@ -1986,7 +1986,7 @@ two digital kinds. Use the full member, <code>fr.elecdef.Signal.&lt;NAME&gt;</co
 <h2 id="handle-types">Handle types</h2>
 <p>Handles are the objects a design returns and the reader holds. A consumer does not build them.</p>
 <ul>
-<li><code>Device</code>: one device, such as <code>Q1</code>. It reaches a function by name (<code>Q1.coil</code>) and a pin by brackets (<code>Q1[2]</code>). An unknown function or pin raises and lists the candidates. <code>Q1.tag</code> is the tag the call gave, or <code>None</code>. It is generic, <code>fr.Device[Names, Gives]</code>, and the bare <code>fr.Device</code> is every device but a box: the device of <code>d.device(tag, None, external=True, pins=...)</code> is a <code>fr.Device[Any, fr.Pin]</code> (its attributes are pins).</li>
+<li><code>Device</code>: one device, such as <code>Q1</code>. It reaches a function by name (<code>Q1.coil</code>) and a pin by brackets (<code>Q1[2]</code>). An unknown function or pin raises and lists the candidates. <code>Q1.designation</code> is the designation the call gave, or <code>None</code>. It is generic, <code>fr.Device[Names, Gives]</code>, and the bare <code>fr.Device</code> is every device but a box: the device of <code>d.device(designation, None, external=True, pins=...)</code> is a <code>fr.Device[Any, fr.Pin]</code> (its attributes are pins).</li>
 <li><code>Fn</code>: one function of a device, such as <code>K1.coil</code>. It reaches a pin by brackets (<code>Q1.main[2]</code>) or by name (<code>K1.coil.A1</code>). An unknown pin raises and lists the pins it has. It is generic in the pin names, <code>fr.Fn[Names]</code>; the bare <code>fr.Fn</code> accepts any. <code>Fn.plc</code> requests a PLC channel.</li>
 <li><code>Pin</code>: one port of one <code>Fn</code>. It has an <code>id</code>, an authoring <code>key</code>, a <code>name</code> that brackets match, and a <code>role</code>, such as <code>INTERNAL</code> or <code>EXTERNAL</code>.</li>
 <li><code>Run</code>: a run of terminals on a strip, from <code>x1.run(...)</code>. It reaches a terminal by brackets (<code>run[1]</code>).</li>
@@ -1995,8 +1995,8 @@ two digital kinds. Use the full member, <code>fr.elecdef.Signal.&lt;NAME&gt;</co
 <li><code>DcSupply</code>: what <code>d.dc_supply</code> returns. It holds the rails <code>plus</code>, <code>minus</code> and <code>mid</code>.</li>
 <li><code>SupplyRail</code>: one rail of a supply, such as <code>supply.L1</code> or <code>supply.plus</code>.</li>
 <li><code>UnitDef</code>: what <code>@fr.unit</code> returns, the release of one unit. <code>d.add(definition, "U1")</code> builds it; a function that takes build arguments returns one.</li>
-<li><code>Throw</code>: one throw of a changeover, <code>k1.co.no</code> or <code>k1.co.nc</code>. It stands in a <code>fr.series</code> call as an element. A consumer does not build one (its <code>fns</code> are the changeover functions). A generated parts module declares it on every changeover function.</li>
-<li><code>Location</code>: a declared place, what <code>d.location(name, text)</code> returns. <code>place=</code> on <code>d.device</code>, <code>d.cable</code>, <code>d.terminal_strip</code>, <code>d.add</code>, <code>d.harness</code> and <code>d.rack</code> takes it; a name string is refused.</li>
+<li><code>Throw</code>: one throw of a changeover, <code>k1.co.make</code> or <code>k1.co.brk</code>. It stands in a <code>fr.series</code> call as an element. A consumer does not build one (its <code>fns</code> are the changeover functions). A generated parts module declares it on every changeover function.</li>
+<li><code>Location</code>: a declared place, what <code>d.location(name, text)</code> returns. <code>location=</code> on <code>d.device</code>, <code>d.cable</code>, <code>d.terminal_strip</code>, <code>d.add</code>, <code>d.harness</code> and <code>d.rack</code> takes it; a name string is refused.</li>
 <li><code>TypedDevice</code>: the base a generated parts module subclasses once for each part. Its <code>mpn</code> is its whole contract. It adds no behaviour: the subclass only declares functions and pins.</li>
 <li><code>TypedFn</code>: the base a generated parts module subclasses for one function of one part. It adds no behaviour. Its subclass declares pins for the type checker.</li>
 <li><code>BuildResult</code>: the result of <code>fr.build</code>, and only <code>fr.build</code> makes one: <code>BuildResult(...)</code> raises <code>TypeError</code>, and so does <code>dataclasses.replace</code> with another <code>model</code> or <code>findings</code>; annotate with it and never construct it. It holds <code>model</code>, the frozen and laid-out <code>Model</code>, <code>findings</code>, every finding collected while building it, and <code>settings</code>, the <code>Settings</code> the build used. <code>drawings</code> holds each schematic page's <code>Drawing</code>, with its placed <code>rows</code> (see <code>readability.md</code>). <code>page_svgs</code> holds each schematic page's SVG, drawn once and reused by <code>check</code> and <code>write</code>. <code>diagrams</code> holds the block-diagram sheets the document keeps, and is empty when it keeps none.</li>
@@ -2011,7 +2011,7 @@ two digital kinds. Use the full member, <code>fr.elecdef.Signal.&lt;NAME&gt;</co
 <li>A box device (<code>d.device(..., external=True, pins=...)</code>) is annotated <code>fr.Device[Any, fr.Pin]</code>.</li>
 <li>On a <code>fr.Device</code>, a device-level pin by attribute (<code>q1.A1</code>) types as <code>fr.Fn</code> and is a ty error where a pin is needed. Write <code>q1["A1"]</code>; both run.</li>
 <li>Every handle in "Handle types" has a name on <code>fr</code>, so <code>fr.Device</code>, <code>fr.AcSupply</code> or <code>fr.UnitDef[Io]</code> annotates a parameter or a return.</li>
-<li>A function of a device is a <code>fr.Fn</code>: <code>k1.coil</code> and <code>q1.main</code> type as <code>fr.Fn</code>. A pin by brackets is a <code>fr.Pin</code>: <code>k1.coil["A2"]</code>, <code>q1["2"]</code> and <code>k1.coil.A1</code>. <code>k1.co.no</code> and <code>k1.co.nc</code> are changeover throws (<code>fr.Throw</code>); a generated changeover function declares both.</li>
+<li>A function of a device is a <code>fr.Fn</code>: <code>k1.coil</code> and <code>q1.main</code> type as <code>fr.Fn</code>. A pin by brackets is a <code>fr.Pin</code>: <code>k1.coil["A2"]</code>, <code>q1["2"]</code> and <code>k1.coil.A1</code>. <code>k1.co.make</code> and <code>k1.co.brk</code> are changeover throws (<code>fr.Throw</code>); a generated changeover function declares both.</li>
 <li>A pin chosen by an <code>int</code> loop variable is a ty error against a typed part's pin names: loop over <code>fn.pins</code>. A computed name, <code>f"CH {n}"</code>, is a ty error too.</li>
 <li>A wrong function or pin name is a run-time error. It raises and lists the names the part has. A pin named <code>+</code> or <code>-</code> is the attribute <code>_plus</code> or <code>_minus</code>.</li>
 <li>A unit with build arguments is a factory that returns <code>fr.UnitDef</code> (units.md, "Variants and revised copies").</li>
@@ -2089,7 +2089,7 @@ rarely does.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

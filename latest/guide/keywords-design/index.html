@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/keywords-design/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/keywords-design/">
       
       
       
@@ -879,10 +879,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#dfunction" class="md-nav__link">
+  <a href="#dgroup" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>d.function</code>
+        <code>d.group</code>
       </span>
     </span>
   </a>
@@ -2055,10 +2055,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#dfunction" class="md-nav__link">
+  <a href="#dgroup" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>d.function</code>
+        <code>d.group</code>
       </span>
     </span>
   </a>
@@ -2210,7 +2210,7 @@
 <h1 id="keywords-of-the-d-calls">Keywords of the d calls</h1>
 <p>This page has one table for each <code>d.*</code> call: each keyword, its default, its effect and an example.
 A call that takes only <code>*args</code> has no table; one sentence says what it takes.</p>
-<p><code>place=</code> is the same on every call that takes it, and takes the <code>fr.Location</code> that <code>d.location</code> returns: see its table in <code>authoring.md</code>.
+<p><code>location=</code> is the same on every call that takes it, and takes the <code>fr.Location</code> that <code>d.location</code> returns: see its table in <code>authoring.md</code>.
 The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the handle methods and layout hints in <code>keywords-handles.md</code>.</p>
 <h2 id="ddevice"><code>d.device</code></h2>
 <table>
@@ -2224,7 +2224,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 </thead>
 <tbody>
 <tr>
-<td><code>tag</code></td>
+<td><code>designation</code></td>
 <td>required</td>
 <td>The printed tag, with no lowercase letter. <code>None</code> numbers the device from its class code and needs <code>name=</code>.</td>
 <td><code>d.device("Q1", P.Q)</code></td>
@@ -2236,16 +2236,16 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><code>d.device("Q1", "DEMO-MCB-3P")</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>pins</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>pins</code></a></td>
 <td><code>None</code></td>
 <td>Names the pins of a part-less box (<code>part=None</code>); each is an attribute too, <code>ext.U</code> as <code>ext["U"]</code>.</td>
 <td><code>d.device("A1", None, pins=("1", "2"), external=True)</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>location</code></a></td>
 <td><code>...</code></td>
 <td>Where the device stands.</td>
-<td><code>d.device("Q1", P.Q, place=hold)</code></td>
+<td><code>d.device("Q1", P.Q, location=hold)</code></td>
 </tr>
 <tr>
 <td><a href="../parts/#an-accessory-in-its-holder"><code>parent</code></a></td>
@@ -2256,7 +2256,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <tr>
 <td><code>name</code></td>
 <td><code>None</code></td>
-<td>The key a released number holds to. Needed when <code>tag=None</code>.</td>
+<td>The key a released number holds to. Needed when <code>designation=None</code>.</td>
 <td><code>d.device(None, P.Q, name="main-breaker")</code></td>
 </tr>
 <tr>
@@ -2296,7 +2296,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><code>d.device("Q9", P.Q, installed=False)</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>external</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>external</code></a></td>
 <td><code>False</code></td>
 <td><code>True</code> marks the device as supplied by others: no BOM line, and drawings mark it dashed "(by others)".</td>
 <td><code>d.device("M1", P.MOTOR, external=True)</code></td>
@@ -2305,7 +2305,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><a href="../documents/#which-document-prints-a-set"><code>drawn_with</code></a></td>
 <td><code>None</code></td>
 <td>Prints this by-others item, and every item under a by-others root, on that unit's document; needs <code>external=True</code>. The unit is what <code>d.add</code> returned.</td>
-<td><code>d.device("M9", None, external=True, pins=("U", "V", "W"), place=igg, drawn_with=skid)</code></td>
+<td><code>d.device("M9", None, external=True, pins=("U", "V", "W"), location=igg, drawn_with=skid)</code></td>
 </tr>
 <tr>
 <td><a href="../harnesses/#add-crimp-contacts"><code>contacts</code></a></td>
@@ -2327,7 +2327,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 </thead>
 <tbody>
 <tr>
-<td><code>tag</code></td>
+<td><code>designation</code></td>
 <td>required</td>
 <td>The printed tag. <code>None</code> numbers the strip and needs <code>name=</code>.</td>
 <td><code>d.terminal_strip("X1", P.TB, 10)</code></td>
@@ -2347,7 +2347,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <tr>
 <td><code>name</code></td>
 <td><code>None</code></td>
-<td>The key a released number holds to. Needed when <code>tag=None</code>.</td>
+<td>The key a released number holds to. Needed when <code>designation=None</code>.</td>
 <td><code>d.terminal_strip(None, P.TB, name="field")</code></td>
 </tr>
 <tr>
@@ -2357,10 +2357,10 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><code>d.terminal_strip("X1", P.TB, description="Field strip")</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>location</code></a></td>
 <td><code>...</code></td>
 <td>Where the strip stands.</td>
-<td><code>d.terminal_strip("X1", P.TB, place=hold)</code></td>
+<td><code>d.terminal_strip("X1", P.TB, location=hold)</code></td>
 </tr>
 <tr>
 <td><a href="../authoring/#strips-and-terminals"><code>pe</code></a></td>
@@ -2393,7 +2393,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><code>d.terminal_strip("X1", P.TB, 4, bridged=True, rail=True)</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>external</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>external</code></a></td>
 <td><code>False</code></td>
 <td><code>True</code> flags the strip and its terminals as by others.</td>
 <td><code>d.terminal_strip("X9", P.TB, 4, external=True)</code></td>
@@ -2418,7 +2418,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 </thead>
 <tbody>
 <tr>
-<td><code>tag</code></td>
+<td><code>designation</code></td>
 <td>required</td>
 <td>The printed tag. <code>None</code> numbers the cable and needs <code>name=</code>.</td>
 <td><code>d.cable("W1", P.CBL)</code></td>
@@ -2436,10 +2436,10 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><code>d.cable("W1", P.CBL, length_m=5)</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>location</code></a></td>
 <td><code>...</code></td>
 <td>Where the cable stands.</td>
-<td><code>d.cable("W1", P.CBL, place=hold)</code></td>
+<td><code>d.cable("W1", P.CBL, location=hold)</code></td>
 </tr>
 <tr>
 <td><a href="../series/#cables"><code>parent</code></a></td>
@@ -2450,7 +2450,7 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <tr>
 <td><code>name</code></td>
 <td><code>None</code></td>
-<td>The key a released number holds to. Needed when <code>tag=None</code>.</td>
+<td>The key a released number holds to. Needed when <code>designation=None</code>.</td>
 <td><code>d.cable(None, P.CBL, name="motor-cable")</code></td>
 </tr>
 <tr>
@@ -2485,16 +2485,16 @@ The <code>fr.*</code> functions are in <code>keywords-output.md</code>, the hand
 <td><code>u1 = d.add(board, "U1")</code></td>
 </tr>
 <tr>
-<td><code>tag</code></td>
+<td><code>designation</code></td>
 <td>required</td>
 <td>The instance's printed tag, with no lowercase letter.</td>
 <td><code>d.add(board, "U1")</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>location</code></a></td>
 <td><code>...</code></td>
 <td>Where the instance stands.</td>
-<td><code>d.add(board, "U1", place=hold)</code></td>
+<td><code>d.add(board, "U1", location=hold)</code></td>
 </tr>
 <tr>
 <td><code>name</code></td>
@@ -2609,7 +2609,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </table>
 <h2 id="frearth"><code>fr.earth</code></h2>
 <p><code>fr.earth(*pins)</code> takes the pins to join to protective earth, one <code>PE</code> net. A terminal lands on its inner side. It writes no conductor: a device pin with none draws one earth symbol; a terminal point needs its series wire. Example: <code>fr.earth(x1[3], q1["PE"])</code>.</p>
-<h2 id="dfunction"><code>d.function</code></h2>
+<h2 id="dgroup"><code>d.group</code></h2>
 <table>
 <thead>
 <tr>
@@ -2621,20 +2621,20 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </thead>
 <tbody>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>name</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>name</code></a></td>
 <td>required</td>
-<td>The function block's name, printed <code>=name</code>. Devices made inside the <code>with</code> block belong to it, which sets their designation.</td>
-<td><code>with d.function("RUN", "Pump run"):</code></td>
+<td>The group block's name, printed <code>=name</code>. Devices made inside the <code>with</code> block belong to it, which sets their designation.</td>
+<td><code>with d.group("RUN", "Pump run"):</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>text</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>text</code></a></td>
 <td>required</td>
 <td>The block's description, printed on the pages that draw it.</td>
-<td><code>with d.function("RUN", "Pump run"):</code></td>
+<td><code>with d.group("RUN", "Pump run"):</code></td>
 </tr>
 </tbody>
 </table>
-<p>A function block that holds only a connection draws nothing of its own. Put the devices of that circuit in the block, and the circuit draws there.</p>
+<p>A group block that holds only a connection draws nothing of its own. Put the devices of that circuit in the block, and the circuit draws there.</p>
 <h2 id="dlocation"><code>d.location</code></h2>
 <table>
 <thead>
@@ -2647,13 +2647,13 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </thead>
 <tbody>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>name</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>name</code></a></td>
 <td>required</td>
 <td>The place's tag, printed <code>+name</code>.</td>
 <td><code>d.location("HOLD", "Engine hold")</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>text</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>text</code></a></td>
 <td>required</td>
 <td>The place's description.</td>
 <td><code>d.location("HOLD", "Engine hold")</code></td>
@@ -2679,7 +2679,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </thead>
 <tbody>
 <tr>
-<td><a href="../harnesses/#add-a-harness"><code>tag</code></a></td>
+<td><a href="../harnesses/#add-a-harness"><code>designation</code></a></td>
 <td><code>None</code></td>
 <td>The part-less harness's tag. <code>None</code> numbers it and needs <code>name=</code>.</td>
 <td><code>d.harness("H1")</code></td>
@@ -2691,10 +2691,10 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 <td><code>d.harness(None, name="main-loom")</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>location</code></a></td>
 <td><code>...</code></td>
 <td>Where the harness stands. <code>None</code> gives it no place.</td>
-<td><code>d.harness("H1", place=None)</code></td>
+<td><code>d.harness("H1", location=None)</code></td>
 </tr>
 <tr>
 <td><code>external</code></td>
@@ -2722,7 +2722,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </thead>
 <tbody>
 <tr>
-<td><code>tag</code></td>
+<td><code>designation</code></td>
 <td>required</td>
 <td>The part-less PLC rack's tag. Modules go under it with <code>parent=</code>.</td>
 <td><code>d.rack("U1")</code></td>
@@ -2734,10 +2734,10 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 <td><code>d.rack("U1", name="plc")</code></td>
 </tr>
 <tr>
-<td><a href="../authoring/#name-a-place-and-a-function-block"><code>place</code></a></td>
+<td><a href="../authoring/#name-a-place-and-a-group-block"><code>location</code></a></td>
 <td><code>...</code></td>
 <td>Where the rack stands. <code>None</code> gives it no place.</td>
-<td><code>d.rack("U1", place=hold)</code></td>
+<td><code>d.rack("U1", location=hold)</code></td>
 </tr>
 <tr>
 <td><code>external</code></td>
@@ -2794,7 +2794,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 <tr>
 <td><a href="../series/#colour-by-what-a-wire-carries"><code>wire</code></a></td>
 <td><code>None</code></td>
-<td>The wire of every pole: a size, a table of rows that replaces only those rows, one <code>(colour, size)</code>, or a tuple of them in pole order; <code>fr.BUSBAR</code> or <code>fr.TRACE</code> joins by a link and makes no wire. <code>None</code> uses the rows' defaults; a row with no size is <code>WIRE_ROW_UNRESOLVED</code>. A series through a cable whose part has a core table needs no <code>wire=</code>.</td>
+<td>The wire of every pole: a size, a table of rows that replaces only those rows, one <code>(colour, size)</code>, or a tuple of them in pole order; <code>fr.BUSBAR</code> joins by a link and makes no wire. <code>None</code> uses the rows' defaults; a row with no size is <code>WIRE_ROW_UNRESOLVED</code>. A series through a cable whose part has a core table needs no <code>wire=</code>.</td>
 <td><code>fr.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))</code>; <code>fr.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))</code></td>
 </tr>
 <tr>
@@ -3007,7 +3007,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

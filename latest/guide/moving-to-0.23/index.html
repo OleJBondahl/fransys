@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/moving-to-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/moving-to-0.23/">
       
       
       
@@ -924,6 +924,17 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#new-in-02363" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.63
+      </span>
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#new-in-02362" class="md-nav__link">
@@ -2033,6 +2044,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02363" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.63
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02362" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2341,6 +2363,13 @@
 
 <h1 id="moving-to-023">Moving to 0.23</h1>
 <p>This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in <a href="../new-in-0.23/">new-in-0.23.md</a>.</p>
+<h2 id="new-in-02363">New in 0.23.63</h2>
+<ul>
+<li>BREAKING: the IEV word renames (<code>tag=</code> becomes <code>designation=</code>, <code>place=</code> becomes <code>location=</code>, <code>d.function</code> becomes <code>d.group</code>, <code>.no</code>/<code>.nc</code> on a changeover become <code>.make</code>/<code>.brk</code>, jumper becomes bridge, part kinds <code>contact_make</code>, <code>contact_break</code>, <code>contact_changeover</code>). There is no alias. moving-to-0.24.md lists every rename. Listing version 16.</li>
+<li>Class codes containing A (QA, MA, ...) are now accepted.</li>
+<li>A two-pole breaker is one function with two poles, drawn from its single-pole symbol.</li>
+<li>A reference marker leads every wire fed to it, and wires route around a marker that stands in their way.</li>
+</ul>
 <h2 id="new-in-02362">New in 0.23.62</h2>
 <ul>
 <li>Outside devices built by others now print on the system document.</li>
@@ -2524,7 +2553,7 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

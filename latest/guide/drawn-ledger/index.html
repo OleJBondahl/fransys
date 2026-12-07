@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/drawn-ledger/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/drawn-ledger/">
       
       
       
@@ -1854,7 +1854,7 @@
 <span class="n">dc</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">))</span>
 <span class="n">k1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"K1"</span><span class="p">,</span> <span class="s2">"DEMO-RLY-2CO-24"</span><span class="p">)</span>
 <span class="n">k2</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"K2"</span><span class="p">,</span> <span class="s2">"DEMO-CTR-3P-24"</span><span class="p">)</span>
-<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k1</span><span class="o">.</span><span class="n">co_1</span><span class="o">.</span><span class="n">no</span><span class="p">,</span> <span class="n">k2</span><span class="o">.</span><span class="n">coil</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k1</span><span class="o">.</span><span class="n">co_1</span><span class="o">.</span><span class="n">make</span><span class="p">,</span> <span class="n">k2</span><span class="o">.</span><span class="n">coil</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
 <span class="n">model</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="o">.</span><span class="n">model</span>
 <span class="n">rows</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">required_drawn</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">ports</span><span class="p">(</span><span class="n">model</span><span class="p">)))</span>
 <span class="n">ends</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">ConductorEnd</span><span class="p">)]</span>
@@ -1896,7 +1896,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

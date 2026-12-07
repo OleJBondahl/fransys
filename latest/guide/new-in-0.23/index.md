@@ -77,7 +77,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.18
 
-- A join between pins at one level draws as a jog with a dot, not a jumper with no conductor behind it. 0.23.16 and 0.23.17 drew such a join wrongly (KI-737 closed).
+- A join between pins at one level draws as a jog with a dot, not a bridge with no conductor behind it. 0.23.16 and 0.23.17 drew such a join wrongly (KI-737 closed).
 - Known issue: a chain or hub can be drawn as ink with no conductor behind it. No shipped check counts it yet.
 
 ## New in 0.23.17

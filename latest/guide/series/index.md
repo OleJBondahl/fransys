@@ -39,8 +39,8 @@ s2 = d.device("S2", "DEMO-CTR-BLOCK-1NO1NC")
 k2 = d.device("K2", "DEMO-CTR-3P-24")
 k3 = d.device("K3", "DEMO-CTR-3P-24")
 k4 = d.device("K4", "DEMO-CTR-3P-24")
-fr.series(dc.plus, s1.nc, s2.no, k2.coil, dc.minus, wire=(BU, 0.75))
-fr.series(s1.nc, k3.aux, k4.aux, k2.coil, wire=(WH, 0.5))
+fr.series(dc.plus, s1.brk, s2.make, k2.coil, dc.minus, wire=(BU, 0.75))
+fr.series(s1.brk, k3.aux, k4.aux, k2.coil, wire=(WH, 0.5))
 ```
 
 ```python
@@ -53,16 +53,16 @@ psu = d.device("G1", "DEMO-PSU-24")
 dc = d.dc_supply("24VDC", psu.output)
 s1, s2 = (d.device(tag, "DEMO-CTR-BLOCK-1NO1NC") for tag in ("S1", "S2"))
 k2, k3, k4 = (d.device(tag, "DEMO-CTR-3P-24") for tag in ("K2", "K3", "K4"))
-fr.series(dc.plus, s1.nc, s2.no, k2.coil, dc.minus, wire=(BU, 0.75))
-fr.series(s1.nc, *(k.aux for k in (k3, k4)), k2.coil, wire=(WH, 0.5))
+fr.series(dc.plus, s1.brk, s2.make, k2.coil, dc.minus, wire=(BU, 0.75))
+fr.series(s1.brk, *(k.aux for k in (k3, k4)), k2.coil, wire=(WH, 0.5))
 ```
 
 ### A changeover in a series
 
-`k1.co_1.no` and `k1.co_1.nc` are the two throws of a changeover, each a series element: line at the
+`k1.co_1.make` and `k1.co_1.brk` are the two throws of a changeover, each a series element: line at the
 common, load at the throw. The first series that reaches the common wires it once, for both series.
-Passing the whole changeover raises: a changeover is two throws, so use `K1.co_1.no` or `K1.co_1.nc`.
-Between two fixed terminals a throw is entered and the common leaves: `fr.series(x6[2], k1.co_1.no, x7[2])`.
+Passing the whole changeover raises: a changeover is two throws, so use `K1.co_1.make` or `K1.co_1.brk`.
+Between two fixed terminals a throw is entered and the common leaves: `fr.series(x6[2], k1.co_1.make, x7[2])`.
 After a supply the common is wired to the supply's poles.
 
 ```python
@@ -73,8 +73,8 @@ dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
 k1 = d.device("K1", "DEMO-RLY-2CO-24")
 k2 = d.device("K2", "DEMO-CTR-3P-24")
 k3 = d.device("K3", "DEMO-RLY-2CO-24")
-fr.series(dc.plus, k1.co_1.no, k2.coil, dc.minus, wire=0.75)
-fr.series(k1.co_1.nc, k3.coil, dc.minus, wire=0.75)
+fr.series(dc.plus, k1.co_1.make, k2.coil, dc.minus, wire=0.75)
+fr.series(k1.co_1.brk, k3.coil, dc.minus, wire=0.75)
 ```
 
 A selector part has its throws on the line side. The series enters it at its throws and draws it
@@ -84,7 +84,7 @@ turned.
 
 `fr.poles(k1.co_1, k1.co_2, k1.co_3)` groups one-pole contacts of one device, in pole order, as one
 element. It draws as one multi-pole symbol, and each contact keeps its place in the coil's table.
-A changeover group gives `.no` and `.nc`. `selector=True` turns its throws to the line, here
+A changeover group gives `.make` and `.brk`. `selector=True` turns its throws to the line, here
 selecting supply A or B for M1:
 
 ```python
@@ -95,8 +95,8 @@ b = d.ac_supply("B", "230", xb[1], xb[2], xb[3], names=("B_L1", "B_L2", "B_L3"))
 qa, qb = d.device("QA", "DEMO-MCB-3P"), d.device("QB", "DEMO-MCB-3P")
 k1, m1 = d.device("K1", "DEMO-RLY-4CO-24"), d.device("M1", "DEMO-MOTOR-4KW")
 q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)
-fr.series(a, qa.element, q.no, m1, wire=2.5)
-fr.series(b, qb.element, q.nc, wire=2.5)
+fr.series(a, qa.element, q.make, m1, wire=2.5)
+fr.series(b, qb.element, q.brk, wire=2.5)
 ```
 
 The pair below feeds a coil from a supply through a bridged run.
@@ -165,7 +165,7 @@ A series wires each element's load poles to the next element's line poles. The r
 - A path from a supply with `n=` joins N only where an element has a pole for it. A path of three poles
   from a three-phase supply leaves N unwired.
 - Connectors pair their pins in pin order when they are a series' two ends.
-- A tuple of one device's pins, `(s1.x1[1], s1.x1[4])`, is an element, first or last only; the written order is the pole order. `Fn.pins` lists them. A one-pole function and a pin make a two-wide end the same way: `(q1.pole_1, n1.N)`. A terminal slice has `.outer` and `.inner` as one terminal has: `x1[1:4].outer`.
+- A tuple of one device's pins, `(s1.x1[1], s1.x1[4])`, is an element, first or last only; the written order is the pole order. `Fn.pins` lists them. A one-pole function and a pin make a two-wide end the same way: `(f1.element, n1.N)`. A terminal slice has `.outer` and `.inner` as one terminal has: `x1[1:4].outer`.
 
 A refusal starts with one of these texts. Each has one fix.
 
@@ -179,7 +179,7 @@ A refusal starts with one of these texts. Each has one fix.
 | `<element> has N poles; a path from S takes` | pass the supply's phases, or the phases and N |
 | `row <row> value <n> is a bare number, a size` | give the colour and the size as a tuple, such as `("BK", 1.5)` |
 | `<a> leaves with N poles but <b> takes M` | `<a>` has one pin: give `<b>` one pin for this connector, or use a part that models its contacts; `<b>` has one pin: use a function of N poles there, or, only for a pinout the plan fixes, wire the poles one by one with `fr.series(pin, pin, wire=...)`; both have several: name as many pins as the neighbours have poles, or, only for a pinout the plan fixes, wire them with `fr.series(pin, pin, wire=...)` |
-| `a changeover is two throws` | pass `K1.co_1.no` or `K1.co_1.nc` |
+| `a changeover is two throws` | pass `K1.co_1.make` or `K1.co_1.brk` |
 | `a cable sits between two elements that are not cables` | put a plain element on each side of the cable |
 | `<run a> and <run b> both take poles`, `<run> takes poles` | a bridged run in a series, alone or in a parallel, shorts its poles: give each pole its own sized run and take `(x1.run("L1", n, bridged=True)[1], ...)` as a tuple, one terminal per pole |
 
@@ -203,10 +203,10 @@ fr.series(dc.plus, x1, w1, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(
 A core with a fixed colour or number is `W1.core(BN, a, b)`: see `detail.md`.
 Use `fr.pair(x8[1:3], w1, b1.sig)` rather than `fr.series` when the ends state no line or load side: core `i` joins pin `i` to pin `i`. A PE terminal or PE pin among the ends takes the cable's GNYE core, as in a series; the other pins pair in order.
 
-### A busbar or a trace
+### A busbar
 
-`wire=fr.BUSBAR` joins each pair as a bolted path, a rack's internal jumper or a fuse holder's bar. `wire=fr.TRACE` joins
-each pair as copper on a board. Each is a conductor that closes the net and has no wire-list row, colour or size.
+`wire=fr.BUSBAR` joins each pair as a bolted path, a rack's internal bridge or a fuse holder's bar.
+It is a conductor that closes the net and has no wire-list row, colour or size.
 It takes the same elements as any series, so a contactor branch and a fuse can be one series. The same pin twice raises.
 
 ```python
@@ -215,7 +215,6 @@ import fransys as fr
 d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
 fr.series(x1[1], x1[2], wire=fr.BUSBAR)
-fr.series(x1[3], x1[4], wire=fr.TRACE)
 ```
 
 ## Wire colours
@@ -238,7 +237,7 @@ it draws the IEC 60204-1 default: AC phases `BK`, `AC_N` `BU`, `AC_CONTROL` `RD`
 - a size, `wire=0.75`: every wire takes its row's colour at that size.
 - a table, `wire={fr.DC_CONTROL: (WH, 0.75)}`: replaces only those rows for this series.
 - a spec, `wire=(BU, 0.75)`: every wire gets that colour and size, and the rows are ignored.
-- a link, `wire=fr.BUSBAR` or `wire=fr.TRACE`: no wire is made (see A busbar or a trace).
+- a link, `wire=fr.BUSBAR`: no wire is made (see A busbar).
 
 A wire whose row has no size and no size on the series is `WIRE_ROW_UNRESOLVED`. A size alone, `wire=0.75`, leaves the colour to the row and gives the same error when no row resolves; write `wire=(BU, 0.75)`. A net has a row when the wire ends on a rail of its own unit, on a pin that states `source_row`, or on a PLC channel. A wire that ends only on strips, devices or the other unit's pins has none, so give it `wire=(colour, size)`. A rail never crosses a unit boundary.
 
@@ -261,7 +260,7 @@ d = fr.design("demo_parts", wiring={
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
 s1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC")
 k1 = d.device("K1", "DEMO-CTR-3P-24")
-fr.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)  # RD, WH, BK, each 0.75 mm2
+fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)  # RD, WH, BK, each 0.75 mm2
 ```
 
 ## Earth pins

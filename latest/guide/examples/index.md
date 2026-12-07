@@ -36,7 +36,7 @@ w1 = d.cable("W1", "DEMO-CBL-4G1.5")
 m1 = d.device("M1", "DEMO-MOTOR-4KW")
 fr.series(ac, q0.element, q1.main, f1.main, x1, w1, m1, wire=(BK, 2.5))
 fr.series(ac.L1, g1.input, ac.N, wire=(BK, 2.5))
-fr.series(dc.plus, s1.nc, fr.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
+fr.series(dc.plus, s1.brk, fr.parallel(s2.make, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
 ```
 
 The efficient version builds the same model. The devices come from one table of tag and part
@@ -66,8 +66,8 @@ w1 = d.cable("W1", "DEMO-CBL-4G1.5")
 m1 = d.device("M1", "DEMO-MOTOR-4KW")
 fr.series(ac, i["Q0"].element, i["Q1"].main, i["F1"].main, x1, w1, m1, wire=(BK, 2.5))
 fr.series(ac.L1, i["G1"].input, ac.N, wire=(BK, 2.5))
-latch = fr.parallel(i["S2"].no, i["Q1"].aux)
-fr.series(dc.plus, i["S1"].nc, latch, i["F1"].aux, i["Q1"].coil, dc.minus, wire=(BU, 0.75))
+latch = fr.parallel(i["S2"].make, i["Q1"].aux)
+fr.series(dc.plus, i["S1"].brk, latch, i["F1"].aux, i["Q1"].coil, dc.minus, wire=(BU, 0.75))
 ```
 
 ## Sixteen sensors to a terminal strip
@@ -84,7 +84,7 @@ from fransys.colours import BU
 
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
-with d.function("SENS", "Sensors"):
+with d.group("SENS", "Sensors"):
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
     feed = d.terminal_strip("X0", "DEMO-TB-2.5").run("24V", bridged=True)
     fr.series(dc.plus, feed, wire=(BU, 0.75))
@@ -134,7 +134,7 @@ SENSORS = [f"B{n}" for n in range(16, 0, -1)]
 
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
-with d.function("SENS", "Sensors"):
+with d.group("SENS", "Sensors"):
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
     feed = d.terminal_strip("X0", "DEMO-TB-2.5").run("24V", bridged=True)
     fr.series(dc.plus, feed, wire=(BU, 0.75))

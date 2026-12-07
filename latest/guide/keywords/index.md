@@ -35,7 +35,7 @@ rtd = fr.elecdef.Signal.RTD  # no short name; pass it as the `signal` of `plc`
 
 Handles are the objects a design returns and the reader holds. A consumer does not build them.
 
-- `Device`: one device, such as `Q1`. It reaches a function by name (`Q1.coil`) and a pin by brackets (`Q1[2]`). An unknown function or pin raises and lists the candidates. `Q1.tag` is the tag the call gave, or `None`. It is generic, `fr.Device[Names, Gives]`, and the bare `fr.Device` is every device but a box: the device of `d.device(tag, None, external=True, pins=...)` is a `fr.Device[Any, fr.Pin]` (its attributes are pins).
+- `Device`: one device, such as `Q1`. It reaches a function by name (`Q1.coil`) and a pin by brackets (`Q1[2]`). An unknown function or pin raises and lists the candidates. `Q1.designation` is the designation the call gave, or `None`. It is generic, `fr.Device[Names, Gives]`, and the bare `fr.Device` is every device but a box: the device of `d.device(designation, None, external=True, pins=...)` is a `fr.Device[Any, fr.Pin]` (its attributes are pins).
 - `Fn`: one function of a device, such as `K1.coil`. It reaches a pin by brackets (`Q1.main[2]`) or by name (`K1.coil.A1`). An unknown pin raises and lists the pins it has. It is generic in the pin names, `fr.Fn[Names]`; the bare `fr.Fn` accepts any. `Fn.plc` requests a PLC channel.
 - `Pin`: one port of one `Fn`. It has an `id`, an authoring `key`, a `name` that brackets match, and a `role`, such as `INTERNAL` or `EXTERNAL`.
 - `Run`: a run of terminals on a strip, from `x1.run(...)`. It reaches a terminal by brackets (`run[1]`).
@@ -44,8 +44,8 @@ Handles are the objects a design returns and the reader holds. A consumer does n
 - `DcSupply`: what `d.dc_supply` returns. It holds the rails `plus`, `minus` and `mid`.
 - `SupplyRail`: one rail of a supply, such as `supply.L1` or `supply.plus`.
 - `UnitDef`: what `@fr.unit` returns, the release of one unit. `d.add(definition, "U1")` builds it; a function that takes build arguments returns one.
-- `Throw`: one throw of a changeover, `k1.co.no` or `k1.co.nc`. It stands in a `fr.series` call as an element. A consumer does not build one (its `fns` are the changeover functions). A generated parts module declares it on every changeover function.
-- `Location`: a declared place, what `d.location(name, text)` returns. `place=` on `d.device`, `d.cable`, `d.terminal_strip`, `d.add`, `d.harness` and `d.rack` takes it; a name string is refused.
+- `Throw`: one throw of a changeover, `k1.co.make` or `k1.co.brk`. It stands in a `fr.series` call as an element. A consumer does not build one (its `fns` are the changeover functions). A generated parts module declares it on every changeover function.
+- `Location`: a declared place, what `d.location(name, text)` returns. `location=` on `d.device`, `d.cable`, `d.terminal_strip`, `d.add`, `d.harness` and `d.rack` takes it; a name string is refused.
 - `TypedDevice`: the base a generated parts module subclasses once for each part. Its `mpn` is its whole contract. It adds no behaviour: the subclass only declares functions and pins.
 - `TypedFn`: the base a generated parts module subclasses for one function of one part. It adds no behaviour. Its subclass declares pins for the type checker.
 - `BuildResult`: the result of `fr.build`, and only `fr.build` makes one: `BuildResult(...)` raises `TypeError`, and so does `dataclasses.replace` with another `model` or `findings`; annotate with it and never construct it. It holds `model`, the frozen and laid-out `Model`, `findings`, every finding collected while building it, and `settings`, the `Settings` the build used. `drawings` holds each schematic page's `Drawing`, with its placed `rows` (see `readability.md`). `page_svgs` holds each schematic page's SVG, drawn once and reused by `check` and `write`. `diagrams` holds the block-diagram sheets the document keeps, and is empty when it keeps none.
@@ -61,7 +61,7 @@ A script written in this guide's spellings type-checks with no `ty: ignore` and 
 - A box device (`d.device(..., external=True, pins=...)`) is annotated `fr.Device[Any, fr.Pin]`.
 - On a `fr.Device`, a device-level pin by attribute (`q1.A1`) types as `fr.Fn` and is a ty error where a pin is needed. Write `q1["A1"]`; both run.
 - Every handle in "Handle types" has a name on `fr`, so `fr.Device`, `fr.AcSupply` or `fr.UnitDef[Io]` annotates a parameter or a return.
-- A function of a device is a `fr.Fn`: `k1.coil` and `q1.main` type as `fr.Fn`. A pin by brackets is a `fr.Pin`: `k1.coil["A2"]`, `q1["2"]` and `k1.coil.A1`. `k1.co.no` and `k1.co.nc` are changeover throws (`fr.Throw`); a generated changeover function declares both.
+- A function of a device is a `fr.Fn`: `k1.coil` and `q1.main` type as `fr.Fn`. A pin by brackets is a `fr.Pin`: `k1.coil["A2"]`, `q1["2"]` and `k1.coil.A1`. `k1.co.make` and `k1.co.brk` are changeover throws (`fr.Throw`); a generated changeover function declares both.
 - A pin chosen by an `int` loop variable is a ty error against a typed part's pin names: loop over `fn.pins`. A computed name, `f"CH {n}"`, is a ty error too.
 - A wrong function or pin name is a run-time error. It raises and lists the names the part has. A pin named `+` or `-` is the attribute `_plus` or `_minus`.
 - A unit with build arguments is a factory that returns `fr.UnitDef` (units.md, "Variants and revised copies").

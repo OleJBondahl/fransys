@@ -40,7 +40,7 @@ A pin, or a tuple of one device's pins, is a series element anywhere. First, its
 |---|---|---|---|
 | [`label`](../authoring/index.md#bridges) | required | The run's label. It prints on each terminal of the run. A run labelled `"PE"` takes the strip's `pe=` part. | `x1.run("24V", 4)` |
 | [`count`](../authoring/index.md#bridges) | `None` | The number of terminals in the run. With none, the run is bridged and grows as it is used. | `x1.run("24V", 4)` |
-| [`bridged`](../authoring/index.md#bridges) | `False` | Bridges the run's terminals with jumpers: `True` bridges all, `(first, last)` bridges a range. | `x1.run("24V", 4, bridged=True)` |
+| [`bridged`](../authoring/index.md#bridges) | `False` | Bridges the run's terminals with bridges: `True` bridges all, `(first, last)` bridges a range. | `x1.run("24V", 4, bridged=True)` |
 | [`rail`](../authoring/index.md#power-rails) | `False` | Declares the bridged run a power rail: its terminals draw as the rail's power symbol, not as terminals. A run of one terminal is allowed. A fused terminal in the group is `RAIL_ON_FUSED`: flag the supply side of the fuse. | `x1.run("24V", 4, bridged=True, rail=True)` |
 | [`interface`](../units/index.md#the-interface) | `False` | Marks the run's terminals as the unit's boundary: `True` marks all, a tuple of terminal numbers marks those. | `x1.run("24V", 4, interface=True)` |
 | [`unused`](../units/index.md#the-interface) | `False` | Marks the run's terminals as unused: `True` marks all, a tuple marks those. | `x1.run("SPARE", 2, unused=True)` |
@@ -67,7 +67,7 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 
 ## `fr.layout.order`
 
-`fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.function("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`.
+`fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.group("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`.
 
 ## Keywords a consumer never passes
 

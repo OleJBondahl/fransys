@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/moving-to-0.24/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/moving-to-0.24/">
       
       
       
@@ -1793,8 +1793,79 @@
 <p>This page lists what a 0.24 release changed that needs a change on your side. Read the BREAKING lines first.</p>
 <h2 id="unreleased">Unreleased</h2>
 <ul>
+<li>Class codes containing A (QA, MA, ...) are now accepted.</li>
 <li>BREAKING: the connection verbs move from the design to <code>fr</code>. <code>d.series</code>, <code>d.parallel</code>, <code>d.poles</code>, <code>d.mate</code>, <code>d.earth</code>, <code>d.pair</code> and <code>d.layout.order</code> raise and name the <code>fr</code> call: write <code>fr.series(...)</code>, <code>fr.parallel(...)</code>, <code>fr.poles(...)</code>, <code>fr.mate(...)</code>, <code>fr.earth(...)</code>, <code>fr.pair(...)</code> and <code>fr.layout.order(...)</code>. A verb reads its design from its handles, so it takes no design argument. A call whose handles come from two designs raises and names the design to reach through; a unit's interface strip counts as its container's. There is no alias. To rewrite your project, run <code>just fr-verbs PATH</code>: it lists each call it would move, and each it skips with the reason, then <code>just fr-verbs --apply PATH</code> moves them and adds <code>import fransys as fr</code> where it is missing. Only a name bound to a Design in the file moves; skipped calls are yours to fix by hand.</li>
+<li>BREAKING: <code>fr.TRACE</code>, <code>ConductorKind.TRACE</code> and <code>ConductorKind.LEAD</code> are removed; <code>Scope.link(kind=)</code> takes only "mount" and "bus"; no replacement, no consumer used them. Board copper has no kind until PCB returns.</li>
+<li>BREAKING: these names change. There is no alias: rename each one in your code.</li>
 </ul>
+<table>
+<thead>
+<tr>
+<th>Old</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>part TOML <code>kind = "contact_no"</code>, <code>"contact_nc"</code>, <code>"contact_co"</code></td>
+<td><code>"contact_make"</code>, <code>"contact_break"</code>, <code>"contact_changeover"</code> (an old value is refused with <code>ENUM_VALUE</code>, which lists the new ones)</td>
+</tr>
+<tr>
+<td>a part function you named <code>no</code> or <code>nc</code> (<code>name = "no"</code>) and its handle <code>s1.no</code>, <code>s1.nc</code></td>
+<td>your own word: the demo parts and examples now name them <code>make</code> and <code>brk</code> (<code>s1.make</code>, <code>s1.brk</code>). Fransys checks no function name</td>
+</tr>
+<tr>
+<td><code>.no</code>, <code>.nc</code> on a changeover (<code>k1.co_1.no</code>; a group <code>q.no</code>)</td>
+<td><code>.make</code>, <code>.brk</code> (<code>k1.co_1.make</code>, <code>k1.co_1.brk</code>; <code>q.make</code>, <code>q.brk</code>)</td>
+</tr>
+<tr>
+<td><code>d.function(name, text)</code></td>
+<td><code>d.group(name, text)</code></td>
+</tr>
+<tr>
+<td><code>tag=</code> on <code>d.device</code>, <code>d.terminal_strip</code>, <code>d.cable</code>, <code>d.harness</code>, <code>d.rack</code>, <code>d.add</code></td>
+<td><code>designation=</code></td>
+</tr>
+<tr>
+<td><code>tag=</code> on the engine call <code>d.item</code> (and its <code>strip</code>, <code>cable</code>, <code>harness</code> forms)</td>
+<td><code>designation=</code></td>
+</tr>
+<tr>
+<td><code>Device.tag</code></td>
+<td><code>Device.designation</code></td>
+</tr>
+<tr>
+<td><code>place=</code> on <code>fr.design</code> and on the device calls above</td>
+<td><code>location=</code></td>
+</tr>
+<tr>
+<td>csv column <code>jumper_group</code></td>
+<td><code>bridged_run</code> (head "Bridged run")</td>
+</tr>
+<tr>
+<td>settings keys <code>head_jumper_group</code>, <code>csv_jumper_group</code></td>
+<td><code>head_bridged_run</code>, <code>csv_bridged_run</code></td>
+</tr>
+<tr>
+<td><code>TerminalRow.jumper_group</code></td>
+<td><code>TerminalRow.bridged_run</code></td>
+</tr>
+<tr>
+<td><code>jumper_lanes</code>, <code>jumper_lane_count</code>, <code>JumperLane</code>, <code>JumperLanes</code> (derive)</td>
+<td><code>bridge_lanes</code>, <code>bridge_lane_count</code>, <code>BridgeLane</code>, <code>BridgeLanes</code></td>
+</tr>
+<tr>
+<td><code>ConductorKind.JUMPER</code>, saved value "jumper", conductor key <code>jumper</code></td>
+<td><code>ConductorKind.BRIDGE</code>, "bridge", <code>bridge</code></td>
+</tr>
+<tr>
+<td>demo part <code>DEMO-JUMPER-BAR-3P</code></td>
+<td><code>DEMO-BRIDGE-BAR-3P</code></td>
+</tr>
+</tbody>
+</table>
+<p>The contact kind words change as the table says; a saved model holds the new words, and the listing holds no kind word. listing_version is 16. Rename the settings keys and any reader of the column.</p>
+<p>A release folder's <code>baseline/model.json</code> keeps the old kind words; nothing reads that file back, so no folder needs a rebuild for this change.</p>
 
 
 
@@ -1830,7 +1901,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

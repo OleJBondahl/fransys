@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/reading-rows/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/reading-rows/">
       
       
       
@@ -1862,7 +1862,7 @@
 <ul>
 <li><code>export_form_of(model)</code> gives the <code>[export]</code> record of a build: the report kinds, the name signs, <code>data_dir</code> and the CSV delimiter, encoding, quoting and newline. <code>export_path(form, name)</code> is a file's path from <code>out_dir</code>, <code>export_bytes(form, name, text)</code> its bytes, and <code>csv_dialect(form)</code> the <code>csv</code> dialect of the CSV form.</li>
 <li><code>list_columns(model, name)</code> gives the row field names the list prints, in order. By default <code>bom</code> is <code>('mpn', 'revision', 'manufacturer', 'description', 'count', 'designations')</code>, <code>plc</code> is <code>('pin', 'channel_name', 'signal', 'signal_name', 'description', 'wired_to')</code> and <code>wires</code> is <code>('from_', 'to', 'colour', 'cross_section_mm2', 'label')</code>. <code>connectors</code> holds the connector fields, then the pin fields (<code>marking</code>, <code>net</code>, <code>mate_port_designation</code>, <code>ends</code>); a line repeats the connector fields on each pin.</li>
-<li><code>list_pdf_columns(model, name)</code> gives the columns the PDF prints, where they differ from the CSV: <code>terminal</code> leaves out <code>jumper_group</code>, <code>cables</code> leaves out <code>pairs</code>, and <code>connectors</code> prints the pin fields only. It raises for a list with no <code>pdf_columns</code>.</li>
+<li><code>list_pdf_columns(model, name)</code> gives the columns the PDF prints, where they differ from the CSV: <code>terminal</code> leaves out <code>bridged_run</code>, <code>cables</code> leaves out <code>pairs</code>, and <code>connectors</code> prints the pin fields only. It raises for a list with no <code>pdf_columns</code>.</li>
 <li><code>list_pdf_heading(model, name, field)</code> gives the heading a PDF table prints for a column: the <code>[words]</code> text of its <code>pdf</code> key. It raises when the list has no such column.</li>
 <li><code>list_csv_header(model, name, field)</code> gives the header cell the CSV writes for a column: the <code>[words]</code> text of its <code>csv</code> key.</li>
 <li><code>CELL_SEPARATOR</code> is <code>'; '</code>. It joins the parts of one list cell that holds more than one value, such as several far ends of a terminal. Empty parts are left out.</li>
@@ -1885,7 +1885,7 @@
 <li><code>BoardNetlist</code> is a board's parts, footprints and nets. Fields: <code>board</code>, <code>board_designation</code>, <code>parts</code>, <code>nets</code> and <code>without_footprint</code>. <code>without_footprint</code> lists the board's parts whose part carries no footprint; a netlist cannot place them, so <code>parts</code> omits them. An accessory prints its holder's designation, so it is never listed.</li>
 <li><code>NetlistPart</code> is one placed part of a <code>BoardNetlist</code>. Fields: <code>item</code>, <code>designation</code> (relative to the board), <code>mpn</code>, <code>footprint_library</code>, <code>footprint_name</code> and <code>installed</code>. <code>installed</code> is the item's own flag: a part not installed stays listed, and the output decides what to do with it.</li>
 <li><code>NetlistNet</code> is one net of a <code>BoardNetlist</code>. Fields: <code>name</code> and <code>pins</code>, the ports it joins.</li>
-<li><code>TerminalRow</code> is one terminal of a strip's connection list. Fields: <code>terminal</code>, <code>designation</code>, <code>group</code>, <code>index</code>, <code>internal</code>, <code>external</code>, <code>internal_ends</code>, <code>external_ends</code>, <code>jumper_group</code>. An unused terminal has empty <code>internal</code> and <code>external</code> tuples. Bridged terminals share one <code>jumper_group</code> number. The <code>internal_ends[i]</code> is the far end of <code>internal[i]</code>, and the same for <code>external</code>.</li>
+<li><code>TerminalRow</code> is one terminal of a strip's connection list. Fields: <code>terminal</code>, <code>designation</code>, <code>group</code>, <code>index</code>, <code>internal</code>, <code>external</code>, <code>internal_ends</code>, <code>external_ends</code>, <code>bridged_run</code>. An unused terminal has empty <code>internal</code> and <code>external</code> tuples. Bridged terminals share one <code>bridged_run</code> number. The <code>internal_ends[i]</code> is the far end of <code>internal[i]</code>, and the same for <code>external</code>.</li>
 </ul>
 <h2 id="row-functions">Row functions</h2>
 <p>Each function takes a frozen model and returns rows. None of them writes a file or reads a clock. Most raise a schema error when a named item, function or unit is not in the model, or when an item has no designation. <code>boards</code> takes no such check.</p>
@@ -1951,7 +1951,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

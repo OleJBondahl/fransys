@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/findings-parts/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/findings-parts/">
       
       
       
@@ -1768,32 +1768,32 @@
 <td>ERROR</td>
 <td>library load</td>
 <td>part author</td>
-<td>A <code>switched</code> link of a <code>contact_co</code> function joins two ports whose roles are not <code>common</code> with <code>break</code> or <code>make</code>.</td>
-<td>Each <code>switched</code> link of a <code>contact_co</code> joins its <code>common</code> port to a <code>break</code> or <code>make</code> port. Write: links = [{ a = "11", b = "12", kind = "switched" }]</td>
+<td>A <code>switched</code> link of a <code>contact_changeover</code> function joins two ports whose roles are not <code>common</code> with <code>break</code> or <code>make</code>.</td>
+<td>Each <code>switched</code> link of a <code>contact_changeover</code> joins its <code>common</code> port to a <code>break</code> or <code>make</code> port. Write: links = [{ a = "11", b = "12", kind = "switched" }]</td>
 </tr>
 <tr>
 <td><a id="changeover_role"></a>CHANGEOVER_ROLE</td>
 <td>ERROR</td>
 <td>library load</td>
 <td>part author</td>
-<td>A port of a <code>contact_co</code> function has a <code>role</code> other than <code>common</code>, <code>break</code> or <code>make</code>.</td>
-<td>A <code>contact_co</code> port takes the role <code>common</code>, <code>break</code> or <code>make</code>. Write: role = "common"</td>
+<td>A port of a <code>contact_changeover</code> function has a <code>role</code> other than <code>common</code>, <code>break</code> or <code>make</code>.</td>
+<td>A <code>contact_changeover</code> port takes the role <code>common</code>, <code>break</code> or <code>make</code>. Write: role = "common"</td>
 </tr>
 <tr>
 <td><a id="changeover_symbol_port"></a>CHANGEOVER_SYMBOL_PORT</td>
 <td>ERROR</td>
 <td>library load</td>
 <td>part author</td>
-<td>A port of a <code>contact_co</code> function sets <code>symbol_port</code>.</td>
-<td>A <code>contact_co</code> port takes no <code>symbol_port</code>, since its throw roles bind the drawing. Write: { name = "12", role = "break" }</td>
+<td>A port of a <code>contact_changeover</code> function sets <code>symbol_port</code>.</td>
+<td>A <code>contact_changeover</code> port takes no <code>symbol_port</code>, since its throw roles bind the drawing. Write: { name = "12", role = "break" }</td>
 </tr>
 <tr>
 <td><a id="class_code"></a>CLASS_CODE</td>
 <td>ERROR</td>
 <td>library load</td>
 <td>part author</td>
-<td><code>class_code</code> is not 1 to 3 uppercase letters, starts with A, I or O, or starts with D, L, V, Y or Z.</td>
-<td>Use 1 to 3 uppercase letters, the first as in IEC 81346-2, such as <code>K</code> or <code>QA</code>. Write: class_code = "K"</td>
+<td><code>class_code</code> is not 1 to 3 uppercase letters, or contains I or O.</td>
+<td>Use 1 to 3 uppercase letters without I or O, such as <code>K</code> or <code>QA</code>. Write: class_code = "K"</td>
 </tr>
 <tr>
 <td><a id="connector_marking_reused"></a>CONNECTOR_MARKING_REUSED</td>
@@ -1816,7 +1816,7 @@
 <td>ERROR</td>
 <td>library load</td>
 <td>part author</td>
-<td>A <code>contact_no</code>, <code>contact_nc</code>, <code>contact_co</code> or <code>switch</code> function has no <code>switched</code> link in its <code>links</code>.</td>
+<td>A <code>contact_make</code>, <code>contact_break</code>, <code>contact_changeover</code> or <code>switch</code> function has no <code>switched</code> link in its <code>links</code>.</td>
 <td>A contact or switch function has a <code>switched</code> link joining two of its ports, or a different <code>kind</code>. Write: links = [{ a = "1", b = "2", kind = "switched" }]</td>
 </tr>
 <tr>
@@ -2072,8 +2072,8 @@
 <td>ERROR</td>
 <td>library load</td>
 <td>part author</td>
-<td>A switched link's <code>rest</code> disagrees with its function's <code>kind</code>: <code>contact_no</code> is open at rest, <code>contact_nc</code> is closed.</td>
-<td><code>rest</code> is <code>open</code> for <code>contact_no</code> and <code>closed</code> for <code>contact_nc</code>, or change <code>kind</code>. Write: rest = "open"</td>
+<td>A switched link's <code>rest</code> disagrees with its function's <code>kind</code>: <code>contact_make</code> is open at rest, <code>contact_break</code> is closed.</td>
+<td><code>rest</code> is <code>open</code> for <code>contact_make</code> and <code>closed</code> for <code>contact_break</code>, or change <code>kind</code>. Write: rest = "open"</td>
 </tr>
 <tr>
 <td><a id="rest_on_unswitched_link"></a>REST_ON_UNSWITCHED_LINK</td>
@@ -2184,7 +2184,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

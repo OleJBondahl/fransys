@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/reading-records/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/reading-records/">
       
       
       
@@ -1869,7 +1869,7 @@ reached as <code>fr.derive.NAME</code>.</p>
 <li><code>Port</code> is a connection point on a function. Its fields are <code>id</code>, <code>key</code>, <code>function</code>, <code>template</code>, <code>name</code>, <code>role</code>, <code>marking</code> and <code>ext</code>. <code>template</code> is <code>None</code> for a port without a part template. The <code>marking</code> field is the pin text printed on the drawing: <code>None</code> prints the port's name, an empty string prints nothing, and any other string prints as given.</li>
 <li><code>PortBoundary</code> says which side of a unit boundary a port is on. Its members are <code>GENERIC</code>, <code>INTERNAL</code> and <code>EXTERNAL</code>. A terminal's two ports are <code>INTERNAL</code> (panel side) and <code>EXTERNAL</code> (field cable side). A port's <code>pin_role</code> is an <code>elecdef.PinRole</code> or <code>None</code>: a contact's ports are <code>COMMON</code>, <code>BREAK</code> (closed at rest) or <code>MAKE</code> (closed when operated), a protective earth pin is <code>PE</code>.</li>
 <li><code>Conductor</code> is a physical connection with exactly two ends. Its fields are <code>id</code>, <code>key</code>, <code>a</code>, <code>b</code>, <code>kind</code>, <code>carrier</code> (the item that carries it, or <code>None</code>) and <code>ext</code>. <code>a</code> and <code>b</code> are stored in id order, so they do not say a direction. The table is <code>conductors</code>.</li>
-<li><code>ConductorKind</code> says what realises a conductor. Its members are <code>WIRE</code>, <code>CORE</code>, <code>JUMPER</code>, <code>BUSBAR</code>, <code>MOUNT</code>, <code>RAIL</code> and <code>LEAD</code>. <code>MOUNT</code>, <code>BUSBAR</code>, <code>RAIL</code> and <code>LEAD</code> are links: they close a net and are never wires.</li>
+<li><code>ConductorKind</code> says what realises a conductor. Its members are <code>WIRE</code>, <code>CORE</code>, <code>BRIDGE</code>, <code>BUSBAR</code>, <code>MOUNT</code>, <code>RAIL</code> and <code>LEAD</code>. <code>MOUNT</code>, <code>BUSBAR</code>, <code>RAIL</code> and <code>LEAD</code> are links: they close a net and are never wires.</li>
 <li><code>PhysicalNet</code> is one net found from real connectivity: a maximal set of ports joined by conductors. Its only field is <code>ports</code>, sorted by id. It differs from a declared net, which is the intent the author wrote. Two closures over the same wiring compare equal.</li>
 <li><code>NetClass</code> says what kind of potential or signal a <code>Net</code> carries. Its members are <code>POWER</code>, <code>CONTROL</code>, <code>SIGNAL</code>, <code>PE</code> and <code>GENERIC</code>. A 24 V supply rail is <code>POWER</code>; a 4-20 mA transmitter loop is <code>SIGNAL</code>. Read it as <code>net.net_class</code> on a row of <code>fr.derive.nets</code>.</li>
 </ul>
@@ -1929,7 +1929,7 @@ reached as <code>fr.derive.NAME</code>.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

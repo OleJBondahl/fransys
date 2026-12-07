@@ -203,7 +203,7 @@ A push button, an emergency stop, a selector or a limit switch states what opera
 contacts in `[part]`: `operated_by = "push"`, `"mushroom"`, `"turn"` or `"position"`. Its
 contacts are `switch` functions, and the drawing picks the symbol from the operator and the
 rest state: a push button closed at rest draws `push-button-break`. A part that wants one
-actuator over several contacts states one `switch` function per contact.
+actuator over several contacts states one `switch` function per contact. Name a make contact's function `make` and a break contact's `brk`; the device reads it as `s1.make` and `s1.brk`.
 
 A complete device, such as a limit switch, states it on itself. A head sold apart from its
 contact blocks states it and has no function. Each block holds one `switch` and joins the head
@@ -219,12 +219,12 @@ Both blocks print `-S1`, and each draws the emergency-stop symbol.
 
 ## A valve with two end switches on one common
 
-A part whose one common closes to either of two throws states one `contact_co` function with a `common` port and two `make` ports, and a `switched` link from the common to each throw. The drawing picks `two-make-contact`: two make contacts with their upper ends joined at a dot. The first throw in marking order (`B2`) draws on the left, the second (`B3`) on the right.
+A part whose one common closes to either of two throws states one `contact_changeover` function with a `common` port and two `make` ports, and a `switched` link from the common to each throw. The drawing picks `two-make-contact`: two make contacts with their upper ends joined at a dot. The first throw in marking order (`B2`) draws on the left, the second (`B3`) on the right.
 
 ```toml
 [[function]]
 name = "sw"
-kind = "contact_co"
+kind = "contact_changeover"
 ports = [
     { name = "B1", role = "common" },
     { name = "B2", role = "make" },
@@ -311,7 +311,7 @@ shows. A link states a breaking minimum only in a part-level `[block]`: it takes
 
 A part with no function and no footprint, put in another device with `parent=`, is an accessory. A fuse link in its PCB
 holder is one: the link prints `F1` and has no number or row. An authored tag makes it an ordinary item.
-`parent=` also takes a terminal strip, for a jumper bar on a bridged run.
+`parent=` also takes a terminal strip, for a bridge bar on a bridged run.
 
 An untagged device with `parent=` and `unused=True` is an accessory whatever its part holds, a function or a footprint.
 It prints its holder's designation and has no row or netlist line, and draws nothing. One BOM line counts the part's tagged and accessory uses.
@@ -324,7 +324,7 @@ f1 = d.device("F1", "DEMO-FUSE-HOLDER-PCB")
 link = d.device(None, "DEMO-FUSE-LINK-4A-T", name="link", parent=f1)
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
 x1.run("L", 3, bridged=True)
-bar = d.device(None, "DEMO-JUMPER-BAR-3P", name="bar", parent=x1)
+bar = d.device(None, "DEMO-BRIDGE-BAR-3P", name="bar", parent=x1)
 model = fr.build(d).model
 assert fr.derive.item_designation(model, link.id) == "F1"
 assert fr.derive.item_designation(model, bar.id) == "X1"
@@ -337,8 +337,8 @@ import fransys as fr
 
 d = fr.design("demo_parts")
 f1 = d.device("F1", "DEMO-FUSE-HOLDER-PCB")
-d.device(None, "DEMO-JUMPER-BAR-3P", name="f1_bar_a", parent=f1)
-d.device(None, "DEMO-JUMPER-BAR-3P", name="f1_bar_b", parent=f1)
+d.device(None, "DEMO-BRIDGE-BAR-3P", name="f1_bar_a", parent=f1)
+d.device(None, "DEMO-BRIDGE-BAR-3P", name="f1_bar_b", parent=f1)
 ```
 
 ## A cable part whose cross-section is not known

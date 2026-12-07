@@ -39,14 +39,14 @@ Does not raise on findings, write files or draw a page for a model that was neve
 ### design
 
 ```python
-def design(*libraries: str | ModuleType, place: str | None=None, wiring: Mapping[WiringRow, RowValue] | None=None) -> Design
+def design(*libraries: str | ModuleType, location: str | None=None, wiring: Mapping[WiringRow, RowValue] | None=None) -> Design
 ```
 
 Core: start a `Design` from part libraries or generated parts modules.
 
 Each library is checked fresh.
 
-`place` names the first location, as a bare tag. `wiring` maps rows (`fr.DC_SUPPLY`, ...)
+`location` names the first location, as a bare tag. `wiring` maps rows (`fr.DC_SUPPLY`, ...)
 to a colour or a (colour, size): it replaces those IEC 60204-1 default rows for the design.
 
 Does not write files, build, or create devices.
@@ -193,7 +193,7 @@ def poles(*functions: object, selector: bool=False) -> Poles
 
 Core: Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.
 
-A changeover group gives `q.no` and `q.nc`; `selector=True` turns its throws to the line.
+A changeover group gives `q.make` and `q.brk`; `selector=True` turns its throws to the line.
 Does not wire anything: a series wires the group.
 
 ### readability
@@ -289,7 +289,7 @@ def series(*elements: object, wire: WireArg=None, net: str | None=None) -> None
 Core: Wire the elements end to end: each one's load to the next one's line, one wire per pole.
 
 `wire=` is a size, a table of rows, one `(colour, size)`, or one per pole in a tuple;
-`fr.BUSBAR` or `fr.TRACE` joins by a link of that kind: no wire, the pins share a net.
+`fr.BUSBAR` joins by a link of that kind: no wire, the pins share a net.
 `net=` names the net the wired pins belong to; every call naming it adds to the one net.
 The handles must belong to one design, or to a unit's interface strip and its container's.
 Does not create devices or decide the drawing.
@@ -444,7 +444,10 @@ Does not have a `mid` rail unless the source has an M conductor.
 class Design
 ```
 
-One circuit under construction, built through one engine `Design`.
+One design under construction, built through one engine `Design`.
+
+The levels are circuit (implicit: `fr.series` makes it), group (`d.group`), unit (`d.add`)
+and system (the whole integrated design).
 
 Does not start a design: call fr.design.
 
@@ -716,7 +719,7 @@ class TerminalStrip
 
 One strip: `X1[3]` is its terminal 3, made on first use and the same handle after.
 
-A terminal joins the function block it is first taken in, else the strip's own group.
+A terminal joins the group block it is first taken in, else the strip's own group.
 Does not pick a terminal for `X1[3]`: a number is explicit; `take` picks the next free ones.
 
 ### Throw
@@ -867,12 +870,6 @@ GENERIC: NetClass
 
 ```python
 SIGNAL: NetClass
-```
-
-### TRACE
-
-```python
-TRACE: ConductorKind
 ```
 
 ### derive

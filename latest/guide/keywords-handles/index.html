@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/keywords-handles/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/keywords-handles/">
       
       
       
@@ -2053,7 +2053,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 <tr>
 <td><a href="../authoring/#bridges"><code>bridged</code></a></td>
 <td><code>False</code></td>
-<td>Bridges the run's terminals with jumpers: <code>True</code> bridges all, <code>(first, last)</code> bridges a range.</td>
+<td>Bridges the run's terminals with bridges: <code>True</code> bridges all, <code>(first, last)</code> bridges a range.</td>
 <td><code>x1.run("24V", 4, bridged=True)</code></td>
 </tr>
 <tr>
@@ -2130,7 +2130,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 </tbody>
 </table>
 <h2 id="frlayoutorder"><code>fr.layout.order</code></h2>
-<p><code>fr.layout.order(*groups)</code> takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises <code>AuthorError</code>. Example: <code>with d.function("PUMPS", "Pumps") as pumps: ...</code>, then <code>fr.layout.order(pumps, valves)</code>.</p>
+<p><code>fr.layout.order(*groups)</code> takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises <code>AuthorError</code>. Example: <code>with d.group("PUMPS", "Pumps") as pumps: ...</code>, then <code>fr.layout.order(pumps, valves)</code>.</p>
 <h2 id="keywords-a-consumer-never-passes">Keywords a consumer never passes</h2>
 <ul>
 <li><code>engine</code> on <code>Layout</code>: the design's engine. <code>d.layout</code> builds the layout around it, so you never pass it.</li>
@@ -2172,7 +2172,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.62 documentation
+      Fransys 0.23.63 documentation
     </div>
   
   

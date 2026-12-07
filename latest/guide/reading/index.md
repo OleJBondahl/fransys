@@ -66,7 +66,7 @@ A box draws the pins of an energy-in function above those of an energy-out one.
 declared `energy` when it has one, else `True` for a `supply`, else `False`. A box draws
 a function that takes or gives energy above a signal function.
 
-`no_conductor_at(model, port)` is `True` when no conductor (wire, jumper, cable core
+`no_conductor_at(model, port)` is `True` when no conductor (wire, bridge, cable core
 or link) ends at `port`. Unlike `unconnected_ports`, a mate or a declared net does not count.
 
 `port_is_unused(model, port)` is `True` when no conductor ends at `port` and no declared
@@ -98,7 +98,7 @@ designations joined by one space in a fixed order, the text the wire list and sl
 as a tuple of function ids in id order. Any function kind can be a boundary.
 
 `fransys.derive.FunctionKind` is the enum of a `Function`'s `kind`: `COIL`,
-`CONTACT_NO`, `TERMINAL`, `CONNECTOR`, `SUPPLY`, and so on. `FunctionKind.carries_energy` is true for `SUPPLY` and `LOAD`, the kinds that may declare an energy direction.
+`CONTACT_MAKE`, `TERMINAL`, `CONNECTOR`, `SUPPLY`, and so on. `FunctionKind.carries_energy` is true for `SUPPLY` and `LOAD`, the kinds that may declare an energy direction.
 
 `fransys.derive.connector_facets(model)` returns every `connector` facet, by the function
 template it describes, as a `frozendict[Id[FunctionTemplate], ConnectorFacet]`.
@@ -236,7 +236,7 @@ fr.series(dc.plus, x1, wire=(BN, 0.75))
 
 result = fr.build(d)  # no document: no layout
 model = result.model
-ids = {item.tag: item.id for item in fr.derive.items(model).values() if item.tag}
+ids = {item.tag: item.id for item in fr.derive.items(model).values() if item.tag}  # the record field is still `tag`; it becomes `designation` at S4
 
 (unit_id,) = fr.derive.units(model)
 release = fr.derive.unit_release(model, unit_id)

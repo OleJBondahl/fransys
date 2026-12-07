@@ -11,9 +11,9 @@ Whole designs from the examples repository. Each tab embeds the example's PDFs; 
 
     <div><object data="precious-plastic-injection/PP-INJ-1-v1.1.pdf" type="application/pdf" width="100%" height="900"><a href="precious-plastic-injection/PP-INJ-1-v1.1.pdf">Open PP-INJ-1-v1.1.pdf</a></object></div>
 
-    **injection-box-v1.1.pdf**
+    **injection-box-v1.2.pdf**
 
-    <div><object data="precious-plastic-injection/injection-box-v1.1.pdf" type="application/pdf" width="100%" height="900"><a href="precious-plastic-injection/injection-box-v1.1.pdf">Open injection-box-v1.1.pdf</a></object></div>
+    <div><object data="precious-plastic-injection/injection-box-v1.2.pdf" type="application/pdf" width="100%" height="900"><a href="precious-plastic-injection/injection-box-v1.2.pdf">Open injection-box-v1.2.pdf</a></object></div>
 
 
 === "pump-station"
@@ -81,7 +81,7 @@ Whole designs from the examples repository. Each tab embeds the example's PDFs; 
 
     <div><object data="pump-station/EX-1-v1.6.pdf" type="application/pdf" width="100%" height="900"><a href="pump-station/EX-1-v1.6.pdf">Open EX-1-v1.6.pdf</a></object></div>
 
-    **pump-cabinet-v1.11.pdf**
+    **pump-cabinet-v1.13.pdf**
 
-    <div><object data="pump-station/pump-cabinet-v1.11.pdf" type="application/pdf" width="100%" height="900"><a href="pump-station/pump-cabinet-v1.11.pdf">Open pump-cabinet-v1.11.pdf</a></object></div>
+    <div><object data="pump-station/pump-cabinet-v1.13.pdf" type="application/pdf" width="100%" height="900"><a href="pump-station/pump-cabinet-v1.13.pdf">Open pump-cabinet-v1.13.pdf</a></object></div>
 

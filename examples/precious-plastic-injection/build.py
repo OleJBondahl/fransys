@@ -40,14 +40,14 @@ def zone(u, n, name, *, switched, neutral, live, he_m, tc_p, tc_m):
     with u.function(f"Z{n}", f"Zone {n}, {name}"):
         a = u.device(f"A{n}", P.REX_C100FK02_V_AN, name=f"ctrl_{name}")
         k = u.device(f"K{n}", P.SSR_40DA, name=f"ssr_{name}")
-        u.series(neutral, a["1"], wire=(BU, 1.5))
-        u.series(switched, a["2"], wire=(BN, 1.5))
-        u.series(a["4"], k["3"], wire=(WH, 0.5))  # controller 4 (+) to SSR input 3 (+)
-        u.series(a["5"], k["4"], wire=(WH, 0.5))  # controller 5 (-) to SSR input 4 (-)
-        u.series(live, k["1"], wire=(BN, 1.5))
-        u.series(k["2"], he_m, wire=(BN, 1.5))
-        u.series(a["10"], tc_p, wire=(WH, 0.5))  # thermocouple + side is the first port
-        u.series(a["9"], tc_m, wire=(WH, 0.5))
+        fr.series(neutral, a["1"], wire=(BU, 1.5))
+        fr.series(switched, a["2"], wire=(BN, 1.5))
+        fr.series(a["4"], k["3"], wire=(WH, 0.5))  # controller 4 (+) to SSR input 3 (+)
+        fr.series(a["5"], k["4"], wire=(WH, 0.5))  # controller 5 (-) to SSR input 4 (-)
+        fr.series(live, k["1"], wire=(BN, 1.5))
+        fr.series(k["2"], he_m, wire=(BN, 1.5))
+        fr.series(a["10"], tc_p, wire=(WH, 0.5))  # thermocouple + side is the first port
+        fr.series(a["9"], tc_m, wire=(WH, 0.5))
 
 
 @fr.unit(
@@ -79,18 +79,18 @@ def box(u):
         # SW: the switch's output, to the two controllers.
         l_rail, n_rail = x3.run("L", 4, bridged=True), x3.run("N", 5, bridged=True)
         sw_rail = x3.run("SW", 3, bridged=True)
-        u.series(in_l[1], l_rail[1], wire=(BN, 1.5))
-        u.series(in_n[1], n_rail[1], wire=(BU, 1.5))
+        fr.series(in_l[1], l_rail[1], wire=(BN, 1.5))
+        fr.series(in_n[1], n_rail[1], wire=(BU, 1.5))
         s1 = u.device("S1", P.P_1801_1102)
-        u.series(l_rail[2], s1["1"], wire=(BN, 1.5))
-        u.series(s1["2"], sw_rail[1], wire=(BN, 1.5))
+        fr.series(l_rail[2], s1["1"], wire=(BN, 1.5))
+        fr.series(s1["2"], sw_rail[1], wire=(BN, 1.5))
 
         x2 = u.terminal_strip("X2", P.P_2002_1201, interface=True)
         he1_p, he1_m = x2.run("HE1+", 3, bridged=True), x2.run("HE1-", 3, bridged=True)
         he2_p, he2_m = x2.run("HE2+", 1), x2.run("HE2-", 1)
         tc1_p, tc1_m, tc2_p, tc2_m = (x2.run(kind, 1) for kind in ("TC1+", "TC1-", "TC2+", "TC2-"))
-        u.series(n_rail[4], he1_p[1], wire=(BU, 1.5))
-        u.series(n_rail[5], he2_p[1], wire=(BU, 1.5))
+        fr.series(n_rail[4], he1_p[1], wire=(BU, 1.5))
+        fr.series(n_rail[5], he2_p[1], wire=(BU, 1.5))
 
     zone(
         u, 1, "general",
@@ -129,10 +129,10 @@ with d.function("SUP", "Mains supply"):
     up_l, up_n = x0.run("L", 1), x0.run("N", 1)
     d.ac_supply("mains", 230, up_l[1], n=up_n[1])
     f1 = d.device("F1", P.P_5SY6506_7, place=ext)
-    d.series(up_l[1], f1.pole["1"], wire=(BN, 1.5))
-    d.series(up_n[1], f1.pole["3 N"], wire=(BU, 1.5))
-    d.series(f1.pole["2"], injection_box.L[1], wire=(BN, 1.5))
-    d.series(f1.pole["N 4"], injection_box.N[1], wire=(BU, 1.5))
+    fr.series(up_l[1], f1.pole["1"], wire=(BN, 1.5))
+    fr.series(up_n[1], f1.pole["3 N"], wire=(BU, 1.5))
+    fr.series(f1.pole["2"], injection_box.L[1], wire=(BN, 1.5))
+    fr.series(f1.pole["N 4"], injection_box.N[1], wire=(BU, 1.5))
 
 ZONES = (
     (

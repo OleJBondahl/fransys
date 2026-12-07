@@ -25,7 +25,7 @@ def lib() -> Draft:
 
 def _screened(d: Design) -> Cable:
     """A three-core cable whose third core is an `SH` screen (the stub parts hold none)."""
-    engine = d._engine.cable(THREE, name="W9", tag="W9")
+    engine = d._engine.cable(THREE, name="W9", designation="W9")
     engine._core_colours = (BN, BU, SH)
     return Cable("W9", engine)
 
@@ -88,7 +88,7 @@ def test_wired_then_spare_and_marked_twice_raise(lib: Draft) -> None:
 
 
 def test_series_marks_an_unlanded_gnye_core_spare(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     q1, x1 = d.device("Q1", "TEST-MCB-3P"), d.terminal_strip("X1", "TEST-TERM")  # no PE anywhere
     fr.series(q1.main, d.cable("W1", FOUR), x1, wire=("BK", 2.5))
     assert 4 in open_core_at(d)

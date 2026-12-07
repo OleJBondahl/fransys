@@ -2,7 +2,7 @@
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
-This page teaches how to write a design with `fr.design`: places, function blocks, devices, terminal
+This page teaches how to write a design with `fr.design`: places, group blocks, devices, terminal
 strips, wires, cables, supplies, PLC requests and layout advice. Each task has one spelling, shown
 first written out and then with Python around it.
 
@@ -14,29 +14,29 @@ Each task is shown twice and builds the same model both times. The easy level wr
 one device and one wire per line. The efficient level uses the same calls with Python around them: a
 loop over a table, a function for a circuit that repeats. Both use the same calls.
 
-The pairs below are: a function block with devices, and a terminal strip with a series. The branched series pair is on `series.md`.
+The pairs below are: a group block with devices, and a terminal strip with a series. The branched series pair is on `series.md`.
 The sections after them list the one-call tasks.
 
-## Name a place and a function block
+## Name a place and a group block
 
 A place is where units and field devices stand: a room, a site, a ship's hold. `d.location("HOLD", text)`
-names it and returns its `fr.Location`; `place=` on `d.device` takes that handle and puts devices there. `fr.design(place="HOLD")` declares the default place, and `d.location("HOLD", "")` then returns its handle. A cabinet is not a place.
-It is a unit that holds components, units and wires (see `units.md`). A function block is one circuit,
-such as one pump's or one string's: `with d.function("LAMPS", text):` puts every device made inside it
+names it and returns its `fr.Location`; `location=` on `d.device` takes that handle and puts devices there. `fr.design(location="HOLD")` declares the default place, and `d.location("HOLD", "")` then returns its handle. A cabinet is not a place.
+It is a unit that holds components, units and wires (see `units.md`). A group block is one circuit,
+such as one pump's or one string's: `with d.group("LAMPS", text):` puts every device made inside it
 in that block, and a circuit is never a place. Tags are bare: `"HOLD"`, never `"+HOLD"`, and a prefixed
 tag raises.
 
-What `place=` changes, on every call that takes it.
+What `location=` changes, on every call that takes it.
 
 | value | effect |
 |---|---|
-| `...` (the default) | The item takes the design's place, the one `fr.design(place=)` named. With none named, it has no place. |
+| `...` (the default) | The item takes the design's place, the one `fr.design(location=)` named. With none named, it has no place. |
 | `hold` | The `fr.Location` that `d.location("HOLD", text)` returned. The item stands in that place. Its designation gains the prefix `+HOLD`, or `+HOLD+BATT` in a nested place. A name string raises an error, and so does a handle for a place this design has not declared; the error lists the declared places. |
 | `None` | The item has no place, even when the design names one. |
 
 A place sorts the lists by place and sets the `+` part of the printed designation. It does not move a cell on a drawing: `fr.series` does.
 
-`d.device(tag, part, place=, parent=, mounted_on=, interface=, unused=, name=)` adds one device.
+`d.device(tag, part, location=, parent=, mounted_on=, interface=, unused=, name=)` adds one device.
 `unused=` works on a boundary device and on an internal one.
 On an internal device, `unused=True` declares its unwired functions as spares. A spare is left off the page and counted in `SPARE_FUNCTIONS` (INFO). Without it, a function on no net gives `FUNCTION_NOT_WIRED` (WARNING). `d.unused(...)` is another call: it declares open boundary points of a nested unit.
 A contact block with `parent=` an operator head prints the head's tag, as `-S1:11` (guide `parts.md`).
@@ -54,13 +54,13 @@ with it; a cable's conductors carry no flag. Every drawing marks it: dashed boxe
 An external device or strip may take `None` for its part, when only its terminal names are known. It needs a tag. A part-less device names its pins with `pins=`. A part-less strip offers only `.outer`: see `detail.md`, "Equipment others supply".
 
 ```python
-# easy: function block
+# easy: group block
 import fransys as fr
 from fransys.colours import BU
 
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
-with d.function("RUN", "Pump run"):
+with d.group("RUN", "Pump run"):
     k1 = d.device("K1", "DEMO-CTR-3P-24")
     k2 = d.device("K2", "DEMO-CTR-3P-24")
     h1 = d.device("H1", "DEMO-LAMP-24")
@@ -70,7 +70,7 @@ with d.function("RUN", "Pump run"):
 ```
 
 ```python
-# efficient: function block
+# efficient: group block
 import fransys as fr
 from fransys.colours import BU
 
@@ -78,7 +78,7 @@ LAMPS = {"H1": "K1", "H2": "K2"}  # lamp tag -> the contactor whose auxiliary co
 
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
-with d.function("RUN", "Pump run"):
+with d.group("RUN", "Pump run"):
     for tag, contactor in LAMPS.items():
         k = d.device(contactor, "DEMO-CTR-3P-24")
         lamp = d.device(tag, "DEMO-LAMP-24")
@@ -120,7 +120,7 @@ A series that starts on a strip and goes on to a function leaves the strip on it
 One that goes on to a cable leaves it on the outer side.
 
 With `count`, the strip makes all its terminals at once, so spares exist and count in the lists. A
-terminal joins the function block where it is first taken, and a spare joins the strip's own group.
+terminal joins the group block where it is first taken, and a spare joins the strip's own group.
 There is no `group=` keyword. A series picks the side itself. `x1[1].outer` is
 the field side, and `W1.core(...)` lands there. `fr.series(x1[3].outer, f1.element)` pins the side.
 A series of only fixed terminals takes its width from the first; one terminal is one pole.
@@ -136,22 +136,22 @@ from fransys.colours import BU
 d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
 h1 = d.device("H1", "DEMO-LAMP-24")
-with d.function("FEED", "Lamp feed"):
+with d.group("FEED", "Lamp feed"):
     fr.series(x1, h1.lamp, x1, wire=(BU, 0.75))
 ```
 
 ### Bridges
 
-`X1.run(label, n, bridged=True)` takes `n` terminals as a named run, joined by jumpers when
+`X1.run(label, n, bridged=True)` takes `n` terminals as a named run, joined by bridges when
 `bridged=True`. A run's `bridged=` bridges a named run, and a strip's bridges plain terminals. Two terminals are a run of two.
-Made inside a function block, a run puts all its terminals in that block. Made outside every block, it puts
+Made inside a group block, a run puts all its terminals in that block. Made outside every block, it puts
 none: each terminal joins the block it is first wired in.
 
-`bridged=(first, last)` bridges terminals `first` to `last` only, one jumper between each
+`bridged=(first, last)` bridges terminals `first` to `last` only, one bridge between each
 consecutive pair. A pair outside 1 to `n`, or with `first >= last`, raises and names the range.
 
 A strip with a `count` bridges plain terminals with no run and no label:
-`d.terminal_strip("X4", part, 6, bridged=(2, 6))` jumpers terminals 2 to 6, `bridged=((2, 3), (5, 6))`
+`d.terminal_strip("X4", part, 6, bridged=(2, 6))` bridges terminals 2 to 6, `bridged=((2, 3), (5, 6))`
 makes two bridges, and `bridged=True` bridges them all. A bad range raises and names the fix.
 
 `X1.run(label, bridged=True)` takes no size. The run grows as connections take its terminals, and
@@ -271,7 +271,7 @@ its next free terminal.
 |---|---|
 | Order | A call takes the lowest free channel when it runs. Calls take channels in the order they run. |
 | Direction | A module that ends a path gives an input. A module that starts a path gives an output. A module in the middle of a path raises. |
-| Kind | The request on a function of the path, `s1.no.plc(fr.DI, name)`, names the kind. With no request, the module's only kind for that direction. Two kinds and no request raises, naming both kinds and the request that settles it. |
+| Kind | The request on a function of the path, `s1.make.plc(fr.DI, name)`, names the kind. With no request, the module's only kind for that direction. Two kinds and no request raises, naming both kinds and the request that settles it. |
 | Fixed | `a1.di_7` is a fixed channel, for one that an existing PLC program or IO list fixes. A fixed channel is taken, and the lowest-free rule skips it. |
 
 Sixteen sensors from a table in IO-list order get channels 1 to 16:

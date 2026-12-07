@@ -23,7 +23,7 @@ def _records(d, cls):
 
 
 def test_a_strip_is_an_item_with_its_description_and_terminals_by_number(parts: Draft) -> None:
-    d = design(parts, place="C1")
+    d = design(parts, location="C1")
     x1 = d.terminal_strip("X1", "TEST-TB", description="Field terminals")
     assert isinstance(x1, TerminalStrip)
     t3 = x1[3]
@@ -55,7 +55,7 @@ def test_a_prefixed_tag_and_a_second_strip_with_one_tag_raise(parts: Draft) -> N
     with pytest.raises(AuthorError, match=r"write X1; terminal_strip\(\) adds the -"):
         d.terminal_strip("-X1", "TEST-TB")
     d.terminal_strip("X1", "TEST-TB")
-    with d.function("P1", "a"), pytest.raises(AuthorError, match="tag 'X1' is already used;"):
+    with d.group("P1", "a"), pytest.raises(AuthorError, match="tag 'X1' is already used;"):
         d.terminal_strip("X1", "TEST-TB")
 
 
@@ -70,9 +70,9 @@ def test_a_part_class_and_an_unknown_terminal_part(parts: Draft) -> None:
 
 
 def test_place_defaults_and_none(parts: Draft) -> None:
-    d = design(parts, place="C1")
+    d = design(parts, location="C1")
     d.terminal_strip("X1", "TEST-TB")
-    d.terminal_strip("X2", "TEST-TB", place=None)
+    d.terminal_strip("X2", "TEST-TB", location=None)
     items = {i.tag: i.id for i in _records(d, ModelItem)}
     placed = {p.item for p in _records(d, Placement)}
     assert items["X1"] in placed
@@ -87,9 +87,9 @@ def _groups_of(d, terminal) -> list[Any]:
 def test_a_terminal_joins_the_function_block_it_is_first_taken_in(parts: Draft) -> None:
     d = design(parts)
     x1 = d.terminal_strip("X1", "TEST-TB")
-    with d.function("P1", "first") as p1:
+    with d.group("P1", "first") as p1:
         t1 = x1[1]
-    with d.function("P2", "second") as p2:
+    with d.group("P2", "second") as p2:
         assert x1[1] is t1
         t2 = x1[2]
     assert _groups_of(d, t1) == [p1.id]
@@ -99,7 +99,7 @@ def test_a_terminal_joins_the_function_block_it_is_first_taken_in(parts: Draft) 
 def test_a_counted_strips_terminal_joins_the_block_that_first_takes_it(parts: Draft) -> None:
     d = design(parts)
     x1 = d.terminal_strip("X1", "TEST-TB", 2)
-    with d.function("P1", "first") as p1:
+    with d.group("P1", "first") as p1:
         t2 = x1[2]
     assert _groups_of(d, t2) == [p1.id]
     assert _groups_of(d, x1[1]) == []  # never taken in a block: the strip's group
@@ -109,23 +109,23 @@ def test_a_terminal_taken_outside_any_block_keeps_the_strips_group(parts: Draft)
     d = design(parts)
     x1 = d.terminal_strip("X1", "TEST-TB")
     t1 = x1[1]
-    with d.function("P1", "first"):
+    with d.group("P1", "first"):
         assert x1[1] is t1
     assert _groups_of(d, t1) == []
 
 
 def test_a_series_takes_its_terminals_in_the_open_block(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
     x1 = d.terminal_strip("X1", "TEST-TERM")
-    with d.function("P1", "first") as p1:
+    with d.group("P1", "first") as p1:
         fr.series(q1.main, x1, k1, wire=("BK", 2.5))
     assert _groups_of(d, x1[1]) == [p1.id]
 
 
 def test_a_run_counts_in_its_block_too(parts: Draft) -> None:
     d = design(parts)
-    with d.function("P1", "first") as p1:
+    with d.group("P1", "first") as p1:
         run = d.terminal_strip("X1", "TEST-TB").run("L", 2, bridged=True)
     assert _groups_of(d, run[1]) == [p1.id]
 
@@ -147,7 +147,7 @@ def _boundary_strip(**marks):
     def board(d):
         return _Strip(d.terminal_strip("X1", "DEMO-TB-2.5", 2, **marks))
 
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     d.add(board, "IO")
     return d
 
@@ -177,7 +177,7 @@ def test_interface_outside_a_unit_raises_the_engines_error(parts: Draft) -> None
 def test_a_bridged_run_outside_a_block_takes_no_terminal(parts: Draft) -> None:
     d = design(parts)
     run = d.terminal_strip("X1", "TEST-TB").run("L", 3, bridged=True)
-    with d.function("P1", "first") as p1:
+    with d.group("P1", "first") as p1:
         t2 = run[2]
     assert _groups_of(d, run[1]) == []
     assert _groups_of(d, t2) == [p1.id]

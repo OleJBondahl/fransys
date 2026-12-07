@@ -280,12 +280,12 @@ def test_a_power_symbol_kept_without_its_lead_raises_power_symbol_not_joined(rel
 
 def _hidden_pe_design(*, rail: bool = True) -> tuple[Any, Any]:
     """A motor cabled to a declared PE strip (a rail unless `rail` is off) and a 24 V lamp, built with `[export] hide_pe`: PE is in no drawn net."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     x0 = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN")
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
     pe = d.terminal_strip("PE", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=rail)
-    with d.function("FAN", "Fan"):
+    with d.group("FAN", "Fan"):
         q1, f1, m1 = (d.device(t, k) for t, k in (("Q1", "DEMO-CTR-3P-24"), ("F1", "DEMO-OVERLOAD-3P"), ("M1", "DEMO-MOTOR-4KW")))
         w1 = d.cable("W1", "DEMO-CBL-4G1.5")
         fr.series(ac, q1.main, f1.main, wire=(BK, 2.5))
@@ -468,9 +468,9 @@ def _ports_of(model, port):
 
 def _pe_build(*, fresh=False):
     """A pump cabinet with a flagged PE strip: M1 earthed by `fr.earth`, M2 by a conductor to the strip, so two PE nets meet only there."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         pe = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=True)
         m1, m2 = d.device("M1", "DEMO-MOTOR-4KW"), d.device("M2", "DEMO-MOTOR-4KW")
     fr.earth(pe[1].inner, m1.motor["PE"])
@@ -504,7 +504,7 @@ def _earthed_cabinets(cabinets: int):
         def body(b: fr.Design, n: int = n) -> _Io:
             motors = []
             for k in (1, 2):
-                with b.function(f"G{n}{k}", "Group"):
+                with b.group(f"G{n}{k}", "Group"):
                     motors.append(b.device(f"M{n}{k}", "DEMO-MOTOR-4KW"))
                     fr.earth(motors[-1].motor["PE"])
             return _Io(*motors)
@@ -577,7 +577,7 @@ def test_each_declared_bridge_of_a_strip_is_a_join_pair_and_a_plain_strip_has_no
 @pytest.mark.rule("DRAWN-NETLIST")
 def test_the_reader_spells_two_drawn_nets_a_bridge_joins_as_two_nets():
     """el-0136: a bridged run is one `net_of` net and two drawn nets; `net_text` names each by its own drawn net, as the core's wires do."""
-    d = fr.design("demo_parts", place="HALL")
+    d = fr.design("demo_parts", location="HALL")
     d.location("HALL", "Pump hall")
     feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
@@ -791,7 +791,7 @@ def _pin(d: fr.Design, name: str, kind: str, strip: Any = None):
     """One pin of a net: an external one-pin device, the coil of a relay, or a point of a terminal strip."""
     if kind == "strip":
         return strip[int(name[1:]) + (5 if name[0] == "B" else 0)].inner
-    with d.function(name, name):
+    with d.group(name, name):
         if kind == "box":
             return d.device(name, None, pins=("P",), external=True)["P"]
         coil = d.device(name, "DEMO-RLY-2CO-24").coil
@@ -806,7 +806,7 @@ def _truth_build(kind: str, pins: int, tree: Tree) -> Built:
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 8) if kind == "strip" else None
     ends = [_pin(d, f"A{i + 1}", kind, strip) for i in range(pins)]
     other = [_pin(d, f"B{i + 1}", kind, strip) for i in range(2)]
-    with d.function("W", "Wires"):
+    with d.group("W", "Wires"):
         for a, b in tree:
             fr.series(ends[a], ends[b], wire=(BU, 0.75))
         fr.series(other[0], other[1], wire=(BU, 0.75))

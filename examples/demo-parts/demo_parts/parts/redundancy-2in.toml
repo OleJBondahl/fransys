@@ -50,7 +50,7 @@ voltage = [{ nom = "24 V" }]
 
 [[function]]
 name = "dc_ok"
-kind = "contact_no"
+kind = "contact_make"
 ports = [
     { name = "13", role = "generic" },
     { name = "14", role = "generic" },

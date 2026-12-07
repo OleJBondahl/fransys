@@ -28,13 +28,13 @@ def _fed(d: fr.Design) -> _Io:
 
 
 def _unit_alone() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.add(_fed, "U1")
     return fr.build(d)
 
 
 def _parent() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     psu = d.device("T1", "DEMO-PSU-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])

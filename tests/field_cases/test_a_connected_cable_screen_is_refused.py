@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 def _screened(*, connect: bool) -> fr.BuildResult:
     """A 2x2x0.75 instrument cable (cores 1-4 conductors, 5 and 6 pair screens) with every conductor wired."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8, pe="DEMO-TB-PE-2.5")
     x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 8)
@@ -38,7 +38,7 @@ def test_an_open_screen_is_not_refused() -> None:
 
 def test_a_pair_never_lands_a_pole_on_a_screen_core() -> None:
     """Five poles on a cable with four conductor cores are refused: the screens are not poles (KI-1502)."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     x1, x2 = d.terminal_strip("X1", "DEMO-TB-2.5", 8), d.terminal_strip("X2", "DEMO-TB-2.5", 8)
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=5)
@@ -48,7 +48,7 @@ def test_a_pair_never_lands_a_pole_on_a_screen_core() -> None:
 
 def test_a_claim_hint_names_no_screen_core() -> None:
     """The free cores a double claim offers are conductor cores only (the screens 5 and 6 are not offered)."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     x1, x2 = d.terminal_strip("X1", "DEMO-TB-2.5", 8), d.terminal_strip("X2", "DEMO-TB-2.5", 8)
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=5)

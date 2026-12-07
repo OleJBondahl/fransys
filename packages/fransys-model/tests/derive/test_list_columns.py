@@ -18,7 +18,7 @@ COLUMNS = {
         ("index", "Index", "index"),
         ("internal_ends", "Side A", "side_a"),
         ("external_ends", "Side B", "side_b"),
-        ("jumper_group", "Jumper group", "jumper_group"),
+        ("bridged_run", "Bridged run", "bridged_run"),
     ),
     "plc": (
         ("pin", "Pin", "pin"),

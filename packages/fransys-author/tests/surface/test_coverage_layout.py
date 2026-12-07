@@ -16,9 +16,9 @@ _NAMES = ("a", "b", "k1", "k2")
 
 def _two(parts: Draft):
     d = design(parts)
-    with d.function("A", "First") as a:
+    with d.group("A", "First") as a:
         k1 = d.device("K1", "TEST-RLY-2CO")
-    with d.function("B", "Second") as b:
+    with d.group("B", "Second") as b:
         k2 = d.device("K2", "TEST-RLY-2CO")
     return d, a, b, k1, k2
 
@@ -26,8 +26,8 @@ def _two(parts: Draft):
 def _engine(parts: Draft):
     e = design(parts)._engine
     a, b = e.group("A", "First"), e.group("B", "Second")
-    k1 = e.item("TEST-RLY-2CO", name="A/K1", tag="K1", group=a)
-    k2 = e.item("TEST-RLY-2CO", name="B/K2", tag="K2", group=b)
+    k1 = e.item("TEST-RLY-2CO", name="A/K1", designation="K1", group=a)
+    k2 = e.item("TEST-RLY-2CO", name="B/K2", designation="K2", group=b)
     return e, a, b, k1, k2
 
 
@@ -61,7 +61,7 @@ def test_the_surface_profile_refuses_the_removed_text_height_keywords(parts: Dra
 
 def test_a_prefixed_function_name_never_reaches_a_hint(parts: Draft) -> None:
     d = design(parts)
-    with pytest.raises(AuthorError), d.function("=A", "First"):
+    with pytest.raises(AuthorError), d.group("=A", "First"):
         pass
     assert not d.draft().records()
 

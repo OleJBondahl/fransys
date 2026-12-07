@@ -28,9 +28,9 @@ def _box(u: Any) -> _Io:
 
 def test_a_fanned_pe_pin_wired_to_a_units_boundary_pin_draws_both_ends(tmp_path: Path) -> None:
     """KI-1411: no conductor end of the one PE net is left undrawn."""
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     plant = d.location("PLANT", "Plant room")
-    box = d.add(_box, "U1", place=None)
+    box = d.add(_box, "U1", location=None)
     fan = [d.device(tag, None, external=True, pins=("L", "PE")) for tag in ("A6", "A4")]
     d.cable("W1", "DEMO-CBL-4G1.5", length_m=5, external=True).core(GNYE, box.pe["1"], fan[0]["PE"])
     d.cable("W2", "DEMO-CBL-4G1.5", length_m=5, external=True).core(GNYE, fan[0]["PE"], fan[1]["PE"])

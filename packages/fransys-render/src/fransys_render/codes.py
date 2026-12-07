@@ -63,7 +63,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "Shorten the field the message names. Write: d.project(title=<shorter text>, "
             "number=<number>, customer=<shorter text>, revision=<n>, author=<shorter text>) "
             "for the title, number, customer, revision or author, or "
-            "d.function(<name>, <shorter text>) for a page title: the text of a block the page draws."
+            "d.group(<name>, <shorter text>) for a page title: the text of a block the page draws."
         ),
         page="findings-render",
     ),

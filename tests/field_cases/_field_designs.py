@@ -13,7 +13,7 @@ fc_unit = functools.partial(fr.unit, revision=1, interface_version=1, date="2026
 
 def fc_design(  # noqa: PLR0913 -- one keyword per project and revision field the designs vary, typed so a wrong key is a TypeError
     title: str,
-    place: str | None = None,
+    location: str | None = None,
     *,
     number: str = "P-1",
     customer: str = "Example Co",
@@ -23,7 +23,7 @@ def fc_design(  # noqa: PLR0913 -- one keyword per project and revision field th
     created: str = "XX",
 ) -> fr.Design:
     """A demo-parts design with its project and first revision set; number, customer and author override the defaults."""
-    d = fr.design("demo_parts", place=place)
+    d = fr.design("demo_parts", location=location)
     d.project(title=title, number=number, customer=customer, author=author, revision=1)
     d.revision(1, date=date, text=text, created=created)
     return d
@@ -69,7 +69,7 @@ def bridged_feeder() -> tuple[Any, Any, Any, Any]:
 
 def plc_di_design(feeds: int = 16) -> tuple[fr.Design, Any, Any]:
     """A design with a flagged 24 V rail of one point per feed (a point takes one conductor), and a 16-channel input card."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", feeds + 1).run("P", feeds + 1, bridged=True, rail=True)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("M", 2, bridged=True, rail=True)

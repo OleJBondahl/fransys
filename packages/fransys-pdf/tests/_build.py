@@ -364,7 +364,7 @@ def bridged_terminal(key_part: str, *, strip: Id[Item], group: str, index: int) 
     """A terminal `group:index` with one real `internal` port, child of `strip`.
 
     `terminal()` above builds an unused terminal with no function at all; a `jumper`
-    conductor needs a real port to land on (`conductor()` below, `kind=ConductorKind.JUMPER`),
+    conductor needs a real port to land on (`conductor()` below, `kind=ConductorKind.BRIDGE`),
     """
     child, facet = terminal(key_part, strip=strip, group=group, index=index)
     function_key = ("function", key_part)

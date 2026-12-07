@@ -1,4 +1,4 @@
-"""The lane each jumper group's row span takes in the terminal list's Bridge column (pdf-0007)."""
+"""The lane each bridged run's row span takes in the terminal list's Bridge column (pdf-0007)."""
 
 from dataclasses import dataclass
 
@@ -6,8 +6,8 @@ from fransys_model.kernel import value
 
 
 @value
-class JumperLane:
-    """One jumper group's row span and its lane; `first` and `last` are 0-based row indexes."""
+class BridgeLane:
+    """One bridged run's row span and its lane; `first` and `last` are 0-based row indexes."""
 
     group: int
     first: int
@@ -16,10 +16,10 @@ class JumperLane:
 
 
 @value
-class JumperLanes:
-    """Every jumper group's lane, in group-number order."""
+class BridgeLanes:
+    """Every bridged run's lane, in group-number order."""
 
-    lanes: tuple[JumperLane, ...]
+    lanes: tuple[BridgeLane, ...]
 
 
 @dataclass(frozen=True)  # plain: the closed value set bans float

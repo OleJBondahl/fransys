@@ -44,7 +44,7 @@ _MINIMUM_BRIDGE_TERMINALS = 2
 
 
 def _joint(terminal: Terminal) -> Port:
-    """The port a jumper sits on: the internal one, else the only port of a part-less external terminal."""
+    """The port a bridge sits on: the internal one, else the only port of a part-less external terminal."""
     return terminal.inner if len(terminal.function.ports) > 1 else terminal.outer  # a part-less external terminal has the outer port only
 
 
@@ -58,7 +58,7 @@ class BuildScope:
         mpn: str | tuple[str, str] | None,
         *,
         name: str | None = None,
-        tag: str | None = None,
+        designation: str | None = None,
         at: Location | None = None,
         group: Group | None = None,
         parent: Item | Strip | None = None,
@@ -72,7 +72,7 @@ class BuildScope:
 
         `external=True` marks it supplied and owned by someone else.
         """
-        ident = _identity(name, tag)
+        ident = _identity(name, designation)
         key = scoped(self._prefix, ident.name)
         origin = caller_origin()
         parent_id = parent.id if parent is not None else None
@@ -125,7 +125,7 @@ class BuildScope:
 
     def strip(  # noqa: PLR0913 -- had five arguments, gained drawn_with [public keyword API kept, decision 0444]
         self: Scope,
-        tag: str | None,
+        designation: str | None,
         *,
         name: str | None = None,
         at: Location | None = None,
@@ -138,7 +138,7 @@ class BuildScope:
         `external=True` flags the strip alone; its terminals are external through the
         parent chain. `description` prints at the strip's list heading.
         """
-        ident = _identity(name, tag)
+        ident = _identity(name, designation)
         key = scoped(self._prefix, ident.name)
         origin = caller_origin()
         record = ModelItem(
@@ -162,7 +162,7 @@ class BuildScope:
         mpn: str | tuple[str, str],
         *,
         name: str | None = None,
-        tag: str | None = None,
+        designation: str | None = None,
         length_mm: int | None = None,
         at: Location | None = None,
         group: Group | None = None,
@@ -174,7 +174,7 @@ class BuildScope:
 
         `external=True` flags the cable's item; its conductors carry no flag.
         """
-        ident = _identity(name, tag)
+        ident = _identity(name, designation)
         key = scoped(self._prefix, ident.name)
         origin = caller_origin()
         part = self._design._catalogue.find(mpn)
@@ -194,7 +194,7 @@ class BuildScope:
         self: Scope,
         *,
         name: str | None = None,
-        tag: str | None,
+        designation: str | None,
         at: Location | None = None,
         group: Group | None = None,
         external: bool = False,
@@ -204,12 +204,12 @@ class BuildScope:
 
         `external=True` is passed to `item`.
 
-        `tag` is required: a part-less harness
+        `designation` is required: a part-less harness
         gets no class letter from numbering, so an untagged harness would never gain a
         designation, and `derive.item_designation` now refuses to render one of its
         members instead of silently rendering it flat (model-0043's amendment).
         """
-        item = self.item(None, name=name, tag=tag, at=at, group=group, external=external, drawn_with=drawn_with)
+        item = self.item(None, name=name, designation=designation, at=at, group=group, external=external, drawn_with=drawn_with)
         key = scoped(item.key, "harness_facet")
         self._design._add(HarnessFacet(id=make_id(HarnessFacet, key), key=key, subject=item.id), caller_origin())
         return item
@@ -266,10 +266,10 @@ class BuildScope:
         self._design._add(record, caller_origin())
 
     def bridge(self: Scope, *terminals: Terminal) -> None:
-        """A `jumper` conductor between each consecutive pair of `terminals`.
+        """A `bridge` conductor between each consecutive pair of `terminals`.
 
-        At least two terminals, all children of one strip, none repeated. Each jumper sits
-        on its pair's `internal` ports, carries no `wire` facet and no label. The jumper's
+        At least two terminals, all children of one strip, none repeated. Each bridge sits
+        on its pair's `internal` ports, carries no `wire` facet and no label. The bridge's
         key is its pair's two terminal keys, so the same pair bridged twice is the existing
         duplicate-key error.
 
@@ -282,13 +282,13 @@ class BuildScope:
         origin = caller_origin()
         for a, b in itertools.pairwise(terminals):
             ends = sorted_pair(a.key, b.key)
-            key = scoped(self._prefix, "jumper", spliced(ends[0]), spliced(ends[1]))
+            key = scoped(self._prefix, "bridge", spliced(ends[0]), spliced(ends[1]))
             conductor = Conductor(
                 id=make_id(Conductor, key),
                 key=key,
                 a=_joint(a).id,
                 b=_joint(b).id,
-                kind=ConductorKind.JUMPER,
+                kind=ConductorKind.BRIDGE,
                 carrier=None,
             )
             self._design._add(conductor, origin)

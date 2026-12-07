@@ -71,7 +71,7 @@ Block diagram pages (pdf-0023): `BLOCK_DIAGRAM` follows NOTES and CONTENTS and p
 Terminal and list tables: each Bridge mark is a `place(...)`d image render drew (pdf-0049) and takes no flow space. The
 Bridge cell is `breakable: false` because a breakable `auto` row resolves `%` against the page;
 `inset: 0pt` makes neighbouring half-lines meet at the shared border (pdf-0007). `_terminal_table`
-is not a `_table` call because the Bridge column draws its own cell content. The PDF drops jumper
+is not a `_table` call because the Bridge column draws its own cell content. The PDF drops bridge
 partners from the ends columns; the CSV keeps them. A column of unbounded text is `1fr`, a
 code-like column is `auto` (pdf-0008). A `None` marking prints the port name, an empty one prints
 nothing (pdf-0012). An end inside the list context prints short; one outside prints its location

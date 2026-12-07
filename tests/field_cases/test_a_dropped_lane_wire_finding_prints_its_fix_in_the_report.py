@@ -25,16 +25,16 @@ class _Io(NamedTuple):
 @fr.unit("fc-lane", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _build(d: fr.Design) -> _Io:
     strip = d.terminal_strip("X1", None, 8, external=True)
-    with d.function("CTRL", "Control"):
+    with d.group("CTRL", "Control"):
         relay = d.device("K1", "DEMO-RLY-2CO-24")
         hold = d.device("Q1", "DEMO-RLY-2CO-24")
         button = d.device("S1", "DEMO-PB-NO")
         load = d.device("MB1", "DEMO-RLY-2CO-24")
         fr.series(strip[1].outer, relay.coil, strip[2].outer, wire=_WIRE)
-        fr.series(hold.coil, relay.co_1.nc, button.sw, wire=_WIRE)
+        fr.series(hold.coil, relay.co_1.brk, button.sw, wire=_WIRE)
         fr.series(strip[5].outer, hold.coil, wire=_WIRE)
         fr.series(button.sw, strip[3].outer, wire=_WIRE)
-        fr.series(relay.co_1.no, load.coil, wire=_WIRE)
+        fr.series(relay.co_1.make, load.coil, wire=_WIRE)
         fr.series(load.coil, strip[4].outer, wire=_WIRE)
     return _Io()
 

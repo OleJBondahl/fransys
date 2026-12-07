@@ -9,8 +9,9 @@ from fransys_author.surface import design
 from fransys_author.surface._pairing import End, PartFacts, ends_of, pair, poles
 from series_parts import L1, L2, L3, breaker, series_library
 
+from fransys_model.elecdef import ConductorMark
 from fransys_model.kernel import make_id
-from fransys_model.vocab import ConductorMark, FunctionKind, PartCategory, PortBoundary, PortTemplate
+from fransys_model.vocab import FunctionKind, PartCategory, PortBoundary, PortTemplate
 
 if TYPE_CHECKING:
     from fransys_author.surface import Design
@@ -41,7 +42,7 @@ def _fn(d: Design, tag: str, mpn: str, function: str) -> tuple[PartFacts, Any]:
 
 
 def test_three_poles_pair_by_position(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, q1 = _fn(d, "Q1", "TEST-MCB-3P", "main")
     _, k1 = _fn(d, "K1", "TEST-KM-3P", "main")
     source, load = ends_of(facts, q1).load, ends_of(facts, k1).line
@@ -50,14 +51,14 @@ def test_three_poles_pair_by_position(lib: Draft) -> None:
 
 
 def test_a_breakers_poles_come_in_model_order_not_declaration_order(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, q1 = _fn(d, "Q1", "TEST-MCB-REV", "main")
     assert [line.name for line, _ in poles(facts, q1)] == ["1", "3", "5"]
     assert [load.name for _, load in poles(facts, q1)] == ["2", "4", "6"]
 
 
 def test_a_contactors_main_has_three_poles_and_its_aux_one(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, main = _fn(d, "K1", "TEST-KM-3P", "main")
     _, aux = _fn(d, "K3", "TEST-KM-3P", "aux")
     assert _names(poles(facts, main)) == [("1", "2"), ("3", "4"), ("5", "6")]
@@ -65,7 +66,7 @@ def test_a_contactors_main_has_three_poles_and_its_aux_one(lib: Draft) -> None:
 
 
 def test_a_coil_is_one_pole_from_its_line_and_load_pins(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, coil = _fn(d, "K1", "TEST-KM-3P", "coil")
     assert _names(poles(facts, coil)) == [("A1", "A2")]
     _, plain = _fn(d, "K2", "TEST-COIL", "coil")
@@ -73,7 +74,7 @@ def test_a_coil_is_one_pole_from_its_line_and_load_pins(lib: Draft) -> None:
 
 
 def test_a_one_port_function_is_one_pole_ending_the_series(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, through = _fn(d, "F1", "TEST-OL-3P", "pass")
     _, channel = _fn(d, "A1", "TEST-PLC-CH", "channel")
     assert _names(poles(facts, through)) == [("A2", "A2")]
@@ -81,7 +82,7 @@ def test_a_one_port_function_is_one_pole_ending_the_series(lib: Draft) -> None:
 
 
 def test_a_motor_pairs_by_its_marks_and_keeps_its_pe_apart(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, motor = _fn(d, "M1", "TEST-MOTOR-3P", "load")
     ends = ends_of(facts, motor)
     assert [e.mark for e in ends.line] == [ConductorMark.L1, ConductorMark.L2, ConductorMark.L3]
@@ -94,7 +95,7 @@ def test_a_motor_pairs_by_its_marks_and_keeps_its_pe_apart(lib: Draft) -> None:
 
 
 def test_ac_marks_pair_in_phase_order_whatever_the_order_given(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, motor = _fn(d, "M1", "TEST-MOTOR-3P", "load")
     _, q1 = _fn(d, "Q1", "TEST-MCB-3P", "main")
     l1, l2, l3 = (End(e.port, m) for e, m in zip(ends_of(facts, q1).load, ConductorMark, strict=False))
@@ -106,14 +107,14 @@ def test_ac_marks_pair_in_phase_order_whatever_the_order_given(lib: Draft) -> No
 
 
 def test_a_pole_with_a_link_and_no_side_fact_names_the_part_key_and_the_call(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, q1 = _fn(d, "Q1", "TEST-MCB-NOSIDE", "main")
     with pytest.raises(AuthorError, match=r"'main' pole 1/2 has no line side: .*`side`.*fr\.series"):
         poles(facts, q1)
 
 
 def test_a_count_mismatch_names_both_counts(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, q1 = _fn(d, "Q1", "TEST-MCB-3P", "main")
     _, coil = _fn(d, "K1", "TEST-KM-3P", "coil")
     with pytest.raises(
@@ -142,6 +143,6 @@ def test_link_less_marked_pins_come_in_marking_order_not_mark_order(lib: Draft) 
             boundary=PortBoundary.GENERIC, marking=marking, conductor_mark=mark,
         )  # fmt: skip
         lib.add(port, origin=_ORIGIN)
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     facts, fn = _fn(d, "M1", "TEST-MARKED", "load")
     assert [line.name for line, _ in poles(facts, fn)] == ["P2", "P1", "P3"]

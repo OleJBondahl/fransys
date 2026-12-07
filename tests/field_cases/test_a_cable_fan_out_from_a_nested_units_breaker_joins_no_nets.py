@@ -27,7 +27,7 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _cab(u: Any) -> _Io:
-    f1 = u.device("F1", "DEMO-MCB-2P", interface=("pole_1", "pole_2"))
+    f1 = u.device("F1", "DEMO-MCB-2P", interface=("main",))
     k1 = u.device("K1", "DEMO-RLY-4CO-24", interface=("co_1", "co_2", "co_3"))
     k2 = u.device("K2", "DEMO-RLY-4CO-24", interface=("co_1", "co_2", "co_3"))
     a1 = u.device("A1", "DEMO-PLC-DI-16", interface=tuple(f"di_{n}" for n in range(1, 7)))
@@ -40,12 +40,12 @@ def _skid(u: Any) -> _Open:
     cab = u.add(_cab, "N")
     x9 = u.terminal_strip("X9", "DEMO-TB-FUSE-2.5", 2)
     w0 = u.cable("W90", "DEMO-CBL-4G1.5", length_m=5)
-    w0.core(1, x9[1], cab.F1.pole_1["1"])
-    w0.core(2, x9[2], cab.F1.pole_2["3"])
+    w0.core(1, x9[1], cab.F1.main["1"])
+    w0.core(2, x9[2], cab.F1.main["3"])
     feed = cab.X1[1].outer
-    line1, line2 = cab.F1.pole_1["2"], cab.F1.pole_2["4"]
+    line1, line2 = cab.F1.main["2"], cab.F1.main["4"]
     for i in (1, 2, 3):
-        with u.function(f"V{i}", f"Valve {i}"):
+        with u.group(f"V{i}", f"Valve {i}"):
             v = u.device(f"V{i}", "DEMO-ACT-4P-2SW")
             c = u.cable(f"W{i}", "DEMO-CBL-8G0.75", length_m=5)
             c.core(1, line1, v.power["1"])
@@ -66,13 +66,17 @@ def _skid(u: Any) -> _Open:
 @cache
 def _findings() -> list[fr.Finding]:
     d = fr.design("demo_parts")
-    d.add(_skid, "S1", place=None)
+    d.add(_skid, "S1", location=None)
     document = unit_document("demo-skid")
     return list(fr.check(fr.build(d, document)))
 
 
 def test_the_fan_out_draws_every_connection_and_no_shorted_nets() -> None:
-    assert [f for f in _findings() if f.code in {"DRAWING_SHORTS_NETS", "CONNECTION_NOT_DRAWN"}] == []
+    assert [
+        f
+        for f in _findings()
+        if f.code in {"DRAWING_SHORTS_NETS", "CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "TEXT_HIDES_TEXT", "MARKER_STOOD_BLOCKED"}
+    ] == []
 
 
 def test_the_fan_out_build_has_no_error() -> None:

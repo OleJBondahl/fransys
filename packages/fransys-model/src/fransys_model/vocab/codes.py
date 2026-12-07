@@ -49,7 +49,7 @@ _OWN: tuple[CodeInfo, ...] = (
         cause="Two or more ends of one cable print the same text in its drawing.",
         fix=(
             "Give each cable end its own text with distinct locations or distinct tags. Write: "
-            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)'
+            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2)'
         ),
         page="findings-build",
     ),
@@ -129,7 +129,7 @@ _OWN: tuple[CodeInfo, ...] = (
         ),
         fix=(
             "Give each item a distinct location or label: place one elsewhere, or tag it. Write: "
-            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)'
+            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2)'
         ),
         page="findings-build",
     ),
@@ -141,7 +141,7 @@ _OWN: tuple[CodeInfo, ...] = (
         cause=("Two items in the function or location aspect print the same full reference designation (e.g. two unit instances at one location)."),
         fix=(
             "Place the two items at different locations so their designations differ. Write: "
-            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", place=a2)'
+            'a2 = d.location("A2", "Field"), then d.device("X2", "DEMO-CONN-2P", location=a2)'
         ),
         page="findings-build",
     ),

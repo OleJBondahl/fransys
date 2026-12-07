@@ -1,4 +1,4 @@
-"""The conductor facts: a jumper bridges (EL-2 conductors, model-0296).
+"""The conductor facts: a bridge bridges (EL-2 conductors, model-0296).
 
 `is_bridge` reads the conductor's role row; a bridging conductor is a link, never a wire (G-POT-20).
 `conductor_ends` gives a conductor's two ports (model-0340).
@@ -12,7 +12,7 @@ lazy from fransys_model.vocab.core import Port
 
 
 def is_bridge(model: Model, conductor: Id[Conductor]) -> bool:
-    """Whether `conductor` bridges two terminals of a strip: a `JUMPER` only."""
+    """Whether `conductor` bridges two terminals of a strip: a `BRIDGE` only."""
     return conductor_role(model, conductor).bridge
 
 

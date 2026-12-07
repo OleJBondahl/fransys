@@ -13,8 +13,8 @@ def _build(*, hide: bool, crossed: bool) -> fr.BuildResult:
     cab = d.location("C1", "Cabinet")
     if hide:
         d.layout.profile(hide_unused_pins=True)
-    module = d.device("K1", "DEMO-PLC-AI-4", place=cab)
-    header = d.device("X1", "DEMO-CONN-2P", place=cab)
+    module = d.device("K1", "DEMO-PLC-AI-4", location=cab)
+    header = d.device("X1", "DEMO-CONN-2P", location=cab)
     first, second = ("2", "1") if crossed else ("1", "2")
     fr.series(header["1"], module.ai_1[first], wire=("WH", 0.5))
     fr.series(header["2"], module.ai_1[second], wire=("WH", 0.5))

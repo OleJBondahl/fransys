@@ -1,0 +1,8 @@
+schema = 2
+
+[part]
+mpn = "DEMO-BRIDGE-BAR-3P"
+manufacturer = "Demo"
+description = "Bridge bar, 3 positions, for a feed-through terminal strip"
+category = "terminal"
+class_code = "X"

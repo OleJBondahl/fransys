@@ -59,7 +59,7 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
         self._prefix = prefix
         self._at = at
         self._group = group
-        self._block: Id[AspectNode] | None = None  # the function block `d.function` is writing in (model-0442)
+        self._block: Id[AspectNode] | None = None  # the group block `d.group` is writing in (model-0442)
         self._unit = unit
         self._release = release
         self._held: list[tuple[Boundary, Origin, bool]] | None = None
@@ -139,7 +139,7 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
             if not isinstance(group, Group):
                 msg = (
                     f"fr.layout.order takes group handles, got {group!r} ({type(group).__name__}): "
-                    "pass the handle of `with d.function(...) as pumps`, e.g. fr.layout.order(pumps, valves)"
+                    "pass the handle of `with d.group(...) as pumps`, e.g. fr.layout.order(pumps, valves)"
                 )
                 raise AuthorError(msg)
         origin = caller_origin()

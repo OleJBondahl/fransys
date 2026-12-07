@@ -24,23 +24,23 @@ _FUNCTION_ROWS: frozendict[FunctionKind, FunctionRole] = frozendict(
         # facts/energy_flow.py:9 takes energy; connectivity.py:148 through; formats.py:112 band
         _F.COIL: FunctionRole(operator=True, through=True, energy=Energy.IN, band="coil"),
         # accessory_blocks.py:18 plain_contact; contacts.py:150 rest; _rest.py:20, _poles.py:15
-        _F.CONTACT_NO: FunctionRole(
+        _F.CONTACT_MAKE: FunctionRole(
             contact=True,
             plain_contact=True,
             closed_at_rest=False,
             through=True,
-            band="contact_no",
+            band="contact_make",
         ),
         # contacts.py:152 rest "rest" is closed at rest
-        _F.CONTACT_NC: FunctionRole(
+        _F.CONTACT_BREAK: FunctionRole(
             contact=True,
             plain_contact=True,
             closed_at_rest=True,
             through=True,
-            band="contact_nc",
+            band="contact_break",
         ),
         # contacts.py:156 a changeover has its rest per throw (by port roles); not in _THROUGH_KINDS
-        _F.CONTACT_CO: FunctionRole(contact=True, plain_contact=True, changeover=True, band="contact_co"),
+        _F.CONTACT_CHANGEOVER: FunctionRole(contact=True, plain_contact=True, changeover=True, band="contact_changeover"),
         # connectivity.py:148 through; markings.py:90 a protection's conductive link is a pole
         _F.PROTECTION: FunctionRole(protects=True, through=True, band="protection"),
         # _rest.py:20 and _poles.py:15 count SWITCH a contact; accessory_blocks.py:18 does not
@@ -67,7 +67,7 @@ _FUNCTION_ROLES = complete(_FUNCTION_ROWS, FunctionKind)
 def function_role_of(kind: FunctionKind) -> FunctionRole:
     """The role row of a function kind: the one protection and contact fact per kind (model-0303).
 
-    Example: `function_role_of(FunctionKind.CONTACT_NO)` has `contact` and `closed_at_rest=False`.
+    Example: `function_role_of(FunctionKind.CONTACT_MAKE)` has `contact` and `closed_at_rest=False`.
     """
     return _FUNCTION_ROLES[kind]
 
@@ -111,18 +111,14 @@ ITEM_ROLES = complete(_ITEM_ROWS, ItemKind)
 _C = ConductorKind
 _CONDUCTOR_ROWS: frozendict[ConductorKind, ConductorRole] = frozendict(
     {
-        # overview_conns.py:25 _PLAIN, contact_lines.py:12 _LANDING; harness_wires.py a single wire
-        _C.WIRE: ConductorRole(wire=True, carries=True, lands=True),
-        _C.CORE: ConductorRole(carries=True, lands=True),
+        # overview_conns.py:25 _PLAIN, contact_lines.py:12 used_pins; harness_wires.py a single wire
+        _C.WIRE: ConductorRole(wire=True, carries=True),
+        _C.CORE: ConductorRole(carries=True),
         # wiring.py:74 and unused.py:65 bridge; G-POT-20 link, never a wire
-        _C.JUMPER: ConductorRole(joins_net=True, bridge=True),
+        _C.BRIDGE: ConductorRole(joins_net=True, bridge=True),
         _C.BUSBAR: ConductorRole(joins_net=True),
-        # board copper between two pins: a link like a busbar
-        _C.TRACE: ConductorRole(joins_net=True),
         # enums.py:157 plug-on contacts
         _C.MOUNT: ConductorRole(joins_net=True),
-        # leads.py:28 a device's own lead; contact_lines.py:12 _LANDING lands it
-        _C.LEAD: ConductorRole(lands=True, joins_net=True, lead=True),
     }
 )
 CONDUCTOR_ROLES = complete(_CONDUCTOR_ROWS, ConductorKind)

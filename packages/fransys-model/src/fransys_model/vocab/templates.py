@@ -2,10 +2,10 @@
 
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import LinkKind, PinRole, Side
+from fransys_model.elecdef import ConductorMark, LinkKind, PinRole, Side
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record
 
-from .enums import ConductorMark, Energy, FunctionKind, OperatedBy, PartCategory, PortBoundary, ProtectionType
+from .enums import Energy, FunctionKind, OperatedBy, PartCategory, PortBoundary, ProtectionType
 from .wiring_rows import WiringRow
 
 if TYPE_CHECKING:

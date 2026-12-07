@@ -32,7 +32,7 @@ and give layout the structure it draws. The detail calls in the table are for th
 (detail.md).
 
 1. A cabinet or a board is a unit: `@fr.unit`, then `d.add` (units.md).
-2. Name places with `d.location`. Put each circuit in its own block, `with d.function(tag, text):`.
+2. Name places with `d.location`. Put each circuit in its own block, `with d.group(tag, text):`.
 3. Declare every supply with `d.dc_supply` or `d.ac_supply`. Start and end each path on its rails.
 4. Write each current path as one `fr.series(...)`, source first. Devices, functions, rails, strips,
    runs and cables are its elements.
@@ -67,9 +67,9 @@ from `fransys.colours`.
 | load a library, start a design | `d = fr.design("demo_parts")` | parts.md, Loading a library |
 | load a library, no design | `fr.parts(*names)` | parts.md |
 | lint a library | `fr.lint(*names)` | parts.md, Linting a library |
-| name a place | `hold = d.location("HOLD", text)`, then `place=hold` | authoring.md, name a place |
-| name a function block | `with d.function("M1", text):` | authoring.md, name a function block |
-| add a device | `d.device("Q1", P.X, place=, parent=, mounted_on=)` | authoring.md, add a device |
+| name a place | `hold = d.location("HOLD", text)`, then `location=hold` | authoring.md, name a place |
+| name a group block | `with d.group("M1", text):` | authoring.md, name a group block |
+| add a device | `d.device("Q1", P.X, location=, parent=, mounted_on=)` | authoring.md, add a device |
 | a device outside the cabinet, with named pins only | `d.device("Q8", None, external=True, pins=("L1", "L2"))` | detail.md, Equipment others supply |
 | read a function or pin | `Q1.coil`, `Q1["A1"]`, `Q1[2]` | authoring.md, read a function or pin |
 | add a terminal strip, take a terminal | `d.terminal_strip("X1", P.X, n)`, `X1[3]` | authoring.md, Strips and terminals |
@@ -80,15 +80,15 @@ from `fransys.colours`.
 | a branch across part of a path | a second `fr.series(split, ..., join, wire=...)` | series.md, Branch inside a series |
 | a series from one pin, or a branch looped at a fuse's line pins | `fr.series(k1.coil["A1"], a1.di_1)`, `fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)` | keywords-handles.md |
 | bridge adjacent plain terminals | `d.terminal_strip("X4", P.X, 6, bridged=(2, 6))` | authoring.md, Bridges |
-| a pinout the plan fixes, a swap or a jumper between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
+| a pinout the plan fixes, a swap or a bridge between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
 | add a cable | `d.cable("W1", P.X, length_m=)` in a `d.series`, which takes the next free core | series.md, Cables |
 | a signal pair through a cable, pin for pin | `fr.pair(a, cable, b)` | keywords-design.md, d.pair |
 | choose one core of a cable | `W1.core(BN, a, b)` | detail.md, W1.core |
 | name a wire colour | `from fransys.colours import BU`, then `wire=(BU, 0.75)` | series.md, Wire colours |
 | colour wires by what they carry | `fr.design(..., wiring=)` or `wire={row: ...}` | series.md, Wire colours |
-| a changeover throw in a series | `k1.co_1.no`, `.nc` | series.md, A changeover in a series |
+| a changeover throw in a series | `k1.co_1.make`, `.brk` | series.md, A changeover in a series |
 | earth pins | `fr.earth(*pins)` | series.md, earth pins |
-| a busbar or a board trace | `fr.series(a, b, wire=fr.BUSBAR)` or `wire=fr.TRACE` | series.md, A busbar or a trace |
+| a busbar | `fr.series(a, b, wire=fr.BUSBAR)` | series.md, A busbar |
 | AC or DC supply and rails | `d.ac_supply(...)`, `d.dc_supply(...)` | authoring.md, AC or DC supply and rails |
 | name a place inside a place | `d.location("BATT", text, within="HOLD")` | authoring.md, A place inside a place |
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
@@ -97,14 +97,14 @@ from `fransys.colours`.
 | add a harness | refused for now (`MATES_DISABLED`): use a cable | harnesses.md, add a harness |
 | group PLC modules in a rack | `d.rack` | authoring.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | authoring.md, request a PLC channel |
-| wire a path to a PLC channel | `fr.series(dc.plus, s1.no, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
+| wire a path to a PLC channel | `fr.series(dc.plus, s1.make, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
 | title block, revision | `d.project(...)`, `d.revision(...)` | authoring.md, title block, revision |
 | advise the drawing | `order`, `sheet`, `profile` | detail.md, Layout profile |
 | define a unit | `@fr.unit(name, revision=, interface_version=, ...)`, which returns `fr.UnitDef` | units.md, define a unit |
 | add a unit instance, reach its boundary | `d.add(fn, "U1")` returns the unit's `NamedTuple`, `io.X1` | units.md, Nesting units |
 | mark some terminals of a strip a unit boundary | `d.terminal_strip("X1", P.X, 4, interface=(1, 2))`, `unused=` the same | units.md, The boundary |
 | mark a boundary device: the boundary mark | `interface=True`, `unused=True` on `d.device` | units.md, The boundary |
-| declare an internal device's spare functions | `d.device("AI1", P.X, unused=True)`: left off the page, counted in SPARE_FUNCTIONS | authoring.md, name a function block |
+| declare an internal device's spare functions | `d.device("AI1", P.X, unused=True)`: left off the page, counted in SPARE_FUNCTIONS | authoring.md, name a group block |
 | build the model | `fr.build(d, *documents)` | build.md |
 | set the paper or a consumer's settings for a build | `s = fr.settings("fransys.toml", paper={fr.PageKind.BLOCK_DIAGRAM: "A2"})`, then `fr.build(d, settings=s)` | settings.md |
 | add a document | `fr.document(preset, subject, cover=)` | documents.md |

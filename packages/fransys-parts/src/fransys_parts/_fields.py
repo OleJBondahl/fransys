@@ -14,9 +14,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import Connector, Gender, LinkKind, OutputKind, PinRole, Side, Signal, Unit
+from fransys_model.elecdef import ConductorMark, Connector, Gender, LinkKind, OutputKind, PinRole, Side, Signal, Unit
 from fransys_model.vocab import (
-    ConductorMark,
     Energy,
     FunctionKind,
     OperatedBy,
@@ -90,6 +89,9 @@ FUNCTION_FIELDS = {
 # The part file's `side` word (schema 2): `line` is elecdef Side.A, `load` Side.B; the model stores the Side
 SIDE_WORDS = {"line": Side.A, "load": Side.B}
 
+# The part file's `conductor` word: the printed marking of a library `ConductorMark` (`L+` for `L_PLUS`)
+CONDUCTOR_WORDS = {mark.marking: mark for mark in ConductorMark}
+
 # The part file's connector `gender` word (model-0080): the model stores the elecdef Gender, printed as its lower-case name
 GENDER_WORDS = {"male": Gender.MALE, "female": Gender.FEMALE, "genderless": Gender.GENDERLESS}
 
@@ -123,7 +125,7 @@ PORT_FIELDS = {
     "marking": _Field(str, required=False),
     # parts-0010: stated pole side and IEC 60445 conductor; PE is a role, so "PE" is refused
     "side": _Field(str, required=False, enum=SIDE_WORDS),
-    "conductor": _Field(str, required=False, enum=ConductorMark),
+    "conductor": _Field(str, required=False, enum=CONDUCTOR_WORDS),
     # model-0260: the wiring row a pin sources (a drive output, a PSU secondary), by row name
     "source_row": _Field(str, required=False, enum=WiringRow),
     # parts-0017: a header pin's function port, "<function>.<port>" of the same part

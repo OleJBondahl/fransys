@@ -12,12 +12,12 @@ from fransys.colours import BK, GNYE
 def _build(tmp_path: Path, *, hide: bool, runs: bool = False) -> fr.BuildResult:
     toml = tmp_path / "fransys.toml"
     toml.write_text(f"[export]\nhide_pe = {str(hide).lower()}\n")
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     x0 = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN")
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
     pe = d.terminal_strip("PE", "DEMO-TB-PE-2.5", 2, bridged=True)
-    with d.function("FAN", "Fan"):
+    with d.group("FAN", "Fan"):
         q1 = d.device("Q1", "DEMO-CTR-3P-24")
         f1 = d.device("F1", "DEMO-OVERLOAD-3P")
         m1 = d.device("M1", "DEMO-MOTOR-4KW")

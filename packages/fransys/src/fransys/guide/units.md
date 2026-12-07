@@ -257,7 +257,7 @@ ones on top. The group stands at the left of its page and stays whole on one pag
 
 Instance tags count up inside their parent, the cabinet unit: `-U1`, `-U2`, with no prefix. One level
 up, in the top design, they print behind the cabinet's own tag: `-U1-U2-X1`. A circuit, such as one
-pump's or one string's, is a function block (`with d.function(...)`), never a place. A place is where
+pump's or one string's, is a group block (`with d.group(...)`), never a place. A place is where
 units and field devices stand: a room, a site, a ship's hold.
 
 ## A board with parts mounted on it

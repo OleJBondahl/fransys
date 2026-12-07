@@ -27,12 +27,12 @@ def bank_unit(count: int) -> Any:
     def bank(u: fr.Design) -> _Io:
         feed = u.terminal_strip("X1", "DEMO-TB-2.5", 8, interface=True, bridged=True)
         back = u.terminal_strip("X2", "DEMO-TB-2.5", 8 + count, bridged=True)
-        with u.function("PLC", "Controller"):
+        with u.group("PLC", "Controller"):
             controller = u.device("A1", None, pins=_PINS, external=True)
         coil_ends = []
         ends = {}  # a terminal point takes one conductor (R1266): the bridged feed and back rails chain from relay pin to relay pin
         for i in range(count):
-            with u.function(f"R{i + 1}", f"Relay {i + 1}"):
+            with u.group(f"R{i + 1}", f"Relay {i + 1}"):
                 relay = u.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
                 fr.series(ends.get("feed", feed[1].inner), relay.coil["A1"], wire=("WH", 0.75))
                 fr.series(controller[_PINS[i]] if i < 16 else coil_ends[i - 16], relay.coil["A2"], wire=("BU", 0.75))

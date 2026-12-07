@@ -5,7 +5,6 @@ about `library.toml` itself, one part file under `parts/`. `_codes` reads back t
 """
 
 import itertools
-import string
 
 import fransys_parts
 import pytest
@@ -225,15 +224,23 @@ def test_part_without_operated_by_loads_none(tmp_path):
     assert part.operated_by is None
 
 
-def test_class_code_letter_rules_come_from_the_designation_scheme(tmp_path):
-    """A, I, O are forbidden and D, L, V, Y, Z reserved on every letter; a bad shape is a count finding (EL-9 part F)."""
-    expected = dict.fromkeys("AIO", "forbidden") | dict.fromkeys("DLVYZ", "reserved")
-    for code in [*string.ascii_uppercase, "", "k", "KKKK", "A1", "K"]:
+def test_class_code_letter_rules_come_from_refdef_standard(tmp_path):
+    """A code with an A (QA, MA) and an out-of-table code (J) pass; I or O anywhere and a bad shape are CLASS_CODE findings (R4761)."""
+    accepted = ["QA", "MA", "A", "BA", "J", "DX", "K"]
+    refused = {
+        "I": "forbidden by",
+        "O": "forbidden by",
+        "QI": "forbidden by",
+        "OK": "forbidden by",
+        "": "must be",
+        "k": "must be",
+        "KKKK": "must be",
+        "A1": "must be",
+    }
+    for code in [*accepted, *refused]:
         part = _CLEAN_PART.replace('class_code = "X"', f'class_code = "{code}"')
         found = [f.message for f in _findings(_root(tmp_path, parts={"p.toml": part})) if f.code == "CLASS_CODE"]
-        word = expected.get(code) or ("shape" if len(code) != 1 or not code.isupper() else None)
-        needle = {"forbidden": "forbidden by", "reserved": "reserved by", "shape": "must be 1 to 3 uppercase letters", None: None}[word]
-        assert [needle in m for m in found] == [True] * (needle is not None), code
+        assert (len(found) == 1 and refused[code] in found[0]) if code in refused else not found, code
     assert "CLASS_CODE" not in _codes(_root(tmp_path))
 
 

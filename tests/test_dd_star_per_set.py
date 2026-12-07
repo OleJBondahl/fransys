@@ -53,7 +53,7 @@ def _build(spec: tuple[tuple[str, int], ...], *, fill: int):
     for terminal, (_, n) in zip(terminals, spec, strict=True):
         for k in range(fill):
             tag += 1
-            relay = cab.item("DEMO-RLY-2CO-24", tag=f"K{tag}", at=c1, group=groups[n])
+            relay = cab.item("DEMO-RLY-2CO-24", designation=f"K{tag}", at=c1, group=groups[n])
             blue(relay.fn("coil")["A1"], relay.fn("coil")["A2"])
             # layout-0112: an unwired contact is not drawn, and the relays must fill the page.
             if fill > 1:
@@ -179,9 +179,9 @@ def test_a_coil_wired_to_itself_keeps_a_wire_to_both_pins(monkeypatch: pytest.Mo
 def test_a_contact_chain_wired_to_itself_draws_every_conductor() -> None:
     """KI-974: a changeover's pins wired 11-12 and 12-14 are self-wired ends, 14 also runs to a coil: no conductor is dropped."""
     # UNDO: core/topology_fans.py own_wired: join only the mates that are not own-only: FAILED on OVERLAP, not CND
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("PLC", "Controller"):
+    with d.group("PLC", "Controller"):
         k1, k2 = (d.device(tag, "DEMO-RLY-2CO-24") for tag in ("K1", "K2"))
         co, coil = k1.co_1, k1.coil
         for a, b in ((co["11"], co["12"]), (co["12"], co["14"]), (co["14"], k2.coil["A1"]), (coil["A1"], coil["A2"]), (k2.coil["A2"], coil["A2"])):

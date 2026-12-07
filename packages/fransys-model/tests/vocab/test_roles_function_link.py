@@ -15,7 +15,7 @@ from fransys_model.vocab.roles import LINK_ROLES, function_role_of
 from fransys_model.vocab.roles_types import FunctionRole, LinkRole, complete
 
 _ROWS = {kind: function_role_of(kind) for kind in FunctionKind}
-_CONTACTS = (FunctionKind.CONTACT_NO, FunctionKind.CONTACT_NC, FunctionKind.CONTACT_CO)
+_CONTACTS = (FunctionKind.CONTACT_MAKE, FunctionKind.CONTACT_BREAK, FunctionKind.CONTACT_CHANGEOVER)
 
 
 def test_every_function_kind_has_a_row() -> None:
@@ -44,15 +44,15 @@ def test_contact_kinds_are_contacts_and_only_the_changeover_changes_over() -> No
     assert function_role_of(FunctionKind.SWITCH).contact is True
     assert not function_role_of(FunctionKind.SWITCH).plain_contact
     changing = {kind for kind, row in _ROWS.items() if row.changeover}
-    assert changing == {FunctionKind.CONTACT_CO}
+    assert changing == {FunctionKind.CONTACT_CHANGEOVER}
 
 
 def test_a_contact_kind_implies_its_rest_state() -> None:
     """A normally open contact rests open, a normally closed one closed, the rest imply none."""
-    assert function_role_of(FunctionKind.CONTACT_NO).closed_at_rest is False
-    assert function_role_of(FunctionKind.CONTACT_NC).closed_at_rest is True
+    assert function_role_of(FunctionKind.CONTACT_MAKE).closed_at_rest is False
+    assert function_role_of(FunctionKind.CONTACT_BREAK).closed_at_rest is True
     others = {k for k, row in _ROWS.items() if row.closed_at_rest is not None}
-    assert others == {FunctionKind.CONTACT_NO, FunctionKind.CONTACT_NC}
+    assert others == {FunctionKind.CONTACT_MAKE, FunctionKind.CONTACT_BREAK}
 
 
 def test_one_role_flag_per_structural_kind() -> None:
@@ -99,7 +99,7 @@ def test_a_kind_added_without_a_row_fails_at_import() -> None:
 def test_function_role_of_returns_the_row_of_the_kind() -> None:
     """The kind-taking fact gives each kind its own row, not a neighbour's."""
     assert function_role_of(FunctionKind.PROTECTION).protects is True
-    assert function_role_of(FunctionKind.CONTACT_NO).closed_at_rest is False
+    assert function_role_of(FunctionKind.CONTACT_MAKE).closed_at_rest is False
     assert function_role_of(FunctionKind.TERMINAL).terminal is True
     assert not function_role_of(FunctionKind.GENERIC).protects
 

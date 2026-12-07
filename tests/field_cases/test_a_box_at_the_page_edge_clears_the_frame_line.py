@@ -17,9 +17,9 @@ from fransys_layout.symbols import library_symbol, symbol_shape
 @cache
 def _left_edges() -> tuple[Any, ...]:
     """The left edge of the keep-out (body and text slots) of every drawn symbol, for one relay."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         k = d.device("K1", "DEMO-RLY-2CO-24")
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
         fr.series(x1[1].inner, k.coil["A1"], wire=("WH", 0.75))

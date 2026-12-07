@@ -62,7 +62,7 @@ def _built(cab: Any, pins: Any) -> fr.BuildResult:
         return _Open()
 
     d = fr.design("demo_parts")
-    d.add(container, "C1", place=None)
+    d.add(container, "C1", location=None)
     root = Path(tempfile.mkdtemp())
     (root / "c.md").write_text("# c\n", encoding="utf-8")
     cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-container", cover=root / "c.md")

@@ -33,13 +33,13 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
 
     @contextmanager
     def group(tag: str, name: str) -> Generator[None]:
-        with d.function(tag, name) as g:
+        with d.group(tag, name) as g:
             yield
         order.append(g)
 
-    with d.function("MDI", "Digital inputs"):
+    with d.group("MDI", "Digital inputs"):
         di = d.device("A11", "DEMO-PLC-DI-16", parent=rack)
-    with d.function("MDO", "Digital outputs"):
+    with d.group("MDO", "Digital outputs"):
         do = [d.device(f"A{k + 2}", "DEMO-PLC-DO-16", parent=rack) for k in (1, 2)]
     with group("G1", "Mains input"):
         xl = d.terminal_strip("XL", "DEMO-TB-2.5")
@@ -51,8 +51,10 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
         dc = d.dc_supply("S", psu)
         x24 = d.terminal_strip("X24", "DEMO-TB-FUSE-2.5", 29, bridged=True)
         x0 = d.terminal_strip("X1", "DEMO-TB-2.5", 29, bridged=True)
-        fr.series(runs[0][6].outer, f1.pole_1, psu.input["L"], wire=(BU, 2.5))
-        fr.series(nrun[6].outer, f1.pole_2, psu.input["N"], wire=(BU, 2.5))
+        fr.series(runs[0][6].outer, f1.main["1"], wire=(BU, 2.5))
+        fr.series(f1.main["2"], psu.input["L"], wire=(BU, 2.5))
+        fr.series(nrun[6].outer, f1.main["3"], wire=(BU, 2.5))
+        fr.series(f1.main["4"], psu.input["N"], wire=(BU, 2.5))
         fr.series(dc.plus, x24[1].inner, wire=_W)
     qs, ovs = [], []
     for k in (1, 2):

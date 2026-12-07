@@ -17,7 +17,7 @@ def test_a_device_in_a_nested_place_prints_both_signs() -> None:
     d = fr.design("demo_parts")
     d.location("HOLD", "Hold")
     batt = d.location("BATT", "Battery bay", within="HOLD")
-    d.device("Q1", "DEMO-MCB-C6", place=batt)
+    d.device("Q1", "DEMO-MCB-C6", location=batt)
     assert _designation(d, "Q1") == "+HOLD+BATT-Q1"
 
 

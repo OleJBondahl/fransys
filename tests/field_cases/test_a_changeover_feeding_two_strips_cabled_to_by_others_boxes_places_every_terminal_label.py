@@ -27,7 +27,7 @@ def _board(d: Any) -> _Io:
     x1 = d.terminal_strip("X1", _TB, description="Feeder A", pe=_TB)
     x2 = d.terminal_strip("X2", _TB, description="Feeder B", pe=_TB)
     x3 = d.terminal_strip("X3", _TB, description="Supply", pe=_TB)
-    with d.function("SW", "Supply changeover"):
+    with d.group("SW", "Supply changeover"):
         pe = d.terminal_strip("PE", _TB, 5, bridged=True)
         k2 = d.device("K2", "DEMO-CO-4P-24")
         names = ("L1", "L2", "L3", "N")
@@ -35,8 +35,8 @@ def _board(d: Any) -> _Io:
         a = (*(x1.run(n, 2, bridged=True, interface=(1,)) for n in names[:2]), *(x1.run(n, 1, interface=True) for n in names[2:]))
         b = tuple(x2.run(n, 1, interface=True) for n in names)
         mains = d.ac_supply("400V", 230, *(r[1] for r in supply[:3]), n=supply[3][1])
-        fr.series(mains, k2.co.no, tuple(r[1] for r in a), wire=2.5)
-        fr.series(mains, k2.co.nc, tuple(r[1] for r in b), wire=2.5)
+        fr.series(mains, k2.co.make, tuple(r[1] for r in a), wire=2.5)
+        fr.series(mains, k2.co.brk, tuple(r[1] for r in b), wire=2.5)
         x1_pe = x1.run("PE", 1, interface=False)
         x2_pe = x2.run("PE", 1, interface=False)
         fr.series(x1_pe, pe[1].outer, wire=(GNYE, 2.5))
@@ -50,10 +50,10 @@ def _design() -> tuple[Any, tuple[Any, ...]]:
     room = d.location("ROOM", "Switch room")
     fa = d.location("FA", "Field A")
     fb = d.location("FB", "Field B")
-    u = d.add(_board, "U1", place=room)
-    with d.function("FEED", "Feeders"):
-        a7 = d.device("A7", None, external=True, place=fa, pins=_PINS)
-        a8 = d.device("A8", None, external=True, place=fb, pins=_PINS)
+    u = d.add(_board, "U1", location=room)
+    with d.group("FEED", "Feeders"):
+        a7 = d.device("A7", None, external=True, location=fa, pins=_PINS)
+        a8 = d.device("A8", None, external=True, location=fb, pins=_PINS)
         for name, ends, box in (("W11", u.a, a7), ("W12", u.b, a8)):
             w = d.cable(name, "DEMO-CBL-8G0.75", external=True)
             fr.series(ends, w, tuple(box[p] for p in _PINS))

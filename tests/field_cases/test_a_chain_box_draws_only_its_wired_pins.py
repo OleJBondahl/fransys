@@ -16,15 +16,15 @@ from fransys_model.vocab.tables import ports
 
 def _model(*, hide: bool = False):
     """A three-module chain."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     if hide:
         d.layout.profile(hide_unused_pins=True)
     cab = d.location("CAB", "Cabinet")
-    with d.function("PS", "Supply"):
+    with d.group("PS", "Supply"):
         psu = d.device("T1", "DEMO-PSU-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply("S", psu)
-    with d.function("CH", "Chain"):
+    with d.group("CH", "Chain"):
         mods = [d.device(f"D{i}", "DEMO-MODULE-2P-COM4") for i in range(1, 4)]
     fr.series(psu.output["-"], mods[0].pwr["minus"], wire=(BK, 1.0))
     fr.series(psu.output["+"], mods[2].pwr["plus"], wire=(RD, 1.0))

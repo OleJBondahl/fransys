@@ -31,8 +31,8 @@ _PROPER_ROLES = (PinRole.COMMON, PinRole.BREAK, PinRole.MAKE)
 _AB = frozenset({("A", "B")})
 # A pole: function name, kind, its (pin, role) pairs, its (from pin, to pin) switched links.
 type _Pole = tuple[str, FunctionKind, tuple[tuple[str, PortBoundary | PinRole], ...], tuple[tuple[str, str], ...]]
-_NO: _Pole = ("no", FunctionKind.CONTACT_NO, (("13", _GENERIC), ("14", _GENERIC)), (("13", "14"),))
-_NC: _Pole = ("nc", FunctionKind.CONTACT_NC, (("21", _GENERIC), ("22", _GENERIC)), (("21", "22"),))
+_NO: _Pole = ("no", FunctionKind.CONTACT_MAKE, (("13", _GENERIC), ("14", _GENERIC)), (("13", "14"),))
+_NC: _Pole = ("nc", FunctionKind.CONTACT_BREAK, (("21", _GENERIC), ("22", _GENERIC)), (("21", "22"),))
 
 
 _DEFAULT_NAMES = ("11", "12", "14")
@@ -45,7 +45,7 @@ def _co(
     """A changeover pole: pins `names` (11, 12, 14 by default) with `roles`, in that order; the
     first links to the second and to the third."""
     pins = tuple(zip(names, roles, strict=True))
-    return ("co", FunctionKind.CONTACT_CO, pins, ((names[0], names[1]), (names[0], names[2])))
+    return ("co", FunctionKind.CONTACT_CHANGEOVER, pins, ((names[0], names[1]), (names[0], names[2])))
 
 
 class _Relay:

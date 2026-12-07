@@ -54,7 +54,7 @@ def _build(relay_pins: tuple[tuple[str, str], ...]):
     relays = {}
     for tag, pin in relay_pins:
         if tag not in relays:
-            relays[tag] = d.item("DEMO-RLY-2CO-24", tag=tag, at=fld, group=group)
+            relays[tag] = d.item("DEMO-RLY-2CO-24", designation=tag, at=fld, group=group)
         wire(terminal.outer, relays[tag].fn("coil")[pin])
     _close_coils(d, [r for tag, r in relays.items() if ("A2" not in {pin for t, pin in relay_pins if t == tag})], fld, group)
     return built(parts, d.draft(), layout_trigger_document(), unit_document(cab), cabinet_document(fld), fresh=True).model
@@ -100,7 +100,7 @@ def test_two_cables_to_one_far_port_build_and_name_both_cables() -> None:
     x1 = cab.strip("X1", at=c1).terminal("DEMO-TB-2.5-TWIN", group=group)
     cab.boundary(x1)
     fld = d.location("FLD", "Field")
-    k1 = d.item("DEMO-RLY-2CO-24", tag="K1", at=fld, group=group)
+    k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=fld, group=group)
     _close_coils(d, [k1], fld, group)
     for name in ("ca", "cb"):
         d.cable("DEMO-CBL-4G1.5", name=name, at=c1).core(1, x1.outer, k1.fn("coil")["A1"])

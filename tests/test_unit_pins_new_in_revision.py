@@ -24,7 +24,7 @@ def _cabinet(revision, *, relays=("k_a", "k_b"), boards=("m1", "m2"), written=No
     cab = design.scope("cab").unit("pins-cabinet", revision=revision, interface="1", tag="U1")
     cab.revision(revision, date=_DATE, text=f"Revision {revision}", created="OJB")
     for name in relays:
-        cab.item("DEMO-RLY-2CO-24", name=name, tag=tags.get(name))
+        cab.item("DEMO-RLY-2CO-24", name=name, designation=tags.get(name))
     board = None
     for n, name in enumerate(boards, 1):
         board = cab.scope(name).unit("pins-board", revision=1, interface="1", tag=tags.get(name, f"U{n}"))

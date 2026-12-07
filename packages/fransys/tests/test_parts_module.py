@@ -138,7 +138,7 @@ def test_two_pins_of_one_function_that_map_to_one_name_stop_the_generator(tmp_pa
 def test_a_marked_pin_is_reached_by_its_attribute_as_by_its_marking() -> None:
     import fransys as fr
 
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     k = d.device("K1", "DEMO-CTR-1P-MARKED")
     psu = d.device("G1", "DEMO-PSU-24-MARKED")
     assert k.main.P_1_L1 is k.main["1/L1"]
@@ -149,7 +149,7 @@ def test_a_marked_pin_is_reached_by_its_attribute_as_by_its_marking() -> None:
 def test_a_wrong_attribute_still_raises_and_lists_the_part_names() -> None:
     import fransys as fr
 
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     k = d.device("K1", "DEMO-CTR-1P-MARKED")
     with pytest.raises(AttributeError, match=r"K1\.main has no pin 'P_1_L2'; pins: 1/L1, 2/T1"):
         k.main.P_1_L2  # noqa: B018 -- the access is the test
@@ -159,7 +159,7 @@ def test_a_wrong_attribute_still_raises_and_lists_the_part_names() -> None:
 
 def test_a_changeover_function_declares_both_throws_and_a_contact_does_not() -> None:
     text = parts_module("demo_parts")
-    assert "class DEMO_RLY_2CO_24__co_1(TypedFn):\n    no: Throw\n    nc: Throw\n" in text
+    assert "class DEMO_RLY_2CO_24__co_1(TypedFn):\n    make: Throw\n    brk: Throw\n" in text
     assert "from fransys import Pin, Throw, TypedDevice, TypedFn" in text
     coil = text.split("class DEMO_RLY_2CO_24__coil(")[1].split("\n\n")[0]
     assert "Throw" not in coil

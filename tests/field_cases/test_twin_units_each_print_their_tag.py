@@ -32,7 +32,7 @@ def _cabinet() -> Any:
 
 
 def _design() -> Any:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     return d
 

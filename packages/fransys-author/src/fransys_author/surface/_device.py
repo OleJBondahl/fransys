@@ -33,17 +33,17 @@ class Device[K: str | int = Any, R = Fn]:
     Does not guess: an unknown function or pin raises and lists the candidates.
     """
 
-    def __init__(self, label: str, item: Item, scope: Scope | None = None, tag: str | None = None) -> None:
-        """Wrap the engine `item` as `label`, made in `scope`, with its authored `tag`."""
-        self._label, self._item, self._scope, self._tag = label, item, scope, tag
+    def __init__(self, label: str, item: Item, scope: Scope | None = None, designation: str | None = None) -> None:
+        """Wrap the engine `item` as `label`, made in `scope`, with its authored `designation`."""
+        self._label, self._item, self._scope, self._designation = label, item, scope, designation
 
     @property
-    def tag(self) -> str | None:
-        """The tag given to `d.device("K1", ...)`, as written; `None` when the call gave none.
+    def designation(self) -> str | None:
+        """The designation given to `d.device("K1", ...)`, as written; `None` when the call gave none.
 
         Does not read the printed designation: `fr.derive.printed_designation` does.
         """
-        return self._tag
+        return self._designation
 
     @property
     def id(self) -> Id[ModelItem]:
@@ -214,10 +214,10 @@ class Devices:
     @overload
     def device[N: str, S](
         self: "Design",
-        tag: str | None,
+        designation: str | None,
         part: type[TypedDevice[N, S]],
         *,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         interface: bool | tuple[N, ...] = False,
@@ -233,10 +233,10 @@ class Devices:
     @overload
     def device[D: Device](
         self: "Design",
-        tag: str | None,
+        designation: str | None,
         part: type[D],
         *,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         interface: bool = False,
@@ -252,13 +252,13 @@ class Devices:
     @overload
     def device(
         self: "Design",
-        tag: str,
+        designation: str,
         part: None,
         *,
         pins: tuple[str, ...],
         external: Literal[True],
         drawn_with: UnitHandle | None = None,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         description: str = "",
@@ -267,10 +267,10 @@ class Devices:
     @overload
     def device(
         self: "Design",
-        tag: str | None,
+        designation: str | None,
         part: str,
         *,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         interface: bool | tuple[str, ...] = False,
@@ -285,11 +285,11 @@ class Devices:
     ) -> Any: ...  # noqa: ANN401 -- the string-MPN path is untyped by design; a Device return breaks the tuple[Device, ...] flows of the tests
     def device(  # noqa: PLR0913 -- the call's own spec signature [public keyword API kept, decision 0444]
         self: "Design",
-        tag: str | None,
+        designation: str | None,
         part: str | type[Device] | None,
         *,
         pins: tuple[str, ...] | None = None,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
         interface: bool | tuple[str, ...] = False,
@@ -302,23 +302,23 @@ class Devices:
         drawn_with: UnitHandle | None = None,
         contacts: str | Mapping[str, str] | None = None,
     ) -> Any:
-        """Add device `tag` (printed `-tag`) of `part`, a part class or an MPN string.
+        """Add device `designation` (printed `-tag`) of `part`, a part class or an MPN string.
 
         Does not take a prefixed tag or mount by name. `interface`, `unused`: `True` or names.
         `part=None` makes an `external=True` box of `pins=`, with a tag and no BOM line.
         """
-        check_box(part, tag=tag, external=external, pins=pins)
-        mpn = _checked_mpn(self, part, tag, name, contacts)
+        check_box(part, tag=designation, external=external, pins=pins)
+        mpn = _checked_mpn(self, part, designation, name, contacts)
         holder = _parent_handle(self, parent)
         unit = drawn_with_unit(
-            self._engine, drawn_with, external=external, who=("d.device", name or tag or ""), parent=None if holder is None else holder.id
+            self._engine, drawn_with, external=external, who=("d.device", name or designation or ""), parent=None if holder is None else holder.id
         )
-        key = self._claim(name or tag or "", per_function=True)
+        key = self._claim(name or designation or "", per_group=True)
         item = self._engine.item(
             mpn,
             name=key,
-            tag=tag,
-            at=self._place_node(place),
+            designation=designation,
+            at=self._place_node(location),
             group=self._group,
             parent=holder,
             position=position,
@@ -334,10 +334,10 @@ class Devices:
             item,
             interface=interface,
             unused=unused,
-            accessory=tag is None and holder is not None,
+            accessory=designation is None and holder is not None,
         )
         _contacts.fit(self, item, contacts)
-        made = (part if isinstance(part, type) else Device)(name or tag or "", item, self._engine, tag)
+        made = (part if isinstance(part, type) else Device)(name or designation or "", item, self._engine, designation)
         if mounted_on is not None:
             mount(self._ledger, made, mounted_on)
         return made

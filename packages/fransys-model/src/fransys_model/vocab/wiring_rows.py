@@ -7,9 +7,8 @@ The one home of `rail_row`: authoring calls it with a rail's conductor mark; the
 from enum import StrEnum
 from typing import Final
 
+from fransys_model.elecdef import ConductorMark
 from fransys_model.kernel import register_enum
-
-from .enums import ConductorMark
 
 
 @register_enum
@@ -36,6 +35,7 @@ _BY_MARK: Final = {
     ConductorMark.N: WiringRow.AC_N,
     ConductorMark.L_PLUS: WiringRow.DC_SUPPLY,
     ConductorMark.M: WiringRow.DC_GROUND,
+    ConductorMark.PE: WiringRow.PE,
 }
 
 

@@ -35,7 +35,7 @@ def _board(u: Any) -> Any:
     pcb = u.device("A1", "DEMO-PCB-IO")
     connectors = []
     for i in range(1, _BLOCKS + 1):
-        with u.function(f"F{i}", f"Board circuit {i}"):
+        with u.group(f"F{i}", f"Board circuit {i}"):
             x = u.device(f"X{i}", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
             lamp = u.device(f"K{i}", "DEMO-LAMP-24", parent=pcb)
         fr.series(x[1], lamp["1"], wire=(BK, 0.5))
@@ -69,7 +69,7 @@ def _cabinet() -> Any:
 def _titles() -> dict[str, list[str]]:
     """Page titles by the name of the unit whose set the page belongs to."""
     d = fr.design("demo_parts")
-    d.add(_cabinet(), "C1", place=None)
+    d.add(_cabinet(), "C1", location=None)
     model = fr.build(d, unit_document("demo-cab")).model
     sets = layout_of(model, DrawingSet)
     found: dict[str, list[str]] = {}
@@ -95,5 +95,5 @@ def test_the_boards_own_pages_still_read_their_block_texts() -> None:
 
 def test_a_one_core_cable_to_each_board_connector_is_drawn() -> None:
     d = fr.design("demo_parts")
-    d.add(_cabinet(), "C1", place=None)
+    d.add(_cabinet(), "C1", location=None)
     assert [f for f in fr.build(d, unit_document("demo-cab")).findings if f.code == "CONNECTION_NOT_DRAWN"] == []

@@ -16,7 +16,7 @@ from fransys_model.derive import cable_list_rows
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     a1, a2 = d.device("A1", "DEMO-IO-2X"), d.device("A2", "DEMO-IO-2X")
     for n in (1, 2):

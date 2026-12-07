@@ -71,7 +71,7 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 | Field | Type | Meaning |
 |---|---|---|
 | `name` | string | Function name, stamped onto every instance |
-| `kind` | string | A `FunctionKind` value: `"coil"`, `"contact_no"`, `"contact_nc"`, `"contact_co"`, `"protection"`, `"switch"`, `"terminal"`, `"connector"`, `"plc_channel"`, `"supply"`, `"load"`, `"sensor"`, `"signal"`, `"actuator"`, `"generic"` |
+| `kind` | string | A `FunctionKind` value: `"coil"`, `"contact_make"`, `"contact_break"`, `"contact_changeover"`, `"protection"`, `"switch"`, `"terminal"`, `"connector"`, `"plc_channel"`, `"supply"`, `"load"`, `"sensor"`, `"signal"`, `"actuator"`, `"generic"` |
 | `symbol` | string | Optional. Symbol key: a lowercase, hyphenated slug naming a symbol in `electrical-symbols`. A function with no `symbol` gets no authored `layout.symbol_choice`, and the layout engine's rules by kind apply |
 | `energy` | string | Optional, on a supply or load function only: `"in"` or `"out"`. Default: load in, supply out. Any other kind fails lint (`ENERGY_ON_NON_POWER`) |
 | `potential` | string | `"PE"` on a PE terminal; `role = "pe"` there fails lint (`PE_ROLE_ON_TERMINAL`) |
@@ -83,8 +83,8 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 | Field | Type | Meaning |
 |---|---|---|
 | `name` | string | The part's own terminal marking (`"13"`, `"A1"`). Unique within the part, except pins of connectors that print a label. Name a terminal as the device prints it (`IN1+`, `OUT-`); where printed names repeat on the part, by its function, numbered (`L`, `N`, `PE`, `24V1`, `GND1`, `S24V`, `F24V1`) (owner 2026-09-26, parts-0005) |
-| `role` | string | A pin's boundary and pin role in one word: `"generic"`, `"internal"`, `"external"`, `"pe"`, or a throw role `"common"`, `"break"` (closed at rest), `"make"` (closed when operated). Every port of a `contact_co` function takes a throw role, whatever its pin name (`CHANGEOVER_ROLE`, decisions model-0091, parts-0007) |
-| `symbol_port` | string | Optional. The role-named port of `symbol` this port maps to, e.g. `"in"`, `"out"`. A port with no `symbol_port` keeps its own name. A `symbol_port` on a function with no `symbol` is a lint error (`SYMBOL_PORT_WITHOUT_SYMBOL`). A `contact_co` port takes none: the drawing binds a changeover by its throw roles (`CHANGEOVER_SYMBOL_PORT`). A `connector` pin binds `in`, the wire side of its symbol: `out` stands at the mating face beside `mate` (`CONNECTOR_PIN_NOT_ON_WIRE_SIDE`) |
+| `role` | string | A pin's boundary and pin role in one word: `"generic"`, `"internal"`, `"external"`, `"pe"`, or a throw role `"common"`, `"break"` (closed at rest), `"make"` (closed when operated). Every port of a `contact_changeover` function takes a throw role, whatever its pin name (`CHANGEOVER_ROLE`, decisions model-0091, parts-0007) |
+| `symbol_port` | string | Optional. The role-named port of `symbol` this port maps to, e.g. `"in"`, `"out"`. A port with no `symbol_port` keeps its own name. A `symbol_port` on a function with no `symbol` is a lint error (`SYMBOL_PORT_WITHOUT_SYMBOL`). A `contact_changeover` port takes none: the drawing binds a changeover by its throw roles (`CHANGEOVER_SYMBOL_PORT`). A `connector` pin binds `in`, the wire side of its symbol: `out` stands at the mating face beside `mate` (`CONNECTOR_PIN_NOT_ON_WIRE_SIDE`) |
 | `marking` | string | Optional. What a drawing prints on this pin, when it differs from `name`. Omit it to print `name`; write `""` to print nothing |
 | `side` | string | Optional: `"line"` or `"load"`; else the marking fills it (parts-0010). A two-port function that a series passes through needs it when its marking gives no side |
 | `conductor` | string | Optional: `"L1"`, `"L2"`, `"L3"`, `"N"`, `"L+"`, `"L-"`, `"M"`; not `"PE"` (use `role = "pe"`), filled likewise |
@@ -103,10 +103,10 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 A `protective` link is a fuse or breaker, closed in service. It ends the physical net but not the
 supply rail (decision model-0122). An overload's main path is `conductive`.
 
-In a `contact_co` function, every `switched` link joins the `common` port to a `break` or a
+In a `contact_changeover` function, every `switched` link joins the `common` port to a `break` or a
 `make` port (`CHANGEOVER_LINK`). Two `make` ports and no `break`: `two-make-contact` (`no`, `no2`).
 
-Rest state (decision parts-0008): a `contact_no` or `contact_nc` may omit `rest` and must agree
+Rest state (decision parts-0008): a `contact_make` or `contact_break` may omit `rest` and must agree
 if it writes it. A `switch` or `generic` function must write `rest`. Lint, all
 `ERROR`: `SWITCHED_LINK_WITHOUT_REST`, `REST_DISAGREES_WITH_KIND`, `REST_ON_UNSWITCHED_LINK`,
 `CONTACT_WITHOUT_SWITCHED_LINK`, and `SYMBOL_REST_MISMATCH` (`make-contact` is open and

@@ -40,7 +40,7 @@ def _lib_with_gnye_second():
 
 
 def test_a_series_takes_the_lowest_free_terminals_around_the_taken_ones() -> None:
-    d = design(series_library(), place="C1")
+    d = design(series_library(), location="C1")
     q1, m1 = d.device("Q1", "TEST-MCB-3P"), d.device("M1", "TEST-MOTOR-3P")
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="TEST-TERM-PE")
     for n in (1, 2, 4):
@@ -51,7 +51,7 @@ def test_a_series_takes_the_lowest_free_terminals_around_the_taken_ones() -> Non
 
 
 def test_a_gnye_core_in_the_middle_is_skipped_by_the_series() -> None:
-    d = design(_lib_with_gnye_second(), place="C1")
+    d = design(_lib_with_gnye_second(), location="C1")
     q1, m1 = d.device("Q1", "TEST-MCB-3P"), d.device("M1", "TEST-MOTOR-3P")
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="TEST-TERM-PE")
     fr.series(q1.main, x1, d.cable("W1", "TEST-CBL-5"), m1, wire=WIRE)
@@ -63,7 +63,7 @@ def test_a_gnye_core_in_the_middle_is_skipped_by_the_series() -> None:
 
 
 def test_a_gnye_core_wired_before_the_series_is_counted_once() -> None:
-    d = design(series_library(), place="C1")
+    d = design(series_library(), location="C1")
     q1, m1, m2 = d.device("Q1", "TEST-MCB-3P"), d.device("M1", "TEST-MOTOR-3P"), d.device("M2", "TEST-MOTOR-3P")
     w1 = d.cable("W1", "TEST-CBL-4")
     w1.core(GNYE, m1.load["PE"], m2.load["PE"])
@@ -72,7 +72,7 @@ def test_a_gnye_core_wired_before_the_series_is_counted_once() -> None:
 
 
 def test_the_return_leg_of_a_cable_passed_out_and_back_takes_the_next_core() -> None:
-    d = design(series_library(), place="C1")
+    d = design(series_library(), location="C1")
     k1 = d.device("K1", "TEST-KM-3P")
     x1, w1 = d.terminal_strip("X1", "TEST-TERM"), d.cable("W1", "TEST-CBL-3")
     fr.series(x1, w1, k1.coil, w1, x1, wire=WIRE)

@@ -40,9 +40,9 @@ def _kinds(model, kit) -> set[str]:
 
 def _motor_with_pe() -> Any:
     """A starter feeding a motor by three bundled poles, with a lone PE wire to a terminal."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G1", "Starter"):
+    with d.group("G1", "Starter"):
         x = d.terminal_strip("X3", "DEMO-TB-2.5", 4)
         ol = d.device("F13", "DEMO-OVERLOAD-3P")
         m = d.device("M1", "DEMO-MOTOR-4KW")

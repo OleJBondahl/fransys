@@ -20,9 +20,9 @@ def _finish(d, cab) -> fr.BuildResult:
 
 
 def _board() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
         j1 = d.device("X3", "DEMO-CONN-2P")
@@ -40,9 +40,9 @@ def _board() -> fr.BuildResult:
 
 
 def _pump() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         overload = d.device("F1", "DEMO-OVERLOAD-A2")
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
         zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("G", 2, bridged=True, rail=True)

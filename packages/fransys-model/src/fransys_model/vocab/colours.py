@@ -11,7 +11,7 @@ from fransys_model.kernel import natural_key
 
 # The two reserved conductor codes, by meaning (CABLE-05, CABLE-06): `SH` is the cable screen, a
 # conductor and no colour of a core; `GNYE` is the protective-earth core (IEC 60204-1).
-RESERVED_CODES: Final = frozendict({"shield": "SH", "protective earth": "GNYE"})
+RESERVED_CODES: Final = frozendict({"shield": "SH", "protective earth": Colour.GNYE.name})
 
 _GLOSS: Final = {colour.name: colour.gloss for colour in Colour if colour is not Colour.GNYE}
 

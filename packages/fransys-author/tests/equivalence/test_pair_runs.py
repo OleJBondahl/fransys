@@ -20,8 +20,8 @@ def engine(lib: Draft) -> Draft:
     e = Design(lib)
     c1 = e.location("C1", "")
     x3 = e.strip("X3", at=c1)
-    g1 = e.item("TEST-PSU-24V", name="G1", tag="G1", at=c1)
-    k1, k2, s1 = (e.item(m, name=t, tag=t, at=c1) for t, m in _PARTS)
+    g1 = e.item("TEST-PSU-24V", name="G1", designation="G1", at=c1)
+    k1, k2, s1 = (e.item(m, name=t, designation=t, at=c1) for t, m in _PARTS)
     out = g1.fn("out")
     e.supply(
         "24VDC",
@@ -47,7 +47,7 @@ def engine(lib: Draft) -> Draft:
 
 
 def surface(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     dc = d.dc_supply("24VDC", d.device("G1", "TEST-PSU-24V"))
     x3 = d.terminal_strip("X3", "TEST-TERM")
     valve, sensor = x3.run(VALVE, 8, bridged=True), x3.run(SENSOR, 4)

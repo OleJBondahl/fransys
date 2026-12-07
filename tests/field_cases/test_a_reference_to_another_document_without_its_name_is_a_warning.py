@@ -15,20 +15,20 @@ _CODE = "REFERENCE_OFF_DOCUMENT"
 
 
 def _built(*, field_document: bool = True) -> fr.BuildResult:
-    d = fc_design("Docs", place="CAB", date="2026-10-15")
+    d = fc_design("Docs", location="CAB", date="2026-10-15")
     cab = d.location("CAB", "Cabinet")
     fld = d.location("FLD", "Field")
     psu = d.device("T1", "DEMO-PSU-24")
     q = d.device("Q1", "DEMO-CTR-3P-NC")
-    block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="blk", parent=q, place=fld)
-    lamp = d.device("P1", "DEMO-LAMP-24", place=fld)
+    block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="blk", parent=q, location=fld)
+    lamp = d.device("P1", "DEMO-LAMP-24", location=fld)
     fr.series(psu.output["+"], q.coil["A1"], wire=_WIRE)
     fr.series(psu.output["-"], q.coil["A2"], wire=_WIRE)
     fr.series(psu.output["+"], q.aux["13"], wire=_WIRE)
     fr.series(q.aux["14"], lamp["1"], wire=_WIRE)
     fr.series(psu.output["-"], lamp["2"], wire=_WIRE)
-    fr.series(lamp["1"], block.no["53"], wire=_WIRE)
-    fr.series(block.no["54"], lamp["2"], wire=_WIRE)
+    fr.series(lamp["1"], block.make["53"], wire=_WIRE)
+    fr.series(block.make["54"], lamp["2"], wire=_WIRE)
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Docs\n", encoding="utf-8")
     cabinet = fr.DocumentPreset.CABINET_SCHEMATIC

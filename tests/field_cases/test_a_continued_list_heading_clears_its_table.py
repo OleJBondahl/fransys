@@ -16,9 +16,9 @@ _HEADING_PT = 9  # a heading's letters stand taller than a table cell's
 
 @cache
 def _pdf() -> bytes:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G1", "Supply"):
+    with d.group("G1", "Supply"):
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", COUNT)
         fr.series(strip[1], d.device("H1", "DEMO-LAMP-24"), strip[2], wire=("WH", 0.5))  # one drawn load on the strip
     tmp = Path(tempfile.mkdtemp())

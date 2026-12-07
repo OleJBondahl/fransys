@@ -18,9 +18,9 @@ def test_a_rack_container_keeps_its_modules_flat() -> None:
     """Can-fail: a rack that writes the harness mark prints the module `U1-KE1` and fails."""
     d = fr.design("demo_parts")
     c1 = d.location("C1", "Cabinet")
-    with d.function("PLC", "PLC"):
-        container = d.rack("U1", place=c1)
-        d.device("KE1", _DI, name="di", parent=container, place=c1)
+    with d.group("PLC", "PLC"):
+        container = d.rack("U1", location=c1)
+        d.device("KE1", _DI, name="di", parent=container, location=c1)
     result = built(d)
     assert [f.code for f in result.findings if f.code == _CODE] == []
     assert _names(result)["KE1"] == "KE1"

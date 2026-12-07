@@ -38,13 +38,13 @@ def _sides(result: fr.BuildResult, terminal: str) -> list[str]:
 
 
 def _unit_alone() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.add(_make_unit(), "U1")
     return fr.build(d)
 
 
 def test_wire_from_a_container_lands_on_the_outer_side() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     s = d.add(_make_unit(unused=(2, 3), pe_unused=True), "U1")
     fr.series(s.x1[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
     result = fr.build(d)
@@ -53,7 +53,7 @@ def test_wire_from_a_container_lands_on_the_outer_side() -> None:
 
 
 def test_a_later_series_skips_the_terminal_wired_from_the_container() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     s = d.add(_make_unit(count=4), "U1")
     fr.series(s.x1[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
     fr.series(
@@ -70,7 +70,7 @@ def test_a_later_series_skips_the_terminal_wired_from_the_container() -> None:
 
 
 def test_inside_the_unit_body_an_explicit_terminal_lands_on_the_inner_side() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.add(_make_unit(wire_inside=True), "U1")
     assert _sides(fr.build(d), "1") == ["internal"]
 
@@ -85,7 +85,7 @@ def _net_sides(result: fr.BuildResult, name: str) -> list[str]:
 
 
 def test_supply_from_a_container_lands_on_the_outer_side() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     s = d.add(_make_unit(), "U1")
     d.ac_supply("S", 230, s.x1[1])
     assert _net_sides(fr.build(d), "L1") == ["external"]

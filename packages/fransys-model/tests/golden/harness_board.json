@@ -303,7 +303,7 @@
           "fn",
           "no_1"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "no_1",
         "template": "function_template:3e905337121856f4bb4dda2ee23f3cff"
       },
@@ -422,7 +422,7 @@
           "relay-smd",
           "no_1"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "no_1",
         "part": "part:c1f7e875158e5fe597f1d3c8045771c5",
         "protection_type": null

@@ -268,7 +268,7 @@ class Kit(Builder):
         key: tuple[str, ...],
         kind: ConductorKind = ConductorKind.WIRE,
     ) -> Id[Conductor]:
-        """A conductor of `kind` between two ports (a `jumper` bridges two terminals).
+        """A conductor of `kind` between two ports (a `bridge` bridges two terminals).
 
         A `wire` gets a `wire` facet labelled with its key, so every panel wire has a label.
         """

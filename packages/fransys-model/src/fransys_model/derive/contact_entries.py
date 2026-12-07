@@ -51,7 +51,7 @@ def contact_entries(model: Model, function: Function) -> tuple[list[Entry], list
                 column.extend((True, common, f"{common}-{printed_name(model, e)}") for e in ends)
         return no, nc
     pairs = _poles(model, function)
-    target = nc if function.kind is FunctionKind.CONTACT_NC else no
+    target = nc if function.kind is FunctionKind.CONTACT_BREAK else no
     target.extend((_is_main(a, b), a, a if a == b else f"{a}-{b}") for a, b in pairs)
     return no, nc
 

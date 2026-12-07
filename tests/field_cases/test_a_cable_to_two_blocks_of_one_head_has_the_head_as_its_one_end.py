@@ -10,7 +10,7 @@ from fransys_model.derive.block_diagram import diagram_lines
 
 
 def _built():
-    d = fc_design("E-stop", place="CAB")
+    d = fc_design("E-stop", location="CAB")
     cabinet = d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5")
     head = d.device("S1", "DEMO-HEAD-ESTOP")

@@ -42,7 +42,7 @@ def _model(unit: Any) -> tuple[Any, Any]:
     d.project(title="Status", number="LS-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-14", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
-    d.add(unit, "B1", place=cab)
+    d.add(unit, "B1", location=cab)
     model = fr.build(d).model
     return model, next(uid for uid, u in units(model).items() if u.key[0] == "B1")
 

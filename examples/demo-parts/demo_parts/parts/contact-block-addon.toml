@@ -8,8 +8,8 @@ category = "electromechanical"
 class_code = "Q"
 
 [[function]]
-name = "no"
-kind = "contact_no"
+name = "make"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "53", role = "generic", symbol_port = "in" },
@@ -18,8 +18,8 @@ ports = [
 links = [{ a = "53", b = "54", kind = "switched" }]
 
 [[function]]
-name = "nc"
-kind = "contact_nc"
+name = "brk"
+kind = "contact_break"
 symbol = "break-contact"
 ports = [
     { name = "61", role = "generic", symbol_port = "in" },

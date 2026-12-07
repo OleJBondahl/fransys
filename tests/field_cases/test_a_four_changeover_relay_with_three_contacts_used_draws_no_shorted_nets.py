@@ -23,7 +23,7 @@ def _contacts(count: int) -> fr.UnitDef[_Io]:
     def build(d: fr.Design) -> _Io:
         strip = d.terminal_strip("X1", None, 12, external=True)
         bridge = d.terminal_strip("X2", "DEMO-TB-2.5", 9, external=True, bridged=((1, 3), (4, 6), (7, 9)))
-        with d.function("CTRL", "Control"):
+        with d.group("CTRL", "Control"):
             relay = d.device("K1", "DEMO-RLY-4CO-24")
             holds = [d.device(f"Q{i}", "DEMO-RLY-2CO-24") for i in range(1, count + 1)]
             buttons = [d.device(f"S{i}", "DEMO-PB-NO") for i in range(1, count + 1)]
@@ -33,12 +33,12 @@ def _contacts(count: int) -> fr.UnitDef[_Io]:
                 fr.series(bridge[1 + i].outer, hold.coil, wire=_CTRL)
             for i in range(count):
                 contact = getattr(relay, f"co_{i + 1}")
-                fr.series(holds[i].coil, contact.nc, buttons[i].sw, wire=_CTRL)
+                fr.series(holds[i].coil, contact.brk, buttons[i].sw, wire=_CTRL)
         for i in range(count):
-            with d.function(f"P{i + 1}", f"Starter {i + 1}"):
+            with d.group(f"P{i + 1}", f"Starter {i + 1}"):
                 contact = getattr(relay, f"co_{i + 1}")
                 fr.series(buttons[i].sw, bridge[4 + i].outer, wire=_ZERO)
-                fr.series(contact.no, loads[i].coil, wire=_CTRL)
+                fr.series(contact.make, loads[i].coil, wire=_CTRL)
                 fr.series(loads[i].coil, bridge[7 + i].outer, wire=_ZERO)
         return _Io()
 

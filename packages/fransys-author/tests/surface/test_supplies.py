@@ -9,8 +9,8 @@ from fransys_author.surface import Design, Device, design, unit
 from fransys_author.surface._pairing import End
 from series_parts import MINUS, PLUS
 
+from fransys_model.elecdef import ConductorMark
 from fransys_model.vocab import (
-    ConductorMark,
     Net,
     SupplySystem,
 )
@@ -38,7 +38,7 @@ def _records(d: Design, cls: type) -> list[Any]:
 
 
 def test_ac_supply_equals_the_same_calls_by_hand(lib: Draft) -> None:
-    d, hand = design(lib, place="C1"), design(lib, place="C1")
+    d, hand = design(lib, location="C1"), design(lib, location="C1")
     pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
     hand_pins = [hand.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
     ac = d.ac_supply("mains", "400", *pins[:3], n=pins[3])
@@ -63,7 +63,7 @@ def test_ac_supply_equals_the_same_calls_by_hand(lib: Draft) -> None:
 
 
 def test_ac_supply_takes_a_terminals_inner_pin(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     strip = d.terminal_strip("X1", "TEST-TERM")
     other = d.device("A1", "TEST-PSU-24V").out["+"]
     ac = d.ac_supply("mains", "230", strip[1], other, other)
@@ -71,7 +71,7 @@ def test_ac_supply_takes_a_terminals_inner_pin(lib: Draft) -> None:
 
 
 def test_ac_supply_without_n_has_no_n_and_the_error_lists_the_rails(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     pin = d.device("A1", "TEST-PSU-24V").out["+"]
     ac = d.ac_supply("mains", "230", pin, pin, pin)
     with pytest.raises(AuthorError, match=r"no rail 'N'; rails: L1, L2, L3"):
@@ -80,7 +80,7 @@ def test_ac_supply_without_n_has_no_n_and_the_error_lists_the_rails(lib: Draft) 
 
 
 def test_a_misspelt_rail_raises_and_a_private_name_is_an_attribute_error(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     pin = d.device("A1", "TEST-PSU-24V").out["+"]
     ac = d.ac_supply("mains", "230", pin, pin, pin)
     with pytest.raises(AuthorError, match=r"no rail 'L4'; rails: L1, L2, L3"):
@@ -93,7 +93,7 @@ def test_a_misspelt_rail_raises_and_a_private_name_is_an_attribute_error(lib: Dr
 
 
 def test_ac_rails_stand_in_a_series_as_ends_in_phase_order(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
     ac = d.ac_supply("mains", "400", *pins[:3], n=pins[3])
     ends = ac._series_ends(d._ledger, None)
@@ -106,7 +106,7 @@ def test_ac_rails_stand_in_a_series_as_ends_in_phase_order(lib: Draft) -> None:
 
 
 def test_dc_supply_equals_the_same_calls_by_hand(lib: Draft) -> None:
-    d, hand = design(lib, place="C1"), design(lib, place="C1")
+    d, hand = design(lib, location="C1"), design(lib, location="C1")
     g1 = d.device("G1", "TEST-PSU-24V")
     h1 = hand.device("G1", "TEST-PSU-24V")
     d.dc_supply("psu", g1)
@@ -123,7 +123,7 @@ def test_dc_supply_equals_the_same_calls_by_hand(lib: Draft) -> None:
 
 
 def test_dc_rails_follow_the_conductor_marks(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     g1 = d.device("G1", "PSU-MID")
     dc = d.dc_supply("psu", g1)
     assert dc.plus.pin.name == "C"
@@ -143,7 +143,7 @@ def test_dc_rails_follow_the_conductor_marks(lib: Draft) -> None:
 def test_a_source_function_is_enough_and_a_device_with_two_functions_is_ambiguous(
     lib: Draft,
 ) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     dc = d.dc_supply("psu", d.device("G1", "TEST-PSU-24V").out)
     assert dc.plus.potential == "24V"
     k = d.device("K1", "TEST-KM-3P")
@@ -152,16 +152,16 @@ def test_a_source_function_is_enough_and_a_device_with_two_functions_is_ambiguou
 
 
 def test_the_voltage_is_normalised_in_the_default_name(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     dc = d.dc_supply("psu", d.device("G1", "PSU-TWO-OUT"))
     assert dc.plus.potential == "24V"
 
 
 def test_names_override_and_a_third_names_the_mid(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     dc = d.dc_supply("psu", d.device("G1", "TEST-PSU-24V"), names=("24V", "GND"))
     assert (dc.plus.potential, dc.minus.potential) == ("24V", "GND")
-    d2 = design(lib, place="C1")
+    d2 = design(lib, location="C1")
     dc2 = d2.dc_supply("psu", d2.device("G1", "PSU-MID"), names=("P", "N0", "MID"))
     assert (dc2.plus.potential, dc2.minus.potential, dc2.mid.potential) == ("P", "N0", "MID")
     with pytest.raises(AuthorError, match=r"names= is \(plus, minus\)"):
@@ -169,14 +169,14 @@ def test_names_override_and_a_third_names_the_mid(lib: Draft) -> None:
 
 
 def test_a_source_without_the_voltage_raises_naming_it(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     with pytest.raises(AuthorError, match=r"G1\.out lacks nominal voltage$"):
         d.dc_supply("psu", d.device("G1", "PSU-NOV").out)
     assert not _records(d, SupplySystem)
 
 
 def test_a_voltage_beside_a_stated_nominal_raises_and_dropping_it_builds(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     with pytest.raises(AuthorError, match=r"^G1 states 12 V: drop voltage=$"):
         d.dc_supply("psu", d.device("G1", "PSU-MID"), voltage=12)
     assert not _records(d, SupplySystem)
@@ -184,7 +184,7 @@ def test_a_voltage_beside_a_stated_nominal_raises_and_dropping_it_builds(lib: Dr
 
 
 def test_a_source_without_marks_raises_naming_each_missing_pin(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     with pytest.raises(AuthorError, match=r"G1\.out lacks L\+ pin, L- pin$"):
         d.dc_supply("psu", d.device("G1", "PSU-NOMARK").out)
     with pytest.raises(AuthorError, match=r"G2\.out lacks L- pin$"):
@@ -192,7 +192,7 @@ def test_a_source_without_marks_raises_naming_each_missing_pin(lib: Draft) -> No
 
 
 def test_plus_and_minus_pins_stand_in_for_missing_marks(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     g1 = d.device("G1", "PSU-NOMARK")
     dc = d.dc_supply("psu", g1, plus=g1["+"], minus=g1["-"])
     assert (dc.plus.pin.name, dc.minus.pin.name) == ("+", "-")
@@ -200,7 +200,7 @@ def test_plus_and_minus_pins_stand_in_for_missing_marks(lib: Draft) -> None:
 
 
 def test_ac_names_rename_the_potentials_and_keep_marks_and_phases(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
     ac = d.ac_supply("it", "133", *pins[:3], n=pins[3], names=("EL1", "EL2", "EL3", "EN"))
     assert [r.potential for r in (ac.L1, ac.L2, ac.L3, ac.N)] == ["EL1", "EL2", "EL3", "EN"]
@@ -215,7 +215,7 @@ def test_ac_names_rename_the_potentials_and_keep_marks_and_phases(lib: Draft) ->
 
 
 def test_ac_names_of_the_wrong_length_raise_with_the_expected_count(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     pin = d.device("A1", "TEST-PSU-24V").out["+"]
     with pytest.raises(AuthorError, match=r"expected 4, not \('A', 'B', 'C'\)"):
         d.ac_supply("a", "230", pin, pin, pin, n=pin, names=("A", "B", "C"))
@@ -226,14 +226,14 @@ def test_ac_names_of_the_wrong_length_raise_with_the_expected_count(lib: Draft) 
 
 
 def test_an_explicit_mid_equal_to_a_plus_or_minus_pin_is_kept(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     g1 = d.device("G1", "PSU-MID")
     dc = d.dc_supply("psu", g1, mid=g1["C"])
     assert (dc.plus.pin.name, dc.mid.pin.name) == ("C", "C")
 
 
 def test_supply_pins_are_the_rail_pins_sorted_by_id(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
     d.ac_supply("mains", "400", *reversed(pins[:3]), n=pins[3])
     (system,) = _records(d, SupplySystem)
@@ -243,14 +243,14 @@ def test_supply_pins_are_the_rail_pins_sorted_by_id(lib: Draft) -> None:
 
 
 def test_dc_supply_pins_are_its_plus_and_minus(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     dc = d.dc_supply("psu", d.device("G1", "TEST-PSU-24V"))
     (system,) = _records(d, SupplySystem)
     assert system.pins == tuple(sorted((dc.plus.pin.id, dc.minus.pin.id)))
 
 
 def test_a_supply_inside_a_unit_scope_carries_the_unit(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     d.add(_psu_board, "U1")
     (system,) = _records(d, SupplySystem)
     (unit_record,) = _records(d, ModelUnit)
@@ -259,14 +259,14 @@ def test_a_supply_inside_a_unit_scope_carries_the_unit(lib: Draft) -> None:
 
 
 def test_a_bare_engine_supply_has_no_pins_and_no_unit(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     d._engine.supply("bare", current="dc", rails={"24V": ("24", None)})
     (system,) = _records(d, SupplySystem)
     assert (system.pins, system.unit) == ((), None)
 
 
 def test_the_same_supply_declared_twice_with_other_pins_still_conflicts(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     a, b = (d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(2))
     rails = {"24V": ("24", None)}
     d._engine.supply("s", current="dc", rails=rails, pins=[a])

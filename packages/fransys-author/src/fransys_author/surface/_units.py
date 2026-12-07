@@ -100,28 +100,28 @@ class Units:
     def add[R: tuple[Any, ...]](
         self: "Design",
         definition: UnitDef[R],
-        tag: str,
+        designation: str,
         *,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         name: str | None = None,
         from_release: bool = False,
     ) -> R:
-        """Build the unit `definition` as instance `tag` (printed `-tag`).
+        """Build the unit `definition` as instance `designation` (printed `-tag`).
 
         Does not take a lowercase tag. Returns the unit function's result; `name=` as in `device`.
         `from_release=True` says the unit's own release prints its interior: the system document
         shows its boundary only, and `fr.release` refuses it when that release holds no unit document.
         """
         check_history(definition)
-        key = self._claim(check_add(tag, name), per_function=True)
-        scope = self._engine.scope(key, at=self._place_node(place), group=self._group).unit(
+        key = self._claim(check_add(designation, name), per_group=True)
+        scope = self._engine.scope(key, at=self._place_node(location), group=self._group).unit(
             definition.name,
             version=definition.version,
             revision=definition.revision,
             interface=definition.interface_version,
             title=definition.title,
             number=definition.number,
-            tag=tag,
+            tag=designation,
             from_release=from_release,
         )
         for entry in (*definition.history, definition.entry):

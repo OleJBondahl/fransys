@@ -35,7 +35,7 @@ def _cores(d: Any, k1: Any, k2: Any) -> None:
 @cache
 def _built(*, in_unit: bool) -> fr.BuildResult:
     """Built in the tests' bodies, so a build error is a test FAILURE, not a fixture error."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     extra = ()
     if in_unit:

@@ -101,9 +101,9 @@ def test_the_required_ends_are_local_unordered_and_read_each_conductor_by_its_en
 
 
 def _strip_model(*, rail: bool) -> fr.Model:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=rail)
         zero = d.terminal_strip("X2", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=rail)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)

@@ -42,7 +42,7 @@ def _built():
     outer.revision(1, date="2026-01-01", text="First release", created="XX")
     cab = outer.location("C1", "Cabinet")
     outer_grp = outer.group("OUT", "Outer")
-    p9 = outer.item("DEMO-CONN-2P", tag="P9", at=cab, group=outer_grp)
+    p9 = outer.item("DEMO-CONN-2P", designation="P9", at=cab, group=outer_grp)
     inner = outer.scope("io", at=cab).unit("inner", revision=1, interface="1")
     inner.revision(1, date="2026-01-01", text="First release", created="XX")
     inner_grp = inner.group("IN", "Inner")

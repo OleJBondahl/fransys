@@ -20,14 +20,14 @@ def _check_fresh(module: ModuleType) -> None:
 
 def design(
     *libraries: str | ModuleType,
-    place: str | None = None,
+    location: str | None = None,
     wiring: Mapping[WiringRow, RowValue] | None = None,
 ) -> Design:
     """Core: start a `Design` from part libraries or generated parts modules.
 
     Each library is checked fresh.
 
-    `place` names the first location, as a bare tag. `wiring` maps rows (`fr.DC_SUPPLY`, ...)
+    `location` names the first location, as a bare tag. `wiring` maps rows (`fr.DC_SUPPLY`, ...)
     to a colour or a (colour, size): it replaces those IEC 60204-1 default rows for the design.
 
     Does not write files, build, or create devices.
@@ -39,4 +39,4 @@ def design(
             continue
         _check_fresh(item)
         sources.extend(item.SOURCES)
-    return Design(pipeline.parts(*sources), place=place, wiring=wiring)
+    return Design(pipeline.parts(*sources), location=location, wiring=wiring)

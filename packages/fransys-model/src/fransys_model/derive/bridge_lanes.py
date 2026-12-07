@@ -1,15 +1,15 @@
-"""Jumper groups as lanes: first fit over their row spans, so spans that overlap never share one."""
+"""Bridged runs as lanes: first fit over their row spans, so spans that overlap never share one."""
 
 lazy from collections.abc import Sequence
 
-from .rows_jumper_lanes import JumperLane, JumperLanes
+from .rows_bridge_lanes import BridgeLane, BridgeLanes
 
 __all__ = [
     "BRIDGE_PIECES",
+    "bridge_lane_count",
+    "bridge_lanes",
     "bridge_piece_key",
     "first_fit_lanes",
-    "jumper_lane_count",
-    "jumper_lanes",
 ]
 
 BRIDGE_PIECES = ("line", "tick")
@@ -31,8 +31,8 @@ def first_fit_lanes(spans: Sequence[tuple[int, int]]) -> tuple[int, ...]:
     return tuple(lanes)
 
 
-def jumper_lanes(groups: tuple[int | None, ...]) -> JumperLanes:
-    """Each jumper group's lane, from `groups` (each row's `jumper_group`), by group number."""
+def bridge_lanes(groups: tuple[int | None, ...]) -> BridgeLanes:
+    """Each bridged run's lane, from `groups` (each row's `bridged_run`), by group number."""
     first: dict[int, int] = {}
     last: dict[int, int] = {}
     for index, group in enumerate(groups):
@@ -43,14 +43,14 @@ def jumper_lanes(groups: tuple[int | None, ...]) -> JumperLanes:
     numbers = sorted(first)
     spans = [(first[group], last[group]) for group in numbers]
     lanes = first_fit_lanes(spans)
-    return JumperLanes(
+    return BridgeLanes(
         lanes=tuple(
-            JumperLane(group=group, first=start, last=end, lane=lane) for group, (start, end), lane in zip(numbers, spans, lanes, strict=True)
+            BridgeLane(group=group, first=start, last=end, lane=lane) for group, (start, end), lane in zip(numbers, spans, lanes, strict=True)
         )
     )
 
 
-def jumper_lane_count(lanes: JumperLanes) -> int:
+def bridge_lane_count(lanes: BridgeLanes) -> int:
     """The distinct lanes `lanes` uses (the highest lane plus one), not one per group."""
     return max((span.lane for span in lanes.lanes), default=-1) + 1
 

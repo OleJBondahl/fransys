@@ -843,7 +843,7 @@
           "fn",
           "nc_1"
         ],
-        "kind": "contact_nc",
+        "kind": "contact_break",
         "name": "nc_1",
         "template": "function_template:16f8a483a30559f09c94023f8091ac7c"
       },
@@ -915,7 +915,7 @@
           "fn",
           "aux"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "aux",
         "template": "function_template:a07aa089ea61504ca5841e77a5f83eff"
       },
@@ -958,7 +958,7 @@
           "fn",
           "aux"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "aux",
         "template": "function_template:a07aa089ea61504ca5841e77a5f83eff"
       },
@@ -1001,7 +1001,7 @@
           "fn",
           "nc_2"
         ],
-        "kind": "contact_nc",
+        "kind": "contact_break",
         "name": "nc_2",
         "template": "function_template:1e7f14b1bd855912aed21b7fca32026d"
       },
@@ -1059,7 +1059,7 @@
           "fn",
           "main"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "main",
         "template": "function_template:beb8aee68d6b59988dd89deb67cbf6ac"
       },
@@ -1073,7 +1073,7 @@
           "fn",
           "main"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "main",
         "template": "function_template:beb8aee68d6b59988dd89deb67cbf6ac"
       },
@@ -1117,7 +1117,7 @@
           "fn",
           "nc_1"
         ],
-        "kind": "contact_nc",
+        "kind": "contact_break",
         "name": "nc_1",
         "template": "function_template:9cd49df9fa615d8f9b8000b2cd276cee"
       },
@@ -1145,7 +1145,7 @@
           "fn",
           "nc_1"
         ],
-        "kind": "contact_nc",
+        "kind": "contact_break",
         "name": "nc_1",
         "template": "function_template:16f8a483a30559f09c94023f8091ac7c"
       },
@@ -1159,7 +1159,7 @@
           "fn",
           "no_1"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "no_1",
         "template": "function_template:0621f47823805d8fb2100eed410641c5"
       },
@@ -1189,7 +1189,7 @@
           "relay",
           "no_1"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "no_1",
         "part": "part:0e0b66230ac059a8896f999e1a1deb3f",
         "protection_type": null
@@ -1203,7 +1203,7 @@
           "pushbutton",
           "nc_1"
         ],
-        "kind": "contact_nc",
+        "kind": "contact_break",
         "name": "nc_1",
         "part": "part:df86ae3ac19b5f57ba38238503e88d3a",
         "protection_type": null
@@ -1231,7 +1231,7 @@
           "estop",
           "nc_2"
         ],
-        "kind": "contact_nc",
+        "kind": "contact_break",
         "name": "nc_2",
         "part": "part:f03ccdbeaec65fb58cfa9528dea1b16e",
         "protection_type": null
@@ -1273,7 +1273,7 @@
           "estop",
           "nc_1"
         ],
-        "kind": "contact_nc",
+        "kind": "contact_break",
         "name": "nc_1",
         "part": "part:f03ccdbeaec65fb58cfa9528dea1b16e",
         "protection_type": null
@@ -1287,7 +1287,7 @@
           "contactor",
           "aux"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "aux",
         "part": "part:b79a02600da751e1887bafcd41cb299f",
         "protection_type": null
@@ -1329,7 +1329,7 @@
           "contactor",
           "main"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "main",
         "part": "part:b79a02600da751e1887bafcd41cb299f",
         "protection_type": null

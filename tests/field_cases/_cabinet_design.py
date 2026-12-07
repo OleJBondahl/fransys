@@ -29,8 +29,8 @@ def cabinet_design(cables: int) -> fr.Design:
         f8 = d.device("F8", "DEMO-MCB-2P")
         xf = d.terminal_strip("XF", "DEMO-TB-2.5", cables + 3, interface=tuple(range(4, cables + 4)), bridged=True)
         xb = d.terminal_strip("XB", "DEMO-TB-2.5", cables + 1, interface=tuple(range(2, cables + 2)), bridged=True)
-        fr.series(f8.pole_1["1"], xf[1], wire=("BK", 1.5))
-        fr.series(f8.pole_1["2"], xb[1], wire=("BK", 1.5))  # the breaker feeds one bridged strip: a pin takes two conductors at most
+        fr.series(f8.main["1"], xf[1], wire=("BK", 1.5))
+        fr.series(f8.main["2"], xb[1], wire=("BK", 1.5))  # the breaker feeds one bridged strip: a pin takes two conductors at most
         di = d.device("DI", "DEMO-PLC-DI-16", interface=tuple(f"di_{9 + 2 * n}" for n in range(cables)))
         return _Cabinet(f8, relays, di, xf, xb)
 
@@ -40,7 +40,7 @@ def cabinet_design(cables: int) -> fr.Design:
         cab = d.add(inner, "CSC")
         for n in range(cables):
             pins = (cab.XB[2 + n], cab.K[n].co_1["14"], getattr(cab.DI, f"di_{9 + 2 * n}")[str(9 + 2 * n)], cab.XF[4 + n])
-            with d.function(f"CV{n + 1}", f"Valve {n + 1}"):
+            with d.group(f"CV{n + 1}", f"Valve {n + 1}"):
                 valve = d.device(f"M{n + 1}", "DEMO-RLY-4CO-24")
                 cable = d.cable(f"W{n + 1:04d}", "DEMO-CBL-4G1.5")
                 for core, (pin, (name, port)) in enumerate(zip(pins, _VALVE, strict=True), start=1):

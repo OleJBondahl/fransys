@@ -21,7 +21,7 @@ smallest shape.
 `fr.series(a, b, wire=(BU, 0.75))` draws one wire between two named pins. `wire=` takes a size, a table of rows,
 a `(colour, size)`, or one `(colour, size)` per pole in a tuple. A size or a table takes the row of the net.
 More than two pins draw a chain, one wire per neighbouring pair, and a pin stands anywhere in a series. A strip
-or a run as a pin stands for its next free terminal. Use a bare-pin series only for a wire no core call can write: a pinout the plan fixes, a swap, or a jumper between two named pins. For a supply, a rail or a function with a line side, use the ordinary `fr.series`.
+or a run as a pin stands for its next free terminal. Use a bare-pin series only for a wire no core call can write: a pinout the plan fixes, a swap, or a bridge between two named pins. For a supply, a rail or a function with a line side, use the ordinary `fr.series`.
 
 ### A wire with no row
 
@@ -74,7 +74,7 @@ from fransys.colours import BU
 d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
 h1 = d.device("H1", "DEMO-LAMP-24")
-with d.function("FEED", "Lamp feed"):
+with d.group("FEED", "Lamp feed"):
     fr.series(x1[1], h1[1], wire=(BU, 0.75))
 fr.series(x1[2].outer, h1[2], wire=(BU, 0.75))
 ```
@@ -245,7 +245,7 @@ def markers(own):
         fr.series(zero[1], psu.output["-"], wire=(BU, 0.75))
         c.dc_supply("24VDC", plus=run[1], minus=zero[1], voltage=24)
         for i in range(1, 31):
-            with c.function(f"F{i}", f"Lamp {i}"):
+            with c.group(f"F{i}", f"Lamp {i}"):
                 lamp = c.device(f"H{i}", "DEMO-LAMP-24")
                 fr.series(run[i + 1] if own else run[2 + (i - 1) // 2], lamp.lamp["1"], wire=(BU, 0.75))
                 fr.series(lamp.lamp["2"], zero[i + 1] if own else zero[2 + (i - 1) // 2], wire=(BU, 0.75))
@@ -272,9 +272,9 @@ The profile keywords, and the rule that a unit sets its own, are in [`layout-num
 import fransys as fr
 
 d = fr.design("demo_parts")
-with d.function("RUN", "Pump run") as run:
+with d.group("RUN", "Pump run") as run:
     d.device("K1", "DEMO-RLY-2CO-24")
-with d.function("LAMPS", "Lamps") as lamps:
+with d.group("LAMPS", "Lamps") as lamps:
     d.device("H1", "DEMO-LAMP-24")
 fr.layout.order(run, lamps)
 d.layout.profile(hide_unused_pins=True)

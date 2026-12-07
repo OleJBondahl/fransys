@@ -16,7 +16,7 @@ def demo():
 
 
 def _series(demo):
-    d = design(demo, place="C1")
+    d = design(demo, location="C1")
     psu = d.device("G1", "DEMO-PSU-24")
     dc = d.dc_supply("24VDC", psu.output)
     s1 = d.device("S1", "DEMO-SWITCH-2P")

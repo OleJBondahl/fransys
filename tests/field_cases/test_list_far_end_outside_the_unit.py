@@ -16,12 +16,12 @@ class _Cab(NamedTuple):
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _cab(u: Any) -> _Cab:
     c1 = u.location("C1", "Cabinet")
-    return _Cab(u.terminal_strip("X1", "DEMO-TB-2.5", 1, place=c1, interface=True))
+    return _Cab(u.terminal_strip("X1", "DEMO-TB-2.5", 1, location=c1, interface=True))
 
 
 @cache
 def _build() -> tuple[fr.Model, Any]:
-    d = fr.design("demo_parts", place="EXT")
+    d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
     cab = d.add(_cab, "U1")
     x0 = d.terminal_strip("X2", "DEMO-TB-2.5", 1, external=True)

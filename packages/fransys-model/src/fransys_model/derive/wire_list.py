@@ -51,7 +51,7 @@ def _wire_row(
 def wire_rows(model: Model, *, unit: Id[Unit] | None = None, context: Id[AspectNode] | None = None) -> tuple[WireRow, ...]:
     """One `WireRow` per `wire`-faceted `WIRE` conductor no harness carries, by `(from, to, id)`.
 
-    A jumper, a cable core, a link and a harness wire never get a row. `from`/`to` are
+    A bridge, a cable core, a link and a harness wire never get a row. `from`/`to` are
     the ends as the list prints them (`unit` and `context` act the same); `label` is `wire_text`.
     """
     return tuple(row for row in _all_wire_rows(model, unit, context) if not wire_harnesses(model, row.conductor))

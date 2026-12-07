@@ -22,7 +22,7 @@ _BESIDE = 24  # G: how near a text stands to count as beside the tag
 
 
 def _built(relays: int = 12) -> fr.BuildResult:
-    d = fc_design("Poles", place="CAB")
+    d = fc_design("Poles", location="CAB")
     cabinet = d.location("CAB", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     # a PSU pin takes two conductors: each supply pin fans out through one bridged run
@@ -30,7 +30,7 @@ def _built(relays: int = 12) -> fr.BuildResult:
     minus = d.terminal_strip("X3", "DEMO-TB-2.5").run("P0", relays + 5, bridged=True)
     plus_loads = iter(plus[n].inner for n in range(1, relays + 3))
     minus_loads = iter(minus[n].inner for n in range(1, relays + 6))
-    with d.function("A", "Control"):
+    with d.group("A", "Control"):
         psu = d.device("G1", "DEMO-PSU-24")
         k1 = d.device("K1", "DEMO-RLY-4CO-24")
         fr.series(psu.output["+"], plus[1].outer, wire=_WIRE)
@@ -41,7 +41,7 @@ def _built(relays: int = 12) -> fr.BuildResult:
             relay = d.device(f"R{i}", "DEMO-RLY-2CO-24")
             fr.series(next(plus_loads), relay.coil["A1"], wire=_WIRE)
             fr.series(relay.coil["A2"], next(minus_loads), wire=_WIRE)
-    with d.function("B", "Load"):
+    with d.group("B", "Load"):
         k2 = d.device("K2", "DEMO-RLY-4CO-24")
         fr.series(next(plus_loads), k2.coil["A1"], wire=_WIRE)
         fr.series(k2.coil["A2"], next(minus_loads), wire=_WIRE)

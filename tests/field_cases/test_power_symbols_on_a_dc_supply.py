@@ -33,7 +33,7 @@ _PSU_MINUS = ("B/T1", "fn", "output", "port", "-")
 
 def _build(tmp_path: Path, plant) -> fr.BuildResult:
     """A cabinet with `plant(d)`'s devices in function block B, one document."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     plant(d)
     cover = tmp_path / "cabinet.md"
@@ -73,7 +73,7 @@ def _dc_plant(  # noqa: PLR0913 - one keyword per plant variation, all keyword-o
     load_part, load_pins = ("DEMO-HEATER-24", ("+", "-")) if ac else ("DEMO-LAMP-24", ("1", "2"))
 
     def plant(d) -> None:
-        with d.function(block, "Group"):
+        with d.group(block, "Group"):
             psu = d.device("T1", "DEMO-PSU-24")
             loads_ = [(d.device(f"K{i}", "DEMO-PLC-DI-2"), d.device(f"P{i}", load_part)) for i in range(loads)]
             motors = [d.device(f"M{i}", "DEMO-MOTOR-4KW") for i in range(3)]
@@ -318,7 +318,7 @@ def test_a_0v_net_and_a_gnd_net_both_print_no_text(tmp_path) -> None:
 
 
 def _negative_plant(d) -> None:
-    with d.function("B", "Group"):
+    with d.group("B", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(3 * _LOADS)]  # cut across pages
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
@@ -390,7 +390,7 @@ def test_the_power_shape_does_not_depend_on_the_name_of_the_block(main, tmp_path
 
 
 def _adjacent_pins_plant(d) -> None:
-    with d.function("B", "Group"):
+    with d.group("B", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         plc = d.device("K1", "DEMO-PLC-DI-16")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])

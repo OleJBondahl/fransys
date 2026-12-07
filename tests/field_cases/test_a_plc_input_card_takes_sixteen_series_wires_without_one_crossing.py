@@ -20,7 +20,7 @@ BUTTONS = 16
 
 def input_card_case_drafts(cover: Path) -> tuple[fr.Design, Any]:
     """The design and cabinet document of the sixteen series buttons and the one card."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", BUTTONS + 1).run(
         "P", BUTTONS + 1, bridged=True, rail=True

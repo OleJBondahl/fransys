@@ -31,7 +31,7 @@ def _cab(u: fr.Design) -> _Io:
     s1 = u.device("S1", "DEMO-CTR-BLOCK-1NO1NC")
     k1 = u.device("K1", "DEMO-CTR-LEADS")
     h1 = u.device("H1", "DEMO-LAMP-24")
-    fr.series(dc.plus, f1.element, s1.no, fr.parallel(k1.coil, h1.lamp), dc.minus, wire=0.75)
+    fr.series(dc.plus, f1.element, s1.make, fr.parallel(k1.coil, h1.lamp), dc.minus, wire=0.75)
     x0 = u.terminal_strip("X1", "DEMO-TB-2.5", 4)
     out = u.terminal_strip("X2", "DEMO-TB-2.5", 3)
     mains = u.ac_supply("400V", 230, x0[1], x0[2], x0[3])

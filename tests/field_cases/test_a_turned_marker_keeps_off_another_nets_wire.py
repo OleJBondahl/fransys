@@ -27,7 +27,7 @@ def _reversing(d):
     dc = d.dc_supply("24VDC", plus=xc[1], minus=xc[2], voltage=24)
     kf = d.device("K1", "DEMO-CTR-3P-NC")
     kr = d.device("K2", "DEMO-CTR-3P-NC")
-    with d.function("MAIN", "Motor power"):
+    with d.group("MAIN", "Motor power"):
         q1 = d.device("Q1", "DEMO-MCB-3P")
         f1 = d.device("F1", "DEMO-OVERLOAD-3P")
         m1 = d.device("M1", "DEMO-MOTOR-4KW")
@@ -36,7 +36,7 @@ def _reversing(d):
             fr.series(q1.element[src], kr.main[dst], wire=PWR)
         for out, inp in ((2, 1), (4, 3), (6, 5)):
             fr.series(kr.main[out], f1.main[inp], wire=PWR)
-    with d.function("CTRL", "Control"):
+    with d.group("CTRL", "Control"):
         s0 = d.device("S1", "DEMO-PB-NC")
         fr.series(dc.plus, f1.aux, s0.sw, kf.coil, dc.minus, wire=CTRL)
         fr.series(s0.sw, kr.coil, dc.minus, wire=CTRL)

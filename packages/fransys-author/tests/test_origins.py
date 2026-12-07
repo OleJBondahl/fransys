@@ -66,7 +66,7 @@ def test_group_origin_is_the_calling_line(parts):
 def test_item_and_its_functions_and_ports_share_the_calling_line(parts):
     d = Design(parts)
     line = here() + 1
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     for record in d.draft().records():
         origin = _origin_of(d.draft(), record.id)
         assert _same_file(origin.file, __file__)
@@ -92,7 +92,7 @@ def test_terminal_origin_is_the_calling_line(parts):
 def test_cable_origin_is_the_calling_line(parts):
     d = Design(parts)
     line = here() + 1
-    w1 = d.cable("TEST-CBL-2", tag="W1")
+    w1 = d.cable("TEST-CBL-2", designation="W1")
     _assert_at(d, w1.id, line)
 
 
@@ -100,7 +100,7 @@ def test_cable_core_origin_is_the_calling_line(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    w1 = d.cable("TEST-CBL-2", tag="W1")
+    w1 = d.cable("TEST-CBL-2", designation="W1")
     line = here() + 1
     w1.core(1, t1.outer, t2.outer)
     from fransys_model.vocab import CoreFacet
@@ -136,8 +136,8 @@ def test_net_origin_is_the_calling_line(parts):
 
 def test_mate_origin_is_the_calling_line(parts):
     d = Design(parts)
-    housing = d.item("TEST-CONN-2P", tag="X1")
-    edge = d.item("TEST-EDGE-2P", tag="X2")
+    housing = d.item("TEST-CONN-2P", designation="X1")
+    edge = d.item("TEST-EDGE-2P", designation="X2")
     line = here() + 1
     d.mate(housing, edge)
     from fransys_model.vocab import Mate
@@ -174,7 +174,7 @@ def test_plc_and_scale_facet_origins_are_their_own_calling_lines(parts):
     from fransys_model.vocab import PlcRequestFacet, ScalingFacet
 
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     plc_line = here() + 1
     k1.fn("coil").plc("do", "SIG")
     plc = next(r for r in d.draft().records() if isinstance(r, PlcRequestFacet))

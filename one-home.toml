@@ -128,7 +128,6 @@
 "fransys_model.derive.facade_reads::unit" = 2
 "fransys_model.derive.facts.figures::kind" = 1
 "fransys_model.derive.facts.keep_whole::unit" = 1
-"fransys_model.derive.facts.leads::kind" = 1
 "fransys_model.derive.facts.part_pins::closed_at_rest" = 2
 "fransys_model.derive.facts.part_pins::kind" = 2
 "fransys_model.derive.facts.part_pins::pin_role" = 1
@@ -243,7 +242,6 @@
 "fransys_model.derive.cable_cores::ConductorKind" = 2
 "fransys_model.derive.contact_entries::FunctionKind" = 1
 "fransys_model.derive.contact_lines::FunctionKind" = 1
-"fransys_model.derive.facts.leads::ConductorKind" = 1
 "fransys_model.derive.facts.part_pins::LinkKind" = 1
 "fransys_model.derive.facts.part_poles::FunctionKind" = 1
 "fransys_model.derive.line_fact::ConductorKind" = 1
@@ -412,6 +410,7 @@
 "fransys_model.derive.bom::_instance_designations" = 1
 "fransys_model.derive.bom::_part_lines" = 1
 "fransys_model.derive.bom::bom_lines" = 1
+"fransys_model.derive.bridge_lanes::bridge_lanes" = 1
 "fransys_model.derive.bundles::_bundle" = 1
 "fransys_model.derive.bundles::_bundles" = 1
 "fransys_model.derive.cable_cores::cable_rows" = 1
@@ -460,7 +459,6 @@
 "fransys_model.derive.harness::harness_cables" = 1
 "fransys_model.derive.harness_line_ends::harness_line_ends" = 1
 "fransys_model.derive.instance_tag::instance_tags" = 1
-"fransys_model.derive.jumper_lanes::jumper_lanes" = 1
 "fransys_model.derive.line_fact::line_conductors" = 1
 "fransys_model.derive.marker_text::_own_text" = 1
 "fransys_model.derive.marker_text::_rank_drawing_set" = 1
@@ -728,6 +726,7 @@
 "fransys_model.derive.baseline_rules::version_key" = 1
 "fransys_model.derive.block_diagram::box_order" = 1
 "fransys_model.derive.bom::_bom_line_key" = 1
+"fransys_model.derive.bridge_lanes::bridge_piece_key" = 1
 "fransys_model.derive.cable_drawing::_end_key" = 1
 "fransys_model.derive.cable_drawing::cable_block_key" = 1
 "fransys_model.derive.cable_end_rank::cable_end_rank" = 1
@@ -739,7 +738,6 @@
 "fransys_model.derive.facade_reads::unit_key" = 1
 "fransys_model.derive.facts.export_signs::name_key" = 1
 "fransys_model.derive.facts.part_pins::_key" = 1
-"fransys_model.derive.jumper_lanes::bridge_piece_key" = 1
 "fransys_model.derive.lookups::position_rank" = 1
 "fransys_model.derive.marker_targets::target_order" = 1
 "fransys_model.derive.marker_text::_reading_key" = 1
@@ -856,7 +854,6 @@
 "name:fransys_model.derive.rows_poles::Pole" = 1
 "name:fransys_model.layout.enums::Orientation" = 1
 "name:fransys_model.layout.enums::Side" = 1
-"name:fransys_model.vocab.enums::ConductorMark" = 1
 "name:fransys_parts._changeover::check" = 1
 "name:fransys_parts._function_facts::check" = 1
 "name:fransys_parts._joins::check" = 1
@@ -867,7 +864,7 @@
 "packages/fransys-author/src/fransys_author/surface/_tags.py" = 28
 "packages/fransys-author/src/fransys_author/surface/_unit_tags.py" = 10
 "packages/fransys-model/src/fransys_model/derive/contacts.py" = 41
-"packages/fransys-model/src/fransys_model/derive/facts/part_poles.py" = 93
+"packages/fransys-model/src/fransys_model/derive/facts/part_poles.py" = 92
 "packages/fransys-model/src/fransys_model/derive/facts/part_throws.py" = 25
 "packages/fransys-model/src/fransys_model/derive/texts/designation_render.py" = 34
 "packages/fransys-model/src/fransys_model/derive/texts/designation_segments.py" = 88

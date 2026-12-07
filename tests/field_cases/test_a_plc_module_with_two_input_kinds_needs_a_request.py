@@ -35,7 +35,7 @@ def _design(tmp_path: Path) -> fr.Design:
     text += _function("ai_1", "ai_current", 1, ("3", "4"))
     (tmp_path / "parts" / "mix.toml").write_text(text, encoding="utf-8")
     draft = merge(fransys_parts.load("demo_parts"), fransys_parts.load_path(tmp_path))
-    d = fr.Design(draft, place="C1")
+    d = fr.Design(draft, location="C1")
     d.location("C1", "Cabinet")
     return d
 

@@ -36,9 +36,9 @@ def _box(one: LinkMarker) -> tuple[float, float, float, float]:
 
 
 def _fan_out() -> fr.BuildResult:
-    d = fc_design("Marker", place="CAB", date="2026-10-02")
+    d = fc_design("Marker", location="CAB", date="2026-10-02")
     cabinet = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, 40)]
     coils = [relay.coil["A2"] for relay in relays]
     returns = d.terminal_strip("X1", "DEMO-TB-2.5", 39)

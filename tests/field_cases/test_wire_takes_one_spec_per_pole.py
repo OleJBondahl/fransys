@@ -24,14 +24,14 @@ def _sizes(d: fr.Design) -> list[str]:
 
 
 def _strip_to_breaker(wire: Any) -> fr.Design:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     fr.series(x1[1:4], d.device("Q1", "DEMO-MCB-3P").element, wire=wire)
     return d
 
 
 def _supply_to_strip(wire: Any) -> fr.Design:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     x0 = d.terminal_strip("X3", "DEMO-TB-2.5", 4)
     out = d.terminal_strip("X2", "DEMO-TB-2.5", 3)
     mains = d.ac_supply("400V", 230, x0[1], x0[2], x0[3])
@@ -83,7 +83,7 @@ def test_one_spec_still_wires_every_pole() -> None:
 
 def test_a_parallel_branch_takes_the_colour_of_its_pole() -> None:
     """Two breakers in parallel: each pole keeps its colour on both branches."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     x0 = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN", 4)
     out = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN", 3)  # two branches land on a point (R1266)
     mains = d.ac_supply("400V", 230, x0[1], x0[2], x0[3])

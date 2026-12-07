@@ -48,7 +48,7 @@ voltage = [{ nom = "30 V", at = ["DC"] }]
 
 [[function]]
 name = "fault"
-kind = "contact_nc"
+kind = "contact_break"
 symbol = "break-contact"
 ports = [
     { name = "11", role = "generic", symbol_port = "in" },

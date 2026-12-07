@@ -14,9 +14,9 @@ from fransys_model.vocab.tables import functions, items, ports
 
 def _build() -> fr.BuildResult:
     """Switch S1 feeds lamps P1 and P1 from 24 V, switch S1 feeds lamp P2; 0 V is a rail row."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(3)]
         switches = [d.device(f"S{i}", "DEMO-SWITCH-2P") for i in range(2)]
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)

@@ -36,7 +36,7 @@ def _cab(u: Any) -> _Open:
 def _source(root: Path) -> str:
     """The typst source of the unit's document with the connector list added."""
     d = fr.design("demo_parts")
-    d.add(_cab, "C1", place=None)
+    d.add(_cab, "C1", location=None)
     (root / "cab.md").write_text("# cab\n", encoding="utf-8")
     document = fr.document(
         fr.DocumentPreset.CABINET_SCHEMATIC,
@@ -80,10 +80,10 @@ def texts() -> dict[str, list[str]]:
     root = Path(tempfile.mkdtemp())
     d = fr.design("demo_parts")
     cabinet = d.location("C1", "Cabinet")
-    box = d.add(_box, "U3", place=cabinet)
-    outside = d.device("H9", "DEMO-LAMP-24", place=cabinet)
+    box = d.add(_box, "U3", location=cabinet)
+    outside = d.device("H9", "DEMO-LAMP-24", location=cabinet)
     fr.series(outside.lamp["1"], box.J8["1"], wire=(BK, 0.5))
-    fr.series(d.terminal_strip("X9", "DEMO-TB-2.5", place=cabinet)[1].inner, outside.lamp["2"], wire=(BK, 0.5))
+    fr.series(d.terminal_strip("X9", "DEMO-TB-2.5", location=cabinet)[1].inner, outside.lamp["2"], wire=(BK, 0.5))
     names = ("demo-conn-box",)
     docs = []
     for name in names:

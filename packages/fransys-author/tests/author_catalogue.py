@@ -96,10 +96,10 @@ def build_test_catalogue() -> Draft:
     coil = _function(draft, relay, "coil", FunctionKind.COIL)
     _port(draft, coil, "A1")
     _port(draft, coil, "A2")
-    no1 = _function(draft, relay, "no_1", FunctionKind.CONTACT_NO)
+    no1 = _function(draft, relay, "no_1", FunctionKind.CONTACT_MAKE)
     p13, p14 = _port(draft, no1, "13"), _port(draft, no1, "14")
     _link(draft, no1, p13, p14, LinkKind.SWITCHED)
-    co2 = _function(draft, relay, "co_2", FunctionKind.CONTACT_CO)
+    co2 = _function(draft, relay, "co_2", FunctionKind.CONTACT_CHANGEOVER)
     p21, p22, p24 = _port(draft, co2, "21"), _port(draft, co2, "22"), _port(draft, co2, "24")
     _link(draft, co2, p21, p22, LinkKind.SWITCHED)
     _link(draft, co2, p21, p24, LinkKind.SWITCHED)
@@ -113,8 +113,8 @@ def build_test_catalogue() -> Draft:
         category=PartCategory.GENERIC,
         letter="A",
     )
-    _port(draft, _function(draft, clash, "co_1", FunctionKind.CONTACT_CO), "13")
-    _port(draft, _function(draft, clash, "co_2", FunctionKind.CONTACT_CO), "13")
+    _port(draft, _function(draft, clash, "co_1", FunctionKind.CONTACT_CHANGEOVER), "13")
+    _port(draft, _function(draft, clash, "co_2", FunctionKind.CONTACT_CHANGEOVER), "13")
 
     terminal = _part(
         draft,

@@ -17,9 +17,9 @@ from fransys_model.layout import Page, layout_of
 @pytest.fixture(scope="module")
 def texts() -> list[str]:
     root = Path(tempfile.mkdtemp())
-    d = fc_design("T", place="CAB", customer="E", date="2026-10-15")
+    d = fc_design("T", location="CAB", customer="E", date="2026-10-15")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G1", "Mains"):
+    with d.group("G1", "Mains"):
         q0 = d.device("Q1", "DEMO-MCB-3P")
         f3 = d.device("F3", "DEMO-MCB-3P")
         x3 = d.terminal_strip("X3", "DEMO-TB-2.5", 3)

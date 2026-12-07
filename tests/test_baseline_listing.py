@@ -30,9 +30,9 @@ def _board(scope):
     u = scope.unit("demo-io-board", revision=3, interface="2")
     u.revision(3, date="2026-01-01", text="First release", created="XX")
     grp = u.group("BRD", "I/O board")
-    board = u.item("DEMO-PCB-IO", tag="A1", group=grp)
-    x1 = u.item("DEMO-CONN-2P", tag="X1", parent=board, group=grp)
-    k1 = u.item("DEMO-RLY-2CO-24", tag="K1", parent=board, group=grp)
+    board = u.item("DEMO-PCB-IO", designation="A1", group=grp)
+    x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
+    k1 = u.item("DEMO-RLY-2CO-24", designation="K1", parent=board, group=grp)
     wire = u.wiring(colour="BU", gauge="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
     wire(x1["2"], k1.fn("coil")["A2"])
@@ -46,7 +46,7 @@ def _cabinet(scope):
     u.revision(2, date="2026-01-01", text="First release", created="XX")
     grp = u.group("FLD", "Field wiring")
     board_u, board_x1 = _board(u.scope("io"))
-    p1 = u.item("DEMO-CONN-2P", tag="P1", group=grp)
+    p1 = u.item("DEMO-CONN-2P", designation="P1", group=grp)
     board_u.unused(board_x1)
     return u, board_u, p1
 
@@ -83,7 +83,7 @@ def test_board_own_listing_matches_the_worked_example_text():
     text = baseline.dumps(baseline.listing(result.model, u.unit_id))
 
     expected = {
-        "listing_version": 15,
+        "listing_version": 16,
         "unit": {"name": "demo-io-board", "version": 1, "revision": 3, "interface": "2"},
         "items": [
             {
@@ -204,8 +204,8 @@ def test_loads_dumps_round_trip(two_cabinet_system):
 def test_loads_refuses_an_unknown_listing_version(two_cabinet_system):
     result, cab1_id, _board1_id, _cab2_id, _board2_id = two_cabinet_system
     text = baseline.dumps(baseline.listing(result.model, cab1_id))
-    bad = text.replace('"listing_version":15', '"listing_version":16')
-    assert '"listing_version":16' in bad
+    bad = text.replace('"listing_version":16', '"listing_version":17')
+    assert '"listing_version":17' in bad
     with pytest.raises(SchemaVersionError):
         baseline.loads(bad)
 
@@ -235,7 +235,7 @@ def _cabinet_with_boundary_net(scope):
     u.revision(2, date="2026-01-01", text="First release", created="XX")
     grp = u.group("FLD", "Field wiring")
     board_u, board_x1 = _board(u.scope("io"))
-    p1 = u.item("DEMO-CONN-2P", tag="P1", group=grp)
+    p1 = u.item("DEMO-CONN-2P", designation="P1", group=grp)
     board_u.unused(board_x1)
     u.net("shared", p1["2"], board_x1["2"])
     return u, board_u, p1
@@ -279,12 +279,12 @@ def test_two_releases_of_one_unit_in_one_cabinet_give_two_distinct_units_entries
     board_a = u.scope("ioA").unit("demo-io-board", version=1, revision=5, interface="2")
     board_a.revision(5, date="2026-01-01", text="v1", created="XX")
     grp_a = board_a.group("BRD", "I/O board")
-    board_a.item("DEMO-PCB-IO", tag="A1", group=grp_a)
+    board_a.item("DEMO-PCB-IO", designation="A1", group=grp_a)
 
     board_b = u.scope("ioB").unit("demo-io-board", version=2, revision=1, interface="2")
     board_b.revision(1, date="2026-01-01", text="v2", created="XX")
     grp_b = board_b.group("BRD", "I/O board")
-    board_b.item("DEMO-PCB-IO", tag="A2", group=grp_b)
+    board_b.item("DEMO-PCB-IO", designation="A2", group=grp_b)
 
     result = fr.build(parts, d.draft())
     cab_listing = baseline.listing(result.model, u.unit_id)
@@ -301,5 +301,5 @@ def test_loads_reads_a_keyed_text(
     keyed = baseline.listing(result.model, cab1_id)
     assert all(row.key is not None for row in keyed.items)
     text = baseline.dumps(keyed)
-    assert '"listing_version":15' in text
+    assert '"listing_version":16' in text
     assert baseline.loads(text) == keyed

@@ -28,9 +28,9 @@ def _cabinet(c: fr.Design) -> _Io:
 
 
 def _build(tmp_path: Path) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     d.location("PLANT", "Plant room")
-    strip = d.add(_cabinet, "U1", place=None)
+    strip = d.add(_cabinet, "U1", location=None)
     m = d.device("M1", "DEMO-MOTOR-4KW")
     cable = d.cable("W11", "DEMO-CBL-4G1.5", length_m=25)
     fr.series(strip.out, cable, m.motor, wire=2.5)
@@ -54,14 +54,14 @@ def test_the_fed_motor_gives_no_unprinted_set_warning(tmp_path: Path) -> None:
 
 
 def test_a_motor_no_unit_feeds_gives_the_unprinted_set_error(tmp_path: Path) -> None:
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     d.location("PLANT", "Plant room")
     field = d.location("FIELD", "Field")
-    strip = d.add(_cabinet, "U1", place=None)
+    strip = d.add(_cabinet, "U1", location=None)
     m = d.device("M1", "DEMO-MOTOR-4KW")
     fr.series(strip.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), m.motor, wire=2.5)
-    a = d.device("M2", "DEMO-MOTOR-4KW", place=field)
-    b = d.device("M3", "DEMO-MOTOR-4KW", place=field)
+    a = d.device("M2", "DEMO-MOTOR-4KW", location=field)
+    b = d.device("M3", "DEMO-MOTOR-4KW", location=field)
     fr.series(a.motor, d.cable("W12", "DEMO-CBL-4G1.5", length_m=5), b.motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
@@ -81,20 +81,20 @@ def test_a_bundled_motor_cable_cut_at_the_cabinet_boundary_draws_its_leads_to_th
 
     @fr.unit("demo-feeder", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def feeder(c: fr.Design) -> _Io:
-        with c.function("INC", "Incomer"):
+        with c.group("INC", "Incomer"):
             x0 = c.terminal_strip("X2", "DEMO-TB-2.5", 4, pe="DEMO-TB-PE-2.5")
             bus = c.ac_supply("400V", 230, x0[1], x0[2], x0[3], n=x0[4])
-        with c.function("M1", "Feeder 1"):
+        with c.group("M1", "Feeder 1"):
             x = c.terminal_strip("X1", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5", interface=True)
             f, q = c.device("F11", "DEMO-MCB-3P"), c.device("Q11", "DEMO-CTR-3P-NC")
             fr.series(bus, f.element, q.main, c.device("B11", "DEMO-OVERLOAD-3P").main, x, wire=2.5)
             fr.earth(x.run("PE", 1)[1])
         return _Io(x)
 
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     d.location("PLANT", "Plant room")
-    strip = d.add(feeder, "U1", place=None)
-    with d.function("M1", "Motor 1"):
+    strip = d.add(feeder, "U1", location=None)
+    with d.group("M1", "Motor 1"):
         fr.series(strip.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), d.device("M1", "DEMO-MOTOR-4KW").motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
     fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-feeder", cover=tmp_path / "c.md"))

@@ -22,7 +22,7 @@ class _Psu(NamedTuple):
 @fc_unit("demo-control", title="Control", number="N-1")
 def _control(d: Any) -> _Psu:
     d.layout.profile(hide_unused_pins=True)
-    with d.function("B", "Group"):
+    with d.group("B", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(5)]
         inputs = [d.device(f"D{i}", "DEMO-PLC-DI-2") for i in range(5)]
@@ -37,12 +37,12 @@ def _control(d: Any) -> _Psu:
         fr.series(plus[2 + i].inner, lamp["1"], wire=WIRE)
         fr.series(plus[7 + i].inner, di.di_1["1"], wire=WIRE)
         fr.series(minus[2 + i].inner, lamp["2"], wire=WIRE)
-    with d.function("PLC", "Outputs"):
+    with d.group("PLC", "Outputs"):
         card = d.device("KE1", None, pins=("13", "14", "23", "24", "43", "44"), external=True)
-    with d.function("K", "Relay"):
+    with d.group("K", "Relay"):
         relay = d.device("K1", "DEMO-RLY-4CO-24")
     for pole, pin in FEEDS.items():
-        with d.function(f"Q{pole}", f"Pump {pole}"):
+        with d.group(f"Q{pole}", f"Pump {pole}"):
             lamp = d.device(f"H{pole}", "DEMO-LAMP-24")
             contact = getattr(relay, f"co_{pole}")
             fr.series(plus[11 + pole].inner, contact[f"{pole}1"], wire=WIRE)

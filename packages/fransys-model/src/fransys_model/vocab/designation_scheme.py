@@ -1,4 +1,4 @@
-"""`DESIGNATION_SCHEME`: the signs of an IEC 81346 designation, and `SCHEME`, refdef's rules for its class codes (M3).
+"""`DESIGNATION_SCHEME`: the signs of an IEC 81346 designation, and `SCHEME`, the class-code rules.
 
 One table the model's grammar, the author's tag rules and the parts lint read. Each value is
 copied from the site named on it (EL-9 part B); no reader types a sign or a letter set again.
@@ -7,7 +7,7 @@ copied from the site named on it (EL-9 part B); no reader types a sign or a lett
 from dataclasses import dataclass
 lazy from collections.abc import Iterable
 
-from fransys_model.refdef import STANDARD, Aspect
+from fransys_model.refdef import STANDARD, Aspect, ClassEntry
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,5 +42,6 @@ DESIGNATION_SCHEME = DesignationScheme(
     reference_aspects=(Aspect.FUNCTION, Aspect.LOCATION),
 )
 
-# IEC 81346-2:2019: A, I and O never appear in a class code and D, L, V, Y, Z are reserved; J is the owner's override.
-SCHEME = STANDARD.extend(never=("A",), reserved=tuple("DLVYZ"))
+# The class-code rules: refdef's STANDARD as it is (R776 Q4, R4761 deleted the A bar and the D, L, V, Y, Z reservation).
+# J is added here once (R4764, R4775); a distinct object keeps the twin-door stock.
+SCHEME = STANDARD.extend(ClassEntry("J", "connector"))

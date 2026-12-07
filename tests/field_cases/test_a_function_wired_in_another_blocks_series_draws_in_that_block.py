@@ -53,25 +53,25 @@ def _unit(shape: str, fill: int) -> Any:
             n = next(rails)
             fr.series(plus[n].inner, *chain, minus[n].inner, wire=0.75)
 
-        with d.function("A", "Relays"):
+        with d.group("A", "Relays"):
             k4 = d.device("K4", _RELAY)
             series(k4.coil)
             f2 = d.device("F2", "DEMO-FUSE-DC-160") if shape == "single" else None
             for i in range(fill):
                 series(d.device(f"KX{i}", _RELAY).coil)
-        with d.function("C", "More relays"):
+        with d.group("C", "More relays"):
             k5 = d.device("K5", _RELAY)
             series(k5.coil)
-        with d.function("B", "Load"):
+        with d.group("B", "Load"):
             f1 = d.device("F1", "DEMO-FUSE-DC-160")
             h1 = d.device("H1", "DEMO-LAMP-24")
-            contacts = (k4.co_1.no, k5.co_1.no) if shape == "two" else (k4.co_1.no,)
+            contacts = (k4.co_1.make, k5.co_1.make) if shape == "two" else (k4.co_1.make,)
             extra = (f2.element,) if f2 is not None else ()
             series(f1.element, *extra, *contacts, h1)
         if shape == "both":
-            with d.function("D", "Second load"):
+            with d.group("D", "Second load"):
                 h2 = d.device("H2", "DEMO-LAMP-24")
-                series(k4.co_1.nc, h2)
+                series(k4.co_1.brk, h2)
         return _Io(g1)
 
     return _pb

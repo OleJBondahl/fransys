@@ -97,7 +97,7 @@ def _idle_box(u: fr.Design) -> _Io:
 
 def test_a_hiding_unit_draws_its_idle_interface_boundary_without_a_placement_problem(tmp_path: Path) -> None:
     """The box leaves an idle interface device's pins off, so the unit boundary asks no pin of them (PLACEMENT_PROBLEM)."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     d.add(_idle_box, "U1")
     cover = tmp_path / "c.md"

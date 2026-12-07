@@ -23,24 +23,24 @@ INTERLEAVED = {"A": (1, 4), "B": (2, 5), "C": (3, 6)}
 
 @cache
 def _result(shape: str):
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G0", "PLC inputs"):
+    with d.group("G0", "PLC inputs"):
         module = d.device("K1", "DEMO-PLC-DI-16")
     source = d.device("A1", "DEMO-CTRL-8")
     if shape == "interleaved":
         for group, channels in INTERLEAVED.items():
-            with d.function(group, f"Group {group}"):
+            with d.group(group, f"Group {group}"):
                 for n in channels:
                     contactor = d.device(f"Q{n}", "DEMO-CTR-3P-NC")
                     fr.series(source.X1[str(n)], contactor.aux["14"], wire=WIRE)
                     fr.series(contactor.aux["13"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
     else:
         for n in range(1, 7):
-            with d.function(f"B{n}", f"Block {n}"):
+            with d.group(f"B{n}", f"Block {n}"):
                 contact = d.device(f"S{n}", "DEMO-BLOCK-1NO")
-                fr.series(source.X1[str(n)], contact.no["13"], wire=WIRE)
-                fr.series(contact.no["14"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
+                fr.series(source.X1[str(n)], contact.make["13"], wire=WIRE)
+                fr.series(contact.make["14"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
     return fr.build(d, unit_document(cab))
 
 
@@ -118,7 +118,7 @@ def test_the_interleaved_build_has_no_half_connected_function_and_no_wire_over_a
 def test_the_fan_columns_stand_in_pin_order_and_cross_no_more_than_before_the_pins_moved() -> None:
     """Acceptance R11-COLUMNS: S1 sorted after S6 (its column took the card's group); 17 crossed."""
     model = _built("fan")
-    contacts = _contacts(model, "no")
+    contacts = _contacts(model, "make")
     assert sorted(contacts, key=lambda n: (contacts[n].x, n)) == [1, 4, 2, 5, 3, 6]
     assert sum(len(d.wires) for d in drawn_pages(model).values()) == 12, "every wire is drawn"
     assert _page_crossings(model) <= 4

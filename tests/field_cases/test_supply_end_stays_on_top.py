@@ -11,9 +11,9 @@ from fransys.colours import BU
 
 def _rows() -> dict[str, int]:
     """Each breaker's drawn y (its tag text's top): Q2 next to `+`, Q1 next to `-`."""
-    d = fc_design("Chain", place="CAB", date="2026-10-02")
+    d = fc_design("Chain", location="CAB", date="2026-10-02")
     _cabinet = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         q1, q2 = (d.device(tag, "DEMO-MCB-C6") for tag in ("Q1", "Q2"))
         h1 = d.device("H1", "DEMO-LAMP-24")

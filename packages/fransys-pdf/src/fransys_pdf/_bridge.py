@@ -1,4 +1,4 @@
-"""The terminal list's Bridge column: jumper lanes of placed Bridge mark images (pdf-0049).
+"""The terminal list's Bridge column: bridge lanes of placed Bridge mark images (pdf-0049).
 
 render draws the `line` and the `tick` (render-0021); pdf places them in a row's cell and draws no
 line of its own. `%` of the cell height is the row's own because the cell is `breakable: false`.
@@ -7,7 +7,7 @@ line of its own. `%` of the cell height is the row's own because the cell is `br
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from fransys_model.derive import bridge_piece_key, jumper_lane_count
+from fransys_model.derive import bridge_lane_count, bridge_piece_key
 
 from ._typst import literal
 from .errors import PdfError
@@ -15,7 +15,7 @@ from .errors import PdfError
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from fransys_model.derive import BridgePieceRow, JumperLanes
+    from fransys_model.derive import BridgeLanes, BridgePieceRow
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,9 +27,9 @@ class _BridgeMark:
     tick: bool
 
 
-def bridge_geometry(groups: tuple[int | None, ...], lanes: JumperLanes) -> tuple[tuple[_BridgeMark | None, ...], ...]:
+def bridge_geometry(groups: tuple[int | None, ...], lanes: BridgeLanes) -> tuple[tuple[_BridgeMark | None, ...], ...]:
     """One entry per row, a mark (or `None`) per lane; an empty tuple with no group."""
-    rows: list[list[_BridgeMark | None]] = [[None] * jumper_lane_count(lanes) for _ in groups]
+    rows: list[list[_BridgeMark | None]] = [[None] * bridge_lane_count(lanes) for _ in groups]
     for span in lanes.lanes:
         for index in range(span.first, span.last + 1):
             rows[index][span.lane] = _BridgeMark(

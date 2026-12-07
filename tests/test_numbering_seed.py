@@ -35,7 +35,7 @@ def _relay_board(revision, *, names, tags=None):
     u = design.scope("rb").unit("relay-board", revision=revision, interface="1")
     u.revision(revision, date=_DATE, text=f"Revision {revision}", created="OJB")
     for name in names:
-        u.item("DEMO-RLY-2CO-24", name=name, tag=(tags or {}).get(name))
+        u.item("DEMO-RLY-2CO-24", name=name, designation=(tags or {}).get(name))
     return fr.build(parts, design.draft(), unit_document(u)), u
 
 

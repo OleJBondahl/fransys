@@ -34,8 +34,8 @@ def _canary(root: Path) -> tuple[fr.Design, list[fr.Draft]]:
     """The canary with six relay-coil loops more in C1, so the cabinet wraps onto two pages, and a document for each other set."""
     d, cabinet, rest = _design_and_rest("a-")
     for i in range(6):
-        a = d.device(f"KA{i}", "DEMO-RLY-2CO-24", place=cabinet, name=f"xa{i}")
-        b = d.device(f"KB{i}", "DEMO-RLY-2CO-24", place=cabinet, name=f"xb{i}")
+        a = d.device(f"KA{i}", "DEMO-RLY-2CO-24", location=cabinet, name=f"xa{i}")
+        b = d.device(f"KB{i}", "DEMO-RLY-2CO-24", location=cabinet, name=f"xb{i}")
         fr.series(a.coil["A1"], b.coil["A1"], wire=("BK", 0.75))
         fr.series(b.coil["A2"], a.coil["A2"], wire=("BK", 0.75))
     (root / "c.md").write_text("# c\n", encoding="utf-8")

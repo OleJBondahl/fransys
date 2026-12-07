@@ -57,7 +57,7 @@ def drawn_function() -> tuple[Item, Function]:
         item=item.id,
         template=None,
         name="main",
-        kind=FunctionKind.CONTACT_NO,
+        kind=FunctionKind.CONTACT_MAKE,
     )
     return item, function
 

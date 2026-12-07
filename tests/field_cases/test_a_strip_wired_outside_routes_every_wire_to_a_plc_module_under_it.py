@@ -35,7 +35,7 @@ def _cab(u: Any) -> _Io:
 
 @cache
 def _built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cab = d.add(_cab, "U1")
     field = d.terminal_strip("X9", "DEMO-TB-2.5", _COUNT)
     for n in range(1, _COUNT + 1):

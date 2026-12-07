@@ -31,7 +31,7 @@ def _strip_unit(d: Any) -> _Io:
 def _outer(d: Any) -> _Io:
     cab = d.add(_strip_unit, "CAB")
     for n, term in ((1, 4), (2, 5)):
-        with d.function(f"PM{n}", f"Pump {n}"):
+        with d.group(f"PM{n}", f"Pump {n}"):
             motor = d.device(f"M{n}", _MOTOR)
             d.cable(f"C{n}", _CABLE).core(GNYE, cab.pe[term].outer, motor.motor.PE)
     return _Io(cab.pe)

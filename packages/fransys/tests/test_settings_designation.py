@@ -32,7 +32,7 @@ def _numbered(path: Path | None) -> fr.BuildResult:
             u.device(None, "DEMO-RLY-2CO-24", name=name)
         return _Open()
 
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.add(cab, "U1")
     return fr.build(d, settings=fr.settings(path))

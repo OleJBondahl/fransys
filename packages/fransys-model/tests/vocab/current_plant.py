@@ -114,7 +114,7 @@ def fuse(
 
 def contactor(plant: Plant, key: str, amps: str | None = "150") -> Ports:
     """A contact device with a switched link (counted closed), rated `amps` DC."""
-    return device(plant, key, amps=amps, link=LinkKind.SWITCHED, kind=FunctionKind.CONTACT_NO)
+    return device(plant, key, amps=amps, link=LinkKind.SWITCHED, kind=FunctionKind.CONTACT_MAKE)
 
 
 def connector(plant: Plant, key: str, *, amps: str | None = None) -> Id[Port]:
@@ -179,7 +179,7 @@ def changeover(plant: Plant, key: str, amps: str | None = "500") -> tuple[Id[Por
         key=(key, "f"),
         part=part,
         name="f",
-        kind=FunctionKind.CONTACT_CO,
+        kind=FunctionKind.CONTACT_CHANGEOVER,
     )
     pins = [
         PortTemplate(
@@ -199,6 +199,6 @@ def changeover(plant: Plant, key: str, amps: str | None = "500") -> tuple[Id[Por
     plant.add(template, *pins)
     plant.link(pins[0], pins[1], LinkKind.SWITCHED, key=f"link-{key}-no")
     plant.link(pins[0], pins[2], LinkKind.SWITCHED, key=f"link-{key}-nc")
-    function = plant.function(plant.item(key, part=part), "f", template=template.id, kind=FunctionKind.CONTACT_CO)
+    function = plant.function(plant.item(key, part=part), "f", template=template.id, kind=FunctionKind.CONTACT_CHANGEOVER)
     com, no, nc = (plant.port(function, pin.name, template=pin.id) for pin in pins)
     return com, no, nc

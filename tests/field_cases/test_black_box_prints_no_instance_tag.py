@@ -23,7 +23,7 @@ def _board(u: Any) -> _Io:
 
 def _container_texts() -> tuple[fr.Model, list[str]]:
     """The model and the black box title lines the container's pages draw."""
-    d = fc_design("Box", place="C1", date="2026-10-05")
+    d = fc_design("Box", location="C1", date="2026-10-05")
     _cabinet = d.location("C1", "Cabinet")
     board = d.add(_board, "U2")
     lamp = d.device("M1", "DEMO-LAMP-24")

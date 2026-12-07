@@ -20,11 +20,11 @@ if TYPE_CHECKING:
 
 
 def _build(root: Path) -> Model:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     relays = []
     for i in range(1, 4):
-        with d.function(f"F{i}", f"Relay circuit {i}"):
+        with d.group(f"F{i}", f"Relay circuit {i}"):
             relays.append(d.device(f"K{i}", "DEMO-RLY-2CO-24"))
     k1, k2, k3 = relays
     for pin in ("A1", "A2"):  # the coils in parallel: no coil half-wired
@@ -61,7 +61,7 @@ def test_page_title_is_the_first_form(plain: Model) -> None:
 def test_a_page_with_no_block_reads_its_designations_once_each_in_drawn_order(
     tmp_path: Path,
 ) -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     h1 = d.device("H1", "DEMO-LAMP-24")
@@ -75,7 +75,7 @@ def test_a_page_with_no_block_reads_its_designations_once_each_in_drawn_order(
 
 
 def _strip_model(tmp_path: Path, *, strips: int) -> Model:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     h1 = d.device("H1", "DEMO-LAMP-24")
@@ -110,7 +110,7 @@ def _cabinet(u: Any) -> _Strips:
     """Alpha and Charlie, each with an interface strip and a lamp; the system holds Alpha, Bravo and Charlie too."""
     strips = []
     for key, text, tag in (("A", "Alpha", "H1"), ("C", "Charlie", "H3")):
-        with u.function(key, text):
+        with u.group(key, text):
             strip = u.terminal_strip(f"X{len(strips) + 1}", "DEMO-TB-2.5", 2, interface=(1, 2))
             lamp = u.device(tag, "DEMO-LAMP-24")
             fr.series(strip[1].inner, lamp.lamp["1"], wire=(BU, 0.5))
@@ -121,14 +121,14 @@ def _cabinet(u: Any) -> _Strips:
 
 def test_one_label_under_two_unit_prefixes_stands_in_one_place_on_every_sheet(tmp_path: Path) -> None:
     """PAGE-TITLE-ORDER: the system sheet holds U1's Alpha and Charlie before its own Alpha, Bravo and Charlie; the title reads A, B, C."""
-    d = fr.design("demo_parts", place="EXT")
+    d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
     d.project(title="Plant", number="P-1", customer="Demo Co", revision=1, author="d")
     d.revision(1, date="2026-01-01", text="first", created="AB")
-    cab = d.add(_cabinet, "U1", place=None)
+    cab = d.add(_cabinet, "U1", location=None)
     lamps = []
     for key, text in (("A", "Alpha"), ("B", "Bravo"), ("C", "Charlie")):
-        with d.function(key, text):
+        with d.group(key, text):
             lamps.append(d.device(f"H{len(lamps) + 1}", "DEMO-LAMP-24"))
     h1, h2, h3 = lamps
     fr.series(cab.X1[1].outer, h1.lamp["1"], wire=(BU, 0.5))

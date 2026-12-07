@@ -68,7 +68,7 @@ def test_unit_of_names_a_wrong_id_kind_in_words():
 
 
 def test_an_item_handle_subject_raises_type_error(design, tmp_path):
-    item = design.item(None, tag="WH1")
+    item = design.item(None, designation="WH1")
     with pytest.raises(TypeError, match="Item"):
         fr.document(DocumentPreset.CABINET_SCHEMATIC, item, cover=_cover(tmp_path))
 

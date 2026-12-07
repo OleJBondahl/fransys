@@ -17,8 +17,6 @@ def _only[R: Record](draft: Draft, cls: type[R]) -> tuple[R, ...]:
     [
         ("mount", ConductorKind.MOUNT),
         ("bus", ConductorKind.BUSBAR),
-        ("trace", ConductorKind.TRACE),
-        ("lead", ConductorKind.LEAD),
     ],
 )
 def test_link_writes_one_conductor_of_its_kind_with_no_wire_facet(parts, kind, expected):
@@ -49,7 +47,7 @@ def test_link_refuses_an_unknown_kind_listing_the_valid_ones(parts):
     d = Design(parts)
     strip = d.strip("X1")
     t1, t2 = strip.terminal("TEST-TB", "A"), strip.terminal("TEST-TB", "B")
-    with pytest.raises(AuthorError, match="valid: mount, bus, trace, lead"):
+    with pytest.raises(AuthorError, match="valid: mount, bus"):
         d.link(t1.inner, t2.inner, kind="wire")
 
 

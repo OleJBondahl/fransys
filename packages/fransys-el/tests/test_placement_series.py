@@ -33,9 +33,9 @@ def _bridge_model() -> fr.Model:
     """A Wheatstone shape: S4 joins the middles of S2-S5 and S3-S6, all into H1."""
     d = fr.design("demo_parts")
     l0 = d.location("L0", "Workshop")
-    with d.function("G", "Group"):
-        s = {n: d.device(f"S{n}", "DEMO-PB-NO", place=l0).sw for n in "123456"}
-        h1 = d.device("H1", "DEMO-LAMP-24", place=l0).lamp
+    with d.group("G", "Group"):
+        s = {n: d.device(f"S{n}", "DEMO-PB-NO", location=l0).sw for n in "123456"}
+        h1 = d.device("H1", "DEMO-LAMP-24", location=l0).lamp
         pairs = (("1", "2"), ("1", "3"), ("2", "4"), ("2", "5"), ("4", "3"), ("3", "6"))
         for a, b in pairs:
             fr.series(s[a]["B"], s[b]["A"], wire=(BU, 0.5))
@@ -63,15 +63,15 @@ def _control_build() -> fr.BuildResult:
     """
     d = fr.design("demo_parts")
     l0 = d.location("L0", "Workshop")
-    with d.function("G", "Group"):
-        s = {n: d.device(f"S{n}", "DEMO-PB-NO", place=l0).sw for n in "1234"}
-        h1 = d.device("H1", "DEMO-LAMP-24", place=l0).lamp
+    with d.group("G", "Group"):
+        s = {n: d.device(f"S{n}", "DEMO-PB-NO", location=l0).sw for n in "1234"}
+        h1 = d.device("H1", "DEMO-LAMP-24", location=l0).lamp
         pairs = ((s["1"]["B"], s["2"]["A"]), (s["1"]["B"], s["3"]["A"]), (s["3"]["B"], s["4"]["A"]))
         for a, b in (*pairs, (s["2"]["B"], h1["1"]), (s["4"]["B"], h1["1"])):
             fr.series(a, b, wire=(BU, 0.5))
     plus, minus = d.terminal_strip("X24", "DEMO-TB-2.5", 1), d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
     d.dc_supply("S", plus=plus[1], minus=minus[1], voltage=24)
-    with d.function("P", "Supply"):
+    with d.group("P", "Supply"):
         fr.series(plus[1].outer, s["1"]["A"], wire=(BU, 0.5))
         fr.series(h1["2"], minus[1].outer, wire=(BU, 0.5))
     return built_once(d)

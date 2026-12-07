@@ -15,11 +15,11 @@ from fransys.colours import BK, BU
 
 @cache
 def _built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     x0 = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN")
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
-    with d.function("FAN", "Fan"):
+    with d.group("FAN", "Fan"):
         q0 = d.device("Q2", "DEMO-MCB-3P")
         q1 = d.device("Q1", "DEMO-CTR-3P-24")
         f1 = d.device("F1", "DEMO-OVERLOAD-3P")
@@ -86,7 +86,7 @@ def _cabinet(d: fr.Design) -> fr.BuildResult:
 
 def test_a_series_through_the_overload_draws_each_wire_to_the_pin_the_model_connects() -> None:
     """KI-875: supply, Q1, F1, a whole strip, motor: Q1 pole k out is drawn joined to F1 pole k in."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     x0 = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN")
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
     q1, f1 = d.device("Q1", "DEMO-CTR-3P-24"), d.device("F1", "DEMO-OVERLOAD-3P")
@@ -101,7 +101,7 @@ def test_a_series_through_the_overload_draws_each_wire_to_the_pin_the_model_conn
 
 def test_the_guide_motor_starter_in_a_cabinet_builds_without_an_error() -> None:
     """KI-876: the guide's motor starter with place= and CABINET_SCHEMATIC has no ERROR finding (it gave PLACEMENT_PROBLEM: YCycleError)."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     x0 = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN")
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
     g1 = d.device("G1", "DEMO-PSU-24")
@@ -112,7 +112,7 @@ def test_the_guide_motor_starter_in_a_cabinet_builds_without_an_error() -> None:
     w1, m1 = d.cable("W1", "DEMO-CBL-4G1.5"), d.device("M1", "DEMO-MOTOR-4KW")
     fr.series(ac, q0.element, q1.main, f1.main, x1, w1, m1, wire=(BK, 2.5))
     fr.series(ac.L1, g1.input, ac.N, wire=(BK, 2.5))
-    fr.series(dc.plus, s1.nc, fr.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, s1.brk, fr.parallel(s2.make, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
     errors = [f"{f.code}: {f.message[:160]}" for f in _cabinet(d).findings if f.severity.value == "error"]
     assert errors == [], f"the build shows ERROR findings: {errors}"
 

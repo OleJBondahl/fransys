@@ -45,7 +45,7 @@ def _design() -> fr.Design:
         return _Open()
 
     d = fr.design("demo_parts")
-    d.add(container, "C1", place=None)
+    d.add(container, "C1", location=None)
     return d
 
 
@@ -72,7 +72,7 @@ def _connections(wires: list[str]) -> set[tuple[tuple[str, ...], ...]]:
 
 def _alone() -> fr.Design:
     d = fr.design("demo_parts")
-    d.add(_supply_cab, "U1", place=None)
+    d.add(_supply_cab, "U1", location=None)
     return d
 
 

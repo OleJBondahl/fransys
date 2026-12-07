@@ -37,9 +37,9 @@ def _build(monkeypatch: pytest.MonkeyPatch, *, flagged: bool) -> tuple[fr.BuildR
     caught: list[Any] = []
     original = lay_out_core.drawn_netlist
     monkeypatch.setattr(lay_out_core, "drawn_netlist", lambda *a: caught.append(a) or original(*a))
-    d = fc_design("PE", place="CAB", date="2026-11-06")
+    d = fc_design("PE", location="CAB", date="2026-11-06")
     d.location("CAB", "Cabinet")
-    return fr.build(d, unit_document(d.add(_cab(flagged=flagged), "U1", place=None))), caught
+    return fr.build(d, unit_document(d.add(_cab(flagged=flagged), "U1", location=None))), caught
 
 
 def _earthed(result: fr.BuildResult) -> list[str]:

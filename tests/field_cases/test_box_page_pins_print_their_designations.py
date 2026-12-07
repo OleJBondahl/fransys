@@ -13,7 +13,7 @@ from fransys_model.vocab.tables import functions, items, ports
 
 
 def _layout():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     d.layout.profile(hide_unused_pins=True)
     ctrl = d.device("K4", "DEMO-CTRL-8")

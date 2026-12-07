@@ -28,7 +28,7 @@ from fransys_model.vocab import Conductor, Revision, UnitRelease, UnusedBoundary
 def test_a_bad_item_mpn_is_refused(parts, mpn, tag, pattern):
     d = Design(parts)
     with pytest.raises(AuthorError, match=pattern):
-        d.item(mpn, tag=tag)
+        d.item(mpn, designation=tag)
 
 
 @pytest.mark.parametrize(
@@ -41,63 +41,63 @@ def test_a_bad_item_mpn_is_refused(parts, mpn, tag, pattern):
 )
 def test_a_known_mpn_is_not_an_error(parts, mpn, tag):
     d = Design(parts)
-    d.item(mpn, tag=tag)
+    d.item(mpn, designation=tag)
 
 
 def test_a_part_with_no_cable_product_facet_is_not_a_cable(parts):
     d = Design(parts)
     with pytest.raises(AuthorError, match="cable_product"):
-        d.cable("TEST-RLY-2CO", tag="W1")
+        d.cable("TEST-RLY-2CO", designation="W1")
 
 
 def test_a_part_with_a_cable_product_facet_is_a_cable(parts):
     d = Design(parts)
-    d.cable("TEST-CBL-2", tag="W1")
+    d.cable("TEST-CBL-2", designation="W1")
 
 
 def test_unknown_marking_on_a_function_lists_its_markings(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError, match=r"A9.*A1.*A2"):
         _ = k1.fn("coil")["A9"]
 
 
 def test_a_known_marking_on_a_function_is_not_an_error(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     assert k1.fn("coil")["A1"].name == "A1"
 
 
 def test_unknown_marking_on_an_item_lists_its_markings(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError, match="marked 'ZZ'"):
         _ = k1["ZZ"]
 
 
 def test_a_known_marking_on_an_item_is_not_an_error(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     assert k1["A1"].name == "A1"
 
 
 def test_ambiguous_marking_on_an_item_names_the_fn_workaround(parts):
     d = Design(parts)
-    a1 = d.item("TEST-CLASH", tag="A1")
+    a1 = d.item("TEST-CLASH", designation="A1")
     with pytest.raises(AuthorError, match=r"item\.fn\(\"<function name>\"\)\['13'\]"):
         _ = a1["13"]
 
 
 def test_unknown_function_name_lists_the_item_s_functions(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError, match=r"co_2.*coil.*no_1"):
         k1.fn("nope")
 
 
 def test_a_known_function_name_is_not_an_error(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     assert k1.fn("coil").name == "coil"
 
 
@@ -120,7 +120,7 @@ def test_core_index_out_of_range(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    w1 = d.cable("TEST-CBL-2", tag="W1")
+    w1 = d.cable("TEST-CBL-2", designation="W1")
     with pytest.raises(AuthorError, match="out of range"):
         w1.core(3, t1.outer, t2.outer)
 
@@ -129,7 +129,7 @@ def test_a_core_index_within_range_is_not_an_error(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    w1 = d.cable("TEST-CBL-2", tag="W1")
+    w1 = d.cable("TEST-CBL-2", designation="W1")
     w1.core(2, t1.outer, t2.outer)
 
 
@@ -159,7 +159,7 @@ def test_a_float_gauge_override_on_a_call_is_also_refused(parts):
 
 def test_neither_name_nor_tag_is_an_error(parts):
     d = Design(parts)
-    with pytest.raises(AuthorError, match=r"name=.*tag="):
+    with pytest.raises(AuthorError, match=r"name=.*designation="):
         d.item("TEST-RLY-2CO")
 
 
@@ -240,23 +240,23 @@ def test_bridging_the_same_pair_twice_from_one_scope_is_a_no_op(parts):
 
 def test_reauthoring_a_name_with_different_content_is_refused(parts):
     d = Design(parts)
-    d.item("TEST-RLY-2CO", tag="K1")
+    d.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError, match="already names a different"):
-        d.item("TEST-CONN-2P", tag="K1")
+        d.item("TEST-CONN-2P", designation="K1")
 
 
 def test_an_item_of_a_terminal_part_is_refused_and_the_fix_names_the_strip(parts):
     """R2102: a terminal is authored only on a strip, so `d.item` of a terminal-category part raises."""
     # UNDO: author/_scope_build.py item: drop the TERMINAL function-template check: FAILED here
     with pytest.raises(AuthorError, match=r"authored only on a strip; use d\.terminal_strip"):
-        Design(parts).item("TEST-TB", tag="X1")
+        Design(parts).item("TEST-TB", designation="X1")
 
 
 def test_adding_an_item_key_twice_is_refused_naming_both_calls(parts):
     d = Design(parts)
-    d.item("TEST-RLY-2CO", tag="K1")
+    d.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError, match=r"'K1' was already added.*test_errors.py:\d+.*keep the handle from the first call"):
-        d.item("TEST-RLY-2CO", tag="K1")
+        d.item("TEST-RLY-2CO", designation="K1")
 
 
 def test_a_strip_called_twice_is_refused(parts):
@@ -291,14 +291,14 @@ def test_a_known_net_class_is_not_an_error(parts):
 
 def test_an_unrecognised_signal_type_lists_the_valid_ones(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError, match=r"di.*do"):
         k1.fn("coil").plc("nonsense", "SIG")
 
 
 def test_a_float_scale_bound_is_refused(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     bad_eng: Any = (0.0, 10.0)
     with pytest.raises(AuthorError, match="float"):
         k1.fn("coil").scale("m", raw=(0, 100), eng=bad_eng)
@@ -306,13 +306,13 @@ def test_a_float_scale_bound_is_refused(parts):
 
 def test_str_or_decimal_scale_bounds_are_accepted(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     k1.fn("coil").scale("m", raw=(0, 100), eng=("0", Decimal(10)))
 
 
 def test_a_second_scale_on_one_channel_says_to_call_it_once(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     k1.fn("coil").scale("m", raw=(0, 100), eng=("0", "10"))
     with pytest.raises(AuthorError, match=r"Call \.scale once per channel"):
         k1.fn("coil").scale("m", raw=(0, 100), eng=("0", "20"))
@@ -320,7 +320,7 @@ def test_a_second_scale_on_one_channel_says_to_call_it_once(parts):
 
 def test_a_known_signal_type_is_not_an_error(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     k1.fn("coil").plc("do", "SIG")
 
 
@@ -332,7 +332,7 @@ def test_harness_without_a_tag_is_a_type_error(parts):
     """
     d = Design(parts)
     harness: Any = d.harness
-    with pytest.raises(TypeError, match="tag"):
+    with pytest.raises(TypeError, match="designation"):
         harness(name="w1", at=d.location("C1", "cabinet"))
 
 
@@ -344,7 +344,7 @@ def test_profile_with_an_unknown_number_and_no_other_is_refused(parts):
 
 def test_boundary_on_a_scope_with_no_unit_is_refused(parts):
     d = Design(parts)
-    x1 = d.item("TEST-CONN-2P", tag="X1")
+    x1 = d.item("TEST-CONN-2P", designation="X1")
     with pytest.raises(AuthorError, match="needs a unit"):
         d.boundary(x1)
 
@@ -352,14 +352,14 @@ def test_boundary_on_a_scope_with_no_unit_is_refused(parts):
 def test_boundary_on_a_scope_with_a_unit_is_not_an_error(parts):
     d = Design(parts)
     u = d.scope("u1").unit("demo-unit", revision=1, interface="1")
-    x1 = u.item("TEST-CONN-2P", tag="X1")
+    x1 = u.item("TEST-CONN-2P", designation="X1")
     u.boundary(x1)
 
 
 def test_boundary_of_an_ambiguous_target_is_refused(parts):
     d = Design(parts)
     u = d.scope("u1").unit("demo-unit", revision=1, interface="1")
-    k1 = u.item("TEST-RLY-2CO", tag="K1")  # three functions: coil, no_1, co_2
+    k1 = u.item("TEST-RLY-2CO", designation="K1")  # three functions: coil, no_1, co_2
     with pytest.raises(AuthorError, match="exactly one"):
         u.boundary(k1)
 
@@ -367,7 +367,7 @@ def test_boundary_of_an_ambiguous_target_is_refused(parts):
 def test_an_item_with_several_functions_names_them_as_candidates(parts):
     d = Design(parts)
     u = d.scope("u1").unit("demo-unit", revision=1, interface="1")
-    k1 = u.item("TEST-RLY-2CO", tag="K1")
+    k1 = u.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError) as caught:
         k1.as_function()
     handles = str(caught.value).split("name one of ")[1]
@@ -378,7 +378,7 @@ def test_an_item_with_several_functions_names_them_as_candidates(parts):
 def test_boundary_of_an_unambiguous_target_is_not_an_error(parts):
     d = Design(parts)
     u = d.scope("u1").unit("demo-unit", revision=1, interface="1")
-    k1 = u.item("TEST-RLY-2CO", tag="K1")
+    k1 = u.item("TEST-RLY-2CO", designation="K1")
     u.boundary(k1.fn("coil"))
 
 
@@ -397,7 +397,7 @@ def test_unit_called_once_on_a_prefix_is_not_an_error(parts):
 
 def test_unused_needs_no_unit(parts):
     d = Design(parts)
-    x1 = d.item("TEST-CONN-2P", tag="X1")
+    x1 = d.item("TEST-CONN-2P", designation="X1")
     d.unused(x1)
     (record,) = [r for r in d.draft().records() if isinstance(r, UnusedBoundary)]
     assert record.function == x1.as_function().id
@@ -406,7 +406,7 @@ def test_unused_needs_no_unit(parts):
 def test_unused_from_a_nested_scope_prefixes_the_key(parts):
     d = Design(parts)
     u = d.scope("p1")
-    x1 = u.item("TEST-CONN-2P", tag="X1")
+    x1 = u.item("TEST-CONN-2P", designation="X1")
     u.unused(x1)
     (record,) = [r for r in d.draft().records() if isinstance(r, UnusedBoundary)]
     assert record.key[0] == "p1"
@@ -414,7 +414,7 @@ def test_unused_from_a_nested_scope_prefixes_the_key(parts):
 
 def test_unused_of_an_ambiguous_target_is_refused(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")  # three functions: coil, no_1, co_2
+    k1 = d.item("TEST-RLY-2CO", designation="K1")  # three functions: coil, no_1, co_2
     with pytest.raises(AuthorError, match="exactly one"):
         d.unused(k1)
 
@@ -500,7 +500,7 @@ _BY_OTHERS_CALLS = {
 
 
 def _skid_design(parts):
-    d = surface_design(parts, place="C1")
+    d = surface_design(parts, location="C1")
     return d, d.add(_skid, "SKID")
 
 

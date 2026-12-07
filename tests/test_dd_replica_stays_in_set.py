@@ -40,7 +40,7 @@ def _build(*, under_box: bool):
     wire(k.fn("x1")["1"], terminal.inner)
     frame = d.location("FRAME", "Frame")
     dev = d.item("DEMO-CONN-2P", name="dev", at=frame).fn("x1")
-    d.cable("DEMO-CBL-4G1.5", tag="W1", length_mm=5000, at=frame).core(1, dev["1"], terminal.function["external"])
+    d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=5000, at=frame).core(1, dev["1"], terminal.function["external"])
     return built(parts, d.draft(), layout_trigger_document(), cabinet_document(field), cabinet_document(cab), cabinet_document(frame))
 
 

@@ -28,8 +28,8 @@ def _left_to_right(built: fr.BuildResult, *tags: str) -> list[str]:
 
 @cache
 def _lamps() -> list[str]:
-    d = fr.design("demo_parts", place="CAB")
-    with d.function("G", "Group"):
+    d = fr.design("demo_parts", location="CAB")
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         plus, minus = (d.terminal_strip(name, "DEMO-TB-2.5-TWIN", 4, bridged=True) for name in ("XP", "XN"))
@@ -44,7 +44,7 @@ def _lamps() -> list[str]:
 
 @cache
 def _terminals() -> list[str]:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 12)
     prior = strip[12].inner
     for number in (10, 2, 1):

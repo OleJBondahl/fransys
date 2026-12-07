@@ -26,13 +26,13 @@ def _gap(model, fact: str):
 
 
 def _plant(d, *, split: bool = False) -> None:
-    with d.function("G0", "PLC group"):
+    with d.group("G0", "PLC group"):
         module = d.device("K1", "DEMO-PLC-DI-4P")
-    with d.function("G1", "Contactor group"):
+    with d.group("G1", "Contactor group"):
         lamps = {n: d.device(f"P{n}", "DEMO-LAMP-24") for n in (2, 3, 4)}
         contactors = {n: d.device(f"K{n}", "DEMO-CTR-3P-NC") for n in (2, 3, 4) if not split or n != 3}
     if split:
-        with d.function("G2", "Second contactor group"):
+        with d.group("G2", "Second contactor group"):
             contactors[3] = d.device("K3", "DEMO-CTR-3P-NC")
     for number, contactor in contactors.items():
         fr.series(contactor.coil["A1"], lamps[number].lamp["1"], wire=(BU, 0.5))
@@ -51,7 +51,7 @@ def _plant(d, *, split: bool = False) -> None:
 @cache
 def _staged(*, split: bool = False, sixteen: bool = False) -> tuple[Any, ...]:
     """The built model and its findings of one circuit, built once; read only."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     if sixteen:
         _plant_16(d)
@@ -137,9 +137,9 @@ def test_each_moved_contact_references_its_coil_and_the_coil_lists_it() -> None:
 
 def _rail_plant(d) -> None:
     """One contactor K2 whose aux 14 goes to a DI channel and whose aux 13 goes to a 24 V rail."""
-    with d.function("G0", "PLC group"):
+    with d.group("G0", "PLC group"):
         module = d.device("K1", "DEMO-PLC-DI-4P")
-    with d.function("G1", "Contactor group"):
+    with d.group("G1", "Contactor group"):
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 2, bridged=True, rail=True)
         d.dc_supply("S", plus=rail[1], minus=zero[1], voltage=24)
@@ -151,7 +151,7 @@ def _rail_plant(d) -> None:
 def test_a_contact_hangs_straight_down_and_its_column_ends_in_a_downward_supply_bar() -> None:
     """V5, layout-0103: pin, 98/14, contact turned 180, 97/13, supply bar pointing down; no wire
     turns back (the round-3 U-turn put the contact beside the line and a horizontal wire to it)."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     _rail_plant(d)
     model = fr.build(d, unit_document(cab)).model
@@ -171,9 +171,9 @@ def test_a_contact_hangs_straight_down_and_its_column_ends_in_a_downward_supply_
 
 
 def _plant_16(d) -> None:
-    with d.function("G0", "PLC group"):
+    with d.group("G0", "PLC group"):
         module = d.device("K1", "DEMO-PLC-DI-16")
-    with d.function("G1", "Contactor group"):
+    with d.group("G1", "Contactor group"):
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 16, bridged=True, rail=True)
         d.dc_supply("S", plus=rail[1], minus=zero[1], voltage=24)

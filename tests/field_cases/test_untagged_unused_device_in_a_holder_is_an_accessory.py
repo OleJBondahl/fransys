@@ -38,7 +38,7 @@ def _unit(*, unused: bool) -> Any:
 
 
 def _build(tmp_path: Any, *, unused: bool) -> Any:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     u1 = d.add(_unit(unused=unused), "U1")
     h9 = d.device("H9", "DEMO-LAMP-24")  # outside the unit: the unit is not standalone

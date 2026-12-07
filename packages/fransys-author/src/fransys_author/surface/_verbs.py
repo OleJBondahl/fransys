@@ -25,7 +25,7 @@ def series(*elements: object, wire: WireArg = None, net: str | None = None) -> N
     """Core: Wire the elements end to end: each one's load to the next one's line, one wire per pole.
 
     `wire=` is a size, a table of rows, one `(colour, size)`, or one per pole in a tuple;
-    `fr.BUSBAR` or `fr.TRACE` joins by a link of that kind: no wire, the pins share a net.
+    `fr.BUSBAR` joins by a link of that kind: no wire, the pins share a net.
     `net=` names the net the wired pins belong to; every call naming it adds to the one net.
     The handles must belong to one design, or to a unit's interface strip and its container's.
     Does not create devices or decide the drawing.
@@ -39,7 +39,7 @@ def series(*elements: object, wire: WireArg = None, net: str | None = None) -> N
 def poles(*functions: object, selector: bool = False) -> Poles:
     """Core: Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.
 
-    A changeover group gives `q.no` and `q.nc`; `selector=True` turns its throws to the line.
+    A changeover group gives `q.make` and `q.brk`; `selector=True` turns its throws to the line.
     Does not wire anything: a series wires the group.
     """
     if not functions:

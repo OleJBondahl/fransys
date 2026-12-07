@@ -31,7 +31,7 @@ def strip_design(terminals: int) -> fr.Design:
     g1 = d.device("G1", "DEMO-PSU-24")
     dc = d.dc_supply("24VDC", g1.output)
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", terminals, bridged=True)
-    with d.function("FEED", "Strip feed"):
+    with d.group("FEED", "Strip feed"):
         fr.series(dc.plus, x1[1].inner, wire=(BU, 0.75))  # one feed on the bridged strip, a relay on each free point (R4289)
         back = dc.minus
         for n in range(1, terminals + 1):

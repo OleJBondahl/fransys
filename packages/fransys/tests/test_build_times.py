@@ -35,7 +35,7 @@ def _design():
     sup = d.group("SUP", "Supply")
     strip = d.strip("X1", at=c1)
     t1 = strip.terminal("DEMO-TB-2.5", group=sup)
-    q1 = d.item("DEMO-MCB-C6", tag="Q1", at=c1, group=sup)
+    q1 = d.item("DEMO-MCB-C6", designation="Q1", at=c1, group=sup)
     t2 = strip.terminal("DEMO-TB-2.5", group=sup)
     wire = d.wiring(colour="BU", gauge="0.75")
     wire(t1.inner, q1.fn("element")["1"])

@@ -20,10 +20,10 @@ LAMPS = 3
 
 def _build(names: tuple[str, ...]) -> fr.BuildResult:
     """Lamps `names` each between two terminals of strip `X1`."""
-    d = fc_design("Tags", place="CAB", number="P-3", date="2026-10-19")
+    d = fc_design("Tags", location="CAB", number="P-3", date="2026-10-19")
     cabinet = d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5")
-    with d.function("G1", "Lamps"):
+    with d.group("G1", "Lamps"):
         for k, name in enumerate(names):
             lamp = d.device(name, "DEMO-LAMP-24")
             fr.series(strip[2 * k + 1].inner, lamp[1], wire=(BU, 0.5))

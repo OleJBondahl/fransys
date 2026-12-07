@@ -32,8 +32,8 @@ from .texts.terminal_text import terminal_text
 _GROUP_TERMINALS = 2  # a group needs two terminals
 
 
-def _jumper_groups(model: Model, rows: list[Id[Item]]) -> dict[Id[Item], int]:
-    """Number the terminals `rows` (in row order) that `jumper` conductors bridge, from 1."""
+def _bridged_runs(model: Model, rows: list[Id[Item]]) -> dict[Id[Item], int]:
+    """Number the terminals `rows` (in row order) that `bridge` conductors bridge, from 1."""
     sets = _bridge_sets(model, rows)
     size: dict[Id[Item], int] = {}
     for terminal in rows:
@@ -102,7 +102,7 @@ def terminal_rows(
     idx = build_indexes(model)
     facets = {facet.subject: facet for facet in facets_of(model, TerminalFacet).values()}
     children = list(terminals_in_order(model, {child: facets[child] for child in child_items(model, strip) if child in facets}))
-    groups = _jumper_groups(model, children)
+    groups = _bridged_runs(model, children)
     rows = []
     for child in children:
         by_role = conductors_by_role(model, idx, child)
@@ -134,7 +134,7 @@ def terminal_rows(
                     *external_ends,
                     *open_ends_at(model, child, PortBoundary.EXTERNAL, unit=unit),
                 ),
-                jumper_group=groups.get(child),
+                bridged_run=groups.get(child),
             )
         )
     return tuple(rows)

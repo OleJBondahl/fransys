@@ -18,11 +18,11 @@ def engine(lib: Draft) -> Draft:
     c1 = e.location("C1", "")
     io = e.scope("IO", at=c1).unit("demo-io-board", revision=1, interface="1", tag="IO")
     io.revision(1, date="d", text="t", created="XX")
-    x1 = io.item("DEMO-CONN-2P", name="X1", tag="X1")
-    x2 = io.item("DEMO-CONN-2P", name="X2", tag="X2")
+    x1 = io.item("DEMO-CONN-2P", name="X1", designation="X1")
+    x2 = io.item("DEMO-CONN-2P", name="X2", designation="X2")
     io.boundary(x1, name="X1")
     io.unused(x2)  # `unused=` alone: x2 is no field of the interface, so no boundary
-    p1 = e.item("DEMO-CONN-2P", name="P1", tag="P1", at=c1)
+    p1 = e.item("DEMO-CONN-2P", name="P1", designation="P1", at=c1)
     e.mate(p1, x1)
     return e.draft()
 
@@ -39,7 +39,7 @@ def board(d: SurfaceDesign) -> _Board:
 
 
 def surface(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     io = d.add(board, "IO")
     p1 = d.device("P1", "DEMO-CONN-2P")
     fr.mate(p1, io.X1)

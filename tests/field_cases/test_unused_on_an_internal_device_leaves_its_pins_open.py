@@ -60,7 +60,7 @@ def _lone_lamp(cover: Path, *, unused: bool) -> Any:
         fr.series(h2["2"], h3["2"], wire=("BU", 50))
         return _Io()
 
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.add(unit, "U1")
     cover.write_text("# Cabinet\n", encoding="utf-8")

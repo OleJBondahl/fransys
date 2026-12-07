@@ -209,7 +209,7 @@ def test_two_wires_on_a_plain_terminal_point_are_refused_and_on_a_twin_are_clean
 
 
 def test_a_bridge_counts_no_conductor_on_a_terminal_point() -> None:
-    assert check_terminal_point_capacity(_wired_terminal(None, 2, ConductorKind.JUMPER)) == ()
+    assert check_terminal_point_capacity(_wired_terminal(None, 2, ConductorKind.BRIDGE)) == ()
 
 
 def _wired_device_pin(wires: int) -> Model:

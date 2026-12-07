@@ -1,13 +1,13 @@
 """The Bridge column draws the lanes derive names: a guard for pdf-0045.
 
-The lane of each jumper group is `derive.jumper_lanes`; pdf only draws the marks it is given. These
+The lane of each bridged run is `derive.bridge_lanes`; pdf only draws the marks it is given. These
 tests fail if pdf draws a different number of lanes than derive names, or puts a group's tick on
 """
 
 import pytest
 from fransys_pdf._bridge import bridge_geometry
 
-from fransys_model.derive import jumper_lanes
+from fransys_model.derive import bridge_lanes
 
 GROUPS_CASES = [
     (),
@@ -21,7 +21,7 @@ GROUPS_CASES = [
 
 @pytest.mark.parametrize("groups", GROUPS_CASES)
 def test_drawn_lane_count_is_derives(groups: tuple[int | None, ...]) -> None:
-    lanes = jumper_lanes(groups)
+    lanes = bridge_lanes(groups)
     geometry = bridge_geometry(groups, lanes)
     drawn = max((len(row) for row in geometry), default=0)
     expected = max((span.lane for span in lanes.lanes), default=-1) + 1
@@ -30,7 +30,7 @@ def test_drawn_lane_count_is_derives(groups: tuple[int | None, ...]) -> None:
 
 @pytest.mark.parametrize("groups", GROUPS_CASES)
 def test_each_group_ticks_exactly_its_own_rows(groups: tuple[int | None, ...]) -> None:
-    lanes = jumper_lanes(groups)
+    lanes = bridge_lanes(groups)
     geometry = bridge_geometry(groups, lanes)
     for span in lanes.lanes:
         ticked = {index for index, row in enumerate(geometry) if (mark := row[span.lane]) is not None and mark.tick}

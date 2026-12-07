@@ -23,7 +23,7 @@ def _box(u: fr.Design) -> _Io:
 
 def test_a_wholly_idle_interface_box_builds(tmp_path: Path) -> None:
     """The unit's own page and the cabinet page place."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     d.add(_box, "U1")
     (tmp_path / "own.md").write_text("# Box\n", encoding="utf-8")

@@ -25,7 +25,7 @@ class _Io(NamedTuple):
 @fc_unit("demo-board", title="Relay board")
 def _board(u: Any) -> _Io:
     pcb = u.device("A1", "DEMO-PCB-IO")
-    with u.function("F1", "Board circuit"):
+    with u.group("F1", "Board circuit"):
         x = u.device("X1", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
         lamp = u.device("K1", "DEMO-LAMP-24", parent=pcb)
     fr.series(x[1], lamp["1"], wire=(BK, 0.5))
@@ -35,10 +35,10 @@ def _board(u: Any) -> _Io:
 
 @fc_unit("demo-cab", title="Cabinet")
 def _cabinet(u: Any) -> _Open:
-    with u.function("P1", "Feed 1"):
+    with u.group("P1", "Feed 1"):
         h1 = u.device("H1", "DEMO-LAMP-24")
     board = u.add(_board, "U1")
-    with u.function("P2", "Feed 2"):
+    with u.group("P2", "Feed 2"):
         h2 = u.device("H2", "DEMO-LAMP-24")
     cable = u.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
     cable.core(1, board.X1[1], h2["1"])
@@ -50,7 +50,7 @@ def _cabinet(u: Any) -> _Open:
 @pytest.fixture(scope="module")
 def forms() -> tuple[str, ...]:
     d = fr.design("demo_parts")
-    d.add(_cabinet, "C1", place=None)
+    d.add(_cabinet, "C1", location=None)
     model = fr.build(d, unit_document("demo-cab")).model
     sets = layout_of(model, DrawingSet)
     (found,) = (

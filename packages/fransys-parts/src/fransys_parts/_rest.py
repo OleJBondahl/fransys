@@ -97,7 +97,7 @@ def _check_symbol(entry: _toml.Table, kind: object, links: list[dict[str, object
     """`SYMBOL_REST_MISMATCH`: a named symbol of a single rest state must be that state's."""
     symbol = entry.get("symbol")
     rests = {link.get("rest") or _IMPLIED.get(str(kind)) for link in links}
-    if type(symbol) is not str or symbol not in _SYMBOL_REST or kind == "contact_co":
+    if type(symbol) is not str or symbol not in _SYMBOL_REST or kind == "contact_changeover":
         return []
     if len(rests) != 1 or None in rests or rests == {_SYMBOL_REST[symbol]}:
         return []

@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 
 
 def _build(tmp_path: Path) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
-    with d.function("G0", "Supply"):
+    d = fr.design("demo_parts", location="CAB")
+    with d.group("G0", "Supply"):
         live = d.terminal_strip("X10", "DEMO-TB-2.5", 4).run("P", 4, bridged=True, rail=True)
         rail = d.terminal_strip("X11", "DEMO-TB-2.5", 4).run("M", 4, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)

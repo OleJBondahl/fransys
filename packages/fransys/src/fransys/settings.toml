@@ -135,9 +135,9 @@ pdf = "side_b"
 csv = "csv_external_ends"
 
 [[lists.terminal.columns]]
-field = "jumper_group"
-pdf = "head_jumper_group"
-csv = "csv_jumper_group"
+field = "bridged_run"
+pdf = "head_bridged_run"
+csv = "csv_bridged_run"
 
 
 [[lists.plc.columns]]
@@ -503,8 +503,8 @@ head_index = "Index"
 csv_index = "index"
 csv_internal_ends = "side_a"
 csv_external_ends = "side_b"
-head_jumper_group = "Jumper group"
-csv_jumper_group = "jumper_group"
+head_bridged_run = "Bridged run"
+csv_bridged_run = "bridged_run"
 csv_pin = "pin"
 head_channel_name = "Channel name"
 csv_channel_name = "channel_name"

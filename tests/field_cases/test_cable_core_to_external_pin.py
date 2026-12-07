@@ -33,6 +33,6 @@ def test_two_views_of_one_pin_each_grounded_by_a_pe_symbol_are_one_piece(salt: s
 
     with id_namespace(salt) if salt != "-" else nullcontext():
         d = fr.design("demo_parts")
-        d.add(_pin_views, "U1", place=None)
+        d.add(_pin_views, "U1", location=None)
         errors = [f.message for f in fr.check(fr.build(d, unit_document("pin-views"))) if f.severity.name == "ERROR"]
     assert errors == []

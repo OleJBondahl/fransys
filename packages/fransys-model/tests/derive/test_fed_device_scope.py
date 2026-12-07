@@ -34,23 +34,23 @@ def _result(tmp_path, *, documented: str = "unit", feeders: int = 1, by_others: 
 
     Documents of `documented`: unit (U1), place (U1 and the field), field (the field alone), bare (the plant alone), all, own.
     """
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     plant = d.location("PLANT", "Plant room")
     field = d.location("FIELD", "Field")
     cover = tmp_path / "c.md"
     cover.write_text("# Plant\n", encoding="utf-8")
     if feeders == 1:
         (unit,) = units = [d.add(_cabinet, "U1")]
-        motor = d.device("M1", "DEMO-MOTOR-4KW", place=field)
+        motor = d.device("M1", "DEMO-MOTOR-4KW", location=field)
         for number, pin in enumerate(("U", "V", "W"), 1):
             fr.series(unit.out[number], motor.motor[pin], wire=2.5)
     else:
         units = [d.add(_feed, f"U{k}") for k in range(1, feeders + 1)]
-        switch = d.device("M1", "DEMO-SWITCH-2P", place=field)
+        switch = d.device("M1", "DEMO-SWITCH-2P", location=field)
         for unit, pin in zip(units, ("1", "2"), strict=True):
             fr.series(unit.out[1], switch.x1[pin], wire=2.5)
     if by_others:
-        d.device("M2", "DEMO-MOTOR-4KW", external=True, place=field)
+        d.device("M2", "DEMO-MOTOR-4KW", external=True, location=field)
     subjects = {
         "unit": [units[0]],
         "place": [units[0], field],
@@ -155,13 +155,13 @@ def test_a_fed_device_port_is_read_in_no_unit_while_its_set_is_owned_by_the_feed
 
 
 def test_an_unprinted_set_names_only_the_items_of_that_set_not_those_of_a_printed_set_at_its_place(tmp_path) -> None:
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     field = d.location("FIELD", "Field")
     cover = tmp_path / "c.md"
     cover.write_text("# Plant\n", encoding="utf-8")
     units = [d.add(_cabinet, f"U{k}") for k in (1, 2)]
     for k, unit in enumerate(units, 1):
-        motor = d.device(f"M{k}", "DEMO-MOTOR-4KW", place=field)
+        motor = d.device(f"M{k}", "DEMO-MOTOR-4KW", location=field)
         for number, pin in enumerate(("U", "V", "W"), 1):
             fr.series(unit.out[number], motor.motor[pin], wire=2.5)
     result = built(d, fr.document(PRESET, units[1], cover=cover))

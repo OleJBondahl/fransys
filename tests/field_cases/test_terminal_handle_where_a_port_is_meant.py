@@ -23,7 +23,7 @@ def _ends(model: fr.Model, kind: ConductorKind) -> list[frozenset[Any]]:
 
 def _built() -> tuple[fr.Model, fr.Pin, fr.Pin, fr.Pin, fr.Pin]:
     """Terminals 1 and 2 of X1 and relay pins 12 and 11: the model and each terminal's sides."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", _TERMINAL)
     relay = d.device("K1", _RELAY)
@@ -52,7 +52,7 @@ def test_cable_core_given_a_terminal_lands_on_its_outer_side() -> None:
 
 
 def test_outer_is_a_valid_wire_end() -> None:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     terminal = d.terminal_strip("X1", _TERMINAL)[1]
     relay = d.device("K1", _RELAY)

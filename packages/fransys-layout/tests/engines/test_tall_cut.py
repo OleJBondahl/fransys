@@ -30,7 +30,7 @@ def _series_result(n: int, tap: tuple[int, int] | None = None) -> fr.BuildResult
 
     @fr.unit("chain-b", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def series_unit(d):
-        with d.function("B1", "Block"):
+        with d.group("B1", "Block"):
             strip = d.terminal_strip("X1", "DEMO-TB-2.5")
             run_a, run_b = strip.run("A", 1), strip.run("B", 1)
             _ = run_a[1], run_b[1]

@@ -11,7 +11,7 @@ _NATURAL = ["W1", "W2", "W10", "W11"]
 
 
 def _core_count_order(salt: str) -> list[str]:
-    d = fc_design("T", place="C1", number="N", customer="C", author="d")
+    d = fc_design("T", location="C1", number="N", customer="C", author="d")
     for n in (10, 1, 11, 2):
         j1 = d.device(f"J{n}", "DEMO-CONN-2P", name=f"{salt}a{n}")
         j2 = d.device(f"K{n}", "DEMO-CONN-2P", name=f"{salt}b{n}")

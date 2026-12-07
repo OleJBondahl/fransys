@@ -19,11 +19,11 @@ _TAGS = pytest.mark.parametrize("name", ["T", _LONG], ids=["short", "long-tags"]
 
 
 def _built(name: str = "T") -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 1).run("L", 1)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5", 1).run("L", 1)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psus = [d.device(f"{name}{n}", "DEMO-PSU-24") for n in (1, 2)]
         m1 = d.device("M1", "DEMO-RED-2IN")
     for n, psu in enumerate(psus, start=1):

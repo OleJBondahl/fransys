@@ -28,7 +28,7 @@ def _file(tmp_path: Path, text: str) -> Path:
 
 
 def _built(settings: fr.Settings):
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.terminal_strip("X1", "DEMO-TB-2.5", 6)
     return fr.build(d, settings=settings).model

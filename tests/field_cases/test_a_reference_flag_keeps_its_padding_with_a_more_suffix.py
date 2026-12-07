@@ -29,7 +29,7 @@ def _flags(d: Any) -> _Io:
     )  # a coil pin takes two conductors: the A2 star runs through one bridged run
     ends: dict[Any, Any] = {}  # a terminal point takes one conductor (R1266): each point's wires chain from device pin to device pin
     for i in range(12):
-        with d.function(f"C{i + 1:02d}", f"Circuit {i + 1}"):
+        with d.group(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
             fr.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))

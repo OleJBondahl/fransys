@@ -16,7 +16,7 @@ from fransys_layout.core import Finding
 
 
 def _built():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     first, second = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     third = d.device("K3", "DEMO-RLY-2CO-24")

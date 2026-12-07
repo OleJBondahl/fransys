@@ -54,7 +54,7 @@ def _name(ledger: Ledger) -> str:
 
 
 def _label(handle: object) -> str:
-    return str(getattr(handle, "tag", None) or getattr(handle, "name", None) or type(handle).__name__)
+    return str(getattr(handle, "designation", None) or getattr(handle, "name", None) or type(handle).__name__)
 
 
 def _functions(handle: object, scope: Scope) -> set[object]:

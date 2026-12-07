@@ -126,8 +126,8 @@ def _terminal_page(tmp_path: Path, markings: dict[str, tuple[str | None, str | N
     d.revision(1, date="2026-09-24", text="First issue", created="XX")
     c1 = d.location("C1", "Cabinet")
     grp = d.group("G", "Group")
-    k1 = d.item("DEMO-RLY-2CO-24", tag="K1", at=c1, group=grp)
-    k2 = d.item("DEMO-RLY-2CO-24", tag="K2", at=c1, group=grp)
+    k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=grp)
+    k2 = d.item("DEMO-RLY-2CO-24", designation="K2", at=c1, group=grp)
     strip = d.strip("X1", at=c1)
     wire = d.wiring(colour="BU", gauge="0.5")
     for number, mpn in enumerate(markings, start=1):

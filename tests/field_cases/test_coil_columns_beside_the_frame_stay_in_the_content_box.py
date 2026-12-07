@@ -21,7 +21,7 @@ def _control(d: Any) -> _Strips:
     x4 = d.terminal_strip("X4", "DEMO-TB-2.5")
     x5 = d.terminal_strip("X5", "DEMO-TB-2.5")
     plus, minus = x4.run("24V", bridged=True), x5.run("0V", bridged=True)
-    with d.function("DRV", "Drives"):
+    with d.group("DRV", "Drives"):
         for n in range(1, _COLUMNS + 1):
             coil = d.device(f"K{n}", "DEMO-CTR-3P-24").coil
             first, second = (d.device(f"B{n}{m}", "DEMO-PB-NC").sw for m in (1, 2))

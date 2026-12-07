@@ -75,7 +75,7 @@ def test_conductor_roles_follow_their_kind() -> None:
     """One role per planted conductor."""
     for c in conductors(MODEL).values():
         assert conductor_role(MODEL, c.id) is not None
-        assert (c.kind is ConductorKind.JUMPER) is conductor_role(MODEL, c.id).bridge
+        assert (c.kind is ConductorKind.BRIDGE) is conductor_role(MODEL, c.id).bridge
 
 
 def test_a_link_rest_is_the_declared_one_else_the_functions() -> None:

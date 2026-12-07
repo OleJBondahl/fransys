@@ -21,7 +21,7 @@ class _Empty(NamedTuple):
 def _inner(d: fr.Design) -> _Io:
     x = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     for n in (1, 2):
-        d.device(None, "DEMO-JUMPER-BAR-3P", name=f"jumper bar L{n}", parent=x)
+        d.device(None, "DEMO-BRIDGE-BAR-3P", name=f"bridge bar L{n}", parent=x)
     return _Io(X1=x)
 
 

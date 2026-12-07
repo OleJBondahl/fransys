@@ -27,9 +27,9 @@ def _pdf(root: Path) -> Path:
     """The cabinet's PDF: three wires between long-tagged devices and a strip; the document prints the terminal list."""
     d = fc_design("Cabinet", number="CAB-1", customer="Demo Co", author="d", date="2026-10-12")
     cabinet = d.location("C1", "Cabinet")
-    strip = d.terminal_strip(_STRIP, "DEMO-TB-2.5", 6, place=cabinet)
+    strip = d.terminal_strip(_STRIP, "DEMO-TB-2.5", 6, location=cabinet)
     for number in range(1, 4):
-        relay = d.device(f"{_DEVICE}-{number}", "DEMO-RLY-2CO-24", place=cabinet)
+        relay = d.device(f"{_DEVICE}-{number}", "DEMO-RLY-2CO-24", location=cabinet)
         fr.series(relay["A1"], strip[number].outer, wire=(BU, 0.5))
         fr.series(relay["A2"], strip[number + 3].outer, wire=(BU, 0.5))
     document = cabinet_document(cabinet)

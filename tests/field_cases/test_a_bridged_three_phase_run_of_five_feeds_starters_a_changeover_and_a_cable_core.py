@@ -37,13 +37,13 @@ def _cabinet(u: Any) -> _Open:
     far = u.add(_enclosure, "E2")
     cable = u.cable("W1", "DEMO-CBL-3X0.34", length_m=5)
     for k in (1, 2, 3):
-        with u.function(f"P{k}", f"Feeder {k}"):
+        with u.group(f"P{k}", f"Feeder {k}"):
             f = u.device(f"F{k}", "DEMO-MCB-3P")
             q = u.device(f"Q{k}", "DEMO-CTR-3P-24")
             o = u.device(f"O{k}", "DEMO-OVERLOAD-3P")
             xo = u.terminal_strip(f"XO{k}", "DEMO-TB-2.5", 3)
             fr.series(tuple(r[k + 1].outer for r in runs), f.element, q.main, o.main, tuple(xo[j].outer for j in (1, 2, 3)), wire=_WIRE)
-    with u.function("C1", "Changeover"):
+    with u.group("C1", "Changeover"):
         co = u.device("Q9", "DEMO-CO-4P-24")
         for i, r in enumerate(runs, start=1):
             fr.series(r[5].outer, co.co[f"{i}1"], wire=_WIRE)

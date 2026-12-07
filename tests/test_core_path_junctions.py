@@ -19,11 +19,11 @@ OLD_ENGINE_DOTS = 2
 def _seal_in(cover: Path) -> tuple[fr.Design, Any]:
     d = fr.design("demo_parts")
     room = d.location("C1", "Cabinet")
-    supply = d.terminal_strip("X1", "DEMO-TB-2.5", 2, place=room)
-    s1 = d.device("S1", "DEMO-PB-NO", place=room)
-    s2 = d.device("S2", "DEMO-PB-NO", place=room)
-    k1 = d.device("K1", "DEMO-RLY-2CO-24", place=room)
-    with d.function("SEAL", "Seal-in"):
+    supply = d.terminal_strip("X1", "DEMO-TB-2.5", 2, location=room)
+    s1 = d.device("S1", "DEMO-PB-NO", location=room)
+    s2 = d.device("S2", "DEMO-PB-NO", location=room)
+    k1 = d.device("K1", "DEMO-RLY-2CO-24", location=room)
+    with d.group("SEAL", "Seal-in"):
         fr.series(supply[1], s2.sw, s1.sw, k1.coil, supply[2], wire=("BU", 0.75))
         fr.series(s2.sw["B"], k1.co_1["11"], wire=("BU", 0.75))
         fr.series(k1.co_1["14"], k1.coil["A1"], wire=("BU", 0.75))

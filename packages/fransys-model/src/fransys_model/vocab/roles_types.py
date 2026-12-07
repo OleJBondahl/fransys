@@ -16,7 +16,7 @@ from .enums import Energy
 class FunctionRole:
     """What a `FunctionKind` is for; each field reproduces one kind branch (comment on its row).
 
-    Example: `function_role_of(FunctionKind.CONTACT_NO)` has `contact` and `closed_at_rest=False`.
+    Example: `function_role_of(FunctionKind.CONTACT_MAKE)` has `contact` and `closed_at_rest=False`.
     `plain_contact` leaves out `SWITCH`.
     """
 
@@ -86,16 +86,13 @@ class ItemRole:
 class ConductorRole:
     """What a `ConductorKind` is: a wire that `carries`, or a link that `joins_net`.
 
-    Example: `CONDUCTOR_ROLES[ConductorKind.JUMPER]` has `bridge` and `joins_net`.
-    `lands` adds `LEAD` to what `carries`: a device's own lead lands a line but is not a wire.
+    Example: `CONDUCTOR_ROLES[ConductorKind.BRIDGE]` has `bridge` and `joins_net`.
     """
 
     wire: bool = False
     carries: bool = False
-    lands: bool = False
     joins_net: bool = False
     bridge: bool = False
-    lead: bool = False
 
 
 @value

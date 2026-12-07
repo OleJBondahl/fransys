@@ -31,7 +31,7 @@ def _lamps(*, series: bool, after_contact: bool, colour=BU):
         k = d.device(f"K{i}", "DEMO-RLY-2CO-24")
         h = d.device(f"H{i}", "DEMO-LAMP-24")
         if series and after_contact:
-            fr.series(dc.plus, k.co_1.no, h.lamp, dc.minus, wire=(colour, 0.75))
+            fr.series(dc.plus, k.co_1.make, h.lamp, dc.minus, wire=(colour, 0.75))
         elif series:
             fr.series(dc.plus, h.lamp, dc.minus, wire=(colour, 0.75))
         else:
@@ -64,7 +64,7 @@ def _relays(*, series: bool):
     fr.series(minus, psu.output["-"], wire=(BU, 0.75))
     d.dc_supply("24VDC", plus=plus[1], minus=minus[1], voltage=24)
     for i in range(1, 13):
-        with d.function(f"F{i}", f"Relay {i}"):
+        with d.group(f"F{i}", f"Relay {i}"):
             k = d.device(f"K{i}", "DEMO-RLY-2CO-24")
         if series:
             fr.series(plus, k.coil, minus, wire=(BU, 0.75))

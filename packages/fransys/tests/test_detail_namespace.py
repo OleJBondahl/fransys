@@ -29,7 +29,7 @@ from fransys.colours import BK
 # set back the digest is the pin before it (8a8774887..., checked on a copy of the merged tree).
 # GRID-HOME-A (decision 0230, designer ruling Q1 2026-10-16) writes the `layout.drawing_library`
 # record into every built model, so the digest moves once; the pin before it ended 8463a3d4fdc1...
-# CLEANUP-ROUND-2-A rider R sets `psu-24v-dcok.toml` `dc_ok` to `contact_no` (pin before it
+# CLEANUP-ROUND-2-A rider R sets `psu-24v-dcok.toml` `dc_ok` to `contact_make` (pin before it
 # b5bc2973599f...). SETTINGS-A1 (0237, model-0312) writes `layout.paper` and two sheet formats:
 # it moves again; the pin before it ended cc38391d2251... Ruling 91 (DEMO-LAMP-24 draws the lamp
 # symbol: `lamp-24v.toml` symbol and port map) moves it again; the pin before it ended
@@ -100,11 +100,17 @@ from fransys.colours import BK
 # KI-049-FIELDS-DELETE: the demo parts drop three unread Operating fields (27103446a733... before).
 # WM-P3a (R4581): SCHEMA_VERSION 40 -> 41 moves it (149c7a0939d0... before).
 # WM-P3b fix2 (R4607): the `[wiring]` house record is one more record: it moves again (1ba7041b5df0... before).
-_DIGEST_BEFORE_THE_MOVE = "acd14e14463abc41d7336137a0c2dcadd415305817310f2b525e2d03cbad4519"
+# MULTIPOLE-P1 (R4696): DEMO-MCB-2P is one function with 2 poles, so the part library moves it (acd14e14463a... before).
+# FOUNDATION-S0 P1 (R4762): the library `ConductorMark` replaces the Fransys enum: a PE pin carries the PE mark and a mark stores by name,
+# which moves it again (01fd2fb2daf9... before the merge of both).
+# API-IEV-WORDS (R4760): the settings keys jumper_group, head_jumper_group are now bridged_run, head_bridged_run (acd14e14463a... before).
+# CONTACT-KIND-WORDS (R4760): the kind values and the demo function names make, brk move it (3b99e241ac6f... before);
+# the pin is measured on the merge with MULTIPOLE-P1 and FOUNDATION-S0 (e3269d4094cf... on the rider alone).
+_DIGEST_BEFORE_THE_MOVE = "05411e760e53d4622fb65e03af4b79dbb49a181ea9ba2f35ad359cc3e67ee364"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5", 6)
     k1 = d.device("K1", "DEMO-CTR-3P-24")

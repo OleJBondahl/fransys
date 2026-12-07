@@ -19,10 +19,10 @@ def built() -> fr.BuildResult:
     d = fr.design("demo_parts")
     l0 = d.location("L0", "Workshop")
     for tag in ("W10", "W1", "W2"):
-        with d.function(tag, f"Cable {tag}"):
-            near = d.device(f"A{tag}", _PLUG, place=l0)
-            far = d.device(f"B{tag}", _PLUG, place=l0)
-            d.cable(tag, _CABLE, name=f"cable{tag}", place=l0).core(1, near[1], far[1])
+        with d.group(tag, f"Cable {tag}"):
+            near = d.device(f"A{tag}", _PLUG, location=l0)
+            far = d.device(f"B{tag}", _PLUG, location=l0)
+            d.cable(tag, _CABLE, name=f"cable{tag}", location=l0).core(1, near[1], far[1])
     return fr.build(d)
 
 

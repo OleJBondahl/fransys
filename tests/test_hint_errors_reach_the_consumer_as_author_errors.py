@@ -13,16 +13,16 @@ if TYPE_CHECKING:
 
 
 def _inputs(hint: Callable[[Any, Any, Any], None]) -> tuple[Any, Any]:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.project(title="Hints", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-02", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
-    with d.function("F1", "One") as one:
+    with d.group("F1", "One") as one:
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         h1 = d.device("H1", "DEMO-LAMP-24")
         di = d.device("A1", "DEMO-PLC-DI-2")
         psu = d.device("G1", "DEMO-PSU-24")
-    with d.function("F2", "Two") as two:
+    with d.group("F2", "Two") as two:
         d.device("K2", "DEMO-RLY-2CO-24")
     fr.series(di.di_1["1"], k1.co_1["14"], wire=(BU, 0.5))
     fr.series(k1.co_1["11"], h1.lamp[1], wire=(BU, 0.5))
@@ -51,7 +51,7 @@ def _draws_nothing(result: Any) -> list[Any]:
 
 
 def _empty(d: Any, groups: Any, _devices: Any) -> None:
-    with d.function("F3", "Three") as three:
+    with d.group("F3", "Three") as three:
         pass
     fr.layout.order(groups[0], three)
 
@@ -71,10 +71,10 @@ def test_an_order_hint_naming_drawn_groups_gives_no_such_error() -> None:
 
 
 def test_a_group_that_draws_one_function_of_its_split_relay_is_ordered_where_it_draws() -> None:
-    d = fr.design("demo_parts", place="CAB")
-    with d.function("MOD", "Module") as mod:
+    d = fr.design("demo_parts", location="CAB")
+    with d.group("MOD", "Module") as mod:
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
-    with d.function("RUN", "Run") as run:
+    with d.group("RUN", "Run") as run:
         g1 = d.device("G1", "DEMO-PSU-24")
         fr.series(g1.output["+"], k1.coil, g1.output["-"], wire=(BU, 0.5))
     fr.layout.order(mod, run)

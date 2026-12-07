@@ -23,7 +23,7 @@ STRIP, CABLE, CABLE_PE, SENSOR = "DEMO-TB-2.5", "DEMO-CBL-3X0.34", "TEST-CBL-4",
 
 
 def _parts() -> tuple[Design, Any, Any, Any]:
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     return d, d.terminal_strip("X8", STRIP), d.cable("W3", CABLE), d.device("B1", SENSOR)
 
 
@@ -44,7 +44,7 @@ def test_a_tuple_of_terminals_is_an_end() -> None:
 
 
 def test_the_gnye_core_is_left_spare_with_no_pe_end() -> None:
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     x8, b1 = d.terminal_strip("X8", STRIP), d.device("B1", SENSOR)
     fr.pair(x8[1:3], d.cable("W3", CABLE_PE), b1.sig)
     assert sorted(core_ends(d)) == [1, 2]
@@ -98,7 +98,7 @@ def _bare_cable_library() -> Draft:
 
 def test_a_cable_with_no_core_table_raises_naming_the_fix() -> None:
     """No core table means no cores to join: the refusal is the cable's, as for `fr.series`."""
-    d = design(_bare_cable_library(), place="C1")
+    d = design(_bare_cable_library(), location="C1")
     x8, b1 = d.terminal_strip("X8", STRIP), d.device("B1", SENSOR)
     with pytest.raises(AuthorError, match=r"W3 has 0 free cores for 2 poles: use a cable"):
         fr.pair(x8[1:3], d.cable("W3", "TEST-CBL-BARE"), b1.sig)
@@ -114,7 +114,7 @@ def test_a_cable_with_no_core_table_raises_naming_the_fix() -> None:
     ],
 )
 def test_pair_joins_pin_for_pin_whichever_end_is_a_tuple_a_slice_or_a_sided_function(mpn: str, fn: str, ends: Any) -> None:
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     x8, w3, f = d.terminal_strip("X8", STRIP), d.cable("W3", CABLE), getattr(d.device("B1", mpn), fn)
     first, second = ends(x8, f)
     fr.pair(first, w3, second)
@@ -130,14 +130,14 @@ def test_pair_refuses_a_tuple_of_pins_from_two_devices() -> None:
 
 
 def test_pair_refuses_two_pe_pins_on_one_side_naming_them() -> None:
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     pe, x8 = d.terminal_strip("PE", "DEMO-TB-PE-2.5", 2), d.terminal_strip("X8", STRIP)
     with pytest.raises(AuthorError, match=r"2 PE pins .* on one side: pair one PE end; wire the other with fr\.earth"):
         fr.pair(pe[1:3], d.cable("W3", CABLE_PE), x8[1:3])
 
 
 def test_pair_refuses_a_pe_end_on_a_cable_with_no_gnye_core() -> None:
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     a, b = (d.terminal_strip(tag, "DEMO-TB-PE-2.5", 1) for tag in ("PA", "PB"))
     with pytest.raises(
         AuthorError,

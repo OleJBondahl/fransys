@@ -31,7 +31,7 @@ def cab_unit(d: fr.Design) -> Cab:
 
 
 def circuit() -> None:
-    d = design(P, place="C1")
+    d = design(P, location="C1")
     Q0 = d.device("Q0", P.DEMO_MCB_3P)
     K1 = d.device("K1", P.DEMO_CTR_3P_24)
     F1 = d.device("F1", P.DEMO_OVERLOAD_3P)

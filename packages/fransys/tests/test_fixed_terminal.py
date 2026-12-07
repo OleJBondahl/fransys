@@ -102,7 +102,7 @@ def test_a_tuple_of_fixed_terminals_on_three_strips_is_a_three_pole_element() ->
     d = fr.design("demo_parts")
     strips = [d.terminal_strip(f"X{n}", "DEMO-TB-2.5", 4) for n in (1, 2, 3)]
     _, q = _selector(d)
-    fr.series(q.nc, tuple(x[3] for x in strips), wire=POWER)
+    fr.series(q.brk, tuple(x[3] for x in strips), wire=POWER)
 
     twin = fr.design("demo_parts")
     mirror = [twin.terminal_strip(f"X{n}", "DEMO-TB-2.5", 4) for n in (1, 2, 3)]
@@ -119,17 +119,17 @@ def test_a_tuple_in_order_on_one_strip_raises_and_names_the_slice() -> None:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     _, q = _selector(d)
     with pytest.raises(fr.AuthorError, match=r"run in order on one strip: write x1\[1:3\]"):
-        fr.series(q.nc, (x1[1], x1[2]), wire=POWER)
+        fr.series(q.brk, (x1[1], x1[2]), wire=POWER)
 
 
 def test_a_tuple_with_a_gap_or_two_strips_is_accepted_and_a_stranger_raises() -> None:
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 6)
     _, q = _selector(d)
-    fr.series(q.nc, (x1[1], x1[3], x1[5]), wire=POWER)
+    fr.series(q.brk, (x1[1], x1[3], x1[5]), wire=POWER)
     assert len(wire_records(d)) == 6
     with pytest.raises(fr.AuthorError, match=r"holds fixed terminals .*, not str"):
-        fr.series(q.no, (x1[2], "X"), wire=POWER)
+        fr.series(q.make, (x1[2], "X"), wire=POWER)
 
 
 def test_the_same_terminal_twice_in_a_tuple_raises_and_names_it() -> None:
@@ -138,4 +138,4 @@ def test_the_same_terminal_twice_in_a_tuple_raises_and_names_it() -> None:
     x1, x2 = (d.terminal_strip(f"X{n}", "DEMO-TB-2.5", 4) for n in (1, 2))
     _, q = _selector(d)
     with pytest.raises(fr.AuthorError, match=r"names terminal X1:3 twice"):
-        fr.series(q.nc, (x1[3], x2[3], x1[3]), wire=POWER)
+        fr.series(q.brk, (x1[3], x2[3], x1[3]), wire=POWER)

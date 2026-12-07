@@ -9,21 +9,21 @@ _BK = ("BK", 2.5)
 
 
 def _build() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     d.project(title="Feed", number="B-1", customer="Example Co", revision=1, author="XX")
     d.revision(1, date="2026-10-19", text="First issue", created="XX")
-    with d.function("M", "Feeder"):
+    with d.group("M", "Feeder"):
         x0 = d.terminal_strip("X2", "DEMO-TB-2.5", 4, pe="DEMO-TB-PE-2.5")
         xa = d.terminal_strip("XA", "DEMO-TB-2.5-TWIN", 2)
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5")
         f, q = d.device("F21", "DEMO-MCB-2P"), d.device("Q21", "DEMO-CTR-3P-NC")
         pairs = [
-            (x0[1].inner, f.pole_1["1"]),
+            (x0[1].inner, f.main["1"]),
             (x0[2].inner, xa[1].inner),
-            (xa[1].inner, f.pole_2["3"]),
-            (f.pole_1["2"], q.main["1"]),
-            (f.pole_2["4"], q.main["3"]),
+            (xa[1].inner, f.main["3"]),
+            (f.main["2"], q.main["1"]),
+            (f.main["4"], q.main["3"]),
             (x0[3].inner, q.main["5"]),
             *((q.main[str(2 * n)], x1[n].inner) for n in (1, 2, 3)),
         ]

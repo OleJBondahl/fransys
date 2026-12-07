@@ -131,9 +131,9 @@ def test_a_terminal_a_cut_reaches_is_drawn_with_its_reference_and_a_spare_is_lis
     d = fr.design("demo_parts")
     c1 = d.location("C1", "Cabinet")
     d.add(_outer, "U1")
-    box = d.add(_box, "U3", place=c1)
-    outside = d.device("H9", "DEMO-LAMP-24", place=c1)
-    ret = d.terminal_strip("X9", "DEMO-TB-2.5", place=c1)
+    box = d.add(_box, "U3", location=c1)
+    outside = d.device("H9", "DEMO-LAMP-24", location=c1)
+    ret = d.terminal_strip("X9", "DEMO-TB-2.5", location=c1)
     fr.series(outside.lamp["1"], box.X1[1].outer, wire=("WH", 0.75))
     fr.series(outside.lamp["2"], ret.run("0V", 1)[1].inner, wire=("WH", 0.75))
     docs = [unit_document(name) for name in ("demo-cut-outer", "demo-cut-inner", "demo-cut-box")]
@@ -186,7 +186,7 @@ def _rail_box(u: fr.Design) -> _Rail:
 
 def _rail_model() -> Any:
     """A unit whose boundary is a bridged 24V and GND rail run, wired from lamps outside: boundary rail wires exist."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     io = d.add(_rail_box, "U1")
     lamps = (d.device("H1", "DEMO-LAMP-24"), d.device("H2", "DEMO-LAMP-24"))

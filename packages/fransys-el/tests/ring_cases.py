@@ -66,10 +66,10 @@ def solved(model: Model, *, generic: bool = False, **changes: Any) -> CoreLayout
 def drawn_supply_model() -> Model:
     """A supply box with + and - on one edge feeds a coil and a second coil; the loop closes."""
     d = fr.design("demo_parts")
-    with d.function("SUP", "Supply"):
+    with d.group("SUP", "Supply"):
         g1 = d.device("G1", None, pins=("P", "M"), external=True)
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
-    with d.function("LOOP", "Supply loop"):
+    with d.group("LOOP", "Supply loop"):
         fr.series(g1["P"], k1.coil["A1"], wire=(BU, 0.75))
         fr.series(g1["P"], k2.coil["A1"], wire=(BU, 0.75))
         fr.series(k2.coil["A2"], k1.co_1["11"], wire=(BU, 0.75))
@@ -82,10 +82,10 @@ def channels_model(count: int = 2) -> Model:
     """`count` coils, A1 on a feed terminal and A2 on an own channel of an external controller."""
     pins = tuple(f"CH{n:02d}-" for n in range(1, count + 1))
     d = fr.design("demo_parts")
-    with d.function("PLC", "Controller"):
+    with d.group("PLC", "Controller"):
         plc = d.device("A1", None, pins=pins, external=True)
     live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", BANK)
-    with d.function("B", "Relay bank"):
+    with d.group("B", "Relay bank"):
         relays = []
         for n in range(count):
             relay = d.device(f"K{n + 1}", "DEMO-RLY-2CO-24")

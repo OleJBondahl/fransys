@@ -20,7 +20,7 @@ def _cab(u: Any) -> _Cab:
 
 @cache
 def _build() -> tuple[fr.Model, Any]:
-    d = fr.design("demo_parts", place="EXT")
+    d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
     cab = d.add(_cab, "U1")
     x0 = d.terminal_strip("X2", "DEMO-TB-2.5", 2, external=True)

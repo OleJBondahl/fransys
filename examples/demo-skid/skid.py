@@ -23,7 +23,7 @@ Handle = Any  # fransys exports no name for the run and device handles `d.*` ret
 
 def supply(d: fr.Design, terminals: int) -> tuple[Handle, Handle]:
     """Group G0: a 24 V supply on two bridged strips, sized to the terminals the skid wires."""
-    with d.function("G0", "Supply 24 V"):
+    with d.group("G0", "Supply 24 V"):
         live = d.terminal_strip("X10", "DEMO-TB-2.5", terminals).run("P", terminals, bridged=True, rail=True)
         rail = d.terminal_strip("X11", "DEMO-TB-2.5", terminals).run("M", terminals, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)
@@ -32,13 +32,13 @@ def supply(d: fr.Design, terminals: int) -> tuple[Handle, Handle]:
 
 def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Handle]]:
     """Groups G1 and G2: the mains breaker, its strip, and one fan starter per strip row."""
-    with d.function("G1", "Mains"):
+    with d.group("G1", "Mains"):
         q0 = d.device("Q1", "DEMO-MCB-3P")
         x3 = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN", 3 * STARTERS)
     made = []
     breakers = [n for n in range(3, 4 + STARTERS) if n != VALVE_BREAKER][:STARTERS]
     first_overload = max(13, breakers[-1] + 1)  # the overloads follow the breakers at any size
-    with d.function("G2", "Fan starters"):
+    with d.group("G2", "Fan starters"):
         for s in range(STARTERS):
             f = d.device(f"F{breakers[s]}", "DEMO-MCB-3P")
             q = d.device(f"Q{3 + s}", "DEMO-CTR-3P-NC")
@@ -61,17 +61,17 @@ def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Han
 
 def valves(d: fr.Design, live: Handle, rail: Handle, chans: list[Handle]) -> list[Handle]:
     """Groups G4 and G5: valve relays behind one breaker, their contacts in a Valves group."""
-    with d.function("G4", "Valve relays"):
+    with d.group("G4", "Valve relays"):
         f8 = d.device("F8", "DEMO-MCB-C6")
         fr.series(live, f8.element, wire=CONTROL)
         feed = d.terminal_strip("X12", "DEMO-TB-2.5", VALVES + 1).run("V", VALVES + 1, bridged=True)
         fr.series(f8.element, feed, wire=CONTROL)
         relays = [d.device(f"K{i + 4}", "DEMO-RLY-2CO-24") for i in range(VALVES)]
-    with d.function("G5", "Valves"):
+    with d.group("G5", "Valves"):
         lamps = [d.device(f"Y{i + 4}", "DEMO-LAMP-24") for i in range(VALVES)]
     for i, (k, y) in enumerate(zip(relays, lamps, strict=True)):
         fr.series(chans[STARTERS + i], k.coil, rail, wire=CONTROL)
-        fr.series(feed, k.co_1.no, y.lamp, rail, wire=CONTROL)
+        fr.series(feed, k.co_1.make, y.lamp, rail, wire=CONTROL)
     return relays
 
 
@@ -94,7 +94,7 @@ def skid(d: fr.Design) -> Skid:
     live, rail = supply(d, 4 + 2 * STARTERS + 2 * VALVES)
     fans = starters(d, live, rail)
     channels = STARTERS + VALVES
-    with d.function("G3", "PLC"):
+    with d.group("G3", "PLC"):
         di = d.device("KE1", "DEMO-PLC-DI-16")
         d.device("KE2", "DEMO-PLC-AI-4", unused=True)  # no wire reaches the analogue cards: spare
         d.device("KE3", "DEMO-PLC-AI-4", unused=True)
@@ -103,7 +103,7 @@ def skid(d: fr.Design) -> Skid:
     relays = valves(d, live, rail, chans)
     for (q, _), chan in zip(fans, chans, strict=False):
         fr.series(chan, q.coil, wire=CONTROL)
-    reads = [c for q, ol in fans for c in (q.aux_nc, ol.aux)] + [k.co_2.no for k in relays]
+    reads = [c for q, ol in fans for c in (q.aux_nc, ol.aux)] + [k.co_2.make for k in relays]
     for i, contact in enumerate(reads[:16]):
         fr.series(live, contact, getattr(di, f"di_{i + 1}"), wire=CONTROL)
     return Skid()
@@ -111,7 +111,7 @@ def skid(d: fr.Design) -> Skid:
 
 def design() -> tuple[fr.Design, fr.Draft]:
     """The skid's `(design, document)` pair: the skid unit added as U1 to a cabinet design."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.project(title="Skid", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-15", text="First issue", created="XX")
     d.location("CAB", "Cabinet")

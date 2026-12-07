@@ -39,7 +39,7 @@ def _assert_demo_library(d) -> None:
 
 
 def test_fresh_module_makes_a_surface_design_with_the_loaded_library() -> None:
-    _assert_demo_library(design(_module("demo_parts"), place="C1"))
+    _assert_demo_library(design(_module("demo_parts"), location="C1"))
 
 
 def test_stale_module_raises_with_the_regenerate_command() -> None:
@@ -50,7 +50,7 @@ def test_stale_module_raises_with_the_regenerate_command() -> None:
 
 
 def test_string_path_needs_no_module() -> None:
-    _assert_demo_library(design("demo_parts", place="C1"))
+    _assert_demo_library(design("demo_parts", location="C1"))
 
 
 def test_changed_fact_makes_the_module_stale_and_whitespace_does_not(tmp_path, monkeypatch) -> None:

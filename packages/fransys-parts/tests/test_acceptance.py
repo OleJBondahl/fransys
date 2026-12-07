@@ -99,12 +99,12 @@ def test_demo_library_record_counts_and_keys():
 
     model = freeze(fransys_parts.load_path(DEMO))
     assert len(parts(model)) == 103
-    assert len(function_templates(model)) == 267
+    assert len(function_templates(model)) == 266
     assert len(port_templates(model)) == 549
     assert len(internal_links(model)) == 99
     assert (
-        len(model.tables["layout.symbol_choice"]) == 66
-    )  # VALUE-TEXT: DEMO-RES-10K +1 (was 65); R91: DEMO-LAMP-24 +1 (was 64); two fused terminals drop `symbol=` (R2084; was 67)
+        len(model.tables["layout.symbol_choice"]) == 65
+    )  # MULTIPOLE-P1: DEMO-MCB-2P is one function, one `symbol=` (was 66); older moves: see git log
 
     relay = next(p for p in parts(model).values() if p.mpn == "DEMO-RLY-2CO-24")
     assert relay.key == ("part", "Demo", "DEMO-RLY-2CO-24")

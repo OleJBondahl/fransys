@@ -18,19 +18,19 @@ def card_case_drafts(channels: int = 32, cards: int = 1) -> tuple[Any, ...]:
     stands in a second group, wired from pin i. Nothing else is drawn: no feeder, strip or lamp.
     """
     pins = tuple(f"CH{j:02d}-" for j in range(1, channels + 1))
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     size = -(-channels // cards)
     chunks = [pins[i : i + size] for i in range(0, channels, size)]
     boxes: dict[str, Any] = {}
     for n, chunk in enumerate(chunks, 1):
-        with d.function(f"PLC{n}" if cards > 1 else "PLC", "Card"):
+        with d.group(f"PLC{n}" if cards > 1 else "PLC", "Card"):
             card = d.device(f"A{n}", None, pins=chunk, external=True)
         boxes.update(dict.fromkeys(chunk, card))
     zero = d.terminal_strip("X1", "DEMO-TB-2.5", channels, bridged=True, rail=True)  # a point takes one conductor (R1266)
     rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
     d.dc_supply("S", plus=rail[1], minus=zero[1], voltage=24)
-    with d.function("B", "Relays"):
+    with d.group("B", "Relays"):
         for i, pin in enumerate(pins):
             relay = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             fr.series(boxes[pin][pin], relay.coil["A1"], wire=(BU, 0.5))
@@ -43,7 +43,7 @@ def card_case_drafts(channels: int = 32, cards: int = 1) -> tuple[Any, ...]:
 
 def lamps_drafts() -> tuple[Any, ...]:
     """Two relay coils and one wire: symbols the library holds, no generic box."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     first, second = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     fr.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))

@@ -5,6 +5,7 @@ lazy from decimal import Decimal
 
 from fransys_author.errors import AuthorError
 from fransys_author.surface._wire import _colour, _gauge
+from fransys_model.elecdef import Colour
 from fransys_model.vocab import WiringRow
 
 if TYPE_CHECKING:
@@ -28,14 +29,14 @@ type Spec = tuple[str, Decimal | None]
 
 # Colours only: the size is the call's, else the pass's 0.5 on a control wire (WM1, designer R4591).
 DEFAULT_ROWS: Final[Mapping[WiringRow, Spec]] = {
-    DC_SUPPLY: ("RD", None),
-    DC_GROUND: ("BK", None),
-    WiringRow.PE: ("GNYE", None),
-    AC_L1: ("BN", None),
-    AC_L2: ("BK", None),
-    AC_L3: ("GY", None),
-    AC_N: ("BU", None),
-    **dict.fromkeys((DC_CONTROL, AC_CONTROL, DC_SIGNAL, WiringRow.OTHER), ("WH", None)),
+    DC_SUPPLY: (Colour.RD.name, None),
+    DC_GROUND: (Colour.BK.name, None),
+    WiringRow.PE: (Colour.GNYE.name, None),
+    AC_L1: (Colour.BN.name, None),
+    AC_L2: (Colour.BK.name, None),
+    AC_L3: (Colour.GY.name, None),
+    AC_N: (Colour.BU.name, None),
+    **dict.fromkeys((DC_CONTROL, AC_CONTROL, DC_SIGNAL, WiringRow.OTHER), (Colour.WH.name, None)),
 }
 
 

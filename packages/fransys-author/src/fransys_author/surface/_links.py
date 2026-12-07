@@ -31,58 +31,58 @@ class Links:
 
     def harness(
         self: "Design",
-        tag: str | None = None,
+        designation: str | None = None,
         *,
         name: str | None = None,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         external: bool = False,
         drawn_with: UnitHandle | None = None,
     ) -> Device:
-        """Add the part-less harness `tag` (printed `-tag`); `place=None` gives it no place.
+        """Add the part-less harness `designation` (printed `-tag`); `location=None` gives it no location.
 
         Does not take a prefixed tag or a part. `external=True` flags it as supplied by others.
         """
-        if tag is not None:
-            bare(tag, "harness")
+        if designation is not None:
+            bare(designation, "harness")
         elif name is None:
             msg = "give a tag, or name= for a harness with no tag"
             raise AuthorError(msg)
-        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.harness", name or tag or ""))
-        key = self._claim(name or tag or "", per_function=True)
+        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.harness", name or designation or ""))
+        key = self._claim(name or designation or "", per_group=True)
         item = self._engine.harness(
             name=key,
-            tag=tag,
-            at=self._place_node(place),
+            designation=designation,
+            at=self._place_node(location),
             group=self._group,
             external=external,
             drawn_with=unit,
         )
-        return Device(name or tag or "", item, self._engine, tag)
+        return Device(name or designation or "", item, self._engine, designation)
 
     def rack(
         self: "Design",
-        tag: str,
+        designation: str,
         *,
         name: str | None = None,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         external: bool = False,
         drawn_with: UnitHandle | None = None,
     ) -> Device:
-        """Add the part-less PLC rack `tag` (printed `-tag`); `place=None` gives it no place.
+        """Add the part-less PLC rack `designation` (printed `-tag`); `location=None` gives it no location.
 
         Put modules under it with `parent=`.
         Does not make a harness, so the modules print flat.
         """
-        bare(tag, "rack")
-        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.rack", name or tag))
-        key = self._claim(name or tag, per_function=True)
+        bare(designation, "rack")
+        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.rack", name or designation))
+        key = self._claim(name or designation, per_group=True)
         item = self._engine.item(
             None,
             name=key,
-            tag=tag,
-            at=self._place_node(place),
+            designation=designation,
+            at=self._place_node(location),
             group=self._group,
             external=external,
             drawn_with=unit,
         )
-        return Device(name or tag, item, self._engine, tag)
+        return Device(name or designation, item, self._engine, designation)

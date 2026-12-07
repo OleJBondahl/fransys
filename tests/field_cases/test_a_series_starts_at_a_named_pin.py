@@ -73,8 +73,8 @@ def test_a_tuple_in_the_middle_is_a_node_both_hops_land_on() -> None:
 def test_a_looped_branch_of_a_two_pole_breaker_spans_its_two_functions() -> None:
     d = fr.design("demo_parts")
     f4, f8 = d.device("F4", "DEMO-MCB-2P"), d.device("F8", "DEMO-MCB-2P")
-    fr.series((f4.pole_1["1"], f4.pole_2["3"]), (f8.pole_1["1"], f8.pole_2["3"]), wire=(BK, 1.5))
-    fr.series((f4.pole_1["2"], f4.pole_2["4"]), (f8.pole_1["2"], f8.pole_2["4"]), wire=(BK, 1.5))
+    fr.series((f4.main["1"], f4.main["3"]), (f8.main["1"], f8.main["3"]), wire=(BK, 1.5))
+    fr.series((f4.main["2"], f4.main["4"]), (f8.main["2"], f8.main["4"]), wire=(BK, 1.5))
     assert _ends(d) == {frozenset((("F4", pin), ("F8", pin))) for pin in ("1", "2", "3", "4")}
 
 
@@ -82,7 +82,7 @@ def test_pins_of_two_devices_in_one_tuple_are_refused() -> None:
     d = fr.design("demo_parts")
     f4, f8 = d.device("F4", "DEMO-MCB-2P"), d.device("F8", "DEMO-MCB-2P")
     with pytest.raises(AuthorError, match=r"pins of one device, not F4 and F8"):
-        fr.series((f4.pole_1["1"], f8.pole_2["3"]), f8.pole_1)
+        fr.series((f4.main["1"], f8.main["3"]), f8.main["1"])
 
 
 def test_a_tuple_of_the_wrong_count_names_both_counts() -> None:

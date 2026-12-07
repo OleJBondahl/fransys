@@ -20,13 +20,13 @@ PINS = tuple(f"CH{j:02d}-" for j in range(1, COUNT + 1))
 
 @cache
 def _built() -> Any:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("PLC", "Controller"):
+    with d.group("PLC", "Controller"):
         plc = d.device("A1", None, pins=PINS, external=True)
-    with d.function("G1", "Supply"):
+    with d.group("G1", "Supply"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 4)
-    with d.function("B", "Relay bank"):
+    with d.group("B", "Relay bank"):
         for i in range(COUNT):
             relay = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             fr.series(live[1 + i % 4].inner, relay.coil["A1"], wire=(BU, 0.5))

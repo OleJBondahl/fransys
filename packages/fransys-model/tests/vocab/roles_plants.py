@@ -99,7 +99,7 @@ def _strip(plant: Plant, ids: dict[str, Id[Any]]) -> Id[Item]:
 
 def _contact_co(plant: Plant, ids: dict[str, Id[Any]]) -> None:
     """A changeover contact whose ports carry `COMMON`, `BREAK` and `MAKE`."""
-    function = _device(plant, ids, "co", FunctionKind.CONTACT_CO, ports=())
+    function = _device(plant, ids, "co", FunctionKind.CONTACT_CHANGEOVER, ports=())
     for name, role in (
         ("common", PinRole.COMMON),
         ("break", PinRole.BREAK),
@@ -230,8 +230,8 @@ def roles_plant() -> tuple[Model, dict[str, Id[Any]]]:
     plant = Plant()
     ids: dict[str, Id[Any]] = {}
     _device(plant, ids, "coil", FunctionKind.COIL)
-    _device(plant, ids, "no", FunctionKind.CONTACT_NO)
-    _device(plant, ids, "nc", FunctionKind.CONTACT_NC)
+    _device(plant, ids, "no", FunctionKind.CONTACT_MAKE)
+    _device(plant, ids, "nc", FunctionKind.CONTACT_BREAK)
     _contact_co(plant, ids)
     _strip(plant, ids)
     _device(plant, ids, "connector", FunctionKind.CONNECTOR, ports=("1",))

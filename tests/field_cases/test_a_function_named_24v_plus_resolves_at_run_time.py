@@ -45,7 +45,7 @@ def test_a_plus_and_a_minus_function_resolve_by_attribute_and_by_raw_name(tmp_pa
     text = parts_module(library)
     assert "    P_24V_plus: " in text
     assert "    P_24V_minus: " in text
-    dev = fr.design(library, place="CAB").device("T1", "PLANT-24V")
+    dev = fr.design(library, location="CAB").device("T1", "PLANT-24V")
     assert dev.P_24V_plus[1].name == "1"
     assert dev.P_24V_minus[2].name == "2"
     assert getattr(dev, "24V+")[1].name == "1"

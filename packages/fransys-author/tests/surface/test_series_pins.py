@@ -73,26 +73,25 @@ def test_a_middle_pin_tuple_of_the_wrong_width_is_refused_with_the_count() -> No
 
 
 def test_a_wire_carries_the_function_block_it_was_written_in() -> None:
-    """model-0442: `Conductor.block` is the `d.function` block of the call, none outside one."""
+    """model-0442: `Conductor.block` is the `d.group` block of the call, none outside one."""
     d, j1, h1, h2 = _devices()
-    with d.function("B", "Load") as block:
+    with d.group("B", "Load") as block:
         fr.series(j1["1"], h1.lamp["1"], wire=0.75)
     fr.series(j1["2"], h2.lamp["1"], wire=0.75)
     blocks = {c.block for c in d.draft().records() if isinstance(c, Conductor) and c.kind.value == "wire"}
     assert blocks == {block.id, None}
 
 
-@pytest.mark.parametrize("kind", ["BUSBAR", "TRACE"])
-def test_a_link_wire_writes_one_link_of_its_kind_and_no_wire(kind: str) -> None:
-    """Can-fail: reading `wire=fr.TRACE` as `BUSBAR` fails the kind assert."""
+def test_a_link_wire_writes_one_link_of_its_kind_and_no_wire() -> None:
+    """Can-fail: reading `wire=fr.BUSBAR` as `MOUNT` fails the kind assert."""
     from fransys_author import surface
 
     from fransys_model.vocab import ConductorKind
 
     d, j1, h1, _ = _devices()
-    fr.series(j1["1"], h1["1"], wire=getattr(surface, kind))
+    fr.series(j1["1"], h1["1"], wire=surface.BUSBAR)
     (conductor,) = (r for r in d._engine._design._draft._records.values() if isinstance(r, Conductor))
-    assert conductor.kind is ConductorKind[kind]
+    assert conductor.kind is ConductorKind.BUSBAR
     assert not any(isinstance(r, WireFacet | WireRowHint) for r in d._engine._design._draft._records.values())
 
 
@@ -100,5 +99,5 @@ def test_a_wire_of_another_conductor_kind_is_refused() -> None:
     from fransys_model.vocab import ConductorKind
 
     _, j1, h1, _ = _devices()
-    with pytest.raises(AuthorError, match=r"fr\.BUSBAR or fr\.TRACE"):
+    with pytest.raises(AuthorError, match=r"fr\.BUSBAR"):
         fr.series(j1["1"], h1["1"], wire=ConductorKind.MOUNT)

@@ -14,11 +14,11 @@ from fransys_model.vocab.tables import functions, items, ports
 
 
 def _built() -> Any:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     ac = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     live, neutral = ac.run("L", 2, bridged=True), ac.run("N", 2, bridged=True)
-    with d.function("G", "Supply"):
+    with d.group("G", "Supply"):
         m1 = d.device("M1", "DEMO-RED-2IN")
         psus = [d.device(f"G{n}", "DEMO-PSU-24") for n in (1, 2)]
     for n, psu in enumerate(psus, start=1):

@@ -13,7 +13,7 @@ from fransys_model.elecdef import Signal
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.device("A1", "DEMO-PLC-DIO-1")
     d.device("A2", "DEMO-PLC-AI-4")
@@ -51,7 +51,7 @@ def test_every_signal_type_has_a_word(built: fr.BuildResult) -> None:
 def test_a_consumer_word_reaches_the_plc_list(tmp_path: Path) -> None:
     path = tmp_path / "fransys.toml"
     path.write_text('[words]\nsignal_di = "Digital in"\nspare = "free"\n', encoding="utf-8")
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.device("A1", "DEMO-PLC-DIO-1")
     model = fr.build(d, settings=fr.settings(path)).model

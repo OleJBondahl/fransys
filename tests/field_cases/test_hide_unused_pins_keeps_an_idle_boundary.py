@@ -34,7 +34,7 @@ def _box(*, hide: bool) -> Any:
 
 
 def _build(*, hide: bool, tmp_path: Path) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     d.add(_box(hide=hide), "U1")
     (tmp_path / "own.md").write_text("# Box\n", encoding="utf-8")

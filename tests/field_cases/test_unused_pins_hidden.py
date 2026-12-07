@@ -17,11 +17,11 @@ from fransys_model.vocab.tables import functions, items
 @cache
 def _layout(plant, *, hide: bool):
     """The model of `plant(d)` in one cabinet document, built once."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     if hide:
         d.layout.profile(hide_unused_pins=True)
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         plant(d)
     doc = unit_document(cab)
     return fr.build(d, doc).model
@@ -59,13 +59,13 @@ def _module(d) -> None:
 
 
 def test_a_supply_box_leaves_out_its_unwired_signal_contact() -> None:
-    """The box keeps the four wired pins; the idle contact is a contact_no, not a box pin."""
+    """The box keeps the four wired pins; the idle contact is a contact_make, not a box pin."""
     # UNDO: the layout's `hide_unused_pins` branch removed
     model = _layout(_psu, hide=True)
     ports = _drawn_ports(model, "T1")
     assert {"input.L", "input.N", "output.+", "output.-"} <= set(ports)
     assert sorted(ports) == ["input.L", "input.N", "output.+", "output.-"]
-    assert _dc_ok_kind(model) is FunctionKind.CONTACT_NO
+    assert _dc_ok_kind(model) is FunctionKind.CONTACT_MAKE
     assert _box_width(model) == _box_width(_layout(_psu, hide=False))
 
 
@@ -110,7 +110,7 @@ def test_a_plc_module_box_leaves_out_its_spare_channel() -> None:
 
 
 def test_with_the_switch_off_every_pin_is_drawn() -> None:
-    """The supply draws its four wired pins (its contact_no is no box pin); the module all four."""
+    """The supply draws its four wired pins (its contact_make is no box pin); the module all four."""
     model = _layout(_psu, hide=False)
     assert sorted(_drawn_ports(model, "T1")) == [
         "input.L",
@@ -118,7 +118,7 @@ def test_with_the_switch_off_every_pin_is_drawn() -> None:
         "output.+",
         "output.-",
     ]
-    assert _dc_ok_kind(model) is FunctionKind.CONTACT_NO
+    assert _dc_ok_kind(model) is FunctionKind.CONTACT_MAKE
     model = _layout(_module, hide=False)
     assert len(_channel_ports(model)) == 4
 

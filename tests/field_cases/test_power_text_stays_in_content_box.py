@@ -27,9 +27,9 @@ _EPS = 1e-6  # ink and slot are the same float in mm up to rounding
 
 
 def _build():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         loads = [(d.device(f"K{i}", "DEMO-PLC-DI-2"), d.device(f"P{i}", "DEMO-LAMP-24")) for i in range(5)]
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
@@ -50,8 +50,8 @@ def _build():
 
 def _two_rails(tmp_path: Path, *, names: tuple[str, str] = ("5V", "GND5"), loads: int = 1):
     """The 24 V and the 5 V rail, each with `loads` lamps (R1368 S6)."""
-    d = fr.design("demo_parts", place="CAB")
-    with d.function("G0", "Supply"):
+    d = fr.design("demo_parts", location="CAB")
+    with d.group("G0", "Supply"):
         p24 = d.terminal_strip("X10", "DEMO-TB-2.5", 4).run("P", 4, bridged=True, rail=True)
         p5 = d.terminal_strip("X12", "DEMO-TB-2.5", 4).run("V", 4, bridged=True, rail=True)
         g24 = d.terminal_strip("X11", "DEMO-TB-2.5", 4).run("M", 4, bridged=True, rail=True)

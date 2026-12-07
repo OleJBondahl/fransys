@@ -24,8 +24,8 @@ class Sensor(TypedDevice):
 
 
 def untyped(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
-    with d.function("SENS", "Sensors"):
+    d = design(lib, location="C1")
+    with d.group("SENS", "Sensors"):
         x1 = d.terminal_strip("X1", "TEST-TB")
         for tag, n in SENSORS.items():
             s = d.device(tag, "TEST-SENSOR")
@@ -34,8 +34,8 @@ def untyped(lib: Draft) -> Draft:
 
 
 def typed(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
-    with d.function("SENS", "Sensors"):
+    d = design(lib, location="C1")
+    with d.group("SENS", "Sensors"):
         x1 = d.terminal_strip("X1", "TEST-TB")
         for tag, n in SENSORS.items():
             s = d.device(tag, Sensor)
@@ -47,10 +47,10 @@ def engine(lib: Draft) -> Draft:
     e = Design(lib)
     c1, g = e.location("C1"), e.group("SENS", "Sensors")
     x1 = e.strip("X1", at=c1)
-    e._block = g.id  # the engine spelling of `with d.function(...)`: wires made now carry the block (model-0442)
+    e._block = g.id  # the engine spelling of `with d.group(...)`: wires made now carry the block (model-0442)
     wire = e.wiring(colour="BU", gauge="0.75")
     for tag, n in SENSORS.items():
-        s = e.item("TEST-SENSOR", name=f"SENS/{tag}", tag=tag, at=c1, group=g)
+        s = e.item("TEST-SENSOR", name=f"SENS/{tag}", designation=tag, at=c1, group=g)
         wire(s.fn("sensor")["OUT"], x1.terminal("TEST-TB", index=n, group=g).inner)
     return e.draft()
 
@@ -66,8 +66,8 @@ def test_the_typed_class_gives_a_function_handle_not_a_bare_pin(library: Draft) 
 
 def test_a_sensor_wired_to_the_wrong_terminal_is_another_model(library: Draft, same_model) -> None:
     def swapped(lib: Draft) -> Draft:
-        d = design(lib, place="C1")
-        with d.function("SENS", "Sensors"):
+        d = design(lib, location="C1")
+        with d.group("SENS", "Sensors"):
             x1 = d.terminal_strip("X1", "TEST-TB")
             for tag, n in SENSORS.items():
                 traded = {16: 15, 15: 16}.get(n, n)  # the two last sensors trade terminals
@@ -81,7 +81,7 @@ def test_a_sensor_wired_to_the_wrong_terminal_is_another_model(library: Draft, s
 
 def test_the_helper_names_the_first_differing_records(library: Draft, same_model) -> None:
     def short(lib: Draft) -> Draft:
-        d = design(lib, place="C1")
+        d = design(lib, location="C1")
         d.terminal_strip("X1", "TEST-TB")
         return d.draft()
 

@@ -64,7 +64,7 @@ def build_harness_board() -> Draft:
             {
                 "coil": (FunctionKind.COIL, (("A1", PortBoundary.GENERIC), ("A2", PortBoundary.GENERIC))),
                 "no_1": (
-                    FunctionKind.CONTACT_NO,
+                    FunctionKind.CONTACT_MAKE,
                     (("13", PortBoundary.GENERIC), ("14", PortBoundary.GENERIC)),
                 ),
             },

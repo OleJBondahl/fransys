@@ -15,7 +15,7 @@ from fransys_pdf._typst import literal
 from PIL import Image
 
 import electrical_symbols
-from fransys_model.derive import BridgePieceRow, bridge_piece_key, jumper_lanes
+from fransys_model.derive import BridgePieceRow, bridge_lanes, bridge_piece_key
 
 PPI = 200
 _MM = PPI / 25.4
@@ -36,7 +36,7 @@ PIECES = {
 
 
 def _cells(groups: tuple[int | None, ...]) -> list[str]:
-    return [bridge_cell_typst(marks, PIECES, 15) for marks in bridge_geometry(groups, jumper_lanes(groups))]
+    return [bridge_cell_typst(marks, PIECES, 15) for marks in bridge_geometry(groups, bridge_lanes(groups))]
 
 
 def _page(groups: tuple[int | None, ...], texts: list[str]) -> Image.Image:
@@ -93,12 +93,12 @@ def test_the_cell_holds_images_and_no_line_of_its_own() -> None:
         assert "image(" in cell
 
 
-def test_a_jumper_group_without_the_pieces_is_a_named_error() -> None:
-    (marks, *_) = bridge_geometry((1, 1), jumper_lanes((1, 1)))
+def test_a_bridged_run_without_the_pieces_is_a_named_error() -> None:
+    (marks, *_) = bridge_geometry((1, 1), bridge_lanes((1, 1)))
     with pytest.raises(KeyError, match="bridge_pieces"):
         bridge_cell_typst(marks, None, 15)
 
 
 def test_the_lanes_centre_in_the_bridge_column_the_caller_names() -> None:
-    (marks, *_) = bridge_geometry((1, 1), jumper_lanes((1, 1)))
+    (marks, *_) = bridge_geometry((1, 1), bridge_lanes((1, 1)))
     assert bridge_cell_typst(marks, PIECES, 15) != bridge_cell_typst(marks, PIECES, 20)

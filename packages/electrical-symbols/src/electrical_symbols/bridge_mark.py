@@ -1,6 +1,6 @@
 """The terminal list's Bridge marks from data: `symbols/bridge-line.toml` and `bridge-tick.toml`.
 
-A jumper lane is a vertical line over the rows of its group and a tick on each member row. The
+A bridge lane is a vertical line over the rows of its group and a tick on each member row. The
 line is one lane wide and is stretched on y by the page that places it, so its pen holds; the
 tick keeps its size. This only picks the symbol; a piece's room is the union of its slots' boxes.
 """

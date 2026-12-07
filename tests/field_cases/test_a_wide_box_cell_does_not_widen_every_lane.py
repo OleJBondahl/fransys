@@ -13,7 +13,7 @@ _CONTACT_PITCH = 56  # the contacts' own step: their keep-out plus one wiring gr
 
 
 def _build() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     d.layout.profile(hide_unused_pins=True)
     first, second = d.device("P1", "DEMO-PSU-24-5OUT"), d.device("P2", "DEMO-PSU-24-5OUT")

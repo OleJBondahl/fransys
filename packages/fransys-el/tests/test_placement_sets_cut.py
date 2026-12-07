@@ -16,7 +16,7 @@ from fransys_layout.core import Facts, PinRef, Unit
 
 
 def _problem():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     first, second = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     third = d.device("K3", "DEMO-RLY-2CO-24")
     fr.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
@@ -122,7 +122,7 @@ def _ext(u):
 def test_an_external_root_is_framed_by_others_in_each_set_with_no_unit_above_it() -> None:
     d = fr.design("demo_parts")
     cab = d.location("CAB", "Cabinet")
-    d.add(_ext, "U1", place=cab)
+    d.add(_ext, "U1", location=cab)
     model = built(d).model
     kit = symbol_kit(model, LIBRARY)
     titles = frame_titles(model, kit)

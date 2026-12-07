@@ -38,7 +38,7 @@ def _authored() -> DrawingLibrary:
 
 
 def _built():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.terminal_strip("X1", "DEMO-TB-2.5", 6)
     return fr.build(d).model

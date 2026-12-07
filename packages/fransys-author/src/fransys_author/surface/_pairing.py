@@ -5,9 +5,8 @@ from typing import TYPE_CHECKING, NamedTuple, cast
 
 from fransys_author.errors import AuthorError
 from fransys_model.derive import Pole, poles_of_template
-from fransys_model.elecdef import PinRole
+from fransys_model.elecdef import ConductorMark, PinRole
 from fransys_model.vocab import (
-    ConductorMark,
     FunctionTemplate,
     InternalLink,
     PlcChannelFacet,
@@ -250,7 +249,7 @@ def ends_of(facts: PartFacts, fn: Fn, *, partless_ok: bool = False) -> Ends:
 
 def _by_mark(source: Sequence[End], load: Sequence[End], names: tuple[str, str]) -> list[tuple[Port, Port]]:
     first, second = sorted(source, key=_phase), sorted(load, key=_phase)
-    a, b = [_PHASE[_phase(e)].value for e in first], [_PHASE[_phase(e)].value for e in second]
+    a, b = [_PHASE[_phase(e)].marking for e in first], [_PHASE[_phase(e)].marking for e in second]
     if a != b:
         msg = f"{names[0]} carries {', '.join(a)} where {names[1]} takes {', '.join(b)}: conductors pair by name, so {_BY_HAND}"
         raise AuthorError(msg)
@@ -259,7 +258,7 @@ def _by_mark(source: Sequence[End], load: Sequence[End], names: tuple[str, str])
 
 def _ends_text(ends: Sequence[End]) -> str:
     """`2 poles (L1, N)`: the count, then each end's conductor or pin."""
-    named = ", ".join(e.mark.value if e.mark is not None else e.port.name for e in ends)
+    named = ", ".join(e.mark.marking if e.mark is not None else e.port.name for e in ends)
     return f"{len(ends)} pole{'' if len(ends) == 1 else 's'} ({named})"
 
 

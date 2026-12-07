@@ -93,11 +93,11 @@ class Fn[P: str | int = Any]:
         return pick(f"{self._label}.{self._fn.name}", str(m), self._pins())
 
     @overload
-    def __getattr__(self, name: Literal["no", "nc"]) -> _throws.Throw: ...
+    def __getattr__(self, name: Literal["make", "brk"]) -> _throws.Throw: ...
     @overload
     def __getattr__(self, name: P) -> Pin: ...
     def __getattr__(self, name: str) -> Pin | _throws.Throw:
-        """The pin named `name` (`K1.coil.A1`); a changeover's throw `no` or `nc`.
+        """The pin named `name` (`K1.coil.A1`); a changeover's throw `make` or `brk`.
 
         Does not guess: an unknown name raises an `AttributeError` that lists the pins.
         """
@@ -115,7 +115,7 @@ class Fn[P: str | int = Any]:
 
         Example: `fr.series(s1.main.pole(2), f2.element, wire=1.5)`; the series is one pole wide.
 
-        Does not accept a changeover (use .no or .nc) or a pole past the function's count.
+        Does not accept a changeover (use .make or .brk) or a pole past the function's count.
         """
         return _fn_pole.checked(self, n)
 

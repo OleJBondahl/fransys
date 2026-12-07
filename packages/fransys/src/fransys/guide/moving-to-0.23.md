@@ -4,6 +4,13 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](new-in-0.23.md).
 
+## New in 0.23.63
+
+- BREAKING: the IEV word renames (`tag=` becomes `designation=`, `place=` becomes `location=`, `d.function` becomes `d.group`, `.no`/`.nc` on a changeover become `.make`/`.brk`, jumper becomes bridge, part kinds `contact_make`, `contact_break`, `contact_changeover`). There is no alias. moving-to-0.24.md lists every rename. Listing version 16.
+- Class codes containing A (QA, MA, ...) are now accepted.
+- A two-pole breaker is one function with two poles, drawn from its single-pole symbol.
+- A reference marker leads every wire fed to it, and wires route around a marker that stands in their way.
+
 ## New in 0.23.62
 
 - Outside devices built by others now print on the system document.

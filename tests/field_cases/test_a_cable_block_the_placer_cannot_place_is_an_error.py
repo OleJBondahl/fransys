@@ -16,8 +16,8 @@ def test_an_unplaceable_cable_block_gives_an_error_naming_the_cable(tmp_path: Pa
     """Probe: `lay_out_cables` drops the block with no finding, this test fails."""
     d = fr.design("demo_parts")
     er = d.location("ER", "Engine room")
-    x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, place=er)
-    m1 = d.device("M1", "DEMO-MOTOR-4KW", place=er)
+    x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, location=er)
+    m1 = d.device("M1", "DEMO-MOTOR-4KW", location=er)
     d.cable("W1", "DEMO-CBL-4G1.5", length_m=5).core(1, x1[1], m1["U"])
     cover = tmp_path / "cover.md"
     cover.write_text("# Engine room\n", encoding="utf-8")

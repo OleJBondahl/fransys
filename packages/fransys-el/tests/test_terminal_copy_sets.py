@@ -36,7 +36,7 @@ def _skid(u: Any) -> _Open:
     cab = u.add(_cab, "N")
     ends = (cab.X1[1].outer, cab.X1[1].outer)  # the point takes 2 (R1266): the second valve chains from the first
     for i in (1, 2):
-        with u.function(f"V{i}", f"Valve {i}"):
+        with u.group(f"V{i}", f"Valve {i}"):
             v = u.device(f"V{i}", "DEMO-ACT-4P-2SW")
             c = u.cable(f"W{i}", "DEMO-CBL-8G0.75", length_m=5)
             c.core(1, ends[0], v.power["1"])
@@ -48,7 +48,7 @@ def _skid(u: Any) -> _Open:
 @pytest.fixture(scope="module")
 def drawn():
     d = fr.design("demo_parts")
-    d.add(_skid, "S1", place=None)
+    d.add(_skid, "S1", location=None)
 
     model = built(d, unit_document("demo-skid")).model
     kit = symbol_kit(model, LIBRARY)
@@ -84,7 +84,7 @@ def test_the_net_is_whole_in_the_set_that_draws_the_copy_and_cut_where_one_pin_i
 
 
 def _two_documents(top: Any, place: str | None = None) -> Any:
-    d = fr.design("demo_parts", place=place)
+    d = fr.design("demo_parts", location=place)
     where = [d.location(place, "External")] if place else []
     top(d)
     documents = [unit_document(n) for n in ("demo-skid", "demo-cab", *where)]
@@ -95,7 +95,7 @@ def test_a_terminal_wired_into_another_document_keeps_one_scope() -> None:
     """A top-level strip (no unit boundary) wired to a unit's device in another document stays in its own set."""
 
     def top(d: Any) -> None:
-        d.add(_skid, "S1", place=None)
+        d.add(_skid, "S1", location=None)
         strip = d.terminal_strip("X3", "DEMO-TB-2.5", 3)
         fr.series(strip, d.cable("W9", "DEMO-CBL-4G1.5", length_m=5), d.device("M9", "DEMO-MOTOR-4KW").motor, wire=2.5)
 
@@ -106,7 +106,7 @@ def test_a_terminal_wired_into_another_document_keeps_one_scope() -> None:
 
 def test_a_boundary_terminal_wired_into_another_document_is_still_drawn_in_the_enclosing_set() -> None:
     """R686: the boundary terminal of the nested unit takes the set of the unit that encloses it, whatever the document."""
-    model = _two_documents(lambda d: d.add(_skid, "S1", place=None))
+    model = _two_documents(lambda d: d.add(_skid, "S1", location=None))
     boundary = [f for fs in item_functions(model).values() for f in fs if len(function_scopes(model, f)) > 1]
     assert len(boundary) == 1
     home, parent = function_scopes(model, boundary[0])
@@ -147,11 +147,11 @@ def _rail(u: Any) -> _Mains:
 
 @pytest.fixture(scope="module")
 def railed():
-    d = fr.design("demo_parts", place="EXT")
+    d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
     d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="OJB")
     d.revision(1, date="2026-01-01", text="First issue", created="XX")
-    cab = d.add(_rail, "U1", place=None)
+    cab = d.add(_rail, "U1", location=None)
     x0 = d.terminal_strip("X3", "DEMO-TB-2.5", external=True)
     w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=10)
     for i, k in enumerate(("L1", "L2", "L3", "N"), 1):

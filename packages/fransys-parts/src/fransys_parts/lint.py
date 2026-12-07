@@ -173,7 +173,6 @@ def _check_part_section(data: _toml.Table, part: object, path: str, part_line: i
 _CLASS_CODE_TEXT = {
     IssueCode.LETTER_COUNT: "must be 1 to 3 uppercase letters",
     IssueCode.NEVER_LETTER: "is forbidden by IEC 81346-2:2019",
-    IssueCode.RESERVED_LETTER: "is reserved by IEC 81346-2:2019",
 }
 
 

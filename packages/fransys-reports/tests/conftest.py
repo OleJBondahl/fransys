@@ -212,7 +212,7 @@ def small_plant(*, k3_installed: bool = False) -> Plant:
     l2_in, _ = plant.terminal(strip, "L", 2)
     plant.terminal(strip, "N", 1)
     s1_in, s1_out = plant.terminal(strip, "S", 1)
-    plant.wire(l1_in, l2_in, key="x1-jumper", kind=ConductorKind.JUMPER)
+    plant.wire(l1_in, l2_in, key="x1-jumper", kind=ConductorKind.BRIDGE)
     plant.label(plant.wire(plant.numbered_pin("field-a", "B1"), l1_out, key="field-a"), "W1")
     plant.label(plant.wire(k1, l1_in, key="panel-a"), "W2")
     plant.label(plant.wire(s1_in, plant.numbered_pin("spare", "F1"), key="spare"), None)

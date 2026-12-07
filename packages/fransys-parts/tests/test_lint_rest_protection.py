@@ -65,7 +65,7 @@ def test_switched_link_without_rest(tmp_path, kind):
 
 
 def test_a_contact_kind_needs_no_declared_rest(tmp_path):
-    for kind in ("contact_no", "contact_nc"):
+    for kind in ("contact_make", "contact_break"):
         assert "SWITCHED_LINK_WITHOUT_REST" not in _codes(tmp_path, _switch(kind))
 
 
@@ -76,11 +76,11 @@ def test_an_invalid_rest_value_is_an_enum_finding(tmp_path):
 @pytest.mark.parametrize(
     ("kind", "rest", "fires"),
     [
-        ("contact_no", "closed", True),
-        ("contact_nc", "open", True),
-        ("contact_no", "open", False),
-        ("contact_nc", "closed", False),
-        ("contact_no", None, False),
+        ("contact_make", "closed", True),
+        ("contact_break", "open", True),
+        ("contact_make", "open", False),
+        ("contact_break", "closed", False),
+        ("contact_make", None, False),
     ],
 )
 def test_rest_disagrees_with_kind(tmp_path, kind, rest, fires):
@@ -88,7 +88,7 @@ def test_rest_disagrees_with_kind(tmp_path, kind, rest, fires):
     assert [f.severity for f in found] == ([Severity.ERROR] if fires else [])
 
 
-@pytest.mark.parametrize("kind", ["contact_no", "contact_nc", "contact_co", "switch"])
+@pytest.mark.parametrize("kind", ["contact_make", "contact_break", "contact_changeover", "switch"])
 def test_contact_without_switched_link(tmp_path, kind):
     bare = _switch(kind, links="")
     assert "CONTACT_WITHOUT_SWITCHED_LINK" in _codes(tmp_path, bare)
@@ -106,11 +106,11 @@ def test_a_generic_function_needs_no_switched_link(tmp_path):
     [
         ("switch", "open", "break-contact", True),
         ("switch", "closed", "make-contact", True),
-        ("contact_no", None, "break-contact", True),
-        ("contact_nc", None, "make-contact", True),
+        ("contact_make", None, "break-contact", True),
+        ("contact_break", None, "make-contact", True),
         ("switch", "open", "make-contact", False),
         ("switch", "closed", "break-contact", False),
-        ("contact_no", None, "make-contact", False),
+        ("contact_make", None, "make-contact", False),
         ("switch", "closed", "some-other-symbol", False),
         ("switch", "open", "emergency-stop", True),
         ("switch", "closed", "emergency-stop", False),
@@ -155,7 +155,7 @@ def test_rest_loads_into_the_model_and_an_undeclared_link_has_none(tmp_path):
     for kind, rest, expected in (
         ("switch", "closed", True),
         ("switch", "open", False),
-        ("contact_no", None, None),
+        ("contact_make", None, None),
     ):
         root = tmp_path / f"load-{next(_roots)}"
         (root / "parts").mkdir(parents=True)
@@ -298,3 +298,12 @@ def test_a_box_side_that_is_not_top_or_bottom_is_refused_naming_the_function(tmp
     assert [f.code for f in _lint(tmp_path, _boxed("top"))] == []
     with pytest.raises(fransys_parts.PartLibraryError):
         fransys_parts.load_path(_one(tmp_path, _boxed("left")))
+
+
+@pytest.mark.parametrize(("old", "new"), [("contact_no", "contact_make"), ("contact_nc", "contact_break"), ("contact_co", "contact_changeover")])
+def test_an_old_contact_kind_is_an_enum_error_naming_the_new_value(tmp_path, old, new):
+    """CONTACT-KIND-WORDS (R4760): no alias; the ERROR lists the new word, and the new word is clean."""
+    (bad,) = [f for f in _lint(tmp_path, _switch(old)) if f.code == "ENUM_VALUE"]
+    assert bad.severity is Severity.ERROR
+    assert repr(new) in bad.message
+    assert "ENUM_VALUE" not in _codes(tmp_path, _switch(new))

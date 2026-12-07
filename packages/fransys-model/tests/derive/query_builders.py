@@ -97,7 +97,7 @@ def make_strip(plant: Plant) -> tuple[Id[Item], tuple[Terminal, ...]]:
     l2 = make_terminal(plant, "x1", "t-l2", group="L", index=2)
     l1 = make_terminal(plant, "x1", "t-l1", group="L", index=1)
     n1 = make_terminal(plant, "x1", "t-n1", group="N", index=1)
-    plant.wire(l1.internal, l2.internal, key="x1-jumper", kind=ConductorKind.JUMPER)
+    plant.wire(l1.internal, l2.internal, key="x1-jumper", kind=ConductorKind.BRIDGE)
     plant.wire(make_pin(plant, "field-a", "B1"), l1.external, key="x1-field-a")
     plant.wire(make_pin(plant, "panel-a", "K1"), l1.internal, key="x1-panel-a")
     return strip, (l2, l1, n1)

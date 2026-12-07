@@ -19,7 +19,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-two-pages", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
 def _bank(u: fr.Design) -> _Io:
     feed = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 1, interface=True)
-    with u.function("R", "Relays"):
+    with u.group("R", "Relays"):
         relays = [u.device(f"K{i + 1}", "DEMO-RLY-2CO-24") for i in range(_RELAYS)]
     zero = u.terminal_strip("X2", "DEMO-TB-2.5", _RELAYS).run("0V", _RELAYS, bridged=True)
     fr.series(feed[1].inner, relays[0].coil["A1"], wire=("WH", 0.75))

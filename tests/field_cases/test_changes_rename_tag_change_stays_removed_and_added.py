@@ -18,7 +18,7 @@ def _build(revision: int, *, place: str | None, tag: str) -> fr.BuildResult:
     for n in range(1, revision + 1):
         d.revision(n, date="2026-10-16", text="Issue", created="XX")
     csn = d.location("CSN", "Cabinet")
-    d.device("K1", "DEMO-CONN-2P", place=csn if place else None)
+    d.device("K1", "DEMO-CONN-2P", location=csn if place else None)
     d.device(tag, "DEMO-CONN-2P")
     return fr.build(d)
 

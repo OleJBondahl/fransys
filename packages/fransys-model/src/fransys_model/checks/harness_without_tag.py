@@ -27,7 +27,7 @@ def check_harness_without_tag(model: Model) -> tuple[Finding, ...]:
             HARNESS_WITHOUT_TAG,
             (item.id,),
             f"{ref(item)} reads as a harness (a marked harness or a cable child), "
-            "but has no designation: give it a tag: d.harness(tag=...), or tag= on the item",
+            "but has no designation: give it a designation: d.harness(designation=...), or designation= on the item",
         )
         for item in items(model).values()
         if is_harness(model, item.id) and not has_own_designation(model, item)

@@ -209,7 +209,7 @@ def _ring_cab_result(*, ship: bool = False, text: str = _RING) -> fr.BuildResult
 
 
 def _build_ring_cab(tmp_path: Path, *, ship: bool, text: str) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.project(title="Ring", number="R-1", customer="Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-15", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
@@ -238,8 +238,8 @@ def test_every_join_of_the_model_is_one_row_of_the_sheet(tmp_path: Path) -> None
     ]
     groups: dict[int, list[str]] = {}
     for t in terminal_rows(model, unit=unit, context=record.location):
-        if t.jumper_group is not None:
-            groups.setdefault(t.jumper_group, []).append(t.designation)
+        if t.bridged_run is not None:
+            groups.setdefault(t.bridged_run, []).append(t.designation)
     expected += [("Bridge", a, b) for g in groups.values() for a, b in itertools.pairwise(g)]
     fr.write(result, tmp_path / "out")
     (path,) = (tmp_path / "out").glob("*.xlsx")

@@ -1,4 +1,4 @@
-"""The surface `Design`: bare tags, a default place and one function block."""
+"""The surface `Design`: bare tags, a default location and one group block."""
 
 import contextlib
 import dataclasses
@@ -27,7 +27,10 @@ lazy from ._rows import RowValue, WiringRow
 
 
 class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
-    """One circuit under construction, built through one engine `Design`.
+    """One design under construction, built through one engine `Design`.
+
+    The levels are circuit (implicit: `fr.series` makes it), group (`d.group`), unit (`d.add`)
+    and system (the whole integrated design).
 
     Does not start a design: call fr.design.
     """
@@ -36,21 +39,21 @@ class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
         self,
         library: Draft,
         *,
-        place: str | None = None,
+        location: str | None = None,
         scope: Scope | None = None,
         wiring: Mapping[WiringRow, RowValue] | None = None,
     ) -> None:
-        """Hold `library` and the default `place`; `design()` is the one way to make this.
+        """Hold `library` and the default `location`; `design()` is the one way to make this.
 
         `scope` is the engine scope of a unit's child (`d.add`); none makes a fresh engine.
         `wiring` replaces rows of the default table for this design's series.
         """
         self.library = library
         self._engine = cast("EngineDesign", EngineDesign(library) if scope is None else scope)  # a unit's Scope serves the calls used here
-        self._place = None if place is None else bare(place, "location")
+        self._default_location = None if location is None else bare(location, "location")
         self._locations: dict[str, tuple[Location, str]] = {}
         self._declare_default()
-        self._function: str | None = None
+        self._group_name: str | None = None
         self._group: Group | None = None
         self._claimed: set[tuple[str | None, str]] = set()
         self._ledger = Ledger(library, self._engine, table(wiring, DEFAULT_ROWS))
@@ -63,10 +66,10 @@ class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
             refuse_moved("Design", name)
 
     def location(self, name: str, text: str, *, within: str | None = None) -> Location:
-        """Declare the place `name` (printed `+name`) with its `text`.
+        """Declare the location `name` (printed `+name`) with its `text`.
 
         `within` names the outer place, which must exist: the place prints `+outer+name`.
-        Does not place anything: a device takes the default place or its own `place=`.
+        Does not place anything: a device takes the default location or its own `location=`.
         """
         bare(name, "location")
         outer = None if within is None else self._outer_place(name, within)
@@ -78,9 +81,9 @@ class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
         return self._known_place(name, text, known, outer)
 
     def _declare_default(self) -> None:
-        """Declare the design's default place, if it names one, so a device in it finds it."""
-        if self._place is not None:
-            self._locations[self._place] = (self._engine.location(self._place, ""), "")
+        """Declare the design's default location, if it names one, so a device in it finds it."""
+        if self._default_location is not None:
+            self._locations[self._default_location] = (self._engine.location(self._default_location, ""), "")
 
     def _outer_place(self, name: str, within: str) -> Location:
         """The place `within`, or a raise listing the places made so far."""
@@ -108,21 +111,21 @@ class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
         return node
 
     @contextlib.contextmanager
-    def function(self, name: str, text: str) -> Generator[Group]:
-        """Put the devices made inside the block into function `name` (printed `=name`).
+    def group(self, name: str, text: str) -> Generator[Group]:
+        """Put the devices made inside the block into group `name` (printed `=name`).
 
         Does not nest; the block yields the handle `d.layout` takes.
         """
         bare(name, "function")
-        if self._function is not None:
-            msg = f"function {name!r} inside {self._function!r}: function blocks do not nest"
+        if self._group_name is not None:
+            msg = f"group {name!r} inside {self._group_name!r}: group blocks do not nest"
             raise AuthorError(msg)
         group = self._engine.group(name, text)
-        self._function, self._group, self._engine._block = name, group, group.id
+        self._group_name, self._group, self._engine._block = name, group, group.id
         try:
             yield group
         finally:
-            self._function = self._group = self._engine._block = None
+            self._group_name = self._group = self._engine._block = None
 
     def draft(self) -> Draft:
         """The records written so far.
@@ -131,26 +134,26 @@ class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
         """
         return self._engine._design.draft()
 
-    def _place_node(self, place: Location | EllipsisType | None) -> Location | None:
-        """The node of `place`, the design's default for `...`, or a raise; `None` means no place."""
-        if place is ...:
-            return None if self._place is None else self._locations[self._place][0]
-        if place is None:
+    def _place_node(self, location: Location | EllipsisType | None) -> Location | None:
+        """The node of `location`, the design's default for `...`, or a raise; `None` means no location."""
+        if location is ...:
+            return None if self._default_location is None else self._locations[self._default_location][0]
+        if location is None:
             return None
-        if not isinstance(place, Location):
-            msg = f"place= takes a Location from d.location, got {place!r}"
+        if not isinstance(location, Location):
+            msg = f"location= takes a Location from d.location, got {location!r}"
             raise AuthorError(msg)
-        if place.id not in {node.id for node, _ in self._locations.values()}:
+        if location.id not in {node.id for node, _ in self._locations.values()}:
             have = natural_join(self._locations) or "none"
-            msg = f"no place +{place.key[-1]} in this design; declare it with d.location first; places: {have}"
+            msg = f"no location +{location.key[-1]} in this design; declare it with d.location first; locations: {have}"
             raise AuthorError(msg)
-        return place
+        return location
 
-    def _claim(self, tag: str, *, per_function: bool) -> str:
+    def _claim(self, tag: str, *, per_group: bool) -> str:
         """The engine key name for `tag`, claimed once: a repeat raises."""
-        scope = self._function if per_function else None
+        scope = self._group_name if per_group else None
         if (scope, tag) in self._claimed:
-            where = f" in function {scope!r}" if scope else ""
+            where = f" in group {scope!r}" if scope else ""
             msg = f"tag {tag!r} is already used{where}; a tag is unique there"
             raise AuthorError(msg)
         self._claimed.add((scope, tag))
@@ -160,12 +163,12 @@ class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
 def design(
     library: Draft,
     *,
-    place: str | None = None,
+    location: str | None = None,
     wiring: Mapping[WiringRow, RowValue] | None = None,
 ) -> Design:
-    """Start a circuit over the part `library`; `place` is its devices' default place.
+    """Start a circuit over the part `library`; `location` is its devices' default location.
 
     `wiring` replaces rows of the default table for every series.
     Does not load parts: pass the Draft the facade loaded.
     """
-    return Design(library, place=place, wiring=wiring)
+    return Design(library, location=location, wiring=wiring)

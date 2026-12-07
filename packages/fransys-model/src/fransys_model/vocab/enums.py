@@ -34,14 +34,14 @@ class PartCategory(Enum):
 class FunctionKind(Enum):
     """What kind of `Function` an item exposes.
 
-    Example: the relay `-K1` example has one `COIL` function and `CONTACT_NO`/
-    `CONTACT_CO` functions for its contacts.
+    Example: the relay `-K1` example has one `COIL` function and `CONTACT_MAKE`/
+    `CONTACT_CHANGEOVER` functions for its contacts.
     """
 
     COIL = "coil"
-    CONTACT_NO = "contact_no"
-    CONTACT_NC = "contact_nc"
-    CONTACT_CO = "contact_co"
+    CONTACT_MAKE = "contact_make"
+    CONTACT_BREAK = "contact_break"
+    CONTACT_CHANGEOVER = "contact_changeover"
     PROTECTION = "protection"
     SWITCH = "switch"
     TERMINAL = "terminal"
@@ -165,20 +165,17 @@ class ConductorKind(Enum):
     """What physical realisation a `Conductor` is.
 
     Example: a panel wire is `WIRE`; one core of the invented cable `W012` example
-    is `CORE`; a bridge between two terminals is `JUMPER`.
-    `JUMPER`, `MOUNT`, `BUSBAR`, `TRACE` and `LEAD` are links: a bridge between terminals,
-    plug-on contacts, a rack's power jumper, board copper between two pins,
-    a device's own lead ending in a pin of a fitted connector.
+    is `CORE`; a bridge between two terminals is `BRIDGE`.
+    `BRIDGE`, `MOUNT` and `BUSBAR` are links: a bridge between terminals,
+    plug-on contacts, a rack's power bridge.
     A link joins its net and is never a wire: it has no `WireFacet`.
     """
 
     WIRE = "wire"
     CORE = "core"
-    JUMPER = "jumper"
+    BRIDGE = "bridge"
     BUSBAR = "busbar"
-    TRACE = "trace"
     MOUNT = "mount"
-    LEAD = "lead"
 
 
 @register_enum
@@ -216,22 +213,6 @@ class PageKind(Enum):
     DESIGNATION_LIST = "designation_list"
     CABLE_LIST = "cable_list"
     BOM = "bom"
-
-
-@register_enum
-class ConductorMark(Enum):
-    """A conductor designation of IEC 60445; protective earth is a `PinRole`, not one.
-
-    Example: a motor's `U` pin carries `L1`; a PSU's `+` output carries `L+`.
-    """
-
-    L1 = "L1"
-    L2 = "L2"
-    L3 = "L3"
-    N = "N"
-    L_PLUS = "L+"
-    L_MINUS = "L-"
-    M = "M"
 
 
 @register_enum

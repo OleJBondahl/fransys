@@ -1,4 +1,4 @@
-"""Changeover throws: which ports of a `CONTACT_CO` function are its common, break and make.
+"""Changeover throws: which ports of a `CONTACT_CHANGEOVER` function are its common, break and make.
 
 `derive.contacts` re-exports it (CONTACT-STATES CS2, CS4, decision 0019); `link_state` labels the
 rail closure's edges. A throw is a part fact, the `PortTemplate.pin_role` `COMMON`/`BREAK`/`MAKE`,
@@ -37,7 +37,7 @@ class Throws:
 
 
 def _changeover_ports(model: Model) -> dict[Id[PortTemplate], list[Port]]:
-    """The ports with a template that belong to a `CONTACT_CO` function, by template."""
+    """The ports with a template that belong to a `CONTACT_CHANGEOVER` function, by template."""
     by_template: dict[Id[PortTemplate], list[Port]] = {}
     for port in ports(model).values():
         if port.template is not None and function_role(model, port.function).changeover:
@@ -79,7 +79,7 @@ def _throws(model: Model) -> frozendict[Id[Function], tuple[Throws, ...]]:
 
 
 def changeover_throws(model: Model, function: Id[Function]) -> tuple[Throws, ...]:
-    """The poles of the `CONTACT_CO` function `function`, one `Throws` per common port.
+    """The poles of the `CONTACT_CHANGEOVER` function `function`, one `Throws` per common port.
 
     A common port gets a `Throws` when a `switched` internal link joins it to a `BREAK` or `MAKE`
     port of the same function. Roles come from the part's `PortTemplate`s, never a pin name.
@@ -87,7 +87,7 @@ def changeover_throws(model: Model, function: Id[Function]) -> tuple[Throws, ...
 
     Args:
         model: The model to read.
-        function: The `CONTACT_CO` function whose poles are found.
+        function: The `CONTACT_CHANGEOVER` function whose poles are found.
 
     Returns:
         One `Throws` per common port, sorted by `common`; empty for a function that is not a
@@ -116,7 +116,7 @@ def link_state(model: Model, function: Id[Function], link: Id[InternalLink]) -> 
     """The state in which the internal link `link` of the contact `function` is closed.
 
     A switched link's declared `rest` decides first (closed is `"rest"`, open `"operated"`).
-    Otherwise `CONTACT_NO` implies `"operated"`, `CONTACT_NC` `"rest"`, and `CONTACT_CO` the roles
+    Otherwise `CONTACT_MAKE` implies `"operated"`, `CONTACT_BREAK` `"rest"`, and `CONTACT_CHANGEOVER` the roles
     of the link's ends through `_pole` (common to `BREAK` `"rest"`, to `MAKE` `"operated"`).
     Anything else is `"both"`, an unknown id too; it never raises.
 

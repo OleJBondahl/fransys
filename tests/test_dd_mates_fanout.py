@@ -56,10 +56,10 @@ def test_a_connector_is_one_view_per_wired_pin_and_an_idle_one_is_not_drawn() ->
     #     keeps every pin (`kept = set(pin_of)`)
     parts, d, c1, grp = _design()
     wire = d.wiring(colour="BU", gauge="0.5")
-    k1 = d.item("DEMO-RLY-2CO-24", tag="K1", name="k1", at=c1, group=grp)
-    k2 = d.item("DEMO-RLY-2CO-24", tag="K2", name="k2", at=c1, group=grp)
-    plug = d.item("DEMO-CONN-2P", tag="X3", name="j1", at=c1, group=grp)
-    d.item("DEMO-CONN-2P", tag="X7", name="j7", at=c1, group=grp)
+    k1 = d.item("DEMO-RLY-2CO-24", designation="K1", name="k1", at=c1, group=grp)
+    k2 = d.item("DEMO-RLY-2CO-24", designation="K2", name="k2", at=c1, group=grp)
+    plug = d.item("DEMO-CONN-2P", designation="X3", name="j1", at=c1, group=grp)
+    d.item("DEMO-CONN-2P", designation="X7", name="j7", at=c1, group=grp)
     wire(k1.fn("co_1")["14"], plug["1"])
     wire(k2.fn("co_1")["14"], plug["2"])
     model = fr.build(parts, d.draft(), cabinet_document(c1)).model
@@ -78,7 +78,7 @@ def _star_of_relays(*wires, strip=False):
     so a net of all-A1 pins is wires and no star; a star needs the pins on both sides."""
     parts, d, c1, grp = _design()
     wire = d.wiring(colour="BU", gauge="0.5")
-    relays = {tag: d.item("DEMO-RLY-2CO-24", tag=tag, name=tag.lower(), at=c1, group=grp).fn("coil") for tag in ("K1", "K2", "K3", "K4")}
+    relays = {tag: d.item("DEMO-RLY-2CO-24", designation=tag, name=tag.lower(), at=c1, group=grp).fn("coil") for tag in ("K1", "K2", "K3", "K4")}
 
     def pin(spec):
         tag, name = spec.split(".")
@@ -152,7 +152,7 @@ def test_a_black_box_pin_carries_no_star_marker() -> None:
     wire = d.wiring(colour="BU", gauge="0.5")
     strip = d.strip("X1", at=c1)
     for tag in ("K1", "K2"):
-        k = d.item("DEMO-RLY-2CO-24", tag=tag, name=tag.lower(), at=c1, group=grp)
+        k = d.item("DEMO-RLY-2CO-24", designation=tag, name=tag.lower(), at=c1, group=grp)
         wire(terminal.outer, k.fn("coil")["A1"])
         wire(k.fn("co_1")["11"], k.fn("co_1")["14"])  # layout-0112: an unwired contact is not drawn
         wire(k.fn("co_2")["21"], k.fn("co_2")["24"])

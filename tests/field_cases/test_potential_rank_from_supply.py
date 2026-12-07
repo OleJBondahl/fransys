@@ -22,7 +22,7 @@ _LOADS = 3
 
 def _plant(d, arm: tuple[Any, ...]) -> None:
     live, zero = arm
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(_LOADS)]
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
@@ -37,7 +37,7 @@ def _plant(d, arm: tuple[Any, ...]) -> None:
 
 def _pin_order(arm: tuple[Any, ...]) -> list[str]:
     """T1's pins by name, left to right within each side of its drawn box."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     _plant(d, arm)
     doc = unit_document(cab)

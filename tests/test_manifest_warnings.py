@@ -26,7 +26,7 @@ def _sibling(design, name, *, cable):
     relay = u.item("DEMO-RLY-2CO-24", name="k1", parent=board)
     if cable:
         u.cable("DEMO-CBL-4G1.5", name="w1c", parent=board)
-    u.link(relay.fn("coil")["A1"], relay.fn("coil")["A2"], kind="lead")  # the unit draws a page
+    u.link(relay.fn("coil")["A1"], relay.fn("coil")["A2"], kind="mount")  # the unit draws a page
     return u, relay
 
 

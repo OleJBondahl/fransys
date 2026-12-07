@@ -37,8 +37,8 @@ def test_only_a_page_title_overflow_points_at_the_block_text() -> None:
     page_title = _overflow(subject, "page_title", "p2", "A very long page title")
     assert page_title.code == "TITLE_BLOCK_TEXT_OVERFLOW"
     assert page_title.subjects == (subject,)
-    assert page_title.message.endswith("; shorten the d.function text of a block the page draws")
+    assert page_title.message.endswith("; shorten the d.group text of a block the page draws")
     assert "'A very long page title'" in page_title.message
     title = _overflow(subject, "title", "p2", "Long")
-    assert not title.message.endswith("d.function text of a block the page draws")
+    assert not title.message.endswith("d.group text of a block the page draws")
     assert title.message.endswith("cut with '…'")

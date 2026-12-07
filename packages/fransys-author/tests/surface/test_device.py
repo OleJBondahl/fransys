@@ -1,10 +1,11 @@
 """Runtime half: `device`, typed and string parts, and checked pin and function access."""
 
+import inspect
 from typing import Any, ClassVar
 
 import pytest
 from fransys_author import AuthorError
-from fransys_author.surface import Device, Fn, TypedDevice, design
+from fransys_author.surface import Design, Device, Fn, TypedDevice, design
 
 from fransys_model.elecdef import Signal
 from fransys_model.vocab import AspectNode, Placement, PlcRequestFacet
@@ -21,7 +22,7 @@ def _records(d, cls):
 
 
 def _relay(parts: Draft, **kw):
-    d = design(parts, place="C1")
+    d = design(parts, location="C1")
     return d, d.device("K1", "TEST-RLY-2CO", **kw)
 
 
@@ -70,41 +71,41 @@ def test_a_device_needs_a_tag_or_a_name(parts: Draft) -> None:
     assert _records(d, ModelItem)[0].tag is None
 
 
-def test_a_duplicate_tag_raises_in_one_function_not_across_two(parts: Draft) -> None:
+def test_a_duplicate_tag_raises_in_one_group_not_across_two(parts: Draft) -> None:
     d = design(parts)
-    with d.function("P1", "a"):
+    with d.group("P1", "a"):
         d.device("K1", "TEST-RLY-2CO")
-        with pytest.raises(AuthorError, match="tag 'K1' is already used in function 'P1'"):
+        with pytest.raises(AuthorError, match="tag 'K1' is already used in group 'P1'"):
             d.device("K1", "TEST-RLY-2CO")
-    with d.function("P2", "b"):
+    with d.group("P2", "b"):
         d.device("K1", "TEST-RLY-2CO")
     assert len(_records(d, ModelItem)) == 2
     assert {i.key[0] for i in _records(d, ModelItem)} == {"P1/K1", "P2/K1"}
 
 
 def test_place_defaults_overrides_and_none(parts: Draft) -> None:
-    d = design(parts, place="C1")
+    d = design(parts, location="C1")
     d.device("K1", "TEST-RLY-2CO")
     ext = d.location("EXT", "")
-    d.device("K2", "TEST-RLY-2CO", place=ext)
-    d.device("K3", "TEST-RLY-2CO", place=None)
+    d.device("K2", "TEST-RLY-2CO", location=ext)
+    d.device("K3", "TEST-RLY-2CO", location=None)
     labels = {n.id: n.label for n in _records(d, AspectNode)}
     where = {i.key[0]: [labels[p.node] for p in _records(d, Placement) if p.item == i.id] for i in _records(d, ModelItem)}
     assert where == {"K1": ["C1"], "K2": ["EXT"], "K3": []}
 
 
 def test_an_undeclared_place_raises_and_lists_the_declared_places(parts: Draft) -> None:
-    d = design(parts, place="C1")
+    d = design(parts, location="C1")
     d.location("EXT", "")
     nope = design(parts).location("NOPE", "")
-    with pytest.raises(AuthorError, match=r"no place \+NOPE in this design.*places: C1, EXT"):
-        d.device("K1", "TEST-RLY-2CO", place=nope)
+    with pytest.raises(AuthorError, match=r"no location \+NOPE in this design.*locations: C1, EXT"):
+        d.device("K1", "TEST-RLY-2CO", location=nope)
     assert not [n for n in _records(d, AspectNode) if n.label == "NOPE"]
 
 
 def test_a_device_in_a_function_block_is_placed_in_the_function(parts: Draft) -> None:
     d = design(parts)
-    with d.function("M1", "Starter"):
+    with d.group("M1", "Starter"):
         d.device("K1", "TEST-RLY-2CO")
     d.device("K2", "TEST-RLY-2CO")
     labels = {n.id: n.label for n in _records(d, AspectNode)}
@@ -189,12 +190,12 @@ def test_plc_and_scale_reach_the_engine_function(parts: Draft) -> None:
     k1.coil.scale("bar", raw=(0, 100), eng=("0", "10"))
 
 
-def test_a_device_reports_the_tag_it_was_given_or_none(parts: Draft) -> None:
-    d = design(parts, place="C1")
-    assert d.device("K1", "TEST-RLY-2CO").tag == "K1"
-    assert d.device(None, "TEST-RLY-2CO", name="spare").tag is None
-    assert d.harness("W1").tag == "W1"
-    assert d.rack("A1").tag == "A1"
+def test_a_device_reports_the_designation_it_was_given_or_none(parts: Draft) -> None:
+    d = design(parts, location="C1")
+    assert d.device("K1", "TEST-RLY-2CO").designation == "K1"
+    assert d.device(None, "TEST-RLY-2CO", name="spare").designation is None
+    assert d.harness("W1").designation == "W1"
+    assert d.rack("A1").designation == "A1"
 
 
 def test_unused_outside_a_unit_raises_unless_the_device_is_an_untagged_accessory(
@@ -210,15 +211,25 @@ def test_unused_outside_a_unit_raises_unless_the_device_is_an_untagged_accessory
 
 
 def test_a_name_string_for_place_raises(parts: Draft) -> None:
-    d = design(parts, place="C1")
+    d = design(parts, location="C1")
     name: Any = "C1"  # the deleted str form, past the type checker
-    with pytest.raises(AuthorError, match=r"place= takes a Location from d\.location"):
-        d.device("K1", "TEST-RLY-2CO", place=name)
+    with pytest.raises(AuthorError, match=r"location= takes a Location from d\.location"):
+        d.device("K1", "TEST-RLY-2CO", location=name)
 
 
 def test_another_designs_handle_for_a_place_this_design_declared_is_that_place(parts: Draft) -> None:
     d = design(parts)
     d.location("EXT", "")
     theirs = design(parts).location("EXT", "")
-    d.device("K1", "TEST-RLY-2CO", place=theirs)
+    d.device("K1", "TEST-RLY-2CO", location=theirs)
     assert {n.label for n in _records(d, AspectNode)} == {"EXT"}
+
+
+def test_the_device_calls_take_designation_and_location_keywords_not_tag_or_place() -> None:
+    """Fails if a device call is spelled `tag=` or `place=` again (API-IEV-WORDS)."""
+
+    for call in (Design.device, Design.terminal_strip, Design.cable, Design.harness):
+        names = inspect.signature(call).parameters
+        assert "designation" in names
+        assert "tag" not in names
+        assert "place" not in names

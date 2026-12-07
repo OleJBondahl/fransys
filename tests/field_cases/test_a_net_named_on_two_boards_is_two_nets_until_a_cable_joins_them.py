@@ -43,7 +43,7 @@ def _built(*, cable: bool):
         return Open()
 
     d = fr.design("demo_parts")
-    d.add(two, "C1", place=None)
+    d.add(two, "C1", location=None)
     result = fr.build(d, unit_document("demo-two"))
     if not cable:
         expect_codes(result, "BOUNDARY_UNCONNECTED")

@@ -28,8 +28,8 @@ def test_a_split_branch_starts_on_a_control_net_and_takes_control_rows() -> None
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     s1, s2 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("S2", "DEMO-CTR-BLOCK-1NO1NC")
     k2, k3, k4 = (d.device(f"K{n}", "DEMO-CTR-3P-24") for n in (2, 3, 4))
-    fr.series(dc.plus, s1.nc, s2.no, k2.coil, dc.minus)
-    fr.series(s1.nc, k3.aux, k4.aux, k2.coil, wire=0.5)
+    fr.series(dc.plus, s1.brk, s2.make, k2.coil, dc.minus)
+    fr.series(s1.brk, k3.aux, k4.aux, k2.coil, wire=0.5)
     rows = _rows(d)
     assert _wire(rows, "-S1:62", "-K3:13") == (RD, 0.5)  # WM1: the NC at rest carries the 24 V rail
     assert _wire(rows, "-K3:14", "-K4:13") == (WH, 0.5)
@@ -64,7 +64,7 @@ def _unit_rows() -> dict[frozenset[str], tuple[str, float]]:
     def cab(c):
         dc = c.dc_supply("24VDC", c.device("G1", "DEMO-PSU-24"))
         s1, k1 = c.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), c.device("K1", "DEMO-CTR-3P-24")
-        fr.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)
+        fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)
         return _Io()
 
     d = fr.design("demo_parts", wiring={fr.DC_SUPPLY: BN, fr.DC_CONTROL: BU, fr.DC_GROUND: BU})
@@ -81,7 +81,7 @@ def test_a_control_series_with_no_size_takes_half_a_square_millimetre() -> None:
     d = fr.design("demo_parts")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     s1, k1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("K1", "DEMO-CTR-3P-24")
-    fr.series(dc.plus, s1.no, k1.coil, dc.minus)
+    fr.series(dc.plus, s1.make, k1.coil, dc.minus)
     assert {size for _, size in _rows(d).values()} == {0.5}
 
 
@@ -104,7 +104,7 @@ def test_a_table_on_the_series_replaces_only_its_rows() -> None:
     d = fr.design("demo_parts", wiring=_HOUSE)
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     s1, k1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("K1", "DEMO-CTR-3P-24")
-    fr.series(dc.plus, s1.no, k1.coil, dc.minus, wire={fr.DC_CONTROL: (BN, 1.0)})
+    fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire={fr.DC_CONTROL: (BN, 1.0)})
     rows = _rows(d)
     assert _wire(rows, "-G1:+", "-S1:53") == (RD, 0.75)
     assert _wire(rows, "-S1:54", "-K1:A1") == (BN, 1.0)
@@ -116,7 +116,7 @@ def test_an_ac_control_path_takes_the_rail_rows_at_its_ends_and_control_between(
     x0 = d.terminal_strip("X2", "DEMO-TB-2.5")
     ac = d.ac_supply("230V", "230", x0[1], n=x0[2])
     s1, k2 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("K2", "DEMO-CTR-3P-24")
-    fr.series(ac.L1, s1.no, k2.coil, ac.N, wire=0.75)
+    fr.series(ac.L1, s1.make, k2.coil, ac.N, wire=0.75)
     rows = _rows(d)
     assert _wire(rows, "-X2:1", "-S1:53") == (BN, 0.75)  # AC_L1 (WM1: BN)
     assert _wire(rows, "-K2:A1", "-S1:54") == (WH, 0.75)  # AC_CONTROL (WM1: WH)
@@ -139,7 +139,7 @@ def test_a_whole_spec_wire_ignores_the_rows() -> None:
     d = fr.design("demo_parts", wiring=_HOUSE)
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     s1, k1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("K1", "DEMO-CTR-3P-24")
-    fr.series(dc.plus, s1.no, k1.coil, dc.minus, wire=(BU, 1.5))
+    fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=(BU, 1.5))
     assert set(_rows(d).values()) == {(BU, 1.5)}
 
 
@@ -190,7 +190,7 @@ def test_a_four_pole_first_element_on_a_supply_with_n_wires_n() -> None:
     x0 = d.terminal_strip("X2", "DEMO-TB-2.5")
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
     q0, x1 = d.device("Q2", "DEMO-CO-4P-24"), d.terminal_strip("X1", "DEMO-TB-2.5")
-    fr.series(ac, q0.co.no, x1, wire=2.5)
+    fr.series(ac, q0.co.make, x1, wire=2.5)
     rows = _rows(d)
     assert _wire(rows, "-X2:4", "-Q2:41") == (BU, 2.5)
 
@@ -213,7 +213,7 @@ def _dc_with_k1_k2(wiring=_HOUSE):
 
 def test_a_detail_wire_by_size_takes_the_row_an_earlier_series_gave_its_ports() -> None:
     d, dc, s1, k1, k2 = _dc_with_k1_k2()
-    fr.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)
+    fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)
     fr.series(k1.coil["A2"], k2.coil["A1"], wire=0.5)
     fr.series(k2.coil["A2"], dc.minus.pin, wire=0.75)
     assert _wire(_rows(d), "-K1:A2", "-K2:A1") == (BK, 0.5)
@@ -221,7 +221,7 @@ def test_a_detail_wire_by_size_takes_the_row_an_earlier_series_gave_its_ports() 
 
 def test_a_detail_wire_with_a_row_table_takes_that_rows_colour_and_size() -> None:
     d, dc, s1, k1, k2 = _dc_with_k1_k2()
-    fr.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)
+    fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)
     fr.series(k1.coil["A2"], k2.coil["A1"], wire={fr.DC_GROUND: (BN, 1.0)})
     fr.series(k2.coil["A2"], dc.minus.pin, wire=0.75)
     assert _wire(_rows(d), "-K1:A2", "-K2:A1") == (BN, 1.0)
@@ -269,7 +269,7 @@ def test_a_wiring_table_value_that_is_a_bare_number_raises_and_shows_the_pair_fo
 def test_a_series_starting_on_a_net_a_detail_wire_touched_takes_that_rows_control_path() -> None:
     d, dc, s1, k1, k2 = _dc_with_k1_k2()
     k3 = d.device("K3", "DEMO-CTR-3P-24")
-    fr.series(dc.plus, s1.no, k1.coil, dc.minus, wire=0.75)
+    fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)
     fr.series(k1.coil["A2"], k2.coil["A1"], wire=0.5)
     fr.series(k2.coil, k3.aux, dc.minus, wire=0.5)  # starts on K2 A1, which the detail wire gave DC_GROUND
     assert _wire(_rows(d), "-K2:A2", "-K3:13") == (WH, 0.5)  # the control row of DC_GROUND

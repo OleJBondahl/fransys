@@ -22,18 +22,18 @@ def test_chains_in_one_bundle_wired_to_box_pins_on_n_and_s_turn_each_by_its_own_
     signs: list[bool] = []
     flips = topology_orient._group_flips
     monkeypatch.setattr(topology_orient, "_group_flips", lambda *a: signs.append(flips(*a)) or signs[-1])
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G0", "PLC inputs"):
+    with d.group("G0", "PLC inputs"):
         module = d.device("K1", "DEMO-PLC-DI-16")
     source = d.device("A1", "DEMO-CTRL-8")
     for group, channels in {"A": (1, 4), "B": (2, 5), "C": (3, 6)}.items():
-        with d.function(group, f"Group {group}"):
+        with d.group(group, f"Group {group}"):
             for n in channels:
                 contactor = d.device(f"Q{n}", "DEMO-CTR-3P-NC")
                 fr.series(source.X1[str(n)], contactor.aux["14"], wire=(BU, 0.5))
                 fr.series(contactor.aux["13"], getattr(module, f"di_{n}")[str(n)], wire=(BU, 0.5))
-    with d.function("R", "Ring"):
+    with d.group("R", "Ring"):
         ring, lamp = d.device("K2", "DEMO-PLC-DI-16P"), d.device("H9", "DEMO-LAMP-24")
         feed = d.device("G9", "DEMO-PSU-24")
     fr.series(feed.output["+"], ring.power["24V"], wire=(BU, 0.5))

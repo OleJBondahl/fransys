@@ -19,7 +19,7 @@ assert 360 <= len(_LEGEND) <= 370
 
 def _build(root: Path, notice: str, *, customer: str = "Demo Co", author: str = "d"):
     root.mkdir(parents=True, exist_ok=True)
-    d = fc_design("Cabinet", place="C1", number="CAB-1", customer=customer, author=author, date="2026-10-11")
+    d = fc_design("Cabinet", location="C1", number="CAB-1", customer=customer, author=author, date="2026-10-11")
     cabinet = d.location("C1", "Cabinet")
     d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     cover = root / "cover.md"

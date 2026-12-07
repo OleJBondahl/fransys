@@ -26,7 +26,7 @@ def _io_board(s):
     u = s.unit("demo-io-board", revision=3, interface="2")
     u.revision(3, date="2026-01-01", text="First release", created="XX")
     grp = u.group("BRD", "I/O board")
-    x1 = u.item("DEMO-CONN-2P", tag="X1", group=grp)
+    x1 = u.item("DEMO-CONN-2P", designation="X1", group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", group=grp)
     wire = u.wiring(colour="BU", gauge="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
@@ -44,7 +44,7 @@ def pump_cabinet(s, *, name):
     x2 = u.strip("X2", at=c)
     field = [x2.terminal("DEMO-TB-2.5", group=grp) for _ in range(2)]
     board_x1 = _io_board(u.scope("io", at=c))
-    p1 = u.item("DEMO-CONN-2P", tag="P1", at=c, group=grp)
+    p1 = u.item("DEMO-CONN-2P", designation="P1", at=c, group=grp)
     cable = u.cable("DEMO-CBL-4G1.5", name="w1c", at=c)
     cable.core(1, field[0].outer, p1["1"])
     cable.core(2, field[1].outer, p1["2"])

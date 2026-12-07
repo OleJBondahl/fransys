@@ -18,12 +18,12 @@ _board = cache(demo_board)
 
 
 def _build(tag: str, *, beside: bool) -> tuple[fr.BuildResult, Any]:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     c2 = d.location("C2", "Other cabinet")
     board = d.add(_board(), tag)
     if beside:
-        d.device("P1", "DEMO-CONN-2P", place=c2)
+        d.device("P1", "DEMO-CONN-2P", location=c2)
     return fr.build(d), board
 
 

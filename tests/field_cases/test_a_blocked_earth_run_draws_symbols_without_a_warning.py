@@ -23,7 +23,7 @@ class _Io(NamedTuple):
 def _cabinet(phases: int, *, rail: bool) -> Any:
     @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-10-14", text="first", by="AB")
     def cab(u: fr.Design) -> _Io:
-        with u.function("SUP", "Supply"):
+        with u.group("SUP", "Supply"):
             x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
             ls = tuple(x1.run(f"L{k}", 1) for k in range(1, phases + 1))
             pe1 = x1.run("PE", 1, rail=True)
@@ -35,7 +35,7 @@ def _cabinet(phases: int, *, rail: bool) -> Any:
         pe3 = x3.run("PE", 2, bridged=rail, rail=rail)
         outgoing = []
         for n in (1, 2):
-            with u.function(f"P{n}", f"Pump {n}"):
+            with u.group(f"P{n}", f"Pump {n}"):
                 outgoing.append(pe3[n])
         for pe in outgoing:
             fr.series(pe1[1], pe, wire=fr.BUSBAR)
@@ -46,15 +46,15 @@ def _cabinet(phases: int, *, rail: bool) -> Any:
 
 
 def _build(phases: int, *, rail: bool = False) -> fr.BuildResult:
-    d = fc_design("PE", place="CAB")
+    d = fc_design("PE", location="CAB")
     cabinet = d.location("CAB", "Cabinet")
-    cab = d.add(_cabinet(phases, rail=rail), "U1", place=None)
-    with d.function("IN", "Incoming"):
+    cab = d.add(_cabinet(phases, rail=rail), "U1", location=None)
+    with d.group("IN", "Incoming"):
         x0 = d.terminal_strip("X2", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", external=True)
         for k, run in enumerate(cab.LS, 1):
             fr.series(x0.run(f"L{k}", 1)[1].inner, run[1].outer, wire=(BU, 0.5))
         fr.series(x0.run("PE", 1)[1].inner, cab.PE[1].outer, wire=(GNYE, 0.5))
-    with d.function("OUT", "Outgoing"):
+    with d.group("OUT", "Outgoing"):
         x9 = d.terminal_strip("X9", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", external=True)
         outs = x9.run("PE", 2)
         for n in (1, 2):

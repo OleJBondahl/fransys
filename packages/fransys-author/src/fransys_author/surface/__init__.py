@@ -5,7 +5,7 @@ Its names stay off `fransys_author.__all__` until the facade swap.
 
 from fransys_author.design import Scope
 from fransys_author.handles import Item, Location, Terminal
-from fransys_author.wiring import BUSBAR, TRACE
+from fransys_author.wiring import BUSBAR
 
 from ._added import added_unit
 from ._cable import Cable
@@ -50,7 +50,6 @@ __all__ = [
     "DO",
     "GENERIC",
     "SIGNAL",
-    "TRACE",
     "AcSupply",
     "Cable",
     "DcSupply",

@@ -37,7 +37,7 @@ def relay_cab(u: Any) -> Open:
 def relay_cab_with_cable_list() -> fr.BuildResult:
     d = fr.design("demo_parts")
     cab = d.location("CAB", "Cabinet")
-    d.add(relay_cab, "U1", place=cab)
+    d.add(relay_cab, "U1", location=cab)
     return fr.build(d, unit_document("demo-cab"))
 
 

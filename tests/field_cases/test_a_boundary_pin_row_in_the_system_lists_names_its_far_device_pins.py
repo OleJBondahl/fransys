@@ -33,15 +33,15 @@ class _Motor(NamedTuple):
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _cab(u: Any) -> _Breaker:
-    return _Breaker(u.device("F1", "DEMO-MCB-2P", interface=("pole_1",)))
+    return _Breaker(u.device("F1", "DEMO-MCB-2P", interface=("main",)))
 
 
 @fr.unit("demo-cab-strip", revision=1, interface_version=1, date="2026-01-01", text="a", by="AB")
 def _cab_strip(u: Any) -> _Strip:
     f1 = u.device("F1", "DEMO-MCB-2P")
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2, interface=(1, 2), bridged=True)
-    fr.series(f1.pole_1["2"], x1[1].inner, wire=WIRE)
-    fr.series(f1.pole_1["1"], u.terminal_strip("X2", "DEMO-TB-2.5", 1)[1].inner, wire=WIRE)
+    fr.series(f1.main["2"], x1[1].inner, wire=WIRE)
+    fr.series(f1.main["1"], u.terminal_strip("X2", "DEMO-TB-2.5", 1)[1].inner, wire=WIRE)
     return _Strip(x1)
 
 
@@ -60,8 +60,8 @@ def _system(pins: tuple[str, ...], *, strip_in_unit: bool) -> fr.BuildResult:
         else:
             x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2, bridged=True)
             breaker = u.add(_cab, "N").F1
-            fr.series(breaker.pole_1["2"], x1[1].inner, wire=WIRE)
-            fr.series(breaker.pole_1["1"], u.terminal_strip("X2", "DEMO-TB-2.5", 1)[1].inner, wire=WIRE)
+            fr.series(breaker.main["2"], x1[1].inner, wire=WIRE)
+            fr.series(breaker.main["1"], u.terminal_strip("X2", "DEMO-TB-2.5", 1)[1].inner, wire=WIRE)
         for core, pin in enumerate(pins, 1):
             cable.core(core, x1[(core + 1) // 2].outer, pump.M1.motor[pin])
         return _Open()

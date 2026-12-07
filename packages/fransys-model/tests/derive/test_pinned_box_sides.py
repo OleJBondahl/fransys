@@ -18,7 +18,7 @@ from fransys_model.vocab.tables import function_templates, functions, items, por
 def _model() -> fr.Model:
     """Box A1 has only power pins (P on 24 V, M on 0 V); A2 has those and a loose pin S."""
     d = fr.design("demo_parts")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
         zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
@@ -34,7 +34,7 @@ def _model() -> fr.Model:
 def _supply_model() -> fr.Model:
     """A 24 V PSU whose + and - are each one wire to a lamp: two-port nets, not rails."""
     d = fr.design("demo_parts")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         lamp = d.device("H1", "DEMO-LAMP-24")
@@ -46,7 +46,7 @@ def _supply_model() -> fr.Model:
 def _heater_model() -> fr.Model:
     """The SO7 probe: a heater whose only pins are + and -, wired to a PSU."""
     d = fr.design("demo_parts")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         heater = d.device("H1", "DEMO-HEATER-24")
@@ -58,7 +58,7 @@ def _heater_model() -> fr.Model:
 def _signal_model() -> fr.Model:
     """A3 has two loose pins on no power net."""
     d = fr.design("demo_parts")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         d.device("A3", None, pins=("X", "Y"), external=True)
     return built(d).model
 

@@ -74,7 +74,7 @@ def _build(
             u.add(board, f"U{n}", name=name)
         return _Open()
 
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.add(cab, "U1")
     return fr.build(d, unit_document("demo-cab"), releases=releases)

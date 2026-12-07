@@ -12,7 +12,7 @@ from fransys_model.derive import documents
 
 
 def _compile(monkeypatch: pytest.MonkeyPatch, tmp_path, source_text: str):
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.project(title="Cabinet", number="CAB-1", customer="Demo Co", revision=1, author="d")
     d.revision(1, date="2026-10-16", text="First issue", created="XX")
     cabinet = d.location("C1", "Cabinet")

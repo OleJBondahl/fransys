@@ -22,7 +22,7 @@ def _contacts(count: int, *, reverse: bool = False) -> fr.UnitDef[_Io]:
     @fr.unit("fc-co", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def build(d: fr.Design) -> _Io:
         strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 8, external=True)
-        with d.function("CTRL", "Control"):
+        with d.group("CTRL", "Control"):
             order = range(count, 0, -1) if reverse else range(1, count + 1)
             loads = {i: d.device(f"Y{i}", "DEMO-RLY-2CO-24") for i in order}
             buttons = {i: d.device(f"S{i}", "DEMO-PB-NO") for i in order}
@@ -31,10 +31,10 @@ def _contacts(count: int, *, reverse: bool = False) -> fr.UnitDef[_Io]:
             fr.series(strip[1].outer, relay.coil, strip[2].outer, wire=_WIRE)
             for i in range(count):
                 contact = getattr(relay, f"co_{i + 1}")
-                fr.series(holds[i + 1].coil, contact.nc, buttons[i + 1].sw, wire=_WIRE)
+                fr.series(holds[i + 1].coil, contact.brk, buttons[i + 1].sw, wire=_WIRE)
                 fr.series(strip[5].outer, holds[i + 1].coil, wire=_WIRE)
                 fr.series(buttons[i + 1].sw, strip[3].outer, wire=_WIRE)
-                fr.series(contact.no, loads[i + 1].coil, wire=_WIRE)
+                fr.series(contact.make, loads[i + 1].coil, wire=_WIRE)
                 fr.series(loads[i + 1].coil, strip[4].outer, wire=_WIRE)
         return _Io()
 

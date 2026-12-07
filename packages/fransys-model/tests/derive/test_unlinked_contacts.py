@@ -18,7 +18,7 @@ lazy from fransys_model.vocab.core import Function
 
 
 def _built(pins: dict[str, PortBoundary | PinRole]) -> tuple[Model, Id[Function]]:
-    """A model with one `contact_no` function with `pins` and no link, and that function."""
+    """A model with one `contact_make` function with `pins` and no link, and that function."""
     plant = Plant()
     part = Part(
         id=make_id(Part, ("blk",)),
@@ -34,11 +34,11 @@ def _built(pins: dict[str, PortBoundary | PinRole]) -> tuple[Model, Id[Function]
         key=("blk", "fn"),
         part=part.id,
         name="fn",
-        kind=FunctionKind.CONTACT_NO,
+        kind=FunctionKind.CONTACT_MAKE,
     )
     plant.add(part, template)
     item = plant.item("k", part=part.id)
-    function = plant.function(item, "fn", template=template.id, kind=FunctionKind.CONTACT_NO)
+    function = plant.function(item, "fn", template=template.id, kind=FunctionKind.CONTACT_MAKE)
     for name, role in pins.items():
         pin = PortTemplate(
             id=make_id(PortTemplate, ("blk", "fn", name)),
@@ -54,7 +54,7 @@ def _built(pins: dict[str, PortBoundary | PinRole]) -> tuple[Model, Id[Function]
 
 
 def _entries(pins: dict[str, PortBoundary | PinRole]) -> list[str]:
-    """The NO entries' marks of one `contact_no` function with `pins` and no link."""
+    """The NO entries' marks of one `contact_make` function with `pins` and no link."""
     model, function = _built(pins)
     no, nc = contact_entries(model, functions(model)[function])
     assert nc == []

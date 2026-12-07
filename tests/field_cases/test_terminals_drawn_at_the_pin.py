@@ -25,7 +25,7 @@ def _feed(d: fr.Design, groups: list[str], *, coils: list[int], pin: str = "A1")
     psu: Any = None
     prev: Any = None
     for number in sorted({0, *coils}):
-        with d.function(groups[number], f"Group {number}") as opened[number]:
+        with d.group(groups[number], f"Group {number}") as opened[number]:
             if number == 0:
                 switch = d.device("S1", "DEMO-SWITCH-2P")
                 terminal = strip[1]
@@ -52,7 +52,7 @@ def _feed(d: fr.Design, groups: list[str], *, coils: list[int], pin: str = "A1")
 
 
 def _built(coils: list[int], pin: str = "A1") -> Any:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     _feed(d, [f"G{i}" for i in range(3)], coils=coils, pin=pin)
     doc = unit_document(cab)

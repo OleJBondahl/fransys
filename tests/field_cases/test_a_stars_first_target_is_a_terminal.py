@@ -19,13 +19,13 @@ if TYPE_CHECKING:
 
 
 def _built() -> Model:
-    d = fc_design("Star", place="CAB")
+    d = fc_design("Star", location="CAB")
     cabinet = d.location("CAB", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         k1 = d.device("K1", "DEMO-CTR-3P-24")
         k2, k3 = (d.device(tag, "DEMO-RLY-2CO-24") for tag in ("K2", "K3"))
-    with d.function("T", "Feed"):
+    with d.group("T", "Feed"):
         lamp = d.device("H1", "DEMO-LAMP-24")
     ends = [lamp.lamp[1], *(k1.main[pin] for pin in "135"), k2.coil["A2"], k3.coil["A2"], x1[1].inner]
     # a lamp pin takes two conductors: the star runs through two bridged runs, one for the contacts and coils, one for the terminal

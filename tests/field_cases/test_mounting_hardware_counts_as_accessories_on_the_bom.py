@@ -11,14 +11,14 @@ from _drawn_pages import drawn_pages
 
 from fransys_model.derive import bom_lines, item_designation, item_functions
 
-_SLEEVE = "DEMO-JUMPER-BAR-3P"  # a functionless demo part, standing in for a press-fit sleeve
+_SLEEVE = "DEMO-BRIDGE-BAR-3P"  # a functionless demo part, standing in for a press-fit sleeve
 
 
 def _built(root: Path) -> tuple[fr.BuildResult, list[Any]]:
     """F1 and F2 feeding the lamp H1, two sleeves on each fuse."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Board"):
+    with d.group("G", "Board"):
         h1 = d.device("H1", "DEMO-LAMP-24")
         fuses = [d.device(tag, "DEMO-FUSE-HOLDER-PCB") for tag in ("F1", "F2")]
         sleeves = [

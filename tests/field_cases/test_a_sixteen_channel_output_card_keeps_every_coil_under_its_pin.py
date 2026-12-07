@@ -17,11 +17,11 @@ COUNT = 16
 
 @cache
 def _built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G0", "PLC outputs"):
+    with d.group("G0", "PLC outputs"):
         module = d.device("K1", f"DEMO-PLC-DO-{COUNT}")
-    with d.function("G1", "Relays and lamps"):
+    with d.group("G1", "Relays and lamps"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", COUNT + 1).run("L", COUNT + 1, bridged=True, rail=True)
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2 * COUNT + 1)
         rail = rail.run("R", 2 * COUNT + 1, bridged=True, rail=True)

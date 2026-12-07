@@ -29,7 +29,7 @@ def _net(model, port) -> str:
 def _chain_result() -> fr.BuildResult:
     @fr.unit("chain-a", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def chain_unit(d):
-        with d.function("CH", "Chain"):
+        with d.group("CH", "Chain"):
             mods = [d.device(f"D{i}", "DEMO-MODULE-2P-COM4") for i in range(1, _N + 1)]
             lamp = d.device("R1", "DEMO-LAMP-24")
         for a, b in pairwise(mods):
@@ -48,7 +48,7 @@ def _chain_result() -> fr.BuildResult:
 def _series_result(n: int) -> fr.BuildResult:
     @fr.unit("chain-b", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def series_unit(d):
-        with d.function("B1", "Block"):
+        with d.group("B1", "Block"):
             strip = d.terminal_strip("X1", "DEMO-TB-2.5")
             run_a, run_b = strip.run("A", 1), strip.run("B", 1)
             _ = run_a[1], run_b[1]

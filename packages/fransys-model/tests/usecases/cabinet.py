@@ -75,7 +75,7 @@ def _catalogue(kit: Kit) -> Catalogue:
             "SIM-CONTACTOR-9A-1NO",
             "K",
             PartCategory.ELECTROMECHANICAL,
-            {"coil": coil, "no_1": (FunctionKind.CONTACT_NO, _pins("13", "14"))},
+            {"coil": coil, "no_1": (FunctionKind.CONTACT_MAKE, _pins("13", "14"))},
             ((("no_1", "13"), ("no_1", "14"), LinkKind.SWITCHED),),
         ),
         PartSpec(
@@ -83,7 +83,7 @@ def _catalogue(kit: Kit) -> Catalogue:
             "SIM-CONTACTOR-9A-1CO",
             "K",
             PartCategory.ELECTROMECHANICAL,
-            {"coil": coil, "co_1": (FunctionKind.CONTACT_CO, _pins("11", "12", "14"))},
+            {"coil": coil, "co_1": (FunctionKind.CONTACT_CHANGEOVER, _pins("11", "12", "14"))},
             (
                 (("co_1", "11"), ("co_1", "14"), LinkKind.SWITCHED),
                 (("co_1", "12"), ("co_1", "14"), LinkKind.SWITCHED),
@@ -187,7 +187,7 @@ def _strips(kit: Kit, catalogue: Catalogue, things: Things) -> None:
         l1a.port("terminal", inside),
         l1b.port("terminal", inside),
         ("x1", "jumper-l1"),
-        ConductorKind.JUMPER,
+        ConductorKind.BRIDGE,
     )
     kit.wire(
         things["x1/L2-1"].port("terminal", inside),

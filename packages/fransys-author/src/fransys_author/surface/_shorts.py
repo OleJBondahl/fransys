@@ -17,7 +17,7 @@ def _tied(element: object) -> bool:
 
 def _poles(width: int, before: Ends | None) -> str:
     marks = [end.mark for end in before.load] if before else []
-    named = [mark.value for mark in marks if mark] if all(marks) and marks else []
+    named = [mark.marking for mark in marks if mark] if all(marks) and marks else []
     return ", ".join(named or [str(n) for n in range(1, width + 1)])
 
 

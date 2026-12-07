@@ -1,6 +1,7 @@
 """`RAIL_DEFAULTS` holds the rails `ac_supply` and `dc_supply` once typed in the author (EL-7 F)."""
 
-from fransys_model.vocab import RAIL_DEFAULTS, ConductorMark
+from fransys_model.elecdef import ConductorMark
+from fransys_model.vocab import RAIL_DEFAULTS
 
 
 def test_rail_defaults_hold_the_values_the_author_once_typed() -> None:

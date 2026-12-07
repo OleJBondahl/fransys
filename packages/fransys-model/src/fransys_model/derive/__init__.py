@@ -57,6 +57,14 @@ from .accessory_blocks import operated_by, operating_item
 from .actuated import actuated_group, lead_switch
 from .bom import TopLevelScope
 from .box_sides import pinned_box_sides
+from .bridge_lanes import (
+    BRIDGE_PIECE_KEYS,
+    BRIDGE_PIECES,
+    bridge_lane_count,
+    bridge_lanes,
+    bridge_piece_key,
+    first_fit_lanes,
+)
 from .bundles import bundle_of
 from .cable_runs import NO_PART, cable_runs
 from .carried_functions import accessory_functions, carried_functions
@@ -224,14 +232,6 @@ from .ids import (
 from .indexes import Indexes, build_indexes
 from .instance_tag import unit_system_designation
 from .item_boxes import box_port_text, item_box_views
-from .jumper_lanes import (
-    BRIDGE_PIECE_KEYS,
-    BRIDGE_PIECES,
-    bridge_piece_key,
-    first_fit_lanes,
-    jumper_lane_count,
-    jumper_lanes,
-)
 from .kinds import cdp_kind, item_kind, item_role, signal_kind
 from .library_grid import font_family, mm_per_division
 from .line_fact import draws_as_line, line_conductors
@@ -432,6 +432,7 @@ from .rows import (
     UnitMatrix,
     WireRow,
 )
+from .rows_bridge_lanes import BridgeLane, BridgeLanes, BridgePieceRow
 from .rows_cable_run import CableBlockRef, CableRun
 from .rows_cores import CoreListRow, OpenCoreRow
 from .rows_document import DocumentScope
@@ -446,7 +447,6 @@ from .rows_drawn import Carried, CarriedReason, ConductorEnd, FunctionSymbol, Ma
 from .rows_drawn_sheets import CableBlockSize, ReplicaOnlySet, SheetGroup, SheetRow
 from .rows_export_set import ExportRow
 from .rows_item_boxes import BoxCandidate, BoxPort, ItemBoxView
-from .rows_jumper_lanes import BridgePieceRow, JumperLane, JumperLanes
 from .rows_marks import DiffMark, DiffRest, DiffViewMarks, FindingHold, FindingMark
 from .rows_netlist import BoardPins, NetlistPin, PinNet
 from .rows_numbering import AssignedSeed, DesignationMove, PinPosition, SeedRows, UnitTagSeed
@@ -551,6 +551,8 @@ __all__ = [
     "Boundary",
     "BoxCandidate",
     "BoxPort",
+    "BridgeLane",
+    "BridgeLanes",
     "BridgePieceRow",
     "CableBlockRef",
     "CableBlockSize",
@@ -611,8 +613,6 @@ __all__ = [
     "ItemId",
     "ItemKind",
     "ItemPage",
-    "JumperLane",
-    "JumperLanes",
     "KeepWhole",
     "LensChannel",
     "LensModule",
@@ -732,6 +732,8 @@ __all__ = [
     "boundary",
     "boundary_rail_wires",
     "box_port_text",
+    "bridge_lane_count",
+    "bridge_lanes",
     "bridge_piece_key",
     "build_indexes",
     "bundle_of",
@@ -913,8 +915,6 @@ __all__ = [
     "item_unit",
     "items",
     "items_at",
-    "jumper_lane_count",
-    "jumper_lanes",
     "keep_whole_sets",
     "kind_sheet",
     "lane_head",

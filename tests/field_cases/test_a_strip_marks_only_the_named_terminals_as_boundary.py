@@ -23,7 +23,7 @@ def _cab(c: Any) -> _Io:
 
 
 def _built(*, wire_inside: bool = False) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     u = d.add(_cab, "U1")
     lamp = d.device("H1", "DEMO-LAMP-24")
     fr.series(u.X1[1].outer, lamp.lamp["1"], wire=(BK, 1.5))

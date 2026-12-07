@@ -29,19 +29,19 @@ def _stored_and_read(model: Model, item: Id[Item]) -> tuple[str, str]:
 
 def test_a_part_item_with_no_authored_description_stores_empty_and_reads_the_parts(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     assert _stored_and_read(_model(parts, d), k1.id) == ("", _RELAY)
 
 
 def test_a_part_item_with_an_authored_description_stores_and_reads_it(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1", description="pump 1 run relay")
+    k1 = d.item("TEST-RLY-2CO", designation="K1", description="pump 1 run relay")
     assert _stored_and_read(_model(parts, d), k1.id) == ("pump 1 run relay",) * 2
 
 
 def test_a_part_less_item_with_an_authored_description_stores_and_reads_it(parts):
     d = Design(parts)
-    board = d.item(None, tag="A1", description="the main board")
+    board = d.item(None, designation="A1", description="the main board")
     assert _stored_and_read(_model(parts, d), board.id) == ("the main board",) * 2
 
 
@@ -53,7 +53,7 @@ def test_a_part_less_strip_stores_empty_and_reads_empty(parts):
 
 def test_a_cable_stores_empty_and_reads_the_parts(parts):
     d = Design(parts)
-    w1 = d.cable("TEST-CBL-2", tag="W1")
+    w1 = d.cable("TEST-CBL-2", designation="W1")
     assert _stored_and_read(_model(parts, d), w1.id) == ("", _CABLE)
 
 
@@ -67,8 +67,8 @@ def test_a_strip_terminal_stores_empty_and_reads_the_parts(parts):
 def test_the_designation_list_and_the_overview_read_the_parts_description(parts):
     """The two callers of `item_description`: a part item's row and node carry the part's text."""
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
-    k2 = d.item("TEST-RLY-2CO", tag="K2", description="own text")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
+    k2 = d.item("TEST-RLY-2CO", designation="K2", description="own text")
     model = _model(parts, d)
     rows = {row.item: row.description for row in designation_list(model)}
     nodes = {node.item: node.description for node in overview_graph(model).nodes}

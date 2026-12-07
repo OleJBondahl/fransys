@@ -42,7 +42,7 @@ def _load_unit(key: str, groups_n: int) -> Any:
         xc = u.terminal_strip("XC", "DEMO-TB-2.5", 2, interface=True)
         xg = u.terminal_strip("XG", "DEMO-TB-2.5", groups_n * _PER + 1, bridged=True)
         groups = []
-        with u.function("IN", "IN") as g:
+        with u.group("IN", "IN") as g:
             fuse = u.device("FI", "DEMO-FUSE-DC-160")
             fr.series(xc[1].inner, fuse[1], wire=_W)
             dc = u.dc_supply("S", plus=fuse[2], minus=xc[2].inner, voltage=24)
@@ -51,7 +51,7 @@ def _load_unit(key: str, groups_n: int) -> Any:
         groups.append(g)
         n = 1
         for gi in range(groups_n):
-            with u.function(f"G{gi}", f"G{gi}") as g:
+            with u.group(f"G{gi}", f"G{gi}") as g:
                 for j in range(_PER):
                     relay = u.device(f"R{gi}{j}", "DEMO-RLY-2CO-24")
                     lamp = u.device(f"H{gi}{j}", "DEMO-LAMP-24")
@@ -74,10 +74,10 @@ _LOADS = {20: _load_unit("sup-load", _GROUPS), 16: _load_unit("sup-load16", 4)}
 @cache
 def _build(salt: str, relays: int) -> fr.BuildResult:
     with id_namespace(salt) if salt != "-" else nullcontext():
-        d = fr.design("demo_parts", place="PLANT")
+        d = fr.design("demo_parts", location="PLANT")
         d.location("PLANT", "Plant room")
-        load = d.add(_LOADS[relays], "U2", place=None)
-        source = d.add(_source, "U1", place=None)
+        load = d.add(_LOADS[relays], "U2", location=None)
+        source = d.add(_source, "U1", location=None)
         cable = d.cable("W2", "DEMO-CBL-8G0.75", length_m=5)
         fr.series(source.X[1], cable, load.X[1], wire=1.5)
         fr.series(source.X[2], cable, load.X[2], wire=1.5)

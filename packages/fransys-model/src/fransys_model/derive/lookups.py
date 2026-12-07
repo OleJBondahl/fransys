@@ -237,7 +237,7 @@ def channel_devices(model: Model) -> dict[Id[Function], Id[Function]]:
 
 
 def no_conductor_at(model: Model, port: Id[Port]) -> bool:
-    """Whether no conductor (wire, jumper, cable core or link) ends at `port`.
+    """Whether no conductor (wire, bridge, cable core or link) ends at `port`.
 
     Unlike `unconnected_ports`, a mate or a declared net does not count.
     """

@@ -57,7 +57,7 @@ gender = "male"
 
 
 def _module() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.device("M1", "DEMO-RELAY-MOD-2")
     return fr.build(d)
@@ -89,7 +89,7 @@ def _half_open(result: fr.BuildResult, model: Model) -> set[str]:
 
 def test_a_joined_relay_port_is_connected_and_an_unjoined_one_is_not() -> None:
     """The join counts as a connection for FUNCTION_HALF_CONNECTED; a plain relay coil reports."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     m1 = d.device("M1", "DEMO-RELAY-MOD-2")
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
@@ -107,7 +107,7 @@ def test_a_joined_relay_port_is_connected_and_an_unjoined_one_is_not() -> None:
 
 def test_a_joined_relay_port_is_in_use_and_an_unjoined_one_is_unused() -> None:
     """`port_is_unused` reads the join; the same coil on a part with no joins is unused."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.device("M1", "DEMO-RELAY-MOD-2")
     d.device("K1", "DEMO-RLY-2CO-24")
@@ -130,7 +130,7 @@ def test_a_one_header_module_prints_its_pin_without_a_segment(tmp_path: Path) ->
     (tmp_path / "parts").mkdir()
     (tmp_path / "parts" / "m.toml").write_text(_ONE_HEADER)
     draft = merge(fransys_parts.load("demo_parts"), fransys_parts.load_path(tmp_path))
-    d = fr.Design(draft, place="C1")
+    d = fr.Design(draft, location="C1")
     d.location("C1", "Cabinet")
     d.device("M1", "ONE-HEADER-MOD")
     model = fr.build(d).model

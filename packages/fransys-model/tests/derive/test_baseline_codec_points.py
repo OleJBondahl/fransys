@@ -20,26 +20,27 @@ def test_a_rating_and_an_operating_round_trip() -> None:
     operating = Operating(fault_current=(Range(Role.RATED, max=Unit.A(800), at=At(Current.DC)),), fault_time_constant=Unit.MS(5))
     listing = _listing(rating, operating)
     text = dumps(listing)
-    assert '"listing_version":15' in text
+    assert '"listing_version":16' in text
     assert loads(text) == listing
     assert dumps(loads(text)) == text
 
 
 def test_a_stored_version_2_listing_is_refused_with_the_fix() -> None:
-    text = dumps(_listing(None, None)).replace('"listing_version":15', '"listing_version":2')
+    text = dumps(_listing(None, None)).replace('"listing_version":16', '"listing_version":2')
     with pytest.raises(SchemaVersionError, match=r"fr\.release"):
         loads(text)
 
 
 def test_a_stored_older_listing_is_read() -> None:
-    """Old-revision round trip (model-0442, 0443): a version-6 to 14 listing reads back as the version-15 one (R4295, R4418, R4581)."""
+    """Old-revision round trip (model-0442, 0443): a version-6 to 15 listing reads back as the version-16 one (R4295, R4418, R4581, R4760)."""
     listing = _listing(None, None)
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":6')) == listing
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":7')) == listing
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":8')) == listing
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":9')) == listing
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":10')) == listing
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":11')) == listing
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":12')) == listing
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":13')) == listing
-    assert loads(dumps(listing).replace('"listing_version":15', '"listing_version":14')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":6')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":7')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":8')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":9')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":10')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":11')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":12')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":13')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":14')) == listing
+    assert loads(dumps(listing).replace('"listing_version":16', '"listing_version":15')) == listing

@@ -12,11 +12,11 @@ if TYPE_CHECKING:
     from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._pairing import PartFacts
 
-_KIND_WORDS = "contact_no, contact_nc, contact_co or switch"
+_KIND_WORDS = "contact_make, contact_break, contact_changeover or switch"
 
 
 class Poles(SeriesElement):
-    """Contacts of one device grouped in pole order: `q.no` and `q.nc` for changeovers, else `q`.
+    """Contacts of one device grouped in pole order: `q.make` and `q.brk` for changeovers, else `q`.
 
     Does not wire anything: a series wires it, one pole per member.
     """
@@ -37,7 +37,7 @@ class Poles(SeriesElement):
         return Throw(tuple(m._fn for m in self._members), name, selector=self._selector)
 
     def __getattr__(self, name: str) -> Throw:
-        """`q.no` and `q.nc`: a changeover group's make or break throws, one per member, in order.
+        """`q.make` and `q.brk`: a changeover group's make or break throws, one per member, in order.
 
         Does not exist on a group of make, break or switch contacts: pass that group itself.
         """
@@ -52,7 +52,7 @@ class Poles(SeriesElement):
     @override
     def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         if self._changeover():
-            msg = "a changeover group is two throws: use its .no or .nc"
+            msg = "a changeover group is two throws: use its .make or .brk"
             raise AuthorError(msg)
         found = [ends_of(design._pairing_facts, m._fn) for m in self._members]
         return Ends(tuple(e for one in found for e in one.line), tuple(e for one in found for e in one.load))

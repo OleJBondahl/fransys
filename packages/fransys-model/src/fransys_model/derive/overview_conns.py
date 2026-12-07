@@ -28,7 +28,7 @@ _ENDS = 2
 class Conn(NamedTuple):
     """One connection: a conductor between two ports, or one mate (no ports).
 
-    `wire` is true for a plain wire or cable core, false for a jumper, rail or mate.
+    `wire` is true for a plain wire or cable core, false for a bridge, rail or mate.
     `via_text` is the carrier's printed designation, `None` for none.
     """
 

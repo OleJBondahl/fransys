@@ -58,10 +58,10 @@ def test_a_lowercase_tag_raises_and_names_the_tag_fix(tag: str) -> None:
 
 def test_a_tag_twice_in_one_function_raises_but_in_two_functions_is_kept() -> None:
     d = design(pair_library())
-    with d.function("F1", "First"):
+    with d.group("F1", "First"):
         d.add(_board(), "U1")
         with pytest.raises(AuthorError, match="already used"):
             d.add(_board(), "U1")
-    with d.function("F2", "Second"):
+    with d.group("F2", "Second"):
         d.add(_board(), "U1")
     assert [r.tag for r in _records(d, Unit)] == ["U1", "U1"]

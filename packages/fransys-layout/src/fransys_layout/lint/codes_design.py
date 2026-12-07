@@ -11,7 +11,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         cause="A connection, net group or rail has an end whose function layout never draws.",
         fix=(
             "Put the missing end's item in a drawn unit or location, or remove the connection. "
-            "Write: d.function(name, text) to place that item in a drawn group."
+            "Write: d.group(name, text) to place that item in a drawn group."
         ),
         page="findings-wires",
     ),

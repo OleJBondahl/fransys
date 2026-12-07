@@ -155,18 +155,18 @@ def test_the_spare_contactor_is_listed_but_not_in_the_bom() -> None:
     assert (line.count, line.designations) == (1, ("-K1",))
 
 
-def test_the_l1_terminals_share_a_jumper_group_and_the_others_have_none() -> None:
+def test_the_l1_terminals_share_a_bridged_run_and_the_others_have_none() -> None:
     """The jumper bridges the two `L1` terminals of `X1`, and only those."""
     cabinet = _design("cabinet")
     rows = terminal_rows(cabinet, _item(cabinet, "X1").id)
-    assert [(r.group, r.index, r.jumper_group) for r in rows] == [
+    assert [(r.group, r.index, r.bridged_run) for r in rows] == [
         ("L1", 1, 1),
         ("L1", 2, 1),
         ("L2", 1, None),
         ("L3", 1, None),
         ("PE", 1, None),
     ]
-    jumpers = [c for c in conductors(cabinet).values() if c.kind is ConductorKind.JUMPER]
+    jumpers = [c for c in conductors(cabinet).values() if c.kind is ConductorKind.BRIDGE]
     assert len(jumpers) == 1
 
 

@@ -22,22 +22,22 @@ def _feed(d: fr.Design) -> _Io:
 
 
 def _io_run(bridged: Any):
-    d = fr.design("demo_parts", place="HALL")
+    d = fr.design("demo_parts", location="HALL")
     d.location("HALL", "Pump hall")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5")
     run = strip.run("IO", 10, bridged=bridged)
     return d, strip, run
 
 
-def test_a_pair_bridges_its_terminals_only_and_fills_the_jumper_group() -> None:
+def test_a_pair_bridges_its_terminals_only_and_fills_the_bridged_run() -> None:
     d, _strip, _run = _io_run((7, 10))
     model = fr.build(d).model
-    jumpers = [c for c in tables.conductors(model).values() if c.kind is ConductorKind.JUMPER]
+    jumpers = [c for c in tables.conductors(model).values() if c.kind is ConductorKind.BRIDGE]
     pairs = sorted(tuple(sorted(tables.ports(model)[end].key[3] for end in (c.a, c.b))) for c in jumpers)
     assert pairs == [("10", "9"), ("7", "8"), ("8", "9")]
     (strip_id,) = terminal_strips(model)
     rows = fr.derive.terminal_rows(model, strip_id)
-    groups = {row.index: row.jumper_group for row in rows}
+    groups = {row.index: row.bridged_run for row in rows}
     assert {n for n, g in groups.items() if g is not None} == {7, 8, 9, 10}
     assert {groups[n] for n in range(7, 11)} == {1}
 
@@ -53,18 +53,18 @@ def _jumpers(model) -> list[tuple[str, ...]]:
     found = [
         tuple(sorted(ports[end].key[3] for end in (c.a, c.b)))
         for c in tables.conductors(model).values()
-        if c.kind is ConductorKind.JUMPER and ports[c.a].key[0] == "X1"
+        if c.kind is ConductorKind.BRIDGE and ports[c.a].key[0] == "X1"
     ]
     return sorted(found)
 
 
 def _groups(model) -> dict[int, int | None]:
     strip_id = terminal_strips(model)[0]
-    return {row.index: row.jumper_group for row in fr.derive.terminal_rows(model, strip_id)}
+    return {row.index: row.bridged_run for row in fr.derive.terminal_rows(model, strip_id)}
 
 
 def _sizeless():
-    d = fr.design("demo_parts", place="HALL")
+    d = fr.design("demo_parts", location="HALL")
     d.location("HALL", "Pump hall")
     feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     return d, feed
@@ -95,7 +95,7 @@ def test_a_sizeless_run_names_only_a_terminal_already_taken() -> None:
 
 
 def test_a_sizeless_run_that_is_not_bridged_or_has_a_pair_raises() -> None:
-    strip = fr.design("demo_parts", place="HALL").terminal_strip("X1", "DEMO-TB-2.5")
+    strip = fr.design("demo_parts", location="HALL").terminal_strip("X1", "DEMO-TB-2.5")
     with pytest.raises(AuthorError, match="a run with no size is bridged=True"):
         strip.run("A")
     with pytest.raises(AuthorError, match="a run with no size is bridged=True"):
@@ -122,15 +122,15 @@ def test_a_run_as_a_wire_end_takes_the_next_terminal_each_time_and_a_core_the_ou
 
 
 def test_every_bridged_terminal_of_a_rail_group_shows_its_bridge_in_the_terminal_table() -> None:
-    """RAIL-FLAG (R885): a bridge is no drawn wire; its terminals share one `jumper_group` in the table."""
-    d = fr.design("demo_parts", place="HALL")
+    """RAIL-FLAG (R885): a bridge is no drawn wire; its terminals share one `bridged_run` in the table."""
+    d = fr.design("demo_parts", location="HALL")
     d.location("HALL", "Pump hall")
     rail = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 4, bridged=True, rail=True)
     psu = d.device("T1", "DEMO-PSU-24")
     d.dc_supply("S", psu)
     fr.series(psu.output["+"], rail[1].outer, wire=(BU, 0.5))
     model = fr.build(d).model
-    bridged = {tables.ports(model)[end].key[3] for c in tables.conductors(model).values() if c.kind is ConductorKind.JUMPER for end in (c.a, c.b)}
+    bridged = {tables.ports(model)[end].key[3] for c in tables.conductors(model).values() if c.kind is ConductorKind.BRIDGE for end in (c.a, c.b)}
     assert bridged == {"1", "2", "3", "4"}
     groups = _groups(model)
     assert {groups[int(n)] for n in bridged} == {1}
@@ -145,7 +145,7 @@ def test_a_terminal_side_only_a_bridge_reaches_names_no_stub_far_end() -> None:
     sides = [
         end
         for c in tables.conductors(model).values()
-        if c.kind is ConductorKind.JUMPER
+        if c.kind is ConductorKind.BRIDGE
         for end in (c.a, c.b)
         if tables.ports(model)[end].key[3] == "1"
     ]

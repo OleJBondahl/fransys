@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 from fransys_model.derive import (
-    jumper_lanes,
+    bridge_lanes,
     list_pdf_columns,
     list_pdf_heading,
 )
@@ -27,9 +27,9 @@ _TERMINAL_SIDES = ("internal_ends", "external_ends")  # both unbounded text: `1f
 
 
 def _bridge_marks(rows: tuple[TerminalRow, ...]) -> tuple[tuple[_BridgeMark | None, ...], ...]:
-    """The Bridge column's marks: derive's lanes for the rows' jumper groups, drawn."""
-    groups = tuple(row.jumper_group for row in rows)
-    return bridge_geometry(groups, jumper_lanes(groups))
+    """The Bridge column's marks: derive's lanes for the rows' bridged runs, drawn."""
+    groups = tuple(row.bridged_run for row in rows)
+    return bridge_geometry(groups, bridge_lanes(groups))
 
 
 def _row_values(row: TerminalRow, data: tuple[str, ...]) -> tuple[object, ...]:
@@ -68,7 +68,7 @@ def _terminal_table(
     side_label = {"internal_ends": headings[0], "external_ends": headings[1]}
     values = [_row_values(row, data) for row in rows]
     kept = _kept_columns(values, len(data))  # empty columns are not drawn (pdf-0011)
-    bridge = any(geometry)  # a strip with no jumper group has an all-empty Bridge column
+    bridge = any(geometry)  # a strip with no bridged run has an all-empty Bridge column
     if not kept and not bridge:
         return ""
     headers = [side_label.get(data[i]) or list_pdf_heading(model, "terminal", data[i]) for i in kept] + ([bridge_inputs[0]] if bridge else [])

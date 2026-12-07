@@ -168,7 +168,7 @@ pytest_plugins = (
     "_gap_flip_hook",
     "_build_gate",
     *(("rel_sweep",) if "REL_SWEEP_RECORD" in os.environ else ()),
-    *(("tier_plan",) if os.environ.get("FRANSYS_TIERS") else ()),
+    *(("tier_plan", "suite_durations") if os.environ.get("FRANSYS_TIERS") else ()),
 )
 
 HEAVY_MODULES = ("test_scale_call_counts.py", "test_render_scale_counts.py")

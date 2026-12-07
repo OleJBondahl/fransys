@@ -9,7 +9,7 @@ class_code = "B"
 operated_by = "position"
 
 [[function]]
-name = "no"
+name = "make"
 kind = "switch"
 ports = [
     { name = "13", role = "generic", side = "line" },
@@ -18,7 +18,7 @@ ports = [
 links = [{ a = "13", b = "14", kind = "switched", rest = "open" }]
 
 [[function]]
-name = "nc"
+name = "brk"
 kind = "switch"
 ports = [
     { name = "21", role = "generic", side = "line" },

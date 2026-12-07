@@ -50,7 +50,7 @@ def _built() -> fr.BuildResult:
     (root / "looms.md").write_text("# Looms\n", encoding="utf-8")
     d = fc_design("Demo plant", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")
     cab = d.location("CAB", "Cabinet")
-    d.add(_ext, "U1", place=cab)
+    d.add(_ext, "U1", location=cab)
     schematic = fr.document(
         fr.DocumentPreset.CABINET_SCHEMATIC,
         "demo-ext",
@@ -207,7 +207,7 @@ def test_a_by_others_device_drawn_with_a_unit_prints_with_that_unit() -> None:
     d = fc_design("Demo plant", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")
     igg = d.location("IGG", "Other system")
     skid = d.add(_skid, "SKID")
-    m9 = d.device("M9", None, external=True, pins=("U", "V", "W"), place=igg, drawn_with=skid)
+    m9 = d.device("M9", None, external=True, pins=("U", "V", "W"), location=igg, drawn_with=skid)
     cable = d.cable("W11", "DEMO-CBL-4G1.5", length_m=25)
     for core, pin in enumerate("UVW", 1):
         cable.core(core, skid.out[core], getattr(m9, pin))

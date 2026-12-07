@@ -24,7 +24,7 @@ COILS = {"K1": "PUMP_RUN"}
 def engine(lib: Draft) -> Draft:
     e = Design(lib)
     c1 = e.location("C1", "")
-    i = {tag: e.item(mpn, name=tag, tag=tag, at=c1) for tag, mpn in PARTS.items()}
+    i = {tag: e.item(mpn, name=tag, designation=tag, at=c1) for tag, mpn in PARTS.items()}
     out = i["G1"].fn("out")
     e.supply(
         "24VDC",
@@ -45,7 +45,7 @@ def engine(lib: Draft) -> Draft:
 
 
 def surface(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     g1 = d.device("G1", "TEST-PSU-24V")
     dc = d.dc_supply("24VDC", g1, names=("P24", "P0"))
     s1, a1, k1 = (
@@ -65,7 +65,7 @@ def _driven(dc, device, signal: str) -> None:
 
 
 def efficient(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     i = {tag: d.device(tag, mpn) for tag, mpn in PARTS.items()}
     dc = d.dc_supply("24VDC", i["G1"], names=("P24", "P0"))
     fr.series(dc.plus, i["S1"].contact, i["A1"].channel, wire=(BU, 0.75))

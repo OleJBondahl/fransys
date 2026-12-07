@@ -17,9 +17,9 @@ _WIRE = (BU, 0.5)
 
 
 def _build(*, potential: bool = True) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         solo = d.device("T1", "DEMO-PSU-24")
         lone = d.device("P90", "DEMO-LAMP-24")
         feed = d.device("T2", "DEMO-PSU-24")

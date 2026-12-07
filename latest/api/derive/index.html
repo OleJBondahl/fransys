@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/api/derive/">
       
       
       
@@ -817,6 +817,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -16116,7 +16143,7 @@ Example: a <code>di</code> channel takes <code>Signal.DI</code> and nothing else
 <h3 id="check_order_hint_cycle">check_order_hint_cycle</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_order_hint_cycle</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Finding</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
-<p>One ERROR naming the Origin of each hint in a cycle of <code>d.layout.order</code> hints, else none.</p>
+<p>One ERROR naming the Origin of each hint in a cycle of <code>fr.layout.order</code> hints, else none.</p>
 <h3 id="check_order_hint_draws_nothing">check_order_hint_draws_nothing</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_order_hint_draws_nothing</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Finding</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -19115,7 +19142,7 @@ device itself and <code>pins</code> one per landed port, marked by the port's ow
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">HarnessLineEnd</span>
 </code></pre></div>
 <p>One end of a harness or cable line: <code>plug</code> is its connector function, else <code>ports</code> fan out.</p>
-<p><code>branch</code> is the 1-based n of <code>-W13.n</code>. <code>mates</code> is the function <code>d.mate</code> joins <code>plug</code> to, or
+<p><code>branch</code> is the 1-based n of <code>-W13.n</code>. <code>mates</code> is the function <code>fr.mate</code> joins <code>plug</code> to, or
 <code>None</code> for a fan-out or an unmated plug.</p>
 <h3 id="harnesspin">HarnessPin</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">HarnessPin</span>
@@ -19232,7 +19259,7 @@ Returned by <code>link_groups</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MateRow</span>
 </code></pre></div>
 <p>One <code>Mate</code> of the model, at any level: its two CONNECTOR or TERMINAL functions, with texts.</p>
-<p><code>a</code> and <code>b</code> keep the authored order of <code>d.mate</code>. A designation is the text the connector list
+<p><code>a</code> and <code>b</code> keep the authored order of <code>fr.mate</code>. A designation is the text the connector list
 prints for that connector at system level (<code>connector_designation</code>).</p>
 <h3 id="matrixcell">MatrixCell</h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MatrixCell</span>
@@ -19832,7 +19859,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

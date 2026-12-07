@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/">
       
       
       
@@ -1017,6 +1017,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -2064,9 +2091,9 @@ and give layout the structure it draws. The detail calls in the table are for th
 <li>A cabinet or a board is a unit: <code>@fr.unit</code>, then <code>d.add</code> (units.md).</li>
 <li>Name places with <code>d.location</code>. Put each circuit in its own block, <code>with d.function(tag, text):</code>.</li>
 <li>Declare every supply with <code>d.dc_supply</code> or <code>d.ac_supply</code>. Start and end each path on its rails.</li>
-<li>Write each current path as one <code>d.series(...)</code>, source first. Devices, functions, rails, strips,
+<li>Write each current path as one <code>fr.series(...)</code>, source first. Devices, functions, rails, strips,
    runs and cables are its elements.</li>
-<li>A branch between two neighbours is a <code>d.parallel(...)</code> element. A branch across several
+<li>A branch between two neighbours is a <code>fr.parallel(...)</code> element. A branch across several
    elements is a second series, from the split to the join.</li>
 <li>Pass a strip, a run or a cable to the series. It takes the next free terminal or core, on the
    right side.</li>
@@ -2167,22 +2194,22 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>wire along a current path</td>
-<td><code>d.series(a, b, c, wire=(BU, 0.75))</code></td>
+<td><code>fr.series(a, b, c, wire=(BU, 0.75))</code></td>
 <td>series.md, wire along a current path</td>
 </tr>
 <tr>
 <td>branch inside a series</td>
-<td><code>d.parallel(a, b)</code></td>
+<td><code>fr.parallel(a, b)</code></td>
 <td>series.md, branch inside a series</td>
 </tr>
 <tr>
 <td>a branch across part of a path</td>
-<td>a second <code>d.series(split, ..., join, wire=...)</code></td>
+<td>a second <code>fr.series(split, ..., join, wire=...)</code></td>
 <td>series.md, Branch inside a series</td>
 </tr>
 <tr>
 <td>a series from one pin, or a branch looped at a fuse's line pins</td>
-<td><code>d.series(k1.coil["A1"], a1.di_1)</code>, <code>d.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)</code></td>
+<td><code>fr.series(k1.coil["A1"], a1.di_1)</code>, <code>fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)</code></td>
 <td>keywords-handles.md</td>
 </tr>
 <tr>
@@ -2192,7 +2219,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>a pinout the plan fixes, a swap or a jumper between two named pins, when no core call can write it</td>
-<td><code>d.series(a, b, wire=(BU, 0.75))</code></td>
+<td><code>fr.series(a, b, wire=(BU, 0.75))</code></td>
 <td>detail.md, bare pins</td>
 </tr>
 <tr>
@@ -2202,7 +2229,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>a signal pair through a cable, pin for pin</td>
-<td><code>d.pair(a, cable, b)</code></td>
+<td><code>fr.pair(a, cable, b)</code></td>
 <td>keywords-design.md, d.pair</td>
 </tr>
 <tr>
@@ -2227,12 +2254,12 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>earth pins</td>
-<td><code>d.earth(*pins)</code></td>
+<td><code>fr.earth(*pins)</code></td>
 <td>series.md, earth pins</td>
 </tr>
 <tr>
 <td>a busbar or a board trace</td>
-<td><code>d.series(a, b, wire=fr.BUSBAR)</code> or <code>wire=fr.TRACE</code></td>
+<td><code>fr.series(a, b, wire=fr.BUSBAR)</code> or <code>wire=fr.TRACE</code></td>
 <td>series.md, A busbar or a trace</td>
 </tr>
 <tr>
@@ -2277,7 +2304,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>wire a path to a PLC channel</td>
-<td><code>d.series(dc.plus, s1.no, a1)</code>; fixed: <code>a1.di_7</code></td>
+<td><code>fr.series(dc.plus, s1.no, a1)</code>; fixed: <code>a1.di_7</code></td>
 <td>authoring.md, how channels are numbered</td>
 </tr>
 <tr>
@@ -2474,6 +2501,7 @@ found an <code>ERROR</code>. A design with no document has nothing to draw, so <
 </ul>
 <h3 id="moving-from-an-older-release">Moving from an older release</h3>
 <ul>
+<li><code>moving-to-0.24.md</code>: the connection verbs that moved from <code>d.</code> to <code>fr.</code>, and the <code>just fr-verbs PATH</code> rewrite.</li>
 <li><code>moving-to-0.23.md</code>: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.</li>
 <li><code>new-in-0.23.md</code>: what each 0.23 release added, newest first, with no change needed on your side.</li>
 <li><code>moving-to-0.22.md</code>: the elecdef <code>Rating</code>, the new <code>Operating</code> fields and <code>Current</code> from <code>fr.elecdef</code>.</li>
@@ -2513,7 +2541,7 @@ found an <code>ERROR</code>. A design with no document has nothing to draw, so <
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

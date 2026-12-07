@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/readability/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/readability/">
       
       
       
@@ -821,6 +821,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -1799,12 +1826,12 @@
     <span class="n">psu</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span>
     <span class="n">plus</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"24V"</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">minus</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"0V"</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"+"</span><span class="p">],</span> <span class="n">plus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
-    <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">minus</span><span class="p">,</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"+"</span><span class="p">],</span> <span class="n">plus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">minus</span><span class="p">,</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span>
         <span class="n">k</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">"K</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"DEMO-RLY-2CO-24"</span><span class="p">)</span>
         <span class="n">h</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">"H</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
-        <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">co_1</span><span class="o">.</span><span class="n">no</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+        <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">co_1</span><span class="o">.</span><span class="n">no</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">Cabinet</span><span class="p">()</span>
 
 
@@ -1847,7 +1874,7 @@
     <span class="n">dc</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
     <span class="n">k</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"K1"</span><span class="p">,</span> <span class="s2">"DEMO-RLY-2CO-24"</span><span class="p">)</span>
     <span class="n">h</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"H1"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
-    <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">co_1</span><span class="o">.</span><span class="n">no</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">co_1</span><span class="o">.</span><span class="n">no</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">Cabinet</span><span class="p">()</span>
 
 
@@ -1895,7 +1922,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

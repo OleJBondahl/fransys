@@ -32,7 +32,7 @@ What `place=` changes, on every call that takes it.
 | `hold` | The `fr.Location` that `d.location("HOLD", text)` returned. The item stands in that place. Its designation gains the prefix `+HOLD`, or `+HOLD+BATT` in a nested place. A name string raises an error, and so does a handle for a place this design has not declared; the error lists the declared places. |
 | `None` | The item has no place, even when the design names one. |
 
-A place sorts the lists by place and sets the `+` part of the printed designation. It does not move a cell on a drawing: `d.series` does.
+A place sorts the lists by place and sets the `+` part of the printed designation. It does not move a cell on a drawing: `fr.series` does.
 
 `d.device(tag, part, place=, parent=, mounted_on=, interface=, unused=, name=)` adds one device.
 `unused=` works on a boundary device and on an internal one.
@@ -63,8 +63,8 @@ with d.function("RUN", "Pump run"):
     k2 = d.device("K2", "DEMO-CTR-3P-24")
     h1 = d.device("H1", "DEMO-LAMP-24")
     h2 = d.device("H2", "DEMO-LAMP-24")
-    d.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))
-    d.series(dc.plus, k2.aux, h2.lamp, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, k2.aux, h2.lamp, dc.minus, wire=(BU, 0.75))
 ```
 
 ```python
@@ -80,7 +80,7 @@ with d.function("RUN", "Pump run"):
     for tag, contactor in LAMPS.items():
         k = d.device(contactor, "DEMO-CTR-3P-24")
         lamp = d.device(tag, "DEMO-LAMP-24")
-        d.series(dc.plus, k.aux, lamp.lamp, dc.minus, wire=(BU, 0.75))
+        fr.series(dc.plus, k.aux, lamp.lamp, dc.minus, wire=(BU, 0.75))
 ```
 
 `getattr(dev, f"DI{n}")` is the one spelling for a computed name. A name the device lacks raises an
@@ -120,7 +120,7 @@ One that goes on to a cable leaves it on the outer side.
 With `count`, the strip makes all its terminals at once, so spares exist and count in the lists. A
 terminal joins the function block where it is first taken, and a spare joins the strip's own group.
 There is no `group=` keyword. A series picks the side itself. `x1[1].outer` is
-the field side, and `W1.core(...)` lands there. `d.series(x1[3].outer, f1.element)` pins the side.
+the field side, and `W1.core(...)` lands there. `fr.series(x1[3].outer, f1.element)` pins the side.
 A series of only fixed terminals takes its width from the first; one terminal is one pole.
 A tuple takes one-terminal runs, `(x4.l1[1], x4.l2[1])`, and the colours of the net an earlier series made.
 `interface=` and `unused=` on `d.terminal_strip` mark terminals a unit boundary: `True` marks every
@@ -135,7 +135,7 @@ d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
 h1 = d.device("H1", "DEMO-LAMP-24")
 with d.function("FEED", "Lamp feed"):
-    d.series(x1, h1.lamp, x1, wire=(BU, 0.75))
+    fr.series(x1, h1.lamp, x1, wire=(BU, 0.75))
 ```
 
 ### Bridges
@@ -158,7 +158,7 @@ raises. A strip or a run is also a core's end: each place takes its next free te
 inner side and `W1.core` on the outer side.
 
 ```python
-# a growing bridged run fed by d.series
+# a growing bridged run fed by fr.series
 import fransys as fr
 from fransys.colours import BU
 
@@ -166,11 +166,11 @@ d = fr.design("demo_parts")
 psu = d.device("G1", "DEMO-PSU-24")
 feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
 back = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
-d.series(psu.output["+"], feed, wire=(BU, 0.75))
-d.series(back, psu.output["-"], wire=(BU, 0.75))
+fr.series(psu.output["+"], feed, wire=(BU, 0.75))
+fr.series(back, psu.output["-"], wire=(BU, 0.75))
 d.dc_supply("24VDC", plus=feed[1], minus=back[1], voltage=24)
 for tag in ("H1", "H2", "H3"):
-    d.series(feed, d.device(tag, "DEMO-LAMP-24").lamp, back, wire=(BU, 0.75))
+    fr.series(feed, d.device(tag, "DEMO-LAMP-24").lamp, back, wire=(BU, 0.75))
 ```
 
 ## Power rails
@@ -228,7 +228,7 @@ dc = d.dc_supply("24VDC", plus=x1[1], minus=x1[2], voltage=24)
 
 ## Plug a connector
 
-`d.mate(a, b)` plugs connector `a` into connector `b`, each a device with one function
+`fr.mate(a, b)` plugs connector `a` into connector `b`, each a device with one function
 (`units.md` covers a mate across a unit boundary).
 
 A mate between two drawings (two units, say) draws an OFF stub at each mated pin that names the partner pin. A mate inside one drawing, a function on two mates and a harness line are refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
@@ -262,7 +262,7 @@ The `<Modules>` of the Wago rack XML is written as CDP's own reference file read
 
 ## How channels are numbered
 
-A PLC module passed whole to `d.series` takes its lowest-numbered free channel, as a strip takes
+A PLC module passed whole to `fr.series` takes its lowest-numbered free channel, as a strip takes
 its next free terminal.
 
 | rule | what happens |
@@ -281,14 +281,14 @@ from fransys.colours import BU
 d = fr.design("demo_parts")
 psu = d.device("G1", "DEMO-PSU-24")
 feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
-d.series(psu.output["+"], feed, wire=(BU, 0.75))
+fr.series(psu.output["+"], feed, wire=(BU, 0.75))
 d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
 a1 = d.device("A1", "DEMO-PLC-DI-16")
 io_list = [f"Sensor {n}" for n in range(1, 17)]  # the IO list, in channel order
 for number, name in enumerate(io_list, start=1):
     sensor = d.device(f"S{number}", "DEMO-PB-NC")
     sensor.sw.plc(fr.DI, name)
-    d.series(feed, sensor.sw, a1, wire=(BU, 0.75))  # S1 takes -A1:1, S2 takes -A1:2, ...
+    fr.series(feed, sensor.sw, a1, wire=(BU, 0.75))  # S1 takes -A1:1, S2 takes -A1:2, ...
 ```
 
 To reproduce an existing channel map, write the paths in channel order. Use the fixed form for a
@@ -299,13 +299,13 @@ channel 1 needs `a1.di_5` for the second path. The paths after it continue from 
 d = fr.design("demo_parts")
 psu = d.device("G1", "DEMO-PSU-24")
 feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
-d.series(psu.output["+"], feed, wire=(BU, 0.75))
+fr.series(psu.output["+"], feed, wire=(BU, 0.75))
 d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
 a1 = d.device("A1", "DEMO-PLC-DI-16")
 start, reset, stop = (d.device(tag, "DEMO-PB-NC") for tag in ("S1", "S2", "S3"))
-d.series(feed, start.sw, a1, wire=(BU, 0.75))      # channel 1
-d.series(feed, reset.sw, a1.di_5, wire=(BU, 0.75))  # fixed: channel 5, after a gap
-d.series(feed, stop.sw, a1, wire=(BU, 0.75))       # channel 2: the lowest free one
+fr.series(feed, start.sw, a1, wire=(BU, 0.75))      # channel 1
+fr.series(feed, reset.sw, a1.di_5, wire=(BU, 0.75))  # fixed: channel 5, after a gap
+fr.series(feed, stop.sw, a1, wire=(BU, 0.75))       # channel 2: the lowest free one
 ```
 
 ## Title block, revision

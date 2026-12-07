@@ -8,11 +8,11 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/moving-to-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/moving-to-0.23/">
       
       
       
-        <link rel="prev" href="../settings/">
+        <link rel="prev" href="../moving-to-0.24/">
       
       
         <link rel="next" href="../new-in-0.23/">
@@ -837,6 +837,33 @@
                   
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
     
   
   
@@ -897,6 +924,17 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#new-in-02361" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.61
+      </span>
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#new-in-02360" class="md-nav__link">
@@ -1984,6 +2022,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02361" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.61
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02360" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2270,6 +2319,12 @@
 
 <h1 id="moving-to-023">Moving to 0.23</h1>
 <p>This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in <a href="../new-in-0.23/">new-in-0.23.md</a>.</p>
+<h2 id="new-in-02361">New in 0.23.61</h2>
+<ul>
+<li>One earth symbol per <code>d.earth</code>, and an unflagged PE terminal is drawn as a terminal with its wires.</li>
+<li>One reference marker per pin star, and fewer hidden marker texts.</li>
+<li>Author verbs live on <code>fr.</code>: <code>fr.series</code>, <code>fr.earth</code>, <code>fr.parallel</code>, <code>fr.mate</code>, <code>fr.pair</code>, <code>fr.poles</code> and <code>fr.layout.order</code>. See moving-to-0.24.md.</li>
+</ul>
 <h2 id="new-in-02360">New in 0.23.60</h2>
 <ul>
 <li>BREAKING: power rows with no size now refuse: give the wire its size with <code>wire=</code>. The ERROR <code>WIRE_ROW_UNRESOLVED</code> names the wire. A wire takes its row from its nets in one order. The order is: a pin's stated row, PE, the power path's rail, the rail at rest, a DC channel, the control row, else <code>OTHER</code>. <code>PE</code> and <code>OTHER</code> are new rows. Schema 41 and listing_version 15 (R4581): rebuild stored releases with <code>fr.release</code>. Baselines saved at 14 still load.</li>
@@ -2443,7 +2498,7 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

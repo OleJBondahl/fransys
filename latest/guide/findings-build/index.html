@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/findings-build/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/findings-build/">
       
       
       
@@ -821,6 +821,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -1781,8 +1808,8 @@
 <td>ERROR</td>
 <td>build</td>
 <td>consumer</td>
-<td>Authored <code>d.layout.order</code> hints contradict each other in a cycle (a before b, b before a), so no page order can honour them.</td>
-<td>Drop one hint of the cycle the message names. Write: d.layout.order(a, b) for one direction only</td>
+<td>Authored <code>fr.layout.order</code> hints contradict each other in a cycle (a before b, b before a), so no page order can honour them.</td>
+<td>Drop one hint of the cycle the message names. Write: fr.layout.order(a, b) for one direction only</td>
 </tr>
 <tr>
 <td><a id="part_library_version_conflict"></a>PART_LIBRARY_VERSION_CONFLICT</td>
@@ -1798,7 +1825,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>Two or more PLC requests of the channel's signal are wired to the same channel. The finding names the channel's pins and every request; none of them binds, and none goes to the free queue.</td>
-<td>Keep one PLC request per channel and wire each other request to a channel of its own. Write: d.series(k1.coil["A1"], a1.di_1)</td>
+<td>Keep one PLC request per channel and wire each other request to a channel of its own. Write: fr.series(k1.coil["A1"], a1.di_1)</td>
 </tr>
 <tr>
 <td><a id="plc_request_ambiguous"></a>PLC_REQUEST_AMBIGUOUS</td>
@@ -1806,7 +1833,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>A PLC request is wired so that several free channels of its signal tie: its net reaches them all, or all by a direct conductor. It gets no binding.</td>
-<td>Wire the request straight to one channel of its signal, or free the other channels. Write: d.series(k1.coil["A1"], a1.di_1)</td>
+<td>Wire the request straight to one channel of its signal, or free the other channels. Write: fr.series(k1.coil["A1"], a1.di_1)</td>
 </tr>
 <tr>
 <td><a id="plc_request_unservable"></a>PLC_REQUEST_UNSERVABLE</td>
@@ -1854,7 +1881,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>A series or detail wire was written without a row, and at build end its net carries no rail of its unit, states no <code>source_row</code> and holds no PLC channel signal, or carries rails of two rows. The message names the net and the wire's two pins.</td>
-<td>Give the wire a (colour, size), or a size with a row table; a rail never crosses a unit boundary. Write: d.series(a, b, wire=(fr.colours.BU, 0.75))</td>
+<td>Give the wire a (colour, size), or a size with a row table; a rail never crosses a unit boundary. Write: fr.series(a, b, wire=(fr.colours.BU, 0.75))</td>
 </tr>
 </tbody>
 </table>
@@ -1893,7 +1920,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

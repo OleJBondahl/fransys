@@ -1,138 +1,141 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/api/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/api/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/api/derive/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/api/derive/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/api/fransys/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/api/fransys/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/contracts/part-file-connectors/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/contracts/part-file-connectors/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/contracts/part-file/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/contracts/part-file/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/examples/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/examples/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/AGENTS/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/AGENTS/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/authoring/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/authoring/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/build/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/build/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/detail/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/detail/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/documents/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/documents/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/drawing/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/drawing/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/drawn-ledger/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/drawn-ledger/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/examples/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/examples/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings-build/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings-build/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings-kicad/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings-kicad/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings-parts/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings-parts/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings-pdf/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings-pdf/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings-release/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings-release/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings-render/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings-render/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings-validators/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings-validators/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings-wires/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings-wires/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/findings/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/findings/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/harnesses/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/harnesses/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/keywords-design/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/keywords-design/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/keywords-handles/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/keywords-handles/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/keywords-output/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/keywords-output/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/keywords/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/keywords/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/kicad/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/kicad/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/layout-numbers/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/layout-numbers/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/moving-to-0.22/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/moving-to-0.22/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/moving-to-0.23/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/moving-to-0.23/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/new-in-0.23/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/moving-to-0.24/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/overview/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/new-in-0.23/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/parts/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/overview/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/readability/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/parts/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/reading-records/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/readability/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/reading-rows/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/reading-records/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/reading/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/reading-rows/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/series/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/reading/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/settings/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/series/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/guide/units/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/settings/</loc>
       </url>
       <url>
-        <loc>https://olejbondahl.github.io/fransys/0.23.60/roadmap/</loc>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/guide/units/</loc>
+      </url>
+      <url>
+        <loc>https://olejbondahl.github.io/fransys/0.23.61/roadmap/</loc>
       </url>
 </urlset>

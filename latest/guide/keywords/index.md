@@ -44,7 +44,7 @@ Handles are the objects a design returns and the reader holds. A consumer does n
 - `DcSupply`: what `d.dc_supply` returns. It holds the rails `plus`, `minus` and `mid`.
 - `SupplyRail`: one rail of a supply, such as `supply.L1` or `supply.plus`.
 - `UnitDef`: what `@fr.unit` returns, the release of one unit. `d.add(definition, "U1")` builds it; a function that takes build arguments returns one.
-- `Throw`: one throw of a changeover, `k1.co.no` or `k1.co.nc`. It stands in a `d.series` call as an element. A consumer does not build one (its `fns` are the changeover functions). A generated parts module declares it on every changeover function.
+- `Throw`: one throw of a changeover, `k1.co.no` or `k1.co.nc`. It stands in a `fr.series` call as an element. A consumer does not build one (its `fns` are the changeover functions). A generated parts module declares it on every changeover function.
 - `Location`: a declared place, what `d.location(name, text)` returns. `place=` on `d.device`, `d.cable`, `d.terminal_strip`, `d.add`, `d.harness` and `d.rack` takes it; a name string is refused.
 - `TypedDevice`: the base a generated parts module subclasses once for each part. Its `mpn` is its whole contract. It adds no behaviour: the subclass only declares functions and pins.
 - `TypedFn`: the base a generated parts module subclasses for one function of one part. It adds no behaviour. Its subclass declares pins for the type checker.

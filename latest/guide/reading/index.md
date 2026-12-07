@@ -140,7 +140,7 @@ through one of these two, so none disagrees on what a cable is.
 return the terminal strips and the boards that `unit` owns directly, sorted by id, never those of
 a unit nested in it.
 
-`fransys.derive.mates(model)` returns one `MateRow` per `d.mate` in the model, at every level: a mate
+`fransys.derive.mates(model)` returns one `MateRow` per `fr.mate` in the model, at every level: a mate
 on a board, and a plug mated to a unit's interface connector. A row holds the two mated functions (each a connector or terminal),
 `a` and `b` in id order, and `a_designation` and `b_designation`, the text the connector
 list prints. Rows sort by those two texts. Reach an item through the function. `connector_rows` covers
@@ -232,7 +232,7 @@ cable.core(BK, loose[2], d.add(power_tap, "U1").P1[1])
 supply = d.device("G1", "DEMO-PSU-24")
 dc = d.dc_supply("main", supply)
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
-d.series(dc.plus, x1, wire=(BN, 0.75))
+fr.series(dc.plus, x1, wire=(BN, 0.75))
 
 result = fr.build(d)  # no document: no layout
 model = result.model

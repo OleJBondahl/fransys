@@ -2,6 +2,12 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](../new-in-0.23/index.md).
 
+## New in 0.23.61
+
+- One earth symbol per `d.earth`, and an unflagged PE terminal is drawn as a terminal with its wires.
+- One reference marker per pin star, and fewer hidden marker texts.
+- Author verbs live on `fr.`: `fr.series`, `fr.earth`, `fr.parallel`, `fr.mate`, `fr.pair`, `fr.poles` and `fr.layout.order`. See moving-to-0.24.md.
+
 ## New in 0.23.60
 
 - BREAKING: power rows with no size now refuse: give the wire its size with `wire=`. The ERROR `WIRE_ROW_UNRESOLVED` names the wire. A wire takes its row from its nets in one order. The order is: a pin's stated row, PE, the power path's rail, the rail at rest, a DC channel, the control row, else `OTHER`. `PE` and `OTHER` are new rows. Schema 41 and listing_version 15 (R4581): rebuild stored releases with `fr.release`. Baselines saved at 14 still load.

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/keywords-handles/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/keywords-handles/">
       
       
       
@@ -884,10 +884,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#dlayoutorder" class="md-nav__link">
+  <a href="#frlayoutorder" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>d.layout.order</code>
+        <code>fr.layout.order</code>
       </span>
     </span>
   </a>
@@ -956,6 +956,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -1874,10 +1901,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#dlayoutorder" class="md-nav__link">
+  <a href="#frlayoutorder" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>d.layout.order</code>
+        <code>fr.layout.order</code>
       </span>
     </span>
   </a>
@@ -1966,8 +1993,8 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 </table>
 <p><code>fn.plc(...).scale(...)</code> sets a per-channel engineering range; see <code>Fn.scale</code>. On a spare analogue channel's handle, <code>scale</code> scales that channel.</p>
 <h2 id="fnpole"><code>Fn.pole</code></h2>
-<p><code>fn.pole(n)</code> takes one pole number, counted from 1 in pole order, and gives that one pole of the function as a series element: <code>d.series(s1.main.pole(2), f2.element, wire=(BK, 1.5))</code>.</p>
-<p>A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: <code>d.series(k1.coil["A1"], a1.di_1, wire=(BK, 1.0))</code> leaves from A1, where <code>d.series(k1.coil, a1.di_1)</code> leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.</p>
+<p><code>fn.pole(n)</code> takes one pole number, counted from 1 in pole order, and gives that one pole of the function as a series element: <code>fr.series(s1.main.pole(2), f2.element, wire=(BK, 1.5))</code>.</p>
+<p>A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: <code>fr.series(k1.coil["A1"], a1.di_1, wire=(BK, 1.0))</code> leaves from A1, where <code>fr.series(k1.coil, a1.di_1)</code> leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.</p>
 <p><code>fn.pins</code> is the function's pins as a typed tuple in the connector list's order (<code>1, 2, 10, A1</code>): <code>a.pins[i]</code> is the i-th pin from 0, and a loop over it types as <code>fr.Pin</code>.</p>
 <h2 id="fnscale"><code>Fn.scale</code></h2>
 <table>
@@ -2051,7 +2078,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 </table>
 <p><code>TerminalStrip.label</code> is the strip's label as the design printed it (<code>"X5"</code>); <code>Run.label</code> is the run's own label (<code>"PE"</code>). Both are read-only.</p>
 <h2 id="cablecore"><code>Cable.core</code></h2>
-<p>Use <code>d.series</code> through the cable first: it takes the next free core. Use <code>core</code> to choose one core.</p>
+<p>Use <code>fr.series</code> through the cable first: it takes the next free core. Use <code>core</code> to choose one core.</p>
 <table>
 <thead>
 <tr>
@@ -2102,8 +2129,8 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 </tr>
 </tbody>
 </table>
-<h2 id="dlayoutorder"><code>d.layout.order</code></h2>
-<p><code>d.layout.order(*groups)</code> takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises <code>AuthorError</code>. Example: <code>with d.function("PUMPS", "Pumps") as pumps: ...</code>, then <code>d.layout.order(pumps, valves)</code>.</p>
+<h2 id="frlayoutorder"><code>fr.layout.order</code></h2>
+<p><code>fr.layout.order(*groups)</code> takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises <code>AuthorError</code>. Example: <code>with d.function("PUMPS", "Pumps") as pumps: ...</code>, then <code>fr.layout.order(pumps, valves)</code>.</p>
 <h2 id="keywords-a-consumer-never-passes">Keywords a consumer never passes</h2>
 <ul>
 <li><code>engine</code> on <code>Layout</code>: the design's engine. <code>d.layout</code> builds the layout around it, so you never pass it.</li>
@@ -2145,7 +2172,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

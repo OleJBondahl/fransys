@@ -20,9 +20,9 @@ The design calls are in `keywords-design.md`, the `fr.*` functions in `keywords-
 
 ## `Fn.pole`
 
-`fn.pole(n)` takes one pole number, counted from 1 in pole order, and gives that one pole of the function as a series element: `d.series(s1.main.pole(2), f2.element, wire=(BK, 1.5))`.
+`fn.pole(n)` takes one pole number, counted from 1 in pole order, and gives that one pole of the function as a series element: `fr.series(s1.main.pole(2), f2.element, wire=(BK, 1.5))`.
 
-A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: `d.series(k1.coil["A1"], a1.di_1, wire=(BK, 1.0))` leaves from A1, where `d.series(k1.coil, a1.di_1)` leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.
+A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: `fr.series(k1.coil["A1"], a1.di_1, wire=(BK, 1.0))` leaves from A1, where `fr.series(k1.coil, a1.di_1)` leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.
 
 `fn.pins` is the function's pins as a typed tuple in the connector list's order (`1, 2, 10, A1`): `a.pins[i]` is the i-th pin from 0, and a loop over it types as `fr.Pin`.
 
@@ -49,7 +49,7 @@ A pin, or a tuple of one device's pins, is a series element anywhere. First, its
 
 ## `Cable.core`
 
-Use `d.series` through the cable first: it takes the next free core. Use `core` to choose one core.
+Use `fr.series` through the cable first: it takes the next free core. Use `core` to choose one core.
 
 | keyword | default | effect | example |
 |---|---|---|---|
@@ -65,9 +65,9 @@ Use `d.series` through the cable first: it takes the next free core. Use `core` 
 |---|---|---|---|
 | `at` | `None` | A pin that parks one spare core. `None` leaves it unparked. An `SH` core refuses it: use `core(which, a)`. | `w1.spare(BK, at=x1[9])` |
 
-## `d.layout.order`
+## `fr.layout.order`
 
-`d.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.function("PUMPS", "Pumps") as pumps: ...`, then `d.layout.order(pumps, valves)`.
+`fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.function("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`.
 
 ## Keywords a consumer never passes
 

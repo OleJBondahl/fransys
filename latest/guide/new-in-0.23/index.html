@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/new-in-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/new-in-0.23/">
       
       
       
@@ -821,6 +821,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -2384,7 +2411,7 @@
 <ul>
 <li>A <code>contact_co</code> with a <code>common</code> port and two <code>make</code> ports draws two make contacts joined at a dot (<code>two-make-contact</code>; parts.md).</li>
 <li><code>rail_source_unit</code> names a unit by the supplies of its set, not of its cabinet.</li>
-<li>Connect PE with <code>d.earth</code>; the wire's physical route is the mechanical drawing's.</li>
+<li>Connect PE with <code>fr.earth</code>; the wire's physical route is the mechanical drawing's.</li>
 </ul>
 <h2 id="new-in-02351">New in 0.23.51</h2>
 <ul>
@@ -2426,7 +2453,7 @@
 <li>A bridged terminal never draws its net's power symbol; bridges live in the terminal table only.</li>
 <li>A busbar joined to a mated pin by a series wire to a flagged rail terminal no longer raises CONNECTION_NOT_DRAWN.</li>
 <li>A block-diagram line joins only two boxes that a cable core joins; DIAGRAM_CABLE_FANOUT is gone.</li>
-<li>Declare a device's PE pin with <code>d.earth(m1.motor["PE"])</code>; author a PE terminal strip only when one is built.</li>
+<li>Declare a device's PE pin with <code>fr.earth(m1.motor["PE"])</code>; author a PE terminal strip only when one is built.</li>
 </ul>
 <h2 id="new-in-02345">New in 0.23.45</h2>
 <ul>
@@ -2581,7 +2608,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

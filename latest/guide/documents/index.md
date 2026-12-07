@@ -66,7 +66,7 @@ class Cabinet(NamedTuple):
 def terminal_cabinet(c):
     x1 = c.terminal_strip("X1", "DEMO-TB-2.5", 2, description="Field strip")
     f1 = c.device("F1", "DEMO-FUSE-ABAT")
-    c.series(x1, f1.element, x1, wire=(BK, 1.5))
+    fr.series(x1, f1.element, x1, wire=(BK, 1.5))
     return Cabinet()
 
 
@@ -148,7 +148,7 @@ def board(u):
     x1 = u.device("X1", "DEMO-CONN-2P", interface=True)
     x2 = u.terminal_strip("X2", "DEMO-TB-2.5", 3)
     h1 = u.device("H1", "DEMO-LAMP-24")
-    u.series(x2, h1.lamp, x2, wire=(BK, 0.5))
+    fr.series(x2, h1.lamp, x2, wire=(BK, 0.5))
     return Io(x1)
 
 

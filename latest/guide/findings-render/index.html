@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/findings-render/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/findings-render/">
       
       
       
@@ -821,6 +821,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -1879,7 +1906,7 @@
 <td>render</td>
 <td>Fransys</td>
 <td>A reference marker has no clear place on its page, so it stands at its preferred place, where its box meets other ink; the message names its pin and page. The drawing is complete; the marker is only less tidy.</td>
-<td>Nothing to do: Fransys places the marker at its next free slot in a later release (NEXT-SLOT).</td>
+<td>Nothing to do: Fransys steps a stub out to its next free slot where one is left, and a marker is reported only where its side has none.</td>
 </tr>
 <tr>
 <td><a id="marker_unplaced"></a>MARKER_UNPLACED</td>
@@ -1903,7 +1930,7 @@
 <td>render</td>
 <td>consumer</td>
 <td>A box is drawn but belongs to no block, or to more than one, so layout places it by no rule; the message names it.</td>
-<td>Wire <subject> to one function block, or remove it. Write: d.series(a, b, ...) to draw it in a block.</td>
+<td>Wire <subject> to one function block, or remove it. Write: fr.series(a, b, ...) to draw it in a block.</td>
 </tr>
 <tr>
 <td><a id="no_cell"></a>NO_CELL</td>
@@ -2023,7 +2050,7 @@
 <td>render</td>
 <td>consumer</td>
 <td>A net joins a pin on one half of a generic box to a column of parts hung on its other half, so it is drawn as a tag pair, not a wire round the box (CROSS-HALF-TAGS).</td>
-<td>Wire the parts to the box pins in one path. Write: d.series(<subject>, <other>)</td>
+<td>Wire the parts to the box pins in one path. Write: fr.series(<subject>, <other>)</td>
 </tr>
 <tr>
 <td><a id="terminal_off_page"></a>TERMINAL_OFF_PAGE</td>
@@ -2142,7 +2169,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

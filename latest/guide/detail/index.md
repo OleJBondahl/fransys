@@ -8,7 +8,7 @@ series pairs poles and takes the next free terminal or core, and layout reads it
 | call | only for |
 |---|---|
 | `X1[3]`, `.inner`, `.outer` | a terminal whose number or side is fixed: a published pinout, or several wires on one terminal |
-| `d.pair(a, w1, b)` | a signal pair through a cable, pin for pin, with no line or load side; it is a verb, not a detail |
+| `fr.pair(a, w1, b)` | a signal pair through a cable, pin for pin, with no line or load side; it is a verb, not a detail |
 | `W1.core(BN, a, b)` | a core whose colour or number a termination plan fixes |
 
 A real circuit that no core call and no row here can write is a gap in Fransys. Report it with its
@@ -16,15 +16,15 @@ smallest shape.
 
 ## Bare pins in a series
 
-`d.series(a, b, wire=(BU, 0.75))` draws one wire between two named pins. `wire=` takes a size, a table of rows,
+`fr.series(a, b, wire=(BU, 0.75))` draws one wire between two named pins. `wire=` takes a size, a table of rows,
 a `(colour, size)`, or one `(colour, size)` per pole in a tuple. A size or a table takes the row of the net.
 More than two pins draw a chain, one wire per neighbouring pair, and a pin stands anywhere in a series. A strip
-or a run as a pin stands for its next free terminal. Use a bare-pin series only for a wire no core call can write: a pinout the plan fixes, a swap, or a jumper between two named pins. For a supply, a rail or a function with a line side, use the ordinary `d.series`.
+or a run as a pin stands for its next free terminal. Use a bare-pin series only for a wire no core call can write: a pinout the plan fixes, a swap, or a jumper between two named pins. For a supply, a rail or a function with a line side, use the ordinary `fr.series`.
 
 ### A wire with no row
 
 A bare number is always a size. A row's value in a table is a colour or a `(colour, size)`, never a
-bare number. When `d.series` cannot give a wire its row as written, the row is
+bare number. When `fr.series` cannot give a wire its row as written, the row is
 read at build end from the rails its net carries. Only rails of the wire's own unit and the units
 below it count. A rail never crosses a unit boundary from its container.
 
@@ -41,8 +41,8 @@ d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
 h1 = d.device("H1", "DEMO-LAMP-24")
 h2 = d.device("H2", "DEMO-LAMP-24")
-d.series(x1[1], h1[1], wire=(BU, 0.75))
-d.series(x1[2], h1[2], h2[2], wire=(BU, 0.75))
+fr.series(x1[1], h1[1], wire=(BU, 0.75))
+fr.series(x1[2], h1[2], h2[2], wire=(BU, 0.75))
 ```
 
 ### Equipment others supply
@@ -57,13 +57,13 @@ d = fr.design("demo_parts")
 x8 = d.terminal_strip("X8", None, 4, external=True)
 q8 = d.device("Q8", None, external=True, pins=("L1", "L2", "L3", "N", "PE"))
 d.ac_supply("S", 400, q8["L1"], q8["L2"], q8["L3"], n=q8["N"])
-d.series(x8[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))
+fr.series(x8[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))
 ```
 
 ### Fixed terminals
 
 `X1[3]` takes terminal 3 and `.inner` or `.outer` names its side. A series enters a strip at the
-right side by itself: a bare `x[i]` lands on the side facing the unit that holds the other end, and `x[i].outer` writes a field end. `.outer` and `.inner` decide which column of the terminal CSV a wire lands in. Name a side only when the plan fixes the field end; `d.series(x1[3].outer, f1.element)` takes it too. Otherwise the series picks the side that faces another unit's pin or terminal; next to a device or function, it keeps the default side. A series may also start at a pin: `d.series(k1.coil["A1"], a1.di_1)`.
+right side by itself: a bare `x[i]` lands on the side facing the unit that holds the other end, and `x[i].outer` writes a field end. `.outer` and `.inner` decide which column of the terminal CSV a wire lands in. Name a side only when the plan fixes the field end; `fr.series(x1[3].outer, f1.element)` takes it too. Otherwise the series picks the side that faces another unit's pin or terminal; next to a device or function, it keeps the default side. A series may also start at a pin: `fr.series(k1.coil["A1"], a1.di_1)`.
 
 ```python
 import fransys as fr
@@ -73,17 +73,17 @@ d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
 h1 = d.device("H1", "DEMO-LAMP-24")
 with d.function("FEED", "Lamp feed"):
-    d.series(x1[1], h1[1], wire=(BU, 0.75))
-d.series(x1[2].outer, h1[2], wire=(BU, 0.75))
+    fr.series(x1[1], h1[1], wire=(BU, 0.75))
+fr.series(x1[2].outer, h1[2], wire=(BU, 0.75))
 ```
 
 ### A device's connection to PE
 
-Declare it with `d.earth(m1.motor["PE"])`. The pin draws its earth symbol with no designation; the mechanical drawing or the electrician decides where the wire lands. Author a PE terminal strip only when one is really built.
+Declare it with `fr.earth(m1.motor["PE"])`. The pin draws its earth symbol with no designation; the mechanical drawing or the electrician decides where the wire lands. Author a PE terminal strip only when one is really built.
 
 ### One wire to a PE terminal
 
-A cable's green-yellow core is the core way (`series.md`, Earth pins). A single wire is a detail.
+A cable's green-yellow core is the core way (`series.md`, Earth pins). A single wire is a detail. The wire draws to an unflagged terminal with no earth symbol on it; flag the strip (`rail=True`) to draw the rail symbols.
 
 ```python
 import fransys as fr
@@ -93,8 +93,8 @@ d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
 pe = x1.run("PE", 2, bridged=True)
 m1 = d.device("M1", "DEMO-MOTOR-4KW")
-d.series(m1.motor["PE"], pe[1], wire=(GNYE, 2.5))
-d.earth(m1.motor["PE"], pe[1])
+fr.series(m1.motor["PE"], pe[1], wire=(GNYE, 2.5))
+fr.earth(m1.motor["PE"], pe[1])
 ```
 
 ## W1.core
@@ -157,13 +157,13 @@ x0 = d.terminal_strip("X0", "DEMO-TB-2.5")
 ac = d.ac_supply("400V", 230, x0[1], x0[2], x0[3])
 k1, k2, k3 = (d.device(tag, "DEMO-CTR-3P-24") for tag in ("K1", "K2", "K3"))
 xm = d.terminal_strip("X2", "DEMO-TB-2.5", 6)
-d.series(ac, k1.main, xm, wire=WIRE)
+fr.series(ac, k1.main, xm, wire=WIRE)
 for pole, delta_load in enumerate((6, 4, 5)):  # K3 pole 1 joins U1-W2, 2 V1-U2, 3 W1-V2
     line, load = str(2 * pole + 1), str(2 * pole + 2)
-    d.series(xm[pole + 1], k3.main[line], wire=WIRE)
-    d.series(k3.main[load], xm[delta_load], wire=WIRE)
-    d.series(xm[pole + 4], k2.main[line], wire=WIRE)
-d.series(k2.main["2"], k2.main["4"], k2.main["6"], wire=WIRE)
+    fr.series(xm[pole + 1], k3.main[line], wire=WIRE)
+    fr.series(k3.main[load], xm[delta_load], wire=WIRE)
+    fr.series(xm[pole + 4], k2.main[line], wire=WIRE)
+fr.series(k2.main["2"], k2.main["4"], k2.main["6"], wire=WIRE)
 ```
 
 The winding ends are written as pin series for two reasons. Each end is a fixed terminal, since the motor
@@ -171,7 +171,7 @@ plate fixes which end is U2. The star bridge joins three load-side pins that no 
 
 ## Reversing starter
 
-`d.parallel` of two contactors shares the poles in order, so it makes no phase swap. Until an option
+`fr.parallel` of two contactors shares the poles in order, so it makes no phase swap. Until an option
 for a swap lands, write the reverse contactor's crossing with a pin series: K2's line poles 2
 and 3 take L3 and L2.
 
@@ -185,17 +185,17 @@ x0 = d.terminal_strip("X0", "DEMO-TB-2.5")
 ac = d.ac_supply("400V", 230, x0[1], x0[2], x0[3])
 k1, k2 = (d.device(tag, "DEMO-CTR-3P-24") for tag in ("K1", "K2"))
 xm = d.terminal_strip("X2", "DEMO-TB-2.5", 3)
-d.series(ac, k1.main, xm, wire=WIRE)
+fr.series(ac, k1.main, xm, wire=WIRE)
 for line, crossed in (("1", "1"), ("3", "5"), ("5", "3")):
-    d.series(k1.main[line], k2.main[crossed], wire=WIRE)
+    fr.series(k1.main[line], k2.main[crossed], wire=WIRE)
 for pole, terminal in enumerate((1, 2, 3)):
-    d.series(k2.main[str(2 * pole + 2)], xm[terminal], wire=WIRE)
+    fr.series(k2.main[str(2 * pole + 2)], xm[terminal], wire=WIRE)
 ```
 
 ## Flat wiring and fixed terminals on a page
 
 Two drawing effects need a detail call to show, and `drawing.md` states the rules. Point-to-point
-`d.series` hops of bare pins with no declared supply give layout nets only, and one large connected circuit
+`fr.series` hops of bare pins with no declared supply give layout nets only, and one large connected circuit
 crowds a page. Declare the supply and write each path as a series. Check the result through
 `fr.readability` and the listings, not by position. A terminal point takes only the conductors its part
 states, so two lamps share one terminal of a two-conductor part (`DEMO-TB-2.5-TWIN`). Both layouts, two lamps to a terminal or one each, draw no link marker. The supply feeds a bridged 24 V strip and a bridged 0 V strip, and each lamp lands on a free point of each.
@@ -239,14 +239,14 @@ def markers(own):
         psu = c.device("G1", "DEMO-PSU-24")
         run = c.terminal_strip("X1", "DEMO-TB-2.5-TWIN").run("24V", 40, bridged=True)
         zero = c.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run("0V", 40, bridged=True)
-        c.series(psu.output["+"], run[1], wire=(BU, 0.75))
-        c.series(zero[1], psu.output["-"], wire=(BU, 0.75))
+        fr.series(psu.output["+"], run[1], wire=(BU, 0.75))
+        fr.series(zero[1], psu.output["-"], wire=(BU, 0.75))
         c.dc_supply("24VDC", plus=run[1], minus=zero[1], voltage=24)
         for i in range(1, 31):
             with c.function(f"F{i}", f"Lamp {i}"):
                 lamp = c.device(f"H{i}", "DEMO-LAMP-24")
-                c.series(run[i + 1] if own else run[2 + (i - 1) // 2], lamp.lamp["1"], wire=(BU, 0.75))
-                c.series(lamp.lamp["2"], zero[i + 1] if own else zero[2 + (i - 1) // 2], wire=(BU, 0.75))
+                fr.series(run[i + 1] if own else run[2 + (i - 1) // 2], lamp.lamp["1"], wire=(BU, 0.75))
+                fr.series(lamp.lamp["2"], zero[i + 1] if own else zero[2 + (i - 1) // 2], wire=(BU, 0.75))
 
     tables = built(body).model.tables
     assert "layout.page" in tables
@@ -262,7 +262,7 @@ assert markers(own=True) == 0
 `d.layout` advises the drawing and connects nothing: `chain`, `order`,
 `sheet` and `profile`. Add it last, only where the structure
 leaves the drawing a choice.
-A net from a pin on one half of a box to a column hung on the other half draws as a tag pair, not a wire round the box. It gives one `TAG_ACROSS_BODY` warning per box. Wire the parts to the box pins in one path with `d.series`.
+A net from a pin on one half of a box to a column hung on the other half draws as a tag pair, not a wire round the box. It gives one `TAG_ACROSS_BODY` warning per box. Wire the parts to the box pins in one path with `fr.series`.
 
 The profile keywords, and the rule that a unit sets its own, are in [`layout-numbers.md`](../layout-numbers/index.md#profile-keywords).
 
@@ -274,6 +274,6 @@ with d.function("RUN", "Pump run") as run:
     d.device("K1", "DEMO-RLY-2CO-24")
 with d.function("LAMPS", "Lamps") as lamps:
     d.device("H1", "DEMO-LAMP-24")
-d.layout.order(run, lamps)
+fr.layout.order(run, lamps)
 d.layout.profile(hide_unused_pins=True)
 ```

@@ -40,12 +40,12 @@ def measured(c):
     psu = c.device("G1", "DEMO-PSU-24")
     plus = c.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     minus = c.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
-    c.series(psu.output["+"], plus, wire=(BU, 0.75))
-    c.series(minus, psu.output["-"], wire=(BU, 0.75))
+    fr.series(psu.output["+"], plus, wire=(BU, 0.75))
+    fr.series(minus, psu.output["-"], wire=(BU, 0.75))
     for i in range(1, 6):
         k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
         h = c.device(f"H{i}", "DEMO-LAMP-24")
-        c.series(plus, k.co_1.no, h.lamp, minus, wire=(BU, 0.75))
+        fr.series(plus, k.co_1.no, h.lamp, minus, wire=(BU, 0.75))
     return Cabinet()
 
 
@@ -92,7 +92,7 @@ def rows_unit(c):
     dc = c.dc_supply("24VDC", c.device("G1", "DEMO-PSU-24").output)
     k = c.device("K1", "DEMO-RLY-2CO-24")
     h = c.device("H1", "DEMO-LAMP-24")
-    c.series(dc.plus, k.co_1.no, h.lamp, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, k.co_1.no, h.lamp, dc.minus, wire=(BU, 0.75))
     return Cabinet()
 
 

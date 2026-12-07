@@ -86,6 +86,17 @@ may share a cover path.
 
 Does not build, render or read files at render time; has no `notes` argument.
 
+### earth
+
+```python
+def earth(*pins: Port | Terminal) -> None
+```
+
+Core: Join the pins to protective earth, one `PE` net.
+
+Does not take a name or a net kind; a terminal lands on its inner side. A later call in
+the same design adds its pins to that design's one `PE` net.
+
 ### export_names
 
 ```python
@@ -115,6 +126,37 @@ the part file and line already in the message. Zero libraries give `()`.
 
 Does not build a model, load a library into a Draft or raise on findings.
 
+### mate
+
+```python
+def mate(a: Device | Fn, b: Device | Fn) -> None
+```
+
+Core: Plug connector `a` into connector `b`.
+
+Does not take pins, strings or terminals; a device needs exactly one function.
+
+### pair
+
+```python
+def pair(a: object, cable: Cable, b: object) -> None
+```
+
+Core: Join `a` to `b` through `cable`, pin for pin: core i joins `a`'s pin i to `b`'s pin i.
+
+An end is terminals (`x8[1:3]`), a function (`b1.sig`) or pins (`b1.sig.pins[:2]`).
+Does not read a side, take `wire=`, or accept a strip or a device.
+
+### parallel
+
+```python
+def parallel(*members: object) -> Parallel
+```
+
+Core: Group `members` so a series puts each between the previous load and the next line.
+
+Does not connect anything by itself.
+
 ### parts
 
 ```python
@@ -142,6 +184,17 @@ Detail: the text of the typed parts module for the libraries `sources` name.
 For typed part classes in your editor. Try `fr.design(...)` with an MPN string first.
 
 Does not write a file: `python -m fransys parts-module` does.
+
+### poles
+
+```python
+def poles(*functions: object, selector: bool=False) -> Poles
+```
+
+Core: Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.
+
+A changeover group gives `q.no` and `q.nc`; `selector=True` turns its throws to the line.
+Does not wire anything: a series wires the group.
 
 ### readability
 
@@ -226,6 +279,20 @@ the URL of its code's findings row. INFO notes print counted per code on one lin
 The text only reads the findings and their `CodeInfo`; it adds no rule of its own.
 
 Does not write files, raise on an ERROR, or drop a finding.
+
+### series
+
+```python
+def series(*elements: object, wire: WireArg=None, net: str | None=None) -> None
+```
+
+Core: Wire the elements end to end: each one's load to the next one's line, one wire per pole.
+
+`wire=` is a size, a table of rows, one `(colour, size)`, or one per pole in a tuple;
+`fr.BUSBAR` or `fr.TRACE` joins by a link of that kind: no wire, the pins share a net.
+`net=` names the net the wired pins belong to; every call naming it adds to the one net.
+The handles must belong to one design, or to a unit's interface strip and its container's.
+Does not create devices or decide the drawing.
 
 ### settings
 
@@ -660,10 +727,10 @@ class Throw
 
 One throw of changeovers in a series: line at the common, load at the throw.
 
-A selector (its throws on the line side, or a `d.poles` group with `selector=True`) is
+A selector (its throws on the line side, or a `fr.poles` group with `selector=True`) is
 entered at the throws and left at the commons. Several functions are one pole each, in order.
 
-Does not wire by itself: it stands in a `d.series` call.
+Does not wire by itself: it stands in a `fr.series` call.
 
 ### TypedDevice
 
@@ -818,4 +885,10 @@ derive: submodule
 
 ```python
 elecdef: submodule
+```
+
+### layout
+
+```python
+layout: _LayoutVerbs
 ```

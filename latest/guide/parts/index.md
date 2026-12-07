@@ -51,7 +51,7 @@ misspelt name is a ty error.
 The `part` argument of `d.device` is a string or a generated class. A string is checked when you
 build. Two part names that map to one attribute fail generation, and so do two pins of one function.
 
-A function stands in a `d.series` when its line side is known: a coil's A1 and a contact's odd pin give it, else state `side`.
+A function stands in a `fr.series` when its line side is known: a coil's A1 and a contact's odd pin give it, else state `side`.
 
 ```toml
 [[function.port]]
@@ -59,9 +59,9 @@ name = "output_1"
 side = "line"
 ```
 
-`side` is `line` for the pin that stands toward the supply, or `load`. A two-pin output with no `side` is wired pin by pin: `d.series(f.output_1, x1[3], wire=(BU, 0.75))`.
+`side` is `line` for the pin that stands toward the supply, or `load`. A two-pin output with no `side` is wired pin by pin: `fr.series(f.output_1, x1[3], wire=(BU, 0.75))`.
 
-A pin that sources a wiring row, such as a drive's `U`, `V` and `W` outputs, states it with `source_row = "AC_L1"` (any `WiringRow` name). A `d.series` wire from that pin then takes the row's colour without `wire=`.
+A pin that sources a wiring row, such as a drive's `U`, `V` and `W` outputs, states it with `source_row = "AC_L1"` (any `WiringRow` name). A `fr.series` wire from that pin then takes the row's colour without `wire=`.
 
 The module records the library's digest. `fr.design(P, ...)` compares that digest with the
 library it loads and raises an error naming the command above when the module is stale. A

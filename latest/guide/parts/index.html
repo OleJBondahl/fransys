@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/parts/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/parts/">
       
       
       
@@ -1088,6 +1088,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -2218,13 +2245,13 @@ The pin is also <code>k.main["1/L1"]</code>. Pass <code>interface=</code> a tupl
 misspelt name is a ty error.</p>
 <p>The <code>part</code> argument of <code>d.device</code> is a string or a generated class. A string is checked when you
 build. Two part names that map to one attribute fail generation, and so do two pins of one function.</p>
-<p>A function stands in a <code>d.series</code> when its line side is known: a coil's A1 and a contact's odd pin give it, else state <code>side</code>.</p>
+<p>A function stands in a <code>fr.series</code> when its line side is known: a coil's A1 and a contact's odd pin give it, else state <code>side</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="k">[[function.port]]</span>
 <span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"output_1"</span>
 <span class="n">side</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"line"</span>
 </code></pre></div>
-<p><code>side</code> is <code>line</code> for the pin that stands toward the supply, or <code>load</code>. A two-pin output with no <code>side</code> is wired pin by pin: <code>d.series(f.output_1, x1[3], wire=(BU, 0.75))</code>.</p>
-<p>A pin that sources a wiring row, such as a drive's <code>U</code>, <code>V</code> and <code>W</code> outputs, states it with <code>source_row = "AC_L1"</code> (any <code>WiringRow</code> name). A <code>d.series</code> wire from that pin then takes the row's colour without <code>wire=</code>.</p>
+<p><code>side</code> is <code>line</code> for the pin that stands toward the supply, or <code>load</code>. A two-pin output with no <code>side</code> is wired pin by pin: <code>fr.series(f.output_1, x1[3], wire=(BU, 0.75))</code>.</p>
+<p>A pin that sources a wiring row, such as a drive's <code>U</code>, <code>V</code> and <code>W</code> outputs, states it with <code>source_row = "AC_L1"</code> (any <code>WiringRow</code> name). A <code>fr.series</code> wire from that pin then takes the row's colour without <code>wire=</code>.</p>
 <p>The module records the library's digest. <code>fr.design(P, ...)</code> compares that digest with the
 library it loads and raises an error naming the command above when the module is stale. A
 whitespace edit in a part file is not stale; any changed fact is. The efficient level of the
@@ -2571,7 +2598,7 @@ It prints its holder's designation and has no row or netlist line, and draws not
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/units/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/units/">
       
       
       
@@ -956,6 +956,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -1953,7 +1980,7 @@ finding is raised, and the device is no interface field. A device the unit retur
 too. A function declared unused but wired gives <code>UNUSED_POINT_WIRED</code>. The tuple the function returns names the devices a
 container can reach: <code>io.X1</code> is the field <code>X1</code>. A misspelt field is a type-checker error. A field may hold a nested unit's interface field. That connector, strip, run or terminal becomes this unit's interface too, one level at a time, and prints its full path. The black box a page draws for a nested unit is the unit directly in the page's unit that holds it. A field that holds a strip, a run or a terminal is
 typed <code>fr.TerminalStrip</code>, <code>fr.Run</code> or <code>fr.Terminal</code>.
-<code>d.series</code> from a container reach the unit strip's free boundary terminals, the PE core the unit's PE run, and never add one.
+<code>fr.series</code> from a container reach the unit strip's free boundary terminals, the PE core the unit's PE run, and never add one.
 Carry a strip or a run in the interface when a container wires several terminals in one series, as <code>io.x5[1:5]</code>. Separate <code>fr.Terminal</code> fields cannot be sliced.</p>
 <p>A device with several functions takes the names of the boundary ones: <code>interface=("x1",),
 unused=("x2",)</code>. <code>True</code> takes every function. A name the part lacks raises and lists its
@@ -2042,10 +2069,10 @@ and a point listed twice raises <code>UNUSED_LISTED_TWICE</code>.</p>
 <span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
 <span class="n">pc</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">cabinet</span><span class="p">,</span> <span class="s2">"PC"</span><span class="p">)</span>
 <span class="n">lamp</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"H1"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
-<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">pc</span><span class="o">.</span><span class="n">x3</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">lamp</span><span class="p">[</span><span class="s2">"1"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"RD"</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">))</span>
-<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">pc</span><span class="o">.</span><span class="n">x3</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">lamp</span><span class="p">[</span><span class="s2">"2"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BU"</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">pc</span><span class="o">.</span><span class="n">x3</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">lamp</span><span class="p">[</span><span class="s2">"1"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"RD"</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">pc</span><span class="o">.</span><span class="n">x3</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">lamp</span><span class="p">[</span><span class="s2">"2"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BU"</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">))</span>
 <span class="n">m1</span><span class="p">,</span> <span class="n">m2</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"U1"</span><span class="p">,</span> <span class="s2">"DEMO-MODULE-2P-COM4"</span><span class="p">),</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"U2"</span><span class="p">,</span> <span class="s2">"DEMO-MODULE-2P-COM4"</span><span class="p">)</span>
-<span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">m1</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">m2</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"RD"</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">m1</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">m2</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"RD"</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
 <span class="n">d</span><span class="o">.</span><span class="n">unused</span><span class="p">(</span><span class="n">pc</span><span class="o">.</span><span class="n">x3</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">pc</span><span class="o">.</span><span class="n">x3</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">m1</span><span class="o">.</span><span class="n">minus</span><span class="p">,</span> <span class="n">m2</span><span class="o">.</span><span class="n">minus</span><span class="p">)</span>  <span class="c1"># two boundary points and two ports left open on purpose</span>
 <span class="k">assert</span> <span class="ow">not</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">d</span><span class="p">))</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">code</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"BOUNDARY_UNCONNECTED"</span><span class="p">,</span> <span class="s2">"FUNCTION_HALF_CONNECTED"</span><span class="p">}]</span>
 </code></pre></div>
@@ -2082,14 +2109,14 @@ takes the name, the revision and the variant, and returns the decorated unit.</p
 </code></pre></div>
 <h2 id="reaching-a-unit-from-outside">Reaching a unit from outside</h2>
 <p>A container reaches a unit's connector with a cable core onto its pin, <code>d.cable("W1", P.CBL).core(1, plug[1], io.X1[1])</code>.
-A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused for now (<code>MATES_DISABLED</code>). A <code>d.series</code> wire onto a male or female connector of a nested
+A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused for now (<code>MATES_DISABLED</code>). A <code>fr.series</code> wire onto a male or female connector of a nested
 unit gives the warning <code>CONNECTOR_WIRED_WITHOUT_MATE</code>; a cable core onto it and a screw terminal give none.</p>
 <p>A unit built alone, with nothing outside it, leaves its interface unconnected, and
 <code>BOUNDARY_UNCONNECTED</code> stays silent: an open interface is what the next integrator connects.
 The finding fires once the unit sits inside something larger and an interface device is neither
 wired nor <code>unused</code>.
-A terminal joined only by <code>d.earth</code> counts as open too: give it <code>interface=False</code>, or earth it in the parent with <code>d.earth</code>.</p>
-<p>Nets do not cross a unit boundary. Join across it with <code>d.series(a, b, wire=...)</code>. A net with pins in two units that no wire joins gives
+A terminal joined only by <code>fr.earth</code> counts as open too: give it <code>interface=False</code>, or earth it in the parent with <code>fr.earth</code>.</p>
+<p>Nets do not cross a unit boundary. Join across it with <code>fr.series(a, b, wire=...)</code>. A net with pins in two units that no wire joins gives
 <code>NET_ACROSS_UNIT_BOUNDARY_OPEN</code> or <code>NET_ACROSS_UNIT_BOUNDARY_JOINED</code>, which names the net and the boundary pin.</p>
 <p>The container below wires terminal 1 of strip unit <code>U1</code> to terminal 1 of strip unit <code>U2</code>. The wire
 goes through the container, and each unit's strip is seen from outside through its interface field <code>x1</code>.</p>
@@ -2120,7 +2147,7 @@ goes through the container, and each unit's strip is seen from outside through i
 <span class="k">def</span><span class="w"> </span><span class="nf">cabinet</span><span class="p">(</span><span class="n">d</span><span class="p">):</span>
     <span class="n">a</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">supply</span><span class="p">,</span> <span class="s2">"U1"</span><span class="p">)</span>
     <span class="n">b</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">load</span><span class="p">,</span> <span class="s2">"U2"</span><span class="p">)</span>
-    <span class="n">d</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">x1</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">b</span><span class="o">.</span><span class="n">x1</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BU"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">x1</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">b</span><span class="o">.</span><span class="n">x1</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BU"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">Cabinet</span><span class="p">()</span>
 
 
@@ -2146,7 +2173,7 @@ child of the board: <code>parent=board</code>. The enclosure receptacles are not
 stay in the enclosure. For the board's parts and nets to draw, the board must be the only top-level
 device of its own unit. So make the board assembly its own unit: the board plus its mounted parts.
 Nest that unit in the enclosure unit, which holds the receptacles. Join the board's interface
-connector to the receptacles with <code>d.series(..., wire=...)</code>; the wire crosses the unit
+connector to the receptacles with <code>fr.series(..., wire=...)</code>; the wire crosses the unit
 boundary and draws as a boundary connection. The board's parts draw on the board unit's pages, not
 the enclosure's. A board that shares its unit with another top-level device is refused: <code>BOARD_SHARES_UNIT</code> is an ERROR
 that names the board; give it a unit of its own.</p>
@@ -2353,7 +2380,7 @@ documents and lists. A unit's release name is the <code>unit=</code> value. The 
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

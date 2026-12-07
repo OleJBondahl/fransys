@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/documents/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/documents/">
       
       
       
@@ -962,6 +962,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -2041,7 +2068,7 @@ PDF's page count.</p>
 <span class="k">def</span><span class="w"> </span><span class="nf">terminal_cabinet</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
     <span class="n">x1</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Field strip"</span><span class="p">)</span>
     <span class="n">f1</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"F1"</span><span class="p">,</span> <span class="s2">"DEMO-FUSE-ABAT"</span><span class="p">)</span>
-    <span class="n">c</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">f1</span><span class="o">.</span><span class="n">element</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BK</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">f1</span><span class="o">.</span><span class="n">element</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BK</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">Cabinet</span><span class="p">()</span>
 
 
@@ -2188,7 +2215,7 @@ passes its release name. A unit added with <code>d.add(fn, "U1")</code> is named
     <span class="n">x1</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-CONN-2P"</span><span class="p">,</span> <span class="n">interface</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">x2</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
     <span class="n">h1</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"H1"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
-    <span class="n">u</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x2</span><span class="p">,</span> <span class="n">h1</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BK</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">))</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x2</span><span class="p">,</span> <span class="n">h1</span><span class="o">.</span><span class="n">lamp</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BK</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">Io</span><span class="p">(</span><span class="n">x1</span><span class="p">)</span>
 
 
@@ -2291,7 +2318,7 @@ document's subject, as the unit example on this page does.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/findings-validators/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/findings-validators/">
       
       
       
@@ -821,6 +821,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -1806,7 +1833,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A two-port coil, load, contact, switch, protection or actuator is connected at one port and open at the other.</td>
-<td>Wire both ports of the function. Write: d.series(a, b)</td>
+<td>Wire both ports of the function. Write: fr.series(a, b)</td>
 </tr>
 <tr>
 <td><a id="gnye_not_pe_declared"></a>GNYE_NOT_PE_DECLARED</td>
@@ -1814,7 +1841,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A green-yellow conductor is on a net that a declared net lists and that is not PE (IEC 60445 keeps green-yellow for PE).</td>
-<td>Use green-yellow only on the PE net, which <code>d.earth</code> declares. Write: d.earth(*pins)</td>
+<td>Use green-yellow only on the PE net, which <code>fr.earth</code> declares. Write: fr.earth(*pins)</td>
 </tr>
 <tr>
 <td><a id="gnye_not_pe_undeclared"></a>GNYE_NOT_PE_UNDECLARED</td>
@@ -1822,7 +1849,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A green-yellow conductor is on a net that is not PE and that no declared net lists (IEC 60445 keeps green-yellow for PE).</td>
-<td>Use green-yellow only on the PE net, which <code>d.earth</code> declares. Write: d.earth(*pins)</td>
+<td>Use green-yellow only on the PE net, which <code>fr.earth</code> declares. Write: fr.earth(*pins)</td>
 </tr>
 <tr>
 <td><a id="harness_holds_plc_module"></a>HARNESS_HOLDS_PLC_MODULE</td>
@@ -1870,7 +1897,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A mate end is not a connector or terminal (a relay coil, say).</td>
-<td>Mate only connector or terminal functions. Write: d.mate(plug, connector)</td>
+<td>Mate only connector or terminal functions. Write: fr.mate(plug, connector)</td>
 </tr>
 <tr>
 <td><a id="mate_port_mismatch"></a>MATE_PORT_MISMATCH</td>
@@ -1878,7 +1905,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A mate's two functions have different port names, so some ports have no counterpart.</td>
-<td>Mate two connectors whose port names match, so every port has a counterpart. Write: d.mate(j1, j2)</td>
+<td>Mate two connectors whose port names match, so every port has a counterpart. Write: fr.mate(j1, j2)</td>
 </tr>
 <tr>
 <td><a id="net_across_unit_boundary_joined"></a>NET_ACROSS_UNIT_BOUNDARY_JOINED</td>
@@ -1886,7 +1913,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A declared net joins pins in different units and no wire joins it, but every boundary pin has another way across; a net does not cross a unit boundary.</td>
-<td>Join across the boundary with a wire, and keep nets inside one unit. Write: d.series(a, b, wire=...)</td>
+<td>Join across the boundary with a wire, and keep nets inside one unit. Write: fr.series(a, b, wire=...)</td>
 </tr>
 <tr>
 <td><a id="net_across_unit_boundary_open"></a>NET_ACROSS_UNIT_BOUNDARY_OPEN</td>
@@ -1894,7 +1921,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A declared net joins pins in different units, no wire joins it, and a boundary pin has no other way across; a net does not cross a unit boundary.</td>
-<td>Join across the boundary with a wire, and keep nets inside one unit. Write: d.series(a, b, wire=...)</td>
+<td>Join across the boundary with a wire, and keep nets inside one unit. Write: fr.series(a, b, wire=...)</td>
 </tr>
 <tr>
 <td><a id="net_potential_conflict"></a>NET_POTENTIAL_CONFLICT</td>
@@ -1918,15 +1945,15 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A declared net's ports fall into more than one physical net, and no single board holds them all. Not for the PE net.</td>
-<td>Put every port of the declared net on one board, or wire them into one net. Write: d.series(a, b)</td>
+<td>Put every port of the declared net on one board, or wire them into one net. Write: fr.series(a, b)</td>
 </tr>
 <tr>
 <td><a id="order_group_draws_nothing"></a>ORDER_GROUP_DRAWS_NOTHING</td>
 <td>ERROR</td>
 <td>build</td>
 <td>consumer</td>
-<td>A <code>d.layout.order</code> hint names a group in which no function is drawn: its devices are drawn in another group (a series written there draws them there) or it holds none. The message names the group and where its members are drawn.</td>
-<td>Order the group the message names as the one its members are drawn in, or drop the hint. Write: d.layout.order(run, lamps)</td>
+<td>A <code>fr.layout.order</code> hint names a group in which no function is drawn: its devices are drawn in another group (a series written there draws them there) or it holds none. The message names the group and where its members are drawn.</td>
+<td>Order the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.order(run, lamps)</td>
 </tr>
 <tr>
 <td><a id="part_pole_without_side"></a>PART_POLE_WITHOUT_SIDE</td>
@@ -1942,7 +1969,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A protective (green-yellow) core of a cable lands on no PE pin (no series, or parked off the PE net), so it would print spare.</td>
-<td>Give the cabinet a PE terminal, join the device's PE pin to protective earth with d.earth, and run the cable's series to the device so the core lands on its PE pin. Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); d.earth(m1.motor["PE"], pe[1]); d.series(x1[1:4], w1, m1.motor)</td>
+<td>Give the cabinet a PE terminal, join the device's PE pin to protective earth with fr.earth, and run the cable's series to the device so the core lands on its PE pin. Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); fr.earth(m1.motor["PE"], pe[1]); fr.series(x1[1:4], w1, m1.motor)</td>
 </tr>
 <tr>
 <td><a id="pe_not_gnye"></a>PE_NOT_GNYE</td>
@@ -1950,7 +1977,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A single wire on a PE net is not green-yellow (an empty colour is not a finding).</td>
-<td>Colour a PE wire green-yellow. Write: d.series(a, b, wire=(fr.colours.GNYE, 0.75))</td>
+<td>Colour a PE wire green-yellow. Write: fr.series(a, b, wire=(fr.colours.GNYE, 0.75))</td>
 </tr>
 <tr>
 <td><a id="pe_port_off_pe"></a>PE_PORT_OFF_PE</td>
@@ -1958,7 +1985,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A port with role PE is on a net that is not PE.</td>
-<td>Put a port with role PE on the PE net. Write: d.earth(*pins)</td>
+<td>Put a port with role PE on the PE net. Write: fr.earth(*pins)</td>
 </tr>
 <tr>
 <td><a id="placement_duplicate"></a>PLACEMENT_DUPLICATE</td>
@@ -1990,7 +2017,7 @@
 <td>build</td>
 <td>consumer</td>
 <td>A device is wired to a PLC channel that carries its own settings (a name, routing, a scale or configured=False).</td>
-<td>Wire the device to a channel without settings. Write: d.series(K1.coil, A1.do_2)</td>
+<td>Wire the device to a channel without settings. Write: fr.series(K1.coil, A1.do_2)</td>
 </tr>
 <tr>
 <td><a id="plc_signal_name_twice"></a>PLC_SIGNAL_NAME_TWICE</td>
@@ -2166,7 +2193,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A wire or cable-product core colour is not a recognized IEC 60757 colour code (or combination).</td>
-<td>Use an IEC 60757 code: a base code, two combined, a base with a core number, or SH. Write: d.series(a, b, wire=(fr.colours.BU, 0.75))</td>
+<td>Use an IEC 60757 code: a base code, two combined, a base with a core number, or SH. Write: fr.series(a, b, wire=(fr.colours.BU, 0.75))</td>
 </tr>
 <tr>
 <td><a id="wire_on_two_harnesses"></a>WIRE_ON_TWO_HARNESSES</td>
@@ -2174,7 +2201,7 @@
 <td>validators</td>
 <td>consumer</td>
 <td>A wire joins plugs of two harnesses.</td>
-<td>Keep each wire within one harness, or join the two harnesses through a cable. Write: d.pair(a, w1, b)</td>
+<td>Keep each wire within one harness, or join the two harnesses through a cable. Write: fr.pair(a, w1, b)</td>
 </tr>
 </tbody>
 </table>
@@ -2213,7 +2240,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

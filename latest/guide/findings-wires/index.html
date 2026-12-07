@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.60/guide/findings-wires/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/findings-wires/">
       
       
       
@@ -821,6 +821,33 @@
     
   
   Settings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moving to 0.24
 
     
   </span>
@@ -1726,7 +1753,7 @@
 <td>render</td>
 <td>consumer</td>
 <td>The drawn ports of one physical net do not lie in one drawn piece: a port no wire, dot, link or reference reaches, or two pieces with no reference pair between them. A group the model joins with a port off the document needs each drawn piece to end in a stub that names a port of the group outside it.</td>
-<td>Give both ends a location so layout can route or cut them; check <code>layout.route</code>, <code>layout.symbol_placement</code> and <code>layout.page</code>. Wire the open end's function into a function block, or move its device into a unit. Write: d.series(a, b, ...) to draw it in its block.</td>
+<td>Give both ends a location so layout can route or cut them; check <code>layout.route</code>, <code>layout.symbol_placement</code> and <code>layout.page</code>. Wire the open end's function into a function block, or move its device into a unit. Write: fr.series(a, b, ...) to draw it in its block.</td>
 </tr>
 <tr>
 <td><a id="connection_to_undrawn"></a>CONNECTION_TO_UNDRAWN</td>
@@ -1790,7 +1817,7 @@
 <td>render</td>
 <td>consumer</td>
 <td>Two consecutive cells of a lane have no pin facing each other, or a facing pin on no net, so no wire is drawn between them; the message names the cells.</td>
-<td>Put the facing pins of <subject> and its neighbour on one net. Write: d.series(pin_a, pin_b).</td>
+<td>Put the facing pins of <subject> and its neighbour on one net. Write: fr.series(pin_a, pin_b).</td>
 </tr>
 <tr>
 <td><a id="missing_junction_dot"></a>MISSING_JUNCTION_DOT</td>
@@ -1806,7 +1833,7 @@
 <td>render</td>
 <td>consumer</td>
 <td>A net of two or more ends has under two drawn pins, so it is left out. A lone pin gives none. The message names the port.</td>
-<td>Give the net a second drawn pin. Write: d.series(a, <subject>)</td>
+<td>Give the net a second drawn pin. Write: fr.series(a, <subject>)</td>
 </tr>
 <tr>
 <td><a id="power_symbol_not_joined"></a>POWER_SYMBOL_NOT_JOINED</td>
@@ -1917,7 +1944,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.60 documentation
+      Fransys 0.23.61 documentation
     </div>
   
   

@@ -43,10 +43,10 @@ def _psu(d) -> None:
     psu = d.device("T1", "DEMO-PSU-24-OK")
     lamp = d.device("P1", "DEMO-LAMP-24")
     mains = d.device("P2", "DEMO-LAMP-24")
-    d.series(psu.output["+"], lamp["1"], wire=(BU, 0.5))
-    d.series(psu.output["-"], lamp["2"], wire=(BU, 0.5))
-    d.series(psu.input["L"], mains["1"], wire=(BU, 0.5))
-    d.series(psu.input["N"], mains["2"], wire=(BU, 0.5))
+    fr.series(psu.output["+"], lamp["1"], wire=(BU, 0.5))
+    fr.series(psu.output["-"], lamp["2"], wire=(BU, 0.5))
+    fr.series(psu.input["L"], mains["1"], wire=(BU, 0.5))
+    fr.series(psu.input["N"], mains["2"], wire=(BU, 0.5))
 
 
 def _module(d) -> None:
@@ -54,8 +54,8 @@ def _module(d) -> None:
     feed = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
     for i in range(1, 4):
         switch = d.device(f"S{i}", "DEMO-SWITCH-2P")
-        d.series(switch.sw["B"], getattr(module, f"di_{i}")[i], wire=(BU, 0.5))
-        d.series(switch.sw["A"], feed[i].outer, wire=(BU, 0.5))
+        fr.series(switch.sw["B"], getattr(module, f"di_{i}")[i], wire=(BU, 0.5))
+        fr.series(switch.sw["A"], feed[i].outer, wire=(BU, 0.5))
 
 
 def test_a_supply_box_leaves_out_its_unwired_signal_contact() -> None:
@@ -86,10 +86,10 @@ def _half_wired_psu(d) -> None:
     lamp = d.device("P1", "DEMO-LAMP-24")
     mains = d.device("P2", "DEMO-LAMP-24")
     zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
-    d.series(psu.output["+"], lamp["1"], wire=(BU, 0.5))
-    d.series(lamp["2"], zero[1].outer, wire=(BU, 0.5))
-    d.series(psu.input["L"], mains["1"], wire=(BU, 0.5))
-    d.series(psu.input["N"], mains["2"], wire=(BU, 0.5))
+    fr.series(psu.output["+"], lamp["1"], wire=(BU, 0.5))
+    fr.series(lamp["2"], zero[1].outer, wire=(BU, 0.5))
+    fr.series(psu.input["L"], mains["1"], wire=(BU, 0.5))
+    fr.series(psu.input["N"], mains["2"], wire=(BU, 0.5))
 
 
 def test_a_half_wired_box_function_keeps_its_wired_pin_and_drops_the_bare_one() -> None:

@@ -28,9 +28,9 @@ def tags() -> list[tuple[str, str]]:
     with d.function("C", "Group C"):
         j3 = d.device("X3", "DEMO-CONN-2P")
     wire = (BU, 0.75)
-    d.series(j1.x1["2"], j2.x1["2"], wire=wire)
-    d.series(j2.x1["2"], j3.x1["2"], wire=wire)
-    d.series(j1.x1["1"], j2.x1["1"], wire=wire)
+    fr.series(j1.x1["2"], j2.x1["2"], wire=wire)
+    fr.series(j2.x1["2"], j3.x1["2"], wire=wire)
+    fr.series(j1.x1["1"], j2.x1["1"], wire=wire)
     (root / "cover.md").write_text("# Tints\n", encoding="utf-8")
     result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=root / "cover.md"))
     assert [f.code for f in result.findings if f.severity.name == "ERROR"] == []

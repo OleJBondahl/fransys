@@ -25,9 +25,9 @@ def _built() -> fr.BuildResult:
         f1 = d.device("F1", "DEMO-OVERLOAD-3P")
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
         d.device("M1", "DEMO-MOTOR-4KW")
-        d.series(ac, q0.element, q1.main, f1.main, wire=(BK, 2.5))
+        fr.series(ac, q0.element, q1.main, f1.main, wire=(BK, 2.5))
         r1, r2, r3 = x1.run("L1", 1), x1.run("L2", 1), x1.run("L3", 1)
-        d.series(f1.main, (r1[1], r2[1], r3[1]), wire=(BK, 2.5))
+        fr.series(f1.main, (r1[1], r2[1], r3[1]), wire=(BK, 2.5))
     return fr.build(d, cabinet_document(cab))
 
 
@@ -91,7 +91,7 @@ def test_a_series_through_the_overload_draws_each_wire_to_the_pin_the_model_conn
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
     q1, f1 = d.device("Q1", "DEMO-CTR-3P-24"), d.device("F1", "DEMO-OVERLOAD-3P")
     x1, m1 = d.terminal_strip("X1", "DEMO-TB-2.5"), d.device("M1", "DEMO-MOTOR-4KW")
-    d.series(ac, q1.main, f1.main, x1, m1, wire=(BK, 2.5))
+    fr.series(ac, q1.main, f1.main, x1, m1, wire=(BK, 2.5))
     result = _cabinet(d)
     drawn = symbol_subjects(result.model)
     q, f = (next(p for p in drawn if p.symbol == key and p.tag == tag) for key, tag in (("make-contact", "Q1"), ("thermal-overload", "F1")))
@@ -110,9 +110,9 @@ def test_the_guide_motor_starter_in_a_cabinet_builds_without_an_error() -> None:
     s1, s2 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("S2", "DEMO-CTR-BLOCK-1NO1NC")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
     w1, m1 = d.cable("W1", "DEMO-CBL-4G1.5"), d.device("M1", "DEMO-MOTOR-4KW")
-    d.series(ac, q0.element, q1.main, f1.main, x1, w1, m1, wire=(BK, 2.5))
-    d.series(ac.L1, g1.input, ac.N, wire=(BK, 2.5))
-    d.series(dc.plus, s1.nc, d.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
+    fr.series(ac, q0.element, q1.main, f1.main, x1, w1, m1, wire=(BK, 2.5))
+    fr.series(ac.L1, g1.input, ac.N, wire=(BK, 2.5))
+    fr.series(dc.plus, s1.nc, fr.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
     errors = [f"{f.code}: {f.message[:160]}" for f in _cabinet(d).findings if f.severity.value == "error"]
     assert errors == [], f"the build shows ERROR findings: {errors}"
 

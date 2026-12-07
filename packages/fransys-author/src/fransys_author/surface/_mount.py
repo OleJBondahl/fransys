@@ -12,8 +12,8 @@ if TYPE_CHECKING:
     from fransys_author.handles import Fn as EngineFn
     from fransys_author.handles import Port
     from fransys_author.surface._device import Device
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._pairing import PartFacts
-    from fransys_author.surface.design import Design
 
 
 def _label(thing: Device | Fn) -> str:
@@ -30,7 +30,7 @@ def _poled(facts: PartFacts, fn: EngineFn) -> list[tuple[Port, Port]]:
     return found if any(a.id != b.id for a, b in found) else []
 
 
-def _mount_poles(design: Design, fn: EngineFn, k: int, carrier: Device | Fn, mounted: Device | Fn) -> None:
+def _mount_poles(design: Ledger, fn: EngineFn, k: int, carrier: Device | Fn, mounted: Device | Fn) -> None:
     """Join the one carrier function of `k` poles, load side to line side, pole by pole."""
     facts = design._pairing_facts
     found = carrier_function(
@@ -44,7 +44,7 @@ def _mount_poles(design: Design, fn: EngineFn, k: int, carrier: Device | Fn, mou
         design._engine.link(a, b, kind="mount")
 
 
-def _mount_marks(design: Design, fn: EngineFn, carrier: Device | Fn, mounted: Device | Fn) -> None:
+def _mount_marks(design: Ledger, fn: EngineFn, carrier: Device | Fn, mounted: Device | Fn) -> None:
     """Join each marked pin of the pass-through `fn` to the one carrier pin of equal mark."""
     facts = design._pairing_facts
     for port in fn.ports:
@@ -63,7 +63,7 @@ def _mount_marks(design: Design, fn: EngineFn, carrier: Device | Fn, mounted: De
         design._engine.link(hits[0][1], port, kind="mount")
 
 
-def mount(design: Design, mounted: Device | Fn, carrier: Device | Fn) -> None:
+def mount(design: Ledger, mounted: Device | Fn, carrier: Device | Fn) -> None:
     """Write the mount links of `mounted` on `carrier`: poled functions, then pass-throughs.
 
     A function of fewer poles than the widest (an aux contact) stays unmounted: it is its own one-pole function, drawn on its own (layout-0026).

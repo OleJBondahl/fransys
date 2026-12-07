@@ -13,7 +13,7 @@ from fransys_author.surface._pairing import End, Ends, SeriesElement
 from fransys_model.kernel import natural_sorted
 
 if TYPE_CHECKING:
-    from fransys_author.surface.design import Design
+    from fransys_author.surface._ledger import Ledger
 
 
 class PinTuple(SeriesElement):
@@ -32,7 +32,7 @@ class PinTuple(SeriesElement):
         return len(self._pins) if len(self._pins) > 1 else None
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         for pin in self._pins:
             if pin._terminal is not None:
                 take(design, pin._terminal)
@@ -78,6 +78,6 @@ def _one_device(pins: tuple[Port, ...]) -> None:
             "a tuple in a series holds the pins of one device, not "
             f"{' and '.join(natural_sorted(owners))}: "
             "name one device's pins in pole order, or wire the others with "
-            "d.series(pin, pin, wire=...)"
+            "fr.series(pin, pin, wire=...)"
         )
         raise AuthorError(msg)

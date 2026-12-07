@@ -38,8 +38,8 @@ def _board(u: Any) -> Any:
         with u.function(f"F{i}", f"Board circuit {i}"):
             x = u.device(f"X{i}", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
             lamp = u.device(f"K{i}", "DEMO-LAMP-24", parent=pcb)
-        u.series(x[1], lamp["1"], wire=(BK, 0.5))
-        u.series(x[2], lamp["2"], wire=(BK, 0.5))
+        fr.series(x[1], lamp["1"], wire=(BK, 0.5))
+        fr.series(x[2], lamp["2"], wire=(BK, 0.5))
         connectors.append(x)
     return _Io(*connectors)
 
@@ -59,7 +59,7 @@ def _cabinet() -> Any:
             cable.core(1, getattr(board, f"X{n}")[1], lamp["1"])
             lamps.append(lamp)
         for a, b in pairwise(lamps):  # one core per cable keeps each stub's ports; the return pins chain so no lamp is half-wired
-            u.series(a["2"], b["2"], wire=(BK, 0.5))
+            fr.series(a["2"], b["2"], wire=(BK, 0.5))
         return _Open()
 
     return cab

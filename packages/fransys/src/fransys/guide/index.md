@@ -34,9 +34,9 @@ and give layout the structure it draws. The detail calls in the table are for th
 1. A cabinet or a board is a unit: `@fr.unit`, then `d.add` (units.md).
 2. Name places with `d.location`. Put each circuit in its own block, `with d.function(tag, text):`.
 3. Declare every supply with `d.dc_supply` or `d.ac_supply`. Start and end each path on its rails.
-4. Write each current path as one `d.series(...)`, source first. Devices, functions, rails, strips,
+4. Write each current path as one `fr.series(...)`, source first. Devices, functions, rails, strips,
    runs and cables are its elements.
-5. A branch between two neighbours is a `d.parallel(...)` element. A branch across several
+5. A branch between two neighbours is a `fr.parallel(...)` element. A branch across several
    elements is a second series, from the split to the join.
 6. Pass a strip, a run or a cable to the series. It takes the next free terminal or core, on the
    right side.
@@ -75,20 +75,20 @@ from `fransys.colours`.
 | add a terminal strip, take a terminal | `d.terminal_strip("X1", P.X, n)`, `X1[3]` | authoring.md, Strips and terminals |
 | a named, bridged run on a strip | `X1.run(label, n, bridged=True)` | authoring.md, Bridges |
 | bridge a set of auto-numbered terminals | `X1.run(label, bridged=True)`, then the run passed to each `d.series` | authoring.md, Bridges |
-| wire along a current path | `d.series(a, b, c, wire=(BU, 0.75))` | series.md, wire along a current path |
-| branch inside a series | `d.parallel(a, b)` | series.md, branch inside a series |
-| a branch across part of a path | a second `d.series(split, ..., join, wire=...)` | series.md, Branch inside a series |
-| a series from one pin, or a branch looped at a fuse's line pins | `d.series(k1.coil["A1"], a1.di_1)`, `d.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)` | keywords-handles.md |
+| wire along a current path | `fr.series(a, b, c, wire=(BU, 0.75))` | series.md, wire along a current path |
+| branch inside a series | `fr.parallel(a, b)` | series.md, branch inside a series |
+| a branch across part of a path | a second `fr.series(split, ..., join, wire=...)` | series.md, Branch inside a series |
+| a series from one pin, or a branch looped at a fuse's line pins | `fr.series(k1.coil["A1"], a1.di_1)`, `fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)` | keywords-handles.md |
 | bridge adjacent plain terminals | `d.terminal_strip("X4", P.X, 6, bridged=(2, 6))` | authoring.md, Bridges |
-| a pinout the plan fixes, a swap or a jumper between two named pins, when no core call can write it | `d.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
+| a pinout the plan fixes, a swap or a jumper between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
 | add a cable | `d.cable("W1", P.X, length_m=)` in a `d.series`, which takes the next free core | series.md, Cables |
-| a signal pair through a cable, pin for pin | `d.pair(a, cable, b)` | keywords-design.md, d.pair |
+| a signal pair through a cable, pin for pin | `fr.pair(a, cable, b)` | keywords-design.md, d.pair |
 | choose one core of a cable | `W1.core(BN, a, b)` | detail.md, W1.core |
 | name a wire colour | `from fransys.colours import BU`, then `wire=(BU, 0.75)` | series.md, Wire colours |
 | colour wires by what they carry | `fr.design(..., wiring=)` or `wire={row: ...}` | series.md, Wire colours |
 | a changeover throw in a series | `k1.co_1.no`, `.nc` | series.md, A changeover in a series |
-| earth pins | `d.earth(*pins)` | series.md, earth pins |
-| a busbar or a board trace | `d.series(a, b, wire=fr.BUSBAR)` or `wire=fr.TRACE` | series.md, A busbar or a trace |
+| earth pins | `fr.earth(*pins)` | series.md, earth pins |
+| a busbar or a board trace | `fr.series(a, b, wire=fr.BUSBAR)` or `wire=fr.TRACE` | series.md, A busbar or a trace |
 | AC or DC supply and rails | `d.ac_supply(...)`, `d.dc_supply(...)` | authoring.md, AC or DC supply and rails |
 | name a place inside a place | `d.location("BATT", text, within="HOLD")` | authoring.md, A place inside a place |
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
@@ -97,7 +97,7 @@ from `fransys.colours`.
 | add a harness | refused for now (`MATES_DISABLED`): use a cable | harnesses.md, add a harness |
 | group PLC modules in a rack | `d.rack` | authoring.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | authoring.md, request a PLC channel |
-| wire a path to a PLC channel | `d.series(dc.plus, s1.no, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
+| wire a path to a PLC channel | `fr.series(dc.plus, s1.no, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
 | title block, revision | `d.project(...)`, `d.revision(...)` | authoring.md, title block, revision |
 | advise the drawing | `order`, `sheet`, `profile` | detail.md, Layout profile |
 | define a unit | `@fr.unit(name, revision=, interface_version=, ...)`, which returns `fr.UnitDef` | units.md, define a unit |
@@ -216,6 +216,7 @@ fr.write(result, Path("out"))
 
 ### Moving from an older release
 
+- `moving-to-0.24.md`: the connection verbs that moved from `d.` to `fr.`, and the `just fr-verbs PATH` rewrite.
 - `moving-to-0.23.md`: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.
 - `new-in-0.23.md`: what each 0.23 release added, newest first, with no change needed on your side.
 - `moving-to-0.22.md`: the elecdef `Rating`, the new `Operating` fields and `Current` from `fr.elecdef`.

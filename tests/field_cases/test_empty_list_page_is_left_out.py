@@ -20,11 +20,11 @@ def _plant(d) -> None:
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
-    d.series(module.out["+"], live[1].outer, wire=(BU, 0.5))
-    d.series(module.out["-"], zero[1].outer, wire=(BU, 0.5))
+    fr.series(module.out["+"], live[1].outer, wire=(BU, 0.5))
+    fr.series(module.out["-"], zero[1].outer, wire=(BU, 0.5))
     for tag, group, n in (("T1", module.in_1, "1"), ("T2", module.in_2, "2")):
-        d.series(psus[tag].output["+"], group[f"{n}+"], wire=(BU, 0.5))
-        d.series(psus[tag].output["-"], group[f"{n}-"], wire=(BU, 0.5))
+        fr.series(psus[tag].output["+"], group[f"{n}+"], wire=(BU, 0.5))
+        fr.series(psus[tag].output["-"], group[f"{n}-"], wire=(BU, 0.5))
 
 
 def _pdf_and_source() -> tuple[bytes, str]:

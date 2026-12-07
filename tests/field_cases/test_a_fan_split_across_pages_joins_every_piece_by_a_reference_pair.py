@@ -32,8 +32,8 @@ def _cabinet(u: Any) -> _Io:
     for n in range(1, _STARTERS + 1):
         ct = u.device(f"Q{n}1", "DEMO-CTR-3P-24")
         for i in range(3):
-            u.series(ends[i], ct.main[str(2 * i + 1)], wire=(_PH[i], 1.5))
-            u.series(ct.main[str(2 * i + 2)], loads[i][n].inner, wire=(_PH[i], 1.5))
+            fr.series(ends[i], ct.main[str(2 * i + 1)], wire=(_PH[i], 1.5))
+            fr.series(ct.main[str(2 * i + 2)], loads[i][n].inner, wire=(_PH[i], 1.5))
             ends[i] = ct.main[str(2 * i + 1)]
     return _Io(l1, l2, l3)
 

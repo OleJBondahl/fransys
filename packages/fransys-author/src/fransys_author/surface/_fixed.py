@@ -8,20 +8,20 @@ from fransys_author.surface._pairing import End, Ends, SeriesElement
 from fransys_author.surface._unit_strip import is_unit_strip
 
 if TYPE_CHECKING:
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._strip import TerminalStrip
-    from fransys_author.surface.design import Design
 
 _MARK = "terminal"
 _MARK_AND_NUMBER = 2  # a mark and a number
 
 
-def take(design: Design, terminal: Terminal) -> None:
+def take(design: Ledger, terminal: Terminal) -> None:
     """Mark a terminal a container named by number: a whole-strip take skips it."""
     if is_unit_strip(terminal, design):
         object.__setattr__(terminal, "_fixed", True)  # frozen, init=False field
 
 
-def side_ends(design: Design, port: Port) -> Ends | None:
+def side_ends(design: Ledger, port: Port) -> Ends | None:
     """The ends of a series element that is one terminal's `.inner` or `.outer`, else `None`.
 
     The side is pinned: the port stands as both the line and the load end.
@@ -67,7 +67,7 @@ class FixedTerminals(SeriesElement):
         return len(self._terminals) if len(self._terminals) > 1 else None
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         for t in self._terminals:
             take(design, t)
         return Ends(

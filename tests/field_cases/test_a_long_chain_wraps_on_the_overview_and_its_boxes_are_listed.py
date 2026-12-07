@@ -29,11 +29,11 @@ def _rs(u: fr.Design) -> _Io:
         fuses = [u.device(f"G{n}", "DEMO-FUSE-DC-160") for n in range(1, _CHAIN + 1)]
     with u.function("B2", "Other"):
         lamp = u.device("H1", "DEMO-LAMP-24")
-    u.series(*[f.element for f in fuses], wire=(RD, 1.0))
-    u.series(feed[1].inner, fuses[0].element["1"], wire=(RD, 1.0))
-    u.series(fuses[-1].element["2"], back[1].inner, wire=(RD, 1.0))
-    u.series(back[1].inner, lamp["1"], wire=(RD, 1.0))
-    u.series(strip.run("C", 1)[1].inner, lamp["2"], wire=(RD, 1.0))
+    fr.series(*[f.element for f in fuses], wire=(RD, 1.0))
+    fr.series(feed[1].inner, fuses[0].element["1"], wire=(RD, 1.0))
+    fr.series(fuses[-1].element["2"], back[1].inner, wire=(RD, 1.0))
+    fr.series(back[1].inner, lamp["1"], wire=(RD, 1.0))
+    fr.series(strip.run("C", 1)[1].inner, lamp["2"], wire=(RD, 1.0))
     return _Io()
 
 

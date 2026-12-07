@@ -2,6 +2,7 @@
 
 from typing import Any, NamedTuple
 
+import fransys as fr
 import pytest
 from fransys_author import AuthorError
 from fransys_author.surface import TerminalStrip, TypedDevice, design, unit
@@ -118,7 +119,7 @@ def test_a_series_takes_its_terminals_in_the_open_block(lib: Draft) -> None:
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
     x1 = d.terminal_strip("X1", "TEST-TERM")
     with d.function("P1", "first") as p1:
-        d.series(q1.main, x1, k1, wire=("BK", 2.5))
+        fr.series(q1.main, x1, k1, wire=("BK", 2.5))
     assert _groups_of(d, x1[1]) == [p1.id]
 
 

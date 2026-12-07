@@ -4,6 +4,7 @@ and the shorts-around-markers property is held by the DRAWING_SHORTS_NETS check 
 
 from typing import NamedTuple
 
+import fransys as fr
 from _field_designs import fc_unit
 from fransys.colours import BK, BU
 
@@ -23,11 +24,11 @@ def _starter(d):
     with d.function("MAIN", "Main circuit"):
         q1 = d.device("Q1", "DEMO-CTR-3P-NC")
         f1 = d.device("F1", "DEMO-OVERLOAD-3P")
-        d.series(ac, q1.main, f1.main, wire=(BK, 2.5))
+        fr.series(ac, q1.main, f1.main, wire=(BK, 2.5))
     with d.function("PSU", "Control supply"):
-        d.series(ac1.L1, g1.input, ac1.N, wire=(BK, 2.5))
+        fr.series(ac1.L1, g1.input, ac1.N, wire=(BK, 2.5))
     with d.function("CTRL", "Control circuit"):
         s1 = d.device("S1", "DEMO-PB-NC")
         s2 = d.device("S2", "DEMO-BLOCK-1NO")
-        d.series(dc.plus, s1.sw, d.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
+        fr.series(dc.plus, s1.sw, fr.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
     return _Io()

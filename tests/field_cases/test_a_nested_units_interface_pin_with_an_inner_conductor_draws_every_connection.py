@@ -34,7 +34,7 @@ class _CabIo(NamedTuple):
 def _detector(d: Any) -> _Io:
     with d.function("DET", "Detector"):
         b = d.device("B1", "DEMO-GAS-DETECTOR", interface=True)
-        d.series(b.supply[2], b.signal[6], wire=(BK, 0.75))
+        fr.series(b.supply[2], b.signal[6], wire=(BK, 0.75))
     return _Io(b)
 
 
@@ -44,11 +44,11 @@ def _cabinet(d: Any) -> _CabIo:
         x1 = d.terminal_strip("X1", _TB, 4, description="Mains", interface=(1, 2))
         x2 = d.terminal_strip("X2", _TB, 4, description="Load")
         f1 = d.device("F1", "DEMO-MCB-2P-C2", interface=("main",))
-        d.series(f1.main, (x2[1].inner, x2[2].inner), wire=(BK, 1.5))
+        fr.series(f1.main, (x2[1].inner, x2[2].inner), wire=(BK, 1.5))
         f2 = d.device("F2", "DEMO-MCB-2P-C2")
-        d.series((f1.main[1], f1.main[3]), f2.main, wire=(BK, 1.5))
+        fr.series((f1.main[1], f1.main[3]), f2.main, wire=(BK, 1.5))
         x3 = d.terminal_strip("X3", _TB, 4, description="Load 2")
-        d.series(f2.main, (x3[1].inner, x3[2].inner), wire=(BK, 1.5))
+        fr.series(f2.main, (x3[1].inner, x3[2].inner), wire=(BK, 1.5))
     return _CabIo(f1, x1)
 
 
@@ -73,7 +73,7 @@ def _detector_build() -> fr.BuildResult:
     with d.function("FEED", "Detector feed"):
         a = d.device("A1", None, external=True, place=room, pins=("0", "+", "1"))
         w = d.cable("W1", "DEMO-CBL-8G0.75", external=True)
-        d.series((u.b.supply[1], u.b.supply[2], u.b.signal[7]), w, (a["0"], a["+"], a["1"]))
+        fr.series((u.b.supply[1], u.b.supply[2], u.b.signal[7]), w, (a["0"], a["+"], a["1"]))
         w.spare()
     docs = (
         fr.document(fr.DocumentPreset.SYSTEM, None, cover=_COVER),

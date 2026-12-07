@@ -205,14 +205,14 @@ def test_two_contacts_with_a_wider_column_gap_are_placed(tmp_path: Path, monkeyp
             buttons = {i: d.device(f"S{i}", "DEMO-PB-NO") for i in (1, 2)}
             holds = {i: d.device(f"Q{i}", "DEMO-RLY-2CO-24") for i in (1, 2)}
             relay = d.device("K1", "DEMO-RLY-2CO-24")
-            d.series(strip[1].outer, relay.coil, strip[2].outer, wire=colours)
+            fr.series(strip[1].outer, relay.coil, strip[2].outer, wire=colours)
             for i in (1, 2):
                 contact = getattr(relay, f"co_{i}")
-                d.series(holds[i].coil, contact.nc, buttons[i].sw, wire=colours)
-                d.series(strip[5].outer, holds[i].coil, wire=colours)
-                d.series(buttons[i].sw, strip[3].outer, wire=colours)
-                d.series(contact.no, loads[i].coil, wire=colours)
-                d.series(loads[i].coil, strip[4].outer, wire=colours)
+                fr.series(holds[i].coil, contact.nc, buttons[i].sw, wire=colours)
+                fr.series(strip[5].outer, holds[i].coil, wire=colours)
+                fr.series(buttons[i].sw, strip[3].outer, wire=colours)
+                fr.series(contact.no, loads[i].coil, wire=colours)
+                fr.series(loads[i].coil, strip[4].outer, wire=colours)
         return Io()
 
     options = lay_out_core.options

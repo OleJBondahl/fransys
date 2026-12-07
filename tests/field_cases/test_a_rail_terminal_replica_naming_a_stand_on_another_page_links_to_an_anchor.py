@@ -22,10 +22,10 @@ def _inner(u: fr.Design) -> _Io:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
     plus, minus = x1.run("24V", 2, bridged=True, rail=True), x1.run("GND", 2, bridged=True, rail=True)
     dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
-    u.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
-    u.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
-    u.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
-    u.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
+    fr.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
+    fr.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
+    fr.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
     return _Io((plus[1], plus[2], minus[1], minus[2]))
 
 
@@ -35,7 +35,7 @@ def _outer(u: fr.Design) -> _Io:
     lamps = (u.device("H1", "DEMO-LAMP-24"), u.device("H2", "DEMO-LAMP-24"))
     for pair, pole in ((io.rail[:2], "1"), (io.rail[2:], "2")):
         for terminal, lamp in zip(pair, lamps, strict=True):
-            u.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
+            fr.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
     return _Io(())
 
 

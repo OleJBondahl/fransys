@@ -14,7 +14,7 @@ def test_pair_joins_one_terminal_to_one_pin() -> None:
     x8 = d.terminal_strip("X8", "DEMO-TB-2.5")
     w3 = d.cable("W3", "DEMO-CBL-3X0.34")
     b1 = d.device("B1", "DEMO-SENSOR-2W")
-    d.pair(x8[1], w3, b1.sig[1])
+    fr.pair(x8[1], w3, b1.sig[1])
     assert cores(fr.build(d).model, "W3") == {"1": frozenset({"X8:1", "B1:1"})}
 
 
@@ -24,7 +24,7 @@ def test_pair_refusal_names_a_pin_and_a_tuple_of_pins() -> None:
     w3 = d.cable("W3", "DEMO-CBL-3X0.34")
     b1 = d.device("B1", "DEMO-SENSOR-2W")
     with pytest.raises(AuthorError) as info:
-        d.pair(5, w3, b1.sig)
+        fr.pair(5, w3, b1.sig)
     assert "a pin" in str(info.value)
     assert "a tuple of pins" in str(info.value)
 
@@ -34,7 +34,7 @@ def test_series_refusal_names_a_pin() -> None:
     d = fr.design("demo_parts")
     h1 = d.device("H1", "DEMO-LAMP-24")
     with pytest.raises(AuthorError) as info:
-        d.series(5, h1.lamp)
+        fr.series(5, h1.lamp)
     assert "a pin" in str(info.value)
 
 
@@ -43,5 +43,5 @@ def test_series_takes_a_single_pin_at_each_end() -> None:
     d = fr.design("demo_parts")
     x8 = d.terminal_strip("X8", "DEMO-TB-2.5")
     h1 = d.device("H1", "DEMO-LAMP-24")
-    d.series(x8[1], h1.lamp, x8[2], wire=("BK", 1.0))
+    fr.series(x8[1], h1.lamp, x8[2], wire=("BK", 1.0))
     fr.build(d)

@@ -28,8 +28,8 @@ def _cabinet(u: fr.Design) -> _Io:
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         l1, n = x1.run("L1", 1), x1.run("N", 1)
         lamp = u.device("H1", "DEMO-LAMP-24")
-        u.series(l1[1].inner, lamp["1"], wire=(BU, 0.5))
-        u.series(lamp["2"], n[1].inner, wire=(BU, 0.5))
+        fr.series(l1[1].inner, lamp["1"], wire=(BU, 0.5))
+        fr.series(lamp["2"], n[1].inner, wire=(BU, 0.5))
     return _Io(l1, n)
 
 

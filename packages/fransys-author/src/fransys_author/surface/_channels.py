@@ -15,11 +15,10 @@ lazy from fransys_model.elecdef import Signal
 
 if TYPE_CHECKING:
     from fransys_author.handles import Fn as EngineFn
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._pairing import PartFacts
     from fransys_model.kernel import Id
     from fransys_model.vocab import Function, PlcChannelFacet, PlcRequestFacet
-
-    from .design import Design
 
 _INPUTS = ("digital_in", "analogue_in")
 _SHORT = {"di": "DI", "do": "DO", "ai_current": "AI", "ao_current": "AO"}
@@ -64,7 +63,7 @@ def _kind(label: str, way: str, kinds: list[Signal], asked: PlcRequestFacet | No
     raise AuthorError(msg)
 
 
-def _take(design: Design, device: Device, elements: tuple[object, ...], index: int) -> Fn:
+def _take(design: Ledger, device: Device, elements: tuple[object, ...], index: int) -> Fn:
     """The lowest free channel of the module at `index`, now taken."""
     if 0 < index < len(elements) - 1:
         msg = f"{device._label} is in the middle of a path: a PLC module ends a path (an input) or starts one (an output)"
@@ -87,13 +86,13 @@ def _take(design: Design, device: Device, elements: tuple[object, ...], index: i
 
 
 def _fixed(element: object) -> list[Fn]:
-    """The functions `element` names, looking inside a `d.parallel`."""
+    """The functions `element` names, looking inside a `fr.parallel`."""
     if isinstance(element, Parallel):
         return [fn for member in element._members for fn in _fixed(member)]
     return [element] if isinstance(element, Fn) else []
 
 
-def take_channels(design: Design, elements: tuple[object, ...]) -> tuple[object, ...]:
+def take_channels(design: Ledger, elements: tuple[object, ...]) -> tuple[object, ...]:
     """`elements` with each whole PLC module replaced by its channel; a fixed channel is taken."""
     facts = design._pairing_facts
     for fn in (fn for element in elements for fn in _fixed(element)):

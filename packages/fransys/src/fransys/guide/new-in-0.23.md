@@ -8,7 +8,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 - A `contact_co` with a `common` port and two `make` ports draws two make contacts joined at a dot (`two-make-contact`; parts.md).
 - `rail_source_unit` names a unit by the supplies of its set, not of its cabinet.
-- Connect PE with `d.earth`; the wire's physical route is the mechanical drawing's.
+- Connect PE with `fr.earth`; the wire's physical route is the mechanical drawing's.
 
 ## New in 0.23.51
 
@@ -50,7 +50,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 - A bridged terminal never draws its net's power symbol; bridges live in the terminal table only.
 - A busbar joined to a mated pin by a series wire to a flagged rail terminal no longer raises CONNECTION_NOT_DRAWN.
 - A block-diagram line joins only two boxes that a cable core joins; DIAGRAM_CABLE_FANOUT is gone.
-- Declare a device's PE pin with `d.earth(m1.motor["PE"])`; author a PE terminal strip only when one is built.
+- Declare a device's PE pin with `fr.earth(m1.motor["PE"])`; author a PE terminal strip only when one is built.
 
 ## New in 0.23.45
 

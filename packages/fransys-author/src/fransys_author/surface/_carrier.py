@@ -21,7 +21,7 @@ def _device_error(label: str, k: int | None, counts: list[tuple[Fn, int]]) -> st
     return (
         f"{label} has no function of {k} poles; it has: {', '.join(have)}. "
         f"Name the function you mean ({label}.{have[0].split()[0]}), or wire its pins with "
-        "d.series(pin, pin, wire=...)"
+        "fr.series(pin, pin, wire=...)"
     )
 
 

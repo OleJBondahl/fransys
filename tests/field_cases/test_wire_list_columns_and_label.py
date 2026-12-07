@@ -33,7 +33,7 @@ def _cabinet(d: fr.Design) -> _Open:
     board = d.device(None, "DEMO-PCB-IO", name="board")
     plug = d.device("X1", "DEMO-CONN-2P", parent=board)
     strip = d.terminal_strip("X9", "DEMO-TB-2.5")
-    d.series(plug["1"], strip[1].outer, wire=(BU, 0.5))
+    fr.series(plug["1"], strip[1].outer, wire=(BU, 0.5))
     return _Open()
 
 

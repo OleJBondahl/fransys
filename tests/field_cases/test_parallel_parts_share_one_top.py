@@ -16,28 +16,28 @@ if TYPE_CHECKING:
 _W = (BU, 0.75)
 
 
-def _lone_parts(d: fr.Design, p: SimpleNamespace) -> None:
-    d.series(p.dc.plus, d.parallel(p.h[0], p.k.coil, p.y.coil), p.dc.minus, wire=_W)
+def _lone_parts(_d: fr.Design, p: SimpleNamespace) -> None:
+    fr.series(p.dc.plus, fr.parallel(p.h[0], p.k.coil, p.y.coil), p.dc.minus, wire=_W)
 
 
-def _branch_beside(d: fr.Design, p: SimpleNamespace) -> None:
-    d.series(p.dc.plus, d.parallel(p.h[0], p.s[0].sw), p.dc.minus, wire=_W)
-    d.series(p.dc.plus, p.s[1].sw, p.h[1], p.h[2], p.dc.minus, wire=_W)
+def _branch_beside(_d: fr.Design, p: SimpleNamespace) -> None:
+    fr.series(p.dc.plus, fr.parallel(p.h[0], p.s[0].sw), p.dc.minus, wire=_W)
+    fr.series(p.dc.plus, p.s[1].sw, p.h[1], p.h[2], p.dc.minus, wire=_W)
 
 
-def _after_a_button(d: fr.Design, p: SimpleNamespace) -> None:
-    d.series(p.dc.plus, p.s[2].sw, d.parallel(p.h[0], p.s[0].sw), p.dc.minus, wire=_W)
-    d.series(p.dc.plus, p.s[1].sw, p.h[1], p.h[2], p.h[3], p.dc.minus, wire=_W)
+def _after_a_button(_d: fr.Design, p: SimpleNamespace) -> None:
+    fr.series(p.dc.plus, p.s[2].sw, fr.parallel(p.h[0], p.s[0].sw), p.dc.minus, wire=_W)
+    fr.series(p.dc.plus, p.s[1].sw, p.h[1], p.h[2], p.h[3], p.dc.minus, wire=_W)
 
 
 def _circuits_in_a_row(d: fr.Design, p: SimpleNamespace) -> None:
     plus = d.terminal_strip("X1", "DEMO-TB-2.5", 4, bridged=True)
     minus = d.terminal_strip("X2", "DEMO-TB-2.5", 4, bridged=True)
-    d.series(p.dc.plus, plus[1], wire=_W)
-    d.series(p.dc.minus, minus[1], wire=_W)
-    d.series(plus[2], p.s[0].sw, p.h[0], minus[2], wire=_W)
-    d.series(plus[3], d.parallel(p.h[1], p.y.coil), minus[3], wire=_W)
-    d.series(plus[4], p.s[1].sw, p.h[2], p.h[3], p.k.coil, minus[4], wire=_W)
+    fr.series(p.dc.plus, plus[1], wire=_W)
+    fr.series(p.dc.minus, minus[1], wire=_W)
+    fr.series(plus[2], p.s[0].sw, p.h[0], minus[2], wire=_W)
+    fr.series(plus[3], fr.parallel(p.h[1], p.y.coil), minus[3], wire=_W)
+    fr.series(plus[4], p.s[1].sw, p.h[2], p.h[3], p.k.coil, minus[4], wire=_W)
 
 
 # shape: (drawer, tags of the parts that must share one top pin line)

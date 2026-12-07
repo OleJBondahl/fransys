@@ -38,10 +38,10 @@ def _bridge_model() -> fr.Model:
         h1 = d.device("H1", "DEMO-LAMP-24", place=l0).lamp
         pairs = (("1", "2"), ("1", "3"), ("2", "4"), ("2", "5"), ("4", "3"), ("3", "6"))
         for a, b in pairs:
-            d.series(s[a]["B"], s[b]["A"], wire=(BU, 0.5))
-        d.series(s["1"]["A"], h1["2"], wire=(BU, 0.5))
+            fr.series(s[a]["B"], s[b]["A"], wire=(BU, 0.5))
+        fr.series(s["1"]["A"], h1["2"], wire=(BU, 0.5))
         for a in ("5", "6"):
-            d.series(s[a]["B"], h1["1"], wire=(BU, 0.5))
+            fr.series(s[a]["B"], h1["1"], wire=(BU, 0.5))
     return built_once(d).model
 
 
@@ -57,7 +57,7 @@ def test_a_bridge_in_a_build_is_skipped_once_and_its_symbols_stay_drawn() -> Non
 
 
 def _control_build() -> fr.BuildResult:
-    """`d.series(s1, d.parallel(s2, d.series(s3, s4)), h1)` as wires: the spec's control circuit.
+    """`fr.series(s1, fr.parallel(s2, fr.series(s3, s4)), h1)` as wires: the spec's control circuit.
 
     S1:A and H1:2 end on a 24 V supply's terminals, so no end is open and the series stays as the spec draws it.
     """
@@ -68,12 +68,12 @@ def _control_build() -> fr.BuildResult:
         h1 = d.device("H1", "DEMO-LAMP-24", place=l0).lamp
         pairs = ((s["1"]["B"], s["2"]["A"]), (s["1"]["B"], s["3"]["A"]), (s["3"]["B"], s["4"]["A"]))
         for a, b in (*pairs, (s["2"]["B"], h1["1"]), (s["4"]["B"], h1["1"])):
-            d.series(a, b, wire=(BU, 0.5))
+            fr.series(a, b, wire=(BU, 0.5))
     plus, minus = d.terminal_strip("X24", "DEMO-TB-2.5", 1), d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
     d.dc_supply("S", plus=plus[1], minus=minus[1], voltage=24)
     with d.function("P", "Supply"):
-        d.series(plus[1].outer, s["1"]["A"], wire=(BU, 0.5))
-        d.series(h1["2"], minus[1].outer, wire=(BU, 0.5))
+        fr.series(plus[1].outer, s["1"]["A"], wire=(BU, 0.5))
+        fr.series(h1["2"], minus[1].outer, wire=(BU, 0.5))
     return built_once(d)
 
 

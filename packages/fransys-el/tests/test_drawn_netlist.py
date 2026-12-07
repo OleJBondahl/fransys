@@ -288,14 +288,14 @@ def _hidden_pe_design(*, rail: bool = True) -> tuple[Any, Any]:
     with d.function("FAN", "Fan"):
         q1, f1, m1 = (d.device(t, k) for t, k in (("Q1", "DEMO-CTR-3P-24"), ("F1", "DEMO-OVERLOAD-3P"), ("M1", "DEMO-MOTOR-4KW")))
         w1 = d.cable("W1", "DEMO-CBL-4G1.5")
-        d.series(ac, q1.main, f1.main, wire=(BK, 2.5))
+        fr.series(ac, q1.main, f1.main, wire=(BK, 2.5))
         w1.core(GNYE, pe[1].outer, m1.motor.PE)
-        d.series(f1.main, w1, m1.motor)
-    d.earth(pe[1].inner)
+        fr.series(f1.main, w1, m1.motor)
+    fr.earth(pe[1].inner)
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     live, zero = x1.run("24V", 2, bridged=True, rail=True), d.terminal_strip("X2", "DEMO-TB-2.5", 4).run("0V", 2, bridged=True, rail=True)
     dc = d.dc_supply("24VDC", plus=live[1], minus=zero[1], voltage=24)
-    d.series(dc.plus, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(BU, 0.75))
     return d, cab
 
 
@@ -467,14 +467,14 @@ def _ports_of(model, port):
 
 
 def _pe_build(*, fresh=False):
-    """A pump cabinet with a flagged PE strip: M1 earthed by `d.earth`, M2 by a conductor to the strip, so two PE nets meet only there."""
+    """A pump cabinet with a flagged PE strip: M1 earthed by `fr.earth`, M2 by a conductor to the strip, so two PE nets meet only there."""
     d = fr.design("demo_parts", place="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.function("G", "Group"):
         pe = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=True)
         m1, m2 = d.device("M1", "DEMO-MOTOR-4KW"), d.device("M2", "DEMO-MOTOR-4KW")
-    d.earth(pe[1].inner, m1.motor["PE"])
-    d.series(pe[2].outer, m2.motor["PE"], wire=(GNYE, 2.5))
+    fr.earth(pe[1].inner, m1.motor["PE"])
+    fr.series(pe[2].outer, m2.motor["PE"], wire=(GNYE, 2.5))
     return built_once(d, unit_document(cab), fresh=fresh)
 
 
@@ -491,23 +491,23 @@ def test_two_pe_nets_a_conductor_reaches_from_a_flagged_strip_are_one_net_and_no
 
 
 class _Io(NamedTuple):
-    X1: fr.TerminalStrip
-    X2: fr.TerminalStrip
+    X1: fr.Device
+    X2: fr.Device
 
 
 def _earthed_cabinets(cabinets: int):
-    """`cabinets` units, each with two strips earthed by their own function's `b.earth` and no flagged rail."""
+    """`cabinets` units, each with two motors whose PE pins their own function's `b.earth` declares, and no flagged rail (R4001)."""
     d = fr.design("demo_parts")
     names = [f"cab-{n}" for n in range(1, cabinets + 1)]
     for n, name in enumerate(names, 1):
 
         def body(b: fr.Design, n: int = n) -> _Io:
-            strips = []
+            motors = []
             for k in (1, 2):
                 with b.function(f"G{n}{k}", "Group"):
-                    strips.append(b.terminal_strip(f"X{n}{k}", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5"))
-                    b.earth(strips[-1].run("PE", 1)[1])
-            return _Io(*strips)
+                    motors.append(b.device(f"M{n}{k}", "DEMO-MOTOR-4KW"))
+                    fr.earth(motors[-1].motor["PE"])
+            return _Io(*motors)
 
         unit = fr.unit(name, revision=1, interface_version=1, date="2026-10-15", text="First issue", by="XX", title=name, number=f"C-{n}")
         d.add(unit(body), f"U{n}")
@@ -556,7 +556,7 @@ def test_a_terminals_sides_are_joined_by_their_symbol_and_the_poles_of_an_overlo
     d = fr.design("demo_parts")
     f1, x1 = d.device("F1", "DEMO-OVERLOAD-3P"), d.terminal_strip("X1", "DEMO-TB-2.5")
     runs = [x1.run(phase, 1) for phase in ("L1", "L2", "L3")]
-    d.series(f1.main, tuple(run[1] for run in runs), wire=(fr.colours.BK, 2.5))
+    fr.series(f1.main, tuple(run[1] for run in runs), wire=(fr.colours.BK, 2.5))
     model = built_once(d).model
     groups = tuple(link_groups(model, lambda role: role.joins_net))
     terminals = terminal_items(model)
@@ -582,7 +582,7 @@ def test_the_reader_spells_two_drawn_nets_a_bridge_joins_as_two_nets():
     feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
     for tag in ("S1", "S2"):
-        d.series(feed, d.device(tag, "DEMO-MCB-C6").element, zero, wire=(BU, 0.5))
+        fr.series(feed, d.device(tag, "DEMO-MCB-C6").element, zero, wire=(BU, 0.5))
     built = built_once(d)
     assert "FUNCTION_HALF_CONNECTED" not in {f.code for f in built.findings}
     model = built.model
@@ -602,7 +602,7 @@ def _trace_board(u: Any) -> _Open:
     pcb = u.device("A1", "DEMO-PCB-IO")
     h1, h2 = (u.device(name, "DEMO-LAMP-24", parent=pcb) for name in ("H1", "H2"))
     u._engine.net("n1", h1["1"], h2["1"])  # a net with no conductor: the board's trace (KI-1041)
-    u.series(h1["2"], h2["2"], wire=("BU", 0.5))  # a drawn page: the lamps stand at home
+    fr.series(h1["2"], h2["2"], wire=("BU", 0.5))  # a drawn page: the lamps stand at home
     return _Open()
 
 
@@ -740,15 +740,15 @@ class _Pe(NamedTuple):
 
 
 def _joined_cabinets(first: str):
-    """Two units, each with an earthed PE terminal and one earthed motor, their PE terminals joined by a GNYE core; `first` is added first."""
+    """Two units, each with an earthed flagged PE terminal (R4001) and an earthed motor, the terminals joined by a GNYE core; `first` goes first."""
     d = fr.design("demo_parts")
     pes = {}
     for tag in (first, "B" if first == "A" else "A"):
 
         def body(u: fr.Design, tag: str = tag) -> _Pe:
-            u.earth(u.device(f"M{tag}", "DEMO-MOTOR-4KW").motor["PE"])
-            pe = u.terminal_strip(f"X{tag}", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True).run("PE", 1)[1]
-            u.earth(pe)
+            fr.earth(u.device(f"M{tag}", "DEMO-MOTOR-4KW").motor["PE"])
+            pe = u.terminal_strip(f"X{tag}", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True).run("PE", 1, rail=True)[1]
+            fr.earth(pe)
             return _Pe(pe)
 
         unit = fr.unit(f"cab-{tag}", revision=1, interface_version=1, date="2026-10-15", text="First issue", by="XX", title=tag, number=tag)
@@ -808,8 +808,8 @@ def _truth_build(kind: str, pins: int, tree: Tree) -> Built:
     other = [_pin(d, f"B{i + 1}", kind, strip) for i in range(2)]
     with d.function("W", "Wires"):
         for a, b in tree:
-            d.series(ends[a], ends[b], wire=(BU, 0.75))
-        d.series(other[0], other[1], wire=(BU, 0.75))
+            fr.series(ends[a], ends[b], wire=(BU, 0.75))
+        fr.series(other[0], other[1], wire=(BU, 0.75))
     model = fr.build(d).model
     with pytest.MonkeyPatch.context() as patch:
         return built_of(model, box_kit(model), patch)

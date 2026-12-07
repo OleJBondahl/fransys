@@ -68,7 +68,7 @@ def _b1_pins(*, hide: bool) -> set[str]:
     if hide:
         d.layout.profile(hide_unused_pins=True)
     sensor = d.device("B1", "DEMO-PROX-PNP")
-    d.series(sensor.power["1"], d.device("P1", "DEMO-LAMP-24")["1"])
+    fr.series(sensor.power["1"], d.device("P1", "DEMO-LAMP-24")["1"])
     result = built(d)
     expect_codes(result, "FUNCTION_HALF_CONNECTED")
     tag = {f.id: items(result.model)[f.item].tag for f in functions(result.model).values()}

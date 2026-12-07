@@ -24,11 +24,11 @@ def _built() -> fr.BuildResult:
         h2 = d.device("H2", "DEMO-LAMP-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply("S", psu)
-    d.series(psu.output["+"], x10[1].inner, wire=(BU, 0.5))
-    d.series(x10[1].inner, h1.lamp[1], wire=(BU, 0.5))
-    d.series(x10[2].inner, h2.lamp[1], wire=(BU, 0.5))
-    d.series(psu.output["-"], h1.lamp[2], wire=(BU, 0.5))
-    d.series(psu.output["-"], h2.lamp[2], wire=(BU, 0.5))
+    fr.series(psu.output["+"], x10[1].inner, wire=(BU, 0.5))
+    fr.series(x10[1].inner, h1.lamp[1], wire=(BU, 0.5))
+    fr.series(x10[2].inner, h2.lamp[1], wire=(BU, 0.5))
+    fr.series(psu.output["-"], h1.lamp[2], wire=(BU, 0.5))
+    fr.series(psu.output["-"], h2.lamp[2], wire=(BU, 0.5))
     return fr.build(d, cabinet_document(cab))
 
 

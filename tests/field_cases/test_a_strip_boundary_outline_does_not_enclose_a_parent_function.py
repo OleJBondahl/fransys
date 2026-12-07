@@ -57,8 +57,8 @@ def _built(cab: Any, pins: Any) -> fr.BuildResult:
         io = c.add(cab, "U1")
         lamp = c.device("H1", "DEMO-LAMP-24")
         first, second = pins(io)
-        c.series(lamp["1"], first, wire=("WH", 0.5))
-        c.series(lamp["2"], second, wire=("WH", 0.5))
+        fr.series(lamp["1"], first, wire=("WH", 0.5))
+        fr.series(lamp["2"], second, wire=("WH", 0.5))
         return _Open()
 
     d = fr.design("demo_parts")

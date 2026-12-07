@@ -109,8 +109,8 @@ def test_each_moved_call_builds_the_model_it_built_on_d():
     strip = d.terminal_strip("X1", "DEMO-TB-2.5", 6)
     k1 = d.device("K1", "DEMO-CTR-3P-24")
     t = [strip[i] for i in range(1, 7)]
-    d.series(t[0], t[1], wire=fr.BUSBAR)
-    d.series(k1.main["1"], t[0].outer, wire=(BK, 1.5))
+    fr.series(t[0], t[1], wire=fr.BUSBAR)
+    fr.series(k1.main["1"], t[0].outer, wire=(BK, 1.5))
     assert fr.build(d).model.digest == _DIGEST_BEFORE_THE_MOVE
 
 

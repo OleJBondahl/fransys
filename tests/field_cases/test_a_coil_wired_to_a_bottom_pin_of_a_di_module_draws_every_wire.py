@@ -17,18 +17,18 @@ def _build() -> fr.BuildResult:
     x2 = d.terminal_strip("X2", "DEMO-TB-2.5")
     with d.function("SUP", "Supply"):
         for n in (1, 2):
-            d.series(dc.plus, xf[n].inner, wire=_W)
+            fr.series(dc.plus, xf[n].inner, wire=_W)
     with d.function("CTL", "Control"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
-        d.series(xf[2].outer, k1.coil, dc.minus, wire=_W)
+        fr.series(xf[2].outer, k1.coil, dc.minus, wire=_W)
     with d.function("DI", "PLC inputs"):
         di = d.device("KE1", "DEMO-PLC-DI-16")
-        d.series(k1.coil.A1, di["15"], wire=_W)
+        fr.series(k1.coil.A1, di["15"], wire=_W)
         cv = d.device("QN1", "DEMO-ACT-4P-2SW")
-        d.series(di["9"], cv.sw_1, wire=_W)
-        d.series(x2[1].outer, cv.sw_1[5], wire=_W)
-        d.series(di["10"], cv.sw_2, wire=_W)
-        d.series(x2[2].outer, cv.sw_2[7], wire=_W)
+        fr.series(di["9"], cv.sw_1, wire=_W)
+        fr.series(x2[1].outer, cv.sw_1[5], wire=_W)
+        fr.series(di["10"], cv.sw_2, wire=_W)
+        fr.series(x2[2].outer, cv.sw_2[7], wire=_W)
     return fr.build(d, cabinet_document(cab))
 
 

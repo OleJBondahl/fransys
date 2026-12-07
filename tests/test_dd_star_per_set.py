@@ -185,6 +185,6 @@ def test_a_contact_chain_wired_to_itself_draws_every_conductor() -> None:
         k1, k2 = (d.device(tag, "DEMO-RLY-2CO-24") for tag in ("K1", "K2"))
         co, coil = k1.co_1, k1.coil
         for a, b in ((co["11"], co["12"]), (co["12"], co["14"]), (co["14"], k2.coil["A1"]), (coil["A1"], coil["A2"]), (k2.coil["A2"], coil["A2"])):
-            d.series(a, b, wire=(BU, 0.5))
+            fr.series(a, b, wire=(BU, 0.5))
     codes = [f.code for f in fr.build(d, unit_document(cab)).findings]
     assert {"CONNECTION_NOT_DRAWN", "INK_WITHOUT_CONDUCTOR", "OVERLAP"}.isdisjoint(codes)

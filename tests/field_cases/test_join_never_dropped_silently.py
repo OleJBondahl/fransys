@@ -22,11 +22,11 @@ def _build(*, attached: bool) -> fr.BuildResult:
             x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
     members = [lamp.lamp["1"] for lamp in lamps]
     for member in members[1:]:
-        d.series(members[0], member, wire=(BU, 0.5))
+        fr.series(members[0], member, wire=(BU, 0.5))
     if x1 is not None:
-        d.series(x1[1].outer, members[2], wire=(BU, 0.5))
+        fr.series(x1[1].outer, members[2], wire=(BU, 0.5))
     for lamp in lamps[1:]:
-        d.series(lamps[0].lamp["2"], lamp.lamp["2"], wire=(BU, 0.5))
+        fr.series(lamps[0].lamp["2"], lamp.lamp["2"], wire=(BU, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc)
 

@@ -26,7 +26,7 @@ def _sizes(d: fr.Design) -> list[str]:
 def _strip_to_breaker(wire: Any) -> fr.Design:
     d = fr.design("demo_parts", place="C1")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
-    d.series(x1[1:4], d.device("Q1", "DEMO-MCB-3P").element, wire=wire)
+    fr.series(x1[1:4], d.device("Q1", "DEMO-MCB-3P").element, wire=wire)
     return d
 
 
@@ -35,7 +35,7 @@ def _supply_to_strip(wire: Any) -> fr.Design:
     x0 = d.terminal_strip("X3", "DEMO-TB-2.5", 4)
     out = d.terminal_strip("X2", "DEMO-TB-2.5", 3)
     mains = d.ac_supply("400V", 230, x0[1], x0[2], x0[3])
-    d.series(mains, d.device("Q1", "DEMO-MCB-3P").element, out, wire=wire)
+    fr.series(mains, d.device("Q1", "DEMO-MCB-3P").element, out, wire=wire)
     return d
 
 
@@ -88,7 +88,7 @@ def test_a_parallel_branch_takes_the_colour_of_its_pole() -> None:
     out = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN", 3)  # two branches land on a point (R1266)
     mains = d.ac_supply("400V", 230, x0[1], x0[2], x0[3])
     q1, q2 = (d.device(tag, "DEMO-MCB-3P") for tag in ("Q1", "Q2"))
-    d.series(mains, d.parallel(q1.element, q2.element), out, wire=_POLES)
+    fr.series(mains, fr.parallel(q1.element, q2.element), out, wire=_POLES)
     rows = fr.derive.wire_rows(fr.build(d).model)
     by_pole = {(r.from_, r.colour) for r in rows if r.from_.startswith("+C1-X3")}
     assert by_pole == {("+C1-X3:1", BN), ("+C1-X3:2", BK), ("+C1-X3:3", GY)}

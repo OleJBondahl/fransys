@@ -18,8 +18,8 @@ class _Board(NamedTuple):
 def _board(u: Any) -> _Board:
     k1 = u.device("K1", "DEMO-RLY-2CO-24")
     k2 = u.device("K2", "DEMO-RLY-2CO-24")
-    u.series(k1.coil["A1"], k2.coil["A1"], wire=("RD", 0.75))
-    u.series(k1.coil["A2"], k2.coil["A2"], wire=("BU", 0.75))
+    fr.series(k1.coil["A1"], k2.coil["A1"], wire=("RD", 0.75))
+    fr.series(k1.coil["A2"], k2.coil["A2"], wire=("BU", 0.75))
     return _Board(k1, k2)
 
 

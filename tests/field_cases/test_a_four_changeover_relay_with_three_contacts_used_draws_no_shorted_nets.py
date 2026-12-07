@@ -28,18 +28,18 @@ def _contacts(count: int) -> fr.UnitDef[_Io]:
             holds = [d.device(f"Q{i}", "DEMO-RLY-2CO-24") for i in range(1, count + 1)]
             buttons = [d.device(f"S{i}", "DEMO-PB-NO") for i in range(1, count + 1)]
             loads = [d.device(f"Y{i}", "DEMO-RLY-2CO-24") for i in range(1, count + 1)]
-            d.series(strip[1].outer, relay.coil, strip[2].outer, wire=_CTRL)
+            fr.series(strip[1].outer, relay.coil, strip[2].outer, wire=_CTRL)
             for i, hold in enumerate(holds):
-                d.series(bridge[1 + i].outer, hold.coil, wire=_CTRL)
+                fr.series(bridge[1 + i].outer, hold.coil, wire=_CTRL)
             for i in range(count):
                 contact = getattr(relay, f"co_{i + 1}")
-                d.series(holds[i].coil, contact.nc, buttons[i].sw, wire=_CTRL)
+                fr.series(holds[i].coil, contact.nc, buttons[i].sw, wire=_CTRL)
         for i in range(count):
             with d.function(f"P{i + 1}", f"Starter {i + 1}"):
                 contact = getattr(relay, f"co_{i + 1}")
-                d.series(buttons[i].sw, bridge[4 + i].outer, wire=_ZERO)
-                d.series(contact.no, loads[i].coil, wire=_CTRL)
-                d.series(loads[i].coil, bridge[7 + i].outer, wire=_ZERO)
+                fr.series(buttons[i].sw, bridge[4 + i].outer, wire=_ZERO)
+                fr.series(contact.no, loads[i].coil, wire=_CTRL)
+                fr.series(loads[i].coil, bridge[7 + i].outer, wire=_ZERO)
         return _Io()
 
     return build

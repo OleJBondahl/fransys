@@ -57,10 +57,10 @@ def _star_model(*, parent_lamps: int, own_document: bool = True):
     @fr.unit("demo-star", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def star(u: fr.Design) -> _Io:
         lamp, second, third = (u.device(f"P{n}", "DEMO-LAMP-24") for n in (2, 3, 4))
-        u.series(lamp["1"], second["1"], wire=("WH", 0.75))
-        u.series(lamp["1"], third["1"], wire=("WH", 0.75))
-        u.series(lamp["2"], second["2"], wire=("WH", 0.75))
-        u.series(lamp["2"], third["2"], wire=("WH", 0.75))
+        fr.series(lamp["1"], second["1"], wire=("WH", 0.75))
+        fr.series(lamp["1"], third["1"], wire=("WH", 0.75))
+        fr.series(lamp["2"], second["2"], wire=("WH", 0.75))
+        fr.series(lamp["2"], third["2"], wire=("WH", 0.75))
         return _Io(lamp)
 
     d = fr.design("demo_parts", place="C1")
@@ -69,8 +69,8 @@ def _star_model(*, parent_lamps: int, own_document: bool = True):
         d.add(star, "U1")
     for n in range(parent_lamps):
         first, second = d.device(f"P{10 + n}", "DEMO-LAMP-24"), d.device(f"P{50 + n}", "DEMO-LAMP-24")
-        d.series(first["1"], second["1"], wire=("WH", 0.75))
-        d.series(first["2"], second["2"], wire=("WH", 0.75))
+        fr.series(first["1"], second["1"], wire=("WH", 0.75))
+        fr.series(first["2"], second["2"], wire=("WH", 0.75))
     with tempfile.TemporaryDirectory() as tmp:
         cover = Path(tmp) / "cover.md"
         cover.write_text("# Star\n", encoding="utf-8")

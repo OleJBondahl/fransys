@@ -41,9 +41,9 @@ def _build():
     zero = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN").run("0V", -(-len(zeros) // 2), bridged=True, rail=True)
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     for n, pin in enumerate(plus):
-        d.series(live[n // 2 + 1].inner, pin, wire=(BU, 0.5))
+        fr.series(live[n // 2 + 1].inner, pin, wire=(BU, 0.5))
     for n, pin in enumerate(zeros):
-        d.series(zero[n // 2 + 1].inner, pin, wire=(BU, 0.5))
+        fr.series(zero[n // 2 + 1].inner, pin, wire=(BU, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc)
 
@@ -59,8 +59,8 @@ def _two_rails(tmp_path: Path, *, names: tuple[str, str] = ("5V", "GND5"), loads
         d.dc_supply("S24", plus=p24[1], minus=g24[1], voltage=24)
         d.dc_supply("S5", plus=p5[1], minus=g5[1], voltage=5, names=names)
         for i in range(loads):
-            d.series(p24, d.device(f"H{3 + 2 * i}", "DEMO-LAMP-24").lamp, g24, wire=(BU, 0.5))
-            d.series(p5, d.device(f"H{4 + 2 * i}", "DEMO-LAMP-24").lamp, g5, wire=(BU, 0.5))
+            fr.series(p24, d.device(f"H{3 + 2 * i}", "DEMO-LAMP-24").lamp, g24, wire=(BU, 0.5))
+            fr.series(p5, d.device(f"H{4 + 2 * i}", "DEMO-LAMP-24").lamp, g5, wire=(BU, 0.5))
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, d.location("CAB", "Cabinet"), cover=tmp_path / "c.md"))
 

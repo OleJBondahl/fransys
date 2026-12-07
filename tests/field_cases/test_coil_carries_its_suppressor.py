@@ -18,10 +18,10 @@ def _columns() -> dict[str, list[int]]:
         k1 = d.device("K1", "DEMO-CTR-3P-24")
         f1 = d.device("F1", "DEMO-FUSE-ABAT")
     wire = (BU, 0.5)
-    d.series(feed[1].outer, k1.coil["A1"], wire=wire)
-    d.series(k1.coil["A2"], back[1].outer, wire=wire)
-    d.series(k1.coil["A1"], f1["1"], wire=wire)
-    d.series(k1.coil["A2"], f1["2"], wire=wire)
+    fr.series(feed[1].outer, k1.coil["A1"], wire=wire)
+    fr.series(k1.coil["A2"], back[1].outer, wire=wire)
+    fr.series(k1.coil["A1"], f1["1"], wire=wire)
+    fr.series(k1.coil["A2"], f1["2"], wire=wire)
     model = fr.build(d, cabinet_document(_cabinet)).model
     columns: dict[str, list[int]] = {}
     for drawing in drawn_pages(model).values():

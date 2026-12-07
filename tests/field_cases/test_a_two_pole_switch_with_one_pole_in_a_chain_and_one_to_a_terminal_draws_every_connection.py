@@ -24,8 +24,8 @@ def _unit(u: Any) -> _Io:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True)
     s1 = u.device("S1", "DEMO-SWITCH-DC-2P")
     f1, k1 = u.device("F1", "DEMO-FUSE-DC-160"), u.device("K1", "DEMO-CONTACTOR-DC")
-    u.series(s1.main.pole(1), f1.element, k1.pole, x1[1].inner, wire=(RD, 100))
-    u.series(s1.main.pole(2), x1[2].inner, wire=(BK, 100))
+    fr.series(s1.main.pole(1), f1.element, k1.pole, x1[1].inner, wire=(RD, 100))
+    fr.series(s1.main.pole(2), x1[2].inner, wire=(BK, 100))
     return _Io(x1)
 
 
@@ -53,8 +53,8 @@ def _mirrored(u: Any) -> _Io:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True)
     s1 = u.device("S1", "DEMO-SWITCH-DC-2P")
     f1, k1 = u.device("F1", "DEMO-FUSE-DC-160"), u.device("K1", "DEMO-CONTACTOR-DC")
-    u.series(s1.main.pole(2), f1.element, k1.pole, x1[1].inner, wire=(RD, 100))
-    u.series(s1.main.pole(1), x1[2].inner, wire=(BK, 100))
+    fr.series(s1.main.pole(2), f1.element, k1.pole, x1[1].inner, wire=(RD, 100))
+    fr.series(s1.main.pole(1), x1[2].inner, wire=(BK, 100))
     return _Io(x1)
 
 
@@ -62,9 +62,9 @@ def _three_pole(u: Any) -> _Io:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5", 3, interface=True)
     q1 = u.device("Q1", "DEMO-MCB-3P")
     f1, k1 = u.device("F1", "DEMO-FUSE-DC-160"), u.device("K1", "DEMO-CONTACTOR-DC")
-    u.series(q1.element.pole(1), f1.element, k1.pole, x1[1].inner, wire=(RD, 100))
-    u.series(q1.element.pole(2), x1[2].inner, wire=(BK, 100))
-    u.series(q1.element.pole(3), x1[3].inner, wire=(BK, 100))
+    fr.series(q1.element.pole(1), f1.element, k1.pole, x1[1].inner, wire=(RD, 100))
+    fr.series(q1.element.pole(2), x1[2].inner, wire=(BK, 100))
+    fr.series(q1.element.pole(3), x1[3].inner, wire=(BK, 100))
     return _Io(x1)
 
 

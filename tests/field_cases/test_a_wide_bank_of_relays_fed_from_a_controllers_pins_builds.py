@@ -44,13 +44,13 @@ def test_a_chained_bank_of_ten_takes_one_page_until_t7_routes_its_fan() -> None:
         for i in range(10):
             with u.function(f"R{i + 1}", f"Relay {i + 1}"):
                 relay = u.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
-                u.series(ends.get(("feed", i % 4), feed[1 + i % 4]), relay.coil["A1"], wire=("WH", 0.75))
-                u.series(controller[f"CH{i % 16 + 1:02d}-"], relay.coil["A2"], wire=("BU", 0.75))
+                fr.series(ends.get(("feed", i % 4), feed[1 + i % 4]), relay.coil["A1"], wire=("WH", 0.75))
+                fr.series(controller[f"CH{i % 16 + 1:02d}-"], relay.coil["A2"], wire=("BU", 0.75))
                 ends[("feed", i % 4)] = relay.coil["A1"]
                 lamp = u.device(f"P{i + 1}", "DEMO-LAMP-24")
-                u.series(relay.co_1["14"], lamp.lamp[1], wire=("WH", 0.75))
-                u.series(ends.get(("back", i % 6), back[1 + i % 6]), relay.co_1["11"], wire=("WH", 0.75))
-                u.series(lamp.lamp[2], ends.get("lamp", back[7]), wire=("BU", 0.75))
+                fr.series(relay.co_1["14"], lamp.lamp[1], wire=("WH", 0.75))
+                fr.series(ends.get(("back", i % 6), back[1 + i % 6]), relay.co_1["11"], wire=("WH", 0.75))
+                fr.series(lamp.lamp[2], ends.get("lamp", back[7]), wire=("BU", 0.75))
                 ends[("back", i % 6)], ends["lamp"] = relay.co_1["11"], lamp.lamp[2]
         return _Io(feed)
 

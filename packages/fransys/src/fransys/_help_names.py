@@ -77,7 +77,7 @@ def _mention_page(shown: str, pages: list[tuple[str, list[str]]]) -> tuple[str, 
 
 
 def resolve(key: str) -> Resolved | None:
-    """The public name `key` (`write`, `fr.write`, `d.device`, `d.layout.order`), or None."""
+    """The public name `key` (`write`, `fr.write`, `d.device`, `fr.layout.order`), or None."""
     shown, obj = _target(key)
     if obj is None:
         return None

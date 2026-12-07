@@ -28,8 +28,8 @@ def _release(profile: dict[str, Any] | None) -> Any:
             u.layout.profile(**profile)
         switch = u.device("U9", "DEMO-SW-8P")
         lamp = u.device("P1", "DEMO-LAMP-24")
-        u.series(switch.p1["1"], lamp["1"], wire=("WH", 0.75))
-        u.series(switch.p2["1"], lamp.lamp["2"], wire=("WH", 0.75))
+        fr.series(switch.p1["1"], lamp["1"], wire=("WH", 0.75))
+        fr.series(switch.p2["1"], lamp.lamp["2"], wire=("WH", 0.75))
         return _Io(switch)
 
     return box
@@ -50,8 +50,8 @@ def _build(
     if beside:
         first = d.device("P8", "DEMO-LAMP-24")
         second = d.device("P9", "DEMO-LAMP-24")
-        d.series(first["1"], second["1"], wire=("WH", 0.75))
-        d.series(first["2"], second["2"], wire=("WH", 0.75))
+        fr.series(first["1"], second["1"], wire=("WH", 0.75))
+        fr.series(first["2"], second["2"], wire=("WH", 0.75))
     (tmp_path / "own.md").write_text("# Switch box\n", encoding="utf-8")
     (tmp_path / "cab.md").write_text("# Cabinet\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
@@ -145,8 +145,8 @@ def _plc_box(*, hide: bool) -> Any:
         psu = u.device("G1", "DEMO-PSU-24")
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", 2)
         for n, (source, sink) in enumerate(((psu.output["+"], plc.power["24V"]), (psu.output["-"], plc.power["0V"])), 1):
-            u.series(source, x1[n], wire=("WH", 0.75))
-            u.series(x1[n].outer, sink, wire=("WH", 0.75))
+            fr.series(source, x1[n], wire=("WH", 0.75))
+            fr.series(x1[n].outer, sink, wire=("WH", 0.75))
         return _PlcIo(plc)
 
     return box
@@ -198,9 +198,9 @@ def _edge_box(name: str, profile: dict[str, Any]) -> Any:
         edge = u.device("X1", "DEMO-CONN-2P", interface=True)
         lamp = u.device("P2", "DEMO-LAMP-24")
         other = u.device("P3", "DEMO-LAMP-24")
-        u.series(lamp["1"], other["1"], wire=("WH", 0.75))
-        u.series(edge["1"], lamp["2"], wire=("WH", 0.75))
-        u.series(other["2"], lamp["2"], wire=("WH", 0.75))
+        fr.series(lamp["1"], other["1"], wire=("WH", 0.75))
+        fr.series(edge["1"], lamp["2"], wire=("WH", 0.75))
+        fr.series(other["2"], lamp["2"], wire=("WH", 0.75))
         return _EdgeIo(edge)
 
     return box
@@ -211,7 +211,7 @@ def _two_units(tmp_path: Path, first_profile: dict[str, Any], second_profile: di
     d = fr.design("demo_parts", place="C1")
     first = d.add(_edge_box("demo-first-box", first_profile), "U1")
     second = d.add(_edge_box("demo-second-box", second_profile), "U2")
-    d.series(first.edge["2"], second.edge["2"], wire=("WH", 0.75))
+    fr.series(first.edge["2"], second.edge["2"], wire=("WH", 0.75))
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
     docs = []
     for name in _BOXES:
@@ -248,10 +248,10 @@ def _star_box() -> Any:
     @fr.unit("demo-star-box", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def box(u: fr.Design) -> _StarIo:
         lamp, second, third = (u.device(f"P{n}", "DEMO-LAMP-24") for n in (2, 3, 4))
-        u.series(lamp["1"], second["1"], wire=("WH", 0.75))
-        u.series(lamp["1"], third["1"], wire=("WH", 0.75))
-        u.series(lamp["2"], second["2"], wire=("WH", 0.75))
-        u.series(lamp["2"], third["2"], wire=("WH", 0.75))
+        fr.series(lamp["1"], second["1"], wire=("WH", 0.75))
+        fr.series(lamp["1"], third["1"], wire=("WH", 0.75))
+        fr.series(lamp["2"], second["2"], wire=("WH", 0.75))
+        fr.series(lamp["2"], third["2"], wire=("WH", 0.75))
         return _StarIo(lamp)
 
     return box
@@ -266,8 +266,8 @@ def _star_pdf(tmp_path: Path, *, parent_sets: bool) -> bytes:
         for n in range(3):
             far = d.device(f"P{10 + n}", "DEMO-LAMP-24", place=panel)
             near = d.device(f"P{20 + n}", "DEMO-LAMP-24")
-            d.series(far["1"], near["1"], wire=("WH", 0.75))
-            d.series(far["2"], near["2"], wire=("WH", 0.75))
+            fr.series(far["1"], near["1"], wire=("WH", 0.75))
+            fr.series(far["2"], near["2"], wire=("WH", 0.75))
     for name in ("star", "cab", "panel"):
         (tmp_path / f"{name}.md").write_text(f"# {name}\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC

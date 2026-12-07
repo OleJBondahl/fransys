@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 import fransys as fr
 from fransys_author.design import Design
 from fransys_author.surface import design
+from series_parts import pair_library
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Draft
@@ -37,7 +38,7 @@ def test_order_hint_pair(library: Draft, same_model) -> None:
     def surface(lib: Draft) -> Draft:
         d = design(lib)
         a, b, *_ = _surface_relays(d)
-        d.layout.order(a, b)
+        fr.layout.order(a, b)
         return d.draft()
 
     same_model(library, engine, surface)
@@ -57,13 +58,14 @@ def test_profile_pair(library: Draft, same_model) -> None:
     same_model(library, engine, surface)
 
 
-def test_earth_net_and_busbar_pair(library: Draft, same_model) -> None:
+def test_earth_net_and_busbar_pair(same_model) -> None:
     def engine(lib: Draft) -> Draft:
         e = Design(lib)
         k1 = e.item(_RLY, name="K1", tag="K1")
         k2 = e.item(_RLY, name="K2", tag="K2")
+        m1 = e.item("TEST-MOTOR-3P", name="M1", tag="M1")
         x1 = e.strip("X1")
-        e.net("PE", x1.terminal("TEST-TB", index=1).inner, k1.fn("coil")["A2"], cls="pe")
+        e.net("PE", x1.terminal("TEST-TB", index=1).inner, m1.fn("load")["PE"], cls="pe")
         e.link(k1.fn("coil")["A1"], k2.fn("coil")["A1"], kind="bus")
         return e.draft()
 
@@ -71,12 +73,13 @@ def test_earth_net_and_busbar_pair(library: Draft, same_model) -> None:
         d = design(lib)
         k1 = d.device("K1", _RLY)
         k2 = d.device("K2", _RLY)
+        m1 = d.device("M1", "TEST-MOTOR-3P")
         x1 = d.terminal_strip("X1", "TEST-TB")
-        d.earth(x1[1], k1.coil.A2)
-        d.series(k1.coil.A1, k2.coil.A1, wire=fr.BUSBAR)
+        fr.earth(x1[1], m1["PE"])
+        fr.series(k1.coil.A1, k2.coil.A1, wire=fr.BUSBAR)
         return d.draft()
 
-    same_model(library, engine, surface)
+    same_model(pair_library(), engine, surface)
 
 
 def test_mate_harness_project_and_revision_pair(library: Draft, same_model) -> None:
@@ -95,7 +98,7 @@ def test_mate_harness_project_and_revision_pair(library: Draft, same_model) -> N
         d = design(lib)
         c1 = d.device("X2", "TEST-CONN-2P")
         c2 = d.device("X3", "TEST-CONN-2P")
-        d.mate(c1, c2)
+        fr.mate(c1, c2)
         d.harness("W5")
         d.project(title="T", number="N", customer="C", revision=1, author="A")
         d.revision(1, date="2026-10-02", text="first", created="A")

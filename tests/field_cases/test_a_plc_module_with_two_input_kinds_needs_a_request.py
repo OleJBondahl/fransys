@@ -45,7 +45,7 @@ def test_two_input_kinds_and_no_request_raises_naming_both(tmp_path: Path) -> No
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"), names=("P24", "P0"))
     button = d.device("S1", "DEMO-PB-NC")
     with pytest.raises(fr.AuthorError) as raised:
-        d.series(dc.plus, button.sw, d.device("A1", "T-PLC-MIX"), wire=(BU, 0.75))
+        fr.series(dc.plus, button.sw, d.device("A1", "T-PLC-MIX"), wire=(BU, 0.75))
     message = str(raised.value)
     assert "A1" in message
     assert "di" in message
@@ -58,6 +58,6 @@ def test_a_request_settles_the_kind(tmp_path: Path) -> None:
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"), names=("P24", "P0"))
     button = d.device("S1", "DEMO-PB-NC")
     button.sw.plc(fr.DI, "Start")
-    d.series(dc.plus, button.sw, d.device("A1", "T-PLC-MIX"), wire=(BU, 0.75))
+    fr.series(dc.plus, button.sw, d.device("A1", "T-PLC-MIX"), wire=(BU, 0.75))
     rows = fr.derive.plc_channel_rows(fr.build(d).model)
     assert {row.pin for row in rows if row.signal_name == "Start"} == {"-A1:1"}

@@ -47,9 +47,9 @@ def _motor_with_pe() -> Any:
         ol = d.device("F13", "DEMO-OVERLOAD-3P")
         m = d.device("M1", "DEMO-MOTOR-4KW")
         for i, a in enumerate("135"):
-            d.series(x[i + 1].outer, ol.main[a], wire=(BU, 2.5))
-            d.series(ol.main[str(int(a) + 1)], m.motor["UVW"[i]], wire=(BU, 2.5))
-        d.earth(m.motor["PE"], x[4].outer)
+            fr.series(x[i + 1].outer, ol.main[a], wire=(BU, 2.5))
+            fr.series(ol.main[str(int(a) + 1)], m.motor["UVW"[i]], wire=(BU, 2.5))
+        fr.earth(m.motor["PE"], x[4].outer)
     model = built(d, unit_document(cab)).model
     return model, symbol_kit(model, LIBRARY)
 

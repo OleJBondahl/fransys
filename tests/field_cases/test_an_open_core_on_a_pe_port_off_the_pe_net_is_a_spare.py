@@ -11,7 +11,7 @@ def _build() -> fr.BuildResult:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     m1 = d.device("M1", "DEMO-MOTOR-4KW")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
-    d.series(m1.motor["PE"], x1[1], wire=(BK, 1.5))
+    fr.series(m1.motor["PE"], x1[1], wire=(BK, 1.5))
     w1.spare(BN, at=m1.motor["PE"])
     return fr.build(d)
 

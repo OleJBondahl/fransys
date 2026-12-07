@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+import fransys as fr
 from equivalence_helpers import assert_same_model
 from fransys_author.design import Design
 from fransys_author.surface import design
@@ -33,7 +34,7 @@ def surface(lib: Draft) -> Draft:
     d = design(lib, place="C1")
     q1, m1 = d.device("Q1", "TEST-MCB-3P"), d.device("M1", "TEST-MOTOR-3P")
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="DEMO-TB-PE-2.5")
-    d.series(q1.main, x1, d.cable("W1", "TEST-CBL-4", length_m=5), m1, wire=(BK, 2.5))
+    fr.series(q1.main, x1, d.cable("W1", "TEST-CBL-4", length_m=5), m1, wire=(BK, 2.5))
     return d.draft()
 
 
@@ -41,7 +42,7 @@ def _field(d, table: dict[str, str]) -> None:
     q1, m1 = (d.device(tag, mpn) for tag, mpn in table.items())
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="DEMO-TB-PE-2.5")
     w1 = d.cable("W1", "TEST-CBL-4", length_m=5)
-    d.series(q1.main, x1, w1, m1, wire=(BK, 2.5))
+    fr.series(q1.main, x1, w1, m1, wire=(BK, 2.5))
 
 
 def efficient(lib: Draft) -> Draft:

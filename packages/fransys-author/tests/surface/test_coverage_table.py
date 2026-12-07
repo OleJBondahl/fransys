@@ -28,6 +28,7 @@ _ENGINE = (
 _LAYOUT = getattr(importlib.import_module("fransys_author.surface._layout"), "Layout", None)
 _CABLE = getattr(importlib.import_module("fransys_author.surface._cable"), "Cable", None)
 _SURFACE = {
+    "fr": importlib.import_module("fransys"),
     "Design": Design,
     "Device": Device,
     "Fn": Fn,

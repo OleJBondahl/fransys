@@ -19,7 +19,7 @@ class _Io(NamedTuple):
 def _io_board(c: fr.Design) -> _Io:
     x1 = c.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 4, interface=(1, 2), unused=(3, 4))
     h1 = c.device("H1", "DEMO-LAMP-24")
-    c.series(x1, h1.lamp, x1, wire=CTRL)
+    fr.series(x1, h1.lamp, x1, wire=CTRL)
     return _Io(x1)
 
 
@@ -28,8 +28,8 @@ def _codes() -> tuple[str, ...]:
     d = fr.design("demo_parts")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
     io = d.add(_io_board, "U2")
-    d.series(dc.plus, io.x1, wire=CTRL)
-    d.series(io.x1, dc.minus, wire=CTRL)
+    fr.series(dc.plus, io.x1, wire=CTRL)
+    fr.series(io.x1, dc.minus, wire=CTRL)
     return tuple(f.code for f in fr.check(fr.build(d)))
 
 

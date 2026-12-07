@@ -24,9 +24,9 @@ def _built(root: Path) -> tuple[fr.BuildResult, list[Any]]:
         sleeves = [
             d.device(None, _SLEEVE, name=f"{tag}_sleeve_{n}", parent=fuse) for tag, fuse in zip(("f1", "f2"), fuses, strict=True) for n in "ab"
         ]
-        d.series(fuses[0][1], fuses[1][1], wire=("BN", 1.5))
-        d.series(fuses[0][2], h1[1], wire=("BK", 1.5))
-        d.series(fuses[1][2], h1[2], wire=("BU", 1.5))
+        fr.series(fuses[0][1], fuses[1][1], wire=("BN", 1.5))
+        fr.series(fuses[0][2], h1[1], wire=("BK", 1.5))
+        fr.series(fuses[1][2], h1[2], wire=("BU", 1.5))
     (root / "cover.md").write_text("# board\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=root / "cover.md")
     return fr.build(d, doc), sleeves

@@ -12,8 +12,8 @@ def _feeder(size: float | None) -> fr.BuildResult:
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
     q0, q1 = d.device("Q2", "DEMO-MCB-3P"), d.device("Q1", "DEMO-CTR-3P-24")
     f1, m1 = d.device("F1", "DEMO-OVERLOAD-3P"), d.device("M1", "DEMO-MOTOR-4KW")
-    d.series(ac, q0.element, wire=2.5)
-    d.series(q0.element, q1.main, f1.main, m1, wire=size)
+    fr.series(ac, q0.element, wire=2.5)
+    fr.series(q0.element, q1.main, f1.main, m1, wire=size)
     return fr.build(d)
 
 

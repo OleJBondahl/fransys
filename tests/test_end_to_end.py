@@ -216,9 +216,9 @@ def _two_documents(root):
     lamp = d.device("P1", "DEMO-LAMP-24", place=fld)
     wire = (BU, 0.5)
     for a, b in [(psu.output["+"], q.coil["A1"]), (psu.output["-"], q.coil["A2"]), (psu.output["+"], q.aux["13"])]:
-        d.series(a, b, wire=wire)
+        fr.series(a, b, wire=wire)
     for a, b in [(q.aux["14"], lamp["1"]), (psu.output["-"], lamp["2"]), (lamp["1"], block.no["53"]), (block.no["54"], lamp["2"])]:
-        d.series(a, b, wire=wire)
+        fr.series(a, b, wire=wire)
     (root / "c.md").write_text("# Docs\n", encoding="utf-8")
     cabinet = fr.DocumentPreset.CABINET_SCHEMATIC
     return fr.build(d, fr.document(cabinet, cab, cover=root / "c.md"), fr.document(cabinet, fld, cover=root / "c.md"))
@@ -245,12 +245,12 @@ def _flags(d: Any) -> _Io:
         with d.function(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
-            d.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))
+            fr.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))
             if i:
-                d.series(ends["a2"], k.coil["A2"], wire=("BK", 0.75))
-            d.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1["11"], wire=("RD", 0.75))
-            d.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
-            d.series(h.lamp[2], ends.get("lamp", x2[8].inner), wire=("BU", 0.75))
+                fr.series(ends["a2"], k.coil["A2"], wire=("BK", 0.75))
+            fr.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1["11"], wire=("RD", 0.75))
+            fr.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
+            fr.series(h.lamp[2], ends.get("lamp", x2[8].inner), wire=("BU", 0.75))
             ends[("x1", i % 6)], ends[("x2", i % 6)], ends["lamp"], ends["a2"] = k.coil["A1"], k.co_1["11"], h.lamp[2], k.coil["A2"]
     return _Io(x1)
 

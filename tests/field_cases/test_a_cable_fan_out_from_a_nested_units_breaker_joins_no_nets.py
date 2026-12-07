@@ -58,8 +58,8 @@ def _skid(u: Any) -> _Open:
             feed = v.sw_2["8"]
             v.sw_1.plc(fr.DI, f"Pos {i}.1")
             v.sw_2.plc(fr.DI, f"Pos {i}.2")
-            u.series(v.sw_1, c, cab.A1, wire=WIRE)
-            u.series(v.sw_2, c, cab.A1, wire=WIRE)
+            fr.series(v.sw_1, c, cab.A1, wire=WIRE)
+            fr.series(v.sw_2, c, cab.A1, wire=WIRE)
     return _Open()
 
 

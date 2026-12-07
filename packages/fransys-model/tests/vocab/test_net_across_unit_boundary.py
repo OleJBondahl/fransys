@@ -42,7 +42,7 @@ def test_a_net_across_a_boundary_gives_one_error_naming_net_and_pin() -> None:
     (found,) = [f for f in _found(plant) if f.code == "NET_ACROSS_UNIT_BOUNDARY_OPEN"]
     assert found.subjects == (net, j)
     assert "EXT_A" in found.message
-    assert "d.series" in found.fix
+    assert "fr.series" in found.fix
 
 
 def test_the_cascade_is_not_reported_for_that_net() -> None:
@@ -123,6 +123,6 @@ def test_a_boundary_function_with_an_open_signal_pin_and_a_carried_earth_pin_is_
 
 @pytest.mark.parametrize(("net_class", "named"), [(NetClass.PE, True), (NetClass.GENERIC, False)])
 def test_only_an_earth_net_function_names_the_pe_fixes_in_its_unconnected_message(net_class: NetClass, *, named: bool) -> None:
-    """R3912: the message of a function on a PE net names interface=False and d.earth; any other does not."""
+    """R3912: the message of a function on a PE net names interface=False and fr.earth; any other does not."""
     (found,) = [f for f in _found(_plant(net_inside=True, net_class=net_class)[0]) if f.code == "BOUNDARY_UNCONNECTED"]
-    assert ("interface=False" in found.message and "d.earth" in found.message) is named
+    assert ("interface=False" in found.message and "fr.earth" in found.message) is named

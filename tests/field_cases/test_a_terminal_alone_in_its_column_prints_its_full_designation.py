@@ -20,8 +20,8 @@ def _alone(d: fr.Design) -> _Io:
     xa = d.terminal_strip("XA", "DEMO-TB-2.5", 5)
     supply = d.ac_supply("A", "230", xa[1], xa[2], xa[3])
     qa, m1 = d.device("QA", "DEMO-MCB-3P"), d.device("M1", "DEMO-MOTOR-4KW")
-    d.series(supply, qa.element, m1, wire=2.5)
-    d.series(xa[4], d.device("H1", "DEMO-LAMP-24"), xa[5], wire=(RD, 0.5))
+    fr.series(supply, qa.element, m1, wire=2.5)
+    fr.series(xa[4], d.device("H1", "DEMO-LAMP-24"), xa[5], wire=(RD, 0.5))
     return _Io()
 
 
@@ -29,7 +29,7 @@ def _alone(d: fr.Design) -> _Io:
 def _gapped(d: fr.Design) -> _Io:
     xa = d.terminal_strip("XA", "DEMO-TB-2.5", 8)
     for k in (1, 2, 3, 4):
-        d.series(xa[k], d.device(f"H{k}", "DEMO-LAMP-24"), xa[k + 4], wire=(RD, 0.5))
+        fr.series(xa[k], d.device(f"H{k}", "DEMO-LAMP-24"), xa[k + 4], wire=(RD, 0.5))
     return _Io()
 
 

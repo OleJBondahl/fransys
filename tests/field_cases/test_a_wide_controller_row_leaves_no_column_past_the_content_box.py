@@ -26,27 +26,27 @@ def _control(d: Any) -> _Strips:
     x4, x5, x6 = (d.terminal_strip(name, "DEMO-TB-2.5") for name in ("X4", "X5", "X6"))
     plus, minus = x4.run("24V", bridged=True), x5.run("0V", bridged=True)
     ctrl = d.device("U2", "DEMO-CTRL-20P")
-    d.series(plus, ctrl.supply["+"], wire=("RD", 0.75))
-    d.series(minus, ctrl.supply["-"], wire=("BK", 0.75))
+    fr.series(plus, ctrl.supply["+"], wire=("RD", 0.75))
+    fr.series(minus, ctrl.supply["-"], wire=("BK", 0.75))
     with d.function("DRV", "Drives"):
         for n in range(1, _SIGNALS + 1):
-            d.series(getattr(ctrl, f"s{n}")[f"SIGNAL_CHANNEL_{n:02d}"], x6[n].inner, wire=("WH", 0.75))
+            fr.series(getattr(ctrl, f"s{n}")[f"SIGNAL_CHANNEL_{n:02d}"], x6[n].inner, wire=("WH", 0.75))
     with d.function("CH", "Chains"):
         for n in range(1, _CHAINS + 1):
             coil = d.device(f"KC{n}", "DEMO-CTR-3P-24").coil
             first, second = (d.device(f"B{n}{m}", "DEMO-PB-NC").sw for m in (1, 2))
-            d.series(plus, first["A"], wire=("RD", 0.75))
-            d.series(first["B"], second["A"], wire=("RD", 0.75))
-            d.series(second["B"], coil["A1"], wire=("RD", 0.75))
-            d.series(coil["A2"], minus, wire=("BK", 0.75))
+            fr.series(plus, first["A"], wire=("RD", 0.75))
+            fr.series(first["B"], second["A"], wire=("RD", 0.75))
+            fr.series(second["B"], coil["A1"], wire=("RD", 0.75))
+            fr.series(coil["A2"], minus, wire=("BK", 0.75))
     for n in range(1, _GROUPS + 1):
         with d.function(f"G{n}", f"Group {n}"):
             relay = d.device(f"K{n}", "DEMO-RLY-2CO-24")
             pin = getattr(ctrl, f"s{n}")[f"SIGNAL_CHANNEL_{n:02d}"]
-            d.series(pin, relay.coil["A1"], wire=("RD", 0.75))
-            d.series(relay.coil["A2"], minus, wire=("BK", 0.75))
-            d.series(plus, relay.co_1["11"], wire=("RD", 0.75))
-            d.series(relay.co_1["14"], x6[n + 20].inner, wire=("RD", 0.75))
+            fr.series(pin, relay.coil["A1"], wire=("RD", 0.75))
+            fr.series(relay.coil["A2"], minus, wire=("BK", 0.75))
+            fr.series(plus, relay.co_1["11"], wire=("RD", 0.75))
+            fr.series(relay.co_1["14"], x6[n + 20].inner, wire=("RD", 0.75))
     return _Strips(x4)
 
 

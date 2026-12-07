@@ -339,5 +339,5 @@ class Devices:
         _contacts.fit(self, item, contacts)
         made = (part if isinstance(part, type) else Device)(name or tag or "", item, self._engine, tag)
         if mounted_on is not None:
-            mount(self, made, mounted_on)
+            mount(self._ledger, made, mounted_on)
         return made

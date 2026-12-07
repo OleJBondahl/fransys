@@ -62,9 +62,9 @@ def _write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mpn: str, *, wired: 
     sensor = d.device("B1", mpn, parent=board)
     other = d.device("B2", "PLANT-UNIQUE", parent=board)
     if wired:
-        d.series(sensor.main["1"], other.main["1"], wire=("BK", 0.75))
+        fr.series(sensor.main["1"], other.main["1"], wire=("BK", 0.75))
         second = sensor.voltage["1"] if mpn == "PLANT-REPEAT" else sensor.main["6"]
-        d.series(second, other.voltage["2"], wire=("BK", 0.75))
+        fr.series(second, other.voltage["2"], wire=("BK", 0.75))
     result = fr.build(d)
     fr.write(result, tmp_path / "out", intermediates=tmp_path / "tmp")
 

@@ -31,16 +31,16 @@ def test_chains_in_one_bundle_wired_to_box_pins_on_n_and_s_turn_each_by_its_own_
         with d.function(group, f"Group {group}"):
             for n in channels:
                 contactor = d.device(f"Q{n}", "DEMO-CTR-3P-NC")
-                d.series(source.X1[str(n)], contactor.aux["14"], wire=(BU, 0.5))
-                d.series(contactor.aux["13"], getattr(module, f"di_{n}")[str(n)], wire=(BU, 0.5))
+                fr.series(source.X1[str(n)], contactor.aux["14"], wire=(BU, 0.5))
+                fr.series(contactor.aux["13"], getattr(module, f"di_{n}")[str(n)], wire=(BU, 0.5))
     with d.function("R", "Ring"):
         ring, lamp = d.device("K2", "DEMO-PLC-DI-16P"), d.device("H9", "DEMO-LAMP-24")
         feed = d.device("G9", "DEMO-PSU-24")
-    d.series(feed.output["+"], ring.power["24V"], wire=(BU, 0.5))
+    fr.series(feed.output["+"], ring.power["24V"], wire=(BU, 0.5))
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN")
-    d.series(ring.power["0V"], lamp["1"], wire=(BU, 0.5))
-    d.series(lamp["2"], strip[1].inner, wire=(BU, 0.5))
-    d.series(ring.di_1["1"], strip[1].inner, wire=(BU, 0.5))
+    fr.series(ring.power["0V"], lamp["1"], wire=(BU, 0.5))
+    fr.series(lamp["2"], strip[1].inner, wire=(BU, 0.5))
+    fr.series(ring.di_1["1"], strip[1].inner, wire=(BU, 0.5))
     built_once(d, cabinet_document(cab), fresh=True)
     assert set(signs) == {True, False}
     built = built_once(d, fresh=True)

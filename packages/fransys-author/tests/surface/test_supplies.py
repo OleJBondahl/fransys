@@ -96,13 +96,13 @@ def test_ac_rails_stand_in_a_series_as_ends_in_phase_order(lib: Draft) -> None:
     d = design(lib, place="C1")
     pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
     ac = d.ac_supply("mains", "400", *pins[:3], n=pins[3])
-    ends = ac._series_ends(d, None)
+    ends = ac._series_ends(d._ledger, None)
     assert ac._series_width() == 4
     assert ends.line == ends.load
     assert [e.port for e in ends.line] == pins
     assert [e.mark for e in ends.line] == list(ConductorMark)[:4]
     assert ac.L1._series_width() == 1
-    assert ac.L1._series_ends(d, 1).line == (End(pins[0], ConductorMark.L1),)
+    assert ac.L1._series_ends(d._ledger, 1).line == (End(pins[0], ConductorMark.L1),)
 
 
 def test_dc_supply_equals_the_same_calls_by_hand(lib: Draft) -> None:

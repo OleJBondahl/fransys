@@ -121,7 +121,7 @@ class BuildScope:
         """Mark `stamped` with this scope's unit, add it to the design and return its item handle."""
         stamped = _stamped(stamped, unit=self._unit, external=external, drawn_with=drawn_with)
         self._design._extend(stamped, origin)
-        return _item_from_stamped(key, stamped, self._design)
+        return _item_from_stamped(key, stamped, self._design, self)
 
     def strip(  # noqa: PLR0913 -- had five arguments, gained drawn_with [public keyword API kept, decision 0444]
         self: Scope,
@@ -155,7 +155,7 @@ class BuildScope:
         )
         self._design._add(record, origin)
         self._place(record.id, key, at=at, default=self._at, origin=origin)
-        return Strip(self._design, record.id, key, self._unit)
+        return Strip(self._design, record.id, key, self._unit, self)
 
     def cable(  # noqa: PLR0913 -- identity, placement and the cable's own build facts [public keyword API kept, decision 0444]
         self: Scope,

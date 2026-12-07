@@ -28,8 +28,8 @@ def _unit(profile: dict[str, Any] | None) -> Any:
         if profile:
             u.layout.profile(**profile)
         k1 = u.device("K1", "DEMO-RLY-2CO-24", interface=("coil",))
-        u.series(k1.co_1["11"], k1.coil["A1"], wire=("RD", 0.75))
-        u.series(k1.co_2["21"], k1.coil["A2"], wire=("RD", 0.75))
+        fr.series(k1.co_1["11"], k1.coil["A1"], wire=("RD", 0.75))
+        fr.series(k1.co_2["21"], k1.coil["A2"], wire=("RD", 0.75))
         return _Interface(k1)
 
     return unit

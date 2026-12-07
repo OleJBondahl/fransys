@@ -20,10 +20,10 @@ def _design() -> tuple[fr.Design, fr.Draft]:
     d.revision(1, date="2026-10-19", text="First issue", created="XX")
     with d.function("INC", "Incomer"):
         x0 = d.terminal_strip("X90", "DEMO-TB-2.5", 4, pe="DEMO-TB-PE-2.5")
-        d.earth(x0.run("PE", 1)[1])
+        fr.earth(x0.run("PE", 1)[1])
         mains = d.ac_supply("400V", 230, x0[1], x0[2], x0[3], n=x0[4])
         q0 = d.device("Q90", "DEMO-ISO-4P")
-        d.series(mains, q0.main, wire=16)
+        fr.series(mains, q0.main, wire=16)
         load = q0.main
         bus = d.ac_supply(
             "BUS",
@@ -37,18 +37,18 @@ def _design() -> tuple[fr.Design, fr.Draft]:
     with d.function("CTL", "Control supply"):
         f0, t0 = d.device("F90", "DEMO-MCB-C6"), d.device("T90", "DEMO-PSU-24")
         feed = d.terminal_strip("X91", "DEMO-TB-2.5").run("L1", bridged=True)  # L1 has three legs: a bridged run keeps -Q90's pin to two conductors
-        d.series(bus.L1, feed, f0.element, t0.input, bus.N, wire=POWER)
+        fr.series(bus.L1, feed, f0.element, t0.input, bus.N, wire=POWER)
         d.dc_supply("24VDC", t0)
     for k in (1, 2):
         with d.function(f"M{k}", f"Feeder {k}"):
             f, q = d.device(f"F{k}1", "DEMO-MCB-3P"), d.device(f"Q{k}1", "DEMO-CTR-3P-NC")
             x = d.terminal_strip(f"X{k}", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5")
             if k == 1:
-                d.series(bus, f.element, q.main, x, wire=POWER)
+                fr.series(bus, f.element, q.main, x, wire=POWER)
                 continue
-            d.series(feed, f.element.pole(1), q.main.pole(1), x[1], wire=POWER)
+            fr.series(feed, f.element.pole(1), q.main.pole(1), x[1], wire=POWER)
             for pole, rail in ((2, bus.L2), (3, bus.L3)):
-                d.series(rail, f.element.pole(pole), q.main.pole(pole), x[pole], wire=POWER)
+                fr.series(rail, f.element.pole(pole), q.main.pole(pole), x[pole], wire=POWER)
     return d, cabinet_document(cab)
 
 

@@ -13,8 +13,8 @@ def changeover_design():
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     k2 = d.device("K2", "DEMO-CTR-3P-24")
     k3 = d.device("K3", "DEMO-RLY-2CO-24")
-    d.series(dc.plus, k1.co_1.no, k2.coil, dc.minus, wire=0.75)
-    d.series(k1.co_1.nc, k3.coil, dc.minus, wire=0.75)
+    fr.series(dc.plus, k1.co_1.no, k2.coil, dc.minus, wire=0.75)
+    fr.series(k1.co_1.nc, k3.coil, dc.minus, wire=0.75)
     return d
 
 

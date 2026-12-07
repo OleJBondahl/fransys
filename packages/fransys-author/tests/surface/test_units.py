@@ -2,6 +2,7 @@
 
 from typing import NamedTuple
 
+import fransys as fr
 import fransys_author
 import pytest
 from fransys_author import AuthorError
@@ -123,7 +124,7 @@ def _cabinet(*, mate: bool, unused: bool = False):
     io = d.add(board, "IO")
     p1 = d.device("P1", "DEMO-CONN-2P")  # outside the unit: the unit is not standalone
     if mate:
-        d.mate(p1, io.X1)
+        fr.mate(p1, io.X1)
     return d
 
 
@@ -204,3 +205,66 @@ def test_the_release_argument_is_interface_version_not_interface() -> None:
             text="t",
             by="XX",
         )
+
+
+@pytest.mark.parametrize("verb", ["series", "parallel", "poles", "mate", "earth", "pair"])
+def test_a_removed_d_verb_refuses_and_names_the_fr_verb(verb: str) -> None:
+    """AD2: the connection verbs left `d.`; each refuses with the `fr.` spelling in the message."""
+    d = design(pair_library())
+    with pytest.raises(AttributeError, match=rf"use fr\.{verb}\("):
+        getattr(d, verb)
+
+
+_REMOVED_ORDER = "order"
+
+
+def test_the_removed_layout_order_refuses_and_names_fr_layout_order() -> None:
+    with pytest.raises(AttributeError, match=r"use fr\.layout\.order\("):
+        getattr(design(pair_library()).layout, _REMOVED_ORDER)
+
+
+def test_a_call_across_two_designs_refuses_and_names_both() -> None:
+    a, b = design(pair_library()), design(pair_library())
+    x, y = a.device("X1", "DEMO-CONN-2P"), b.device("X2", "DEMO-CONN-2P")
+    with pytest.raises(AuthorError, match=r"fr\.mate joins handles of different designs: .*one design"):
+        fr.mate(x, y)
+
+
+def test_a_unit_interface_joins_its_container_and_a_sibling_unit() -> None:
+    d = design(pair_library())
+    io, other = d.add(io_board, "IO"), d.add(io_board, "IO2")
+    p1 = d.device("P1", "DEMO-CONN-2P")
+    fr.mate(p1, io.X1)
+    fr.mate(other.X2, io.X2)
+
+
+_INNER: list[Device] = []
+
+
+@unit("demo-io-board", revision=2, interface_version=1, date="2026-02-02", text="second", by="XX")
+def _board_with_inner(d: Design) -> _One:
+    _INNER.append(d.device("X9", "DEMO-CONN-2P"))
+    return _One(d.device("X1", "DEMO-CONN-2P", interface=True))
+
+
+@unit("demo-io-board", revision=2, interface_version=1, date="2026-02-02", text="second", by="XX")
+def _board_nesting_one(d: Design) -> _One:
+    return _One(d.add(_board_with_inner, "N1").X1)
+
+
+def test_a_sibling_units_inner_handle_is_refused_with_the_interface_strip_fix() -> None:
+    _INNER.clear()
+    d = design(pair_library())
+    io, other = d.add(io_board, "IO"), d.add(_board_with_inner, "IO2")
+    with pytest.raises(AuthorError, match=r"fr\.mate joins .*connect through IO2's interface strip"):
+        fr.mate(io.X1, _INNER[0])
+    assert other.X1 is not None
+
+
+def test_a_nested_units_inner_handle_is_refused_with_the_interface_strip_fix() -> None:
+    _INNER.clear()
+    d = design(pair_library())
+    d.add(_board_nesting_one, "OUT")
+    p1 = d.device("P1", "DEMO-CONN-2P")
+    with pytest.raises(AuthorError, match=r"fr\.mate joins .*connect through OUT/N1's interface strip"):
+        fr.mate(p1, _INNER[0])

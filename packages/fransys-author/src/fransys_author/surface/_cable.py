@@ -21,6 +21,7 @@ lazy from fransys_author._cable_handles import Cable as EngineCable
 lazy from fransys_author.surface._device import Device
 
 if TYPE_CHECKING:
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface.design import Design
 
 _MM_PER_M = 1000
@@ -45,10 +46,10 @@ def _length_mm(length_m: float | str | Decimal | None) -> int | None:
     return int(mm)
 
 
-def _outer(end: Port | Terminal | TerminalStrip, design: Design | None = None) -> Port:
+def _outer(end: Port | Terminal | TerminalStrip, design: Ledger | None = None) -> Port:
     """A terminal stands for its field side, `.outer`: a cable core goes to the field.
 
-    A strip or run stands for its next free terminal, the step `d.series` takes.
+    A strip or run stands for its next free terminal, the step `fr.series` takes.
     """
     if isinstance(end, TerminalStrip):
         end = take(end, design, 1)[0]
@@ -64,7 +65,7 @@ class Cable(SeriesBridge):
     def __init__(self, label: str, cable: EngineCable) -> None:
         """Wrap the engine `cable` under `label`; `d.cable` makes these and binds the design."""
         self._label, self._cable = label, cable
-        self._design: Design | None = None  # `d.cable` binds it; named here without an import
+        self._ledger: Ledger | None = None  # `d.cable` binds it to its design's ledger
         self._used: set[int] = set()
         self._by: dict[int, str] = {}  # core number -> the series that landed or parked it
 
@@ -115,15 +116,15 @@ class Cable(SeriesBridge):
     ) -> None:
         """Detail: wire core `which` (a colour or a 1-based number) between `a` and `b`.
 
-        Try `d.series` first: it takes the next free core. `core(which, a)` is for `SH` only, refused for now.
+        Try `fr.series` first: it takes the next free core. `core(which, a)` is for `SH` only, refused for now.
         Does not accept a colour twice, or a non-GNYE core on a PE port.
         """
         index = self._index(which)
         if b is None:
             self._screen_end(index, a)
             return
-        ends = (_outer(a, self._design), _outer(b, self._design))
-        refuse_carried(self._design, ends)
+        ends = (_outer(a, self._ledger), _outer(b, self._ledger))
+        refuse_carried(self._ledger, ends)
         self._refuse_pe(index, ends)
         self._claim(index)
         self._cable.core(index, *ends)
@@ -133,7 +134,7 @@ class Cable(SeriesBridge):
             msg = f"{self._label} core {index} is not SH: park a spare with spare(..., at=)"
             raise AuthorError(msg)
         self._claim(index)
-        self._cable.open_core(index, _outer(a, self._design))
+        self._cable.open_core(index, _outer(a, self._ledger))
 
     def spare(self, *cores: str | int, at: Port | Terminal | TerminalStrip | None = None) -> None:
         """Core: mark cores spare: `spare(GY)`, `spare(BK, at=x1[7])`, or `spare()`.
@@ -151,13 +152,13 @@ class Cable(SeriesBridge):
             raise AuthorError(msg)
         for index in indexes:
             self._claim(index)
-            self._cable.open_core(index, None if at is None else _outer(at, self._design))
+            self._cable.open_core(index, None if at is None else _outer(at, self._ledger))
 
     def _conductor_cores(self) -> list[int]:
         """The core numbers that may carry a conductor: every core but the screens (refused for now)."""
         return [i for i, colour in enumerate(self._colours, 1) if colour != RESERVED_CODES["shield"]]
 
-    def _pe_end(self, design: Design, element: object, ends: Ends) -> Port | None:
+    def _pe_end(self, design: Ledger, element: object, ends: Ends) -> Port | None:
         """The PE port `element` offers a protective core, `None` when it offers none."""
         if ends.pe is not None:
             return ends.pe
@@ -170,11 +171,11 @@ class Cable(SeriesBridge):
         """Whether a neighbour has a PE port or a PE terminal for a protective core."""
         return any(ends.pe is not None or (isinstance(element, TerminalStrip) and element._pe_mpn) for element, ends in sides)
 
-    def _land_pe(self, design: Design, pe_core: int | None, sides: tuple[_Side, _Side]) -> None:
+    def _land_pe(self, design: Ledger, pe_core: int | None, sides: tuple[_Side, _Side]) -> None:
         """Land the GNYE core on a neighbour's PE port; else mark it spare (CC4, author-0044).
 
         A load's PE port takes the far end, the strip's next free PE terminal the near end. A side
-        with none stays open, earthed as `d.earth` earths a pin; with no PE end at all it is spare.
+        with none stays open, earthed as `fr.earth` earths a pin; with no PE end at all it is spare.
         """
         if pe_core is None or pe_core in self._used:
             return
@@ -193,7 +194,7 @@ class Cable(SeriesBridge):
         self._carry(design, sides, found, series)
 
     @staticmethod
-    def _carry(design: Design, sides: tuple[_Side, _Side], found: list[Port | None], series: str) -> None:
+    def _carry(design: Ledger, sides: tuple[_Side, _Side], found: list[Port | None], series: str) -> None:
         """Remember each load PE port the core landed on, so a later wire there is refused."""
         for (element, ends), port in zip(sides, found, strict=True):
             if ends.pe is not None and port is not None:
@@ -215,7 +216,9 @@ class Cable(SeriesBridge):
         """A PE end passed to a cable with no GNYE core has no core to land on: refuse, not drop."""
         for side, (_, ends) in ("first", before), ("last", after):
             if ends.pe is not None:
-                msg = f"{self._label} has no GNYE core for the PE end of the {side} element: use a cable with a GNYE core, or connect PE with d.earth"
+                msg = (
+                    f"{self._label} has no GNYE core for the PE end of the {side} element: use a cable with a GNYE core, or connect PE with fr.earth"
+                )
                 raise AuthorError(msg)
 
     def _core_pairs(self, pairs: list[tuple[Port, Port]], taken: set[int]) -> None:
@@ -228,7 +231,7 @@ class Cable(SeriesBridge):
             self.core(index, a, b)
 
     @override
-    def _series_between(self, design: Design, before: _Side, after: _Side, series: str = "a series") -> None:
+    def _series_between(self, design: Ledger, before: _Side, after: _Side, series: str = "a series") -> None:
         """Core i joins `before`'s load i to `after`'s line i, in core order without GNYE.
 
         Each pass of a cable takes its next free cores, so a return leg takes the next core.
@@ -285,5 +288,5 @@ class Cables:
             drawn_with=unit,
         )
         made = Cable(name or tag or "", engine)
-        made._design = self
+        made._ledger = self._ledger
         return made

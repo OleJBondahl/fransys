@@ -51,9 +51,9 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
         dc = d.dc_supply("S", psu)
         x24 = d.terminal_strip("X24", "DEMO-TB-FUSE-2.5", 29, bridged=True)
         x0 = d.terminal_strip("X1", "DEMO-TB-2.5", 29, bridged=True)
-        d.series(runs[0][6].outer, f1.pole_1, psu.input["L"], wire=(BU, 2.5))
-        d.series(nrun[6].outer, f1.pole_2, psu.input["N"], wire=(BU, 2.5))
-        d.series(dc.plus, x24[1].inner, wire=_W)
+        fr.series(runs[0][6].outer, f1.pole_1, psu.input["L"], wire=(BU, 2.5))
+        fr.series(nrun[6].outer, f1.pole_2, psu.input["N"], wire=(BU, 2.5))
+        fr.series(dc.plus, x24[1].inner, wire=_W)
     qs, ovs = [], []
     for k in (1, 2):
         with group(f"PU{k}", f"Pump {k}"):
@@ -68,7 +68,7 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
         ovs.append(o)
     with group("FA", "Fan"):
         q = d.device("QF", "DEMO-CTR-3P-NC")
-        d.series(tuple(r[4].outer for r in runs), f.element, q.main, tuple(m.motor[p] for p in "UVW"), wire=(BU, 2.5))
+        fr.series(tuple(r[4].outer for r in runs), f.element, q.main, tuple(m.motor[p] for p in "UVW"), wire=(BU, 2.5))
     qs.append(q)
     ovs.append(None)
     for k in (1, 2, 3):
@@ -77,22 +77,22 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
             s = d.device(f"SS{k}", "DEMO-PB-NO")
             fe = [x24[17 + 3 * (k - 1) + j].outer for j in range(3)]
             re = [x0[17 + 2 * (k - 1) + j].outer for j in range(2)]
-            d.series(fe[0], qs[k - 1].coil, sel.co["12"], sel.co["11"], s.sw, re[0], wire=_W)
-            d.series(s.sw["A"], getattr(do[0], f"do_{next(do_ch[0])}"), wire=_W)
-            d.series(fe[2], qs[k - 1].aux_nc, getattr(di, f"di_{next(di_ch)}"), wire=_W)
+            fr.series(fe[0], qs[k - 1].coil, sel.co["12"], sel.co["11"], s.sw, re[0], wire=_W)
+            fr.series(s.sw["A"], getattr(do[0], f"do_{next(do_ch[0])}"), wire=_W)
+            fr.series(fe[2], qs[k - 1].aux_nc, getattr(di, f"di_{next(di_ch)}"), wire=_W)
             if ovs[k - 1] is not None:
-                d.series(x24[19 + 3 * (k - 1)].inner, ovs[k - 1].aux, getattr(di, f"di_{next(di_ch)}"), wire=_W)
+                fr.series(x24[19 + 3 * (k - 1)].inner, ovs[k - 1].aux, getattr(di, f"di_{next(di_ch)}"), wire=_W)
     with group("VR", "Valve relays"):
         zero = d.terminal_strip("XV", "DEMO-TB-2.5", 8).run("0V", 8, bridged=True, rail=True)
-        d.series(dc.minus, zero[1].inner, wire=_W)
+        fr.series(dc.minus, zero[1].inner, wire=_W)
         for k in range(1, 7):
             r = d.device(f"KV{k}", "DEMO-RLY-4CO-24")
-            d.series(getattr(do[1], f"do_{next(do_ch[1])}"), r.coil, zero[k + 1].outer, wire=_W)
+            fr.series(getattr(do[1], f"do_{next(do_ch[1])}"), r.coil, zero[k + 1].outer, wire=_W)
     with group("PLC", "Controller"):
         cpu = d.device("A1", "DEMO-PLC-CPU", parent=rack)
-        d.series(x24[29].inner, cpu.power["24V"], wire=_W)
-        d.series(cpu.power["0V"], x0[29].inner, wire=_W)
-    d.layout.order(*order)
+        fr.series(x24[29].inner, cpu.power["24V"], wire=_W)
+        fr.series(cpu.power["0V"], x0[29].inner, wire=_W)
+    fr.layout.order(*order)
     if hide:
         d.layout.profile(hide_unused_pins=True)
     return _Io()

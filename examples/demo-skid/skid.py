@@ -46,15 +46,15 @@ def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Han
             mo = d.device(f"M{1 + s}", "DEMO-MOTOR-4KW")
             h = d.device(f"H{3 + s}", "DEMO-LAMP-24")
             if s == 0:
-                d.series(q0.element, x3, f.element, q.main, ol.main, mo.motor, wire=POWER)
+                fr.series(q0.element, x3, f.element, q.main, ol.main, mo.motor, wire=POWER)
             else:
-                d.series(f.element, q.main, ol.main, mo.motor, wire=POWER)
+                fr.series(f.element, q.main, ol.main, mo.motor, wire=POWER)
                 for pole in (1, 2, 3):  # the row jumpers: each terminal feeds the next row's
-                    d.series(x3[3 * s + pole - 3].inner, x3[3 * s + pole].inner, wire=POWER)
+                    fr.series(x3[3 * s + pole - 3].inner, x3[3 * s + pole].inner, wire=POWER)
                     # a series from a strip leaves inner; the fuse is fed from the outer side
-                    d.series(x3[3 * s + pole].outer, f.element[str(2 * pole - 1)], wire=POWER)
-            d.series(live, q.aux, h.lamp, rail, wire=CONTROL)
-            d.series(q.coil, rail, wire=CONTROL)
+                    fr.series(x3[3 * s + pole].outer, f.element[str(2 * pole - 1)], wire=POWER)
+            fr.series(live, q.aux, h.lamp, rail, wire=CONTROL)
+            fr.series(q.coil, rail, wire=CONTROL)
             made.append((q, ol))
     return made
 
@@ -63,15 +63,15 @@ def valves(d: fr.Design, live: Handle, rail: Handle, chans: list[Handle]) -> lis
     """Groups G4 and G5: valve relays behind one breaker, their contacts in a Valves group."""
     with d.function("G4", "Valve relays"):
         f8 = d.device("F8", "DEMO-MCB-C6")
-        d.series(live, f8.element, wire=CONTROL)
+        fr.series(live, f8.element, wire=CONTROL)
         feed = d.terminal_strip("X12", "DEMO-TB-2.5", VALVES + 1).run("V", VALVES + 1, bridged=True)
-        d.series(f8.element, feed, wire=CONTROL)
+        fr.series(f8.element, feed, wire=CONTROL)
         relays = [d.device(f"K{i + 4}", "DEMO-RLY-2CO-24") for i in range(VALVES)]
     with d.function("G5", "Valves"):
         lamps = [d.device(f"Y{i + 4}", "DEMO-LAMP-24") for i in range(VALVES)]
     for i, (k, y) in enumerate(zip(relays, lamps, strict=True)):
-        d.series(chans[STARTERS + i], k.coil, rail, wire=CONTROL)
-        d.series(feed, k.co_1.no, y.lamp, rail, wire=CONTROL)
+        fr.series(chans[STARTERS + i], k.coil, rail, wire=CONTROL)
+        fr.series(feed, k.co_1.no, y.lamp, rail, wire=CONTROL)
     return relays
 
 
@@ -102,10 +102,10 @@ def skid(d: fr.Design) -> Skid:
     chans = [getattr(dos[c // 2], f"do_{c % 2 + 1}") for c in range(channels)]
     relays = valves(d, live, rail, chans)
     for (q, _), chan in zip(fans, chans, strict=False):
-        d.series(chan, q.coil, wire=CONTROL)
+        fr.series(chan, q.coil, wire=CONTROL)
     reads = [c for q, ol in fans for c in (q.aux_nc, ol.aux)] + [k.co_2.no for k in relays]
     for i, contact in enumerate(reads[:16]):
-        d.series(live, contact, getattr(di, f"di_{i + 1}"), wire=CONTROL)
+        fr.series(live, contact, getattr(di, f"di_{i + 1}"), wire=CONTROL)
     return Skid()
 
 

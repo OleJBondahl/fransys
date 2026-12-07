@@ -2,7 +2,7 @@
 
 import contextlib
 import dataclasses
-from typing import cast
+from typing import TYPE_CHECKING, NoReturn, cast
 lazy from collections.abc import Generator, Mapping
 lazy from types import EllipsisType
 
@@ -10,22 +10,23 @@ from fransys_author.design import Design as EngineDesign
 from fransys_author.errors import AuthorError
 lazy from fransys_author.design import Scope
 lazy from fransys_author.handles import Group, Location
-lazy from fransys_model.kernel import Draft, Id, natural_join
-lazy from fransys_model.vocab import AspectNode, Function
+lazy from fransys_model.kernel import Draft, natural_join
+lazy from fransys_model.vocab import AspectNode
 
+from ._cable import Cables
 from ._coverage import Coverage
 from ._device import Devices
-from ._pair import Pairs
+from ._ledger import Ledger
+from ._removed import refuse_moved
 from ._rows import DEFAULT_ROWS, table
-from ._series import Series
 from ._strip import Strips
+from ._supplies import Supplies
 from ._tags import bare
 from ._units import Units
-lazy from ._potential import PortId
 lazy from ._rows import RowValue, WiringRow
 
 
-class Design(Devices, Strips, Series, Pairs, Coverage, Units):
+class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
     """One circuit under construction, built through one engine `Design`.
 
     Does not start a design: call fr.design.
@@ -52,11 +53,14 @@ class Design(Devices, Strips, Series, Pairs, Coverage, Units):
         self._function: str | None = None
         self._group: Group | None = None
         self._claimed: set[tuple[str | None, str]] = set()
-        self._wiring = table(wiring, DEFAULT_ROWS)
-        self._wired_commons: set[PortId] = set()  # changeover commons a series wired (S7)
-        self._carried: dict[PortId, tuple[str, str]] = {}  # a load's PE pin -> (label, series)
-        self._taken_channels: set[Id[Function]] = set()  # PLC channels a series took (C6.5)
-        self._grouped: set[Id[Function]] = set()  # functions in a d.poles group (C6.4)
+        self._ledger = Ledger(library, self._engine, table(wiring, DEFAULT_ROWS))
+        self._engine._ledger = self._ledger
+
+    if not TYPE_CHECKING:
+
+        def __getattr__(self, name: str) -> NoReturn:
+            """Refuse a missing name; a connection verb that moved to `fr` names its new spelling."""
+            refuse_moved("Design", name)
 
     def location(self, name: str, text: str, *, within: str | None = None) -> Location:
         """Declare the place `name` (printed `+name`) with its `text`.

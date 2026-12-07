@@ -32,11 +32,11 @@ def _flags(d: Any) -> _Io:
         with d.function(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
-            d.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))
-            d.series(k.coil["A2"], star[i + 1].inner, wire=("BK", 0.75))
-            d.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1["11"], wire=("RD", 0.75))
-            d.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
-            d.series(h.lamp[2], ends.get("lamp", x2[8].inner), wire=("BU", 0.75))
+            fr.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))
+            fr.series(k.coil["A2"], star[i + 1].inner, wire=("BK", 0.75))
+            fr.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1["11"], wire=("RD", 0.75))
+            fr.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
+            fr.series(h.lamp[2], ends.get("lamp", x2[8].inner), wire=("BU", 0.75))
             ends[("x1", i % 6)], ends[("x2", i % 6)], ends["lamp"] = k.coil["A1"], k.co_1["11"], h.lamp[2]
     return _Io(x1)
 

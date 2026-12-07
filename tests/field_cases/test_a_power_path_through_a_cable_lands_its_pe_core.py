@@ -22,7 +22,7 @@ def _build(*, strip: str | None = "pe"):
     if strip is not None:
         pe: dict[str, Any] = {"pe": "DEMO-TB-PE-2.5"} if strip == "pe" else {}
         path.append(d.terminal_strip("X1", "DEMO-TB-2.5", **pe))
-    d.series(*path, w1, m1, wire=(BK, 2.5))
+    fr.series(*path, w1, m1, wire=(BK, 2.5))
     return d, w1, m1, x0
 
 
@@ -47,14 +47,14 @@ def test_a_path_without_a_pe_part_earths_the_cores_near_end(strip: str | None) -
 
 
 def test_a_later_wire_to_the_motors_pe_pin_names_the_series() -> None:
-    d, _, m1, x0 = _build()
-    with pytest.raises(fr.AuthorError, match=r"M1.*d\.series\(400V, Q2, Q1, F1, X1, W1, M1\)"):
-        d.series(m1.motor["PE"], x0[1].inner, wire=(GNYE, 2.5))
+    _, _, m1, x0 = _build()
+    with pytest.raises(fr.AuthorError, match=r"M1.*fr\.series\(400V, Q2, Q1, F1, X1, W1, M1\)"):
+        fr.series(m1.motor["PE"], x0[1].inner, wire=(GNYE, 2.5))
 
 
 def test_a_later_core_call_for_the_pe_core_names_the_series() -> None:
     _, w1, m1, x0 = _build()
-    with pytest.raises(fr.AuthorError, match=r"d\.series\(400V, Q2, Q1, F1, X1, W1, M1\)"):
+    with pytest.raises(fr.AuthorError, match=r"fr\.series\(400V, Q2, Q1, F1, X1, W1, M1\)"):
         w1.core(GNYE, m1.motor["PE"], x0[1])
 
 
@@ -67,7 +67,7 @@ def test_an_earthed_pe_core_is_not_listed_as_a_spare() -> None:
 def test_a_second_wire_onto_the_motors_pe_pin_through_a_cable_names_the_series() -> None:
     d, _, m1, x0 = _build()
     w2 = d.cable("W2", "DEMO-CBL-4G1.5")
-    with pytest.raises(fr.AuthorError, match=r"M1:PE already has the protective core.*d\.series"):
+    with pytest.raises(fr.AuthorError, match=r"M1:PE already has the protective core.*fr\.series"):
         w2.core(GNYE, m1.motor["PE"], x0[2])
 
 
@@ -75,7 +75,7 @@ def _pe_strips():
     """Two earthed PE terminals of a PE-only strip."""
     d = fr.design("demo_parts")
     pe = d.terminal_strip("PE", "DEMO-TB-PE-2.5", 2)
-    d.earth(pe[1], pe[2])
+    fr.earth(pe[1], pe[2])
     return d, pe
 
 
@@ -91,7 +91,7 @@ def test_d_pair_between_two_pe_strips_joins_them_on_the_gnye_core() -> None:
     d = fr.design("demo_parts")
     a, b = (d.terminal_strip(tag, "DEMO-TB-PE-2.5", 1) for tag in ("PA", "PB"))
     try:
-        d.pair((a[1],), d.cable("W1", "DEMO-CBL-4G1.5"), (b[1],))
+        fr.pair((a[1],), d.cable("W1", "DEMO-CBL-4G1.5"), (b[1],))
     except fr.AuthorError as error:  # the gap row expects an AssertionError
         raise AssertionError(str(error)) from error
     model = fr.build(d).model

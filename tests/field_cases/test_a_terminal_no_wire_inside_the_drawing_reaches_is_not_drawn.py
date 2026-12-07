@@ -34,8 +34,8 @@ def _inner(u: Any) -> _Strip:
     run = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True).run("SIG", 1)
     x2 = u.terminal_strip("X2", "DEMO-TB-2.5")
     lamp = u.device("P1", "DEMO-LAMP-24")
-    u.series(lamp.lamp["1"], x2.run("A", 1)[1].inner, wire=("WH", 0.75))
-    u.series(lamp.lamp["2"], x2.run("0V", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(lamp.lamp["1"], x2.run("A", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(lamp.lamp["2"], x2.run("0V", 1)[1].inner, wire=("WH", 0.75))
     return _Strip(run)
 
 
@@ -44,8 +44,8 @@ def _outer(u: Any) -> _Lamp:
     inner = u.add(_inner, "U2")
     h1 = u.device("H1", "DEMO-LAMP-24")
     x3 = u.terminal_strip("X3", "DEMO-TB-2.5")
-    u.series(h1.lamp["1"], inner.X1[1].outer, wire=("WH", 0.75))
-    u.series(h1.lamp["2"], x3.run("0V", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(h1.lamp["1"], inner.X1[1].outer, wire=("WH", 0.75))
+    fr.series(h1.lamp["2"], x3.run("0V", 1)[1].inner, wire=("WH", 0.75))
     return _Lamp(h1)
 
 
@@ -55,8 +55,8 @@ def _box(u: Any) -> _Box:
     bridged = u.terminal_strip("X5", "DEMO-TB-2.5").run("B", 3, bridged=True)
     lamp = u.device("P2", "DEMO-LAMP-24")
     x6 = u.terminal_strip("X6", "DEMO-TB-2.5")
-    u.series(lamp.lamp["1"], bridged[1].inner, wire=("WH", 0.75))
-    u.series(lamp.lamp["2"], x6.run("0V", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(lamp.lamp["1"], bridged[1].inner, wire=("WH", 0.75))
+    fr.series(lamp.lamp["2"], x6.run("0V", 1)[1].inner, wire=("WH", 0.75))
     return _Box(run)
 
 
@@ -74,8 +74,8 @@ def written() -> _Written:
     box = d.add(_box, "U3", place=c1)
     outside = d.device("H9", "DEMO-LAMP-24", place=c1)
     ret = d.terminal_strip("X9", "DEMO-TB-2.5", place=c1)
-    d.series(outside.lamp["1"], box.X4[1].outer, wire=("WH", 0.75))
-    d.series(outside.lamp["2"], ret.run("0V", 1)[1].inner, wire=("WH", 0.75))
+    fr.series(outside.lamp["1"], box.X4[1].outer, wire=("WH", 0.75))
+    fr.series(outside.lamp["2"], ret.run("0V", 1)[1].inner, wire=("WH", 0.75))
     names = ("demo-idle-outer", "demo-idle-inner", "demo-idle-box")
     docs = []
     for name in names:

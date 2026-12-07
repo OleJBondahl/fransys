@@ -25,9 +25,9 @@ def _cab(u: fr.Design) -> _Io:
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         out = x1.run("L1", 1)
         lamp = u.device("H1", "DEMO-LAMP-24")
-        u.series(out[1].inner, lamp["1"], wire=(BU, 0.5))
+        fr.series(out[1].inner, lamp["1"], wire=(BU, 0.5))
         neutral = u.terminal_strip("X2", "DEMO-TB-2.5")
-        u.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
+        fr.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
     return _Io(out)
 
 
@@ -40,7 +40,7 @@ def built(tmp_path_factory) -> tuple[Any, dict[str, Any]]:
     with d.function("OUT", "Outside"):
         lamp = d.device("H8", "DEMO-LAMP-24", place=fld)
         neutral = d.terminal_strip("X9", "DEMO-TB-2.5", place=fld)
-        d.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
+        fr.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
         d.cable("W1", "DEMO-CBL-4G1.5", length_m=10).core(1, lamp["1"], unit.out[1])
     built = fr.build(d, system_document(), unit_document(unit))
     written = fr.write(built, tmp_path_factory.mktemp("out"))

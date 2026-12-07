@@ -32,9 +32,9 @@ def built() -> fr.BuildResult:
                 supplies.append(d.device("T1", "DEMO-PSU-24"))
     (psu,) = supplies
     for a, b in pairwise(relays):
-        d.series(a.coil["A2"], b.coil["A1"], wire=("WH", 0.75))
-    d.series(psu.output["+"], relays[0].coil["A1"], wire=("WH", 0.75))
-    d.series(relays[-1].coil["A2"], psu.output["-"], wire=("WH", 0.75))
+        fr.series(a.coil["A2"], b.coil["A1"], wire=("WH", 0.75))
+    fr.series(psu.output["+"], relays[0].coil["A1"], wire=("WH", 0.75))
+    fr.series(relays[-1].coil["A2"], psu.output["-"], wire=("WH", 0.75))
     return fr.build(d, unit_document(cabinet))
 
 

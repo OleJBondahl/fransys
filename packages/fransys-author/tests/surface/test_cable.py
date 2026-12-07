@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, Any
 
+import fransys as fr
 import pytest
 from fransys_author import AuthorError
 from fransys_author.surface import design
@@ -38,7 +39,7 @@ def test_cores_map_in_order_and_the_gnye_core_goes_to_the_pe_port(lib: Draft) ->
     d = design(lib, place="C1")
     q1, x1, m1 = _field(d)
     w1 = d.cable("W1", FOUR, length_m=5)
-    d.series(q1.main, x1, w1, m1, wire=WIRE)
+    fr.series(q1.main, x1, w1, m1, wire=WIRE)
     cores = core_ends(d)
     load = m1.load
     outer = [x1[n].outer.id for n in (1, 2, 3)]
@@ -49,7 +50,7 @@ def test_cores_map_in_order_and_the_gnye_core_goes_to_the_pe_port(lib: Draft) ->
 def test_gnye_core_goes_to_the_pe_port(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1, x1, m1 = _field(d)
-    d.series(q1.main, x1, d.cable("W1", FOUR), m1, wire=WIRE)
+    fr.series(q1.main, x1, d.cable("W1", FOUR), m1, wire=WIRE)
     cores = core_ends(d)
     pe = m1.load["PE"].id
     assert [i for i, ids in cores.items() if pe in ids] == [4]
@@ -127,10 +128,10 @@ def test_no_pe_part_on_the_strip_earths_the_cores_near_end(lib: Draft) -> None:
     d = design(lib)
     q1, m1 = d.device("Q1", "TEST-MCB-3P"), d.device("M1", "TEST-MOTOR-3P")
     x1 = d.terminal_strip("X1", "TEST-TERM")
-    d.series(q1.main, x1, d.cable("W1", FOUR), m1, wire=WIRE)
+    fr.series(q1.main, x1, d.cable("W1", FOUR), m1, wire=WIRE)
     assert sorted(core_ends(d)) == [1, 2, 3]
     assert list(open_core_at(d)) == [4]
-    assert len(d._carried) == 1
+    assert len(d._ledger._carried) == 1
 
 
 def test_a_gnye_core_with_a_neighbour_that_has_no_pe_earths_the_cores_near_end(
@@ -138,14 +139,14 @@ def test_a_gnye_core_with_a_neighbour_that_has_no_pe_earths_the_cores_near_end(
 ) -> None:
     d = design(lib)
     m1, k1 = d.device("M1", "TEST-MOTOR-3P"), d.device("K1", "TEST-KM-3P")
-    d.series(k1.main, d.cable("W1", FOUR), m1, wire=WIRE)
+    fr.series(k1.main, d.cable("W1", FOUR), m1, wire=WIRE)
     assert list(open_core_at(d)) == [4]
 
 
 def test_no_pe_port_leaves_the_gnye_core_spare(lib: Draft) -> None:
     d = design(lib)
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
-    d.series(q1.main, d.cable("W1", FOUR), k1.main, wire=WIRE)
+    fr.series(q1.main, d.cable("W1", FOUR), k1.main, wire=WIRE)
     assert sorted(core_ends(d)) == [1, 2, 3]
 
 
@@ -155,7 +156,7 @@ def test_fewer_cores_than_poles_raises(lib: Draft) -> None:
     two = d._engine.cable(THREE, name="W2", tag="W2")
     two._core_colours = (BN, BU)
     with pytest.raises(AuthorError, match="W2 has 2 free cores for 3 poles"):
-        d.series(q1.main, Cable("W2", two), m1, wire=WIRE)
+        fr.series(q1.main, Cable("W2", two), m1, wire=WIRE)
 
 
 def test_cable_and_core_say_what_they_do_not_do() -> None:
@@ -169,7 +170,7 @@ def test_cable_and_core_say_what_they_do_not_do() -> None:
 def test_the_series_equals_the_engine_script(lib: Draft) -> None:
     d = design(lib, place="C1")
     q1, x1, m1 = _field(d)
-    d.series(q1.main, x1, d.cable("W1", FOUR, length_m=5), m1, wire=WIRE)
+    fr.series(q1.main, x1, d.cable("W1", FOUR, length_m=5), m1, wire=WIRE)
 
     twin = design(lib, place="C1")
     engine = twin._engine
@@ -198,7 +199,7 @@ def test_a_strip_after_a_cable_is_entered_from_its_field_side(lib: Draft) -> Non
     d = design(lib, place="C1")
     q1 = d.device("Q1", "TEST-MCB-3P")
     x1, x2 = d.terminal_strip("X1", "TEST-TERM"), d.terminal_strip("X2", "TEST-TERM")
-    d.series(q1.main, x1, d.cable("W1", FOUR), x2, wire=WIRE)
+    fr.series(q1.main, x1, d.cable("W1", FOUR), x2, wire=WIRE)
     cores = core_ends(d)
     assert cores[1] == {x1[1].outer.id, x2[1].outer.id}
     wires = [r for r in d.draft().records() if isinstance(r, Conductor) and r.kind is ConductorKind.WIRE]

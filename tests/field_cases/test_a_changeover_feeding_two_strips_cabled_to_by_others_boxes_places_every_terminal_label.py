@@ -35,13 +35,13 @@ def _board(d: Any) -> _Io:
         a = (*(x1.run(n, 2, bridged=True, interface=(1,)) for n in names[:2]), *(x1.run(n, 1, interface=True) for n in names[2:]))
         b = tuple(x2.run(n, 1, interface=True) for n in names)
         mains = d.ac_supply("400V", 230, *(r[1] for r in supply[:3]), n=supply[3][1])
-        d.series(mains, k2.co.no, tuple(r[1] for r in a), wire=2.5)
-        d.series(mains, k2.co.nc, tuple(r[1] for r in b), wire=2.5)
+        fr.series(mains, k2.co.no, tuple(r[1] for r in a), wire=2.5)
+        fr.series(mains, k2.co.nc, tuple(r[1] for r in b), wire=2.5)
         x1_pe = x1.run("PE", 1, interface=False)
         x2_pe = x2.run("PE", 1, interface=False)
-        d.series(x1_pe, pe[1].outer, wire=(GNYE, 2.5))
-        d.series(x2_pe, pe[2].outer, wire=(GNYE, 2.5))
-        d.earth(x1_pe[1], x2_pe[1])
+        fr.series(x1_pe, pe[1].outer, wire=(GNYE, 2.5))
+        fr.series(x2_pe, pe[2].outer, wire=(GNYE, 2.5))
+        fr.earth(x1_pe[1], x2_pe[1])
     return _Io(tuple(r[1] for r in a), tuple(r[1] for r in b))
 
 
@@ -56,7 +56,7 @@ def _design() -> tuple[Any, tuple[Any, ...]]:
         a8 = d.device("A8", None, external=True, place=fb, pins=_PINS)
         for name, ends, box in (("W11", u.a, a7), ("W12", u.b, a8)):
             w = d.cable(name, "DEMO-CBL-8G0.75", external=True)
-            d.series(ends, w, tuple(box[p] for p in _PINS))
+            fr.series(ends, w, tuple(box[p] for p in _PINS))
             w.spare()
     docs = (
         fr.document(fr.DocumentPreset.SYSTEM, None, cover=_COVER),

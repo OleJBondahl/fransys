@@ -1,5 +1,6 @@
 """The one shape of a `PE` net: `earth_net` builds it, and each author site still writes it."""
 
+import fransys as fr
 import fransys_parts
 import pytest
 from fransys_author._earth_net import earth_net
@@ -51,7 +52,7 @@ def test_d_earth_gives_a_pe_net(demo):
     d = design(demo, place="C1")
     a = d.device("M1", "DEMO-MOTOR-4KW").motor["PE"]
     b = d.device("M2", "DEMO-MOTOR-4KW").motor["PE"]
-    d.earth(a, b)
+    fr.earth(a, b)
     nets = _pe_nets(d)
     earthed = [n for n in nets if a.id in n.ports]
     assert len(nets) == 1
@@ -84,8 +85,8 @@ def test_d_earth_beside_a_declared_pe_net_raises(demo):
     d = design(demo, place="C1")
     a, b, _ = _motor_pins(d, 3)
     d._engine.net("PE", a)
-    with pytest.raises(AuthorError, match=r"PE net beside d\.earth"):
-        d.earth(b)
+    with pytest.raises(AuthorError, match=r"PE net beside fr\.earth"):
+        fr.earth(b)
 
 
 def test_two_supplies_of_one_potential_keep_their_clash(demo):
@@ -114,7 +115,7 @@ def _read_under(d, salts):
 def test_a_draft_read_under_other_id_namespaces_keeps_one_pe_net_and_the_same_records(demo, salts):
     def earthed():
         d = design(demo, place="C1")
-        d.earth(*_motor_pins(d, 2))
+        fr.earth(*_motor_pins(d, 2))
         return d
 
     once = _read_under(earthed(), salts[:1])

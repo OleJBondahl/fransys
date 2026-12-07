@@ -26,10 +26,10 @@ def selector_design():
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     qa, qb = d.device("QA", "DEMO-MCB-3P"), d.device("QB", "DEMO-MCB-3P")
     k1, m1 = d.device("K1", "DEMO-RLY-4CO-24"), d.device("M1", "DEMO-MOTOR-4KW")
-    d.series(dc.plus, k1.coil, dc.minus, wire=0.75)
-    q = d.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)
-    d.series(a, qa.element, q.no, m1, wire=2.5)
-    d.series(b, qb.element, q.nc, wire=2.5)
+    fr.series(dc.plus, k1.coil, dc.minus, wire=0.75)
+    q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)
+    fr.series(a, qa.element, q.no, m1, wire=2.5)
+    fr.series(b, qb.element, q.nc, wire=2.5)
     return d, cabinet
 
 
@@ -72,4 +72,4 @@ def test_selector_on_a_part_that_states_its_sides_raises() -> None:
     d = fr.design("demo_parts")
     q1 = d.device("Q1", "DEMO-SEL-3P-24")
     with pytest.raises(fr.AuthorError, match=f"^{re.escape(_SEL)}$"):
-        d.poles(q1.co, selector=True)
+        fr.poles(q1.co, selector=True)

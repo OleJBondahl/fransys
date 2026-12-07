@@ -22,7 +22,7 @@ def _wire(u: Any, wired: tuple[str, ...]) -> None:
     pe = u.terminal_strip("X1", "DEMO-TB-PE-2.5")
     motors = {n: u.device(n, "DEMO-MOTOR-4KW") for n in ("M1", "M2", "M3")}
     for i, name in enumerate(wired, 1):
-        u.series(motors[name].motor["PE"], pe[i].inner, wire=(GNYE, 2.5))
+        fr.series(motors[name].motor["PE"], pe[i].inner, wire=(GNYE, 2.5))
 
 
 @fr.unit("ls-bar", revision=1, interface_version=1, date="2026-10-14", text="first", by="AB")

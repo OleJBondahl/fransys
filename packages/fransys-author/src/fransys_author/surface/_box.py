@@ -29,4 +29,4 @@ def with_box(scope: Scope, item: Item, pins: tuple[str, ...]) -> Item:
     """`item` (part-less) with its one generic function and a port per pin, written to the draft."""
     records = box_records(item.id, item.key, pins)
     scope._design._extend(records, caller_origin())
-    return _item_from_stamped(item.key, records, scope._design)
+    return _item_from_stamped(item.key, records, scope._design, scope)

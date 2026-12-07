@@ -55,8 +55,8 @@ def board(u: fr.Design) -> BoardIo:
     pcb = u.device("A1", "DEMO-PCB-IO")
     j1 = u.device("X2", "DEMO-CONN-2P", parent=pcb, interface=True)
     h1 = u.device("H1", "DEMO-LAMP-24", parent=pcb)
-    u.series(j1["1"], h1["1"], wire=(BK, 0.75))
-    u.series(j1["2"], h1["2"], wire=(BK, 0.75))
+    fr.series(j1["1"], h1["1"], wire=(BK, 0.75))
+    fr.series(j1["2"], h1["2"], wire=(BK, 0.75))
     return BoardIo(j1)
 
 

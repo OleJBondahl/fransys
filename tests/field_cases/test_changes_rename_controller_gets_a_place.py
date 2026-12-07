@@ -21,7 +21,7 @@ def _build(revision: int, *, place: str | None, both: bool = False) -> fr.BuildR
     csn = d.location("CSN", "Cabinet")
     k1 = d.device("K1", "DEMO-CTRL-8", place=csn if place else None)
     x1 = d.device("X1", "DEMO-CONN-2P", place=csn if place and both else None)
-    d.series(k1.X1["1"], x1["1"], wire=(BK, 0.5))
+    fr.series(k1.X1["1"], x1["1"], wire=(BK, 0.5))
     return fr.build(d)
 
 

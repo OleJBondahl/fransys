@@ -21,9 +21,9 @@ def _built(root: Path, *, blocks: int) -> fr.BuildResult:
         with d.function(f"F{i}", f"Relay and lamp circuit {i}"):
             k = d.device(f"K{i}", "DEMO-RLY-2CO-24")
             lamp = d.device(f"H{i}", "DEMO-LAMP-24")
-            d.series(k.co_1["14"], lamp[1], wire=("RD", 0.75))  # layout-0218: the circuit is wired
-            d.series(lamp[2], k.coil["A1"], wire=("BU", 0.75))
-            d.series(k.coil["A2"], k.co_1["11"], wire=("BU", 0.75))
+            fr.series(k.co_1["14"], lamp[1], wire=("RD", 0.75))  # layout-0218: the circuit is wired
+            fr.series(lamp[2], k.coil["A1"], wire=("BU", 0.75))
+            fr.series(k.coil["A2"], k.co_1["11"], wire=("BU", 0.75))
     notes = root / "cover.notes.md"
     notes.write_text("Notes before the sheets.\n", encoding="utf-8")
     document = cabinet_document(cabinet)

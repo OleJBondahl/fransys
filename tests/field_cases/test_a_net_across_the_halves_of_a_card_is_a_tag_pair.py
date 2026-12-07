@@ -24,17 +24,17 @@ def _built(*, halves: bool) -> fr.BuildResult:
     with d.function("B", "Relays"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
-        d.series(box["P1" if halves else "P3"], k1.coil["A1"], wire=(BU, 0.5))
+        fr.series(box["P1" if halves else "P3"], k1.coil["A1"], wire=(BU, 0.5))
         if not halves:  # two lone coils fill the N half
             coils = []
             for pin, tag in (("P1", "K3"), ("P2", "K4")):
                 coil = d.device(tag, "DEMO-RLY-2CO-24").coil
-                d.series(box[pin], coil["A1"], wire=(BU, 0.5))
+                fr.series(box[pin], coil["A1"], wire=(BU, 0.5))
                 coils.append(coil)
-            d.series(coils[0]["A2"], coils[1]["A2"], wire=(BU, 0.5))  # chained: no pin takes more than 2 conductors
-            d.series(coils[1]["A2"], k1.coil["A2"], wire=(BU, 0.5))
-        d.series(box["P4"], k2.coil["A1"], wire=(BU, 0.5))
-        d.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.5))
+            fr.series(coils[0]["A2"], coils[1]["A2"], wire=(BU, 0.5))  # chained: no pin takes more than 2 conductors
+            fr.series(coils[1]["A2"], k1.coil["A2"], wire=(BU, 0.5))
+        fr.series(box["P4"], k2.coil["A1"], wire=(BU, 0.5))
+        fr.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
 
@@ -74,8 +74,8 @@ def _with_terminal() -> fr.BuildResult:
     with d.function("PLC", "Controller"):
         box = d.device("A1", None, pins=PINS, external=True)
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)
-    d.series(box["P1"], x1[1], wire=(BU, 0.5))
-    d.series(box["P4"], x1[1], wire=(BU, 0.5))
+    fr.series(box["P1"], x1[1], wire=(BU, 0.5))
+    fr.series(box["P4"], x1[1], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
 
@@ -99,10 +99,10 @@ def _overfull_and_crossed() -> fr.BuildResult:
     with d.function("B", "Relays"):
         coils = [d.device(f"K{i}", "DEMO-RLY-2CO-24").coil for i in range(1, 41)]
         for pin, coil in zip(pins, coils, strict=True):
-            d.series(box[pin], coil["A1"], wire=(BU, 0.5))
-        d.series(coils[0]["A2"], coils[-1]["A2"], wire=(BU, 0.5))
+            fr.series(box[pin], coil["A1"], wire=(BU, 0.5))
+        fr.series(coils[0]["A2"], coils[-1]["A2"], wire=(BU, 0.5))
         for left, right in pairwise(coils[1:-1]):
-            d.series(left["A2"], right["A2"], wire=(BU, 0.5))
+            fr.series(left["A2"], right["A2"], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
 

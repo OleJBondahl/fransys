@@ -16,11 +16,11 @@ def test_each_contact_name_lands_on_the_channel_it_is_wired_to() -> None:
     do = d.device("A2", "DEMO-PLC-DO-16", parent=rack)
     k1 = d.device("K1", "DEMO-RLY-4CO-24")
     for fn, channel in WIRED.items():
-        d.series(getattr(k1, fn)[MAKE[fn]], getattr(di, f"di_{channel}")[str(channel)], wire=(BK, 1.0))
+        fr.series(getattr(k1, fn)[MAKE[fn]], getattr(di, f"di_{channel}")[str(channel)], wire=(BK, 1.0))
     for n in (1, 2, 3):
         tap = d.device(f"K{n + 1}", "DEMO-RLY-4CO-24")
-        d.series(tap.coil["A2"], getattr(di, f"di_{n}")[str(n)], wire=(BK, 1.0))
-        d.series(tap.coil["A1"], getattr(do, f"do_{n}")[str(n)], wire=(BK, 1.0))
+        fr.series(tap.coil["A2"], getattr(di, f"di_{n}")[str(n)], wire=(BK, 1.0))
+        fr.series(tap.coil["A1"], getattr(do, f"do_{n}")[str(n)], wire=(BK, 1.0))
         tap.coil.plc(fr.DO, f"K{n + 1} coil")
     for fn in WIRED:
         getattr(k1, fn).plc(fr.DI, f"K1 {fn}")

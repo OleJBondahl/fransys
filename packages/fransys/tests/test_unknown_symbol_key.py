@@ -33,7 +33,7 @@ def _built(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, symbol: str | None) 
     d.ac_supply("MAINS", 230, g1.input["L"], n=g1.input["N"])
     dc = d.dc_supply("24VDC", g1)
     with d.function("FIELD", "Feed"):
-        d.series(dc.plus, k1.coil, dc.minus, wire=("BU", 0.75))
+        fr.series(dc.plus, k1.coil, dc.minus, wire=("BU", 0.75))
     return fr.build(d, cabinet_document(cabinet))
 
 

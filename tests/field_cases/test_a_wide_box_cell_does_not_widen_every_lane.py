@@ -21,15 +21,15 @@ def _build() -> fr.BuildResult:
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 6).run("L", 6, bridged=True, rail=True)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5", 6).run("L", 6, bridged=True, rail=True)
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
-    d.series(first.input["L"], live[1].outer, wire=_COLOURS)
-    d.series(first.input["N"], zero[1].outer, wire=_COLOURS)
-    d.series(changeover.coil["A1"], live[2].outer, wire=_COLOURS)
-    d.series(changeover.coil["A2"], zero[6].outer, wire=_COLOURS)
+    fr.series(first.input["L"], live[1].outer, wire=_COLOURS)
+    fr.series(first.input["N"], zero[1].outer, wire=_COLOURS)
+    fr.series(changeover.coil["A1"], live[2].outer, wire=_COLOURS)
+    fr.series(changeover.coil["A2"], zero[6].outer, wire=_COLOURS)
     for n, out in enumerate(("+1", "+2", "-1"), start=1):
-        d.series(first.output[out], getattr(changeover, f"co_{n}")[f"{n}1"], wire=_COLOURS)
-        d.series(getattr(changeover, f"co_{n}")[f"{n}4"], zero[n + 1].inner, wire=_COLOURS)
-    d.series(second.output["+1"], changeover.co_4["41"], wire=_COLOURS)
-    d.series(changeover.co_4["44"], zero[5].inner, wire=_COLOURS)
+        fr.series(first.output[out], getattr(changeover, f"co_{n}")[f"{n}1"], wire=_COLOURS)
+        fr.series(getattr(changeover, f"co_{n}")[f"{n}4"], zero[n + 1].inner, wire=_COLOURS)
+    fr.series(second.output["+1"], changeover.co_4["41"], wire=_COLOURS)
+    fr.series(changeover.co_4["44"], zero[5].inner, wire=_COLOURS)
     return fr.build(d, unit_document(cab))
 
 

@@ -21,9 +21,9 @@ class _Io(NamedTuple):
 def _fed(d: fr.Design) -> _Io:
     x1 = d.terminal_strip("X1", _TB, 2, bridged=True, rail=True, interface=(1, 2))
     h1 = d.device("H1", "DEMO-LAMP-24")
-    d.series(x1[1].inner, h1.lamp[2], wire=(BU, 0.5))
+    fr.series(x1[1].inner, h1.lamp[2], wire=(BU, 0.5))
     x2 = d.terminal_strip("X2", _TB, 2)
-    d.series(h1.lamp[1], x2[1].inner, wire=(BU, 0.5))
+    fr.series(h1.lamp[1], x2[1].inner, wire=(BU, 0.5))
     return _Io(x1)
 
 
@@ -40,7 +40,7 @@ def _parent() -> fr.BuildResult:
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply("S", psu)
     unit = d.add(_fed, "U1")
-    d.series(psu.output["-"], unit.x1[1].outer, wire=(BU, 0.5))
+    fr.series(psu.output["-"], unit.x1[1].outer, wire=(BU, 0.5))
     r = fr.build(d, cabinet_document(cab))
     expect_codes(r, "BOUNDARY_UNCONNECTED")  # the strip's second point stays open
     return r

@@ -29,8 +29,8 @@ def _unit(lamps: int):
         for n in range(1, lamps + 1):
             lamp = c.device(f"H{n}", "DEMO-LAMP-24")
             first = first or lamp
-            c.series(plus, lamp.lamp["1"], wire=("RD", 50))
-            c.series(minus, lamp.lamp["2"], wire=("BK", 50))
+            fr.series(plus, lamp.lamp["1"], wire=("RD", 50))
+            fr.series(minus, lamp.lamp["2"], wire=("BK", 50))
             plus, minus = lamp.lamp["1"], lamp.lamp["2"]
         return _Io(H1=first)
 

@@ -31,13 +31,13 @@ def _fixed_twin() -> fr.Design:
     d = fr.design("demo_parts")
     psu = d.device("G1", "DEMO-PSU-24")
     feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
-    d.series(psu.output["+"], feed, wire=(BU, 0.75))
+    fr.series(psu.output["+"], feed, wire=(BU, 0.75))
     d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
     a1 = d.device("A1", "DEMO-PLC-DI-16")
     for number in range(1, 17):
         sensor = d.device(f"S{number}", "DEMO-PB-NC")
         sensor.sw.plc(fr.DI, f"Sensor {number}")
-        d.series(feed, sensor.sw, getattr(a1, f"di_{number}"), wire=(BU, 0.75))
+        fr.series(feed, sensor.sw, getattr(a1, f"di_{number}"), wire=(BU, 0.75))
     return d
 
 

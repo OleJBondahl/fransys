@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .errors import CoreError
 from .geometry import marker_box
 from .outputs import Wire
 from .route_env import Drawn, pin_point
@@ -11,8 +12,17 @@ from .sides import SIDE_STEP, step_out
 from .values import RefKind, StandClass
 
 if TYPE_CHECKING:
+    from .outputs import Marker
     from .route_env import RouteEnv
     from .values import XY, PinRef, Side
+
+
+def _near(env: RouteEnv, m: Marker, start: XY, step: tuple[int, int]) -> XY | None:
+    """The near edge of the box of marker `m` seen from `start` along `step`, None when the box does not lie ahead."""
+    dx, dy = step
+    box = marker_box(m, env.options)
+    near = (start[0] if dx == 0 else box.x + (0 if dx > 0 else box.w), start[1] if dy == 0 else box.y + (0 if dy > 0 else box.h))
+    return near if (near[0] - start[0]) * dx + (near[1] - start[1]) * dy > 0 else None
 
 
 def _stand(env: RouteEnv, pin: PinRef, start: XY, side: Side) -> XY | None:
@@ -20,18 +30,29 @@ def _stand(env: RouteEnv, pin: PinRef, start: XY, side: Side) -> XY | None:
 
     An arrow stands at its trunk end and has its own wire; a marker of any other stand class is not a pin stand (layout-0544).
     """
-    dx, dy = SIDE_STEP[side]
     for m in (m for m in env.markers if m.end == pin and m.kind is not RefKind.ARROW and m.stand is StandClass.PIN):
-        box = marker_box(m, env.options)
-        near = (start[0] if dx == 0 else box.x + (0 if dx > 0 else box.w), start[1] if dy == 0 else box.y + (0 if dy > 0 else box.h))
-        if (near[0] - start[0]) * dx + (near[1] - start[1]) * dy > 0:
+        if (near := _near(env, m, start, SIDE_STEP[side])) is not None:
             return near
     return None
 
 
+def _stepped(env: RouteEnv) -> list[Wire]:
+    """A straight wire from the stand of each fed marker that stepped out to a free slot, to the near edge of its box (NEXT-SLOT)."""
+    out = []
+    for m in env.markers:
+        if (start := m.lead_from) is None:
+            continue
+        step = ((m.x > start[0]) - (m.x < start[0]), (m.y > start[1]) - (m.y < start[1]))
+        if (stop := _near(env, m, start, step)) is None:
+            msg = f"marker {m.net} at pin {m.end.sym}.{m.end.pin} stepped out from {start} but its box does not lie ahead: no lead can join them"
+            raise CoreError(msg)
+        out.append(Wire(m.net, env.page, (start, stop), "straight"))
+    return out
+
+
 def lead_wires(env: RouteEnv) -> Drawn:
     """A straight wire from each lead pin, and each pin whose marker stands off it, to where that marker stands."""
-    wires = []
+    wires = _stepped(env)
     for pin, net in env.net_of.items():
         placed = env.placed.get(pin.sym)
         start = pin_point(env, pin.sym, pin.pin)

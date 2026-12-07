@@ -21,10 +21,13 @@ def test_a_wide_joined_column_cut_on_one_page_keeps_every_join_on_its_net() -> N
     with d.function("G", "Group"):
         s1 = d.device("S1", "DEMO-PB-NO")
         relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, _COILS + 1)]
-    d.earth(s1.sw["A"])
-    d.series(s1.sw["B"], relays[0].coil["A2"], wire=_WIRE)
+    live = d.terminal_strip("X1", "DEMO-TB-2.5", 2, bridged=True, rail=True)
+    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 1)
+    d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
+    fr.series(live[1].inner, s1.sw["A"], wire=_WIRE)
+    fr.series(s1.sw["B"], relays[0].coil["A2"], wire=_WIRE)
     for pin in ("A2", "A1"):
         for a, b in pairwise(r.coil[pin] for r in relays):
-            d.series(a, b, wire=_WIRE)
+            fr.series(a, b, wire=_WIRE)
     found = [f for f in fr.build(d, cabinet_document(cab)).findings if f.code == "CONNECTION_NOT_ACCOUNTED"]
     assert not found, f"{len(found)} CONNECTION_NOT_ACCOUNTED"

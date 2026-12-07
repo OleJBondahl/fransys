@@ -136,8 +136,8 @@ def _changeovers():
     supply = d.ac_supply("A", "230", xa[1], xa[2], xa[3])
     qa, m1 = d.device("QA", "DEMO-MCB-3P"), d.device("M1", "DEMO-MOTOR-4KW")
     k1 = d.device("K1", "DEMO-RLY-4CO-24")
-    group = d.poles(k1.co_1, k1.co_2, k1.co_3, selector=False)
-    d.series(supply, qa.element, group.no, m1, wire=2.5)
+    group = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=False)
+    fr.series(supply, qa.element, group.no, m1, wire=2.5)
     return built_once(d).model
 
 
@@ -190,8 +190,10 @@ def test_the_channels_23_page_draws_its_forty_three_marker_boxes(channels23) -> 
     no arrow (the R1266 cap on a twin point re-cuts the card), and 3 more since three planned stubs that no leg carries stay at their pins
     (layout-0527: K12, K13, K15). R1581: a pin with several undrawn conductors draws one box with a line each, so the count stays."""
     page = channels23
-    assert len(page[2].annotations.markers) == 37  # R2076: 35 + the K12.in / K8.in pair main dropped as MARKER_UNPLACED; 34 before LABEL-PLACE
-    assert len(_drawn_markers(page)) == 37
+    assert (
+        len(page[2].annotations.markers) == 36
+    )  # layout-0666: one marker per pin, 37 before; R2076: 35 + the K12.in / K8.in pair main dropped as MARKER_UNPLACED; 34 before LABEL-PLACE
+    assert len(_drawn_markers(page)) == 36
 
 
 def test_a_marker_carries_the_tint_of_its_reference_number(fixture) -> None:
@@ -259,11 +261,14 @@ def _fan_out(*, fresh=False):
     cabinet = d.location("CAB", "Cabinet")
     with d.function("G", "Group"):
         relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, 40)]
+        live = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=True)
+        zero = d.terminal_strip("X1", "DEMO-TB-2.5", 39).run("0V", 39, bridged=True, rail=True)
+        d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     coils = [relay.coil["A2"] for relay in relays]
-    for relay in relays:
-        d.earth(relay.coil["A1"])
+    for n, relay in enumerate(relays, 1):
+        fr.series(relay.coil["A1"], zero[n].outer, wire=(colours.BU, 0.5))
     for prev, end in pairwise(coils):  # a chain pin to pin: a coil pin takes 2 conductors (R4280)
-        d.series(prev, end, wire=(colours.BU, 0.5))
+        fr.series(prev, end, wire=(colours.BU, 0.5))
     return built_once(d, cabinet_document(cabinet), fresh=fresh)
 
 

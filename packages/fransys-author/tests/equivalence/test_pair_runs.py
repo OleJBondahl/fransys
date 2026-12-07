@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+import fransys as fr
 from equivalence_helpers import assert_same_model
 from fransys_author.design import Design
 from fransys_author.surface import design
@@ -51,9 +52,9 @@ def surface(lib: Draft) -> Draft:
     x3 = d.terminal_strip("X3", "TEST-TERM")
     valve, sensor = x3.run(VALVE, 8, bridged=True), x3.run(SENSOR, 4)
     k1, k2, s1 = (d.device(t, m) for t, m in _PARTS)
-    d.series(dc.plus, valve, k1.coil, dc.minus, wire=(BU, 0.75))
-    d.series(dc.plus, valve, k2.coil, dc.minus, wire=(BU, 0.75))
-    d.series(dc.plus, sensor, s1.contact, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, valve, k1.coil, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, valve, k2.coil, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, sensor, s1.contact, dc.minus, wire=(BU, 0.75))
     return d.draft()
 
 

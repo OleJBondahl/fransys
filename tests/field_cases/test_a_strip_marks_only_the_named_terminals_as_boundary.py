@@ -17,8 +17,8 @@ class _Io(NamedTuple):
 def _cab(c: Any) -> _Io:
     x1 = c.terminal_strip("X1", "DEMO-TB-2.5", 4, interface=(1, 2))  # 3 and 4 stay inside
     io = c.device("A1", "DEMO-IO-2X")
-    c.series(x1[3].inner, io.x1["1"], wire=(BU, 0.75))
-    c.series(x1[4].inner, io.x1["2"], wire=(BU, 0.75))
+    fr.series(x1[3].inner, io.x1["1"], wire=(BU, 0.75))
+    fr.series(x1[4].inner, io.x1["2"], wire=(BU, 0.75))
     return _Io(X1=x1)
 
 
@@ -26,12 +26,12 @@ def _built(*, wire_inside: bool = False) -> fr.BuildResult:
     d = fr.design("demo_parts", place="C1")
     u = d.add(_cab, "U1")
     lamp = d.device("H1", "DEMO-LAMP-24")
-    d.series(u.X1[1].outer, lamp.lamp["1"], wire=(BK, 1.5))
-    d.series(u.X1[2].outer, lamp.lamp["2"], wire=(BK, 1.5))
+    fr.series(u.X1[1].outer, lamp.lamp["1"], wire=(BK, 1.5))
+    fr.series(u.X1[2].outer, lamp.lamp["2"], wire=(BK, 1.5))
     if wire_inside:
         h2 = d.device("H2", "DEMO-LAMP-24")
-        d.series(u.X1[3].outer, h2.lamp["1"], wire=(BK, 1.5))
-        d.series(h2.lamp["2"], d.terminal_strip("X2", "DEMO-TB-2.5", 1).run("0V", 1)[1].inner, wire=(BK, 1.5))
+        fr.series(u.X1[3].outer, h2.lamp["1"], wire=(BK, 1.5))
+        fr.series(h2.lamp["2"], d.terminal_strip("X2", "DEMO-TB-2.5", 1).run("0V", 1)[1].inner, wire=(BK, 1.5))
     return fr.build(d)
 
 

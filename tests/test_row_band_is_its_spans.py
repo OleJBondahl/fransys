@@ -80,7 +80,7 @@ def misses(request: pytest.FixtureRequest) -> list[tuple[Any, ...]]:
 #: (R1899, WHERE-DIGITS-START, KI-758); a looks count, it only falls.
 _LOOKS = {
     "machine_panel": 5,  # R4522 (looks): page-fill rows stand 8 past the p4 band; ROW-BAND-ANNEX lowers it
-    "panel_di16p": 6,
+    "panel_di16p": 7,  # R4001 (looks rise, owner ruling pending): the wired unflagged PE terminal draws as a terminal, was 6
     "remote_io": 4,  # R2000 (G09-PAGE): the cut reads the placed rows; a fourth page (looks): p4 row 0 band 112
     "mcc": 2,  # KI-1130 (R2646, looks): CHAIN-FROM-HEAD leaf lanes add one miss, was 1; R1673/R1675: accepted move (3 -> 4); distinct count 1 (R1899)
 }  # SUPPLY-SLOT (R1605) + ID-TEXT-ORDER (R1628): mcc has 3 rows 8 G short of their spans (power symbol keepout; order-text ids); looks

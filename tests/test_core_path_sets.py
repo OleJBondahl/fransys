@@ -22,8 +22,8 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     with d.function("B", "Relays"):
         k = [d.device(f"K{n}", "DEMO-RLY-2CO-24", place=place) for n, place in ((1, second), (2, second), (3, first), (4, first))]
         for a, b in ((0, 1), (2, 3), (1, 2)):  # the last wire crosses the two cabinets
-            d.series(k[a].coil["A2"], k[b].coil["A1"], wire=(BU, 0.5))
-        d.series(k[3].coil["A2"], k[0].coil["A1"], wire=(BU, 0.5))  # closes the ring: no coil half-wired
+            fr.series(k[a].coil["A2"], k[b].coil["A1"], wire=(BU, 0.5))
+        fr.series(k[3].coil["A2"], k[0].coil["A1"], wire=(BU, 0.5))  # closes the ring: no coil half-wired
     cover = tmp_path / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     return fr.build(d, *(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, place, cover=cover) for place in (first, second)))
@@ -52,9 +52,9 @@ def test_a_net_with_two_pins_in_each_location_draws_distinct_wires(tmp_path) -> 
     with d.function("B", "Relays"):
         k = [d.device(f"K{n}", "DEMO-RLY-2CO-24", place=place) for n, place in ((1, second), (2, second), (3, first), (4, first))]
         for a, b in ((0, 1), (2, 3), (1, 2)):
-            d.series(k[a].coil["A2"], k[b].coil["A2"], wire=(BU, 0.5))
+            fr.series(k[a].coil["A2"], k[b].coil["A2"], wire=(BU, 0.5))
         for a, b in ((0, 1), (2, 3)):  # coil A1 pins stay within one cabinet each: the A2 net is the only cross-location net
-            d.series(k[a].coil["A1"], k[b].coil["A1"], wire=(BU, 0.5))
+            fr.series(k[a].coil["A1"], k[b].coil["A1"], wire=(BU, 0.5))
     cover = tmp_path / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     model = fr.build(d, *(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, place, cover=cover) for place in (first, second))).model

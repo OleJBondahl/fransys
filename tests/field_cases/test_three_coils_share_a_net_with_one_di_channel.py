@@ -22,9 +22,9 @@ def test_three_coil_requests_on_one_channel_are_contested() -> None:
     rack = d.rack("U1")
     di = d.device("A1", "DEMO-PLC-DI-4P", parent=rack)
     coils = [d.device(f"K{n}", "DEMO-CO-4P-24") for n in (1, 2, 3)]
-    d.series(coils[0].coil["A1"], di.di_1["1"], wire=(BK, 1.0))
+    fr.series(coils[0].coil["A1"], di.di_1["1"], wire=(BK, 1.0))
     for one, two in pairwise(coils):  # chained: no pin takes more than 2 conductors
-        d.series(two.coil["A1"], one.coil["A1"], wire=(BK, 1.0))
+        fr.series(two.coil["A1"], one.coil["A1"], wire=(BK, 1.0))
     for n, coil in enumerate(coils, 1):
         coil.coil.plc(fr.DI, f"K{n} coil")
     d.device("K4", "DEMO-CO-4P-24").coil.plc(fr.DI, "K4 free")
@@ -49,9 +49,9 @@ def test_one_request_among_three_coils_on_a_net_binds_the_wired_channel_without_
     rack = d.rack("U1")
     di = d.device("A1", "DEMO-PLC-DI-4P", parent=rack)
     coils = [d.device(f"K{n}", "DEMO-CO-4P-24") for n in (1, 2, 3)]
-    d.series(coils[0].coil["A1"], di.di_2["2"], wire=(BK, 1.0))
+    fr.series(coils[0].coil["A1"], di.di_2["2"], wire=(BK, 1.0))
     for one, two in pairwise(coils):  # chained: no pin takes more than 2 conductors
-        d.series(two.coil["A1"], one.coil["A1"], wire=(BK, 1.0))
+        fr.series(two.coil["A1"], one.coil["A1"], wire=(BK, 1.0))
     coils[0].coil.plc(fr.DI, "Contactors closed")
     build = fr.build(d)
     expect_codes(build, "FUNCTION_HALF_CONNECTED")
@@ -65,7 +65,7 @@ def test_a_coil_wired_at_one_port_makes_write_refuse_and_write_nothing(tmp_path:
     """FUNCTION_HALF_CONNECTED is an ERROR (model-0224, R1608): `fr.write` raises BuildFailedError, the folder stays empty."""
     d = fr.design("demo_parts")
     di = d.device("A1", "DEMO-PLC-DI-4P", parent=d.rack("U1"))
-    d.series(d.device("K1", "DEMO-CO-4P-24").coil["A1"], di.di_1["1"], wire=(BK, 1.0))
+    fr.series(d.device("K1", "DEMO-CO-4P-24").coil["A1"], di.di_1["1"], wire=(BK, 1.0))
     result = fr.build(d)
     expect_codes(result, "FUNCTION_HALF_CONNECTED")
     half = [f for f in result.findings if f.code == "FUNCTION_HALF_CONNECTED"]

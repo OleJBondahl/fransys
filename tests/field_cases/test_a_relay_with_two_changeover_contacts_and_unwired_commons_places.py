@@ -28,14 +28,14 @@ def _contacts(count: int, *, reverse: bool = False) -> fr.UnitDef[_Io]:
             buttons = {i: d.device(f"S{i}", "DEMO-PB-NO") for i in order}
             holds = {i: d.device(f"Q{i}", "DEMO-RLY-2CO-24") for i in order}
             relay = d.device("K1", "DEMO-RLY-2CO-24")
-            d.series(strip[1].outer, relay.coil, strip[2].outer, wire=_WIRE)
+            fr.series(strip[1].outer, relay.coil, strip[2].outer, wire=_WIRE)
             for i in range(count):
                 contact = getattr(relay, f"co_{i + 1}")
-                d.series(holds[i + 1].coil, contact.nc, buttons[i + 1].sw, wire=_WIRE)
-                d.series(strip[5].outer, holds[i + 1].coil, wire=_WIRE)
-                d.series(buttons[i + 1].sw, strip[3].outer, wire=_WIRE)
-                d.series(contact.no, loads[i + 1].coil, wire=_WIRE)
-                d.series(loads[i + 1].coil, strip[4].outer, wire=_WIRE)
+                fr.series(holds[i + 1].coil, contact.nc, buttons[i + 1].sw, wire=_WIRE)
+                fr.series(strip[5].outer, holds[i + 1].coil, wire=_WIRE)
+                fr.series(buttons[i + 1].sw, strip[3].outer, wire=_WIRE)
+                fr.series(contact.no, loads[i + 1].coil, wire=_WIRE)
+                fr.series(loads[i + 1].coil, strip[4].outer, wire=_WIRE)
         return _Io()
 
     return build

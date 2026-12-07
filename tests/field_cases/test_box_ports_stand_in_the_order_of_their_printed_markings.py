@@ -50,10 +50,10 @@ def _box_marking_order() -> list[str]:
     cab = d.location("CAB", "Cabinet")
     relay = d.device("K1", "FLD-ESTOP-RELAY")
     lamp = d.device("P1", "DEMO-LAMP-24")
-    d.series(relay.coil["A1"], lamp["1"], wire=(BU, 0.5))
+    fr.series(relay.coil["A1"], lamp["1"], wire=(BU, 0.5))
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN")
-    d.series(lamp["2"], strip[1], wire=(BU, 0.5))
-    d.series(relay.coil["A2"], strip[1], wire=(BU, 0.5))
+    fr.series(lamp["2"], strip[1], wire=(BU, 0.5))
+    fr.series(relay.coil["A2"], strip[1], wire=(BU, 0.5))
     (root / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=root / "cover.md")
     model = fr.build(d, doc).model

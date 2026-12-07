@@ -84,6 +84,7 @@ class Group:
 
     id: Id[AspectNode]
     key: AuthoringKey
+    _scope: Any = field(kw_only=True, compare=False, repr=False)  # the engine Scope that made it: `fr.layout.order` reads its home
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +104,7 @@ class Port:
     name: str
     boundary: PortBoundary
     pin_role: PinRole | None = None
+    _scope: Any = field(kw_only=True, compare=False, repr=False)  # the engine Scope that made it: an `fr` verb reads its home
     _terminal: Any = field(
         default=None, init=False, compare=False, repr=False
     )  # the terminal whose `inner` or `outer` this is; a series reads the side from it
@@ -254,7 +256,7 @@ class Terminal:
     id: Id[ModelItem]
     key: AuthoringKey
     function: Fn
-    _scope: Any = field(default=None, init=False, compare=False, repr=False)  # the unit scope; the surface sets it after making the terminal
+    _scope: Any = field(kw_only=True, compare=False, repr=False)  # the engine Scope that made it: an `fr` verb reads its home
     _fixed: bool = field(
         default=False, init=False, compare=False, repr=False
     )  # a series named this terminal by number; a container's whole-strip take skips it
@@ -306,6 +308,7 @@ class Strip:
     id: Id[ModelItem]
     key: AuthoringKey
     _unit: Id[ModelUnit] | None
+    _scope: Any
     _counters: dict[str, int] = field(default_factory=dict)
 
     def terminal(
@@ -330,7 +333,7 @@ class Strip:
         origin = caller_origin()
         stamped = self._stamp(mpn, key)
         self._recorder._extend(stamped, origin)
-        item = _item_from_stamped(key, stamped, self._recorder)
+        item = _item_from_stamped(key, stamped, self._recorder, self._scope)
         facet_key = scoped(key, "facet")
         facet = TerminalFacet(
             id=make_id(TerminalFacet, facet_key),
@@ -342,7 +345,7 @@ class Strip:
         self._recorder._add(facet, origin)
         if group is not None:
             _write_placement(self._recorder, item.id, item.key, group, origin)
-        return Terminal(id=item.id, key=item.key, function=item.as_function())
+        return Terminal(id=item.id, key=item.key, function=item.as_function(), _scope=self._scope)
 
     def _stamp(self, mpn: str | tuple[str, str] | None, key: AuthoringKey) -> tuple[Record, ...]:
         """The records of one terminal: the part's, or the part-less terminal's, in this strip's unit."""
@@ -356,7 +359,7 @@ class Strip:
         return tuple(replace(record, unit=self._unit) if isinstance(record, ModelItem) else record for record in stamped)
 
 
-def _item_from_stamped(key: AuthoringKey, stamped: tuple[Record, ...], recorder: _Recorder) -> Item:
+def _item_from_stamped(key: AuthoringKey, stamped: tuple[Record, ...], recorder: _Recorder, scope: object) -> Item:
     """Build an `Item` handle from the records `instantiate()` (or a part-less item) gave."""
     functions_by_id: dict[Id[ModelFunction], ModelFunction] = {}
     ports_by_function: dict[Id[ModelFunction], list[Port]] = {}
@@ -365,7 +368,7 @@ def _item_from_stamped(key: AuthoringKey, stamped: tuple[Record, ...], recorder:
             functions_by_id[record.id] = record
         elif isinstance(record, ModelPort):
             ports_by_function.setdefault(record.function, []).append(
-                Port(id=record.id, key=record.key, name=record.name, boundary=record.boundary, pin_role=record.pin_role)
+                Port(id=record.id, key=record.key, name=record.name, boundary=record.boundary, pin_role=record.pin_role, _scope=scope)
             )
     functions = tuple(
         Fn(

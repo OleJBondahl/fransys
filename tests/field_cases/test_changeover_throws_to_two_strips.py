@@ -37,13 +37,13 @@ def _circuit(d: fr.Design) -> _Open:
         make = field_a.run(f"RUN{pole}", 1)[1]
         brk = field_b.run(f"RUN{pole}", 1)[1]
         fn = getattr(relay, f"co_{pole}")
-        d.series(brk.inner, fn[f"{pole}2"], wire=(BK, 1.5))  # break throw
-        d.series(make.inner, fn[f"{pole}4"], wire=(BK, 1.5))  # make throw
+        fr.series(brk.inner, fn[f"{pole}2"], wire=(BK, 1.5))  # break throw
+        fr.series(make.inner, fn[f"{pole}4"], wire=(BK, 1.5))  # make throw
     # layout-0218: an unwired coil is drawn nowhere; its feed from a cabinet strip keeps K1's
     # coil, and so its contact table and the contacts' cross-references, on the page
     feed = d.terminal_strip("X3", _TERMINAL, place=cab)
-    d.series(feed[1].inner, relay.coil["A1"], wire=(BK, 0.75))
-    d.series(feed[2].inner, relay.coil["A2"], wire=(BK, 0.75))
+    fr.series(feed[1].inner, relay.coil["A1"], wire=(BK, 0.75))
+    fr.series(feed[2].inner, relay.coil["A2"], wire=(BK, 0.75))
     return _Open()
 
 

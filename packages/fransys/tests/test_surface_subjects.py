@@ -24,8 +24,8 @@ def _cabinet() -> tuple[fr.Design, Any, _Board]:
     d.location("C1", "Cabinet")
     io = d.add(_board, "IO")
     p1 = d.device("P1", "DEMO-CONN-2P")
-    d.series(p1["1"], io.X1["1"], wire=(BK, 0.75))
-    d.series(p1["2"], io.X1["2"], wire=(BK, 0.75))
+    fr.series(p1["1"], io.X1["1"], wire=(BK, 0.75))
+    fr.series(p1["2"], io.X1["2"], wire=(BK, 0.75))
     return d, p1, io
 
 

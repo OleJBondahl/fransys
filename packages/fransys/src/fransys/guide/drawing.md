@@ -6,11 +6,11 @@ Layout draws the structure you author and invents none. This page says what layo
 
 ## How layout reads the model
 
-- **Function blocks.** `with d.function("P1", "Pump 1"):` groups the devices made inside it. Layout packs whole blocks onto pages, left to right, in order, and never reorders them to fill a gap. A block wider than a page is split between columns. `d.layout.order` sets the order.
+- **Function blocks.** `with d.function("P1", "Pump 1"):` groups the devices made inside it. Layout packs whole blocks onto pages, left to right, in order, and never reorders them to fill a gap. A block wider than a page is split between columns. `fr.layout.order` sets the order.
 - **Page ends.** A page holds the blocks whose widths sum to the content width, 1312 grid units on the house A3 sheet. A column's width is the room it took when placed: symbols, pin labels, link markers and the column gap. Read how many pages a build took from `fr.readability(result)` (`fill_percent` of each page), not from positions. A page ends at the first block that does not fit, or at the end of a drawing set.
 - **Current paths.** Layout finds a current path where each net between two devices holds exactly two poles. A pole is the pair of pins a symbol passes current through, such as a coil or one contact. The path stands as one column, top to bottom, with straight wires. A net of three or more poles ends a path.
-- **How to author a path.** Author each path with `d.series`. `d.series(a, b, c, wire=...)` wires every hop pole to pole, so its elements form a path.
-- **Block edges end a path.** A path never crosses from one function block into the next. When the two blocks land on different pages, the wire between them is cut into a marker pair. Keep each circuit inside one block. A device with two or more functions can split across blocks, a coil here and a contact there. A function of such a device, written in another block's `d.series`, draws in that block, and its coil's contact table names that page.
+- **How to author a path.** Author each path with `fr.series`. `fr.series(a, b, c, wire=...)` wires every hop pole to pole, so its elements form a path.
+- **Block edges end a path.** A path never crosses from one function block into the next. When the two blocks land on different pages, the wire between them is cut into a marker pair. Keep each circuit inside one block. A device with two or more functions can split across blocks, a coil here and a contact there. A function of such a device, written in another block's `fr.series`, draws in that block, and its coil's contact table names that page.
 - **Tall paths.** A path taller than the page continues at the top of the next column, on the same sheet while there is room, then on the next sheet. The wire across each cut becomes a marker pair. The path keeps its order, and nothing runs off the page.
 - **Coils on PLC channels.** A coil that a PLC channel drives stands under that channel's pin, always, whatever the row spacing. A column too tall for the page continues as tall paths do.
 - **Box pins in marking order.** A box prints its pins in marking order, whatever order its wired partners stand in, and the columns hung under it follow those pins.
@@ -19,7 +19,7 @@ Layout draws the structure you author and invents none. This page says what layo
 - **Markers.** A marker pair stands where one wire's two ends land on different pages. A net of three or more ports that is not drawn as wires gets one marker per port. A terminal is drawn at each of its wires instead. A net reference is filled with one of eight colours; every reference of the same net in the PDF has the same colour, and the text is the reference.
 - **Nothing connected, nothing drawn.** A symbol with nothing connected is not drawn; its list holds it.
 - **An actuator on every contact.** Every contact of a manually operated device draws its own actuator symbol.
-- **Flat designs.** A design of devices joined by point-to-point `d.series` calls is drawn from its nets alone. Circuits that share no net fill pages one after the other. One large connected circuit with no declared supply piles onto a single page and overflows it. Declare the supply and write each path as a series (see `detail.md`).
+- **Flat designs.** A design of devices joined by point-to-point `fr.series` calls is drawn from its nets alone. Circuits that share no net fill pages one after the other. One large connected circuit with no declared supply piles onto a single page and overflows it. Declare the supply and write each path as a series (see `detail.md`).
 
 The `draw` helper below builds a cabinet and reads its findings. The block after it builds twelve relays on
 a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the strips' first terminals.
@@ -76,8 +76,8 @@ def supply(c):
     psu = c.device("G1", "DEMO-PSU-24")
     plus = c.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     minus = c.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
-    c.series(psu.output["+"], plus, wire=(BU, 0.75))
-    c.series(minus, psu.output["-"], wire=(BU, 0.75))
+    fr.series(psu.output["+"], plus, wire=(BU, 0.75))
+    fr.series(minus, psu.output["-"], wire=(BU, 0.75))
     return plus, minus
 
 
@@ -87,7 +87,7 @@ def relays(c):
     for i in range(1, 13):
         with c.function(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
-        c.series(plus, k.coil, minus, wire=(BU, 0.75))
+        fr.series(plus, k.coil, minus, wire=(BU, 0.75))
 
 
 fed, _ = draw(relays)
@@ -119,7 +119,7 @@ def circuits(c, hide):
     for i in range(1, 34):
         with c.function(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
-            c.series(plus, k.coil, minus, wire=(BU, 0.75))
+            fr.series(plus, k.coil, minus, wire=(BU, 0.75))
     c.layout.profile(hide_unused_pins=hide)
 
 
@@ -133,9 +133,9 @@ Each hint advises the layout and invents nothing. Every name below is a method o
 
 | You want | Tool | What it does to the drawing |
 | --- | --- | --- |
-| This order | `d.layout.order(g1, g2)` | Moves `g2` after `g1`. The other groups keep their places. |
+| This order | `fr.layout.order(g1, g2)` | Moves `g2` after `g1`. The other groups keep their places. |
 
-`d.series` is a wiring call, not a layout hint, so it has no row.
+`fr.series` is a wiring call, not a layout hint, so it has no row.
 
 The block below applies each row to three relay blocks and reads the result.
 
@@ -173,10 +173,10 @@ def blocks(c, hint=None, count=3):
         with c.function(f"F{i}", f"Relay {i}") as group:
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
             feed = c.terminal_strip(f"X{i}", "DEMO-TB-2.5", 2)
-            c.series(feed, k.coil, feed, wire=(BU, 0.75))  # a symbol with nothing connected is not drawn
+            fr.series(feed, k.coil, feed, wire=(BU, 0.75))  # a symbol with nothing connected is not drawn
         groups[f"F{i}"] = group
     if hint:
-        hint(c.layout, groups)
+        hint(fr.layout, groups)
     return groups
 
 
@@ -200,7 +200,7 @@ def numbers(c):
     for i in range(1, 34):
         with c.function(f"F{i}", f"Relay {i}"):
             k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
-            c.series(plus, k.coil, minus, wire=(BU, 0.75))
+            fr.series(plus, k.coil, minus, wire=(BU, 0.75))
 
 
 draw(lambda c: (numbers(c), c.layout.profile(hide_unused_pins=True)))

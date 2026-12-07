@@ -113,7 +113,7 @@ class Fn[P: str | int = Any]:
     def pole(self, n: int, /) -> _fn_pole.FnPole:
         """Core: one pole of this function as a series element, counted from 1 in pole order.
 
-        Example: `d.series(s1.main.pole(2), f2.element, wire=1.5)`; the series is one pole wide.
+        Example: `fr.series(s1.main.pole(2), f2.element, wire=1.5)`; the series is one pole wide.
 
         Does not accept a changeover (use .no or .nc) or a pole past the function's count.
         """

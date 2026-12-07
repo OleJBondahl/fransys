@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+import fransys as fr
 from equivalence_helpers import assert_same_model
 from fransys_author.design import Design
 from fransys_author.surface import DO, design
@@ -52,14 +53,14 @@ def surface(lib: Draft) -> Draft:
         d.device("A1", "TEST-PLC-CH"),
         d.device("K1", "TEST-KM-3P"),
     )
-    d.series(dc.plus, s1.contact, a1.channel, wire=(BU, 0.75))
-    d.series(dc.plus, k1.coil, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, s1.contact, a1.channel, wire=(BU, 0.75))
+    fr.series(dc.plus, k1.coil, dc.minus, wire=(BU, 0.75))
     k1.coil.plc(DO, "PUMP_RUN")
     return d.draft()
 
 
-def _driven(d, dc, device, signal: str) -> None:
-    d.series(dc.plus, device.coil, dc.minus, wire=(BU, 0.75))
+def _driven(dc, device, signal: str) -> None:
+    fr.series(dc.plus, device.coil, dc.minus, wire=(BU, 0.75))
     device.coil.plc(DO, signal)
 
 
@@ -67,9 +68,9 @@ def efficient(lib: Draft) -> Draft:
     d = design(lib, place="C1")
     i = {tag: d.device(tag, mpn) for tag, mpn in PARTS.items()}
     dc = d.dc_supply("24VDC", i["G1"], names=("P24", "P0"))
-    d.series(dc.plus, i["S1"].contact, i["A1"].channel, wire=(BU, 0.75))
+    fr.series(dc.plus, i["S1"].contact, i["A1"].channel, wire=(BU, 0.75))
     for tag, signal in COILS.items():
-        _driven(d, dc, i[tag], signal)
+        _driven(dc, i[tag], signal)
     return d.draft()
 
 

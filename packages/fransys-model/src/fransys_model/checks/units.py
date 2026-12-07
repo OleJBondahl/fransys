@@ -66,7 +66,7 @@ def _boundary_unconnected(model: Model) -> list[Finding]:
             continue
         message = f"boundary function {ref(function)} of {ref(unit)} is not connected across it and has no declared UnusedBoundary"
         if function in on_earth:
-            message += "; an earth-only terminal leaves the interface with interface=False, or the parent earths it with d.earth"
+            message += "; an earth-only terminal leaves the interface with interface=False, or the parent earths it with fr.earth"
         found.append(finding(BOUNDARY_UNCONNECTED, (unit, function), message))
     return found
 

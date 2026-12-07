@@ -31,24 +31,24 @@ class _Plug(NamedTuple):
 def _board(u: fr.Design) -> _Plug:
     x1 = u.device("X1", "DEMO-HSG-4F", interface=True)
     first, second = u.device("H1", "DEMO-LAMP-24"), u.device("H2", "DEMO-LAMP-24")
-    u.series(x1["1"], first["1"], wire=(BU, 0.5))
-    u.series(first["2"], second["1"], wire=(BU, 0.5))
-    u.series(second["2"], x1["2"], wire=(BU, 0.5))
+    fr.series(x1["1"], first["1"], wire=(BU, 0.5))
+    fr.series(first["2"], second["1"], wire=(BU, 0.5))
+    fr.series(second["2"], x1["2"], wire=(BU, 0.5))
     return _Plug(x1)
 
 
 @fr.unit("demo-mate-fan-top", revision=1, interface_version=1, date="2026-02-02", text="First", by="XX")
 def _top(u: fr.Design) -> _Plug:
     plug = u.device(None, "DEMO-HSG-4M", name="kx1")
-    u.mate(plug, u.add(_board, "A2").X1)
+    fr.mate(plug, u.add(_board, "A2").X1)
     plus = u.terminal_strip("XP", "DEMO-TB-2.5", _LAMPS + 1, bridged=True)
     minus = u.terminal_strip("XN", "DEMO-TB-2.5", _LAMPS + 1, bridged=True)
-    u.series(plug["1"], plus[1].inner, wire=(BU, 0.5))
-    u.series(plug["2"], minus[1].inner, wire=(BU, 0.5))
+    fr.series(plug["1"], plus[1].inner, wire=(BU, 0.5))
+    fr.series(plug["2"], minus[1].inner, wire=(BU, 0.5))
     for i in range(_LAMPS):
         lamp = u.device(f"H{i + 3}", "DEMO-LAMP-24")
-        u.series(plus[i + 2].inner, lamp["1"], wire=(BU, 0.5))
-        u.series(lamp["2"], minus[i + 2].inner, wire=(BU, 0.5))
+        fr.series(plus[i + 2].inner, lamp["1"], wire=(BU, 0.5))
+        fr.series(lamp["2"], minus[i + 2].inner, wire=(BU, 0.5))
     return _Plug(plug)
 
 

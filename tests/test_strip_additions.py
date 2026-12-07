@@ -76,9 +76,9 @@ def test_a_sizeless_run_grows_with_each_series_and_bridges_the_last_two() -> Non
     for tag, load in (("S1", "H1"), ("S2", "H2"), ("S3", "H3")):
         breaker = d.device(tag, "DEMO-MCB-C6")
         lamp = d.device(load, "DEMO-LAMP-24")
-        d.series(feed, breaker.element, wire=(BU, 0.5))
-        d.series(breaker["2"], lamp["1"], wire=(BU, 0.5))
-        d.series(lamp["2"], zero_volt, wire=(BU, 0.5))
+        fr.series(feed, breaker.element, wire=(BU, 0.5))
+        fr.series(breaker["2"], lamp["1"], wire=(BU, 0.5))
+        fr.series(lamp["2"], zero_volt, wire=(BU, 0.5))
     built = fr.build(d)
     assert "FUNCTION_HALF_CONNECTED" not in {f.code for f in built.findings}
     assert _jumpers(built.model) == [("1", "2"), ("2", "3")]
@@ -88,7 +88,7 @@ def test_a_sizeless_run_grows_with_each_series_and_bridges_the_last_two() -> Non
 def test_a_sizeless_run_names_only_a_terminal_already_taken() -> None:
     d, feed = _sizeless()
     for tag in ("S1", "S2"):
-        d.series(feed, d.device(tag, "DEMO-MCB-C6").element, wire=(BU, 0.5))
+        fr.series(feed, d.device(tag, "DEMO-MCB-C6").element, wire=(BU, 0.5))
     assert feed[2] is not None
     with pytest.raises(AuthorError, match="give the run a size"):
         feed[3]
@@ -112,8 +112,8 @@ def _landed(model, kind) -> list[tuple[str, str]]:
 def test_a_run_as_a_wire_end_takes_the_next_terminal_each_time_and_a_core_the_outer_side() -> None:
     d, feed = _sizeless()
     lamp = d.device("H1", "DEMO-LAMP-24")
-    d.series(feed, lamp["1"], wire=(BU, 0.5))
-    d.series(feed, lamp["2"], wire=(BU, 0.5))
+    fr.series(feed, lamp["1"], wire=(BU, 0.5))
+    fr.series(feed, lamp["2"], wire=(BU, 0.5))
     d.cable("W1", "DEMO-CBL-4G1.5", length_m=2).core(1, feed, lamp["1"])
     model = fr.build(d).model
     assert _landed(model, ConductorKind.WIRE) == [("1", "internal"), ("2", "internal")]
@@ -128,7 +128,7 @@ def test_every_bridged_terminal_of_a_rail_group_shows_its_bridge_in_the_terminal
     rail = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 4, bridged=True, rail=True)
     psu = d.device("T1", "DEMO-PSU-24")
     d.dc_supply("S", psu)
-    d.series(psu.output["+"], rail[1].outer, wire=(BU, 0.5))
+    fr.series(psu.output["+"], rail[1].outer, wire=(BU, 0.5))
     model = fr.build(d).model
     bridged = {tables.ports(model)[end].key[3] for c in tables.conductors(model).values() if c.kind is ConductorKind.JUMPER for end in (c.a, c.b)}
     assert bridged == {"1", "2", "3", "4"}
@@ -140,7 +140,7 @@ def test_a_terminal_side_only_a_bridge_reaches_names_no_stub_far_end() -> None:
     """RAIL-FLAG (R885): a bridge is no wire, so its side takes no stub of the wire on the terminal's other side."""
     d, _strip, run = _io_run(bridged=True)
     psu = d.device("T1", "DEMO-PSU-24")
-    d.series(psu.output["+"], run[1].outer, wire=(BU, 0.5))
+    fr.series(psu.output["+"], run[1].outer, wire=(BU, 0.5))
     model = fr.build(d).model
     sides = [
         end

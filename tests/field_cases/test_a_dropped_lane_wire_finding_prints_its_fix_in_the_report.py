@@ -30,12 +30,12 @@ def _build(d: fr.Design) -> _Io:
         hold = d.device("Q1", "DEMO-RLY-2CO-24")
         button = d.device("S1", "DEMO-PB-NO")
         load = d.device("MB1", "DEMO-RLY-2CO-24")
-        d.series(strip[1].outer, relay.coil, strip[2].outer, wire=_WIRE)
-        d.series(hold.coil, relay.co_1.nc, button.sw, wire=_WIRE)
-        d.series(strip[5].outer, hold.coil, wire=_WIRE)
-        d.series(button.sw, strip[3].outer, wire=_WIRE)
-        d.series(relay.co_1.no, load.coil, wire=_WIRE)
-        d.series(load.coil, strip[4].outer, wire=_WIRE)
+        fr.series(strip[1].outer, relay.coil, strip[2].outer, wire=_WIRE)
+        fr.series(hold.coil, relay.co_1.nc, button.sw, wire=_WIRE)
+        fr.series(strip[5].outer, hold.coil, wire=_WIRE)
+        fr.series(button.sw, strip[3].outer, wire=_WIRE)
+        fr.series(relay.co_1.no, load.coil, wire=_WIRE)
+        fr.series(load.coil, strip[4].outer, wire=_WIRE)
     return _Io()
 
 

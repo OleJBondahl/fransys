@@ -38,7 +38,7 @@ class UnitScope:
     def group(self: Scope, name: str, description: str = "") -> Group:
         """A `=` aspect node: a functional group."""
         node = self._aspect_node("group", Aspect.FUNCTION, name, description, None)
-        return Group(id=node.id, key=node.key)
+        return Group(id=node.id, key=node.key, _scope=self)
 
     def _aspect_node(
         self: Scope,
@@ -143,7 +143,7 @@ class UnitScope:
         """Mark `target` part of this scope's unit's interface.
 
         `target` is an `Fn`, or a handle whose item has exactly one `TERMINAL` or
-        `CONNECTOR` function (the rule `d.mate` already uses for items).
+        `CONNECTOR` function (the rule `fr.mate` already uses for items).
         `name` is the interface field name; `d.add` fills it when left `None` (model-0174).
 
         Raises:

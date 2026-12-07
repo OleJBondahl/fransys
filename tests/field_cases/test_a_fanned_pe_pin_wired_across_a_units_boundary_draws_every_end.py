@@ -22,7 +22,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-pe-box", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Box", number="PB-1")
 def _box(u: Any) -> _Io:
     earth = u.device("E1", None, external=True, interface=True, pins=("1",))
-    u.earth(earth["1"])
+    fr.earth(earth["1"])
     return _Io(earth)
 
 
@@ -34,7 +34,7 @@ def test_a_fanned_pe_pin_wired_to_a_units_boundary_pin_draws_both_ends(tmp_path:
     fan = [d.device(tag, None, external=True, pins=("L", "PE")) for tag in ("A6", "A4")]
     d.cable("W1", "DEMO-CBL-4G1.5", length_m=5, external=True).core(GNYE, box.pe["1"], fan[0]["PE"])
     d.cable("W2", "DEMO-CBL-4G1.5", length_m=5, external=True).core(GNYE, fan[0]["PE"], fan[1]["PE"])
-    d.earth(box.pe["1"], fan[0]["PE"], fan[1]["PE"])
+    fr.earth(box.pe["1"], fan[0]["PE"], fan[1]["PE"])
     for name in ("box", "plant"):
         (tmp_path / f"{name}.md").write_text("# Cover\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC

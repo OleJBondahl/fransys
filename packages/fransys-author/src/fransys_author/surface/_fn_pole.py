@@ -9,7 +9,7 @@ from fransys_model.derive import contact_kind_of
 
 if TYPE_CHECKING:
     from fransys_author.surface._handles import Fn
-    from fransys_author.surface.design import Design
+    from fransys_author.surface._ledger import Ledger
 
 
 class FnPole(SeriesElement):
@@ -20,14 +20,14 @@ class FnPole(SeriesElement):
 
     def __init__(self, fn: Fn, n: int) -> None:
         """Hold `fn` and `n`; `Fn.pole` makes these and has checked `n`."""
-        self._fn, self._n = fn, n
+        self._fn, self._n, self._scope = fn, n, fn._scope
 
     @override
     def _series_width(self) -> int:
         return 1
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         fn, label = self._fn, f"{self._fn._label}.{self._fn._fn.name}"
         if contact_kind_of(fn._fn.kind) == "co":
             raise whole_changeover(fn._label, fn._fn)

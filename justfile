@@ -54,6 +54,10 @@ ci:
 _ci:
     uv run python scripts/ci_gates.py
 
+# dry run by default: list the d.series-style verb calls of a Design-bound name under PATH that become fr.series; --apply writes (AD2, R4634; moving-to-0.24.md)
+fr-verbs *ARGS:
+    uv run python internal/scripts/fr_verbs.py {{ARGS}}
+
 fmt:
     uv run ruff format .
     uv run ruff check --fix .

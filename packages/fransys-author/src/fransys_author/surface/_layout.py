@@ -1,10 +1,9 @@
-"""Layout hints: `d.layout.order`, `symbol` and more, through the engine."""
+"""Layout hints: `d.layout.profile`, through the engine; `fr.layout.order` is in `_verbs`."""
 
 from typing import TYPE_CHECKING, NoReturn
 
-from fransys_author.surface._removed import refuse
+from fransys_author.surface._removed import refuse_moved
 lazy from fransys_author.design import Design as EngineDesign
-lazy from fransys_author.handles import Group
 
 if TYPE_CHECKING:
     from fransys_author.surface.design import Design
@@ -20,13 +19,6 @@ class Layout:
         """Hold the engine `Design`; `d.layout` makes these."""
         self._engine = engine
 
-    def order(self, *groups: Group) -> None:
-        """Advise that each neighbour pair of function groups is drawn in this order.
-
-        Does not draw or place anything: it only advises the layout engine.
-        """
-        self._engine.order(*groups)
-
     def profile(self, *, hide_unused_pins: bool | None = None) -> None:
         """Advise the layout numbers of the model, at most one profile.
 
@@ -38,7 +30,7 @@ class Layout:
     if not TYPE_CHECKING:
 
         def __getattr__(self, name: str) -> NoReturn:
-            refuse("Layout", name)
+            refuse_moved("Layout", name)
 
 
 class Layouts:
@@ -46,7 +38,7 @@ class Layouts:
 
     @property
     def layout(self: "Design") -> Layout:
-        """The drawing hints: `d.layout.order` and the rest.
+        """The drawing hints: `d.layout.profile`.
 
         Does not draw anything: its hints only advise the layout engine.
         """

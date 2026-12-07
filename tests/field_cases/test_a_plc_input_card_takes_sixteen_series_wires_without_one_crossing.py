@@ -31,7 +31,7 @@ def input_card_case_drafts(cover: Path) -> tuple[fr.Design, Any]:
     for n in range(1, BUTTONS + 1):
         button = d.device(f"S{n}", "DEMO-PB-NC")
         button.sw.plc(fr.DI, f"Button {n}")
-        d.series(live, button.sw, card, wire=(BU, 0.75))
+        fr.series(live, button.sw, card, wire=(BU, 0.75))
     cover.write_text("# Cabinet\n", encoding="utf-8")
     return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)
 

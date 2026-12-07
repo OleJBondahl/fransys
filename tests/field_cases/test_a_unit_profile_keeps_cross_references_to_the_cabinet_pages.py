@@ -30,16 +30,16 @@ def _unit() -> Any:
                 for i, (k, rl) in enumerate(zip(contactors, relays, strict=True)):
                     fuse = u.device(f"F{block}_{i}", "DEMO-FUSE-DC-160")
                     lamp = u.device(f"R{block}_{i}", "DEMO-LAMP-24")
-                    u.series(strip[1 + i].inner, fuse.element["1"], wire=("RD", 50))
-                    u.series(fuse.element["2"], k.main["1"], wire=("RD", 50))
-                    u.series(k.main["2"], lamp["1"], wire=("RD", 50))
-                    u.series(lamp["2"], rl.co_1["11"], wire=("RD", 50))
-                    u.series(rl.co_1["14"], rl.co_2["21"], wire=("RD", 50))
+                    fr.series(strip[1 + i].inner, fuse.element["1"], wire=("RD", 50))
+                    fr.series(fuse.element["2"], k.main["1"], wire=("RD", 50))
+                    fr.series(k.main["2"], lamp["1"], wire=("RD", 50))
+                    fr.series(lamp["2"], rl.co_1["11"], wire=("RD", 50))
+                    fr.series(rl.co_1["14"], rl.co_2["21"], wire=("RD", 50))
         with u.function("CTRL", "Control block"):
             for i, (k, rl) in enumerate(zip(contactors, relays, strict=True)):
-                u.series(strip[_COUNT + 1 + i].inner, k.coil["A1"], wire=("WH", 0.75))
-                u.series(k.coil["A2"], rl.coil["A1"], wire=("WH", 0.75))
-                u.series(rl.coil["A2"], strip[2 * _COUNT + 1 + i].inner, wire=("WH", 0.75))
+                fr.series(strip[_COUNT + 1 + i].inner, k.coil["A1"], wire=("WH", 0.75))
+                fr.series(k.coil["A2"], rl.coil["A1"], wire=("WH", 0.75))
+                fr.series(rl.coil["A2"], strip[2 * _COUNT + 1 + i].inner, wire=("WH", 0.75))
         return _Io(strip)
 
     return unit

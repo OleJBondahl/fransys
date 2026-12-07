@@ -27,7 +27,7 @@ def _cab(d: Any) -> _Io:
     with d.function("PDI", "Inputs"):
         di1 = d.device("KE1", "DEMO-PLC-DI-2", interface=("di_2",))
     s1 = d.device("S1", "DEMO-LS-1NO1NC", interface=True)
-    d.series(s1.no["14"], dc.minus, wire=(BU, 0.5))
+    fr.series(s1.no["14"], dc.minus, wire=(BU, 0.5))
     return _Io(di1, s1)
 
 
@@ -37,9 +37,9 @@ def build(*, series_in_group: bool = True) -> fr.BuildResult:
     u = d.add(_cab, "U1")
     if series_in_group:
         with d.function("LSW", "Level switch"):
-            d.series(u.DI1.di_2, u.S1.no["13"], wire=(BU, 0.5))
+            fr.series(u.DI1.di_2, u.S1.no["13"], wire=(BU, 0.5))
     else:
-        d.series(u.DI1.di_2, u.S1.no["13"], wire=(BU, 0.5))
+        fr.series(u.DI1.di_2, u.S1.no["13"], wire=(BU, 0.5))
     return fr.build(d, unit_document("demo-di-cab"), cabinet_document(cab))
 
 

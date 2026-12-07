@@ -19,7 +19,7 @@ class _Io(NamedTuple):
 @fr.unit("open-pin", revision=1, interface_version=1, date="2026-11-06", text="x", by="AB")
 def _unit(u: Any) -> _Io:
     b7 = u.device("B7", "DEMO-PROX-PNP", interface=True)  # a 3-wire sensor on the Interface: supply pin 1 open, no d.unused
-    u.series(b7.power["3"], b7.out["4"], wire=("BK", 0.75))
+    fr.series(b7.power["3"], b7.out["4"], wire=("BK", 0.75))
     return _Io(b7)
 
 

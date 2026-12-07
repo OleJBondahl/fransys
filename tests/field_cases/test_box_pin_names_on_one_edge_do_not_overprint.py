@@ -21,8 +21,8 @@ def test_a_box_prints_each_pin_name_in_its_slot_ink_and_no_two_overprint() -> No
     d.dc_supply("S", plus=d.terminal_strip("X24", "DEMO-TB-2.5", 1)[1], minus=zero[1], voltage=24)
     with d.function("B", "Relays"):
         relay = d.device("K1", "DEMO-RLY-2CO-24")
-        d.series(card[pins[0]], relay.coil["A1"], wire=(BU, 0.5))
-        d.series(relay.coil["A2"], zero[1].outer, wire=(BU, 0.5))
+        fr.series(card[pins[0]], relay.coil["A1"], wire=(BU, 0.5))
+        fr.series(relay.coil["A2"], zero[1].outer, wire=(BU, 0.5))
     built = fr.build(d, unit_document(d.location("CAB", "Cabinet")))
     assert "OVERLAP" not in {f.code for f in built.findings}
     for drawing in drawn_pages(built.model).values():

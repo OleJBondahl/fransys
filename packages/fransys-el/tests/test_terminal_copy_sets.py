@@ -97,7 +97,7 @@ def test_a_terminal_wired_into_another_document_keeps_one_scope() -> None:
     def top(d: Any) -> None:
         d.add(_skid, "S1", place=None)
         strip = d.terminal_strip("X3", "DEMO-TB-2.5", 3)
-        d.series(strip, d.cable("W9", "DEMO-CBL-4G1.5", length_m=5), d.device("M9", "DEMO-MOTOR-4KW").motor, wire=2.5)
+        fr.series(strip, d.cable("W9", "DEMO-CBL-4G1.5", length_m=5), d.device("M9", "DEMO-MOTOR-4KW").motor, wire=2.5)
 
     model = _two_documents(top, place="EXT")
     functions = [f for fs in item_functions(model).values() for f in fs]
@@ -123,25 +123,25 @@ class _Mains(NamedTuple):
 
 @fr.unit("demo-rail", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _rail(u: Any) -> _Mains:
-    w = {"wire": (BN, 1.5)}
+    w: dict[str, Any] = {"wire": (BN, 1.5)}
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
     runs = [x1.run(k, 1) for k in ("L1", "L2", "L3", "N")]
     q1 = u.device("Q1", "DEMO-ISO-4P")
     for r, pin in zip(runs, "1357", strict=True):
-        u.series(r[1].inner, q1.main[pin], **w)
+        fr.series(r[1].inner, q1.main[pin], **w)
     rail = u.terminal_strip("X4", "DEMO-TB-2.5").run("L1", 4, bridged=True)
-    u.series(q1.main["2"], rail[1].inner, **w)
+    fr.series(q1.main["2"], rail[1].inner, **w)
     f01, t1 = u.device("F1", "DEMO-MCB-3P"), u.device("T1", "DEMO-PSU-24")
-    u.series(rail[2].inner, f01.element["1"], **w)
-    u.series(f01.element["2"], t1.input["L"], **w)
-    u.series(runs[3][1].inner, t1.input["N"], **w)
+    fr.series(rail[2].inner, f01.element["1"], **w)
+    fr.series(f01.element["2"], t1.input["L"], **w)
+    fr.series(runs[3][1].inner, t1.input["N"], **w)
     x2 = u.terminal_strip("X2", "DEMO-TB-2.5")
-    u.series(t1.output["+"], x2.run("24V", 1)[1].inner, **w)
-    u.series(t1.output["-"], x2.run("GND", 1)[1].inner, **w)
+    fr.series(t1.output["+"], x2.run("24V", 1)[1].inner, **w)
+    fr.series(t1.output["-"], x2.run("GND", 1)[1].inner, **w)
     for n in (1, 2):
         k, m = u.device(f"Q{n + 1}", "DEMO-CTR-3P-24"), u.device(f"M{n}", "DEMO-MOTOR-4KW")
-        u.series(rail[2 + n].inner, k.main["1"], **w)
-        u.series(k.main["2"], m["U"], **w)
+        fr.series(rail[2 + n].inner, k.main["1"], **w)
+        fr.series(k.main["2"], m["U"], **w)
     return _Mains(*runs)
 
 

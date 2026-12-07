@@ -40,19 +40,19 @@ def _bank(*, chained: bool, count: int = _COUNT):
         ends = {}  # chained: a terminal point takes one conductor (R1266), so each terminal's relays chain coil to coil
         for i, relay in enumerate(relays):
             terminal = ends.get(i % 4, feed[1 + i % 4].inner) if chained else _star_end(feed, i, relays)
-            u.series(terminal, relay.coil["A1"], wire=("WH", 0.75))
+            fr.series(terminal, relay.coil["A1"], wire=("WH", 0.75))
             ends[i % 4] = relay.coil["A1"]
         if not chained:  # the last inner relay also chains A1 to A1, so it stands with the chained ones on the second page
-            u.series(relays[-3].coil["A1"], relays[-2].coil["A1"], wire=("WH", 0.75))
-            u.series(feed[2], relays[2].coil["A2"], wire=("WH", 0.75))
-            u.series(feed[2].outer, relays[-1].coil["A2"], wire=("WH", 0.75))
+            fr.series(relays[-3].coil["A1"], relays[-2].coil["A1"], wire=("WH", 0.75))
+            fr.series(feed[2], relays[2].coil["A2"], wire=("WH", 0.75))
+            fr.series(feed[2].outer, relays[-1].coil["A2"], wire=("WH", 0.75))
             others = (*relays[:2], *relays[3:-1])
             zero = u.terminal_strip("X2", "DEMO-TB-2.5", len(others)).run("0V", len(others), bridged=True)
             for n, r in enumerate(others, 1):
-                u.series(r.coil["A2"], zero[n].inner, wire=("BU", 0.75))
+                fr.series(r.coil["A2"], zero[n].inner, wire=("BU", 0.75))
         if chained:
             for a, b in itertools.pairwise(relays):
-                u.series(a.coil["A2"], b.coil["A2"], wire=("BU", 0.75))
+                fr.series(a.coil["A2"], b.coil["A2"], wire=("BU", 0.75))
         return _Io(feed)
 
     return bank

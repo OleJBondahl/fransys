@@ -41,11 +41,11 @@ def _shape(d: fr.Design) -> _Io:
         with d.function(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
-            d.series(x1[1 + i % _BUS].inner, k.coil["A1"], wire=(RD, 0.75))
-            d.series(last["x1"], k.coil["A2"], wire=(BK, 0.75))
-            d.series(x2[1 + i % _BUS].inner, k.co_1["11"], wire=(RD, 0.75))
-            d.series(k.co_1["14"], h.lamp[1], wire=(RD, 0.75))
-            d.series(h.lamp[2], last["x2"], wire=(BU, 0.75))
+            fr.series(x1[1 + i % _BUS].inner, k.coil["A1"], wire=(RD, 0.75))
+            fr.series(last["x1"], k.coil["A2"], wire=(BK, 0.75))
+            fr.series(x2[1 + i % _BUS].inner, k.co_1["11"], wire=(RD, 0.75))
+            fr.series(k.co_1["14"], h.lamp[1], wire=(RD, 0.75))
+            fr.series(h.lamp[2], last["x2"], wire=(BU, 0.75))
             last["x1"], last["x2"] = k.coil["A2"], h.lamp[2]
     return _Io(x1)
 

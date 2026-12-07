@@ -31,11 +31,11 @@ def _shape() -> fr.Design:
                 for j in range(_RELAYS):
                     k = u.device(f"K{i + 1}{j + 1}", "DEMO-RLY-2CO-24")
                     h = u.device(f"H{i + 1}{j + 1}", "DEMO-LAMP-24")
-                    u.series(feed[1 + i * _RELAYS + j].inner, k.coil["A1"], wire=("RD", 0.75))
-                    u.series(common, k.coil["A2"], wire=("BU", 0.75))
-                    u.series(feed[1 + (i * _RELAYS + j + 1) % n].inner, k.co_1["11"], wire=("RD", 0.75))
-                    u.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
-                    u.series(h.lamp[2], k.coil["A2"], wire=("BU", 0.75))
+                    fr.series(feed[1 + i * _RELAYS + j].inner, k.coil["A1"], wire=("RD", 0.75))
+                    fr.series(common, k.coil["A2"], wire=("BU", 0.75))
+                    fr.series(feed[1 + (i * _RELAYS + j + 1) % n].inner, k.co_1["11"], wire=("RD", 0.75))
+                    fr.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
+                    fr.series(h.lamp[2], k.coil["A2"], wire=("BU", 0.75))
                     common = h.lamp[2]
         return _Io(x1)
 

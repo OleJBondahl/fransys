@@ -27,8 +27,11 @@ def _container_texts() -> tuple[fr.Model, list[str]]:
     _cabinet = d.location("C1", "Cabinet")
     board = d.add(_board, "U2")
     lamp = d.device("M1", "DEMO-LAMP-24")
-    d.series(lamp["1"], board.J1["1"], wire=(BU, 0.5))
-    d.earth(lamp["2"])
+    fr.series(lamp["1"], board.J1["1"], wire=(BU, 0.5))
+    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
+    rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
+    d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
+    fr.series(lamp["2"], zero[1].outer, wire=(BU, 0.5))
     model = fr.build(d, cabinet_document(_cabinet), unit_document("demo-board")).model
     titles: list[str] = []
     for drawing in drawn_pages(model).values():

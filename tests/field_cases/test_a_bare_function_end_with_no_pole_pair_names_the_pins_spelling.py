@@ -45,9 +45,9 @@ def _series_parts(root: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[fr.Desig
 
 
 def test_a_bare_sensor_end_is_refused_and_names_the_pins_spelling(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    d, (ends, cable, sensor) = _series_parts(tmp_path, monkeypatch)
+    _, (ends, cable, sensor) = _series_parts(tmp_path, monkeypatch)
     with pytest.raises(fr.AuthorError) as raised:
-        d.series(ends, cable, sensor.sig, wire=(BK, 0.75))
+        fr.series(ends, cable, sensor.sig, wire=(BK, 0.75))
     message = str(raised.value)
     assert "has no line/load pole pair" in message
     assert "sig.pins" in message
@@ -57,5 +57,5 @@ def test_a_bare_sensor_end_is_refused_and_names_the_pins_spelling(tmp_path: Path
 
 def test_the_explicit_pins_spelling_builds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     d, (ends, cable, sensor) = _series_parts(tmp_path, monkeypatch)
-    d.series(ends, cable, sensor.sig.pins, wire=(BK, 0.75))
+    fr.series(ends, cable, sensor.sig.pins, wire=(BK, 0.75))
     fr.build(d)

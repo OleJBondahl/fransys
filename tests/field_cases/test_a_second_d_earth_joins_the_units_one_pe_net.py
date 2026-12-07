@@ -19,9 +19,9 @@ def _top(u: Any) -> _Top:
     m1 = u.device("M1", "DEMO-MOTOR-4KW")
     m2 = u.device("M2", "DEMO-MOTOR-4KW")
     m3 = u.device("M3", "DEMO-MOTOR-4KW")
-    u.earth(m1.motor["PE"])
-    u.earth(m2.motor["PE"], m3.motor["PE"])
-    u.earth(u.device("M4", "DEMO-MOTOR-4KW").motor["PE"])
+    fr.earth(m1.motor["PE"])
+    fr.earth(m2.motor["PE"], m3.motor["PE"])
+    fr.earth(u.device("M4", "DEMO-MOTOR-4KW").motor["PE"])
     return _Top()
 
 

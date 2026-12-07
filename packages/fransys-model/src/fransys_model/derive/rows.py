@@ -549,7 +549,7 @@ class ExtUsage:
 class MateRow:
     """One `Mate` of the model, at any level: its two CONNECTOR or TERMINAL functions, with texts.
 
-    `a` and `b` keep the authored order of `d.mate`. A designation is the text the connector list
+    `a` and `b` keep the authored order of `fr.mate`. A designation is the text the connector list
     prints for that connector at system level (`connector_designation`).
     """
 
@@ -589,7 +589,7 @@ class PartFunctionRow:
 class HarnessLineEnd:
     """One end of a harness or cable line: `plug` is its connector function, else `ports` fan out.
 
-    `branch` is the 1-based n of `-W13.n`. `mates` is the function `d.mate` joins `plug` to, or
+    `branch` is the 1-based n of `-W13.n`. `mates` is the function `fr.mate` joins `plug` to, or
     `None` for a fan-out or an unmated plug.
     """
 

@@ -18,7 +18,7 @@ def _findings(devices: int, links: int) -> set[str]:
     with d.function("CHAIN", "Chain"):
         chain = [d.device(f"A{k}", "DEMO-IO-CLAMPS") for k in range(1, devices + 1)]
         for a, b in pairwise(chain):
-            d.series(a.clamps.pins[8 - links :], b.clamps.pins[:links], wire=_COLOURS[:links])
+            fr.series(a.clamps.pins[8 - links :], b.clamps.pins[:links], wire=_COLOURS[:links])
     try:
         found = fr.build(d, unit_document(cab)).findings
     except fr.BuildFailedError as error:
@@ -37,5 +37,5 @@ def test_a_chain_of_four_links_with_a_marker_at_one_cut_fills_two_pages_not_one_
     with d.function("CHAIN", "Chain"):
         chain = [d.device(f"A{k}", "DEMO-IO-CLAMPS") for k in range(1, 12)]
         for a, b in pairwise(chain):
-            d.series(a.clamps.pins[4:], b.clamps.pins[:4], wire=_COLOURS)
+            fr.series(a.clamps.pins[4:], b.clamps.pins[:4], wire=_COLOURS)
     assert len(drawn_pages(fr.build(d, unit_document(cab)).model)) == 2

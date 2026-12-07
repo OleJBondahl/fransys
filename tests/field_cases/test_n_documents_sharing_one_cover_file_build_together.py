@@ -18,7 +18,7 @@ def test_two_documents_on_one_cover_path_build() -> None:
             fuse = d.device(f"F{tag}1", "DEMO-FUSE-DC-160", place=cab)
             twin = d.device(f"F{tag}2", "DEMO-FUSE-DC-160", place=cab)
             for pin in (1, 2):
-                d.series(fuse.element[pin], twin.element[pin], wire=("BU", 0.5))
+                fr.series(fuse.element[pin], twin.element[pin], wire=("BU", 0.5))
     cover = pathlib.Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# cover\n", encoding="utf-8")
     docs = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover) for cab in cabs]

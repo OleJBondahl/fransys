@@ -1,4 +1,4 @@
-"""Links: `earth`, `mate`, `harness` and `rack` through the engine."""
+"""Links: `harness` and `rack` through the engine; `fr.earth` and `fr.mate` are in `_verbs`."""
 
 from typing import TYPE_CHECKING
 lazy from types import EllipsisType
@@ -8,8 +8,7 @@ from fransys_author.surface._device import Device
 from fransys_author.surface._drawn_with import UnitHandle, drawn_with_unit
 from fransys_author.surface._handles import Fn
 from fransys_author.surface._tags import bare
-from fransys_author.surface._wire import _port
-lazy from fransys_author.handles import Location, Port, Terminal
+lazy from fransys_author.handles import Location
 
 if TYPE_CHECKING:
     from fransys_author.handles import Fn as EngineFn
@@ -29,24 +28,6 @@ def engine_handle(target: object, call: str) -> Item | EngineFn:
 
 class Links:
     """The link calls of the surface `Design`."""
-
-    def earth(self: "Design", *pins: Port | Terminal) -> None:
-        """Join the pins to protective earth, one `PE` net.
-
-        Does not take a name or a net kind; a terminal lands on its inner side. A later call in
-        the same scope adds its pins to that scope's one `PE` net.
-        """
-        if not pins:
-            msg = "d.earth joins at least one pin, got none"
-            raise AuthorError(msg)
-        self._engine.earth(*[_port(self, pin) for pin in pins])
-
-    def mate(self: "Design", a: Device | Fn, b: Device | Fn) -> None:
-        """Plug connector `a` into connector `b`.
-
-        Does not take pins, strings or terminals; a device needs exactly one function.
-        """
-        self._engine.mate(engine_handle(a, "d.mate"), engine_handle(b, "d.mate"))
 
     def harness(
         self: "Design",
@@ -76,7 +57,7 @@ class Links:
             external=external,
             drawn_with=unit,
         )
-        return Device(name or tag or "", item, None, tag)
+        return Device(name or tag or "", item, self._engine, tag)
 
     def rack(
         self: "Design",
@@ -104,4 +85,4 @@ class Links:
             external=external,
             drawn_with=unit,
         )
-        return Device(name or tag, item, None, tag)
+        return Device(name or tag, item, self._engine, tag)

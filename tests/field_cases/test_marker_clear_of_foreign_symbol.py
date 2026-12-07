@@ -43,10 +43,10 @@ def _cabinet(u: fr.Design) -> _Open:
         contactor = u.device("K1", "DEMO-RLY-2CO-24", place=c1)
         overload = u.device("F1", "DEMO-OVERLOAD-A2", place=c1)
         relay = u.device("K2", "DEMO-RLY-2CO-24", place=c1)
-    u.series(contactor.coil["A2"], overload.a2["A2"], wire=("BK2", 1.5))
-    u.series(overload.a2["A2"], terminal, wire=("BK2", 1.5))
-    u.series(relay.coil["A1"], contactor.coil["A1"], wire=("BK2", 1.5))
-    u.series(relay.coil["A2"], contactor.coil["A2"], wire=("BK2", 1.5))
+    fr.series(contactor.coil["A2"], overload.a2["A2"], wire=("BK2", 1.5))
+    fr.series(overload.a2["A2"], terminal, wire=("BK2", 1.5))
+    fr.series(relay.coil["A1"], contactor.coil["A1"], wire=("BK2", 1.5))
+    fr.series(relay.coil["A2"], contactor.coil["A2"], wire=("BK2", 1.5))
     return _Open()
 
 
@@ -82,8 +82,8 @@ def _di_build() -> fr.BuildResult:
     for n in range(16):
         with d.function(f"L{n}", f"Load {n}"):
             load = d.device(f"CV{n:02d}", "DEMO-ACT-4P-2SW")
-            d.series(di[str(n // 2 + 1)], load.sw_1, wire=(BU, 0.75))
-            d.series(strip[n + 1].outer, load.sw_1[5], wire=(BU, 0.75))
+            fr.series(di[str(n // 2 + 1)], load.sw_1, wire=(BU, 0.75))
+            fr.series(strip[n + 1].outer, load.sw_1[5], wire=(BU, 0.75))
     return fr.build(d, cabinet_document(cab))
 
 

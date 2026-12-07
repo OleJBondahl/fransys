@@ -35,17 +35,17 @@ def _plant(d, *, split: bool = False) -> None:
         with d.function("G2", "Second contactor group"):
             contactors[3] = d.device("K3", "DEMO-CTR-3P-NC")
     for number, contactor in contactors.items():
-        d.series(contactor.coil["A1"], lamps[number].lamp["1"], wire=(BU, 0.5))
-        d.series(contactor.main["1"], lamps[number].lamp["1"], wire=(BU, 0.5))  # layout-0112: wired
+        fr.series(contactor.coil["A1"], lamps[number].lamp["1"], wire=(BU, 0.5))
+        fr.series(contactor.main["1"], lamps[number].lamp["1"], wire=(BU, 0.5))  # layout-0112: wired
         channel = getattr(module, f"di_{number - 1}")[str(number - 1)]
-        d.series(contactor.aux["14"], channel, wire=(BU, 0.5))
-    d.series(contactors[4].aux["13"], lamps[4].lamp["2"], wire=(BU, 0.5))
+        fr.series(contactor.aux["14"], channel, wire=(BU, 0.5))
+    fr.series(contactors[4].aux["13"], lamps[4].lamp["2"], wire=(BU, 0.5))
     returns = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
     for number in (2, 3):  # a single-wire contact: its 13 pin lands on its own return terminal
-        d.series(contactors[number].aux["13"], returns[number - 1].outer, wire=(BU, 0.5))
+        fr.series(contactors[number].aux["13"], returns[number - 1].outer, wire=(BU, 0.5))
     for number, contactor in contactors.items():  # each coil closes its loop through its lamp, K4's on a return terminal
         far = returns[3].outer if number == 4 else lamps[number].lamp["2"]
-        d.series(contactor.coil["A2"], far, wire=(BU, 0.5))
+        fr.series(contactor.coil["A2"], far, wire=(BU, 0.5))
 
 
 @cache
@@ -144,8 +144,8 @@ def _rail_plant(d) -> None:
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 2, bridged=True, rail=True)
         d.dc_supply("S", plus=rail[1], minus=zero[1], voltage=24)
         contactor = d.device("K2", "DEMO-CTR-3P-NC")
-    d.series(contactor.aux["14"], module.di_1["1"], wire=(BU, 0.5))
-    d.series(contactor.aux["13"], rail[1].outer, wire=(BU, 0.5))
+    fr.series(contactor.aux["14"], module.di_1["1"], wire=(BU, 0.5))
+    fr.series(contactor.aux["13"], rail[1].outer, wire=(BU, 0.5))
 
 
 def test_a_contact_hangs_straight_down_and_its_column_ends_in_a_downward_supply_bar() -> None:
@@ -180,11 +180,11 @@ def _plant_16(d) -> None:
         contactors = [d.device(f"K{n + 1}", "DEMO-CTR-3P-NC") for n in range(1, 17)]
         lamps = [d.device(f"P{n}", "DEMO-LAMP-24") for n in range(1, 17)]
     for number, (contactor, lamp) in enumerate(zip(contactors, lamps, strict=True), start=1):
-        d.series(contactor.coil["A1"], lamp.lamp["1"], wire=(BU, 0.5))
+        fr.series(contactor.coil["A1"], lamp.lamp["1"], wire=(BU, 0.5))
         channel = getattr(module, f"di_{number}")[str(number)]
-        d.series(contactor.aux["14"], channel, wire=(BU, 0.5))
-        d.series(contactor.aux["13"], rail[number].outer, wire=(BU, 0.5))
-        d.series(contactor.coil["A2"], lamp.lamp["2"], wire=(BU, 0.5))
+        fr.series(contactor.aux["14"], channel, wire=(BU, 0.5))
+        fr.series(contactor.aux["13"], rail[number].outer, wire=(BU, 0.5))
+        fr.series(contactor.coil["A2"], lamp.lamp["2"], wire=(BU, 0.5))
 
 
 def _content_width(model, page) -> Any:

@@ -19,27 +19,27 @@ def _design() -> SimpleNamespace:
 
 
 def _first(b: SimpleNamespace) -> None:
-    b.d.series(b.ext, b.qa.element, wire=2.5)
+    fr.series(b.ext, b.qa.element, wire=2.5)
 
 
 def _middle_device(b: SimpleNamespace) -> None:
-    b.d.series(b.supply, b.ext, b.qa.element, wire=2.5)
+    fr.series(b.supply, b.ext, b.qa.element, wire=2.5)
 
 
 def _middle_function(b: SimpleNamespace) -> None:
-    b.d.series(b.supply, b.ext.box, b.qa.element, wire=2.5)
+    fr.series(b.supply, b.ext.box, b.qa.element, wire=2.5)
 
 
 def _in_a_parallel(b: SimpleNamespace) -> None:
-    b.d.series(b.supply, b.d.parallel(b.qa.element, b.ext), b.qa.element, wire=2.5)
+    fr.series(b.supply, fr.parallel(b.qa.element, b.ext), b.qa.element, wire=2.5)
 
 
 def _in_a_pole_group(b: SimpleNamespace) -> None:
-    b.d.series(b.supply, b.d.poles(b.ext.box), b.qa.element, wire=2.5)
+    fr.series(b.supply, fr.poles(b.ext.box), b.qa.element, wire=2.5)
 
 
 def _last_as_a_pole_group(b: SimpleNamespace) -> None:
-    b.d.series(b.supply, b.qa.element, b.d.poles(b.ext.box), wire=2.5)
+    fr.series(b.supply, b.qa.element, fr.poles(b.ext.box), wire=2.5)
 
 
 def _as_a_supply(b: SimpleNamespace) -> None:

@@ -96,6 +96,6 @@ Every call that creates something returns a small immutable handle (`Location`,
 `Group`, `Item`, `Strip`, `Terminal`, `Cable`, `Fn`, `Port`); later calls take handles,
 never a designation string. `group=` on an item, a terminal or a cable is a placement at
 the `=` node, exactly like `at=` at the `+` node. A function of a multi-function item
-written in another block's `d.series` draws in that block, not with the rest of its item.
+written in another block's `fr.series` draws in that block, not with the rest of its item.
 There is no argument anywhere that takes a coordinate, a page or a column number (a test
 walks every public signature and proves it).

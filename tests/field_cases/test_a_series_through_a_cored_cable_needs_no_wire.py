@@ -11,7 +11,7 @@ def _design(**series) -> fr.Design:
     x4 = d.terminal_strip("X4", "DEMO-TB-2.5", 4)
     w2 = d.cable("W2", "DEMO-CBL-4G1.5")
     m1 = d.device("M1", "DEMO-MOTOR-4KW")
-    d.series(x4[1:4], w2, m1.motor, **series)
+    fr.series(x4[1:4], w2, m1.motor, **series)
     return d
 
 

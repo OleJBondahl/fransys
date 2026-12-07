@@ -33,6 +33,6 @@ def test_the_core_lands_on_the_strips_pe_terminal_and_stays_open_at_the_lamp() -
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
-    d.series(dc.plus, x1, w1, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(BK, 0.75))
+    fr.series(dc.plus, x1, w1, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(BK, 0.75))
     model = fr.build(d).model
     assert _pe_core(model) == [(_pe_terminal(model), "", "")]

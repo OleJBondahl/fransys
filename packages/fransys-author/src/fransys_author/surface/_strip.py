@@ -31,6 +31,7 @@ lazy from fransys_author.handles import Group, Location, Strip, Terminal
 lazy from fransys_author.surface._pairing import End, Ends
 
 if TYPE_CHECKING:
+    from fransys_author.surface._ledger import Ledger
     from fransys_author.surface.design import Design
 
 
@@ -77,7 +78,7 @@ class TerminalStrip(SeriesElement):
         self._spec, self._boundary_for = (interface, unused), boundary
         self._boundary = None if boundary is None else boundary(interface, unused)
         self._runs: set[str] = set()
-        self._outside: set[int] = set()  # numbers a container took through `d.series`
+        self._outside: set[int] = set()  # numbers a container took through `fr.series`
         self._pe_run: Run | None = None
         self._made: dict[int, Terminal] = {}
         self._used, self._placed = set[int](), set[int]()
@@ -106,7 +107,6 @@ class TerminalStrip(SeriesElement):
         """Terminal `number`, made on first use with `mpn` (the strip's part by default)."""
         if number not in self._made:
             made = self._strip.terminal(mpn or self._mpn, self._group, index=number)
-            object.__setattr__(made, "_scope", self._scope)  # frozen, init=False field
             if self._boundary is not None:
                 self._boundary(made, number)
             self._made[number] = made
@@ -218,7 +218,7 @@ class TerminalStrip(SeriesElement):
     _enters_from_field = True  # a series that comes from a cable enters at the outer side
 
     @override
-    def _series_ends(self, design: Design, width: int | None) -> Ends:
+    def _series_ends(self, design: Ledger, width: int | None) -> Ends:
         """The line ends (inner) and load ends (outer) of `width` taken terminals."""
         terminals = take(self, design, width or 1)
         return Ends(

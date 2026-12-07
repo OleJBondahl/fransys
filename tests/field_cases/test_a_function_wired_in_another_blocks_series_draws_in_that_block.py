@@ -45,13 +45,13 @@ def _unit(shape: str, fill: int) -> Any:
         loads = fill + 3 + (shape == "both")  # the series between the rails
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
         plus, minus = strip.run("P", loads, bridged=True), strip.run("M", loads, bridged=True)
-        d.series(dc.plus, plus[1].outer, wire=0.75)
-        d.series(dc.minus, minus[1].outer, wire=0.75)
+        fr.series(dc.plus, plus[1].outer, wire=0.75)
+        fr.series(dc.minus, minus[1].outer, wire=0.75)
         rails = iter(range(1, loads + 1))
 
         def series(*chain: Any) -> None:
             n = next(rails)
-            d.series(plus[n].inner, *chain, minus[n].inner, wire=0.75)
+            fr.series(plus[n].inner, *chain, minus[n].inner, wire=0.75)
 
         with d.function("A", "Relays"):
             k4 = d.device("K4", _RELAY)

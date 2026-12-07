@@ -42,10 +42,10 @@ def _build(tmp_path: Path, plant) -> fr.BuildResult:
     return fr.build(d, doc)
 
 
-def _hub(d, hub, members) -> None:
+def _hub(_d, hub, members) -> None:
     """Every pin of `members` wired two to each of the bridged hub terminals."""
     for n, pin in enumerate(members):
-        d.series(hub[n // 2], pin, wire=(BU, 0.5))
+        fr.series(hub[n // 2], pin, wire=(BU, 0.5))
 
 
 def _rail(d, tag: str, label: str, count: int) -> list[Any]:
@@ -104,8 +104,8 @@ def _dc_plant(  # noqa: PLR0913 - one keyword per plant variation, all keyword-o
         if earth:
             rail = d.terminal_strip("XP", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", len(motors), bridged=True, rail=True)
             for n, motor in enumerate(motors, 1):
-                d.series(rail[n].inner, motor.motor["PE"], wire=(GNYE, 0.5))
-            d.earth(*(m.motor["PE"] for m in motors))
+                fr.series(rail[n].inner, motor.motor["PE"], wire=(GNYE, 0.5))
+            fr.earth(*(m.motor["PE"] for m in motors))
 
     return plant
 

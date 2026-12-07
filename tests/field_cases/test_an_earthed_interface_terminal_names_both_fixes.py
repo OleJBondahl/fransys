@@ -16,7 +16,7 @@ def _unit(interface_device: str) -> Any:
     @fr.unit("demo-earth", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def build(u: Any) -> _Io:
         pe = u.terminal_strip("PE", "DEMO-TB-PE-2.5", 1, interface=True)
-        u.earth(pe[1].outer)
+        fr.earth(pe[1].outer)
         if interface_device == "lamp":
             u.device("H1", "DEMO-LAMP-24", interface=True)
         return _Io(pe)
@@ -36,10 +36,10 @@ def _messages(kind: str) -> list[str]:
 def test_a_pe_finding_names_both_fixes() -> None:
     (message,) = [m for m in _messages("pe") if "PE" in m]
     assert "interface=False" in message
-    assert "d.earth" in message
+    assert "fr.earth" in message
 
 
 def test_a_non_pe_finding_does_not_name_them() -> None:
     lamp = [m for m in _messages("lamp") if "H1" in m]
     assert lamp
-    assert not [m for m in lamp if "interface=False" in m or "d.earth" in m]
+    assert not [m for m in lamp if "interface=False" in m or "fr.earth" in m]

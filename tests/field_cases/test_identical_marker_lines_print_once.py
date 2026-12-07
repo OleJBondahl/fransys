@@ -14,9 +14,9 @@ from fransys_model.layout import LinkMarker, layout_of
 
 def _texts() -> dict[str, list[str]]:
     """Each marker's printed lines by its port's designation."""
-    d = fc_design("Marker", place="CAB", date="2026-10-02")
+    d = fc_design("Marker", location="CAB", date="2026-10-02")
     _cabinet = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         k1 = d.device("K1", "DEMO-CTR-3P-24")
         k2, k3 = (d.device(tag, "DEMO-RLY-2CO-24") for tag in ("K2", "K3"))
         # layout-0218: unwired, K1's coil and aux draw nothing; one wire draws both

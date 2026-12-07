@@ -8,9 +8,9 @@ from fransys_parts import PartLibraryError
 from part_roots import part_root
 
 from fransys_model.derive import function_templates, port_templates
-from fransys_model.elecdef import PinRole, Side
+from fransys_model.elecdef import ConductorMark, PinRole, Side
 from fransys_model.kernel import freeze
-from fransys_model.vocab import ConductorMark, PortBoundary, PortTemplate, WiringRow, parts
+from fransys_model.vocab import PortBoundary, PortTemplate, WiringRow, parts
 
 DEMO = next(p for p in Path(__file__).resolve().parents if (p / "examples").is_dir()) / "examples" / "demo-parts" / "demo_parts"
 _HEAD = 'schema = 2\n\n[part]\nmpn = "X-1"\nmanufacturer = "Demo"\ndescription = "d"\ncategory = "generic"\nclass_code = "X"\n'
@@ -39,7 +39,7 @@ def _ports(model, function_kind):
 
 
 def test_the_demo_contactor_poles_take_side_from_odd_and_even_markings():
-    ports = _ports(freeze(fransys_parts.load_path(DEMO)), "contact_no")
+    ports = _ports(freeze(fransys_parts.load_path(DEMO)), "contact_make")
     assert ports["1"] == (Side.A, None)
     assert ports["2"] == (Side.B, None)
     assert ports["13"] == (Side.A, None)
@@ -52,14 +52,14 @@ def test_the_demo_coil_a1_is_line_and_a2_is_load():
     assert ports["A2"][0] is Side.B
 
 
-def test_the_demo_motor_ends_are_the_three_phases_and_pe_has_no_mark():
+def test_the_demo_motor_ends_are_the_three_phases_and_pe_is_the_pe_mark():
     ports = _ports(freeze(fransys_parts.load_path(DEMO)), "actuator")
     assert (ports["U"][1], ports["V"][1], ports["W"][1]) == (
         ConductorMark.L1,
         ConductorMark.L2,
         ConductorMark.L3,
     )
-    assert ports["PE"] == (None, None)
+    assert ports["PE"] == (None, ConductorMark.PE)
 
 
 def test_the_demo_psu_has_n_and_dc_polarity_from_its_markings():
@@ -104,11 +104,11 @@ def test_a_stated_conductor_wins_over_the_name(tmp_path):
     assert _facts(model, "U")[1] is ConductorMark.L3
 
 
-def test_a_part_stating_conductor_pe_fails_to_load(tmp_path):
+def test_a_part_stating_conductor_pe_loads_with_the_pe_mark(tmp_path):
+    """R4762: PE is a conductor mark and a pin role; the part's stated `conductor` is read as the library names it."""
     body = _function("generic", '{ name = "E", role = "pe", conductor = "PE" }')
-    with pytest.raises(PartLibraryError) as excinfo:
-        _model(tmp_path, body)
-    assert "ENUM_VALUE" in {finding.code for finding in excinfo.value.findings}
+    ports = {p.name: p for p in _model(tmp_path, body).tables["port_template"].values() if isinstance(p, PortTemplate)}
+    assert ports["E"].conductor_mark is ConductorMark.PE
 
 
 _PE_PORTS = '{ name = "1", role = "internal" }, { name = "2", role = "external" }'
@@ -201,22 +201,18 @@ def test_a_stated_source_row_loads_on_the_port_template_and_a_bad_one_is_refused
         _model(tmp_path, _function("generic", bad))
 
 
-def test_the_conductor_of_a_marking_is_the_models_table_not_a_parts_copy(tmp_path, monkeypatch):
-    """A marking added to the model's table reaches the loaded port: the parts keep no table."""
-    from fransys_model.derive.facts import part_poles
-
-    table = {**part_poles.CONDUCTOR_MARKS, "Q": ConductorMark.L2}
-    monkeypatch.setattr(part_poles, "CONDUCTOR_MARKS", table)
-    model = _model(tmp_path, _function("load", '{ name = "Q", role = "generic" }'))
-    assert _facts(model, "Q") == (None, ConductorMark.L2)
+def test_the_conductor_of_a_marking_is_the_librarys_not_a_parts_copy(tmp_path):
+    """A marking the library names reaches the loaded port: the parts keep no table."""
+    model = _model(tmp_path, _function("load", '{ name = "U", role = "generic" }'))
+    assert _facts(model, "U") == (None, ConductorMark.L1)
 
 
 def test_the_parts_lint_tables_follow_the_models_roles():
     """The rest, contact and throw sets the lint reads are the vocab tables' rows."""
     from fransys_parts import _changeover, _rest
 
-    assert _rest._IMPLIED == {"contact_no": "open", "contact_nc": "closed"}
-    assert {"contact_no", "contact_nc", "contact_co", "switch"} == _rest._CONTACTS
+    assert _rest._IMPLIED == {"contact_make": "open", "contact_break": "closed"}
+    assert {"contact_make", "contact_break", "contact_changeover", "switch"} == _rest._CONTACTS
     assert {"common", "break", "make"} == _changeover._THROW_ROLES
     assert ({"common", "break"}, {"common", "make"}) == _changeover._CHANGEOVER_PAIRS
 
@@ -225,14 +221,14 @@ def test_a_common_with_two_make_throws_loads_clean(tmp_path):
     """TWO-MAKE-COMMON: the roles allow one common and two make throws (valve end switches)."""
     ports = '{ name = "B1", role = "common" }, { name = "B2", role = "make" }, { name = "B3", role = "make" }'
     links = 'links = [{ a = "B1", b = "B2", kind = "switched" }, { a = "B1", b = "B3", kind = "switched" }]\n'
-    root = part_root(tmp_path, _HEAD + _function("contact_co", ports, links))
+    root = part_root(tmp_path, _HEAD + _function("contact_changeover", ports, links))
     assert not [f for f in fransys_parts.lint(root) if f.code.startswith("CHANGEOVER")]
-    assert {"B1", "B2", "B3"} == set(_ports(freeze(fransys_parts.load_path(root)), "contact_co"))
+    assert {"B1", "B2", "B3"} == set(_ports(freeze(fransys_parts.load_path(root)), "contact_changeover"))
 
 
 def test_a_common_with_two_break_throws_is_still_refused(tmp_path):
     """The two-make rule does not weaken the lints: a throw linked to a throw is a CHANGEOVER_LINK."""
     ports = '{ name = "B1", role = "common" }, { name = "B2", role = "make" }, { name = "B3", role = "make" }'
     links = 'links = [{ a = "B2", b = "B3", kind = "switched" }]\n'
-    codes = {f.code for f in fransys_parts.lint(part_root(tmp_path, _HEAD + _function("contact_co", ports, links)))}
+    codes = {f.code for f in fransys_parts.lint(part_root(tmp_path, _HEAD + _function("contact_changeover", ports, links)))}
     assert "CHANGEOVER_LINK" in codes

@@ -29,6 +29,7 @@ GOLDEN_TESTS = {  # package tests dir -> the test files that read `--regenerate-
     "packages/fransys-reports/tests": ("packages/fransys-reports/tests/test_acceptance.py",),
     "packages/fransys-wago/tests": ("packages/fransys-wago/tests/test_modules.py",),
 }
+RENAMED_KINDS = {"contact_no": "contact_make", "contact_nc": "contact_break", "contact_co": "contact_changeover"}
 REMOVED_TABLES = ("layout.chain", "layout.break_before", "layout.keep_together", "layout.page_title", "layout.pins_below", "layout.side_hint")
 REMOVED_MARKER_KEYS = ("box_x", "lead", "stub_extra", "via_x", "via_y", "vertical", "wrap_at")  # schema 30 (R2228)
 REMOVED_PROFILE_KEYS = ("actuator_each_contact", "marker_padding", "route_crossing_penalty", "route_turn_penalty")
@@ -119,6 +120,8 @@ def _migrate_laid_out() -> None:
         for table, key in ADDED_NULL_KEYS:
             for row in data["tables"].get(table, ()):
                 row.setdefault(key, None)
+        for row in (*data["tables"].get("function", ()), *data["tables"].get("function_template", ())):
+            row["kind"] = RENAMED_KINDS.get(row["kind"], row["kind"])  # CONTACT-KIND-WORDS (R4760)
         for row in data["tables"].get("part", ()):
             row.setdefault("value", "")  # schema 39 (R4199): a part's value, "" when unstated
         for row in data["tables"].get("layout.link_marker", ()):

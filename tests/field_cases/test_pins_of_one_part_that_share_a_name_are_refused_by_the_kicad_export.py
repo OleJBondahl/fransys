@@ -57,7 +57,7 @@ def _library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 def _write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mpn: str, *, wired: bool) -> None:
-    d = fr.design("demo_parts", _library(tmp_path, monkeypatch), place="CAB")
+    d = fr.design("demo_parts", _library(tmp_path, monkeypatch), location="CAB")
     board = d.device(None, "DEMO-PCB-IO", name="board")
     sensor = d.device("B1", mpn, parent=board)
     other = d.device("B2", "PLANT-UNIQUE", parent=board)

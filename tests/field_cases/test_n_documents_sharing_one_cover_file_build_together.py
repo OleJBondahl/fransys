@@ -14,9 +14,9 @@ def test_two_documents_on_one_cover_path_build() -> None:
     d = fr.design("demo_parts")
     cabs = [d.location(tag, f"Cabinet {tag}") for tag in ("CA", "CB")]
     for tag, cab in zip(("CA", "CB"), cabs, strict=True):
-        with d.function(f"F{tag}", "Feed"):
-            fuse = d.device(f"F{tag}1", "DEMO-FUSE-DC-160", place=cab)
-            twin = d.device(f"F{tag}2", "DEMO-FUSE-DC-160", place=cab)
+        with d.group(f"F{tag}", "Feed"):
+            fuse = d.device(f"F{tag}1", "DEMO-FUSE-DC-160", location=cab)
+            twin = d.device(f"F{tag}2", "DEMO-FUSE-DC-160", location=cab)
             for pin in (1, 2):
                 fr.series(fuse.element[pin], twin.element[pin], wire=("BU", 0.5))
     cover = pathlib.Path(tempfile.mkdtemp()) / "cover.md"

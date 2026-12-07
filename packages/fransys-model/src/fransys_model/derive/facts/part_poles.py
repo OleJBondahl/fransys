@@ -9,9 +9,8 @@ lazy from collections.abc import Collection, Iterable
 
 from fransys_model.derive.facts.part_pins import pair_of, pair_unlinked, poles_by_links
 from fransys_model.derive.rows_poles import Pole
-from fransys_model.elecdef import PinRole, Side
-from fransys_model.vocab.conductor_marks import CONDUCTOR_MARKS
-from fransys_model.vocab.enums import ConductorMark, FunctionKind
+from fransys_model.elecdef import ConductorMark, PinRole, Side
+from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.markings import port_order_key
 from fransys_model.vocab.roles import LINK_ROLES
 lazy from fransys_model.elecdef import LinkKind
@@ -87,14 +86,14 @@ def pin_side(template: PortTemplate, kind: FunctionKind, pole_pins: Collection[s
 
 
 def conductor_of(template: PortTemplate) -> ConductorMark | None:
-    """The conductor of a pin: the stated mark, else the one its marking names (`CONDUCTOR_MARKS`).
+    """The conductor of a pin: the stated mark, else the one its marking names (`ConductorMark.of`).
 
     The marking is the pin's printed one, else its name. A marking that names no conductor gives
     none. Example: a pin marked `U1` is `L1`; a pin marked `13` has none.
     """
     if template.conductor_mark is not None:
         return template.conductor_mark
-    return CONDUCTOR_MARKS.get(template.marking or template.name)
+    return ConductorMark.of(template.marking or template.name)
 
 
 def pole_count(poles: Iterable[Pole]) -> int:

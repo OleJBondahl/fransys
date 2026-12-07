@@ -35,7 +35,7 @@ def test_unknown_keyword_raises_type_error() -> None:
 
 def test_given_values_reach_the_profile() -> None:
     """A flag is stored; the rest keep the house value."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.layout.profile(hide_unused_pins=True)
     profile = profile_of(fr.build(d).model)

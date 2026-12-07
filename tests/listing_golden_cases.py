@@ -59,7 +59,7 @@ def _all_moves() -> Any:
     d.project(title="Listing", number="LG-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-14", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
-    d.add(_cabinet, "C1", place=cab)
+    d.add(_cabinet, "C1", location=cab)
     return built(d).model
 
 
@@ -77,7 +77,7 @@ def _parallel_loop() -> Any:
         fr.series(dc.plus, fr.parallel(lamps[2].lamp, lamps[0].lamp, lamps[1].lamp), dc.minus, wire=(BK, 0.5))
         return _Open()
 
-    d.add(_loop, "C1", place=cab)
+    d.add(_loop, "C1", location=cab)
     return fr.build(d).model
 
 

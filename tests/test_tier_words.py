@@ -50,7 +50,7 @@ def _functions(cls: type) -> dict[str, object]:
 
 
 def _cable_class() -> type:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     return type(d.cable("W1", "DEMO-CBL-4G1.5"))
 

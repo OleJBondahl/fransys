@@ -41,7 +41,7 @@ def _outer(u: fr.Design) -> _Io:
 
 def test_the_write_completes_when_a_replica_names_a_stand_on_another_page(tmp_path: Path) -> None:
     """The replica of a rail terminal names the cell of its stand on another page of the same pdf; that cell is anchored."""
-    d = fc_design("Rail replica", place="C1")
+    d = fc_design("Rail replica", location="C1")
     d.location("C1", "Cabinet")
     d.add(_outer, "U2")
     (tmp_path / "o.md").write_text("# Outer\n", encoding="utf-8")

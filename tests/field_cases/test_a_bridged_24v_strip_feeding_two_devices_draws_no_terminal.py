@@ -15,10 +15,10 @@ from fransys_model.vocab.tables import items
 
 
 def _built() -> fr.BuildResult:
-    d = fc_design("Rail", place="CAB", date="2026-10-19")
+    d = fc_design("Rail", location="CAB", date="2026-10-19")
     cab = d.location("CAB", "Cabinet")
     x10 = d.terminal_strip("X10", "DEMO-TB-2.5-TWIN", 2, bridged=True, rail=True)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         h1 = d.device("H1", "DEMO-LAMP-24")
         h2 = d.device("H2", "DEMO-LAMP-24")

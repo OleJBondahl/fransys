@@ -31,8 +31,8 @@ def _svg() -> str:
     grp = d.group("SUP", "Supply")
     strip = d.strip("X1", at=loc)
     terminals = [strip.terminal("DEMO-TB-2.5", group=grp) for _ in range(3)]
-    motor = d.item("DEMO-MOTOR-4KW", tag="M1", at=loc, group=grp)
-    cable = d.cable("DEMO-CBL-4G1.5", tag="W1", length_mm=5000)
+    motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=loc, group=grp)
+    cable = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=5000)
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, motor[pin])
     built = fr.build(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
@@ -95,8 +95,8 @@ def test_equal_colours_read_number_then_colour_in_core_order(tmp_path_factory, m
     grp = d.group("SUP", "Supply")
     strip = d.strip("X1", at=loc)
     terminals = [strip.terminal("DEMO-TB-2.5", group=grp) for _ in range(3)]
-    motor = d.item("DEMO-MOTOR-4KW", tag="M1", at=loc, group=grp)
-    cable = d.cable("DEMO-CBL-3BK", tag="W1", length_mm=5000)
+    motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=loc, group=grp)
+    cable = d.cable("DEMO-CBL-3BK", designation="W1", length_mm=5000)
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, motor[pin])
     built = fr.build(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))

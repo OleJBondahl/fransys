@@ -38,11 +38,11 @@ def test_a_chained_bank_of_ten_takes_one_page_until_t7_routes_its_fan() -> None:
     def bank(u: fr.Design) -> _Io:
         feed = u.terminal_strip("X1", "DEMO-TB-2.5", 8, interface=True)
         back = u.terminal_strip("X2", "DEMO-TB-2.5", 8)
-        with u.function("PLC", "Controller"):
+        with u.group("PLC", "Controller"):
             controller = u.device("A1", None, pins=tuple(f"CH{j:02d}-" for j in range(1, 17)), external=True)
         ends: dict[Any, Any] = {}
         for i in range(10):
-            with u.function(f"R{i + 1}", f"Relay {i + 1}"):
+            with u.group(f"R{i + 1}", f"Relay {i + 1}"):
                 relay = u.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
                 fr.series(ends.get(("feed", i % 4), feed[1 + i % 4]), relay.coil["A1"], wire=("WH", 0.75))
                 fr.series(controller[f"CH{i % 16 + 1:02d}-"], relay.coil["A2"], wire=("BU", 0.75))

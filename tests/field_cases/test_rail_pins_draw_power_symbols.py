@@ -18,9 +18,9 @@ _LAMPS = 3
 
 
 def _build() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(_LAMPS)]
         live = d.terminal_strip("X1", "DEMO-TB-2.5", _LAMPS).run("L", _LAMPS, bridged=True, rail=True)
         zero = d.terminal_strip("X2", "DEMO-TB-2.5", _LAMPS).run("L", _LAMPS, bridged=True, rail=True)

@@ -35,7 +35,6 @@ _EXPECTED_ALL = [
     "DI",
     "DO",
     "GENERIC",
-    "TRACE",
     "AcSupply",
     "AuthorError",
     "BuildFailedError",

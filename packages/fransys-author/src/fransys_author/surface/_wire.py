@@ -8,7 +8,7 @@ from fransys_author.errors import AuthorError
 from fransys_author.handles import Port, Terminal
 from fransys_author.surface._strip import TerminalStrip
 from fransys_author.surface._unit_strip import is_unit_strip
-from fransys_author.wiring import BUSBAR, TRACE
+from fransys_author.wiring import BUSBAR
 from fransys_model.elecdef import core_colour
 from fransys_model.vocab import COLOUR_GRAMMAR, ConductorKind
 
@@ -23,7 +23,7 @@ type Colour = str  # an IEC 60757 code from `colours`, such as BU or GNYE
 type Spec = tuple[Colour, float]
 type WireArg = Spec | tuple[Spec, ...] | float | str | Decimal | Mapping[WiringRow, RowValue] | ConductorKind | None
 
-_LINK_NAMES: Final = {BUSBAR: "bus", TRACE: "trace"}
+_LINK_NAMES: Final = {BUSBAR: "bus"}
 
 
 class RowWire(NamedTuple):
@@ -40,7 +40,7 @@ class PoleWire(NamedTuple):
 
 
 class LinkWire(NamedTuple):
-    """A `wire=` of `BUSBAR` or `TRACE`: each join is a link of that kind, never a wire."""
+    """A `wire=` of `BUSBAR`: each join is a link of that kind, never a wire."""
 
     link: str
 
@@ -87,10 +87,10 @@ def _per_pole(design: Ledger, wire: tuple[object, ...]) -> PoleWire:
 
 
 def read_wire(design: Ledger, wire: WireArg) -> Wiring | RowWire | PoleWire | LinkWire:
-    """`wire=` read once: a `(colour, mm2)` is fixed wiring, a tuple of them one per pole, `BUSBAR` or `TRACE` a link."""
+    """`wire=` read once: a `(colour, mm2)` is fixed wiring, a tuple of them one per pole, `BUSBAR` a link."""
     if isinstance(wire, ConductorKind):
         if wire not in _LINK_NAMES:
-            msg = f"wire= takes fr.BUSBAR or fr.TRACE among the conductor kinds, got {wire}"
+            msg = f"wire= takes fr.BUSBAR among the conductor kinds, got {wire}"
             raise AuthorError(msg)
         return LinkWire(_LINK_NAMES[wire])
     if isinstance(wire, tuple):
@@ -103,7 +103,7 @@ def read_wire(design: Ledger, wire: WireArg) -> Wiring | RowWire | PoleWire | Li
         return RowWire(None, wire)
     if isinstance(wire, int | float | str | Decimal) and not isinstance(wire, bool):
         return RowWire(_size(wire), None)
-    msg = f"wire= is a size, a table of rows, a (colour, mm2) tuple, one such tuple per pole, fr.BUSBAR or fr.TRACE, got {wire!r}"
+    msg = f"wire= is a size, a table of rows, a (colour, mm2) tuple, one such tuple per pole, fr.BUSBAR, got {wire!r}"
     raise AuthorError(msg)
 
 

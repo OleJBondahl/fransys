@@ -26,7 +26,7 @@ def _unit() -> Any:
         contactors = [u.device(f"K{i}", "DEMO-CTR-3P-24") for i in range(_COUNT)]
         relays = [u.device(f"RL{i}", "DEMO-RLY-2CO-24", interface=True) for i in range(_COUNT)]
         for block in range(2):
-            with u.function(f"BLK{block}", "Power block"):
+            with u.group(f"BLK{block}", "Power block"):
                 for i, (k, rl) in enumerate(zip(contactors, relays, strict=True)):
                     fuse = u.device(f"F{block}_{i}", "DEMO-FUSE-DC-160")
                     lamp = u.device(f"R{block}_{i}", "DEMO-LAMP-24")
@@ -35,7 +35,7 @@ def _unit() -> Any:
                     fr.series(k.main["2"], lamp["1"], wire=("RD", 50))
                     fr.series(lamp["2"], rl.co_1["11"], wire=("RD", 50))
                     fr.series(rl.co_1["14"], rl.co_2["21"], wire=("RD", 50))
-        with u.function("CTRL", "Control block"):
+        with u.group("CTRL", "Control block"):
             for i, (k, rl) in enumerate(zip(contactors, relays, strict=True)):
                 fr.series(strip[_COUNT + 1 + i].inner, k.coil["A1"], wire=("WH", 0.75))
                 fr.series(k.coil["A2"], rl.coil["A1"], wire=("WH", 0.75))

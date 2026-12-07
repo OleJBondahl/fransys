@@ -15,10 +15,10 @@ from fransys_model.derive import designation_list, item_designation
 
 def _build() -> tuple[fr.Model, Any, Any]:
     """K1 with an untagged add-on block and overload child: the model, the block, the overload."""
-    d = fc_design("Block", place="CAB", date="2026-10-02")
+    d = fc_design("Block", location="CAB", date="2026-10-02")
     _cabinet = d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         feed, zero, load = strip[1], strip[2], strip[3]
         k1 = d.device("K1", "DEMO-CTR-3P-24")
         block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="block", parent=k1)
@@ -26,10 +26,10 @@ def _build() -> tuple[fr.Model, Any, Any]:
     wire = (BU, 0.5)
     fr.series(feed, k1.coil["A1"], wire=wire)
     fr.series(k1.coil["A2"], zero, wire=wire)
-    fr.series(feed, block.no["53"], wire=wire)
-    fr.series(block.no["54"], load, wire=wire)
-    fr.series(block.no["53"], block.nc["61"], wire=wire)  # R1266: the feed point takes two conductors
-    fr.series(block.nc["62"], load, wire=wire)
+    fr.series(feed, block.make["53"], wire=wire)
+    fr.series(block.make["54"], load, wire=wire)
+    fr.series(block.make["53"], block.brk["61"], wire=wire)  # R1266: the feed point takes two conductors
+    fr.series(block.brk["62"], load, wire=wire)
     return fr.build(d, cabinet_document(_cabinet)).model, block, overload
 
 

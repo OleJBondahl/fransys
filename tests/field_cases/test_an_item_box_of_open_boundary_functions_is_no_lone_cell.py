@@ -27,7 +27,7 @@ def _box(u: Any) -> _Io:
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
     root = Path(tempfile.mkdtemp())
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     d.add(_box, "U1")
     (root / "own.md").write_text("# Box\n", encoding="utf-8")

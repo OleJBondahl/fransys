@@ -20,7 +20,7 @@ def test_a_changeover_group_with_no_selector_takes_the_line_at_its_commons() -> 
     d = fr.design("demo_parts")
     a, qa, m1 = _three_phase(d)
     k1 = d.device("K1", "DEMO-RLY-4CO-24")
-    fr.series(a, qa.element, fr.poles(k1.co_1, k1.co_2, k1.co_3).no, m1, wire=2.5)
+    fr.series(a, qa.element, fr.poles(k1.co_1, k1.co_2, k1.co_3).make, m1, wire=2.5)
     ends = wire_ends(d)
     for pole, line, motor in ((1, "2", "U"), (2, "4", "V"), (3, "6", "W")):
         assert frozenset((f"-QA:{line}", f"-K1:{pole}1")) in ends
@@ -64,7 +64,7 @@ def _refusal(make) -> str:
         (lambda x: fr.poles(x.k1), "not Device"),
         (lambda x: fr.poles(x.k1.coil), "K1.coil is a coil function"),
         (lambda x: fr.poles(x.k1.co_1, x.k2.aux), "K2.aux is not a function of K1"),
-        (lambda x: fr.poles(x.k2.aux, x.k2.aux_nc), "K2.aux_nc is a contact_nc function, not"),
+        (lambda x: fr.poles(x.k2.aux, x.k2.aux_nc), "K2.aux_nc is a contact_break function, not"),
         (lambda x: fr.poles(x.k2.main), "K2.main has 3 poles"),
         (lambda x: fr.poles(x.k1.co_1, x.k1.co_1), "K1.co_1 is in a pole group already"),
         (
@@ -73,9 +73,9 @@ def _refusal(make) -> str:
         ),
         (
             lambda x: fr.poles(x.k2.aux, selector=True),
-            "selector=True turns changeover throws; K2.aux is a contact_no function",
+            "selector=True turns changeover throws; K2.aux is a contact_make function",
         ),
-        (lambda x: fr.poles(x.k2.aux).no, "a group of contact_no functions has no throws"),
+        (lambda x: fr.poles(x.k2.aux).make, "a group of contact_make functions has no throws"),
         (
             lambda x: fr.series(x.k2.coil, fr.poles(x.k1.co_1), x.k2.coil),
             "a changeover group is two throws",

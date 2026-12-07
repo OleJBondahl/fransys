@@ -35,7 +35,7 @@ def _pilot() -> Model:
     d = fr.design("demo_parts")
     supply = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
-    with d.function("PILOT", "Pilot beside its coil"):
+    with d.group("PILOT", "Pilot beside its coil"):
         fr.series(supply[1], k1.coil, supply[2], wire=(BU, 0.75))
         fr.series(supply[1], k2.coil, k1.co_1["11"], wire=(BU, 0.75))
         fr.series(k1.co_1["14"], supply[2], wire=(BU, 0.75))

@@ -58,7 +58,7 @@ def _errors(result: fr.BuildResult) -> list[tuple[str, str]]:
 
 def test_the_assembly_built_alone_has_no_boundary_unconnected() -> None:
     d = fr.design("demo_parts")
-    d.add(_asm, "A1", place=None)
+    d.add(_asm, "A1", location=None)
     result = fr.build(d)
     assert _errors(result) == []
     out = Path(tempfile.mkdtemp())
@@ -68,7 +68,7 @@ def test_the_assembly_built_alone_has_no_boundary_unconnected() -> None:
 
 def test_the_same_assembly_inside_a_parent_that_leaves_x1_open_still_errors() -> None:
     d = fr.design("demo_parts")
-    d.add(_ship, "S1", place=None)
+    d.add(_ship, "S1", location=None)
     result = fr.build(d)
     expect_codes(result, "BOUNDARY_UNCONNECTED")
     assert any("of " in msg and "S1/A1" not in msg for code, msg in _errors(result) if code == "BOUNDARY_UNCONNECTED")

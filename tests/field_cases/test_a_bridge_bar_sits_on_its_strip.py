@@ -1,4 +1,4 @@
-"""Field case: a jumper bar bought with a bridged run of three terminals on strip X1 is an accessory of that strip.
+"""Field case: a bridge bar bought with a bridged run of three terminals on strip X1 is an accessory of that strip.
 The bug: parent= took only a device, so a strip, run or terminal as parent crashed with a bare AttributeError.
 Fixed by author-0025, parent= also takes a strip (the accessory prints its designation); a run or terminal raises AuthorError."""
 
@@ -7,7 +7,7 @@ import pytest
 
 from fransys_model.derive import bom_lines, item_designation
 
-_BAR = "DEMO-JUMPER-BAR-3P"
+_BAR = "DEMO-BRIDGE-BAR-3P"
 
 
 def _design() -> tuple[fr.Design, fr.TerminalStrip]:
@@ -21,7 +21,7 @@ def _design() -> tuple[fr.Design, fr.TerminalStrip]:
     return d, x1
 
 
-def test_a_jumper_bar_on_the_strip_has_a_bom_line_printing_the_strip() -> None:
+def test_a_bridge_bar_on_the_strip_has_a_bom_line_printing_the_strip() -> None:
     """One bar, the strip's designation, one BOM line counting it."""
     d, x1 = _design()
     bar = d.device(None, _BAR, name="bar", parent=x1)

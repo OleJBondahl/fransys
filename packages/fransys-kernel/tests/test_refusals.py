@@ -1,5 +1,6 @@
 """Tests: the kernel's argument refusals (evolve, merge, alias, findings, JSON reading, origins)."""
 
+import re
 from typing import Any
 
 import pytest
@@ -109,3 +110,26 @@ def test_read_json_lists_the_repeated_keys_in_natural_order() -> None:
     """A refusal that names repeated keys lists `k2` before `k10`."""
     with pytest.raises(SchemaError, match=r"\['k2', 'k10'\]"):
         read_json('{"k10": 1, "k10": 2, "k2": 1, "k2": 2}')
+
+
+@pytest.mark.parametrize(
+    ("put", "message", "kind"),
+    [
+        (5, "put takes an iterable of records, not a int", "evolve"),
+        ((object(),), "object is not a @record instance with an id of its own kind", "object"),
+    ],
+)
+def test_evolve_names_the_kind_of_a_put_that_is_not_records(put: Any, message: str, kind: str) -> None:
+    """The refusal carries the exact text and the kind (`evolve`, or the class name)."""
+    with pytest.raises(SchemaError, match=re.escape(message)) as excinfo:
+        evolve(_model(), put=put, origin=_CALL)
+    assert excinfo.value.kind == kind
+    assert excinfo.value.record_id is None
+
+
+def test_evolve_names_the_id_put_twice_with_different_content() -> None:
+    """The refusal gives the exact text, the record's kind and the id."""
+    with pytest.raises(SchemaError, match=re.escape("the records put name one id twice, with different content")) as excinfo:
+        evolve(_model(), put=(make_owner("3"), make_owner("3", ext={"a": 1})), origin=_CALL)
+    assert excinfo.value.kind == "freeze_owner_probe"
+    assert excinfo.value.record_id == owner_id("3")

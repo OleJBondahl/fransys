@@ -62,7 +62,7 @@ def item_in_no_unit_at_er():
     """A top-level item, in no unit, placed at `+ER`."""
 
     def extra(d, _container, er):
-        d.item("DEMO-CONN-2P", tag="S1", at=er, group=d.group("TOP", "Top level"))
+        d.item("DEMO-CONN-2P", designation="S1", at=er, group=d.group("TOP", "Top level"))
 
     return _build_with(extra)
 
@@ -71,7 +71,7 @@ def item_in_no_unit_in_fld():
     """A top-level item, in no unit, placed in `pump1`'s `=FLD` group (F9)."""
 
     def extra(d, _container, _er):
-        d.item("DEMO-CONN-2P", tag="S1", group=_fld_group(d))
+        d.item("DEMO-CONN-2P", designation="S1", group=_fld_group(d))
 
     return _build_with(extra)
 
@@ -80,7 +80,7 @@ def item_of_another_unit_in_fld():
     """An item of the container unit placed in `pump1`'s `=FLD` group (F9)."""
 
     def extra(d, container, _er):
-        container.scope("stray").item("DEMO-CONN-2P", tag="S1", group=_fld_group(d))
+        container.scope("stray").item("DEMO-CONN-2P", designation="S1", group=_fld_group(d))
 
     return _build_with(extra)
 

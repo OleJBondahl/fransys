@@ -36,7 +36,7 @@ def w06() -> Model:
 def w07() -> Model:
     """A cabinet of lamps on a board's connectors, nested units (`_cabinet` added as C1)."""
     d = fr.design("demo_parts")
-    d.add(field_case(W07)._cabinet(), "C1", place=None)
+    d.add(field_case(W07)._cabinet(), "C1", location=None)
     return _documented(d, "demo-cab")
 
 

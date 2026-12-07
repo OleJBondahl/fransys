@@ -24,6 +24,7 @@ from fransys_kernel import (
     schema,
     value,
 )
+from fransys_kernel.record import FieldSpec
 
 # --- helpers: build a class from a dict of annotations, as a `class` statement would ---------
 
@@ -354,3 +355,108 @@ class _CycleB:
 
 class _LateBound:
     pass
+
+
+# --- mutation hardening: register_kind, the namespace rule and field_specs ---------------------
+
+
+def test_register_kind_refusals_name_the_problem_and_the_kind(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each refusal has its exact text and `kind`; a repeat of the same pair is a no-op."""
+    monkeypatch.setattr(registry, "_kinds", {})
+    monkeypatch.setattr(registry, "_records_by_name", {})
+    first, second = _make_class("RkFirstQ", {}), _make_class("RkSecondQ", {})
+    with pytest.raises(SchemaError) as bad:
+        registry.register_kind("Bad.Kind", first)
+    assert str(bad.value) == "kind 'Bad.Kind' is not a lowercase name with at most one dot"
+    assert bad.value.kind == "Bad.Kind"
+    registry.register_kind("rk_q", first)
+    registry.register_kind("rk_q", first)
+    assert lookup_kind("rk_q") is first
+    assert registry.records_named("RkFirstQ") == (first,)
+    with pytest.raises(SchemaError) as taken:
+        registry.register_kind("rk_q", second)
+    assert str(taken.value) == f"kind 'rk_q' is already registered to {first.__qualname__}"
+    assert taken.value.kind == "rk_q"
+    with pytest.raises(SchemaError) as twice:
+        registry.register_kind("rk_other_q", first)
+    assert str(twice.value) == f"{first.__qualname__} is already registered under another kind"
+    assert twice.value.kind == "rk_other_q"
+
+
+def test_field_specs_reads_the_reference_of_every_field_but_a_records_own_id() -> None:
+    """A record's `id` has no `ref_kind`; a value's field called `id` keeps its own."""
+    target = "rejected_embed_probe"
+    rec = _record_class("FsSpecQ", "fs_spec_q", {"parent": Id[_Embeddable], "count": int})
+    assert field_specs(rec) == (
+        FieldSpec(name="id", ref_kind=None),
+        FieldSpec(name="key", ref_kind=None),
+        FieldSpec(name="ext", ref_kind=None),
+        FieldSpec(name="parent", ref_kind=target),
+        FieldSpec(name="count", ref_kind=None),
+    )
+    plain = _dyn_value(_make_class("FsPlainQ", {"id": Id[_Embeddable]}))
+    assert field_specs(plain) == (FieldSpec(name="id", ref_kind=target),)
+
+
+def test_field_specs_names_the_field_of_an_ambiguous_reference() -> None:
+    """The refusal text carries the owner class and the field name."""
+    _record_class("FsAmbigQ", "fs_ambig_q_a")
+    _record_class("FsAmbigQ", "fs_ambig_q_b")
+    holder = _dyn_value(_make_class("FsAmbigHolderQ", {"target": _id_to("FsAmbigQ")}))
+    with pytest.raises(SchemaError) as excinfo:
+        field_specs(holder)
+    assert str(excinfo.value) == "FsAmbigHolderQ.target: Id[FsAmbigQ] is ambiguous"
+    assert excinfo.value.kind == "FsAmbigHolderQ"
+
+
+_RULE = " (design/kernel-records.md 5.3)"
+
+
+def test_a_nested_value_reference_is_judged_and_labelled_with_its_path() -> None:
+    """A reference inside a nested `@value` is judged too, labelled `field.inner`."""
+    _record_class("NsAmbigQ", "ns_ambig_q_a")
+    _record_class("NsAmbigQ", "ns_ambig_q_b")
+    nested = _dyn_value(_make_class("NsNestedQ", {"target": _id_to("NsAmbigQ")}))
+    rec = _record_class("NsHolderQ", "ns_holder_q", {"inner": nested})
+    with pytest.raises(SchemaError) as excinfo:
+        field_specs(rec)
+    assert str(excinfo.value) == "NsHolderQ.inner.target: Id[NsAmbigQ] is ambiguous"
+    assert excinfo.value.kind == "ns_holder_q"
+
+
+_NS_REFUSALS = [
+    (
+        "nested-later",
+        "NsFacetQ",
+        "facet.ns_facet_q",
+        "NsFacetQ.inner references 'layout.ns_target', in a later or unregistered namespace than 'facet.ns_facet_q'" + _RULE,
+    ),
+    ("own-unregistered", "NsLostQ", "nowhere_q.thing", "kind 'nowhere_q.thing' is in namespace 'nowhere_q', which is not registered"),
+    (
+        "target-unregistered",
+        "NsPointQ",
+        "facet.ns_point_q",
+        "NsPointQ.to references 'nowhere_q.thing', in a later or unregistered namespace than 'facet.ns_point_q'" + _RULE,
+    ),
+]
+
+
+@pytest.mark.parametrize(("name", "kind", "message"), [row[1:] for row in _NS_REFUSALS], ids=[row[0] for row in _NS_REFUSALS])
+def test_the_namespace_rule_refuses_a_later_or_unregistered_namespace(monkeypatch: pytest.MonkeyPatch, name: str, kind: str, message: str) -> None:
+    """A nested later, an unregistered own and an unregistered target namespace are each refused."""
+    monkeypatch.setattr(registry._Reg, "namespaces_after_core", ("facet", "layout"))
+    lost = _record_class("NsLostQ", "nowhere_q.thing")
+    later = _dyn_value(_make_class("NsLaterQ", {"target": _id_to(_NS_TARGETS["layout"].__name__)}))
+    extra = {"NsFacetQ": {"inner": later}, "NsPointQ": {"to": _id_to(lost.__name__)}}.get(name)
+    rec = lost if name == "NsLostQ" else _record_class(name, kind, extra)
+    with pytest.raises(SchemaError) as excinfo:
+        field_specs(rec)
+    assert str(excinfo.value) == message
+    assert excinfo.value.kind == kind
+
+
+def test_the_namespace_rule_accepts_a_reference_to_an_earlier_namespace(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A layout record may point at core and facet records."""
+    monkeypatch.setattr(registry._Reg, "namespaces_after_core", ("facet", "layout"))
+    down = _record_class("NsDownQ", "layout.ns_down_q", {"a": _id_to(_NS_TARGETS["core"].__name__), "b": _id_to(_NS_TARGETS["facet"].__name__)})
+    assert [spec.ref_kind for spec in field_specs(down)[3:]] == ["ns_core_target", "facet.ns_target"]

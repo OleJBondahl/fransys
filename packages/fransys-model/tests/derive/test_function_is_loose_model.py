@@ -38,8 +38,8 @@ def test_one_wired_pole_keeps_its_items_same_kind_poles_only() -> None:
     """A three-pole breaker with pole 1 wired is drawn whole; its auxiliary contact is not kept."""
     plant = Plant()
     item = plant.item("Q1")
-    poles = [plant.function(item, f"pole_{n}", kind=FunctionKind.CONTACT_NO) for n in (1, 2, 3)]
-    aux = plant.function(item, "aux", kind=FunctionKind.CONTACT_NC)
+    poles = [plant.function(item, f"pole_{n}", kind=FunctionKind.CONTACT_MAKE) for n in (1, 2, 3)]
+    aux = plant.function(item, "aux", kind=FunctionKind.CONTACT_BREAK)
     for function in (*poles, aux):
         plant.port(function, "1")
     plant.wire(plant.pin("Q1", "pole_1", "1"), plant.pin("X1", "t1", "1"), key="w1")

@@ -18,7 +18,7 @@ def _x4_rows() -> list[Any]:
 
 
 def test_plain_strip_terminals_bridge_without_a_run() -> None:
-    """Terminals 2 to 6 print with their designations and share one jumper group."""
+    """Terminals 2 to 6 print with their designations and share one bridged run."""
     rows = _x4_rows()
     by_index = {row.index: row for row in rows}
     assert [by_index[i].designation for i in range(2, 7)] == [
@@ -28,7 +28,7 @@ def test_plain_strip_terminals_bridge_without_a_run() -> None:
         "-X4:5",
         "-X4:6",
     ]
-    groups = {by_index[i].jumper_group for i in range(2, 7)}
+    groups = {by_index[i].bridged_run for i in range(2, 7)}
     assert len(groups) == 1
     assert None not in groups
-    assert by_index[1].jumper_group is None
+    assert by_index[1].bridged_run is None

@@ -35,7 +35,7 @@ ports = [
 
 [[function]]
 name = "aux"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "T1", role = "generic", symbol_port = "in" },

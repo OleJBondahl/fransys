@@ -33,7 +33,7 @@ def _groups_in_page_order(tmp_path: Path, *, ranked: bool) -> list[str]:
     )
     def cabinet(c: fr.Design) -> _Cabinet:
         for i in (1, 2, 3):
-            with c.function(f"F{i}", f"Relay {i}") as group:
+            with c.group(f"F{i}", f"Relay {i}") as group:
                 k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
                 feed = c.terminal_strip(f"X{i}", "DEMO-TB-2.5", 2)
                 fr.series(feed, k.coil, feed, wire=(BU, 0.75))

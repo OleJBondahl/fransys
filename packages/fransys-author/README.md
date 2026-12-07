@@ -28,7 +28,7 @@ Surface status:
   - `device(..., mounted_on=Q1)` joins a directly mounted device's line side to Q1's load side.
 - EA-COVERAGE (author-0016): `earth`, `net`, `busbar`, `mate` and `harness`; the
   project facts `project` and `revision`; the drawing hints under
-  `d.layout`. `with d.function(...) as m1:` gives the function's handle for those hints.
+  `d.layout`. `with d.group(...) as m1:` gives the function's handle for those hints.
 - EA-UNITS-RUNS (author-0014):
   - `@unit(...)` makes a function a unit release. `io = d.add(fn, "U1")` builds it as a child
     and returns what the unit function returned, a `NamedTuple` instance, so `io.X1` is typed.
@@ -83,7 +83,7 @@ wire.run(k1["A2"], h1["2"], t2.inner)               # a daisy chain: two wires
 d.net("P24", t1.outer, cls="power", potential="+24V")
 d.net("M24", t2.outer, cls="power", potential="0V")
 
-w1 = d.cable("DEMO-CBL-4G1.5", tag="W1", length_mm=12000)
+w1 = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=12000)
 w1.core(1, l1.outer, m1["U"])                       # colour comes from the cable part
 
 k1.fn("coil").plc("do", "PUMP1_RUN")                # a request; the allocation pass binds it

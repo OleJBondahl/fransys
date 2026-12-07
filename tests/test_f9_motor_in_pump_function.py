@@ -53,11 +53,11 @@ def _build():
     c1 = u.location("C1", "Pump cabinet")
     x2 = u.strip("X2", at=c1)
     terminals = [x2.terminal("DEMO-TB-2.5", group=p1) for _ in range(2)]
-    u.item("DEMO-CONN-2P", tag="X1", at=c1, group=p1)
+    u.item("DEMO-CONN-2P", designation="X1", at=c1, group=p1)
     for terminal in terminals:
         u.boundary(terminal)
-    motor = d.item("DEMO-MOTOR-4KW", tag="M1", at=ext, group=p1)
-    cable = d.cable("DEMO-CBL-4G1.5", tag="W1", length_mm=15000)
+    motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=ext, group=p1)
+    cable = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=15000)
     cable.core(1, terminals[0].outer, motor["U"])
     u.unused(terminals[1])  # the spare terminal: declared, so no BOUNDARY_UNCONNECTED
     return _laid_out(parts, d.draft(), unit_document(u), cabinet_document(ext))  # all sets printed
@@ -132,7 +132,7 @@ def test_a_function_node_shared_with_another_units_item_is_not_the_units_own() -
     for name in ("cab1", "cab2"):
         u = d.scope(name).unit("demo-pump-cabinet", revision=1, interface="1")
         u.revision(1, date="2026-01-01", text="First release", created="XX")
-        u.item("DEMO-CONN-2P", tag="X1", at=u.location(name.upper(), "Cabinet"), group=p1)
+        u.item("DEMO-CONN-2P", designation="X1", at=u.location(name.upper(), "Cabinet"), group=p1)
     model = fr.build(parts, d.draft(), layout_trigger_document()).model
     assert len(units(model)) == 2
     owned = [_labels(model, own_nodes(model, unit)) for unit in units(model)]
@@ -150,11 +150,11 @@ def _build_nested_board():
     cab = d.scope("cab").unit("demo-pump-cabinet", revision=1, interface="1")
     cab.revision(1, date="2026-01-01", text="First release", created="XX")
     c1 = cab.location("C1", "Pump cabinet")
-    cab.item("DEMO-CONN-2P", tag="X1", at=c1, group=plc)
+    cab.item("DEMO-CONN-2P", designation="X1", at=c1, group=plc)
     board = cab.scope("a2", at=c1, group=plc).unit("demo-io-board", revision=1, interface="1")
     board.revision(1, date="2026-01-01", text="First release", created="XX")
     pcb = board.item("DEMO-PCB-IO", name="board")
-    j1 = board.item("DEMO-CONN-2P", tag="X3", parent=pcb)
+    j1 = board.item("DEMO-CONN-2P", designation="X3", parent=pcb)
     k1 = board.item("DEMO-RLY-2CO-24", name="k1", parent=pcb)
     wire = board.wiring(colour="BU", gauge="0.5")
     wire(j1["1"], k1.fn("coil")["A1"])

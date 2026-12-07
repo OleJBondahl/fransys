@@ -2,11 +2,10 @@
 
 from decimal import Decimal
 
-from fransys_model.elecdef import Current
+from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record, value
 
 from .core import Port, Unit
-from .enums import ConductorMark
 from .wiring_rows import WiringRow, rail_row
 
 PHASE_STEP = 60

@@ -46,7 +46,7 @@ ports = [
 
 [[function]]
 name = "safe_1"
-kind = "contact_no"
+kind = "contact_make"
 ports = [
     { name = "13", role = "generic", side = "line" },
     { name = "14", role = "generic", side = "load" },
@@ -55,7 +55,7 @@ links = [{ a = "13", b = "14", kind = "switched" }]
 
 [[function]]
 name = "safe_2"
-kind = "contact_no"
+kind = "contact_make"
 ports = [
     { name = "23", role = "generic", side = "line" },
     { name = "24", role = "generic", side = "load" },
@@ -64,7 +64,7 @@ links = [{ a = "23", b = "24", kind = "switched" }]
 
 [[function]]
 name = "aux"
-kind = "contact_nc"
+kind = "contact_break"
 ports = [
     { name = "41", role = "generic", side = "line" },
     { name = "42", role = "generic", side = "load" },

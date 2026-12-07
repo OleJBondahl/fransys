@@ -52,9 +52,9 @@ def _built(copied: list[tuple[int, int]], patch: pytest.MonkeyPatch) -> Any:
             copied.append((len(ref.ends), len(pages - {where[hub or ""]})))
         return refs
 
-    d = fr.design("demo_parts", place="EXT")
+    d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
-    cab = d.add(_cabinet, "U1", place=None)
+    cab = d.add(_cabinet, "U1", location=None)
     patch.setattr(cut, "copies", spy)
     return fr.build(d, cabinet_document(cab))
 

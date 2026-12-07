@@ -13,7 +13,7 @@ The `block` facet, an elecdef `Fuse` or `Breaker`, comes from the breaking figur
 Lint codes are `RATING_TABLE_EMPTY` and `RATING_VALUE_INVALID`.
 A rating value is positive and an operating value may be 0 (decision parts-0006). Every record's
 origin names the part file and the line its table header started on: `tomllib` gives no line
-numbers, so `_toml.py` scans a file's text once for its own headers. A `contact_co` port states
+numbers, so `_toml.py` scans a file's text once for its own headers. A `contact_changeover` port states
 its throw role (`common`, `break` or `make`) and no `symbol_port`; lint codes `CHANGEOVER_ROLE`,
 `CHANGEOVER_LINK` and `CHANGEOVER_SYMBOL_PORT` (decision parts-0007).
 A switched link may state `rest` (`open` or `closed`), a protection function its `type`, and a fuse or
@@ -67,7 +67,7 @@ ports = [{ name = "A1", role = "generic", symbol_port = "in" }, { name = "A2", r
 
 [[function]]
 name = "co_1"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "11", role = "common" },
@@ -78,7 +78,7 @@ links = [{ a = "11", b = "12", kind = "switched" }, { a = "11", b = "14", kind =
 
 [[function]]
 name = "co_2"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "21", role = "common" },

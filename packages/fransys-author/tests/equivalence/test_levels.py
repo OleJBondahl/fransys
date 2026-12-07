@@ -13,8 +13,8 @@ TABLE = {"B1": 3, "B2": 1, "B3": 2}
 
 
 def easy(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
-    with d.function("SENS", "Sensors"):
+    d = design(lib, location="C1")
+    with d.group("SENS", "Sensors"):
         x1 = d.terminal_strip("X1", "TEST-TB")
         b1 = d.device("B1", "TEST-SENSOR")
         fr.series(b1.sensor.OUT, x1[3], wire=(BU, 0.75))
@@ -31,8 +31,8 @@ def _sensor(d: Design, x1, tag: str, number: int) -> None:
 
 
 def efficient(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
-    with d.function("SENS", "Sensors"):
+    d = design(lib, location="C1")
+    with d.group("SENS", "Sensors"):
         x1 = d.terminal_strip("X1", "TEST-TB")
         for tag, number in TABLE.items():
             _sensor(d, x1, tag, number)

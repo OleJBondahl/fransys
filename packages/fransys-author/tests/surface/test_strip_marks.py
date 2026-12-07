@@ -36,7 +36,7 @@ def _unit_with(body: Callable[[Design], object]) -> Design:
         body(d)
         return _Nothing()
 
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     d.add(cab, "U1")
     return d
 
@@ -54,7 +54,7 @@ def test_a_run_marked_interface_makes_its_terminals_boundary() -> None:
         x2 = d.terminal_strip("X2", "DEMO-TB-2.5")
         return _Strip(X2=x2.run("24V", 4, bridged=True, interface=True))
 
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     io = d.add(cab, "U1")
     lamp = d.device("H1", "DEMO-LAMP-24")
     fr.series(io.X2[1], lamp.lamp["1"], wire=("BK", 1.5))
@@ -104,7 +104,7 @@ def test_bridged_on_a_strip_with_no_count_names_the_fix() -> None:
 def _jumper_count(d: Design) -> int:
     from fransys_model.vocab import Conductor, ConductorKind
 
-    return sum(1 for r in d.draft().records() if isinstance(r, Conductor) and r.kind is ConductorKind.JUMPER)
+    return sum(1 for r in d.draft().records() if isinstance(r, Conductor) and r.kind is ConductorKind.BRIDGE)
 
 
 def test_bridged_true_on_a_strip_jumpers_every_adjacent_pair() -> None:
@@ -131,7 +131,7 @@ def _codes_wiring_terminal(number: int) -> set[str]:
     def cab(d: Design) -> _Strip:
         return _Strip(X2=d.terminal_strip("X2", "DEMO-TB-2.5", 4, unused=(1, 2)))
 
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     io = d.add(cab, "U1")
     lamp = d.device("H1", "DEMO-LAMP-24")
     fr.series(io.X2[number], lamp.lamp["1"], wire=("BK", 1.5))

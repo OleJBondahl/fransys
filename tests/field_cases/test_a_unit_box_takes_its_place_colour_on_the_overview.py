@@ -21,7 +21,7 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-10-14", text="first", by="AB")
 def _cab(u: fr.Design) -> _Io:
-    with u.function("SUP", "Supply"):
+    with u.group("SUP", "Supply"):
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         out = x1.run("L1", 1)
         lamp = u.device("H1", "DEMO-LAMP-24")
@@ -33,13 +33,13 @@ def _cab(u: fr.Design) -> _Io:
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory) -> tuple[Any, dict[str, Any]]:
-    d = fc_design("FC", place="ER")
+    d = fc_design("FC", location="ER")
     er = d.location("ER", "Electrical room")
     fld = d.location("FLD", "Field")
-    unit = d.add(_cab, "PC", place=er)
-    with d.function("OUT", "Outside"):
-        lamp = d.device("H8", "DEMO-LAMP-24", place=fld)
-        neutral = d.terminal_strip("X9", "DEMO-TB-2.5", place=fld)
+    unit = d.add(_cab, "PC", location=er)
+    with d.group("OUT", "Outside"):
+        lamp = d.device("H8", "DEMO-LAMP-24", location=fld)
+        neutral = d.terminal_strip("X9", "DEMO-TB-2.5", location=fld)
         fr.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
         d.cable("W1", "DEMO-CBL-4G1.5", length_m=10).core(1, lamp["1"], unit.out[1])
     built = fr.build(d, system_document(), unit_document(unit))

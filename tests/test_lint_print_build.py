@@ -34,10 +34,10 @@ def _build():
     d.revision(1, date="2026-09-26", text="First issue", created="XX")
     cabinet, field = d.location("A", "Cabinet"), d.location("B", "Field")
     group = d.group("G", "Pump")
-    a1 = d.item("DEMO-IO-CLAMPS", tag="A1", at=field, group=group)
-    cable = d.cable("DEMO-CBL-4G1.5", tag="W1")
+    a1 = d.item("DEMO-IO-CLAMPS", designation="A1", at=field, group=group)
+    cable = d.cable("DEMO-CBL-4G1.5", designation="W1")
     for core, function in enumerate(("clamps", "x1", "x2", "x4"), start=1):
-        plug = d.item("DEMO-CONN-2P", tag=f"P{core}", at=cabinet, group=group)
+        plug = d.item("DEMO-CONN-2P", designation=f"P{core}", at=cabinet, group=group)
         cable.core(core, plug["1"], a1.fn(function)["1"])
     return fr.build(parts, d.draft())
 

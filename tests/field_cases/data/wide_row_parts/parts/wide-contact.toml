@@ -8,7 +8,7 @@ category = "electromechanical"
 class_code = "S"
 
 [[function]]
-name = "no"
+name = "make"
 kind = "switch"
 ports = [
     { name = "13_WWWWWWWWWWWWWW", role = "generic", side = "line" },

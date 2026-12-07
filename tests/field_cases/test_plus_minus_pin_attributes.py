@@ -12,7 +12,7 @@ _UNMAPPED, _DUNDER = "_nothing", "__nothing__"
 
 
 def _cell():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     return d, d.device("BT1", "DEMO-CELL-3V6")
 
 

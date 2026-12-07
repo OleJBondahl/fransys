@@ -15,10 +15,10 @@ def built() -> fr.Model:
     """One design: the demo motor M1 with U, V and W wired to demo connectors."""
     d = fr.design("demo_parts")
     l0 = d.location("L0", "Workshop")
-    with d.function("DRV", "Drive"):
-        m = d.device("M1", "DEMO-MOTOR-4KW", place=l0)
+    with d.group("DRV", "Drive"):
+        m = d.device("M1", "DEMO-MOTOR-4KW", location=l0)
         for pin, far in (("U", "X1"), ("V", "X2"), ("W", "X3")):
-            fr.series(m[pin], d.device(far, "DEMO-CONN-2P", place=l0)[1], wire=(BU, 0.5))
+            fr.series(m[pin], d.device(far, "DEMO-CONN-2P", location=l0)[1], wire=(BU, 0.5))
     return fr.build(d).model
 
 

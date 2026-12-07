@@ -15,10 +15,10 @@ _ROW = re.compile(r"^(\d+) (.+) (\d+)$")
 
 
 def _built(root: Path, *, blocks: int) -> fr.BuildResult:
-    d = fc_design("Cabinet", place="C1", number="CAB-1", customer="Demo Co", author="d", date="2026-10-12")
+    d = fc_design("Cabinet", location="C1", number="CAB-1", customer="Demo Co", author="d", date="2026-10-12")
     cabinet = d.location("C1", "Cabinet")
     for i in range(1, blocks + 1):
-        with d.function(f"F{i}", f"Relay and lamp circuit {i}"):
+        with d.group(f"F{i}", f"Relay and lamp circuit {i}"):
             k = d.device(f"K{i}", "DEMO-RLY-2CO-24")
             lamp = d.device(f"H{i}", "DEMO-LAMP-24")
             fr.series(k.co_1["14"], lamp[1], wire=("RD", 0.75))  # layout-0218: the circuit is wired

@@ -45,7 +45,7 @@ def _stack_overlap(subject: Id[Document], name: str, band: float, sizes: Sizes) 
 
 
 def _overflow(subject: Id[Document], field: str, where: str, shown: str) -> Finding:
-    remedy = "; shorten the d.function text of a block the page draws" if field == "page_title" else ""
+    remedy = "; shorten the d.group text of a block the page draws" if field == "page_title" else ""
     return finding(
         "TITLE_BLOCK_TEXT_OVERFLOW",
         (subject,),

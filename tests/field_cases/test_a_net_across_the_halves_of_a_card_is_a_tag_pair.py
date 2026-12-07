@@ -17,11 +17,11 @@ PINS = ("P1", "P2", "P3", "P4")
 @cache
 def _built(*, halves: bool) -> fr.BuildResult:
     """Coils K1 and K2 on P1 and P4 and wired to each other; `halves` False puts both on P3 and P4, the S half."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("PLC", "Controller"):
+    with d.group("PLC", "Controller"):
         box = d.device("A1", None, pins=PINS, external=True)
-    with d.function("B", "Relays"):
+    with d.group("B", "Relays"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
         fr.series(box["P1" if halves else "P3"], k1.coil["A1"], wire=(BU, 0.5))
@@ -69,9 +69,9 @@ def test_control_both_coils_on_one_half_stay_wires() -> None:
 @cache
 def _with_terminal() -> fr.BuildResult:
     """Box pins P1 and P4 on both halves wired to one terminal: the net holds a terminal."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("PLC", "Controller"):
+    with d.group("PLC", "Controller"):
         box = d.device("A1", None, pins=PINS, external=True)
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)
     fr.series(box["P1"], x1[1], wire=(BU, 0.5))
@@ -91,12 +91,12 @@ def test_a_net_with_a_terminal_across_the_halves_is_never_a_tag_pair() -> None:
 @cache
 def _overfull_and_crossed() -> fr.BuildResult:
     """A 40-pin box of coils too wide for its card, with the K1 and K2 coils on the first and last pin wired to each other."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     pins = tuple(f"P{i}" for i in range(1, 41))
-    with d.function("PLC", "Controller"):
+    with d.group("PLC", "Controller"):
         box = d.device("A1", None, pins=pins, external=True)
-    with d.function("B", "Relays"):
+    with d.group("B", "Relays"):
         coils = [d.device(f"K{i}", "DEMO-RLY-2CO-24").coil for i in range(1, 41)]
         for pin, coil in zip(pins, coils, strict=True):
             fr.series(box[pin], coil["A1"], wire=(BU, 0.5))

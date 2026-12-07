@@ -62,8 +62,8 @@ def test_author_build_write_produces_the_cabinet_exports(tmp_path):
     d.revision(1, date="2026-09-22", text="First issue", created="XX")
     c1 = d.location("C1", "Demo cabinet")
     sup = d.group("SUP", "Supply")
-    q1 = d.item("DEMO-MCB-C6", tag="Q1", at=c1, group=sup)
-    k1 = d.item("DEMO-RLY-2CO-24", tag="K1", at=c1, group=sup)
+    q1 = d.item("DEMO-MCB-C6", designation="Q1", at=c1, group=sup)
+    k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=sup)
     d.wiring(colour="BU", gauge="0.75")(q1.fn("element")["2"], k1.fn("coil")["A1"])
     d.net("0V", k1.fn("coil")["A2"], cls="power", potential="0V")
     d.net("P24", q1.fn("element")["1"], cls="power", potential="+24V")
@@ -207,17 +207,17 @@ def _pdf_page_texts(path):
 
 def _two_documents(root):
     """A cabinet and a field location, each its own document, with references from one into the other."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.project(title="Docs", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-15", text="First issue", created="XX")
     cab, fld = d.location("CAB", "Cabinet"), d.location("FLD", "Field")
     psu, q = d.device("T1", "DEMO-PSU-24"), d.device("Q1", "DEMO-CTR-3P-NC")
-    block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="blk", parent=q, place=fld)
-    lamp = d.device("P1", "DEMO-LAMP-24", place=fld)
+    block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="blk", parent=q, location=fld)
+    lamp = d.device("P1", "DEMO-LAMP-24", location=fld)
     wire = (BU, 0.5)
     for a, b in [(psu.output["+"], q.coil["A1"]), (psu.output["-"], q.coil["A2"]), (psu.output["+"], q.aux["13"])]:
         fr.series(a, b, wire=wire)
-    for a, b in [(q.aux["14"], lamp["1"]), (psu.output["-"], lamp["2"]), (lamp["1"], block.no["53"]), (block.no["54"], lamp["2"])]:
+    for a, b in [(q.aux["14"], lamp["1"]), (psu.output["-"], lamp["2"]), (lamp["1"], block.make["53"]), (block.make["54"], lamp["2"])]:
         fr.series(a, b, wire=wire)
     (root / "c.md").write_text("# Docs\n", encoding="utf-8")
     cabinet = fr.DocumentPreset.CABINET_SCHEMATIC
@@ -242,7 +242,7 @@ def _flags(d: Any) -> _Io:
     x2 = d.terminal_strip("Y" + "W" * 20, "DEMO-TB-2.5", 8)
     ends: dict[Any, Any] = {}
     for i in range(28):
-        with d.function(f"C{i + 1:02d}", f"Circuit {i + 1}"):
+        with d.group(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
             fr.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))

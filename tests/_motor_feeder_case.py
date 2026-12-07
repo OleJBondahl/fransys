@@ -26,17 +26,17 @@ CONTROL = (BU, 0.5)
 
 def motor_feeder_case_drafts(starters: int = 3, *, control: bool = True) -> tuple[Any, ...]:
     """The design and cabinet document of `starters` fan starters under one mains breaker."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G0", "Supply 24 V"):
+    with d.group("G0", "Supply 24 V"):
         n = 2 * starters + 1  # a terminal point takes one conductor (R1266): a bridged run of terminals, one per wire
         live = d.terminal_strip("X10", "DEMO-TB-2.5", n).run("P", n, bridged=True, rail=True)
         rail = d.terminal_strip("X11", "DEMO-TB-2.5", n).run("M", n, bridged=True, rail=True)
         d.dc_supply("24VDC", plus=live[1], minus=rail[1], voltage=24)
-    with d.function("G1", "Mains"):
+    with d.group("G1", "Mains"):
         q0 = d.device("Q1", "DEMO-MCB-3P")
         x3 = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN", 3 * starters)
-    with d.function("G2", "Fan starters"):
+    with d.group("G2", "Fan starters"):
         for s in range(starters):
             f = d.device(f"F{3 + s}", "DEMO-MCB-3P")
             q = d.device(f"Q{3 + s}", "DEMO-CTR-3P-NC")

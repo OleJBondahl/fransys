@@ -9,10 +9,10 @@ from fransys.colours import BU
 
 def _built(*, wired: bool = False, hide: bool = True):
     """The contactor Q1 with its NC contact 21 unwired; `wired` runs a wire to it."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.layout.profile(hide_unused_pins=hide)
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamp = d.device("P1", "DEMO-LAMP-24")
         q = d.device("Q1", "DEMO-CTR-3P-NC")

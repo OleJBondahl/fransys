@@ -42,10 +42,10 @@ def test_every_pin_of_every_function_of_a_pinned_box_is_on_its_side(
 ) -> None:
     mpn = _library(tmp_path, functions, side)
     monkeypatch.syspath_prepend(str(tmp_path))
-    d = fr.design(f"gen_box_parts_{functions}{side}", "box_side_parts", place="CAB")
+    d = fr.design(f"gen_box_parts_{functions}{side}", "box_side_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", "BOX-TB", 2 * functions).run("L", 2 * functions)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         box = d.device("U1", mpn)
         pins = [box[f"{c}{f}"] for f in range(functions) for c in "ab"]
         for n, pin in enumerate(pins, start=1):

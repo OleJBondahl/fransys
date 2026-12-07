@@ -63,7 +63,7 @@ def terminal_csv(
 
     Formats ``fransys_model.derive.queries.terminal_rows``, one row per terminal child of each strip,
     strips in designation order, including unused terminals. Side A is the internal ports' far ends,
-    side B the external ports'; ``jumper_group`` names the bridge, and each designation names its strip.
+    side B the external ports'; ``bridged_run`` names the bridge, and each designation names its strip.
 
     Args:
         model: A frozen, numbered model.

@@ -28,11 +28,11 @@ def data(tmp_path_factory) -> dict[str, Any]:
     er = d.location("ER", "Engine room")
     fld = d.location("FLD", "Field")
     first, second = d.add(_rack, "R1"), d.add(_rack, "R2")
-    with d.function("OUT", "Outside"):
-        near = d.device("H7", "DEMO-LAMP-24", place=er)
-        far = d.device("H8", "DEMO-LAMP-24", place=fld)
+    with d.group("OUT", "Outside"):
+        near = d.device("H7", "DEMO-LAMP-24", location=er)
+        far = d.device("H8", "DEMO-LAMP-24", location=fld)
         for lamp, tag, place in ((far, "FLD", fld), (near, "ER", er)):
-            neutral = d.terminal_strip(f"X{tag}", "DEMO-TB-2.5", place=place)
+            neutral = d.terminal_strip(f"X{tag}", "DEMO-TB-2.5", location=place)
             fr.series(neutral[1].inner, lamp["2"], wire=(BU, 0.5))
         d.cable("W1", "DEMO-CBL-4G1.5", length_m=10).core(1, far["1"], first.out[1])
         d.cable("W2", "DEMO-CBL-4G1.5", length_m=10).core(1, near["1"], second.out[1])

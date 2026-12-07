@@ -19,9 +19,9 @@ COMMS = ((GN, 0.5), (WH, 0.5), (BN, 0.5), (YE, 0.5))
 
 def _bridge(cover: Path) -> fr.BuildResult:
     """A Wheatstone shape: S4 joins the middles of S2-S5 and S3-S6, all into H1 and back to S1."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         s = {n: d.device(f"S{n}", "DEMO-PB-NO").sw for n in "123456"}
         h1 = d.device("H1", "DEMO-LAMP-24").lamp
         for a, b in (("1", "2"), ("1", "3"), ("2", "4"), ("2", "5"), ("4", "3"), ("3", "6")):
@@ -34,13 +34,13 @@ def _bridge(cover: Path) -> fr.BuildResult:
 
 def _ring(cover: Path) -> fr.BuildResult:
     """Three comms modules, each wired to the next, the last back to the first, and one strip feeding the first: a ring of boxes."""
-    d = fr.design("demo_parts", "intake_parts", place="CAB")
+    d = fr.design("demo_parts", "intake_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("STRING", "Ring"):
+    with d.group("STRING", "Ring"):
         mods = [d.device(f"G{k}", "DEMO-MODULE-COM44") for k in (1, 2, 3)]
         for lower, upper in pairwise([*mods, mods[0]]):
             fr.series(lower.comms.pins[4:], upper.comms.pins[:4], wire=COMMS)
-    with d.function("JB", "Junction"):
+    with d.group("JB", "Junction"):
         x2 = d.terminal_strip("X2", None, 3, external=True)
         fr.series((x2[1].outer, x2[2].outer, x2[3].outer), mods[0].comms.pins[:3], wire=COMMS[:3])
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))

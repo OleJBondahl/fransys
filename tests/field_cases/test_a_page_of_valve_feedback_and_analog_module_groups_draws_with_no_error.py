@@ -19,7 +19,7 @@ SALTS = ("-", "a", "b", "c", "d", "e")
 def _filler(d: Any, order: list[Any], tag: str, name: str, rails: Any) -> None:
     n = 2
     x24, x0 = rails
-    with d.function(tag, name) as g:
+    with d.group(tag, name) as g:
         for k in range(n):
             lamp = d.device(f"{tag}H{k + 1}", "DEMO-LAMP-24")
             t = len(order) * 8 + 2 + k
@@ -28,14 +28,14 @@ def _filler(d: Any, order: list[Any], tag: str, name: str, rails: Any) -> None:
 
 
 def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  one linear repro shape
-    d = fr.design("demo_parts", "intake_parts", "measure_parts", place="CAB")
+    d = fr.design("demo_parts", "intake_parts", "measure_parts", location="CAB")
     d.project(title="Skid", number="P-2", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-11-06", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
     rack = d.rack("U1")
     order: list[Any] = []
     # 3 supply
-    with d.function("S1", "Supply 1") as g:
+    with d.group("S1", "Supply 1") as g:
         psu = d.device("T1", "DEMO-PSU-24")
         d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
         dc = d.dc_supply("S", psu)
@@ -58,7 +58,7 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
     # 3 valve power, each with an 8-core cable and an actuator
     acts, cables = [], []
     for k in (1, 2, 3):
-        with d.function(f"VP{k}", f"Valve power {k}") as g:
+        with d.group(f"VP{k}", f"Valve power {k}") as g:
             act = d.device(f"V{k}", "DEMO-ACT-4P-2SW")
             w = d.cable(f"W{k}", "DEMO-CBL-8G0.75", length_m=10)
             fr.series(x24[8 + k].outer, w, act.power, w, x0[8 + k].outer)
@@ -71,14 +71,14 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
         _filler(d, order, f"C{k}", f"Control {k}", rails)
     # modules
     di = [d.device(f"A{k}", "DEMO-PLC-DI-4P", parent=rack) for k in (1, 2)]
-    with d.function("AM", "Analog modules") as am:
+    with d.group("AM", "Analog modules") as am:
         ai_a = d.device("A3", "DEMO-PLC-AI-4", parent=rack)
         ai_b = d.device("A4", "DEMO-PLC-AI-4", parent=rack)
         rtd_a = d.device("A5", "DEMO-PLC-RTD-2", parent=rack)
         rtd_b = d.device("A6", "DEMO-PLC-RTD-2", parent=rack)
     # 3 valve feedback: groups 1 and 2 land on the shared strip
     for k in (1, 2, 3):
-        with d.function(f"VB{k}", f"Valve feedback {k}"):
+        with d.group(f"VB{k}", f"Valve feedback {k}"):
             for s, core_pair in ((acts[k - 1].sw_1, 0), (acts[k - 1].sw_2, 1)):
                 t = 2 * k + core_pair if k < 3 else 6 + core_pair
                 fr.series(x24[t].outer, cables[k - 1], s, cables[k - 1], di[0 if k < 3 else 1])
@@ -86,7 +86,7 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
     _filler(d, order, "GI", "Gas inputs", rails)
     # 2 pressure sensors on module A, 3 RTD sensors, 1 fan-current sensor, 1 current transmitter
     for k in (1, 2):
-        with d.function(f"PT{k}", f"Pressure {k}") as g:
+        with d.group(f"PT{k}", f"Pressure {k}") as g:
             s = d.device(f"B{k}", "DEMO-SENSOR-2W")
             w = d.cable(f"WP{k}", "DEMO-CBL-3X0.34", length_m=10)
             ch = getattr(ai_a, f"ai_{k}")
@@ -95,7 +95,7 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
             w.core(BK, ch["2" if k == 1 else "6"], x0[22 + k].outer)
         order.append(g)
     for k, (mod, ch) in enumerate(((rtd_a, 1), (rtd_a, 2), (rtd_b, 1)), 1):
-        with d.function(f"RT{k}", f"Temperature {k}") as g:
+        with d.group(f"RT{k}", f"Temperature {k}") as g:
             s = d.device(f"B{k + 2}", "DEMO-LOOP-4P")
             w = d.cable(f"WR{k}", "DEMO-CBL-8G0.75", length_m=10)
             f = getattr(mod, f"rtd_{ch}")
@@ -104,7 +104,7 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
                 fr.pair(f[mp], w, s.loop["2" if pin == "3" else pin])
             w.spare()
         order.append(g)
-    with d.function("CT", "Fan current and transmitter") as g:
+    with d.group("CT", "Fan current and transmitter") as g:
         fan = d.device("B6", "DEMO-SENSOR-2W")
         fr.series(x24[21].inner, fan.sig["1"], wire=(BU, 0.5))
         fr.series(fan.sig["2"], x0[21].inner, wire=(BU, 0.5))
@@ -113,13 +113,13 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
         fr.pair(ai_b.ai_1, w, s.sig)
     order.append(g)
     # 1 PLC controller, 1 analog module group, 1 digital output group
-    with d.function("PLC", "Controller") as g:
+    with d.group("PLC", "Controller") as g:
         cpu = d.device("A90", "DEMO-PLC-CPU", parent=rack)
         fr.series(x24[20].inner, cpu.power["24V"], wire=(BU, 0.5))
         fr.series(cpu.power["0V"], x0[20].inner, wire=(BU, 0.5))
     order.append(g)
     order.append(am)
-    with d.function("DO", "Digital outputs") as g:
+    with d.group("DO", "Digital outputs") as g:
         do = d.device("A7", "DEMO-PLC-DO-2", parent=rack)
         lamp = d.device("HO", "DEMO-LAMP-24")
         fr.series(do.do_1["1"], lamp.lamp["1"], wire=(BU, 0.5))

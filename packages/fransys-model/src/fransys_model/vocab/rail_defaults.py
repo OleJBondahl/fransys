@@ -6,7 +6,7 @@
 
 from typing import Any
 
-from .enums import ConductorMark
+from fransys_model.elecdef import ConductorMark
 
 _C = ConductorMark
 RAIL_DEFAULTS: frozendict[str, Any] = frozendict(

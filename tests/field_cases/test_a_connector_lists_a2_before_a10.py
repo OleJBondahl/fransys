@@ -10,7 +10,7 @@ _PIN_ORDER = ["A2", "A10"]
 
 @pytest.fixture(scope="module")
 def built() -> tuple[fr.BuildResult, object]:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     j1 = d.device("X1", "DEMO-CONN-2P-LETTERED")
     j2 = d.device("X2", "DEMO-CONN-2P-LETTERED")
     cable = d.cable("W1", "DEMO-CBL-4G1.5", name="cable")

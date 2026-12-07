@@ -386,25 +386,25 @@
     },
     "machine_panel_large": {
      "P": {
-      "attached_off_pin": 34,
-      "head_off_legs": 63,
+      "attached_off_pin": 35,
+      "head_off_legs": 64,
       "junction_off_line": 280,
       "loose": 0,
       "pair_cut": 0,
-      "row_broken": 74
+      "row_broken": 55
      },
-     "pages": 30,
+     "pages": 36,
      "references": {
-      "stub": 260,
-      "tag_pair": 122
+      "stub": 261,
+      "tag_pair": 138
      },
-     "symbols": 982,
+     "symbols": 981,
      "wiring": {
-      "bends": 249,
-      "crossings": 899,
-      "detour_g": 1696,
-      "excess_bends": 72,
-      "length_g": 173770
+      "bends": 255,
+      "crossings": 850,
+      "detour_g": 2128,
+      "excess_bends": 76,
+      "length_g": 169386
      }
     },
     "mcc_large": {
@@ -478,21 +478,21 @@
    },
    "sha": "3593a9667",
    "totals": {
-    "P": 962,
-    "attached_off_pin": 49,
-    "bends": 887,
-    "crossings": 1030,
-    "detour_g": 11232,
-    "excess_bends": 440,
-    "head_off_legs": 273,
+    "P": 945,
+    "attached_off_pin": 50,
+    "bends": 893,
+    "crossings": 981,
+    "detour_g": 11664,
+    "excess_bends": 444,
+    "head_off_legs": 274,
     "junction_off_line": 537,
-    "length_g": 287226,
+    "length_g": 282842,
     "loose": 4,
-    "pages": 121,
+    "pages": 127,
     "pair_cut": 0,
-    "references": 1250,
-    "row_broken": 99,
-    "symbols": 2182
+    "references": 1267,
+    "row_broken": 80,
+    "symbols": 2181
    }
   },
   "messy": {
@@ -582,13 +582,13 @@
       "stub": 56,
       "tag_pair": 48
      },
-     "symbols": 256,
+     "symbols": 255,
      "wiring": {
-      "bends": 59,
+      "bends": 65,
       "crossings": 153,
-      "detour_g": 144,
-      "excess_bends": 14,
-      "length_g": 34045
+      "detour_g": 336,
+      "excess_bends": 18,
+      "length_g": 34429
      }
     },
     "mcc": {
@@ -665,19 +665,19 @@
    "totals": {
     "P": 471,
     "attached_off_pin": 54,
-    "bends": 362,
+    "bends": 368,
     "crossings": 360,
-    "detour_g": 3840,
-    "excess_bends": 172,
+    "detour_g": 4032,
+    "excess_bends": 176,
     "head_off_legs": 97,
     "junction_off_line": 244,
-    "length_g": 108262,
+    "length_g": 108646,
     "loose": 4,
     "pages": 46,
     "pair_cut": 0,
     "references": 521,
     "row_broken": 72,
-    "symbols": 918
+    "symbols": 917
    }
   }
  },

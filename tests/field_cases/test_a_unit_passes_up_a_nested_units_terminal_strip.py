@@ -50,7 +50,7 @@ class _Written(NamedTuple):
 def written() -> _Written:
     root = Path(tempfile.mkdtemp())
     d = fr.design("demo_parts")
-    d.add(_top, "C1", place=None)
+    d.add(_top, "C1", location=None)
     docs = []
     for stem, name in (
         ("top", "demo-strip-top"),
@@ -80,7 +80,7 @@ def _top_document(root: Path) -> Any:
 def test_the_skid_document_builds_without_the_unwired_strip(tmp_path: Path) -> None:
     """layout-0214 with pdf-0033: no `-U2-X4:1` box cell, no "No drawings." and no error."""
     d = fr.design("demo_parts")
-    d.add(_top, "C1", place=None)
+    d.add(_top, "C1", location=None)
     (tmp_path / "skid.md").write_text("# skid\n", encoding="utf-8")
     skid = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-skid", cover=tmp_path / "skid.md")
     top = _top_document(tmp_path)
@@ -95,7 +95,7 @@ def test_the_skid_document_builds_without_the_unwired_strip(tmp_path: Path) -> N
 def test_the_cabinet_prints_the_strip_locally(tmp_path: Path) -> None:
     """pdf-0033: the cabinet schematic has nothing to draw and adds no page; its table lists X4."""
     d = fr.design("demo_parts")
-    d.add(_top, "C1", place=None)
+    d.add(_top, "C1", location=None)
     (tmp_path / "cab.md").write_text("# cab\n", encoding="utf-8")
     cab = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-cab", cover=tmp_path / "cab.md")
     result = fr.build(d, cab, _top_document(tmp_path))

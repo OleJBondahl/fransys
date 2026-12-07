@@ -57,12 +57,12 @@ def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
     outside, field = d.location("EXT", "External"), d.group("FLD", "Field")
     for n, terminal in enumerate(terminals, start=1):  # every outer side runs to another location
         end = d.strip(f"XE{n}", at=outside).terminal("DEMO-TB-2.5", group=field)
-        cable = d.cable("DEMO-CBL-4G1.5", tag=f"W{n}", at=outside, group=field)
+        cable = d.cable("DEMO-CBL-4G1.5", designation=f"W{n}", at=outside, group=field)
         cable.core(1, terminal.outer, end.outer)
     for terminal in terminals:
         cab.boundary(terminal)
     for tag, n in enumerate(3 * sorted({n for _, n in spec}), start=1):
-        relay = cab.item("DEMO-RLY-2CO-24", tag=f"K{tag}", at=c1, group=groups[n])
+        relay = cab.item("DEMO-RLY-2CO-24", designation=f"K{tag}", at=c1, group=groups[n])
         blue(relay.fn("coil")["A1"], relay.fn("coil")["A2"])
         for contact, pins in (("co_1", ("11", "14")), ("co_2", ("21", "24"))):  # layout-0112
             blue(relay.fn(contact)[pins[0]], relay.fn(contact)[pins[1]])

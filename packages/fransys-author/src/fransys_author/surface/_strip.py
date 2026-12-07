@@ -48,7 +48,7 @@ def _need_pe(strip: TerminalStrip) -> None:
 class TerminalStrip(SeriesElement):
     """One strip: `X1[3]` is its terminal 3, made on first use and the same handle after.
 
-    A terminal joins the function block it is first taken in, else the strip's own group.
+    A terminal joins the group block it is first taken in, else the strip's own group.
     Does not pick a terminal for `X1[3]`: a number is explicit; `take` picks the next free ones.
     """
 
@@ -119,7 +119,7 @@ class TerminalStrip(SeriesElement):
         return self._strip
 
     def _claim(self, *numbers: int) -> None:
-        """Place each terminal not yet placed at the open function block, if there is one."""
+        """Place each terminal not yet placed at the open group block, if there is one."""
         group = self._now()
         for number in numbers:
             if number not in self._placed:
@@ -201,7 +201,7 @@ class TerminalStrip(SeriesElement):
         """Core: a named run of `count` terminals that counts inside `label`, bridged when asked.
 
         `rail=True` declares the bridged run a power rail; a run of one is allowed.
-        `bridged=True` jumpers the whole run; `bridged=(first, last)` terminals `first` to `last`.
+        `bridged=True` bridges the whole run; `bridged=(first, last)` terminals `first` to `last`.
         With no `count` the run is `bridged=True` and grows, each new terminal bridged to the last.
         Does not shift, or get shifted by, the strip's own numbering or another run.
         `interface=True` or `unused=True` marks the run's terminals boundary, as on the strip.
@@ -302,13 +302,13 @@ class Strips:
 
     def terminal_strip(  # noqa: PLR0913 -- one keyword per strip fact, as `device` has [public keyword API kept, decision 0444]
         self: "Design",
-        tag: str | None,
+        designation: str | None,
         part: str | type[Device] | None,
         count: int | None = None,
         *,
         name: str | None = None,
         description: str = "",
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         pe: str | type[Device] | None = None,
         interface: Marks = False,
         unused: Marks = False,
@@ -317,26 +317,26 @@ class Strips:
         external: bool = False,
         drawn_with: UnitHandle | None = None,
     ) -> TerminalStrip:
-        """Add terminal strip `tag` (printed `-tag`) of terminal `part`, `count` terminals if given.
+        """Add terminal strip `designation` (printed `-tag`) of terminal `part`, `count` terminals if given.
 
-        Does not take a prefixed tag. `tag=None` needs `name=`; `external=True` flags its terminals.
+        Does not take a prefixed tag. `designation=None` needs `name=`; `external=True` flags its terminals.
         `rail=True` declares the one bridged group a power rail; several ranges refuse.
         `part=None` makes terminals with no part, each with only `.outer`; it needs `external=True`.
         """
         if part is None:
-            check_partless(tag, external=external, call="d.terminal_strip")
-        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.terminal_strip", name or tag or ""))
+            check_partless(designation, external=external, call="d.terminal_strip")
+        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.terminal_strip", name or designation or ""))
         mpn = None if part is None else part_mpn(part)
         pe_mpn = None if pe is None else part_mpn(pe)
         if mpn is not None:
             _one_maker(self, mpn)
         if pe_mpn is not None:
             _one_maker(self, pe_mpn)
-        name = floating_name(tag, name, "terminal_strip")
-        self._claim(name or tag or "", per_function=False)
-        strip = self._engine.strip(tag, name=name, at=self._place_node(place), description=description, external=external, drawn_with=unit)
+        name = floating_name(designation, name, "terminal_strip")
+        self._claim(name or designation or "", per_group=False)
+        strip = self._engine.strip(designation, name=name, at=self._place_node(location), description=description, external=external, drawn_with=unit)
         return TerminalStrip(
-            name or tag or "",
+            name or designation or "",
             strip,
             mpn,
             count,

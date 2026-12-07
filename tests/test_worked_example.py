@@ -33,12 +33,12 @@ def test_the_worked_example_runs_freezes_numbers_allocates_and_lays_out():
     # Not in the spec text: a PLC module for k1.fn("coil").plc("do", ...) below to bind to.
     # The worked example shows the authoring syntax for a channel request; it does not show
     # the rack that serves it, so this test adds the smallest one that does.
-    d.item("DEMO-PLC-DO-2", tag="A1", at=c1, group=p1)
+    d.item("DEMO-PLC-DO-2", designation="A1", at=c1, group=p1)
 
-    q1 = d.item("DEMO-MCB-C6", tag="Q1", at=c1, group=p1)
+    q1 = d.item("DEMO-MCB-C6", designation="Q1", at=c1, group=p1)
     k1 = d.item("DEMO-RLY-2CO-24", name="run", at=c1, group=p1)
     h1 = d.item("DEMO-LAMP-24", name="lamp", at=c1, group=p1, installed=False)
-    m1 = d.item("DEMO-MOTOR-4KW", tag="M1", at=d.location("F1", "Field"), group=p1)
+    m1 = d.item("DEMO-MOTOR-4KW", designation="M1", at=d.location("F1", "Field"), group=p1)
 
     x1 = d.strip("X1", at=c1)
     t1 = x1.terminal("DEMO-TB-2.5", group=sup)
@@ -54,7 +54,7 @@ def test_the_worked_example_runs_freezes_numbers_allocates_and_lays_out():
     d.net("P24", t1.outer, cls="power", potential="+24V")
     d.net("M24", t2.outer, cls="power", potential="0V")
 
-    w1 = d.cable("DEMO-CBL-4G1.5", tag="W1", length_mm=12000)
+    w1 = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=12000)
     w1.core(1, l1.outer, m1["U"])
 
     k1.fn("coil").plc("do", "PUMP1_RUN")

@@ -18,7 +18,7 @@ voltage = [{ nom = "24 V", at = ["DC"] }]
 
 [[function]]
 name = "no_1"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [{ name = "11", role = "generic", symbol_port = "in" }, { name = "14", role = "generic", symbol_port = "out" }]
 links = [{ a = "11", b = "14", kind = "switched" }]
@@ -29,7 +29,7 @@ current = [{ nom = "8 A", at = ["AC"] }]
 
 [[function]]
 name = "no_2"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [{ name = "21", role = "generic", symbol_port = "in" }, { name = "24", role = "generic", symbol_port = "out" }]
 links = [{ a = "21", b = "24", kind = "switched" }]

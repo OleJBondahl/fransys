@@ -12,7 +12,7 @@ lazy from fransys_model.vocab.core import Function, Port
 
 
 def port_is_unused(model: Model, port: Id[Port]) -> bool:
-    """Whether no conductor (wire, jumper, cable core or link) ends at `port` and no net has it.
+    """Whether no conductor (wire, bridge, cable core or link) ends at `port` and no net has it.
 
     A mate does not count. This is the one test of an unused port; a function is unused when all
     its ports are (`function_is_unused`).

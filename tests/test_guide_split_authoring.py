@@ -25,7 +25,7 @@ def _strips(*, series: bool, colour=BU):
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
     h1 = d.device("H1", "DEMO-LAMP-24")
-    with d.function("FEED", "Lamp feed"):
+    with d.group("FEED", "Lamp feed"):
         if series:
             fr.series(x1, h1.lamp, x1, wire=(colour, 0.75))
         else:

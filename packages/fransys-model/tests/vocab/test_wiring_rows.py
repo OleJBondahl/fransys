@@ -10,9 +10,9 @@ from fransys_author.instantiate import instantiate
 from plant import Plant
 
 from fransys_model.derive import rail_row
-from fransys_model.elecdef import Current
+from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import dumps, from_data, loads, make_id, to_data
-from fransys_model.vocab import ConductorMark, Port, Rail, RowSpec, SupplySystem, WireRowHint, WiringRow, facets_of, supply_rail_row
+from fransys_model.vocab import Port, Rail, RowSpec, SupplySystem, WireRowHint, WiringRow, facets_of, supply_rail_row
 from fransys_model.vocab.wiring_rows import control_of
 
 _M = ConductorMark
@@ -150,3 +150,8 @@ def test_control_of_gives_the_control_row_of_a_path_and_leaves_pe_and_other_alon
     assert control_of(WiringRow.AC_L1) is WiringRow.AC_CONTROL
     assert control_of(WiringRow.DC_GROUND) is WiringRow.DC_CONTROL
     assert [control_of(row) for row in (WiringRow.PE, WiringRow.OTHER)] == [WiringRow.PE, WiringRow.OTHER]
+
+
+def test_a_protective_earth_mark_has_the_pe_row() -> None:
+    """Fails if `ConductorMark.PE` is missing from the rail rows (R4762: PE is a mark and a pin role)."""
+    assert rail_row(ConductorMark.PE) is WiringRow.PE

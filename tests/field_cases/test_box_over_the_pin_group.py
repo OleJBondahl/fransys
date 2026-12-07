@@ -15,7 +15,7 @@ from fransys_model.vocab.tables import functions, items, ports
 
 
 def _plant(d, order: tuple[str, str]) -> None:
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psus = {tag: d.device(tag, "DEMO-PSU-24") for tag in order}
         module = d.device("U1", "DEMO-RED-2IN")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
@@ -30,7 +30,7 @@ def _plant(d, order: tuple[str, str]) -> None:
 
 def _built(order: tuple[str, str]):
     """The model of the two supplies and the module, authored in `order`."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     _plant(d, order)
     doc = unit_document(cab)

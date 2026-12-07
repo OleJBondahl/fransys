@@ -4,7 +4,6 @@
 throws, behind a two-pole breaker `f1` and a 264 V AC power supply `t1`.
 """
 
-import pytest
 from changeover_fixtures import changeover_bus
 from ratings_fixtures import fn_id
 
@@ -25,7 +24,8 @@ def test_without_throw_roles_the_supply_also_sees_the_cross_pairs() -> None:
     assert {("E_L3", "M_L1"), ("E_L1", "M_N")} <= pairs
 
 
-@pytest.mark.parametrize("pole", ["pole_1", "pole_2"])
-def test_a_breaker_pole_on_one_bus_line_sees_no_pair(pole: str) -> None:
+def test_a_two_pole_breaker_sees_only_pairs_of_one_supply() -> None:
     model, p = changeover_bus()
-    assert rail_pairs(model, fn_id(p["f1"], pole)) == frozenset()
+    pairs = rail_pairs(model, fn_id(p["f1"], "main"))
+    assert pairs == {("M_L1", "M_N"), ("E_L1", "E_L3")}
+    assert ("E_L3", "M_L1") not in pairs

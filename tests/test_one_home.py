@@ -185,7 +185,7 @@ SELECTIONS = frozenset(
         "release_identity",
         "unit_racks",
         "cable_list_rows_of",
-        "jumper_lanes",
+        "bridge_lanes",
         "cable_runs",
     ]
 )

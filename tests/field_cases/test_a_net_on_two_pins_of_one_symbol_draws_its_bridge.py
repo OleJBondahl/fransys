@@ -13,11 +13,11 @@ from fransys.colours import BU
 
 @cache
 def _built(*, linked: bool) -> Any:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G1", "Supply"):
+    with d.group("G1", "Supply"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
-    with d.function("B", "Relay bank"):
+    with d.group("B", "Relay bank"):
         fed = d.device("K1", "DEMO-RLY-2CO-24")
         fr.series(live[1].inner, fed.coil["A1"], wire=(BU, 0.5))
         fr.series(live[2].inner, fed.coil["A2"], wire=(BU, 0.5))

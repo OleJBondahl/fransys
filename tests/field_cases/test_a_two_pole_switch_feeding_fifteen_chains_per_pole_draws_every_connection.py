@@ -43,7 +43,7 @@ def _counts(first: int, second: int, salt: str) -> Counter[str]:
 
     with id_namespace(salt) if salt != "-" else nullcontext():
         d = fr.design("demo_parts")
-        d.add(fan, "U1", place=None)
+        d.add(fan, "U1", location=None)
         return Counter(f.code for f in fr.build(d, unit_document("fan")).findings if f.code in _CODES)
 
 

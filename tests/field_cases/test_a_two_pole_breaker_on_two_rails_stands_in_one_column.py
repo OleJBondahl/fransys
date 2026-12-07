@@ -14,11 +14,11 @@ WIRE = 1.5
 
 
 def _design() -> tuple[fr.Design, fr.Draft]:
-    d = fr.design("demo_parts", "breaker_parts", place="CAB")
+    d = fr.design("demo_parts", "breaker_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     d.project(title="Rail", number="R-1", customer="Example Co", revision=1, author="XX")
     d.revision(1, date="2026-10-19", text="First issue", created="XX")
-    with d.function("INC", "Incomer"):
+    with d.group("INC", "Incomer"):
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4, pe="DEMO-TB-PE-2.5")
         fr.earth(x1.run("PE", 1)[1])
         d.ac_supply("400V", 230, x1[1], x1[2], x1[3], n=x1[4])
@@ -29,14 +29,14 @@ def _design() -> tuple[fr.Design, fr.Draft]:
         rails = [x01.run(name, 4, bridged=True) for name in ("L1", "L2", "L3")]
         for rail, pin, colour in zip(rails, ("2", "4", "6"), (BN, BK, GY), strict=True):
             fr.series(q1.main[pin], rail[1].inner, wire=(colour, 2.5))
-    with d.function("CTL", "Control supply"):
+    with d.group("CTL", "Control supply"):
         f01, t1 = d.device("F1", "DEMO-MCB-1PN"), d.device("T1", "DEMO-PSU-24")
         fr.series(rails[0][2].inner, f01.pole["1"], wire=(BN, WIRE))
         fr.series(x1[4].inner, f01.pole["3"], wire=(BU, WIRE))
         fr.series(f01.pole["2"], t1.input["L"], wire=(BN, WIRE))
         fr.series(f01.pole["4"], t1.input["N"], wire=(BU, WIRE))
         d.dc_supply("24VDC", t1)
-    with d.function("PUMPS", "Pumps"):
+    with d.group("PUMPS", "Pumps"):
         for k in (1, 2):
             f, q = d.device(f"F{k}1", "DEMO-MCB-3P"), d.device(f"Q{k}1", "DEMO-CTR-3P-NC")
             xm = d.terminal_strip(f"XM{k}", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5")
@@ -53,11 +53,11 @@ def test_the_build_has_no_error_finding() -> None:
 
 def _trafo_design() -> tuple[fr.Design, fr.Draft]:
     """A transformer whose secondary feeds a 2-pole breaker below it and a strip in another function."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     d.project(title="Rail", number="R-1", customer="Example Co", revision=1, author="XX")
     d.revision(1, date="2026-10-19", text="First issue", created="XX")
-    with d.function("SUP", "Supply"):
+    with d.group("SUP", "Supply"):
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
         t1 = d.device("T1", "DEMO-TRAFO-400-230")
         fr.series(x1[1].inner, t1.primary["1U"], wire=(BK, WIRE))
@@ -66,7 +66,7 @@ def _trafo_design() -> tuple[fr.Design, fr.Draft]:
         x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
         fr.series((t1.secondary["2U"], t1.secondary["2V"]), f8.main, wire=(BK, WIRE))
         fr.series(f8.main, (x2[1].inner, x2[2].inner), wire=(BK, WIRE))
-    with d.function("OTH", "Other"):
+    with d.group("OTH", "Other"):
         x3 = d.terminal_strip("X3", "DEMO-TB-2.5", 2)
         fr.series((t1.secondary["2U"], t1.secondary["2V"]), (x3[1].inner, x3[2].inner), wire=(BK, WIRE))
     return d, cabinet_document(cab)

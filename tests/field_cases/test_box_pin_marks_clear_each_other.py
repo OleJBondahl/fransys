@@ -29,7 +29,7 @@ def _built(tmp_path: Path, count: int) -> fr.BuildResult:
     (tmp_path / "library.toml").write_text(_LIBRARY)
     (tmp_path / "parts" / "marks.toml").write_text(_HEAD + "".join(_FUNCTION.format(n=n) for n in range(1, count + 1)))
     draft = merge(fransys_parts.load("demo_parts"), fransys_parts.load_path(tmp_path))
-    d = fr.Design(draft, place="CAB")
+    d = fr.Design(draft, location="CAB")
     cab = d.location("CAB", "Cabinet")
     box = d.device("K1", "FLD-LONG-MARKS")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5")

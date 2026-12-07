@@ -26,7 +26,7 @@ def _pole_to_breaker(d, s1) -> None:
 
 def _pole_to_relay(d, s1) -> None:
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
-    fr.series(s1.main.pole(1), k1.co_1.no, wire=(BK, 0.75))
+    fr.series(s1.main.pole(1), k1.co_1.make, wire=(BK, 0.75))
 
 
 def test_pole_two_load_feeds_the_one_pole_breaker_and_pole_one_is_untouched() -> None:
@@ -62,7 +62,7 @@ def test_a_pole_number_that_is_not_an_integer_from_one_raises_at_the_call(n) -> 
 def test_a_changeover_is_refused_by_name() -> None:
     def build(d, s1) -> None:
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
-        with pytest.raises(fr.AuthorError, match=r"K1\.co_1\.no or K1\.co_1\.nc"):
+        with pytest.raises(fr.AuthorError, match=r"K1\.co_1\.make or K1\.co_1\.brk"):
             fr.series(k1.co_1.pole(1), s1.main.pole(1), wire=(BK, 0.75))
 
     _design(build)

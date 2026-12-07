@@ -12,7 +12,7 @@ from fransys.colours import BU
 
 def _layout(plant) -> tuple[Any, ...]:
     """The built model and its result of `plant(d)` in one cabinet document."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     plant(d)
     result = fr.build(d, unit_document(cab))

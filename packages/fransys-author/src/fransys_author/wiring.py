@@ -133,12 +133,9 @@ class Wiring:
 _LINK_KINDS = {
     "mount": ConductorKind.MOUNT,
     "bus": ConductorKind.BUSBAR,
-    "trace": ConductorKind.TRACE,
-    "lead": ConductorKind.LEAD,
 }
 
 BUSBAR: Final = _LINK_KINDS["bus"]
-TRACE: Final = _LINK_KINDS["trace"]
 
 
 class LinkScope:
@@ -147,7 +144,7 @@ class LinkScope:
     __slots__ = ()
 
     def link(self: Scope, a: Port, b: Port, *, kind: str) -> None:
-        """A link (`mount`, `bus`, `trace` or `lead`): closes its net, never a wire (author-0012)."""
+        """A link (`mount` or `bus`): closes its net, never a wire (author-0012)."""
         if kind not in _LINK_KINDS:
             msg = f"{kind!r} is not a valid link kind; valid: {', '.join(_LINK_KINDS)}"
             raise AuthorError(msg)

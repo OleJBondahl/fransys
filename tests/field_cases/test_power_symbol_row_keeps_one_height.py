@@ -17,9 +17,9 @@ from fransys_model.layout import PowerSymbol, layout_of
 
 @cache
 def _build() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         module = d.device("K1", "DEMO-PLC-DO-2")
         plug = d.device("X1", "DEMO-CONN-2P")

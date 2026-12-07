@@ -27,7 +27,7 @@ def _dict(d: fr.Design) -> dict[str, fr.Device]:
 
 
 def test_add_returns_the_named_tuple_instance() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     cab = d.add(_cab, "CAB")
     assert isinstance(cab, _Cab)
@@ -37,7 +37,7 @@ def test_add_returns_the_named_tuple_instance() -> None:
 
 
 def test_a_mapping_return_raises_and_shows_the_named_tuple_form() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     with pytest.raises(AuthorError, match=r"NamedTuple"):
         d.add(_dict, "CAB")

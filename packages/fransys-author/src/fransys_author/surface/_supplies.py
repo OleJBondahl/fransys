@@ -18,10 +18,11 @@ from fransys_author.surface._supplies_dc import (
 )
 from fransys_author.surface._supply_rails import AcSupply, DcSupply, SupplyRail
 from fransys_author.surface._wire import _port
-from fransys_model.vocab import RAIL_DEFAULTS, ConductorMark
+from fransys_model.vocab import RAIL_DEFAULTS
 lazy from fransys_author.handles import Port, Terminal
 lazy from fransys_author.surface._device import Device
 lazy from fransys_author.surface._handles import Fn
+lazy from fransys_model.elecdef import ConductorMark
 
 if TYPE_CHECKING:
     from fransys_author.surface._ledger import Ledger
@@ -75,7 +76,7 @@ def _phases(design: Ledger, name: str, phases: tuple[Port | Terminal, ...]) -> t
 
 def _ac_names(phases: int, names: tuple[str, ...] | None, *, has_n: bool) -> tuple[str, ...]:
     """The printed rail names: L1.. then N by default; `names=` must give one per pin."""
-    default = tuple(mark.value for mark, _ in _AC[:phases]) + ((_NEUTRAL.value,) if has_n else ())
+    default = tuple(mark.marking for mark, _ in _AC[:phases]) + ((_NEUTRAL.marking,) if has_n else ())
     if names is None:
         return default
     if len(names) != len(default):
@@ -103,13 +104,13 @@ class Supplies:
         pins = _phases(self._ledger, name, phases)
         printed = _ac_names(len(pins), names, has_n=n is not None)
         rails = [
-            (SupplyRail(mark.value, pin, printed[i], mark, phase, rail_row(mark)), str(voltage))
+            (SupplyRail(mark.marking, pin, printed[i], mark, phase, rail_row(mark)), str(voltage))
             for i, ((mark, phase), pin) in enumerate(zip(_AC, pins, strict=False))
         ]
         if n is not None:
             neutral = _port(self._ledger, n)
             _refuse_branch(self._ledger, name, (neutral,))
-            rail = SupplyRail(_NEUTRAL.value, neutral, printed[-1], _NEUTRAL, None, rail_row(_NEUTRAL))
+            rail = SupplyRail(_NEUTRAL.marking, neutral, printed[-1], _NEUTRAL, None, rail_row(_NEUTRAL))
             rails.append((rail, "0"))
         _declare(self._ledger, name, "ac", rails)
         return AcSupply(name, (rail for rail, _ in rails))

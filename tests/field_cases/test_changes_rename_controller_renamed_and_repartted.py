@@ -20,7 +20,7 @@ def _build(revision: int, *, place: str | None, part: str) -> fr.BuildResult:
         d.revision(n, date="2026-10-16", text="Issue", created="XX")
     csn = d.location("CSN", "Cabinet")
     contacts = "DEMO-CRIMP-F" if part == "DEMO-HSG-4F" else "DEMO-CRIMP-M"
-    x1 = d.device("X1", part, place=csn if place else None, contacts=contacts)
+    x1 = d.device("X1", part, location=csn if place else None, contacts=contacts)
     x2 = d.device("X2", "DEMO-CONN-2P")
     fr.series(x1[1], x2[1], wire=(BK, 0.5))
     return fr.build(d)

@@ -103,7 +103,7 @@ def _built(*, bridged):
     records += (board_part, board, pcb_facet("board1", subject=board_part.id), h1, h2, doc)
     if bridged:
         t2, facet2, fn2, port2 = bridged_terminal("t2", strip=strip.id, group="T", index=2)
-        records += (replace(t2, unit=u.id), facet2, fn2, port2, conductor("jmp", a=internal.id, b=port2.id, kind=ConductorKind.JUMPER))
+        records += (replace(t2, unit=u.id), facet2, fn2, port2, conductor("jmp", a=internal.id, b=port2.id, kind=ConductorKind.BRIDGE))
     m = model(*records, *connectors, *mates, *places)
     return m, u.id, doc, strip.id, board.id
 
@@ -141,11 +141,11 @@ def test_a_units_terminal_csv_ends_equal_the_pdf_terminal_list_cell_for_cell(bui
 
 
 def test_a_bridged_terminal_prints_no_neighbour_in_a_side_in_csv_or_pdf():
-    """TERMINAL-TABLE: bridge neighbours stand in `jumper_group` only; the CSV and the PDF page agree.
+    """TERMINAL-TABLE: bridge neighbours stand in `bridged_run` only; the CSV and the PDF page agree.
     Can-fail: a bridge conductor left in a side puts `-X3:T:2` into row 1's `side_a` and into the PDF twice."""
     built = _built(bridged=True)
     rows = _read(_unit_exports(built), "terminals.csv")
-    assert [(r["designation"], r["side_a"], r["side_b"], r["jumper_group"]) for r in rows] == [
+    assert [(r["designation"], r["side_a"], r["side_b"], r["bridged_run"]) for r in rows] == [
         ("-X3:T:1", "-B12:2/T1", "+EXT-M1:U1", "1"),
         ("-X3:T:2", "", "", "1"),
     ]

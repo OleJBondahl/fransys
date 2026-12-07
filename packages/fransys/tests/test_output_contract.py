@@ -49,11 +49,11 @@ def _built() -> fr.BuildResult:
     ext = d.location("EXT", "External")
     cab = d.location("CAB", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
-    h1 = d.device("H1", "DEMO-LAMP-24", place=ext, description="Pump lamp")
+    h1 = d.device("H1", "DEMO-LAMP-24", location=ext, description="Pump lamp")
     w9 = d.cable("W9", "DEMO-CBL-4G1.5", length_m=5)
     w9.core(1, x1[1], h1[1])
     w9.core(2, x1[2], h1[2])
-    d.add(_cab, "U1", place=cab)
+    d.add(_cab, "U1", location=cab)
     return fr.build(d)
 
 

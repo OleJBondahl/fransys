@@ -33,9 +33,9 @@ def _plant(d: fr.Design) -> tuple[fr.TerminalStrip, fr.Device[Any, fr.Pin]]:
 
 
 def _built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         _plant(d)
     doc = unit_document(cab)
     return fr.build(d, doc)
@@ -86,7 +86,7 @@ def test_each_external_item_draws_one_by_others_note() -> None:
 
 
 def test_a_part_less_strip_offers_only_its_outer_side() -> None:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     x8 = d.terminal_strip("X8", None, 4, external=True)
     with pytest.raises(fr.AuthorError, match=r"strip X8, terminal 1: no internal port.*write X8\[1\]\.outer"):
         _ = x8[1].inner
@@ -94,11 +94,11 @@ def test_a_part_less_strip_offers_only_its_outer_side() -> None:
 
 def test_a_part_less_strip_bridges_separate_adjacent_pairs_in_the_table_only() -> None:
     """R1767: the jumper joins the terminals' own ports; the terminal table shows the groups, and a far-off pair is refused."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.terminal_strip("X2", None, 4, bridged=((1, 2), (3, 4)), external=True)
     model = fr.build(d).model
     rows = [
-        (r.designation, r.jumper_group, r.external_ends)
+        (r.designation, r.bridged_run, r.external_ends)
         for s in terminal_items(model)
         if (strip := strip_of(model, s))
         for r in terminal_rows(model, strip)
@@ -111,12 +111,12 @@ def test_a_part_less_strip_bridges_separate_adjacent_pairs_in_the_table_only() -
         ("-X2:4", 2, ()),
     ]
     with pytest.raises(fr.AuthorError, match=r"X2: bridged=\(1, 5\).*number the new terminal next to its partner"):
-        fr.design("demo_parts", place="CAB").terminal_strip("X2", None, 4, bridged=(1, 5), external=True)
+        fr.design("demo_parts", location="CAB").terminal_strip("X2", None, 4, bridged=(1, 5), external=True)
 
 
 def _raises(call, match: str = "") -> None:
     with pytest.raises(fr.AuthorError, match=match):
-        call(fr.design("demo_parts", place="CAB"))
+        call(fr.design("demo_parts", location="CAB"))
 
 
 def test_none_for_the_part_needs_external_and_the_right_form() -> None:
@@ -140,7 +140,7 @@ def test_a_part_less_item_with_a_floating_tag_raises() -> None:
 
 def test_a_part_less_device_pins_take_a_dc_supply() -> None:
     """E7: `plus=`, `minus=` and `voltage=` on a box's pins build with no ERROR."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     q9 = d.device("Q9", None, external=True, pins=("L+", "L-"))
     d.dc_supply("D", plus=q9["L+"], minus=q9["L-"], voltage=24)
     fr.series(q9["L+"], d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))

@@ -122,7 +122,7 @@
           "x1",
           "jumper-l1"
         ],
-        "kind": "jumper"
+        "kind": "bridge"
       },
       {
         "a": "port:ad1ed36e746e5d85b3d8af23b0b8a2da",
@@ -1238,7 +1238,7 @@
           "fn",
           "no_1"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "no_1",
         "template": "function_template:ba7f33c23b6b5f15b023c2ace3559fb9"
       },
@@ -1388,7 +1388,7 @@
           "fn",
           "no_1"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "no_1",
         "template": "function_template:ba7f33c23b6b5f15b023c2ace3559fb9"
       },
@@ -1415,7 +1415,7 @@
           "fn",
           "co_1"
         ],
-        "kind": "contact_co",
+        "kind": "contact_changeover",
         "name": "co_1",
         "template": "function_template:44ead7da85a25bfd97773aa454c3f213"
       },
@@ -1636,7 +1636,7 @@
           "contactor-1co",
           "co_1"
         ],
-        "kind": "contact_co",
+        "kind": "contact_changeover",
         "name": "co_1",
         "part": "part:27a801184c00518498e8eea8273c8be8",
         "protection_type": null
@@ -1776,7 +1776,7 @@
           "contactor-1no",
           "no_1"
         ],
-        "kind": "contact_no",
+        "kind": "contact_make",
         "name": "no_1",
         "part": "part:fd178508c077500997825f95628e6b17",
         "protection_type": null

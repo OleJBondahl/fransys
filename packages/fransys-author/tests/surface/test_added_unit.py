@@ -32,7 +32,7 @@ def test_a_parent_handle_in_a_unit_child_is_refused() -> None:
 
     @unit("demo-placed-board", revision=1, interface_version=1, date="2026-02-02", text="First", by="XX")
     def _placed(u: Design) -> _Io:
-        return _Io(u.device("X1", "DEMO-CONN-2P", interface=True, place=cabinet))
+        return _Io(u.device("X1", "DEMO-CONN-2P", interface=True, location=cabinet))
 
-    with pytest.raises(AuthorError, match=r"no place \+CAB in this design"):
+    with pytest.raises(AuthorError, match=r"no location \+CAB in this design"):
         d.add(_placed, "U1")

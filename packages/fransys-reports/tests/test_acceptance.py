@@ -29,19 +29,19 @@ def test_terminal_csv_includes_unused_terminals(cabinet):
     assert len(lines) == 5  # the header and the strip's four terminals
 
 
-def test_terminal_csv_names_where_each_conductor_goes_and_the_jumper_group(cabinet):
+def test_terminal_csv_names_where_each_conductor_goes_and_the_bridged_run(cabinet):
     lines = terminal_csv(cabinet).splitlines()
     # L:1 is jumpered to L:2 (group 1), which is no side; L:1 has one conductor on each side
     assert "-X1:L:1,L,1,-K1:1,-B1:1,1" in lines
     assert "-X1:L:2,L,2,,,1" in lines
-    # wired on both sides, in no jumper group; B7 sits at +C1 and no context is given: full path
+    # wired on both sides, in no bridged run; B7 sits at +C1 and no context is given: full path
     assert "-X1:S:1,S,1,-F1:1,+C1-B7:1," in lines
 
 
 def test_terminal_csv_of_a_strip_with_no_terminals_is_the_header(new_plant):
     plant = new_plant()
     plant.item("x1", designation="X1")
-    assert terminal_csv(plant.model()) == ("designation,group,index,side_a,side_b,jumper_group\n")
+    assert terminal_csv(plant.model()) == ("designation,group,index,side_a,side_b,bridged_run\n")
 
 
 def test_terminal_csv_lists_every_strip_in_natural_designation_order(new_plant):

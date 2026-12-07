@@ -9,13 +9,14 @@ from elecdef import At, Block, Breaker, Connection, Fuse, Quantity, Range, Ratin
 from elecdef.cable import core_colour
 from elecdef.connector import Connector
 from elecdef.pins import Link, LinkKind, Pin, PinRole, Side, pair_poles, poles, throws
-from elecdef.vocab import Colour, ContactForm, Current, Gender, OutputKind, Signal, Utilisation
+from elecdef.vocab import Colour, ConductorMark, ContactForm, Current, Gender, OutputKind, Signal, Utilisation
 
 __all__ = [
     "At",
     "Block",
     "Breaker",
     "Colour",
+    "ConductorMark",
     "Connection",
     "Connector",
     "ContactForm",

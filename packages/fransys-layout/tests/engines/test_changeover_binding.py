@@ -46,7 +46,7 @@ ports = [
 
 [[function]]
 name = "co_1"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     {{ name = "{com}", role = "common" }},
@@ -74,7 +74,7 @@ def _built(tmp_path: Path, names: tuple[str, str, str]):
     c1, group = d.location("C1", "Cabinet"), d.group("CTL", "Control")
     strip = d.strip("X1", at=c1)
     feed, supply, zero, out1, out2 = (strip.terminal("DEMO-TB-2.5", group=group) for _ in range(5))
-    k1 = d.item("BIND-RLY-1CO", tag="K1", at=c1, group=group)
+    k1 = d.item("BIND-RLY-1CO", designation="K1", at=c1, group=group)
     wire = d.wiring(colour="BU", gauge="0.5")
     wire(feed.inner, k1.fn("coil")["A1"])
     wire(k1.fn("coil")["A2"], zero.inner)
@@ -132,7 +132,7 @@ class_code = "S"
 
 [[function]]
 name = "co_1"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "11", role = "common" },
@@ -143,7 +143,7 @@ links = [{ a = "11", b = "12", kind = "switched" }, { a = "11", b = "14", kind =
 
 [[function]]
 name = "co_2"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "21", role = "common" },
@@ -168,7 +168,7 @@ def test_two_changeovers_of_one_item_stay_two_symbols(tmp_path) -> None:
     c1, group = d.location("C1", "Cabinet"), d.group("CTL", "Control")
     strip = d.strip("X1", at=c1)
     terminals = [strip.terminal("DEMO-TB-2.5", group=group) for _ in range(6)]
-    s1 = d.item("BIND-2CO", tag="S1", at=c1, group=group)
+    s1 = d.item("BIND-2CO", designation="S1", at=c1, group=group)
     wire = d.wiring(colour="BU", gauge="0.5")
     for terminal, (function, port) in zip(
         terminals,
@@ -200,7 +200,7 @@ def test_two_contacts_with_a_wider_column_gap_are_placed(tmp_path: Path, monkeyp
     @fr.unit("fc-co", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def build(d: fr.Design) -> Io:
         strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 8, external=True)
-        with d.function("CTRL", "Control"):
+        with d.group("CTRL", "Control"):
             loads = {i: d.device(f"Y{i}", "DEMO-RLY-2CO-24") for i in (1, 2)}
             buttons = {i: d.device(f"S{i}", "DEMO-PB-NO") for i in (1, 2)}
             holds = {i: d.device(f"Q{i}", "DEMO-RLY-2CO-24") for i in (1, 2)}
@@ -208,10 +208,10 @@ def test_two_contacts_with_a_wider_column_gap_are_placed(tmp_path: Path, monkeyp
             fr.series(strip[1].outer, relay.coil, strip[2].outer, wire=colours)
             for i in (1, 2):
                 contact = getattr(relay, f"co_{i}")
-                fr.series(holds[i].coil, contact.nc, buttons[i].sw, wire=colours)
+                fr.series(holds[i].coil, contact.brk, buttons[i].sw, wire=colours)
                 fr.series(strip[5].outer, holds[i].coil, wire=colours)
                 fr.series(buttons[i].sw, strip[3].outer, wire=colours)
-                fr.series(contact.no, loads[i].coil, wire=colours)
+                fr.series(contact.make, loads[i].coil, wire=colours)
                 fr.series(loads[i].coil, strip[4].outer, wire=colours)
         return Io()
 
@@ -235,7 +235,7 @@ class_code = "B"
 
 [[function]]
 name = "sw"
-kind = "contact_co"
+kind = "contact_changeover"
 ports = [
     {{ name = "B1", role = "common" }},
     {{ name = "{first}", role = "make" }},
@@ -260,7 +260,7 @@ def test_a_common_with_two_makes_binds_no_and_no2_in_marking_order(tmp_path, mak
     c1, group = d.location("C1", "Cabinet"), d.group("CTL", "Control")
     strip = d.strip("X1", at=c1)
     terminals = [strip.terminal("DEMO-TB-2.5", group=group) for _ in range(3)]
-    b1 = d.item("BIND-2MAKE", tag="B1", at=c1, group=group)
+    b1 = d.item("BIND-2MAKE", designation="B1", at=c1, group=group)
     wire = d.wiring(colour="BU", gauge="0.5")
     for terminal, port in zip(terminals, ("B1", *makes), strict=True):
         wire(terminal.inner, b1.fn("sw")[port])

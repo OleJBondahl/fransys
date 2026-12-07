@@ -77,7 +77,7 @@ _UNIT_DESIGNS: list[Any] = []
 
 def _live() -> list[tuple[str, object]]:
     """The design, a unit body's design, and the handles a public call returns."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.add(_unit_board, "U2")
     device = d.device("X2", "DEMO-CONN-4P-MIXED")

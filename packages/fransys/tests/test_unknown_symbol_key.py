@@ -28,11 +28,11 @@ def _built(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, symbol: str | None) 
         monkeypatch.syspath_prepend(str(tmp_path))
     d = fr.design(library)
     cabinet = d.location("C1", "Cabinet")
-    k1 = d.device("K1", "DEMO-RLY-2CO-24", place=cabinet)
-    g1 = d.device("G1", "DEMO-PSU-24", place=cabinet)
+    k1 = d.device("K1", "DEMO-RLY-2CO-24", location=cabinet)
+    g1 = d.device("G1", "DEMO-PSU-24", location=cabinet)
     d.ac_supply("MAINS", 230, g1.input["L"], n=g1.input["N"])
     dc = d.dc_supply("24VDC", g1)
-    with d.function("FIELD", "Feed"):
+    with d.group("FIELD", "Feed"):
         fr.series(dc.plus, k1.coil, dc.minus, wire=("BU", 0.75))
     return fr.build(d, cabinet_document(cabinet))
 

@@ -31,9 +31,9 @@ def engine(lib: Draft) -> Draft:
     e.supply("400V", current="ac", rails=rails, pins=[x.inner for x in t])
     for rail, term in zip(rails, t, strict=True):
         e.net(rail, term.inner, cls="power", potential=rail)
-    i = {tag: e.item(mpn, name=tag, tag=tag, at=c1) for tag, mpn in PARTS.items()}
-    w1 = e.cable("TEST-CBL-4", name="W1", tag="W1", at=c1)
-    m1 = e.item("TEST-MOTOR-3P", name="M1", tag="M1", at=None)
+    i = {tag: e.item(mpn, name=tag, designation=tag, at=c1) for tag, mpn in PARTS.items()}
+    w1 = e.cable("TEST-CBL-4", name="W1", designation="W1", at=c1)
+    m1 = e.item("TEST-MOTOR-3P", name="M1", designation="M1", at=None)
     out = i["G1"].fn("out")
     e.supply(
         "24VDC",
@@ -68,7 +68,7 @@ def engine(lib: Draft) -> Draft:
 
 
 def surface(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     x0 = d.terminal_strip("X2", "TEST-TERM")
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3])
     g1 = d.device("G1", "TEST-PSU-24V")
@@ -78,7 +78,7 @@ def surface(lib: Draft) -> Draft:
     s1, s2 = d.device("S1", "TEST-BTN-NC"), d.device("S2", "TEST-BTN-NO")
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="DEMO-TB-PE-2.5")
     w1 = d.cable("W1", "TEST-CBL-4")
-    m1 = d.device("M1", "TEST-MOTOR-3P", place=None)
+    m1 = d.device("M1", "TEST-MOTOR-3P", location=None)
     fr.series(ac, q0.main, q1.main, f1, x1, w1, m1, wire=(BK, 2.5))
     fr.series(dc.plus, s1, fr.parallel(s2, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
     return d.draft()
@@ -89,14 +89,14 @@ def _devices(d, table: dict[str, str]) -> dict[str, Any]:
 
 
 def efficient(lib: Draft) -> Draft:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     x0 = d.terminal_strip("X2", "TEST-TERM")
     ac = d.ac_supply("400V", "230", *(x0[n] for n in (1, 2, 3)))
     i = _devices(d, PARTS)
     dc = d.dc_supply("24VDC", i["G1"])
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="DEMO-TB-PE-2.5")
     w1 = d.cable("W1", "TEST-CBL-4")
-    m1 = d.device("M1", "TEST-MOTOR-3P", place=None)
+    m1 = d.device("M1", "TEST-MOTOR-3P", location=None)
     fr.series(ac, i["Q2"].main, i["Q1"].main, i["F1"], x1, w1, m1, wire=(BK, 2.5))
     latch = fr.parallel(i["S2"], i["Q1"].aux)
     fr.series(dc.plus, i["S1"], latch, i["F1"].aux, i["Q1"].coil, dc.minus, wire=(BU, 0.75))

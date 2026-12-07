@@ -13,7 +13,7 @@ _LAMP = "DEMO-LAMP-24"
 
 def _built(*, external: bool) -> fr.Model:
     """One device, strip and cable, each made with `external=`."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.device("H1", _LAMP, external=external)
     d.terminal_strip("X1", _TERMINAL, 2, external=external)

@@ -40,7 +40,7 @@ def _errors(d: fr.Design, root: Path, *rooms: object) -> list[str]:
 
 def _container() -> tuple[fr.Design, object]:
     """The container and its room, whose document prints the external device and the cables."""
-    d = fr.design("demo_parts", place="ROOM")
+    d = fr.design("demo_parts", location="ROOM")
     room = d.location("ROOM", "Room")
     u = d.add(_u1, "U1")
     ext = d.device("EXT", None, external=True, pins=tuple(str(n) for n in range(1, N + 1)))

@@ -140,7 +140,7 @@ def source(  # noqa: PLR0913 -- the document's inputs, the facade's `[pdf]` tabl
 ) -> str:
     """The complete, self-contained Typst source of one document, pure in its inputs.
 
-    `svgs`, `sheets`, `bridges` (`fransys_render.bridge_pieces()`; a jumper group without it is a `KeyError`) and `diagrams` are the drawn
+    `svgs`, `sheets`, `bridges` (`fransys_render.bridge_pieces()`; a bridged run without it is a `KeyError`) and `diagrams` are the drawn
     pages' inputs; `links` has every drawn page; `pdf` is the `[pdf]` table, `words` the printed words; `front_only` keeps the cover (pdf-0057).
     """
     record = document_row(model, document)

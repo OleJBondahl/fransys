@@ -138,7 +138,7 @@ def _cab(u: Any) -> _CabIo:
 def _skid(u: Any) -> _NoIo:
     cab = u.add(_cab, "N")
     for i in (1, 2):
-        with u.function(f"V{i}", f"Valve {i}"):
+        with u.group(f"V{i}", f"Valve {i}"):
             valve = u.device(f"V{i}", "DEMO-ACT-4P-2SW")
             cable = u.cable(f"W{i}", "DEMO-CBL-8G0.75", length_m=5)
             cable.core(1, cab.X1[1].outer, valve.power["1"])
@@ -150,7 +150,7 @@ def test_a_unit_nested_in_a_skid_draws_its_frame_where_its_terminals_are_replica
     """R833, R1093: the replicas of `demo-cab` in the skid's function sets draw one frame, titled by the unit, with room (no OUTLINE_NO_ROOM)."""
     (tmp_path / "c.md").write_text("# s\n")
     design = fr.design("demo_parts")
-    design.add(_skid, "S1", place=None)
+    design.add(_skid, "S1", location=None)
     docs = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, n, cover=tmp_path / "c.md") for n in ("demo-skid", "demo-cab")]
     result = fr.build(design, *docs)
     frames = [o for d in drawn_pages(result.model).values() for o in d.outlines]

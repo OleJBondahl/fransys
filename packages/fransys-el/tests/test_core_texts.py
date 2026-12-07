@@ -137,7 +137,7 @@ def _changeovers():
     qa, m1 = d.device("QA", "DEMO-MCB-3P"), d.device("M1", "DEMO-MOTOR-4KW")
     k1 = d.device("K1", "DEMO-RLY-4CO-24")
     group = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=False)
-    fr.series(supply, qa.element, group.no, m1, wire=2.5)
+    fr.series(supply, qa.element, group.make, m1, wire=2.5)
     return built_once(d).model
 
 
@@ -255,11 +255,11 @@ def test_the_built_options_hold_a_fitted_box_for_every_marker_kind(monkeypatch) 
 
 def _fan_out(*, fresh=False):
     """One coil net fanning out to thirty-eight coils: arrows and a long stub text."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.project(title="Marker", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-02", text="First issue", created="XX")
     cabinet = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, 40)]
         live = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=True)
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", 39).run("0V", 39, bridged=True, rail=True)

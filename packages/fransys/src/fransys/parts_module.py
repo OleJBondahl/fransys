@@ -91,9 +91,9 @@ def _getitem(names: list[str]) -> list[str]:
 
 def _function_class(cls: str, fn: str, pins: list[str], *, changeover: bool) -> list[str]:
     lines = [f"class {cls}__{identifier(fn)}(TypedFn):"]
-    if changeover:  # a pin named no/nc wins at run time (_handles), so the stub declares the pin
+    if changeover:  # a pin named make/brk wins at run time (_handles), so the stub declares the pin
         taken = {identifier(pin) for pin in pins}
-        lines += [f"    {throw}: Throw" for throw in ("no", "nc") if throw not in taken]
+        lines += [f"    {throw}: Throw" for throw in ("make", "brk") if throw not in taken]
     lines += [f"    {identifier(pin)}: Pin" for pin in pins]
     lines += _getitem(pins)
     return [*lines, "", ""]

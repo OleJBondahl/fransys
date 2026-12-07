@@ -94,7 +94,7 @@ def _rack_of_three_modules():
     each with its own relay wired to its first channel."""
     parts, d = _design()
     c1, plc = d.location("C1", "Cabinet"), d.group("PLC", "PLC")
-    rack = d.item(None, tag="U1", at=c1, group=plc)
+    rack = d.item(None, designation="U1", at=c1, group=plc)
     strip = d.strip("X1", at=c1)
     wire = d.wiring(colour="BU", gauge="0.5")
     for name, tag, position, relay in (
@@ -102,8 +102,8 @@ def _rack_of_three_modules():
         ("a", "KE2", 2, "k2"),
         ("m", "KE5", 3, "k1"),
     ):
-        module = d.item("DEMO-PLC-DO-2", tag=tag, name=name, parent=rack, position=position, at=c1, group=plc)
-        k = d.item("DEMO-RLY-2CO-24", tag=relay.upper(), name=relay, at=c1, group=plc)
+        module = d.item("DEMO-PLC-DO-2", designation=tag, name=name, parent=rack, position=position, at=c1, group=plc)
+        k = d.item("DEMO-RLY-2CO-24", designation=relay.upper(), name=relay, at=c1, group=plc)
         wire(module.fn("do_1")["1"], k.fn("coil")["A1"])
         wire(k.fn("coil")["A2"], strip.terminal("DEMO-TB-2.5", group=plc).inner)
     return fr.build(parts, d.draft(), cabinet_document(c1)).model
@@ -131,7 +131,7 @@ def test_several_groups_share_one_page() -> None:
     parts, d = _design()
     c1, wire = d.location("C1", "Cabinet"), d.wiring(colour="BU", gauge="0.5")
     groups = [d.group(name, name) for name in ("G1", "G2", "G3")]
-    lamps = [d.item("DEMO-LAMP-24", tag=f"P{i + 1}", name=f"g{i + 1}", at=c1, group=g) for i, g in enumerate(groups)]
+    lamps = [d.item("DEMO-LAMP-24", designation=f"P{i + 1}", name=f"g{i + 1}", at=c1, group=g) for i, g in enumerate(groups)]
     # layout-0218: a loose lamp draws no page, so the three lamps are wired in a chain
     wire(lamps[0].fn("lamp")["2"], lamps[1].fn("lamp")["1"])
     wire(lamps[1].fn("lamp")["2"], lamps[2].fn("lamp")["1"])
@@ -149,12 +149,12 @@ def _plc_modules():
     """KE1 with both channels wired to relay coils; KE3 with both channels unwired."""
     parts, d = _design()
     c1, plc = d.location("C1", "Cabinet"), d.group("PLC", "PLC")
-    do = d.item("DEMO-PLC-DO-2", tag="KE1", name="do", at=c1, group=plc)
-    di = d.item("DEMO-PLC-DI-2", tag="KE3", name="di", at=c1, group=plc)
+    do = d.item("DEMO-PLC-DO-2", designation="KE1", name="do", at=c1, group=plc)
+    di = d.item("DEMO-PLC-DI-2", designation="KE3", name="di", at=c1, group=plc)
     wire = d.wiring(colour="BU", gauge="0.5")
     strip = d.strip("X1", at=c1)
     for name, channel in (("k1", "do_1"), ("k2", "do_2")):
-        k = d.item("DEMO-RLY-2CO-24", tag=name.upper(), name=name, at=c1, group=plc)
+        k = d.item("DEMO-RLY-2CO-24", designation=name.upper(), name=name, at=c1, group=plc)
         wire(do.fn(channel)[channel[-1]], k.fn("coil")["A1"])
         wire(k.fn("coil")["A2"], strip.terminal("DEMO-TB-2.5", group=plc).inner)
     # layout-0218: DI1 keeps di_2 unwired; one wired channel draws the module as a box
@@ -228,9 +228,9 @@ def test_the_engines_box_keeps_two_modules_between_ports_on_one_side() -> None:
     # UNDO: electrical_symbols/generic_box.py:_pitch returns 1.0
     parts, d = _design()
     c1, grp = d.location("C1", "Cabinet"), d.group("A", "A")
-    m1 = d.item("DEMO-MOTOR-11KW-YD", tag="M1", name="m1", at=c1, group=grp)
+    m1 = d.item("DEMO-MOTOR-11KW-YD", designation="M1", name="m1", at=c1, group=grp)
     # layout-0218: a relay coil on U2 keeps the box drawn; the pins keep their places
-    k1 = d.item("DEMO-RLY-2CO-24", tag="K1", name="k1", at=c1, group=grp)
+    k1 = d.item("DEMO-RLY-2CO-24", designation="K1", name="k1", at=c1, group=grp)
     d.wiring(colour="BU", gauge="0.5")(k1.fn("coil")["A2"], m1.fn("end")["U2"])
     d.wiring(colour="BU", gauge="0.5")(m1.fn("end")["V2"], m1.fn("end")["W2"])
     _close(d, c1, grp, k1.fn("coil")["A1"])
@@ -246,8 +246,8 @@ def test_the_engines_box_keeps_two_modules_between_ports_on_one_side() -> None:
 def _motor_with_partner(relay_function, relay_port, motor_port):
     parts, d = _design()
     c1, grp = d.location("C1", "Cabinet"), d.group("A", "A")
-    k1 = d.item("DEMO-RLY-2CO-24", tag="K1", name="k1", at=c1, group=grp)
-    m1 = d.item("DEMO-MOTOR-11KW-YD", tag="M1", name="m1", at=c1, group=grp)
+    k1 = d.item("DEMO-RLY-2CO-24", designation="K1", name="k1", at=c1, group=grp)
+    m1 = d.item("DEMO-MOTOR-11KW-YD", designation="M1", name="m1", at=c1, group=grp)
     d.wiring(colour="BU", gauge="0.5")(k1.fn(relay_function)[relay_port], m1[motor_port])
     relay_ports = {"coil": ("A1", "A2"), "co_1": ("11", "12", "14")}[relay_function]
     open_ports = (
@@ -283,8 +283,8 @@ def test_an_unwired_channel_of_a_half_wired_module_is_a_port_on_the_modules_box(
     # UNDO: fransys_el/placement_sides.py:half_split puts the wired pin on S
     parts, d = _design()
     c1, plc = d.location("C1", "Cabinet"), d.group("PLC", "PLC")
-    do = d.item("DEMO-PLC-DO-2", tag="KE1", name="do", at=c1, group=plc)
-    k1 = d.item("DEMO-RLY-2CO-24", tag="K1", name="k1", at=c1, group=plc)
+    do = d.item("DEMO-PLC-DO-2", designation="KE1", name="do", at=c1, group=plc)
+    k1 = d.item("DEMO-RLY-2CO-24", designation="K1", name="k1", at=c1, group=plc)
     d.wiring(colour="BU", gauge="0.5")(do.fn("do_1")["1"], k1.fn("coil")["A1"])
     _close(d, c1, plc, k1.fn("coil")["A2"])
     model = fr.build(parts, d.draft(), cabinet_document(c1)).model
@@ -335,8 +335,8 @@ def test_a_three_channel_module_with_one_wired_channel_is_one_box_holding_all_th
     d.project(**_PROJECT)
     d.revision(1, date="2026-09-24", text="First issue", created="XX")
     c1, plc = d.location("C1", "Cabinet"), d.group("PLC", "PLC")
-    do = d.item("DEMO-PLC-DO-3", tag="KE1", name="do", at=c1, group=plc)
-    k1 = d.item("DEMO-RLY-2CO-24", tag="K1", name="k1", at=c1, group=plc)
+    do = d.item("DEMO-PLC-DO-3", designation="KE1", name="do", at=c1, group=plc)
+    k1 = d.item("DEMO-RLY-2CO-24", designation="K1", name="k1", at=c1, group=plc)
     d.wiring(colour="BU", gauge="0.5")(do.fn("do_1")["1"], k1.fn("coil")["A1"])
     _close(d, c1, plc, k1.fn("coil")["A2"])
     model = fr.build(parts, d.draft(), cabinet_document(c1)).model

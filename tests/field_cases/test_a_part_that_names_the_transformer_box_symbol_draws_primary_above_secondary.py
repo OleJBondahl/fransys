@@ -13,9 +13,9 @@ KEY = "transformer-box"
 
 def _drawn() -> list[dict[str, float]]:
     """The y of each port of every transformer-box symbol the build drew, by symbol port id."""
-    d = fr.design("demo_parts", "tbox_parts", place="CAB")
+    d = fr.design("demo_parts", "tbox_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         t = d.device("T1", "TBOX-TRAFO")
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
         x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 2)

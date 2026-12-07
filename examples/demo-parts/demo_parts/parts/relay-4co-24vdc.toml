@@ -15,7 +15,7 @@ ports = [{ name = "A1", role = "generic", symbol_port = "in" }, { name = "A2", r
 
 [[function]]
 name = "co_1"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "11", role = "common" },
@@ -26,7 +26,7 @@ links = [{ a = "11", b = "12", kind = "switched" }, { a = "11", b = "14", kind =
 
 [[function]]
 name = "co_2"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "21", role = "common" },
@@ -37,7 +37,7 @@ links = [{ a = "21", b = "22", kind = "switched" }, { a = "21", b = "24", kind =
 
 [[function]]
 name = "co_3"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "31", role = "common" },
@@ -48,7 +48,7 @@ links = [{ a = "31", b = "32", kind = "switched" }, { a = "31", b = "34", kind =
 
 [[function]]
 name = "co_4"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "41", role = "common" },

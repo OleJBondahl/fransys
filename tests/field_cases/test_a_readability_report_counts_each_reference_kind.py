@@ -9,14 +9,14 @@ from fransys.colours import BU
 
 
 def _build() -> fr.BuildResult:
-    d = fc_design("Readability", place="CAB", date="2026-10-12")
+    d = fc_design("Readability", location="CAB", date="2026-10-12")
     cabinet = d.location("CAB", "Cabinet")
-    with d.function("A", "Group A"):
+    with d.group("A", "Group A"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         feed = d.terminal_strip("X1", "DEMO-TB-2.5")
         h1, h2, h3 = (d.device(f"H{n}", "DEMO-LAMP-24") for n in (1, 2, 3))
         j1 = d.device("X2", "DEMO-CONN-2P")
-    with d.function("B", "Group B"):
+    with d.group("B", "Group B"):
         j2 = d.device("X3", "DEMO-CONN-2P")
     wire = (BU, 0.75)
     fr.series(feed.run("L", 1)[1].inner, k1.coil["A1"], wire=wire)

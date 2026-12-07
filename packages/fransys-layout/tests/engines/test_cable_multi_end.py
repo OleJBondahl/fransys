@@ -46,8 +46,8 @@ def _fan_out() -> SimpleNamespace:
     g, gf = d.group("ER", "Cabinet"), d.group("FLD", "Field")
     strip = d.strip("X1", at=er)
     terminals = [strip.terminal(_TB, group=g) for _ in range(3)]
-    motors = [d.item(_MOTOR, tag=f"M{n}", at=fld, group=gf) for n in (1, 2, 3)]
-    cable = d.cable(_CABLE, tag="W1", at=er, group=g)
+    motors = [d.item(_MOTOR, designation=f"M{n}", at=fld, group=gf) for n in (1, 2, 3)]
+    cable = d.cable(_CABLE, designation="W1", at=er, group=g)
     for n, (terminal, motor) in enumerate(zip(terminals, motors, strict=True), start=1):
         cable.core(n, terminal.outer, motor["U"])
     frozen, layout = _laid_out(parts, d)
@@ -68,8 +68,8 @@ def _swap_design(*, reverse: bool = False):
     x5, x6 = cab.strip("X5", at=c1), cab.strip("X6", at=c1)
     t = [x5.terminal(_TB, group=grp), x5.terminal(_TB, group=grp)]
     t += [x6.terminal(_TB, group=grp), x6.terminal(_TB, group=grp)]
-    m1 = d.item(_MOTOR, tag="M1", at=fld, group=gf, external=True)
-    m2 = d.item(_MOTOR, tag="M2", at=fld, group=gf, external=True)
+    m1 = d.item(_MOTOR, designation="M1", at=fld, group=gf, external=True)
+    m2 = d.item(_MOTOR, designation="M2", at=fld, group=gf, external=True)
     cable = cab.cable(_CABLE, name="w", at=c1)
     cores = [(1, t[0], m1["U"]), (2, t[1], m2["U"]), (3, t[2], m1["V"]), (4, t[3], m2["V"])]
     for n, terminal, far in cores[::-1] if reverse else cores:
@@ -184,7 +184,7 @@ def test_the_far_end_follows_where_its_cores_land_on_top():
     c1, grp = cab.location("C1", "Cabinet"), cab.group("G1", "Group")
     strips = [cab.strip(tag, at=c1) for tag in ("X1", "X2", "X3")]
     terminals = {n: strip.terminal(_TB, group=grp) for strip, pair in zip(strips, ((1, 5), (2, 3), (4, 6)), strict=True) for n in pair}
-    device = d.item("DEMO-CTRL-8", tag="A1", at=fld, group=gf, external=True)
+    device = d.item("DEMO-CTRL-8", designation="A1", at=fld, group=gf, external=True)
     cable = cab.cable("DEMO-CBL-8G0.75", name="w", at=c1)
     for n in range(1, 7):
         cable.core(n, terminals[n].outer, device.fn("X1")[str(n)])

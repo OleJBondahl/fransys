@@ -43,5 +43,5 @@ def board_cab(u: Any) -> Open:
 
 def build_board_cab() -> fr.BuildResult:
     d = fr.design("demo_parts")
-    d.add(board_cab, "C1", place=None)
+    d.add(board_cab, "C1", location=None)
     return fr.build(d, unit_document("demo-cab"))

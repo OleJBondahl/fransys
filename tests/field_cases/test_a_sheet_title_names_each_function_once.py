@@ -22,7 +22,7 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Cabinet")
 def _cabinet(u: Any) -> _Io:
-    with u.function("SUP", "Incoming supply"):
+    with u.group("SUP", "Incoming supply"):
         run = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True).run("L1", 2)
         lamp = u.device("H1", "DEMO-LAMP-24")
         fr.series(run[1].inner, lamp["1"], wire=(BK, 0.5))
@@ -33,12 +33,12 @@ def _cabinet(u: Any) -> _Io:
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, Path]:
     tmp_path = tmp_path_factory.mktemp("titles")
-    d = fr.design("demo_parts", "intake_parts", place="EXT")
+    d = fr.design("demo_parts", "intake_parts", location="EXT")
     d.location("EXT", "External")
     d.project(title="Titles", number="R-1", customer="Example Co", revision=1, author="XX")
     d.revision(1, date="2026-10-26", text="First issue", created="XX")
-    cabinet = d.add(_cabinet, "C1", place=None)
-    with d.function("SUP", "Incoming supply"):
+    cabinet = d.add(_cabinet, "C1", location=None)
+    with d.group("SUP", "Incoming supply"):
         up = d.terminal_strip("X2", "DEMO-TB-2.5", external=True).run("L1", 2)
         cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
         cable.core(1, up[1], cabinet.U[1])

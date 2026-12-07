@@ -22,7 +22,7 @@ voltage = [{ nom = "24 V" }]
 
 [[function]]
 name = "co_1"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "11", role = "common" },
@@ -33,7 +33,7 @@ links = [{ a = "11", b = "12", kind = "switched" }, { a = "11", b = "14", kind =
 
 [[function]]
 name = "co_2"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "21", role = "common" },

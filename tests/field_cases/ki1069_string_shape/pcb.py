@@ -96,7 +96,7 @@ def _function(tag: str, pin: str) -> tuple[str, str]:
     if pin in ("A1", "A2"):
         return (part, "coil")
     if tag == "K3":
-        return (part, "no")
+        return (part, "make")
     return (part, "no_1" if pin in ("11", "14") else "no_2")
 
 
@@ -126,7 +126,7 @@ def build(d: fr.Design) -> Interface:
         ports = [_pin(devices[tag], tag, pin) for tag, pin in (p.split(".") for p in pins)]
         if net in COPPER_NETS:
             for a, b in pairwise(ports):
-                fr.series(a, b, wire=fr.TRACE)
+                fr.series(a, b, wire=fr.BUSBAR)
         if net not in FED_NETS:
             fr.series(*ports, wire=COPPER)
     return interface

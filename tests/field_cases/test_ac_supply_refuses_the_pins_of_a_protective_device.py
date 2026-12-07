@@ -30,7 +30,7 @@ def test_a_terminal_strip_still_declares_a_supply() -> None:
     x0 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     ac = d.ac_supply("MAINS", 230, x0[1], n=x0[2])
     f4 = d.device("F4", "DEMO-MCB-2P")
-    fr.series(ac.L1, f4.pole_1, wire=(BK, 1.5))
+    fr.series(ac.L1, f4.main["1"], wire=(BK, 1.5))
 
 
 def test_a_power_supplys_input_still_declares_a_supply() -> None:

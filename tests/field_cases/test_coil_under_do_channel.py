@@ -16,11 +16,11 @@ from fransys_model.vocab.tables import functions, items, ports
 
 
 def _built():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G0", "PLC group"):
+    with d.group("G0", "PLC group"):
         module = d.device("K1", "DEMO-PLC-DO-2")
-    with d.function("G1", "Relay group"):
+    with d.group("G1", "Relay group"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", 4).run("R", 4, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)

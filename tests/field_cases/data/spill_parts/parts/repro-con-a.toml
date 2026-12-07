@@ -30,7 +30,7 @@ at = ["DC"]
 
 [[function]]
 name = "main"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "A1", role = "generic", side = "line", symbol_port = "in" },
@@ -50,7 +50,7 @@ at = ["DC"]
 
 [[function]]
 name = "aux"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "T1", role = "generic", side = "line", symbol_port = "in" },

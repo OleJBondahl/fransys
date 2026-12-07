@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, cast, get_args, get_origin
 from .errors import ValueTypeError
 from .ids import render_id
 from .registry import is_enum_by_name, is_value_class, optional_arm, slot_tag
-from .schema import FieldInfo, cached_field_info, id_type, key_and_value_aliases
+from .schema import FieldInfo, cached_field_info, id_type
 lazy from .model import Model
 
 if TYPE_CHECKING:
@@ -74,8 +74,6 @@ def value_data[T](value: T) -> JsonValue:
 
 def _encode_value(value: object, annotation: object, specs: dict[type, FieldInfo]) -> object:
     """Render `value` as its annotation says a reader will expect it."""
-    if annotation is key_and_value_aliases()[0]:  # AuthoringKey is `tuple[str, ...]`
-        annotation = annotation.__value__
     if tag := slot_tag(annotation, value):  # the slot names several classes: say which one
         return frozendict({CLASS_TAG: tag, CLASS_VALUE: _encode_value(value, type(value), specs)})
     origin = get_origin(annotation)
@@ -106,11 +104,7 @@ def _encode_plain(value: object, annotation: object, specs: dict[type, FieldInfo
     if isinstance(annotation, type) and issubclass(annotation, Enum):
         member = cast("Enum", value)
         return member.name if is_enum_by_name(annotation) else member.value
-    # a dict cannot reach here: check_value (values.py:81-98), run at conform.py:99 during
-    # freeze(), refuses a bare dict on every field before a Model exists (design/kernel-records.md
-    # 5.1)
-    if annotation in (str, int, bool) or annotation is None:
-        return value
+    # a leaf (str, int, bool, None) falls through: `_encode_undeclared` returns it as it is
     return _encode_undeclared(value)
 
 

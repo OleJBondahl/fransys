@@ -120,7 +120,7 @@ def _cabinet(*, mate: bool, unused: bool = False):
             d.device("X2", "DEMO-CONN-2P", unused=True)
         return _One(x1)
 
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     io = d.add(board, "IO")
     p1 = d.device("P1", "DEMO-CONN-2P")  # outside the unit: the unit is not standalone
     if mate:
@@ -155,7 +155,7 @@ def _one_device_unit(**marks):
     def board(d: Design) -> _One:
         return _One(d.device("X2", "DEMO-CONN-2P", **marks))
 
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     d.add(board, "IO")
     return d
 
@@ -172,7 +172,7 @@ def test_unused_alone_on_a_device_the_unit_does_not_return_writes_no_boundary() 
         d.device("X2", "DEMO-CONN-2P", unused=True)
         return _One(d.device("X1", "DEMO-CONN-2P", interface=True))
 
-    d = design(pair_library(), place="C1")
+    d = design(pair_library(), location="C1")
     d.add(board, "IO")
     assert len(_records(d, Boundary)) == 1  # X1 only
     assert len(_records(d, UnusedBoundary)) == 1  # X2 is open on purpose, no boundary

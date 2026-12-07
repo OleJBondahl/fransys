@@ -26,7 +26,7 @@ class Plc(NamedTuple):
 
 
 def build_plc(d: fr.Design, supply: Supply) -> Plc:
-    with d.function("PLC", "PLC"):
+    with d.group("PLC", "PLC"):
         plc = d.device("PLC1", typed.PRT34)
         dio = d.device("KE1", typed.PRT30, parent=plc)
         di = d.device("KE2", typed.PRT29, parent=plc)
@@ -41,7 +41,7 @@ def build_plc(d: fr.Design, supply: Supply) -> Plc:
         (plc.supply_field["F24V1"], plc.supply_field["FGND1"]),
         wire=((RD, 0.5), (BK, 0.5)),
     )
-    with d.function("NET", "Network"):
+    with d.group("NET", "Network"):
         bh1 = d.device("BH1", BULKHEAD, interface=("side_b",))
     fr.series(plc.X1["X1"], bh1.side_a["side_a_1"], wire=(WH, ETHERNET_GAUGE))
     return Plc(plc, dio, di, ai, rtd, bh1, plc.supply_field["PE1"])

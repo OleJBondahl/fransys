@@ -69,7 +69,7 @@ def io_board(s, *, mark_boundary=True, tag=None):
     u.revision(3, date="2026-01-01", text="First release", created="XX")
     grp = u.group("BRD", "I/O board")
     board = u.item("DEMO-PCB-IO", name="board", group=grp)
-    x1 = u.item("DEMO-CONN-2P", tag="X1", parent=board, group=grp)
+    x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
     wire = u.wiring(colour="BU", gauge="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
@@ -113,12 +113,12 @@ def _system_design(parts, *, name1="C1", name2="C2", tags=(None, None), spares=F
     fld_grp = d.group("FLD", "Field wiring")
     wire_field_to_motor(d, field1, fld=fld, grp=fld_grp, motor_tag="M1")
     wire_field_to_motor(d, field2, fld=fld, grp=fld_grp, motor_tag="M2")
-    switch = d.item("DEMO-SWITCH-2P", tag="K1", at=fld, group=fld_grp)
+    switch = d.item("DEMO-SWITCH-2P", designation="K1", at=fld, group=fld_grp)
     wire_field_to_switch(d, field1[1], switch.fn("x1")["1"], cable_tag="WM1S")
-    switch2 = d.item("DEMO-SWITCH-2P", tag="K2", at=fld, group=fld_grp)  # a device is fed by one unit only
+    switch2 = d.item("DEMO-SWITCH-2P", designation="K2", at=fld, group=fld_grp)  # a device is fed by one unit only
     wire_field_to_switch(d, field2[1], switch2.fn("x1")["1"], cable_tag="WM2S")
     if linked:
-        d.cable("DEMO-CBL-4G1.5", tag="WK12", length_mm=5000).core(1, switch.fn("x1")["2"], switch2.fn("x1")["2"])
+        d.cable("DEMO-CBL-4G1.5", designation="WK12", length_mm=5000).core(1, switch.fn("x1")["2"], switch2.fn("x1")["2"])
     return d, field1, field2
 
 
@@ -519,7 +519,7 @@ def _cabinet_terminal_straight_to_board_relay(s, *, name):
     io_u.revision(3, date="2026-01-01", text="First release", created="XX")
     board_grp = io_u.group("BRD", "I/O board")
     board = io_u.item("DEMO-PCB-IO", name="board", group=board_grp)
-    x1 = io_u.item("DEMO-CONN-2P", tag="X1", parent=board, group=board_grp)
+    x1 = io_u.item("DEMO-CONN-2P", designation="X1", parent=board, group=board_grp)
     k1 = io_u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=board_grp)
     io_u.boundary(x1)
     wire = u.wiring(colour="BU", gauge="0.5")

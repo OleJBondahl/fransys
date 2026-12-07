@@ -52,7 +52,7 @@ def _mount_marks(design: Ledger, fn: EngineFn, carrier: Device | Fn, mounted: De
         if mark is None:
             continue
         hits = [(c, p) for c in _fns(carrier) for p in c.ports if facts.mark(p) == mark]
-        where = f"{_label(mounted)}.{fn.name}.{port.name} carries {mark.value}"
+        where = f"{_label(mounted)}.{fn.name}.{port.name} carries {mark.marking}"
         if not hits:
             msg = f"{where}; {_label(carrier)} has no pin of that conductor"
             raise AuthorError(msg)

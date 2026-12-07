@@ -80,6 +80,6 @@ def test_rest_follows_the_first_pole_that_has_a_switched_link() -> None:
 
 @pytest.mark.rule("COMMON-TWO-MAKE")
 def test_a_common_with_two_make_throws_picks_the_two_make_contact_and_a_changeover_keeps_its_symbol() -> None:
-    two_make = default_row(Facts("contact_co", None, None, None, None, throws="make+make"))
-    changeover = default_row(Facts("contact_co", None, None, None, None))
+    two_make = default_row(Facts("contact_changeover", None, None, None, None, throws="make+make"))
+    changeover = default_row(Facts("contact_changeover", None, None, None, None))
     assert (two_make and two_make.symbol, changeover and changeover.symbol) == ("two-make-contact", "change-over-contact")

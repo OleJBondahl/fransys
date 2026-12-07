@@ -32,7 +32,7 @@ KEYS = {"supply": "power-supply", "ground": "ground", "pe": "protective-earth"}
 def _rails(*, loads: int) -> fr.Design:
     d = fr.design("demo_parts")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
-    with d.function("CTRL", "Relay control"):
+    with d.group("CTRL", "Relay control"):
         for n in range(loads):
             s = d.device(f"S{n}", "DEMO-PB-NO")
             k = d.device(f"K{n}", "DEMO-RLY-2CO-24")

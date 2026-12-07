@@ -15,15 +15,15 @@ _RLY = "TEST-RLY-2CO"
 
 def _engine_relays(e: Design) -> tuple[Any, ...]:
     a, b = e.group("A", "First"), e.group("B", "Second")
-    k1 = e.item(_RLY, name="A/K1", tag="K1", group=a)
-    k2 = e.item(_RLY, name="B/K2", tag="K2", group=b)
+    k1 = e.item(_RLY, name="A/K1", designation="K1", group=a)
+    k2 = e.item(_RLY, name="B/K2", designation="K2", group=b)
     return a, b, k1, k2
 
 
 def _surface_relays(d):
-    with d.function("A", "First") as a:
+    with d.group("A", "First") as a:
         k1 = d.device("K1", _RLY)
-    with d.function("B", "Second") as b:
+    with d.group("B", "Second") as b:
         k2 = d.device("K2", _RLY)
     return a, b, k1, k2
 
@@ -61,9 +61,9 @@ def test_profile_pair(library: Draft, same_model) -> None:
 def test_earth_net_and_busbar_pair(same_model) -> None:
     def engine(lib: Draft) -> Draft:
         e = Design(lib)
-        k1 = e.item(_RLY, name="K1", tag="K1")
-        k2 = e.item(_RLY, name="K2", tag="K2")
-        m1 = e.item("TEST-MOTOR-3P", name="M1", tag="M1")
+        k1 = e.item(_RLY, name="K1", designation="K1")
+        k2 = e.item(_RLY, name="K2", designation="K2")
+        m1 = e.item("TEST-MOTOR-3P", name="M1", designation="M1")
         x1 = e.strip("X1")
         e.net("PE", x1.terminal("TEST-TB", index=1).inner, m1.fn("load")["PE"], cls="pe")
         e.link(k1.fn("coil")["A1"], k2.fn("coil")["A1"], kind="bus")
@@ -86,10 +86,10 @@ def test_mate_harness_project_and_revision_pair(library: Draft, same_model) -> N
 
     def engine(lib: Draft) -> Draft:
         e = Design(lib)
-        c1 = e.item("TEST-CONN-2P", name="X2", tag="X2")
-        c2 = e.item("TEST-CONN-2P", name="X3", tag="X3")
+        c1 = e.item("TEST-CONN-2P", name="X2", designation="X2")
+        c2 = e.item("TEST-CONN-2P", name="X3", designation="X3")
         e.mate(c1, c2)
-        e.harness(name="W5", tag="W5")
+        e.harness(name="W5", designation="W5")
         e.project(title="T", number="N", customer="C", revision=1, author="A")
         e.revision(1, date="2026-10-02", text="first", created="A")
         return e.draft()

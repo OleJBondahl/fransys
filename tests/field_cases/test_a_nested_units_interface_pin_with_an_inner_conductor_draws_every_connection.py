@@ -32,7 +32,7 @@ class _CabIo(NamedTuple):
 
 @fr.unit("demo-detector", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _detector(d: Any) -> _Io:
-    with d.function("DET", "Detector"):
+    with d.group("DET", "Detector"):
         b = d.device("B1", "DEMO-GAS-DETECTOR", interface=True)
         fr.series(b.supply[2], b.signal[6], wire=(BK, 0.75))
     return _Io(b)
@@ -40,7 +40,7 @@ def _detector(d: Any) -> _Io:
 
 @fr.unit("demo-trafo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _cabinet(d: Any) -> _CabIo:
-    with d.function("CAB", "Cabinet"):
+    with d.group("CAB", "Cabinet"):
         x1 = d.terminal_strip("X1", _TB, 4, description="Mains", interface=(1, 2))
         x2 = d.terminal_strip("X2", _TB, 4, description="Load")
         f1 = d.device("F1", "DEMO-MCB-2P-C2", interface=("main",))
@@ -55,7 +55,7 @@ def _cabinet(d: Any) -> _CabIo:
 @fr.unit("demo-trafo-carrier", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _carrier(d: Any) -> _Open:
     cab = d.add(_cabinet, "CAB")
-    with d.function("TR", "Transformer T1"):
+    with d.group("TR", "Transformer T1"):
         t1 = d.device("T1", "DEMO-TRAFO-400-230")
         w1 = d.cable("W1", "DEMO-CBL-8G0.75")
         w1.core(1, cab.X1[1].inner, t1.primary["1U"])
@@ -70,8 +70,8 @@ def _detector_build() -> fr.BuildResult:
     d = fc_design("Demo plant", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")
     room = d.location("ROOM", "Equipment room")
     u = d.add(_detector, "U1")
-    with d.function("FEED", "Detector feed"):
-        a = d.device("A1", None, external=True, place=room, pins=("0", "+", "1"))
+    with d.group("FEED", "Detector feed"):
+        a = d.device("A1", None, external=True, location=room, pins=("0", "+", "1"))
         w = d.cable("W1", "DEMO-CBL-8G0.75", external=True)
         fr.series((u.b.supply[1], u.b.supply[2], u.b.signal[7]), w, (a["0"], a["+"], a["1"]))
         w.spare()

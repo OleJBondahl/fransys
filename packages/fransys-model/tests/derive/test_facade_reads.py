@@ -106,10 +106,10 @@ def model() -> Model:
     for key, unit in (("cab", cabinet), ("panel", panel), ("rail", rail), ("other", other)):
         plant.port(plant.function(plant.item(f"{key}_item", unit=unit), f"{key}_fn"), "p1")
     relay = plant.part("K")
-    contact = _template(plant, "3", FunctionKind.CONTACT_CO, ("10", "2"))
+    contact = _template(plant, "3", FunctionKind.CONTACT_CHANGEOVER, ("10", "2"))
     _template(plant, "12", FunctionKind.GENERIC, ("1",))
     relay_item = plant.item("relay", part=relay, unit=cabinet)
-    plant.function(relay_item, "relay_co", template=contact.id, kind=FunctionKind.CONTACT_CO)
+    plant.function(relay_item, "relay_co", template=contact.id, kind=FunctionKind.CONTACT_CHANGEOVER)
     pump = plant.part("P")
     plant.function(plant.item("pump", part=pump, unit=cabinet), "pump_fn")
     plant.function(plant.item("bare"), "bare_fn")
@@ -219,7 +219,7 @@ def test_part_function_pins_sort_functions_and_pins_by_marking(model: Model) -> 
 
 
 def test_changeover_functions_is_the_one_contact_co_template(model: Model) -> None:
-    """Only the CONTACT_CO template `3` of the relay part is a changeover function."""
+    """Only the CONTACT_CHANGEOVER template `3` of the relay part is a changeover function."""
     assert changeover_functions(model) == {(RELAY_PART, "3")}
 
 

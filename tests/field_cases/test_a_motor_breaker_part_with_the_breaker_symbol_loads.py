@@ -9,7 +9,7 @@ from _model_build_cover import cabinet_document, error_messages
 
 
 def _build() -> fr.BuildResult:
-    d = fr.design("demo_parts", "breaker_parts", place="CAB")
+    d = fr.design("demo_parts", "breaker_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     d.project(title="Rail", number="R-1", customer="Example Co", revision=1, author="XX")
     d.revision(1, date="2026-11-21", text="First issue", created="XX")

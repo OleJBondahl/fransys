@@ -79,10 +79,10 @@ def _strip_plant() -> tuple[Model, dict[str, Id[Any]]]:
     ids["D"] = device
     for name in ("a", "b", "c"):
         ids[f"D.{name}"] = plant.port(device, name)
-    plant.wire(ids["t1.int"], ids["t2.int"], key="jumper", kind=ConductorKind.JUMPER)
+    plant.wire(ids["t1.int"], ids["t2.int"], key="jumper", kind=ConductorKind.BRIDGE)
     plant.wire(ids["t1.ext"], ids["D.a"], key="w1")
     plant.wire(ids["t3.int"], ids["D.b"], key="w2")
-    plant.wire(ids["D.c"], ids["t2.ext"], key="j2", kind=ConductorKind.JUMPER)
+    plant.wire(ids["D.c"], ids["t2.ext"], key="j2", kind=ConductorKind.BRIDGE)
     return plant.model(), ids
 
 
@@ -95,14 +95,14 @@ def _names(model: Model, ids: tuple[Any, ...]) -> list[str]:
 
 
 def test_terminal_rows_bridge_the_jumper_and_keep_the_wires() -> None:
-    """`t1` and `t2` share a jumper group; the jumper is no wire end; `D.c` is a lone jumper."""
+    """`t1` and `t2` share a bridged run; the jumper is no wire end; `D.c` is a lone jumper."""
     model, ids = _strip_plant()
     rows = terminal_rows(model, ids["strip"])
     got = [
         (
             r.group,
             r.index,
-            r.jumper_group,
+            r.bridged_run,
             _names(model, r.internal),
             _names(model, r.external),
             r.internal_ends,

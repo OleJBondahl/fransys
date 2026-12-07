@@ -30,7 +30,7 @@ def _box(u: fr.Design) -> _Io:
 
 
 def _build(tmp_path: Path) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     io = d.add(_box, "U1")
     lamp = d.device("H1", "DEMO-LAMP-24")

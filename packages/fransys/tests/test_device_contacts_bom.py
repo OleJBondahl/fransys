@@ -9,7 +9,7 @@ from fransys.colours import BU
 
 
 def _contact_line(wired: int) -> fr.derive.BomLine:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Demo cabinet")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     p1 = d.device("P1", "DEMO-HSG-4M", contacts="DEMO-CRIMP-M")

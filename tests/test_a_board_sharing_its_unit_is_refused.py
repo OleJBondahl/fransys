@@ -43,7 +43,7 @@ def test_a_board_beside_another_device_in_a_unit_is_refused_and_names_the_fix() 
 
 
 def test_a_board_with_no_unit_is_its_own_unit_and_is_not_refused() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cab = d.location("C1", "Cabinet")
     rack = d.device("R1", "DEMO-PCB-IO")
     j1 = d.device("X1", "DEMO-CONN-2P", parent=rack)  # a board is a black box (R2627): a connector of it is what is wired

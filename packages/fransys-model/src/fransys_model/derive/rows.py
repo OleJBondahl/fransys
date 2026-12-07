@@ -37,7 +37,7 @@ class TerminalRow:
     """One terminal of a strip's connection list.
 
     An unused terminal has empty `internal`/`external` tuples; bridged terminals share one
-    `jumper_group` number. `internal_ends` and `external_ends`
+    `bridged_run` number. `internal_ends` and `external_ends`
     are the rendered far-end port designations of those conductors, aligned index for index
     with `internal` and `external`: `internal_ends[i]` is where `internal[i]` goes. After those come
     the open cores landing there (`-W1 GY spare`), which have no conductor. Given a
@@ -53,7 +53,7 @@ class TerminalRow:
     external: tuple[Id[Conductor], ...]
     internal_ends: tuple[str, ...]
     external_ends: tuple[str, ...]
-    jumper_group: int | None
+    bridged_run: int | None
 
 
 @value

@@ -43,7 +43,7 @@ def seal_in_model() -> Model:
     supply = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     s1, s2 = d.device("S1", "DEMO-PB-NO"), d.device("S2", "DEMO-PB-NO")
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
-    with d.function("SEAL", "Seal-in"):
+    with d.group("SEAL", "Seal-in"):
         fr.series(supply[1], s2.sw, s1.sw, k1.coil, supply[2], wire=(BU, 0.75))
         fr.series(s2.sw["B"], k1.co_1["11"], wire=(BU, 0.75))
         fr.series(k1.co_1["14"], k1.coil["A1"], wire=(BU, 0.75))
@@ -58,7 +58,7 @@ def pilot_model(*, crossed: bool = False) -> Model:
     d = fr.design("demo_parts")
     supply = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
-    with d.function("PILOT", "Pilot beside its coil"):
+    with d.group("PILOT", "Pilot beside its coil"):
         fr.series(supply[1], k1.coil, supply[2], wire=(BU, 0.75))
         fr.series(supply[1], k2.coil, k1.co_1["11"], wire=(BU, 0.75))
         fr.series(k1.co_1["14"], supply[2], wire=(BU, 0.75))
@@ -87,7 +87,7 @@ def two_units_model() -> Model:
     d = fr.design("demo_parts")
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     u0, u1 = d.add(_block, "BLK2"), d.add(_block, "BLK1")
-    with d.function("FEED", "Feed"):
+    with d.group("FEED", "Feed"):
         fr.series(k1.co_1["14"], u0.x1[1].outer, wire=(BU, 0.75))
         fr.series(k1.co_1["14"], u1.x1[1].outer, wire=(BU, 0.75))
         fr.series(u0.x1[2].outer, u1.x1[2].outer, wire=(BU, 0.75))

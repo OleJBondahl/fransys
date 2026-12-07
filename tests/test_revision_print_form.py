@@ -44,7 +44,7 @@ def _io_board(s):
     u.revision(1, date="2025-06-01", text="Version one release", created="XX", version=1)
     u.revision(1, date="2026-01-01", text="Version two release", created="XX")
     grp = u.group("BRD", "I/O board")
-    x1 = u.item("DEMO-CONN-2P", tag="X1", group=grp)
+    x1 = u.item("DEMO-CONN-2P", designation="X1", group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", group=grp)
     wire = u.wiring(colour="BU", gauge="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])

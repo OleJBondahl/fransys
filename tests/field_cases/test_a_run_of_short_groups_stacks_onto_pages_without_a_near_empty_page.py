@@ -20,11 +20,11 @@ TODAYS_SCHEMATIC_PAGES = 4  # today's engine on this case, measured 2026-10-18
 
 def short_groups_case_drafts() -> tuple[fr.Design, Location]:
     """The design: `GROUPS` function groups of `LAMPS` demo lamps each across one bridged terminal pair."""
-    d = fr.design("demo_parts", place="R")
+    d = fr.design("demo_parts", location="R")
     room = d.location("R", "Room")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2 * GROUPS, bridged=((1, GROUPS), (GROUPS + 1, 2 * GROUPS)))
     for g in range(1, GROUPS + 1):
-        with d.function(f"F{g}", f"Group {g}"):
+        with d.group(f"F{g}", f"Group {g}"):
             for k in range(1, LAMPS + 1):
                 fr.series(x1[g], d.device(f"H{g}_{k}", "DEMO-LAMP-24"), x1[GROUPS + g], wire=(BU, 0.75))
     return d, room

@@ -77,7 +77,7 @@ def test_two_instances_of_one_release_give_one_nested_row():
     for tag in ("a", "b"):
         u = design.scope(tag, at=design.location(tag.upper(), "Box")).unit("wb-board", version=1, revision=1, interface="1")
         u.revision(1, date="2026-09-26", text="Revision 1", created="OJB")
-        x1 = u.item("DEMO-CONN-2P", tag="X1", group=u.group("BRD", "I/O board"))
+        x1 = u.item("DEMO-CONN-2P", designation="X1", group=u.group("BRD", "I/O board"))
         u.boundary(x1)
         u.unused(x1)
     model = fr.build(parts, design.draft()).model

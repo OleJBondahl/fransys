@@ -35,7 +35,7 @@ def _bank(*, chained: bool, count: int = _COUNT):
     @fr.unit("demo-two-pages", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def bank(u: fr.Design) -> _Io:
         feed = u.terminal_strip("X1", "DEMO-TB-2.5" if chained else "DEMO-TB-2.5-TWIN", 4, interface=True)
-        with u.function("R", "Relays"):
+        with u.group("R", "Relays"):
             relays = [u.device(f"K{i + 1}", "DEMO-RLY-2CO-24") for i in range(count)]
         ends = {}  # chained: a terminal point takes one conductor (R1266), so each terminal's relays chain coil to coil
         for i, relay in enumerate(relays):

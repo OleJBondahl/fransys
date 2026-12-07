@@ -33,7 +33,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-where", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
 def _unit(u: fr.Design) -> _Io:
     feed = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2, interface=True)
-    with u.function("R", "Relay"):
+    with u.group("R", "Relay"):
         coil = u.device("K1", "DEMO-RLY-2CO-24").coil
         fr.series(feed[1].inner, coil["A1"], wire=("WH", 0.75))
         fr.series(feed[2].inner, coil["A2"], wire=("BU", 0.75))
@@ -45,14 +45,14 @@ def _build(*, extra: int = 0) -> fr.BuildResult:
     d = fr.design("demo_parts")
     unit = d.add(_unit, "U1")
     field = d.location("EXT", "External")
-    x0 = d.terminal_strip("X2", "DEMO-TB-2.5", 2, place=field)
+    x0 = d.terminal_strip("X2", "DEMO-TB-2.5", 2, location=field)
     cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
     cable.core(1, x0[1], unit.feed[1])
     cable.core(2, x0[2], unit.feed[2])
     docs = [unit_document(unit), cabinet_document(field)]
     for i in range(extra):
         second = d.location(f"EX{i + 2}", "Another")
-        strip = d.terminal_strip(f"X{9 - i}", "DEMO-TB-2.5", 2, place=second)
+        strip = d.terminal_strip(f"X{9 - i}", "DEMO-TB-2.5", 2, location=second)
         other = d.cable(f"W{i + 2}", "DEMO-CBL-4G1.5", length_m=1)
         ends = (unit.feed[1], unit.feed[2]) if i == 0 else (unit.feed[1].inner, unit.feed[2].inner)
         other.core(1, strip[1], ends[0])
@@ -196,7 +196,7 @@ def test_a_boundary_terminal_wired_in_and_out_leaves_no_conductor_unaccounted() 
     field, cabinet = pump_cabinet(d.scope("pump1", at=d.location("ER", "Engine room")), name="C1")
     fld, grp = d.location("FLD", "Field"), d.group("FLD", "Field wiring")
     wire_field_to_motor(d, field, fld=fld, grp=grp, motor_tag="M1")
-    switch = d.item("DEMO-SWITCH-2P", tag="K1", at=fld, group=grp)
+    switch = d.item("DEMO-SWITCH-2P", designation="K1", at=fld, group=grp)
     wire_field_to_switch(d, field[1], switch.fn("x1")["1"], cable_tag="WM1S")
     result = fr.build(parts, d.draft(), system_document(), unit_document(cabinet))
     assert _accounted(result)

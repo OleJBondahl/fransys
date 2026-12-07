@@ -40,13 +40,15 @@ def _stepped(env: RouteEnv) -> list[Wire]:
     """A straight wire from the stand of each fed marker that stepped out to a free slot, to the near edge of its box (NEXT-SLOT)."""
     out = []
     for m in env.markers:
-        if (start := m.lead_from) is None:
+        if not m.leads:
             continue
+        start = m.leads[0][1]
         step = ((m.x > start[0]) - (m.x < start[0]), (m.y > start[1]) - (m.y < start[1]))
-        if (stop := _near(env, m, start, step)) is None:
-            msg = f"marker {m.net} at pin {m.end.sym}.{m.end.pin} stepped out from {start} but its box does not lie ahead: no lead can join them"
-            raise CoreError(msg)
-        out.append(Wire(m.net, env.page, (start, stop), "straight"))
+        for net, end in m.leads:
+            if (stop := _near(env, m, end, step)) is None:
+                msg = f"marker {m.net} at pin {m.end.sym}.{m.end.pin} stepped out from {end} but its box does not lie ahead: no lead can join them"
+                raise CoreError(msg)
+            out.append(Wire(net, env.page, (end, stop), "straight"))
     return out
 
 

@@ -65,7 +65,7 @@ class _Nothing(NamedTuple):
 def _build() -> fr.BuildResult:
     """A 24 V PSU feeds three lamps; PE on motors M4-M6 (three ports) and M12-M13 (two); a wire P10-P11; a second PSU wired to P8."""
     d = fr.design("demo_parts")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(1, 4)]
         earthed = [d.device(f"M{i}", "DEMO-MOTOR-4KW") for i in (4, 5, 6)]
@@ -131,7 +131,7 @@ def test_a_two_port_earth_net_is_a_wire_as_a_two_port_24v_net_is(model: Model) -
 def test_a_pin_that_stands_a_symbol_is_connected_by_its_stand() -> None:
     """Can-fail (R1289): without the stand clause in `connected_ports` the lone pin, whose peers are all rail terminals, is unconnected."""
     d = fr.design("demo_parts")
-    with d.function("F", "Group"):
+    with d.group("F", "Group"):
         pe = d.terminal_strip("PE", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
         motor = d.device("M1", "DEMO-MOTOR-4KW")
         fr.earth(motor.motor["PE"], pe[1].outer, pe[2].outer)
@@ -145,7 +145,7 @@ def _rail_design(*, flag_second: bool = False, potentials: bool = True, two_unit
     d = fr.design("demo_parts")
 
     def build(owner: fr.Design, *, second: bool) -> None:
-        with owner.function("F", "Group"):
+        with owner.group("F", "Group"):
             live = owner.terminal_strip("X1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=True)
             zero = owner.terminal_strip("A1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True)
             lamp = owner.device("P1", "DEMO-LAMP-24")
@@ -164,8 +164,8 @@ def _rail_design(*, flag_second: bool = False, potentials: bool = True, two_unit
             build(u, second=False)
             return _Nothing()
 
-        d.add(cab, "U1", place=None)
-        d.add(cab, "U2", place=None)
+        d.add(cab, "U1", location=None)
+        d.add(cab, "U2", location=None)
         return d
     build(d, second=True)
     return d
@@ -222,7 +222,7 @@ def _cross_boundary(*, bonded: bool) -> fr.BuildResult:
             fr.series(one.out.outer, two.out.outer, wire=_WIRE)
         return _Nothing()
 
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.add(top, "U1")
     return built_once(d)
@@ -245,7 +245,7 @@ def test_a_group_with_no_potential_is_an_error() -> None:
 def test_a_rail_group_on_a_fused_terminal_is_an_error() -> None:
     """Can-fail: removing the fused branch leaves the finding out; its text names the strip tag, not a file line (N7)."""
     d = fr.design("demo_parts")
-    with d.function("F", "Group"):
+    with d.group("F", "Group"):
         live = d.terminal_strip("X1", "DEMO-TB-FUSE-2.5", 2).run("L", 2, bridged=True, rail=True)
         zero = d.terminal_strip("A1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
@@ -259,7 +259,7 @@ def test_a_rail_group_on_a_fused_terminal_is_an_error() -> None:
 def test_a_group_on_two_potentials_has_none_and_is_an_error() -> None:
     """Can-fail (R911 Q7): a `min()` over the potentials picks one of two and the finding goes."""
     d = fr.design("demo_parts")
-    with d.function("F", "Group"):
+    with d.group("F", "Group"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=live[2], voltage=24)
     expect_codes(built_once(d), "RAIL_WITHOUT_POTENTIAL", "NET_SHORTED", "NET_POTENTIAL_CONFLICT")
@@ -268,7 +268,7 @@ def test_a_group_on_two_potentials_has_none_and_is_an_error() -> None:
 def _flagged_strip_case(lamps: int) -> Model:
     """`lamps` lamp pins wired to the one flagged terminal of a strip, on 24 V."""
     d = fr.design("demo_parts")
-    with d.function("F", "Group"):
+    with d.group("F", "Group"):
         flag = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 1).run("L", 1, rail=True)
         zero = d.terminal_strip("A1", "DEMO-TB-2.5", lamps).run("L", lamps)
         devices = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(1, lamps + 1)]
@@ -311,7 +311,7 @@ def _rail_box(u: fr.Design) -> _Rail:
 
 def test_a_port_that_ends_a_boundary_rail_wire_maps_to_the_inside_pins_that_stand_its_symbol(tmp_path: Path) -> None:
     """Can-fail (R2963): a `rail_drawn_by` that drops the boundary-wired terminal port loses the inner pin the wire's other end reaches."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     box = d.add(_rail_box, "U1")
     terminal = box.rail
@@ -329,7 +329,7 @@ def test_a_port_that_ends_a_boundary_rail_wire_maps_to_the_inside_pins_that_stan
 
 def _pe_cabinet(tmp_path: Path, *, hide: bool = False) -> fr.BuildResult:
     """A flagged PE strip with its jumper, a motor wired to A1 whose PE pin is wired to the strip, and A1:4 wired to A2."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=True)
     motor = d.device("M1", "DEMO-MOTOR-4KW")
@@ -409,12 +409,12 @@ def test_hide_pe_leaves_no_pe_pin_ink_on_the_motor_page(tmp_path: Path) -> None:
 
 def _fused_rails(*, parallel: bool = False) -> tuple[Model, dict[str, Id[Port]]]:
     """A supply and two fuses, in series or in parallel; each fed net declares a supply name and holds three ports."""
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     d.location("PLANT", "Plant")
     l0 = d.location("L0", "Lamps")
     psu = d.device("T1", "DEMO-PSU-24")
     f1, f2 = d.device("F1", "DEMO-FUSE-DC-160"), d.device("F2", "DEMO-FUSE-DC-160")
-    lamps = [d.device(f"H{i}", "DEMO-LAMP-24", place=l0).lamp for i in range(4)]
+    lamps = [d.device(f"H{i}", "DEMO-LAMP-24", location=l0).lamp for i in range(4)]
     plus, minus = psu.output["+"], psu.output["-"]
     d.dc_supply("S", plus=plus, minus=minus, voltage=24)
     d.dc_supply("S2", plus=f1[2], minus=minus, voltage=24, names=("V1", "0V"))
@@ -451,7 +451,7 @@ def test_a_net_reached_through_two_fuses_at_one_distance_prints_its_plain_name()
 
 def _lamps_fed(d: fr.Design, feed: Any, *taps: Any) -> None:
     """A 24 V PSU wired to `feed`, and one lamp per tap wired to it and to the PSU's 0 V."""
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"H{k}", "DEMO-LAMP-24") for k in range(1, len(taps) + 1)]
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
@@ -471,7 +471,7 @@ def _stand_kinds(model: Model) -> dict[str, PowerKind]:
 
 
 def _bridged_strip(title: str, strip: str, part: str, **run: Any) -> tuple[fr.Design, Location, Any]:
-    d = fc_design(title, place="CAB")
+    d = fc_design(title, location="CAB")
     cab = d.location("CAB", "Cabinet")
     return d, cab, d.terminal_strip(strip, part).run("24V", 2, bridged=True, **run)
 
@@ -499,7 +499,7 @@ def test_a_flagged_rail_keeps_its_symbols_at_each_device_pin_whose_terminal_is_b
 
 
 def _earthed_motors(*, flagged: bool) -> dict[str, PowerKind]:
-    d = fc_design("PE", place="CAB")
+    d = fc_design("PE", location="CAB")
     cab = d.location("CAB", "Cabinet")
     bar = d.terminal_strip("XP", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 3, bridged=True, rail=flagged)
     m1, m2 = d.device("M1", "DEMO-MOTOR-4KW"), d.device("M2", "DEMO-MOTOR-4KW")
@@ -524,7 +524,7 @@ def test_a_flagged_pe_strip_keeps_its_symbols_at_each_device_pe_pin() -> None:
 
 @pytest.mark.rule("G08-POWER")
 def test_a_pin_wired_to_a_bridged_terminal_prints_the_potential_of_the_whole_net() -> None:
-    d = fc_design("Text", place="CAB")
+    d = fc_design("Text", location="CAB")
     cab = d.location("CAB", "Cabinet")
     run = d.terminal_strip("XF", "DEMO-TB-2.5", 3, bridged=True)
     _lamps_fed(d, run[1].inner, run[2].inner, run[3].inner)

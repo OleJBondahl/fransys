@@ -61,7 +61,7 @@ def test_a_switchs_own_part_beats_its_holder() -> None:
 
 def test_no_part_states_it_gives_none_and_a_contact_is_never_asked() -> None:
     plant, head, _, switches = _head_with_blocks(None)
-    contact = plant.function(head, "no", kind=FunctionKind.CONTACT_NO)
+    contact = plant.function(head, "no", kind=FunctionKind.CONTACT_MAKE)
     model = plant.model()
     assert operated_by(model, switches[0]) is None
     assert operated_by(model, contact) is None

@@ -38,7 +38,7 @@ _SURFACE = {
     "Cable": _CABLE,
 }
 _SPELLING = re.compile(r"(\w+)\.(\w+)(?:\((\w+)=\))?")
-_ABSENT_FROM_DESIGN = ("item", "strip", "wiring", "link", "supply", "scope", "group")
+_ABSENT_FROM_DESIGN = ("item", "strip", "wiring", "link", "supply", "scope")
 
 
 def engine_names() -> set[str]:

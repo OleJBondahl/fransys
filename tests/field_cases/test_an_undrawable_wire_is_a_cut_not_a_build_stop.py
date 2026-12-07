@@ -27,7 +27,7 @@ def _shape() -> fr.Design:
         feed = x1.run("feed", n, bridged=True)
         common = x1[n + 1].inner  # the common point takes one conductor: its wires chain from pin to pin
         for i in range(_FUNCTIONS):
-            with u.function(f"F{i + 1}", f"Function {i + 1}"):
+            with u.group(f"F{i + 1}", f"Function {i + 1}"):
                 for j in range(_RELAYS):
                     k = u.device(f"K{i + 1}{j + 1}", "DEMO-RLY-2CO-24")
                     h = u.device(f"H{i + 1}{j + 1}", "DEMO-LAMP-24")

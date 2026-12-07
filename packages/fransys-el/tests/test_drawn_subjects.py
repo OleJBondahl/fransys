@@ -24,9 +24,9 @@ pytestmark = pytest.mark.rule("DRAWING-SUBJECT")
 
 
 def _built():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         k = d.device("K1", "DEMO-CTR-3P-NC")
         lamp = d.device("P1", "DEMO-LAMP-24")
         psu = d.device("T1", "DEMO-PSU-24-OK")
@@ -51,9 +51,9 @@ def test_each_picked_symbol_drawn_has_its_lead_function() -> None:
 
 
 def test_a_power_symbol_is_absent() -> None:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 2, bridged=True, rail=True)
         d.dc_supply("S", plus=rail[1], minus=zero[1], voltage=24)
@@ -79,7 +79,7 @@ def test_a_terminal_and_a_text_owner_have_a_subject() -> None:
 
 
 def test_a_pin_view_gives_the_function_of_its_port() -> None:
-    d = fr.design("demo_parts", place="EXT")
+    d = fr.design("demo_parts", location="EXT")
     ext = d.location("EXT", "External")
     d.device("K1", "DEMO-SWITCH-2P", external=True)
     near = d.device(None, "DEMO-CONN-2P", name="p1")

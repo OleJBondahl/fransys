@@ -26,7 +26,7 @@ class _Open(NamedTuple):
 def _cabinet(d: fr.Design) -> _Open:
     """A cabinet unit that places the board twice, in two function blocks, both as `U1`."""
     for block in ("RUN", "LAMPS"):
-        with d.function(block, block):
+        with d.group(block, block):
             d.add(_board, "U1")
     return _Open()
 
@@ -34,9 +34,9 @@ def _cabinet(d: fr.Design) -> _Open:
 @cache
 def _built(pair: tuple[str, str]) -> fr.BuildResult:
     """The design's build for one pair of tags, made by the test that reads it: another test's expected codes never cover it."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     for block, tag in zip(("RUN", "LAMPS"), pair, strict=True):
-        with d.function(block, block):
+        with d.group(block, block):
             d.add(_board, tag)
     return fr.build(d)
 
@@ -50,7 +50,7 @@ def test_distinct_tags_are_no_duplicate() -> None:
 
 
 def test_the_duplicate_message_prints_the_item_not_its_key() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.add(_cabinet, "CAB")
     result = fr.build(d)
     expect_codes(result, "DESIGNATION_DUPLICATE", "PRODUCT_DESIGNATION_DUPLICATE")

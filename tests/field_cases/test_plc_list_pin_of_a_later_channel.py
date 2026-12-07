@@ -12,7 +12,7 @@ _PINS = {"ai_1": ("1", "2"), "ai_2": ("5", "6"), "ai_3": ("3", "4"), "ai_4": ("7
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     card = d.device("A2", "DEMO-PLC-AI-4")
     for number, (channel, pins) in enumerate(_PINS.items(), start=1):

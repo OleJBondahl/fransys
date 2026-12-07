@@ -83,7 +83,7 @@ def test_items_and_their_functions(result: fr.BuildResult) -> None:
     ka_functions = {fn.name: fn for fn in functions.values() if fn.item == by_name["Ka"]}
     assert set(ka_functions) == {"coil", "co_1", "co_2"}
     assert ka_functions["coil"].kind is fr.derive.FunctionKind.COIL
-    assert ka_functions["co_1"].kind is fr.derive.FunctionKind.CONTACT_CO
+    assert ka_functions["co_1"].kind is fr.derive.FunctionKind.CONTACT_CHANGEOVER
 
     (terminal_fn,) = (fn for fn in functions.values() if fn.kind is fr.derive.FunctionKind.TERMINAL)
     assert terminal_fn.item == by_name["1"]

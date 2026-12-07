@@ -19,8 +19,8 @@ def _build(revision: int, *, place: str | None, both: bool = False) -> fr.BuildR
     for n in range(1, revision + 1):
         d.revision(n, date="2026-10-16", text="Issue", created="XX")
     csn = d.location("CSN", "Cabinet")
-    k1 = d.device("K1", "DEMO-CTRL-8", place=csn if place else None)
-    x1 = d.device("X1", "DEMO-CONN-2P", place=csn if place and both else None)
+    k1 = d.device("K1", "DEMO-CTRL-8", location=csn if place else None)
+    x1 = d.device("X1", "DEMO-CONN-2P", location=csn if place and both else None)
     fr.series(k1.X1["1"], x1["1"], wire=(BK, 0.5))
     return fr.build(d)
 

@@ -25,9 +25,9 @@ pytestmark = pytest.mark.rule("DRAWING-SUBJECT")
 
 @folded
 def _model():
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         k = d.device("K1", "DEMO-CTR-3P-NC")
         lamp = d.device("P1", "DEMO-LAMP-24")
     fr.series(k.coil["A1"], lamp.lamp["1"], wire=(BU, 0.5))
@@ -78,10 +78,10 @@ def test_a_text_has_the_function_of_the_symbol_it_annotates() -> None:
 
 
 def _item_box_build() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 1).run("L", 1)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         m1 = d.device("M1", "DEMO-RED-2IN")
     fr.series(psu.output["+"], m1.in_1["1+"], wire=(BU, 1.5))

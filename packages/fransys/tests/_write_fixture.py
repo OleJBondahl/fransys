@@ -21,9 +21,9 @@ def main(work: Path) -> None:
     c1 = d.location("C1", "Demo cabinet")
     sup = d.group("SUP", "Supply")
     for n in (1, 2):
-        housing = d.item("DEMO-CONN-2P", tag=f"X{n}0", at=c1, group=sup)
-        loose = d.item("DEMO-CONN-2P", tag=f"X{n}1", at=c1, group=sup)
-        cable = d.cable("DEMO-CBL-4G1.5", tag=f"W{n}", at=c1)
+        housing = d.item("DEMO-CONN-2P", designation=f"X{n}0", at=c1, group=sup)
+        loose = d.item("DEMO-CONN-2P", designation=f"X{n}1", at=c1, group=sup)
+        cable = d.cable("DEMO-CBL-4G1.5", designation=f"W{n}", at=c1)
         cable.core(1, housing.fn("x1")["1"], loose.fn("x1")["1"])
         cable.core(2, housing.fn("x1")["2"], loose.fn("x1")["2"])
 

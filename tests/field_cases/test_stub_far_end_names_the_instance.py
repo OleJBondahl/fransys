@@ -16,7 +16,7 @@ def _port(model: fr.Model, device: fr.Device, name: str) -> Any:
 
 
 def test_each_far_end_carries_its_instance_tag() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     a = d.add(_board, "U1")
     b = d.add(_board, "U2")

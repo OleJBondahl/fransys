@@ -11,7 +11,7 @@ from fransys_model.kernel import Origin
 if TYPE_CHECKING:
     from types import FrameType
 
-_SKIPPED = frozenset({"fransys_author", "contextlib"})  # contextlib runs a `with d.function(...)` entry
+_SKIPPED = frozenset({"fransys_author", "contextlib"})  # contextlib runs a `with d.group(...)` entry
 
 
 def _hidden(frame: FrameType) -> bool:

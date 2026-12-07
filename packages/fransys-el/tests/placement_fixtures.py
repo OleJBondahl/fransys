@@ -53,10 +53,10 @@ def _demo_design() -> fr.Design:
     q1 = d.device("Q1", "DEMO-MCB-3P")
     m1 = d.device("M1", "DEMO-MOTOR-4KW")
     a1 = d.device("A1", "DEMO-PLC-DI-16")
-    with d.function("CTRL", "Relay control"):
+    with d.group("CTRL", "Relay control"):
         fr.series(dc.plus, s1.sw, k1.coil, dc.minus, wire=(BU, 0.75))
-        fr.series(dc.plus, k1.co_1.no, a1, wire=(BU, 0.75))
-    with d.function("POWER", "Motor feed"):
+        fr.series(dc.plus, k1.co_1.make, a1, wire=(BU, 0.75))
+    with d.group("POWER", "Motor feed"):
         fr.series(x1, q1.element, m1.motor, wire=(BU, 2.5))
     return d
 
@@ -78,26 +78,26 @@ def _strip(p: _Parts) -> None:
     assert p.x1 is not None
     s2 = p.d.device("S2", "DEMO-PB-NO")
     s3 = p.d.device("S3", "DEMO-PB-NO")
-    with p.d.function("FEED", "Strip feed"):
+    with p.d.group("FEED", "Strip feed"):
         fr.series(s2.sw["A"], p.x1[1].inner, wire=(BU, 0.75))
         fr.series(p.x1[1].outer, s3.sw["A"], wire=(BU, 0.75))
-    with p.d.function("LOAD", "Strip load"):
+    with p.d.group("LOAD", "Strip load"):
         fr.series(s2.sw["B"], s3.sw["B"], wire=(BU, 0.75))
 
 
 def _relay(p: _Parts) -> None:
     s1 = p.d.device("S1", "DEMO-PB-NO")
     k1 = p.d.device("K1", "DEMO-RLY-2CO-24")
-    with p.d.function("RELAY", "Relay"):
+    with p.d.group("RELAY", "Relay"):
         fr.series(s1.sw["B"], k1.coil["A1"], wire=(BU, 0.75))
         fr.series(k1.coil["A2"], s1.sw["A"], wire=(BU, 0.75))
-        fr.series(k1.co_1.no, k1.co_2.no, wire=(BU, 0.75))
+        fr.series(k1.co_1.make, k1.co_2.make, wire=(BU, 0.75))
 
 
 def _three_pole(p: _Parts) -> None:
     q1 = p.d.device("Q1", "DEMO-MCB-3P")
     q2 = p.d.device("Q2", "DEMO-MCB-3P")
-    with p.d.function("BREAKERS", "Breaker pair"):
+    with p.d.group("BREAKERS", "Breaker pair"):
         if p.crossed:
             fr.series(q1.element["2"], q2.element["3"], wire=(BU, 2.5))
             fr.series(q1.element["4"], q2.element["1"], wire=(BU, 2.5))
@@ -109,7 +109,7 @@ def _three_pole(p: _Parts) -> None:
 def _generic(p: _Parts) -> None:
     b1 = p.d.device("B1", "DEMO-SENSOR-2W")
     a2 = p.d.device("A2", "DEMO-PLC-DI-2")
-    with p.d.function("SENSE", "Two-wire sensor"):
+    with p.d.group("SENSE", "Two-wire sensor"):
         fr.series(b1.sig["2"], a2.di_1["1"], wire=(BU, 0.75))
 
 
@@ -120,7 +120,7 @@ def _unit(p: _Parts) -> None:
     s5 = p.d.device("S5", "DEMO-PB-NO")
     s8 = p.d.device("S8", "DEMO-PB-NO")
     s9 = p.d.device("S9", "DEMO-PB-NO")
-    with p.d.function("FIELD", "Unit feed"):
+    with p.d.group("FIELD", "Unit feed"):
         fr.series(io.X1[1].inner, s4.sw["A"], wire=(BU, 0.75))
         fr.series(io.X1[1].outer, s5.sw["A"], wire=(BU, 0.75))
         fr.series(s4.sw["B"], io.X1[2].inner, wire=(BU, 0.75))

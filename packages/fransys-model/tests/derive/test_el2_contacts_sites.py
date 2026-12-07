@@ -85,21 +85,21 @@ def _planted() -> tuple[Any, dict[str, Id[Any]]]:
     """Contacts of every kind, a head over two switch blocks, a connector with every conductor."""
     plant, ids = Plant(), {}
     k = FunctionKind
-    no = _part(plant, "no", k.CONTACT_NO, {"13": G, "14": G}, [("13", "14", None)])
-    nc = _part(plant, "nc", k.CONTACT_NC, {"21": G, "22": G}, [("21", "22", None)])
+    no = _part(plant, "no", k.CONTACT_MAKE, {"13": G, "14": G}, [("13", "14", None)])
+    nc = _part(plant, "nc", k.CONTACT_BREAK, {"21": G, "22": G}, [("21", "22", None)])
     co = _part(
         plant,
         "co",
-        k.CONTACT_CO,
+        k.CONTACT_CHANGEOVER,
         {"11": C, "12": B, "14": M},
         [("11", "12", None), ("11", "14", None)],
     )
     head = plant.item("head", part=_part(plant, "head", k.GENERIC, {}, [], op=OperatedBy.MUSHROOM).id)
     sw_nc = _part(plant, "sw_nc", k.SWITCH, {"31": G, "32": G}, [("31", "32", CLOSED)])
     sw_no = _part(plant, "sw_no", k.SWITCH, {"43": G, "44": G}, [("43", "44", OPEN)])
-    ids["no"] = _device(plant, "no", no, kind=k.CONTACT_NO)
-    ids["nc"] = _device(plant, "nc", nc, kind=k.CONTACT_NC)
-    ids["co"] = _device(plant, "co", co, kind=k.CONTACT_CO)
+    ids["no"] = _device(plant, "no", no, kind=k.CONTACT_MAKE)
+    ids["nc"] = _device(plant, "nc", nc, kind=k.CONTACT_BREAK)
+    ids["co"] = _device(plant, "co", co, kind=k.CONTACT_CHANGEOVER)
     ids["sw_nc"] = _device(plant, "sw_nc", sw_nc, head, kind=k.SWITCH)
     ids["sw_no"] = _device(plant, "sw_no", sw_no, head, kind=k.SWITCH)
     ids["coil"] = plant.function(plant.item("coil"), "fn", kind=k.COIL)
@@ -167,6 +167,6 @@ def test_the_switches_one_head_moves_are_a_group_led_by_the_first() -> None:
         assert lead_switch(MODEL, IDS[other]) is None
 
 
-def test_a_used_pin_is_where_a_wire_core_or_lead_lands_not_a_jumper() -> None:
+def test_a_used_pin_is_where_a_wire_or_core_lands_not_a_jumper() -> None:
     item = functions(MODEL)[IDS["conn"]].item
-    assert sorted(ports(MODEL)[p].name for p in used_pins(MODEL, item)) == ["core", "lead", "wire"]
+    assert sorted(ports(MODEL)[p].name for p in used_pins(MODEL, item)) == ["core", "wire"]

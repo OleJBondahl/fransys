@@ -14,12 +14,12 @@ from fransys_model.vocab.tables import functions, items, ports
 
 def _built(mpn: str, plus: str, minus: str):
     """The built model: two supplies of `mpn` from terminals into one redundancy module."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.layout.profile(hide_unused_pins=True)
     cab = d.location("CAB", "Cabinet")
     ac = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     live, neutral = ac.run("L", 2, bridged=True), ac.run("N", 2, bridged=True)
-    with d.function("G", "Supply"):
+    with d.group("G", "Supply"):
         m1 = d.device("M1", "DEMO-RED-2IN")
         psus = [d.device(f"G{n}", mpn) for n in (1, 2)]
     for n, psu in enumerate(psus, start=1):

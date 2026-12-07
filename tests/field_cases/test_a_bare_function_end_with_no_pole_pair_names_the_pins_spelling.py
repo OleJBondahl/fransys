@@ -37,7 +37,7 @@ def _series_parts(root: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[fr.Desig
     )
     (package / "parts" / "sensor3w.toml").write_text(_PART, encoding="utf-8")
     monkeypatch.syspath_prepend(str(root))
-    d = fr.design("fieldcase_bare_fn_parts", "demo_parts", place="CAB")
+    d = fr.design("fieldcase_bare_fn_parts", "demo_parts", location="CAB")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
     cable = d.cable("W1", "DEMO-CBL-3X0.34")
     sensor = d.device("B1", "PLANT-SENS-3W")

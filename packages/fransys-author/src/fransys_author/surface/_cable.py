@@ -255,38 +255,42 @@ class Cables:
 
     def cable(  # noqa: PLR0913 -- the call's own spec signature, keyword-only facts [public keyword API kept, decision 0444]
         self: "Design",
-        tag: str | None,
+        designation: str | None,
         part: str | type[Device],
         *,
         length_m: float | str | Decimal | None = None,
-        place: Location | EllipsisType | None = ...,
+        location: Location | EllipsisType | None = ...,
         parent: Device | None = None,
         name: str | None = None,
         external: bool = False,
         drawn_with: UnitHandle | None = None,
     ) -> Cable:
-        """Add cable `tag` (printed `-tag`) of `part`; `length_m` is metres, stored as whole mm.
+        """Add cable `designation` (printed `-tag`) of `part`; `length_m` is metres, stored as whole mm.
 
         Does not take a prefixed tag or length_mm. `None` needs `name=`; `external=True` flags it.
         """
-        name = floating_name(tag, name, "cable")
+        name = floating_name(designation, name, "cable")
         mm = _length_mm(length_m)
         parent_id = None if parent is None else cable_parent_item(parent)
         unit = drawn_with_unit(
-            self._engine, drawn_with, external=external, who=("d.cable", name or tag or ""), parent=None if parent_id is None else parent_id.id
+            self._engine,
+            drawn_with,
+            external=external,
+            who=("d.cable", name or designation or ""),
+            parent=None if parent_id is None else parent_id.id,
         )
-        key = self._claim(name or tag or "", per_function=True)
+        key = self._claim(name or designation or "", per_group=True)
         engine = self._engine.cable(
             part_mpn(part),
             name=key,
-            tag=tag,
+            designation=designation,
             length_mm=mm,
-            at=self._place_node(place),
+            at=self._place_node(location),
             group=self._group,
             parent=parent_id,
             external=external,
             drawn_with=unit,
         )
-        made = Cable(name or tag or "", engine)
+        made = Cable(name or designation or "", engine)
         made._ledger = self._ledger
         return made

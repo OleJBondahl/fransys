@@ -13,10 +13,10 @@ from fransys_model.layout import LinkMarker, PowerSymbol, layout_of
 
 def _build(*, attached: bool) -> fr.BuildResult:
     """The shape above, one cabinet document."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     x1: Any = None
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         lamps = [d.device(f"P{n}", "DEMO-LAMP-24") for n in (1, 2, 3)]
         if attached:
             x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 1)

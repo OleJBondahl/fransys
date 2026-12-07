@@ -129,7 +129,7 @@ def test_a_two_pole_switch_lists_each_pole_by_its_rest_and_is_a_group_of_one() -
 def test_a_switch_with_no_operator_and_a_contact_have_no_group() -> None:
     plant = Plant()
     sw = _switch(plant, "plain", _part(plant, "plain", None, FunctionKind.SWITCH, [("1", "2", CLOSED)]))
-    contact = plant.function(plant.item("k"), "no", kind=FunctionKind.CONTACT_NO)
+    contact = plant.function(plant.item("k"), "no", kind=FunctionKind.CONTACT_MAKE)
     model = plant.model()
     assert operating_item(model, sw) is None
     assert actuated_group(model, sw) == ()

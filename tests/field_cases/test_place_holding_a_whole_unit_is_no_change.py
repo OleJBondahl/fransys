@@ -24,8 +24,8 @@ def _build(*, place: bool) -> fr.BuildResult:
     @fr.unit(_NAME, revision=1, interface_version=1, date="2026-10-06", text="Issue", by="XX")
     def placed(u: fr.Design) -> _Open:
         c1 = u.location("C1", "Place") if place else None
-        u.device("PF1", "DEMO-LAMP-24", place=c1)
-        u.device("PF2", "DEMO-LAMP-24", place=c1)
+        u.device("PF1", "DEMO-LAMP-24", location=c1)
+        u.device("PF2", "DEMO-LAMP-24", location=c1)
         return _Open()
 
     d = fr.design("demo_parts")
@@ -56,7 +56,7 @@ def _leaf(u: fr.Design) -> _Boundary:
 @fr.unit("holder", revision=1, interface_version=1, date="2026-11-19", text="Issue", by="XX", title="Holder", number="H-1")
 def _holder(u: fr.Design) -> _Open:
     """The leaf placed once under a function scope of the holder."""
-    with u.function("S1", "Scope one"):
+    with u.group("S1", "Scope one"):
         u.add(_leaf, "U1")
     return _Open()
 

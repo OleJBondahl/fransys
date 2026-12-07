@@ -13,11 +13,11 @@ from fransys_model.layout import PowerSymbol, layout_of
 
 
 def _built() -> fr.BuildResult:
-    d = fc_design("Fused", place="CAB", date="2026-11-24")
+    d = fc_design("Fused", location="CAB", date="2026-11-24")
     cab = d.location("CAB", "Cabinet")
     xf = d.terminal_strip("XF", "DEMO-TB-FUSE-2.5", 2, bridged=True)
     xg = d.terminal_strip("XG", "DEMO-TB-2.5", 2)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     dc = d.dc_supply("S", psu)

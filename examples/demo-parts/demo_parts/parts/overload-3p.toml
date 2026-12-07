@@ -29,7 +29,7 @@ type = "overload"
 
 [[function]]
 name = "aux"
-kind = "contact_nc"
+kind = "contact_break"
 symbol = "break-contact"
 ports = [
     { name = "95", role = "generic", symbol_port = "in" },

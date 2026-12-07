@@ -9,7 +9,7 @@ class_code = "S"
 
 [[function]]
 name = "pole"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "1", role = "generic", symbol_port = "in" },

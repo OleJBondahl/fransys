@@ -36,7 +36,7 @@ def _field(d: Design) -> tuple[Any, Any, Any]:
 
 
 def test_cores_map_in_order_and_the_gnye_core_goes_to_the_pe_port(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     q1, x1, m1 = _field(d)
     w1 = d.cable("W1", FOUR, length_m=5)
     fr.series(q1.main, x1, w1, m1, wire=WIRE)
@@ -48,7 +48,7 @@ def test_cores_map_in_order_and_the_gnye_core_goes_to_the_pe_port(lib: Draft) ->
 
 
 def test_gnye_core_goes_to_the_pe_port(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     q1, x1, m1 = _field(d)
     fr.series(q1.main, x1, d.cable("W1", FOUR), m1, wire=WIRE)
     cores = core_ends(d)
@@ -89,7 +89,7 @@ def test_a_terminal_means_its_outer_port(lib: Draft) -> None:
 def test_a_colour_twice_lists_the_numbers_and_a_missing_one_lists_the_colours(lib: Draft) -> None:
     d = design(lib)
     m1 = d.device("M1", "TEST-MOTOR-3P")
-    two_bk = d._engine.cable(THREE, name="W9", tag="W9")
+    two_bk = d._engine.cable(THREE, name="W9", designation="W9")
     two_bk._core_colours = (BK, BN, BK)  # the stub parts hold no doubled colour
     w9 = Cable("W9", two_bk)
     with pytest.raises(AuthorError, match=r"W9 has 2 BK cores, numbers \[1, 3\]: say the number"):
@@ -153,7 +153,7 @@ def test_no_pe_port_leaves_the_gnye_core_spare(lib: Draft) -> None:
 def test_fewer_cores_than_poles_raises(lib: Draft) -> None:
     d = design(lib)
     q1, m1 = d.device("Q1", "TEST-MCB-3P"), d.device("M1", "TEST-MOTOR-3P")
-    two = d._engine.cable(THREE, name="W2", tag="W2")
+    two = d._engine.cable(THREE, name="W2", designation="W2")
     two._core_colours = (BN, BU)
     with pytest.raises(AuthorError, match="W2 has 2 free cores for 3 poles"):
         fr.series(q1.main, Cable("W2", two), m1, wire=WIRE)
@@ -168,22 +168,22 @@ def test_cable_and_core_say_what_they_do_not_do() -> None:
 
 
 def test_the_series_equals_the_engine_script(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     q1, x1, m1 = _field(d)
     fr.series(q1.main, x1, d.cable("W1", FOUR, length_m=5), m1, wire=WIRE)
 
-    twin = design(lib, place="C1")
+    twin = design(lib, location="C1")
     engine = twin._engine
     at = twin._place_node(twin.location("C1", ""))
-    q = engine.item("TEST-MCB-3P", tag="Q1", name="Q1", at=at)
-    m = engine.item("TEST-MOTOR-3P", tag="M1", name="M1", at=at)
+    q = engine.item("TEST-MCB-3P", designation="Q1", name="Q1", at=at)
+    m = engine.item("TEST-MOTOR-3P", designation="M1", name="M1", at=at)
     strip = engine.strip("X1", at=at)
     terminals = [strip.terminal("TEST-TERM", index=n) for n in (1, 2, 3)]
     pe = strip.terminal("TEST-TERM-PE", index=4)
     wiring = engine.wiring(colour="BK", gauge="2.5")
     for a, t in zip("246", terminals, strict=True):
         wiring(q.fn("main")[a], t.inner)
-    cable = engine.cable(FOUR, name="W1", tag="W1", length_mm=5000, at=at)
+    cable = engine.cable(FOUR, name="W1", designation="W1", length_mm=5000, at=at)
     for index, (t, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(index, t.outer, m.fn("load")[pin])
     cable.core(4, pe.outer, m.fn("load")["PE"])
@@ -196,7 +196,7 @@ def test_the_series_equals_the_engine_script(lib: Draft) -> None:
 
 
 def test_a_strip_after_a_cable_is_entered_from_its_field_side(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     q1 = d.device("Q1", "TEST-MCB-3P")
     x1, x2 = d.terminal_strip("X1", "TEST-TERM"), d.terminal_strip("X2", "TEST-TERM")
     fr.series(q1.main, x1, d.cable("W1", FOUR), x2, wire=WIRE)

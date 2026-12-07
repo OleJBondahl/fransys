@@ -51,7 +51,7 @@ def _rail_ends(model: Model, conductor: Conductor, sets: tuple[frozenset[Id[Func
 
 
 def _wires(model: Model) -> tuple[Conductor, ...]:
-    """The conductors a drawing connects: no jumper and no rail bond (`drawn_conductors`)."""
+    """The conductors a drawing connects: no bridge and no rail bond (`drawn_conductors`)."""
     drawn = drawn_conductors(model)
     return tuple(c for c in conductors(model).values() if c.id in drawn)
 

@@ -189,8 +189,8 @@ def _wire_field_terminal(d, u, c1, grp, n=1):
     terminal = u.strip(f"X{n}", at=c1).terminal("DEMO-TB-2.5", group=grp)
     u.boundary(terminal)
     fld, fld_grp = d.location(f"FLD{sfx}", "Field"), d.group(f"FLD{sfx}", "Field wiring")
-    motor = d.item("DEMO-MOTOR-4KW", tag=f"M{n}", at=fld, group=fld_grp)
-    d.cable("DEMO-CBL-4G1.5", tag=f"WM{n}", length_mm=15000).core(1, terminal.outer, motor["U"])
+    motor = d.item("DEMO-MOTOR-4KW", designation=f"M{n}", at=fld, group=fld_grp)
+    d.cable("DEMO-CBL-4G1.5", designation=f"WM{n}", length_mm=15000).core(1, terminal.outer, motor["U"])
     return fld
 
 
@@ -209,8 +209,8 @@ def _unit_design(*, strip, rack):
         # unit's boundary to a top-level motor, as the worked example's field terminals are
         _wire_field_terminal(d, u, c1, grp)
     if rack:
-        rack_item = u.item(None, tag="U1", at=c1, group=grp)
-        u.item("DEMO-PLC-DO-2", tag="KE1", name="do", parent=rack_item, position=1, at=c1, group=grp)
+        rack_item = u.item(None, designation="U1", at=c1, group=grp)
+        u.item("DEMO-PLC-DO-2", designation="KE1", name="do", parent=rack_item, position=1, at=c1, group=grp)
     return fr.build(parts, d.draft(), system_document(), unit_document(u)), u
 
 

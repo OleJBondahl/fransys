@@ -19,7 +19,7 @@ def _board(d: fr.Design) -> _Io:
 
 
 def test_a_loop_over_pins_lands_core_n_on_pin_n_at_both_ends() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     a, b = d.add(_board, "U1"), d.add(_board, "U2")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=2)
     for core, (pin_a, pin_b) in enumerate(zip(a.X1.pins, b.X1.pins, strict=True), start=1):

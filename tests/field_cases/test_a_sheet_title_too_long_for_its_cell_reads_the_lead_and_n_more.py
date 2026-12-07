@@ -22,11 +22,11 @@ _TEXTS = (
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     relays, supplies = [], []
     for i, text in enumerate(_TEXTS, 1):
-        with d.function(f"F{i}", text):
+        with d.group(f"F{i}", text):
             relays.append(d.device(f"K{i}", "DEMO-RLY-2CO-24"))
             if i == 1:
                 supplies.append(d.device("T1", "DEMO-PSU-24"))

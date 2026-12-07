@@ -1,5 +1,7 @@
 """The kernel stamps and checks the schema version a domain registered (model-0251)."""
 
+import re
+
 import pytest
 from canon_probes import make_item, make_owner, model_of
 
@@ -89,3 +91,34 @@ def test_no_registered_version_stops_freeze_and_from_data(monkeypatch: pytest.Mo
         freeze(Draft())
     with pytest.raises(SchemaError, match="no schema version is registered"):
         from_data({"schema_version": 1, "aliases": [], "tables": {}})
+
+
+def test_version_one_is_accepted_and_a_bad_or_second_version_names_its_kind(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fails if 1 is refused, or a refusal's text or `kind` changes."""
+    monkeypatch.setattr(registry._Reg, "schema_version", None)
+    register_schema_version(1)
+    assert registry.registered_schema_version() == 1
+    with pytest.raises(SchemaError, match=re.escape("the schema version is already registered as 1, not 2")) as second:
+        register_schema_version(2)
+    assert second.value.kind == "schema_version"
+    monkeypatch.setattr(registry._Reg, "schema_version", None)
+    with pytest.raises(SchemaError, match=re.escape("the schema version must be an int of 1 or more, not 0")) as bad:
+        register_schema_version(0)
+    assert bad.value.kind == "schema_version"
+
+
+def test_namespaces_refuse_core_and_a_different_order_with_text_and_kind(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fails if a refusal's text or `kind` changes, or the same order stops being a no-op."""
+    monkeypatch.setattr(registry._Reg, "namespaces_after_core", ())
+    with pytest.raises(SchemaError, match=re.escape("`core` is implicit and always first, so it is not registered")) as core:
+        registry.register_namespaces("facet", "core")
+    assert core.value.kind == "core"
+    registry.register_namespaces("a", "b")
+    registry.register_namespaces("a", "b")
+    text = "namespaces are already registered as ('a', 'b'), not ('c', 'd')"
+    with pytest.raises(SchemaError, match=re.escape(text)) as other:
+        registry.register_namespaces("c", "d")
+    assert other.value.kind == "c"
+    with pytest.raises(SchemaError, match=re.escape("namespaces are already registered as ('a', 'b'), not ()")) as empty:
+        registry.register_namespaces()
+    assert empty.value.kind == "core"

@@ -6,7 +6,7 @@ from fransys_model.derive import boards, item_designation, terminal_strips
 
 
 def test_strips_and_boards_list_x2_before_x10_whatever_their_ids() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     for tag in ("X10", "X2", "X1"):
         d.terminal_strip(tag, "DEMO-TB-2.5", 1)
     for tag in ("A10", "A2", "A1"):

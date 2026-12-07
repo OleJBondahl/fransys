@@ -15,7 +15,7 @@ class _Io(NamedTuple):
 
 @fr.unit("crash-wide", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Crash wide", number="C-1")
 def _unit(u: Any) -> _Io:
-    with u.function("F1", "Monitoring"):
+    with u.group("F1", "Monitoring"):
         monitor = u.device("B1", "FLD-GAS-MONITOR")
         controller = u.device("A1", "FLD-AI-CTRL-80")
     fr.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
@@ -28,7 +28,7 @@ def _build() -> fr.BuildResult:
     d = fr.design("demo_parts", "crash_parts")
     unit = d.add(_unit, "U1")
     field = d.location("EXT", "External")
-    ext = d.device("Q1", None, external=True, pins=("1", "2", "3"), place=field)
+    ext = d.device("Q1", None, external=True, pins=("1", "2", "3"), location=field)
     w1 = d.cable("W1", "DEMO-CBL-3X0.34")
     fr.series(ext["1"], w1, unit.X1[1].outer)
     w1.spare(2, 3)

@@ -22,6 +22,7 @@ from fransys_layout.core.route_trunk import trunk_wires
 
 from .pipeline_fixtures import cut_of, placed_from
 from .route_fixtures import jog_stair, link_env, row_wrap_env
+from .test_route_astar import Lcg
 
 STEP = 8
 
@@ -235,3 +236,65 @@ def test_a_further_end_is_cut_where_it_first_meets_the_tree_so_it_runs_along_non
     assert _meet([(515, 665), (515, 672), (460, 672)], [tree_run])[-1] == (483, 672)
     assert _meet([(515, 665), (515, 672), (440, 672)], [tree_run])[-1] == (483, 672)  # the run's first point, not the far one
     assert _meet([(515, 600), (515, 640)], [tree_run])[-1] == (515, 640)  # no tree on its way: unchanged
+
+
+def _touch(a: tuple[tuple[int, int], tuple[int, int]], b: tuple[tuple[int, int], tuple[int, int]]) -> bool:
+    """Whether two axis-aligned segments share a point."""
+    return all(max(min(p[i], q[i]) for p, q in (a, b)) <= min(max(p[i], q[i]) for p, q in (a, b)) for i in (0, 1))
+
+
+def _along(a: tuple[tuple[int, int], tuple[int, int]], b: tuple[tuple[int, int], tuple[int, int]]) -> bool:
+    """Whether two segments of the same line overlap for more than a point."""
+    return any(
+        a[0][1 - i] == a[1][1 - i] == b[0][1 - i] == b[1][1 - i] and max(min(p[i], q[i]) for p, q in (a, b)) < min(max(p[i], q[i]) for p, q in (a, b))
+        for i in (0, 1)
+    )
+
+
+def _one_tree(wires: tuple[Wire, ...], ends: list[tuple[int, int]]) -> bool:
+    """Whether the wires are one connected set of segments, none runs along another wire, and every end lies on one of them."""
+    segs = [(i, s) for i, w in enumerate(wires) for s in pairwise(w.points)]
+    seen, todo = {0}, [0]
+    while todo:
+        cur = todo.pop()
+        for j, s in segs:
+            if j not in seen and any(_touch(s, t) for i, t in segs if i == cur):
+                seen.add(j)
+                todo.append(j)
+    along = any(_along(s, t) for i, s in segs for j, t in segs if i < j)
+    return len(seen) == len(wires) and not along and all(any(_touch(s, (e, e)) for _, s in segs) for e in ends)
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_an_inner_tap_whose_run_lies_along_the_tree_is_no_wire_and_the_tree_stays_connected() -> None:
+    """R4767: the guard's inner tap (1050, 208)-(1056, 208) of fallback case (2, 6) lay along the trunk; its run ended on the trunk, no tree point."""
+    env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
+    anchors = [*end_anchors(env, env.cross_links[0]), ((90, 40), (96, 40))]
+    wires = tree(env, _grid(env, ()), env.cross_links[0], anchors)
+    assert wires is not None
+    assert len(wires) == 1
+    assert _one_tree(wires, [a[0] for a in anchors])
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_every_tree_over_random_anchors_and_obstacles_is_one_connected_set_or_none() -> None:
+    """R4767, tier 1: over 300 seeded maps, a `tree()` that is not None joins every anchor's pin point in one connected set of wires."""
+    made = 0
+    for seed in range(300):
+        rng = Lcg(seed)
+        env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
+        boxes = tuple(
+            Keep("", Box(rng.randint(5, 22) * STEP, rng.randint(0, 12) * STEP, STEP * rng.randint(1, 3), STEP * rng.randint(1, 4)), "marker", "M")
+            for _ in range(rng.randint(0, 4))
+        )
+        env = replace(env, obstacles=boxes)
+        taps = []
+        for _ in range(rng.randint(1, 3)):
+            x, y = rng.randint(5, 22) * STEP, rng.choice((40, 40, rng.randint(0, 12) * STEP))
+            taps.append(((x - 6, y), (x, y)) if rng.random() < 0.5 else ((x, y - 6), (x, y)))
+        anchors = [*end_anchors(env, env.cross_links[0]), *taps]
+        wires = tree(env, _grid(env, ()), env.cross_links[0], anchors)
+        if wires is not None:
+            made += 1
+            assert _one_tree(wires, [a[0] for a in anchors]), f"seed {seed}: {[w.points for w in wires]}"
+    assert made >= 100

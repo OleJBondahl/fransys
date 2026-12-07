@@ -31,7 +31,7 @@ def test_without_the_marks_the_warning_stands() -> None:
 
 def _screened(*, earthed: bool, spare_rest: bool) -> fr.BuildResult:
     """A 2x2x0.75 instrument cable (cores 1-4 conductors, 5 and 6 pair screens) with every conductor wired."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8, pe="DEMO-TB-PE-2.5")
     x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 8)

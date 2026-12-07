@@ -40,7 +40,7 @@ def _outer(u: Any) -> _Io:
 
 def _inner_pdf(tmp_path: Path, unit: Any, tag: str) -> bytes:
     """The inner unit's own PDF, with `unit` added to the design as `tag`."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.add(unit, tag)
     (tmp_path / "own.md").write_text("# Box\n", encoding="utf-8")

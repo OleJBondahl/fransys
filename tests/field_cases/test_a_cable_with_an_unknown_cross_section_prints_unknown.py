@@ -14,8 +14,8 @@ def built() -> fr.BuildResult:
     """One two-core cable between two demo headers."""
     d = fr.design("demo_parts", "gauge_parts")
     l0 = d.location("L0", "Workshop")
-    j1, j2 = (d.device(tag, "DEMO-CONN-4P", place=l0) for tag in ("X1", "X2"))
-    cable = d.cable("W1", "GAUGE-CBL-2C", name="sensor", place=l0)
+    j1, j2 = (d.device(tag, "DEMO-CONN-4P", location=l0) for tag in ("X1", "X2"))
+    cable = d.cable("W1", "GAUGE-CBL-2C", name="sensor", location=l0)
     cable.core(1, j1[1], j2[1])
     cable.core(2, j1[2], j2[2])
     return fr.build(d)

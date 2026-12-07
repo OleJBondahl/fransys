@@ -90,11 +90,11 @@ def build_result(
     strip = d.strip("X1", at=c1)
     q, k, t = {}, {}, {}
     for name in order:
-        q[name] = d.item("DEMO-CTR-3P-24", tag=f"Q{name}", at=c1, group=group[name])
-        k[name] = d.item("DEMO-RLY-2CO-24", tag=f"K{name}", at=c1, group=group[name])
+        q[name] = d.item("DEMO-CTR-3P-24", designation=f"Q{name}", at=c1, group=group[name])
+        k[name] = d.item("DEMO-RLY-2CO-24", designation=f"K{name}", at=c1, group=group[name])
         t[name] = [strip.terminal("DEMO-TB-2.5-TWIN", name, group=group[name]) for _ in range(3)]
-    rack = d.item(None, tag="U1", at=c1, group=plc_group)
-    do = d.item("DEMO-PLC-DO-2", tag="KE1", name="do", parent=rack, position=1, at=c1, group=plc_group)
+    rack = d.item(None, designation="U1", at=c1, group=plc_group)
+    do = d.item("DEMO-PLC-DO-2", designation="KE1", name="do", parent=rack, position=1, at=c1, group=plc_group)
     wire = d.wiring(colour="BU", gauge="0.5")
     links = []
     for i, name in enumerate(GROUPS):
@@ -114,21 +114,21 @@ def build_result(
     links.append((do.fn("do_1")["1"], k["A"].fn("coil")["A1"]))
     links.append((k["A"].fn("coil")["A2"], t["A"][1].inner))
     if extra is not None:
-        kx = d.item("DEMO-RLY-2CO-24", tag="KX", at=c1, group=group[extra])
+        kx = d.item("DEMO-RLY-2CO-24", designation="KX", at=c1, group=group[extra])
         links += [
             (t[extra][2].inner, kx.fn("coil")["A1"]),
             (kx.fn("co_1")["14"], q[extra].fn("coil")["A2"]),
             (kx.fn("coil")["A2"], t[extra][1].inner),
         ]
     if branch is not None:
-        kw = d.item("DEMO-RLY-2CO-24", tag=BRANCH_TAG, at=c1, group=group[branch])
+        kw = d.item("DEMO-RLY-2CO-24", designation=BRANCH_TAG, at=c1, group=group[branch])
         links.append((kw.fn("coil")["A1"], t["A"][2].inner))
         links.append((kw.fn("coil")["A2"], t[branch][1].inner))
     if terminal is not None:
         links += _terminals_on(strip, group[terminal], do.fn("do_1")["1"])
     if crowd is not None:
         for n in range(CROWD):
-            ky = d.item("DEMO-RLY-2CO-24", tag=f"KY{n + 1}", at=c1, group=group[crowd])
+            ky = d.item("DEMO-RLY-2CO-24", designation=f"KY{n + 1}", at=c1, group=group[crowd])
             links.append((t[crowd][2].inner, ky.fn("coil")["A1"]))
             links.append((t[crowd][1].inner, ky.fn("coil")["A2"]))
     points = [port.inner for ts in t.values() for port in ts]

@@ -21,7 +21,7 @@ voltage = [{ nom = "24 V", at = ["DC"] }]
 
 [[function]]
 name = "main"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [{ name = "A1", role = "generic", side = "line", symbol_port = "in" }, { name = "A2", role = "generic", side = "load", symbol_port = "out" }]
 links = [{ a = "A1", b = "A2", kind = "switched" }]
@@ -31,7 +31,7 @@ voltage = [{ nom = "1500 V", at = ["DC"] }]
 
 [[function]]
 name = "aux"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [{ name = "T1", role = "generic", side = "line", symbol_port = "in" }, { name = "T2", role = "generic", side = "load", symbol_port = "out" }]
 links = [{ a = "T1", b = "T2", kind = "switched" }]

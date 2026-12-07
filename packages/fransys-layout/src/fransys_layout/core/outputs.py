@@ -227,7 +227,7 @@ class Marker:
     far is the RefEnd's: the far pins of the conductors the marker names, a line each (R1581).
     stand is the RefEnd's: PIN for a marker at its pin, so a lead wire runs to it (layout-0544).
     span is the G from an arrow's lane to the last lane below it at its end: its box and flat edge reach over it (BUNDLE-ARROW).
-    lead_from is the stand of a marker that a fixed wire feeds and that stepped out to a free slot: a lead wire runs from it (NEXT-SLOT).
+    leads are the net and stand end of each fed lane of a marker that stepped out to a free slot, its own first: a lead runs from each (R4736).
     """
 
     net: str
@@ -242,7 +242,7 @@ class Marker:
     far: tuple[PinRef, ...] = ()
     stand: StandClass = StandClass.PIN
     span: int = 0
-    lead_from: tuple[int, int] | None = None
+    leads: tuple[tuple[str, tuple[int, int]], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

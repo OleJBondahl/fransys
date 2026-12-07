@@ -46,7 +46,7 @@ def _box_marking_order() -> list[str]:
     (root / "library.toml").write_text(_LIBRARY)
     (root / "parts" / "estop.toml").write_text(_PART)
     draft = merge(fransys_parts.load("demo_parts"), fransys_parts.load_path(root))
-    d = fr.Design(draft, place="CAB")
+    d = fr.Design(draft, location="CAB")
     cab = d.location("CAB", "Cabinet")
     relay = d.device("K1", "FLD-ESTOP-RELAY")
     lamp = d.device("P1", "DEMO-LAMP-24")

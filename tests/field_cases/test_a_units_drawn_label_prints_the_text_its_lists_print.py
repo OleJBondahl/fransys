@@ -26,7 +26,7 @@ def _board(u: Any) -> _Board:
 def _built() -> tuple[fr.BuildResult, _Board]:
     d = fr.design("demo_parts")
     c1 = d.location("C1", "Cabinet")
-    board = d.add(_board, "U1", place=c1)
+    board = d.add(_board, "U1", location=c1)
     document = unit_document("demo-board")
     return fr.build(d, document), board
 

@@ -42,7 +42,7 @@ def _build(
     parent: dict[str, Any] | None,
     beside: bool,
 ) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     if parent is not None:
         d.layout.profile(**parent)
@@ -154,7 +154,7 @@ def _plc_box(*, hide: bool) -> Any:
 
 def _plc_unit_ports(tmp_path: Path, *, parent_hides: bool, unit_hides: bool) -> list[str]:
     """Every PLC channel pin the layout draws on a symbol of the unit's items (a box names its pins in its slots)."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     if parent_hides:
         d.layout.profile(hide_unused_pins=True)
@@ -208,7 +208,7 @@ def _edge_box(name: str, profile: dict[str, Any]) -> Any:
 
 def _two_units(tmp_path: Path, first_profile: dict[str, Any], second_profile: dict[str, Any]) -> fr.BuildResult:
     """Two units wired to each other at their boundary connectors, each with its own profile."""
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     first = d.add(_edge_box("demo-first-box", first_profile), "U1")
     second = d.add(_edge_box("demo-second-box", second_profile), "U2")
     fr.series(first.edge["2"], second.edge["2"], wire=("WH", 0.75))
@@ -258,13 +258,13 @@ def _star_box() -> Any:
 
 
 def _star_pdf(tmp_path: Path, *, parent_sets: bool) -> bytes:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     d.add(_star_box(), "U1")
     panel = d.location("LONGPLACE-LONGER", "Panel")
     if parent_sets:
         for n in range(3):
-            far = d.device(f"P{10 + n}", "DEMO-LAMP-24", place=panel)
+            far = d.device(f"P{10 + n}", "DEMO-LAMP-24", location=panel)
             near = d.device(f"P{20 + n}", "DEMO-LAMP-24")
             fr.series(far["1"], near["1"], wire=("WH", 0.75))
             fr.series(far["2"], near["2"], wire=("WH", 0.75))

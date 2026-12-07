@@ -24,24 +24,24 @@ SHAPES = {"": ("", "_", "_" + "W" * 14, 0), "-L": ("-L", "_" + "W" * 8, "_" + "W
 def _built(shape: str, salt: str) -> fr.BuildResult:
     with pytest.MonkeyPatch.context() as mp, id_namespace(salt) if salt != "-" else nullcontext():
         mp.syspath_prepend(str(DATA))
-        d = fr.design("wide_row_parts", place="CAB")
+        d = fr.design("wide_row_parts", location="CAB")
         cab = d.location("CAB", "Cabinet")
         wire = (BU, 0.5)
         sfx, ch, long, chain = SHAPES[shape]
-        with d.function("DI", "Inputs"):
+        with d.group("DI", "Inputs"):
             card = d.device("K1", f"WIDE-DI-16P{sfx}")
-        with d.function("F", "Feed"):
+        with d.group("F", "Feed"):
             strip = d.terminal_strip("X1", "WIDE-TB-2.5", 9)
             fr.series(strip[8].inner, card.power["24V"], wire=wire)
             fr.series(card.power["0V"], strip[9].inner, wire=wire)
             for n in range(1, 7):
                 if n == 1 and chain:
-                    series = [d.device(f"Q{k}", f"WIDE-CONTACT-1NO{sfx}").no for k in range(1, chain + 1)]
+                    series = [d.device(f"Q{k}", f"WIDE-CONTACT-1NO{sfx}").make for k in range(1, chain + 1)]
                     fr.series(strip[n].inner, *series, card.di_1[f"1{ch}"], wire=wire)
                     continue
                 contact = d.device(f"F{n}", f"WIDE-CONTACT-1NO{sfx}")
-                fr.series(strip[n].inner, contact.no["13" + long], wire=wire)
-                fr.series(contact.no["14" + long], getattr(card, f"di_{n}")[f"{n}{ch}"], wire=wire)
+                fr.series(strip[n].inner, contact.make["13" + long], wire=wire)
+                fr.series(contact.make["14" + long], getattr(card, f"di_{n}")[f"{n}{ch}"], wire=wire)
             for n in (1, 2):
                 switch = d.device(f"S{n}", f"WIDE-SWITCH-2P{sfx}")
                 fr.series((strip[7].inner if n == 1 else strip[7].outer), switch.sw["A" + long], wire=wire)

@@ -1,6 +1,6 @@
-"""Field case: a series joins by a busbar or a trace, and a link never bypasses a fuse.
-The bug: a bolted path or board copper had only `d.detail.busbar(a, b)`, one call per pair, off every series.
-Fixed by SERIES-CONDUCTOR (R3827, R3837): `fr.series(..., wire=fr.BUSBAR)` and `fr.TRACE` (ConductorKind.TRACE)."""
+"""Field case: a series joins by a busbar, and a link never bypasses a fuse.
+The bug: a bolted path had only `d.detail.busbar(a, b)`, one call per pair, off every series.
+Fixed by SERIES-CONDUCTOR (R3827, R3837): `fr.series(..., wire=fr.BUSBAR)`."""
 
 from typing import Any
 
@@ -27,16 +27,16 @@ def _branch(kind: ConductorKind) -> tuple[fr.BuildResult, Any]:
     return result, f1.element
 
 
-@pytest.mark.parametrize("kind", [fr.BUSBAR, fr.TRACE])
+@pytest.mark.parametrize("kind", [fr.BUSBAR])
 def test_a_series_of_links_makes_no_wire_and_the_branch_current_still_bounds_the_pole(kind: ConductorKind) -> None:
     result, _ = _branch(kind)
     kinds = [c.kind for c in conductors(result.model).values()]
     assert kinds.count(kind) == 3  # dc.plus to X1 is three hops, one link each
-    assert set(kinds) == {ConductorKind.WIRE, kind}  # the return is the only wire; a trace series writes no busbar
+    assert set(kinds) == {ConductorKind.WIRE, kind}  # the return is the only wire
     codes = [f.code for f in fr.check(result)]
     assert "CONNECTION_NOT_DRAWN" not in codes
 
 
 def test_a_link_closes_its_pin_net_and_never_the_fuse() -> None:
-    result, fuse = _branch(fr.TRACE)
+    result, fuse = _branch(fr.BUSBAR)
     assert net_of(result.model, fuse["1"].id) != net_of(result.model, fuse["2"].id)

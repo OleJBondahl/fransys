@@ -11,10 +11,10 @@ from fransys.colours import BU
 
 def _columns() -> dict[str, list[int]]:
     """The x of the coil K1, the suppressor F1 and the two terminals, by their drawn symbol."""
-    d = fc_design("Coil", place="CAB", date="2026-10-02")
+    d = fc_design("Coil", location="CAB", date="2026-10-02")
     _cabinet = d.location("CAB", "Cabinet")
     feed, back = d.terminal_strip("X1", "DEMO-TB-2.5", 1), d.terminal_strip("X2", "DEMO-TB-2.5", 1)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         k1 = d.device("K1", "DEMO-CTR-3P-24")
         f1 = d.device("F1", "DEMO-FUSE-ABAT")
     wire = (BU, 0.5)

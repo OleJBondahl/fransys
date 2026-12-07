@@ -126,14 +126,14 @@ _PLACED = {"device", "cable", "terminal_strip", "add", "harness", "rack"}
 
 
 def _str_places(source: str) -> list[int]:
-    """Lines of a `place=` keyword holding a str constant or f-string on a call that takes a place handle."""
+    """Lines of a `location=` keyword holding a str constant or f-string on a call that takes a place handle."""
     found: list[int] = []
     for call in (n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call)):
         name = call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", "")
         found += [
             k.lineno
             for k in call.keywords
-            if k.arg == "place"
+            if k.arg == "location"
             and name in _PLACED
             and isinstance(k.value, ast.JoinedStr | ast.Constant)
             and (isinstance(k.value, ast.JoinedStr) or isinstance(k.value.value, str))
@@ -142,11 +142,11 @@ def _str_places(source: str) -> list[int]:
 
 
 def test_the_str_place_check_can_fail() -> None:
-    assert _str_places('d.device("K1", "P", place="C1")\nfr.design("p", place="C1")\nd.cable("W", "P", place=f"L{n}")\n') == [1, 3]
+    assert _str_places('d.device("K1", "P", location="C1")\nfr.design("p", location="C1")\nd.cable("W", "P", location=f"L{n}")\n') == [1, 3]
 
 
 def test_no_call_passes_a_name_string_as_place() -> None:
-    """`place=` takes the Location handle (PLACE-DECLARED-2); only `design(place=)` takes a name."""
+    """`location=` takes the Location handle (PLACE-DECLARED-2); only `design(location=)` takes a name."""
     root = Path(__file__).resolve().parents[3]
     files = [f for f in root.rglob("*.py") if not {".venv", ".fransys", ".git", "node_modules"} & set(f.relative_to(root).parts)]
     found = [f"{f.relative_to(root)}:{line}" for f in files for line in _str_places(f.read_text(encoding="utf-8"))]

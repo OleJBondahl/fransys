@@ -19,7 +19,7 @@ class _Unit(NamedTuple):
 @fr.unit("tall-chain", revision=1, interface_version=1, date="2026-10-19", text="first", by="AB")
 def _tall(c: Any) -> _Unit:
     dc = c.dc_supply("24VDC", c.device("G1", "DEMO-PSU-24"))
-    contacts = [c.device(f"S{n}", "DEMO-CTR-BLOCK-1NO1NC").no for n in range(1, CONTACTS + 1)]
+    contacts = [c.device(f"S{n}", "DEMO-CTR-BLOCK-1NO1NC").make for n in range(1, CONTACTS + 1)]
     fr.series(dc.plus, *contacts, c.device("K1", "DEMO-RLY-2CO-24").coil, dc.minus, wire=0.75)
     return _Unit()
 
@@ -43,7 +43,7 @@ def test_forty_contacts_in_series_build_with_no_overflow_and_every_contact_drawn
 
 @fr.unit("wide-row", revision=1, interface_version=1, date="2026-11-07", text="first", by="AB", title="Wide row", number="W-1")
 def _wide(u: Any) -> _Unit:
-    with u.function("F1", "Monitoring"):
+    with u.group("F1", "Monitoring"):
         monitor = u.device("B1", "FLD-GAS-MONITOR")
         controller = u.device("A1", "FLD-AI-CTRL-80")
     fr.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
@@ -54,7 +54,7 @@ def _wide(u: Any) -> _Unit:
 def test_a_row_wider_than_its_page_is_a_finding_and_a_page_with_none_holds_no_such_row(built: fr.BuildResult) -> None:
     """R1939: PAGE_OVERFLOW and WIDER_THAN_PAGE read the widths `Drawing.rows` carries (the KI-773 shape, public API only)."""
     wide = fr.design("demo_parts", "crash_parts")
-    wide.add(_wide, "U1", place=None)
+    wide.add(_wide, "U1", location=None)
     result = fr.build(wide, unit_document("wide-row"))
     expect_codes(result, "DRAWING_SET_REFUSED", "WIDER_THAN_PAGE", "PAGE_OVERFLOW", "DRAWN_READ_INCOMPLETE")
     assert {f.code for f in result.findings if f.severity == fr.Severity.ERROR} == {"WIDER_THAN_PAGE", "PAGE_OVERFLOW", "DRAWN_READ_INCOMPLETE"}

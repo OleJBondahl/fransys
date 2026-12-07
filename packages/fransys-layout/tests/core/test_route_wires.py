@@ -361,13 +361,24 @@ def test_a_marker_standing_at_a_trunk_end_or_leg_gets_no_pin_lead_though_its_ori
 @pytest.mark.rule("MARKER-STANDS-BLOCKED")
 @pytest.mark.parametrize("stand", [StandClass.TRUNK_END, StandClass.LEG])
 def test_a_fed_stub_that_stepped_out_gets_a_straight_lead_from_its_stand_to_its_box(stand: StandClass) -> None:
-    """NEXT-SLOT: the lead runs from the stand the wire fed (lead_from) to the near edge of the stepped marker's box."""
+    """NEXT-SLOT: the lead runs from the stand the wire fed (leads) to the near edge of the stepped marker's box."""
     env = _marker_env(RefKind.STUB, 24, stand)
     (mark,) = env.markers
-    stepped = replace(mark, lead_from=(mark.x - 24, mark.y))
+    stepped = replace(mark, leads=((mark.net, (mark.x - 24, mark.y)),))
     (wire,) = lead_wires(replace(env, markers=(stepped,))).wires
     assert wire.points == ((mark.x - 24, mark.y), (mark.x, mark.y))
     assert wire.kind == "straight"
+
+
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_a_stepped_bundle_stub_draws_one_lead_per_fed_lane() -> None:
+    """R4736: each further lane of the bundle that ended at the old stand gets its own lead, on its own net, to the box."""
+    env = _marker_env(RefKind.STUB, 24, StandClass.TRUNK_END)
+    (mark,) = env.markers
+    stepped = replace(mark, leads=((mark.net, (mark.x - 24, mark.y)), ("n2", (mark.x - 24, mark.y + 8))))
+    first, second = lead_wires(replace(env, markers=(stepped,))).wires
+    assert first.points == ((mark.x - 24, mark.y), (mark.x, mark.y))
+    assert (second.net, second.points) == ("n2", ((mark.x - 24, mark.y + 8), (mark.x, mark.y + 8)))
 
 
 @pytest.mark.rule("MARKER-STANDS-BLOCKED")
@@ -375,7 +386,7 @@ def test_a_stepped_marker_whose_box_does_not_lie_ahead_of_its_stand_raises_namin
     """No lead can join a stand to a box that is not ahead of it; that is a layout fault, never a silently missing wire."""
     env = _marker_env(RefKind.STUB, 24, StandClass.LEG)
     (mark,) = env.markers
-    behind = replace(mark, lead_from=(mark.x + 1, mark.y))
+    behind = replace(mark, leads=((mark.net, (mark.x + 1, mark.y)),))
     with pytest.raises(CoreError, match=mark.net):
         lead_wires(replace(env, markers=(behind,)))
 

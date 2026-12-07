@@ -92,8 +92,8 @@ def _specs() -> tuple[_PartSpec, ...]:
     link_terminal = (("terminal", "internal", "external", _CONDUCTIVE),)
     element = (("element", FunctionKind.PROTECTION, ("1", "2")),)
     link_element = (("element", "1", "2", _CONDUCTIVE),)
-    contact_no = FunctionKind.CONTACT_NO
-    contact_nc = FunctionKind.CONTACT_NC
+    contact_make = FunctionKind.CONTACT_MAKE
+    contact_break = FunctionKind.CONTACT_BREAK
     return (
         _PartSpec("terminal", "EX-TERMINAL-2.5", "X", PartCategory.TERMINAL, terminal, link_terminal),
         _PartSpec("fuse", "EX-FUSE-2A", "F", PartCategory.PROTECTION, element, link_element),
@@ -105,8 +105,8 @@ def _specs() -> tuple[_PartSpec, ...]:
             PartCategory.ELECTROMECHANICAL,
             (
                 coil,
-                ("main", contact_no, ("1", "2", "3", "4", "5", "6")),
-                ("aux", contact_no, ("13", "14")),
+                ("main", contact_make, ("1", "2", "3", "4", "5", "6")),
+                ("aux", contact_make, ("13", "14")),
             ),
             (
                 ("main", "1", "2", _SWITCHED),
@@ -120,7 +120,7 @@ def _specs() -> tuple[_PartSpec, ...]:
             "EX-RELAY-1NO",
             "K",
             PartCategory.ELECTROMECHANICAL,
-            (coil, ("no_1", contact_no, ("13", "14"))),
+            (coil, ("no_1", contact_make, ("13", "14"))),
             (("no_1", "13", "14", _SWITCHED),),
         ),
         _PartSpec(
@@ -128,7 +128,7 @@ def _specs() -> tuple[_PartSpec, ...]:
             "EX-PUSHBUTTON-NC",
             "S",
             PartCategory.GENERIC,
-            (("nc_1", contact_nc, ("11", "12")),),
+            (("nc_1", contact_break, ("11", "12")),),
             (("nc_1", "11", "12", _SWITCHED),),
         ),
         _PartSpec(
@@ -136,7 +136,7 @@ def _specs() -> tuple[_PartSpec, ...]:
             "EX-ESTOP-2NC",
             "S",
             PartCategory.GENERIC,
-            (("nc_1", contact_nc, ("11", "12")), ("nc_2", contact_nc, ("21", "22"))),
+            (("nc_1", contact_break, ("11", "12")), ("nc_2", contact_break, ("21", "22"))),
             (("nc_1", "11", "12", _SWITCHED), ("nc_2", "21", "22", _SWITCHED)),
         ),
         _PartSpec(

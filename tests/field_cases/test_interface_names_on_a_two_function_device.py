@@ -32,7 +32,7 @@ def _all(d: fr.Design) -> _Io:
 
 
 def _model(unit: Any) -> fr.Model:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.add(unit, "IO")
     return fr.build(d).model
@@ -51,6 +51,6 @@ def test_true_marks_every_function() -> None:
 
 
 def test_a_name_the_part_lacks_raises_and_names_the_functions() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     with pytest.raises(AuthorError, match=r"x9.*functions: x1, x2"):
         d.device("A1", _PART, interface=("x9",))

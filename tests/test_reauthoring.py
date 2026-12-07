@@ -65,17 +65,17 @@ def _reauthor(catalogue: Draft) -> Draft:
 
     # -- =SUP: feed terminal, fuse, rail terminal, one chain --
     feed = x1.terminal("EX-TERMINAL-2.5", group=sup)
-    f1 = d.item("EX-FUSE-2A", tag="F1", at=c1, group=sup)
+    f1 = d.item("EX-FUSE-2A", designation="F1", at=c1, group=sup)
     rail = x2.terminal("EX-TERMINAL-2.5", group=sup)
     wire(feed.inner, f1.fn("element")["1"], label="W1001")
     wire(f1.fn("element")["2"], rail.inner, label="W1002")
 
     def pump(n: int, group, counter: int):
         inlet = x1.terminal("EX-TERMINAL-2.5", group=group)
-        breaker = d.item("EX-BREAKER-1P-10A", tag=f"Q{n}", at=c1, group=group)
-        contactor = d.item("EX-CONTACTOR-3P", tag=f"K{n}", at=c1, group=group)
+        breaker = d.item("EX-BREAKER-1P-10A", designation=f"Q{n}", at=c1, group=group)
+        contactor = d.item("EX-CONTACTOR-3P", designation=f"K{n}", at=c1, group=group)
         field = x3.terminal("EX-TERMINAL-2.5", group=group)
-        stop = d.item("EX-PUSHBUTTON-NC", tag=f"S{n}", at=c1, group=group)
+        stop = d.item("EX-PUSHBUTTON-NC", designation=f"S{n}", at=c1, group=group)
         zero = x4.terminal("EX-TERMINAL-2.5", group=group)
         wire(inlet.inner, breaker.fn("element")["1"], label=f"W{1000 + counter}")
         wire(breaker.fn("element")["2"], contactor.fn("main")["1"], label=f"W{1000 + counter + 1}")
@@ -89,23 +89,23 @@ def _reauthor(catalogue: Draft) -> Draft:
     _, _, k2, _, _, _ = pump(2, p2, 9)
 
     # -- =ES: e-stop, two contacts in one chain, nc_2 straddles into =P1 --
-    estop = d.item("EX-ESTOP-2NC", tag="S9", at=c1, group=es)
+    estop = d.item("EX-ESTOP-2NC", designation="S9", at=c1, group=es)
     wire(rail.outer, estop.fn("nc_1")["11"])
     wire(estop.fn("nc_1")["12"], estop.fn("nc_2")["21"])
     wire(estop.fn("nc_2")["22"], k1.fn("aux")["13"])
     wire(k1.fn("aux")["14"], k2.fn("aux")["13"])
 
     # -- extras: lamp, cable (2 cores), spare relay + declared net, board + child fuse --
-    lamp = d.item("EX-LAMP-24V", tag="H1", at=c1, group=sup)
-    cable = d.cable("EX-CABLE-2X0.75", tag="W1", at=c1, group=sup)
+    lamp = d.item("EX-LAMP-24V", designation="H1", at=c1, group=sup)
+    cable = d.cable("EX-CABLE-2X0.75", designation="W1", at=c1, group=sup)
     cable.core(1, rail.outer, lamp.fn("lamp")["1"])
     cable.core(2, zero1.outer, lamp.fn("lamp")["2"])
 
-    spare = d.item("EX-RELAY-1NO", tag="K8", at=c1, group=sup, installed=False)
+    spare = d.item("EX-RELAY-1NO", designation="K8", at=c1, group=sup, installed=False)
     d.net("LATCH", spare.fn("coil")["A1"], spare.fn("no_1")["13"])
 
-    board = d.item("EX-BOARD-A", tag="A1", at=c1, group=sup)
-    d.item("EX-FUSE-2A", tag="F10", parent=board, group=sup)
+    board = d.item("EX-BOARD-A", designation="A1", at=c1, group=sup)
+    d.item("EX-FUSE-2A", designation="F10", parent=board, group=sup)
 
     return d.draft()
 

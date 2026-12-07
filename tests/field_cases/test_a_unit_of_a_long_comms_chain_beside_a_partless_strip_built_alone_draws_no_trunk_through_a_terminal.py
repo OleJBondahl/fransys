@@ -23,23 +23,23 @@ class _Io(NamedTuple):
 
 @fr.unit("chain", revision=1, interface_version=1, date="2026-11-06", text="first", by="AB", title="Chain", number="N-1")
 def _unit(d: Any) -> _Io:
-    with d.function("A", "Feed"):
+    with d.group("A", "Feed"):
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True)
         f1, f2 = d.device("Q1", "DEMO-FUSE-DC-160"), d.device("Q2", "DEMO-FUSE-DC-160")
         fr.series(x1[1].inner, f1.element, wire=(RD, 70))
         fr.series(x1[2].inner, f2.element, wire=(BK, 70))
-    with d.function("B", "Chain"):
+    with d.group("B", "Chain"):
         mods = [d.device(f"N{k}", "CHAIN-MODULE-48V-BUS") for k in range(1, 19)]
         fr.series(f2.element, mods[0].pw, wire=(BK, 70))
         fr.series(*(m.pw for m in mods), wire=(RD, 70))
         fr.series(mods[-1].pw["P+"], f1.element[2], wire=(RD, 70))
         for lower, upper in pairwise(mods):
             fr.series(lower.bus.pins[4:], upper.bus.pins[:4], wire=COMMS)
-    with d.function("C", "Strip"):
+    with d.group("C", "Strip"):
         x2 = d.terminal_strip("X2", None, 8, bridged=((1, 2), (3, 4), (5, 6), (7, 8)), external=True, interface=(2, 4, 6, 8))
         fr.series((x2[1].outer, x2[3].outer, x2[5].outer), mods[0].bus.pins[:3], wire=COMMS[:3])
         fr.series(mods[-1].bus.OUT_3, x2[7].outer, wire=COMMS[3])
-    with d.function("D", "Detector"):
+    with d.group("D", "Detector"):
         det = d.device("BQ1", "CHAIN-GAS-DETECTOR", interface=True)
         fr.series(det.sup[2], det.sig[6], wire=(BK, 0.75))
     return _Io()

@@ -1,4 +1,4 @@
-"""Changeover throws in a series (SERIES-GAPS S7, S8): `k1.co_1.no` and `k1.co_1.nc`.
+"""Changeover throws in a series (SERIES-GAPS S7, S8): `k1.co_1.make` and `k1.co_1.brk`.
 
 The throws come from the part's roles and links (`derive.template_throws`), never from a pin name.
 """
@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, override
 from fransys_author.errors import AuthorAttributeError, AuthorError
 from fransys_author.surface._fixed import fixed_count
 from fransys_author.surface._pairing import End, Ends, SeriesElement
-from fransys_model.derive import THROW_WORDS, contact_kind_of, template_throws
+from fransys_model.derive import contact_kind_of, template_throws
 from fransys_model.elecdef import PinRole, Side
 lazy from fransys_author.handles import Fn as EngineFn
 
@@ -18,17 +18,17 @@ if TYPE_CHECKING:
     from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._pairing import PartFacts
 
-THROWS = {word: role for role, word in THROW_WORDS.items() if role is not PinRole.COMMON}
+THROWS = {"make": PinRole.MAKE, "brk": PinRole.BREAK}
 
 
 def whole_changeover(label: str, fn: EngineFn) -> AuthorError:
     """The refusal of a changeover passed whole to a series."""
     where = f"{label}.{fn.name}"
-    return AuthorError(f"a changeover is two throws: use {where}.no or {where}.nc")
+    return AuthorError(f"a changeover is two throws: use {where}.make or {where}.brk")
 
 
 def not_a_changeover(label: str, fn: EngineFn, name: str) -> AuthorAttributeError:
-    """The refusal of `.no` or `.nc` on a function that is not a changeover."""
+    """The refusal of `.make` or `.brk` on a function that is not a changeover."""
     kind = fn.kind.value
     msg = f"{label}.{fn.name} is a {kind} function, not a changeover: .{name} names a throw"
     return AuthorAttributeError(msg)
@@ -62,7 +62,7 @@ class Throw(SeriesElement):
     """
 
     def __init__(self, fns: tuple[EngineFn, ...], name: str, *, selector: bool = False) -> None:
-        """The throw `name` (`no` or `nc`) of the changeovers `fns`."""
+        """The throw `name` (`make` or `brk`) of the changeovers `fns`."""
         self._fns, self._role, self._selector = fns, THROWS[name], selector
         self._turned = False  # entered at the throw, left at the common (`turn_throws`)
         self._commons = tuple(p for fn in fns for p in fn.ports if p.pin_role is PinRole.COMMON)

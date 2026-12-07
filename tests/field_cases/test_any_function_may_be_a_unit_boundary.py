@@ -96,7 +96,7 @@ def _container(unit: Any, wire: Any) -> fr.Design:
         return _Open()
 
     d = fr.design("demo_parts")
-    d.add(container, "C1", place=None)
+    d.add(container, "C1", location=None)
     return d
 
 

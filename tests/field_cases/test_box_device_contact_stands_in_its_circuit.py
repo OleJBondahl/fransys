@@ -23,11 +23,11 @@ BOX = "generic-box"
 @functools.cache
 def _built(*, rails: bool = True) -> Model:
     """The plant, built once per variant; `rails=False` declares no supply (OUT to terminals)."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2).run("L", 2, bridged=True, rail=rails)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=rails)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psus = [d.device(f"T{n}", "DEMO-PSU-24") for n in (1, 2)]
         m1 = d.device("M1", "DEMO-RED-2IN")
         k1 = d.device("K1", "DEMO-RLY-2CO-24")

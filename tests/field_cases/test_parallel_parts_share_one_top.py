@@ -52,7 +52,7 @@ SHAPES = {
 @pytest.mark.parametrize("shape", sorted(SHAPES))
 def test_the_parts_of_a_parallel_share_one_top(shape: str, tmp_path: Path) -> None:
     draw, tags = SHAPES[shape]
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cab = d.location("C1", "Cabinet")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"), names=("P24", "P0"))
     lamps = [d.device(f"H{i}", "DEMO-LAMP-24") for i in range(1, 5)]

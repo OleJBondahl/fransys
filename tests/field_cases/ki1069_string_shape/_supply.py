@@ -27,7 +27,7 @@ class Supply(NamedTuple):
 
 
 def build_supply(d: fr.Design) -> Supply:
-    with d.function("SUP", "24 V supply"):
+    with d.group("SUP", "24 V supply"):
         x4 = d.terminal_strip("X4", typed.PRT15, interface=True, pe=typed.PRT16)
         mains = (x4.run("L", 1)[1], x4.run("N", 1)[1], x4.run("PE", 1)[1])
         psu = d.device("TC1", typed.PRT17)

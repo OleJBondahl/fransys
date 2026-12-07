@@ -10,7 +10,7 @@ from fransys_model.vocab.tables import supply_systems
 
 
 def _model() -> fr.BuildResult:
-    d = fc_design("Supply", place="CAB", date="2026-10-07")
+    d = fc_design("Supply", location="CAB", date="2026-10-07")
     d.location("CAB", "Cabinet")
     psu = d.device("T1", "DEMO-PSU-24-PM")
     lamp = d.device("H1", "DEMO-LAMP-24")

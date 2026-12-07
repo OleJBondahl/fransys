@@ -36,13 +36,13 @@ _CODES = ("WIRE_THROUGH_SYMBOL",)
 def _cabinet(u: fr.Design) -> _Open:
     """A coil pair whose return leaves through a pass-through to a replica terminal."""
     c1 = u.location("C1", "Cabinet")
-    strip = u.terminal_strip("X2", "DEMO-TB-2.5", place=c1)
-    with u.function("FEED", "Feed"):
+    strip = u.terminal_strip("X2", "DEMO-TB-2.5", location=c1)
+    with u.group("FEED", "Feed"):
         terminal = strip[1]
-    with u.function("LOAD", "Load"):
-        contactor = u.device("K1", "DEMO-RLY-2CO-24", place=c1)
-        overload = u.device("F1", "DEMO-OVERLOAD-A2", place=c1)
-        relay = u.device("K2", "DEMO-RLY-2CO-24", place=c1)
+    with u.group("LOAD", "Load"):
+        contactor = u.device("K1", "DEMO-RLY-2CO-24", location=c1)
+        overload = u.device("F1", "DEMO-OVERLOAD-A2", location=c1)
+        relay = u.device("K2", "DEMO-RLY-2CO-24", location=c1)
     fr.series(contactor.coil["A2"], overload.a2["A2"], wire=("BK2", 1.5))
     fr.series(overload.a2["A2"], terminal, wire=("BK2", 1.5))
     fr.series(relay.coil["A1"], contactor.coil["A1"], wire=("BK2", 1.5))
@@ -74,13 +74,13 @@ def test_the_pass_through_carries_a_marker(built: fr.BuildResult) -> None:
 
 def _di_build() -> fr.BuildResult:
     """A PLC input card, pins 1 to 8, each wired to two loads, so each pin draws a link marker flag."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X2", "DEMO-TB-2.5", 80)
-    with d.function("DI", "PLC inputs"):
+    with d.group("DI", "PLC inputs"):
         di = d.device("KE1", "DEMO-PLC-DI-16")
     for n in range(16):
-        with d.function(f"L{n}", f"Load {n}"):
+        with d.group(f"L{n}", f"Load {n}"):
             load = d.device(f"CV{n:02d}", "DEMO-ACT-4P-2SW")
             fr.series(di[str(n // 2 + 1)], load.sw_1, wire=(BU, 0.75))
             fr.series(strip[n + 1].outer, load.sw_1[5], wire=(BU, 0.75))

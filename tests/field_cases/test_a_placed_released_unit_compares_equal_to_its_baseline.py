@@ -18,7 +18,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-leaf", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _leaf(d: fr.Design) -> _Io:
     door = d.location("DOOR", "")
-    x1, s1 = d.device("X1", "DEMO-CONN-2P", interface=True, unused=True), d.device("S1", "DEMO-CONN-2P", place=door)
+    x1, s1 = d.device("X1", "DEMO-CONN-2P", interface=True, unused=True), d.device("S1", "DEMO-CONN-2P", location=door)
     fr.series(x1.x1.pins[0], s1.x1.pins[0], wire=(RD, 0.5))
     return _Io(d.terminal_strip("X2", "DEMO-TB-2.5", 4, interface=True))
 
@@ -31,10 +31,10 @@ def test_a_placed_released_unit_compares_equal_to_its_baseline(place: str | None
     fr.release(fr.build(alone, unit_document("demo-leaf"), releases=tmp_path), tmp_path, unit="demo-leaf")
     listing = (tmp_path / "demo-leaf/1.1/baseline/listing.json").read_bytes()
     assert (
-        hashlib.sha256(listing).hexdigest() == "f462dac930b4ad7075292f2fdbf245dd7f03858c8a0fdbcc985786793dcc7858"
-    )  # re-recorded at listing_version 15 (R4581 LS1)
+        hashlib.sha256(listing).hexdigest() == "c98a7124694f8509ac1cf94d430bfeba53c4f7467c635be9f13c7db6c870f52a"
+    )  # re-recorded at listing_version 16 (R4760 LS1)
     d = fr.design("demo_parts")
-    feed = d.add(_leaf, "U1", place=d.location(place, "") if place else None).feed
+    feed = d.add(_leaf, "U1", location=d.location(place, "") if place else None).feed
     if supply:
         d.ac_supply("400V", 230, feed[1], feed[2], feed[3], n=feed[4], names=("L1", "L2", "L3", "N"))
     assert "BASELINE_DIFFERS" not in [f.code for f in fr.verify(fr.build(d, unit_document("demo-leaf"), releases=tmp_path), tmp_path)]

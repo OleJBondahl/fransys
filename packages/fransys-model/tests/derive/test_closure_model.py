@@ -84,13 +84,13 @@ def test_required_groups_lists_each_conductor_each_conductive_link_and_each_mate
 
 
 def test_drawn_groups_leave_out_a_bridge_that_the_physical_nets_keep() -> None:
-    """model-0402: a JUMPER joins the physical net, never the drawn groups; a wire and a mate join both."""
+    """model-0402: a BRIDGE joins the physical net, never the drawn groups; a wire and a mate join both."""
     from fransys_model import derive
     from fransys_model.vocab.enums import ConductorKind
 
     plant = Plant()
     one, two, three = (plant.pin("plug", "J1", name) for name in ("1", "2", "3"))
-    plant.wire(one, two, key="a-jumper", kind=ConductorKind.JUMPER)
+    plant.wire(one, two, key="a-jumper", kind=ConductorKind.BRIDGE)
     plant.wire(two, three, key="b-wire")
     model = plant.model()
     assert {frozenset(g) for g in derive.drawn_groups(model)} == {frozenset((two, three))}

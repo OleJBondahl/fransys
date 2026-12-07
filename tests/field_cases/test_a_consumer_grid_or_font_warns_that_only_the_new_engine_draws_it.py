@@ -14,7 +14,7 @@ CODE = "SETTING_NEW_ENGINE_ONLY"
 def _warnings(tmp_path: Path, text: str) -> list[str]:
     path = tmp_path / "fransys.toml"
     path.write_text(text, encoding="utf-8")
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.terminal_strip("X1", "DEMO-TB-2.5", 6)
     result = fr.build(d, settings=fr.settings(path))
@@ -36,7 +36,7 @@ def test_a_build_with_no_such_key_gives_none(tmp_path: Path) -> None:
 def test_the_info_never_blocks_the_write(tmp_path: Path) -> None:
     path = tmp_path / "fransys.toml"
     path.write_text(f"[font]\n{FILES}", encoding="utf-8")
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.terminal_strip("X1", "DEMO-TB-2.5", 6)
     result = fr.build(d, settings=fr.settings(path))

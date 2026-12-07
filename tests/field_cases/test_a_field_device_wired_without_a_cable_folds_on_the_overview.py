@@ -20,7 +20,7 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-10-14", text="first", by="AB")
 def _cab(u: fr.Design) -> _Io:
-    with u.function("SUP", "Supply"):
+    with u.group("SUP", "Supply"):
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         cabled, loose, neutral = x1.run("L1", 1), x1.run("L2", 1), x1.run("N", 2)
         lamp = u.device("H1", "DEMO-LAMP-24")
@@ -32,10 +32,10 @@ def _cab(u: fr.Design) -> _Io:
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    d = fc_design("FC", place="CAB")
+    d = fc_design("FC", location="CAB")
     d.location("CAB", "Cabinet")
-    unit = d.add(_cab, "U1", place=None)
-    with d.function("OUT", "Outside"):
+    unit = d.add(_cab, "U1", location=None)
+    with d.group("OUT", "Outside"):
         on_cable = d.device("H8", "DEMO-LAMP-24")
         cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=10)
         cable.core(1, on_cable["1"], unit.cabled[1])

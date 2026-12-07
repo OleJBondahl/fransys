@@ -67,17 +67,17 @@ def _build_top_level_units(*, second_unit: bool, same: bool):
     where = c1 if same else c2
     ua = d.scope("ua").unit("ua", revision=1, interface="1")
     ua.revision(1, date="2026-01-01", text="First release", created="XX")
-    f = ua.item("DEMO-CONN-2P", name="f", tag="X1", at=c1, group=ua.group("GA", "Group A"))
+    f = ua.item("DEMO-CONN-2P", name="f", designation="X1", at=c1, group=ua.group("GA", "Group A"))
     ua.boundary(f)
     units = [ua]
     if second_unit:
         ub = d.scope("ub").unit("ub", revision=1, interface="1")
         ub.revision(1, date="2026-01-01", text="First release", created="XX")
-        far = ub.item("DEMO-CONN-2P", name="g", tag="X3", at=where, group=ub.group("GB", "Group B"))
+        far = ub.item("DEMO-CONN-2P", name="g", designation="X3", at=where, group=ub.group("GB", "Group B"))
         ub.boundary(far)
         units.append(ub)
     else:
-        far = d.item("DEMO-CONN-2P", name="h", tag="X2", at=where)
+        far = d.item("DEMO-CONN-2P", name="h", designation="X2", at=where)
     d.wiring(colour="BU", gauge="0.5")(f["1"], far["1"])
     return built(
         parts,
@@ -141,10 +141,10 @@ def _build_pass_through():
     a.revision(1, date="2026-01-01", text="First release", created="XX")
     n = a.scope("n", at=c1).unit("n", revision=1, interface="1")
     n.revision(1, date="2026-01-01", text="First release", created="XX")
-    x1 = n.item("DEMO-CONN-2P", name="x1", tag="X1", at=c1, group=n.group("GN", "Group N"))
+    x1 = n.item("DEMO-CONN-2P", name="x1", designation="X1", at=c1, group=n.group("GN", "Group N"))
     n.boundary(x1)
     a.boundary(x1)
-    h = d.item("DEMO-CONN-2P", name="h", tag="X2", at=c1)
+    h = d.item("DEMO-CONN-2P", name="h", designation="X2", at=c1)
     d.wiring(colour="BU", gauge="0.5")(x1["1"], h["1"])
     return built(parts, d.draft(), layout_trigger_document(), unit_document(a), cabinet_document(c1))
 
@@ -161,9 +161,9 @@ def _build_nested_wire():
     box = p.location("BOX", "Box")
     ua = p.scope("ua", at=box).unit("ua", revision=1, interface="1")
     ua.revision(1, date="2026-01-01", text="First release", created="XX")
-    f = ua.item("DEMO-CONN-2P", name="f", tag="X1", at=box, group=ua.group("GA", "Group A"))
+    f = ua.item("DEMO-CONN-2P", name="f", designation="X1", at=box, group=ua.group("GA", "Group A"))
     ua.boundary(f)
-    h = p.item("DEMO-CONN-2P", name="h", tag="X2", at=box, group=p.group("GP", "Group P"))
+    h = p.item("DEMO-CONN-2P", name="h", designation="X2", at=box, group=p.group("GP", "Group P"))
     p.wiring(colour="BU", gauge="0.5")(f["1"], h["1"])
     return built(parts, d.draft(), layout_trigger_document(), unit_document(p))
 
@@ -198,10 +198,10 @@ def _build_nested_chain(units_count: int):
     for i in range(units_count):
         u = p.scope(f"u{i}", at=box).unit(f"u{i}", revision=1, interface="1")
         u.revision(1, date="2026-01-01", text="First release", created="XX")
-        c = u.item("DEMO-CONN-2P", name=f"c{i}", tag=f"X{i + 1}", at=box, group=u.group(f"G{i}", "G"))
+        c = u.item("DEMO-CONN-2P", name=f"c{i}", designation=f"X{i + 1}", at=box, group=u.group(f"G{i}", "G"))
         u.boundary(c)
         pins.append(c["1"])
-    k = p.item("DEMO-CONN-2P", name="k", tag="X9", at=box, group=p.group("GP", "Group P"))
+    k = p.item("DEMO-CONN-2P", name="k", designation="X9", at=box, group=p.group("GP", "Group P"))
     pins.append(k["1"])
     wire = p.wiring(colour="BU", gauge="0.5")
     for i in range(len(pins) - 1):
@@ -253,8 +253,8 @@ def test_wiring_inside_one_unit_is_untouched() -> None:
     ua = d.scope("ua").unit("ua", revision=1, interface="1")
     ua.revision(1, date="2026-01-01", text="First release", created="XX")
     group = ua.group("GA", "Group A")
-    f = ua.item("DEMO-CONN-2P", name="f", tag="X1", at=at, group=group)
-    g = ua.item("DEMO-CONN-2P", name="g", tag="X2", at=at, group=group)
+    f = ua.item("DEMO-CONN-2P", name="f", designation="X1", at=at, group=group)
+    g = ua.item("DEMO-CONN-2P", name="g", designation="X2", at=at, group=group)
     ua.boundary(f)
     ua.wiring(colour="BU", gauge="0.5")(f["1"], g["1"])
     result = fr.build(parts, d.draft(), layout_trigger_document(), unit_document(ua))

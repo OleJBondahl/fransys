@@ -19,13 +19,13 @@ _NUMBER = re.compile(r"#(\d+)")
 def tags() -> list[tuple[str, str]]:
     """(net number, tint) of every numbered reference marker the pages draw, in page order."""
     root = Path(tempfile.mkdtemp())
-    d = fc_design("Tints", place="CAB", date="2026-10-15")
+    d = fc_design("Tints", location="CAB", date="2026-10-15")
     cabinet = d.location("CAB", "Cabinet")
-    with d.function("A", "Group A"):
+    with d.group("A", "Group A"):
         j1 = d.device("X1", "DEMO-CONN-2P")
-    with d.function("B", "Group B"):
+    with d.group("B", "Group B"):
         j2 = d.device("X2", "DEMO-CONN-2P")
-    with d.function("C", "Group C"):
+    with d.group("C", "Group C"):
         j3 = d.device("X3", "DEMO-CONN-2P")
     wire = (BU, 0.75)
     fr.series(j1.x1["2"], j2.x1["2"], wire=wire)

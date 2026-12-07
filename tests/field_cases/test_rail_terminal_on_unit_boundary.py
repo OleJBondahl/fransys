@@ -49,7 +49,7 @@ def _box(u: fr.Design) -> _Io:
 
 
 def _build(tmp_path: Path) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     io = d.add(_box, "U1")
     lamps = (d.device("H1", "DEMO-LAMP-24"), d.device("H2", "DEMO-LAMP-24"))
@@ -170,7 +170,7 @@ def _gnd_top(*, bonded: bool, unit: Any) -> Any:
 
 
 def _build_receiver(tmp_path: Path, *, bonded: bool, unit: Any = _gnd_source) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     top = d.add(_gnd_top(bonded=bonded, unit=unit), "U1")
     (tmp_path / "cover.md").write_text("# Cover\n", encoding="utf-8")
@@ -266,9 +266,9 @@ def _cross_load(u: fr.Design) -> _Cross:
 
 def _not_drawn(tmp_path: Path) -> fr.BuildResult:
     """A ground net with a wire between two units' unflagged interface strips, each unit's end standing a bare ground on its own pages."""
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     plant = d.location("PLANT", "Plant room")
-    one, two = d.add(_cross_src, "U1", place=None), d.add(_cross_load, "U2", place=None)
+    one, two = d.add(_cross_src, "U1", location=None), d.add(_cross_load, "U2", location=None)
     for end in (1, 2):
         fr.series(one.strip[end].outer, two.strip[end].outer, wire=("RD", 0.5))
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
@@ -302,9 +302,9 @@ def _bare_grounds(u: fr.Design) -> _Cross:
 
 def test_bare_grounds_of_one_unit_with_no_flagged_0v_rail_are_one_piece_and_no_connection_not_drawn(tmp_path: Path) -> None:
     """ARM-SCOPE: the 0 V net is not flagged in unit U1, yet its bare grounds are one class by `join_power`, so no end is reported."""
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     d.location("PLANT", "Plant room")
-    d.add(_bare_grounds, "U1", place=None)
+    d.add(_bare_grounds, "U1", location=None)
     (tmp_path / "u.md").write_text("# Unit\n", encoding="utf-8")
     result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-bare-grounds", cover=tmp_path / "u.md"))
     assert [f for f in result.findings if f.code == "CONNECTION_NOT_DRAWN"] == []

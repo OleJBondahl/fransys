@@ -32,15 +32,15 @@ def _cab(u: Any) -> _Open:
     w2.core(2, t1.secondary["2V"], k.coil["A2"])
     fr.series(x3[1].inner, t2.primary["1U"], wire=("BK", 0.75))
     fr.series(x3[2].inner, t2.primary["1V"], wire=("BK", 0.75))
-    fr.series(t2.secondary["2U"], q.pole_1["1"], wire=("BK", 0.75))
-    fr.series(t2.secondary["2V"], q.pole_2["3"], wire=("BK", 0.75))
-    fr.series(q.pole_1["2"], x4[1].inner, wire=("BK", 0.75))
-    fr.series(q.pole_2["4"], x4[2].inner, wire=("BK", 0.75))
+    fr.series(t2.secondary["2U"], q.main["1"], wire=("BK", 0.75))
+    fr.series(t2.secondary["2V"], q.main["3"], wire=("BK", 0.75))
+    fr.series(q.main["2"], x4[1].inner, wire=("BK", 0.75))
+    fr.series(q.main["4"], x4[2].inner, wire=("BK", 0.75))
     return _Open()
 
 
 def test_the_unit_builds_with_no_placement_error(tmp_path: Path) -> None:
-    d = fr.design("demo_parts", "tbox_parts", place="CAB")
+    d = fr.design("demo_parts", "tbox_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     result = fr.build(d, unit_document(cab), unit_document(d.add(_cab, "U1")))
     errors = [f for f in result.findings if f.severity == Severity.ERROR]
@@ -66,7 +66,7 @@ def _above(u: Any) -> _Open:
 
 
 def test_a_coil_above_a_transformer_box_whose_rise_has_no_path_draws_every_connection() -> None:
-    d = fr.design("demo_parts", "tbox_parts", place="CAB")
+    d = fr.design("demo_parts", "tbox_parts", location="CAB")
     result = fr.build(d, unit_document(d.location("CAB", "Cabinet")), unit_document(d.add(_above, "U1")))
     errors = [f for f in result.findings if f.severity == Severity.ERROR]
     assert not errors, [(f.code, str(f.message)[:120]) for f in errors]

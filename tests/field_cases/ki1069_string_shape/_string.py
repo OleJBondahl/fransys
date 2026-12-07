@@ -73,7 +73,7 @@ def _plug(d: fr.Design, child: fr.Device | fr.Fn, part: Any, name: str) -> Any:
 
 
 def build_string(d: fr.Design, n: int, supply: Supply, dc_pos: fr.Terminal, dc_neg: fr.Terminal, *, last: bool) -> String:  # noqa: PLR0913 invented shape copied as is
-    with d.function(f"S{n}", f"String {n}"):
+    with d.group(f"S{n}", f"String {n}"):
         return _string(d, n, supply, dc_pos, dc_neg, last=last)
 
 

@@ -49,7 +49,7 @@ def pump_cabinet(s, *, name, extra_unitless_neighbor=False):
     count = 3 if extra_unitless_neighbor else 2
     field = [x2.terminal("DEMO-TB-2.5", group=grp) for _ in range(count)]
     board_x1, _ = io_board(u.scope("io", at=c))
-    p1 = u.item("DEMO-CONN-2P", tag="P1", at=c, group=grp)
+    p1 = u.item("DEMO-CONN-2P", designation="P1", at=c, group=grp)
     cable = u.cable("DEMO-CBL-4G1.5", name="w1c", at=c)
     cable.core(1, field[0].outer, p1["1"])
     cable.core(2, field[1].outer, p1["2"])
@@ -59,7 +59,7 @@ def pump_cabinet(s, *, name, extra_unitless_neighbor=False):
         if index < _UNWIRED_FIELD_TERMINALS:
             u.unused(t)  # nothing crosses it: declared, so no BOUNDARY_UNCONNECTED
     if extra_unitless_neighbor:
-        neighbor = s.item("DEMO-CONN-2P", tag="P9", at=c, group=grp)
+        neighbor = s.item("DEMO-CONN-2P", designation="P9", at=c, group=grp)
         wire = s.wiring(colour="BU", gauge="0.5")
         wire(field[2].outer, neighbor["1"])
     return c, field, u

@@ -30,12 +30,12 @@ def _plant(*, child: bool, device: bool) -> Any:
     yard = design.location("YARD", "Yard")
     group = design.group("YARD", "Yard wiring")
     wire = design.wiring(colour="BU", gauge="0.5")
-    host = design.item("DEMO-SWITCH-2P", tag="K7", at=yard, group=group)
+    host = design.item("DEMO-SWITCH-2P", designation="K7", at=yard, group=group)
     wire(field1[2].outer, host.fn("x1")["1"])
     if child:
-        design.item("DEMO-CONN-2P", tag="P7", parent=host, at=yard, group=group)
+        design.item("DEMO-CONN-2P", designation="P7", parent=host, at=yard, group=group)
     if device:
-        wire(field1[2].outer, design.item("DEMO-SWITCH-2P", tag="K9", at=yard, group=group)["1"])
+        wire(field1[2].outer, design.item("DEMO-SWITCH-2P", designation="K9", at=yard, group=group)["1"])
     return fr.build(parts, design.draft()).model
 
 

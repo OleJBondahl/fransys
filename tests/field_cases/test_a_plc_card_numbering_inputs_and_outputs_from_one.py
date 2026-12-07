@@ -10,7 +10,7 @@ from fransys_model.derive import plc_channel_rows
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.device("A1", "DEMO-PLC-DIO-1")
     return fr.build(d)

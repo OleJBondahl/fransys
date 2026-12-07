@@ -22,7 +22,7 @@ class _Io(NamedTuple):
 def _design(*, landed: bool) -> fr.Design:
     @fr.unit("demo-ink", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Ink", number="I-1")
     def ink(d: fr.Design) -> _Io:
-        with d.function("DC", "DC group"):
+        with d.group("DC", "DC group"):
             x2 = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN", 3)
             q1 = d.device("Q1", "DEMO-SWITCH-DC-2P")
             r1 = d.device("R1", "DEMO-LAMP-24")
@@ -33,7 +33,7 @@ def _design(*, landed: bool) -> fr.Design:
 
     d = fr.design("demo_parts")
     hwr = d.location("HWR", "Room")
-    d.add(ink, "U1", place=hwr)
+    d.add(ink, "U1", location=hwr)
     return d
 
 

@@ -27,12 +27,12 @@ def _contact(plant: Plant, item, name: str, part, kind):
 def _contactor():
     """One contactor item: its coil, a NO and an NC contact."""
     plant, k = Plant(), FunctionKind
-    no = _part(plant, "no", k.CONTACT_NO, {"13": G, "14": G}, [("13", "14", None)])
-    nc = _part(plant, "nc", k.CONTACT_NC, {"21": G, "22": G}, [("21", "22", None)])
+    no = _part(plant, "no", k.CONTACT_MAKE, {"13": G, "14": G}, [("13", "14", None)])
+    nc = _part(plant, "nc", k.CONTACT_BREAK, {"21": G, "22": G}, [("21", "22", None)])
     item = plant.item("k1")
     coil = plant.function(item, "coil", kind=k.COIL)
-    no_f = _contact(plant, item, "no", no, k.CONTACT_NO)
-    nc_f = _contact(plant, item, "nc", nc, k.CONTACT_NC)
+    no_f = _contact(plant, item, "no", no, k.CONTACT_MAKE)
+    nc_f = _contact(plant, item, "nc", nc, k.CONTACT_BREAK)
     return plant.model(), coil, no_f, nc_f
 
 

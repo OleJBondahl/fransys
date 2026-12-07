@@ -27,10 +27,10 @@ from fransys_model.derive import (
     template_throws,
 )
 from fransys_model.derive.facts.part_pins import pair_unlinked
-from fransys_model.elecdef import LinkKind, OutputKind, PinRole, Side, Signal
+from fransys_model.elecdef import ConductorMark, LinkKind, OutputKind, PinRole, Side, Signal
 from fransys_model.kernel import Id, ModelError
-from fransys_model.vocab import CONDUCTOR_MARKS, ProtectionType
-from fransys_model.vocab.enums import ConductorMark, FunctionKind, PortBoundary
+from fransys_model.vocab import ProtectionType
+from fransys_model.vocab.enums import FunctionKind, PortBoundary
 from fransys_model.vocab.facets import PlcChannelFacet, SignalFacet
 from fransys_model.vocab.templates import FunctionTemplate, InternalLink, PortTemplate
 lazy from fransys_model.derive.rows_poles import Pole
@@ -111,7 +111,7 @@ def test_a_changeover_is_one_pole_by_count_and_two_links_by_poles() -> None:
     """`11-12` and `11-14` share `11`: two switched links, one connected pole."""
     c, b, m = (_pin(n, role=r) for n, r in [("11", PinRole.COMMON), ("12", PinRole.BREAK), ("14", PinRole.MAKE)])
     links = [_link(c, b), _link(c, m)]
-    poles = poles_of_template(FunctionKind.CONTACT_CO, [c, b, m], links)
+    poles = poles_of_template(FunctionKind.CONTACT_CHANGEOVER, [c, b, m], links)
     assert len(poles) == 2
     assert pole_count(poles) == 1
 
@@ -190,20 +190,20 @@ def test_marked_pins_of_a_load_are_one_pole_each(*, sideless: bool) -> None:
 def test_pin_side_stated_wins_then_parity_then_coil() -> None:
     """A stated side wins; a numeric marking on a pole pin is line when odd, load when even."""
     on_pole = {"1", "2", "x"}
-    assert pin_side(_pin("1"), FunctionKind.CONTACT_NO, on_pole) is Side.A
-    assert pin_side(_pin("2"), FunctionKind.CONTACT_NO, on_pole) is Side.B
-    assert pin_side(_pin("2", side=Side.A), FunctionKind.CONTACT_NO, on_pole) is Side.A
-    assert pin_side(_pin("3"), FunctionKind.CONTACT_NO, on_pole) is None
-    assert pin_side(_pin("x"), FunctionKind.CONTACT_NO, on_pole) is None
+    assert pin_side(_pin("1"), FunctionKind.CONTACT_MAKE, on_pole) is Side.A
+    assert pin_side(_pin("2"), FunctionKind.CONTACT_MAKE, on_pole) is Side.B
+    assert pin_side(_pin("2", side=Side.A), FunctionKind.CONTACT_MAKE, on_pole) is Side.A
+    assert pin_side(_pin("3"), FunctionKind.CONTACT_MAKE, on_pole) is None
+    assert pin_side(_pin("x"), FunctionKind.CONTACT_MAKE, on_pole) is None
     assert pin_side(_pin("A1"), FunctionKind.COIL, set()) is Side.A
     assert pin_side(_pin("A2"), FunctionKind.COIL, set()) is Side.B
 
 
 def test_contact_kind_of_names_the_plain_contacts() -> None:
     """NO, NC and CO give their words; a switch and a non-contact give none."""
-    assert contact_kind_of(FunctionKind.CONTACT_NO) == "no"
-    assert contact_kind_of(FunctionKind.CONTACT_NC) == "nc"
-    assert contact_kind_of(FunctionKind.CONTACT_CO) == "co"
+    assert contact_kind_of(FunctionKind.CONTACT_MAKE) == "no"
+    assert contact_kind_of(FunctionKind.CONTACT_BREAK) == "nc"
+    assert contact_kind_of(FunctionKind.CONTACT_CHANGEOVER) == "co"
     assert contact_kind_of(FunctionKind.SWITCH) is None
     assert contact_kind_of(FunctionKind.COIL) is None
 
@@ -211,14 +211,6 @@ def test_contact_kind_of_names_the_plain_contacts() -> None:
 def test_the_throw_words_name_the_throws_and_the_changeover() -> None:
     """BREAK is `nc`, MAKE is `no`, COMMON stands for the changeover's `co`."""
     assert THROW_WORDS == {PinRole.BREAK: "nc", PinRole.MAKE: "no", PinRole.COMMON: "co"}
-
-
-def test_the_conductor_table_copies_the_parts_markings() -> None:
-    """The DC signs and the motor ends map as the parts lint's table did; each mark is reachable."""
-    assert CONDUCTOR_MARKS["+"] is ConductorMark.L_PLUS
-    assert CONDUCTOR_MARKS["W1"] is ConductorMark.L3
-    assert set(CONDUCTOR_MARKS.values()) == set(ConductorMark)
-    assert len(CONDUCTOR_MARKS) == len(ConductorMark) + 8
 
 
 def test_function_signal_reads_the_channel_or_signal_facet_or_none() -> None:
@@ -249,7 +241,7 @@ def test_poles_of_one_function_of_a_bundle() -> None:
 
 
 def test_conductor_of_stated_wins_then_the_marking_table_then_none() -> None:
-    """A stated mark wins; else the marking (or name) is looked up in `CONDUCTOR_MARKS`."""
+    """A stated mark wins; else the marking (or name) is looked up in `ConductorMark.of`."""
     assert conductor_of(_pin("U1")) is ConductorMark.L1
     assert conductor_of(_pin("+")) is ConductorMark.L_PLUS
     assert conductor_of(_pin("U1", mark=ConductorMark.L3)) is ConductorMark.L3
@@ -266,9 +258,9 @@ def test_contact_kinds_and_their_implied_rest() -> None:
     """A switch is a contact with no implied rest; a no or nc contact implies open or closed."""
     assert is_contact_kind(FunctionKind.SWITCH)
     assert not is_contact_kind(FunctionKind.COIL)
-    assert implied_rest(FunctionKind.CONTACT_NO) == "open"
-    assert implied_rest(FunctionKind.CONTACT_NC) == "closed"
-    assert implied_rest(FunctionKind.CONTACT_CO) is None
+    assert implied_rest(FunctionKind.CONTACT_MAKE) == "open"
+    assert implied_rest(FunctionKind.CONTACT_BREAK) == "closed"
+    assert implied_rest(FunctionKind.CONTACT_CHANGEOVER) is None
     assert implied_rest(FunctionKind.SWITCH) is None
 
 
@@ -300,7 +292,7 @@ def _function(kind: FunctionKind, value: str) -> FunctionTemplate:
 
 def test_connector_pin_names_and_terminal_template_read_the_kind_roles() -> None:
     """Only a connector function's pins are named, in natural order; a terminal function is the terminal template."""
-    plug, relay = _function(FunctionKind.CONNECTOR, "a"), _function(FunctionKind.CONTACT_NO, "b")
+    plug, relay = _function(FunctionKind.CONNECTOR, "a"), _function(FunctionKind.CONTACT_MAKE, "b")
     ports = [replace(_pin(name), function=plug.id) for name in ("10", "2", "1")] + [replace(_pin("9"), function=relay.id)]
     assert connector_pin_names([plug, relay], ports) == ("1", "2", "10")
     assert connector_pin_names([relay], ports) == ()

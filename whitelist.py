@@ -53,7 +53,7 @@ _ = _Whitelist()
 # canonical JSON (FIELDS, `fransys_kernel/schema.py:37`, sufficient alone) -- never within
 # fransys-model/src itself.
 _.unconnected  # OTHER fransys-kicad/src/fransys_kicad/check.py:158
-_.jumper_group  # OTHER fransys-pdf/src/fransys_pdf/_lists_terminal.py:53
+_.bridged_run  # OTHER fransys-pdf/src/fransys_pdf/_lists_terminal.py:53
 _.footprint_library  # OTHER fransys-kicad/src/fransys_kicad/netlist.py:37
 _.footprint_name  # OTHER fransys-kicad/src/fransys_kicad/netlist.py:37
 _.mate_port_designation  # DICT fransys-model/src/fransys_model/derive/rows.py:765

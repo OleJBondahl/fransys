@@ -8,7 +8,7 @@ from fransys.colours import BK, RD
 
 
 def _built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     m1 = d.device("M1", "DEMO-RELAY-MOD-2")
     m2 = d.device("M2", "DEMO-RELAY-MOD-2")

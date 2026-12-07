@@ -146,10 +146,10 @@ def _bridge_joins(model: Model, document: Id[Document]) -> list[RingOutRow]:
     last: dict[int, str] = {}
     rows = []
     for row in _terminal_rows(model, document, record.location):
-        if row.jumper_group is None:
+        if row.bridged_run is None:
             continue
-        before = last.get(row.jumper_group)
-        last[row.jumper_group] = row.designation
+        before = last.get(row.bridged_run)
+        last[row.bridged_run] = row.designation
         if before is not None:
             rows.append(RingOutRow(join=RingOutKind.BRIDGE, from_=before, to=row.designation, label="", colour="", cross_section="", drawing=""))
     return rows
@@ -159,7 +159,7 @@ def ring_out_rows(model: Model, document: Id[Document]) -> tuple[RingOutRow, ...
     """The wires, then the cores, then the bridges of `document`'s unit, each in its home's order.
 
     Wires are `wire_rows`, cores `cable_rows` of the unit's `cable_list_rows`, a bridge a pair of
-    consecutive members of a `TerminalRow.jumper_group`; nothing is sorted here.
+    consecutive members of a `TerminalRow.bridged_run`; nothing is sorted here.
 
     Raises:
         KeyError: `document` names no document of `model`.

@@ -14,7 +14,7 @@ from fransys.colours import BU
 
 def _plant(d) -> None:
     """Two supplies and a redundancy module, one 24 V feed through two strips (the I3 plant)."""
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psus = {tag: d.device(tag, "DEMO-PSU-24") for tag in ("T1", "T2")}
         module = d.device("U1", "DEMO-RED-2IN")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
@@ -29,7 +29,7 @@ def _plant(d) -> None:
 
 def _pdf_and_source() -> tuple[bytes, str]:
     """The I3 cabinet's PDF bytes and the Typst source it was compiled from."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     _plant(d)
     work = Path(tempfile.mkdtemp())
@@ -54,7 +54,7 @@ def test_no_drawn_wire_ends_on_the_run_of_another_net() -> None:
 
     A join between pins one grid apart bent on a pin row and ran through the module's next pin.
     """
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     _plant(d)
     work = Path(tempfile.mkdtemp())

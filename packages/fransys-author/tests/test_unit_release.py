@@ -165,6 +165,6 @@ def test_unit_forwards_the_scopes_at_so_an_item_through_it_defaults_there(parts)
     d = Design(parts)
     c1 = d.location("C1", "cabinet")
     u = d.scope("u1", at=c1).unit("cab", revision=1, interface="1")
-    item = u.item("TEST-RLY-2CO", tag="K1")
+    item = u.item("TEST-RLY-2CO", designation="K1")
     placements = [p for p in _of(d, Placement) if p.item == item.id]
     assert any(p.node == c1.id for p in placements)

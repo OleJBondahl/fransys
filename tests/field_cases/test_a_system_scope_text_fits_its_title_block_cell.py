@@ -9,7 +9,7 @@ from _model_build_cover import system_document
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="EXT")
+    d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
     d.project(
         title="Water treatment plant extension, boiler house and pump station control system",
@@ -19,7 +19,7 @@ def built() -> fr.BuildResult:
         author="XX",
     )
     d.revision(1, date="2026-10-26", text="First issue", created="XX")
-    with d.function("SUP", "Incoming supply"):
+    with d.group("SUP", "Incoming supply"):
         run = d.terminal_strip("X1", "DEMO-TB-2.5", external=True).run("L1", 2)
         lamp = d.device("H1", "DEMO-LAMP-24")
         fr.series(run[1], lamp["1"], wire=("BK", 0.5))

@@ -38,7 +38,7 @@ def _shape(d: fr.Design) -> _Io:
         "x2": x2[8].inner,
     }  # R1266: the common terminals take one conductor, so the circuits chain from pin to pin
     for i in range(_CIRCUITS):
-        with d.function(f"C{i + 1:02d}", f"Circuit {i + 1}"):
+        with d.group(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
             fr.series(x1[1 + i % _BUS].inner, k.coil["A1"], wire=(RD, 0.75))

@@ -1,7 +1,7 @@
-"""A jumper group's Bridge marks reach the written PDF as render's images (pdf-0049, render-0021).
+"""A bridged run's Bridge marks reach the written PDF as render's images (pdf-0049, render-0021).
 
 The facade hands `fransys_render.bridge_pieces(LIBRARY)` to `fransys_pdf.source`; without it a
-terminal list with a jumper group would raise. A unit whose strip is bridged through the public
+terminal list with a bridged run would raise. A unit whose strip is bridged through the public
 """
 
 from typing import Any, NamedTuple
@@ -26,7 +26,7 @@ class _Io(NamedTuple):
 )
 def _feed(d: Any) -> _Io:
     x4 = d.terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=(2, 6))
-    with d.function("DRV", "Drives"):
+    with d.group("DRV", "Drives"):
         s1 = d.device("S1", "DEMO-PB-NC")
         fr.series(x4[2].inner, s1.sw["A"], wire=("RD", 0.75))
         fr.series(x4[1].inner, s1.sw["B"], wire=("RD", 0.75))

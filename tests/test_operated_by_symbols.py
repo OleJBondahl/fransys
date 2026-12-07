@@ -16,7 +16,7 @@ from fransys.colours import BU
 @pytest.fixture(scope="module")
 def drawn() -> list[tuple[frozenset[str], str]]:
     """Each contact-like symbol drawn: the pin markings it prints, and its library key."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.project(title="Operators", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-14", text="First issue", created="XX")
     cabinet = d.location("CAB", "Cabinet")

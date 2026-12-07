@@ -18,13 +18,13 @@ if TYPE_CHECKING:
 
 def _design() -> tuple[fr.Design, object, Any, Any]:
     """The head `S1` with two NC blocks, each in its own circuit off strip `X1`."""
-    d = fc_design("E-stop", place="CAB")
+    d = fc_design("E-stop", location="CAB")
     cabinet = d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5")
     head = d.device("S1", "DEMO-HEAD-ESTOP")
-    with d.function("G1", "Stop circuit 1"):
+    with d.group("G1", "Stop circuit 1"):
         first = d.device(None, "DEMO-BLOCK-1NC", name="block-1", parent=head)
-    with d.function("G2", "Stop circuit 2"):
+    with d.group("G2", "Stop circuit 2"):
         second = d.device(None, "DEMO-BLOCK-1NC-21", name="block-2", parent=head)
     wire = (BU, 0.5)
     fr.series(strip[1].inner, first["11"], wire=wire)

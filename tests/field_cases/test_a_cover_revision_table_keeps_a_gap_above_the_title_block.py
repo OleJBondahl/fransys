@@ -29,7 +29,7 @@ def _pdf(root: Path) -> Path:
     for number in range(1, _LAST_REVISION + 1):
         d.revision(number, date=f"2026-10-{10 + number}", text=f"Change {number}", created="XX")
     cabinet = d.location("C1", "Cabinet")
-    d.terminal_strip("X1", "DEMO-TB-2.5", 3, place=cabinet)
+    d.terminal_strip("X1", "DEMO-TB-2.5", 3, location=cabinet)
     cover = root / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)

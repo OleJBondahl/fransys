@@ -56,15 +56,15 @@ _P3: _Poles = (("1", "2"), ("3", "4"), ("5", "6"))
 _CO1: _Poles = (("11", "12"), ("11", "14"))
 # (function name, kind) -> the rows the skid has for it
 _TABLE: dict[tuple[str, str], tuple[_Row, ...]] = {
-    ("aux", "contact_nc"): (_same((("95", "96"),)),),
-    ("aux", "contact_no"): (_same((("13", "14"),)),),
-    ("aux_nc", "contact_nc"): (_same((("21", "22"),)),),
-    ("co_1", "contact_co"): ((_CO1, _CO1),),
-    ("co_2", "contact_co"): (_same((("21", "22"), ("21", "24"))),),
+    ("aux", "contact_break"): (_same((("95", "96"),)),),
+    ("aux", "contact_make"): (_same((("13", "14"),)),),
+    ("aux_nc", "contact_break"): (_same((("21", "22"),)),),
+    ("co_1", "contact_changeover"): ((_CO1, _CO1),),
+    ("co_2", "contact_changeover"): (_same((("21", "22"), ("21", "24"))),),
     ("coil", "coil"): (_same((("A1", "A2"),)),),
     ("element", "protection"): ((_P1, _P1), (_P3, _P3)),
     ("lamp", "load"): ((_P1, _P1),),
-    ("main", "contact_no"): ((_P3, _P3),),
+    ("main", "contact_make"): ((_P3, _P3),),
     ("main", "protection"): ((_P3, _P3),),
     ("motor", "actuator"): (_same((("U", "U"), ("V", "V"), ("W", "W"))),),
     ("terminal", "terminal"): (((), (("external", "external"), ("internal", "internal"))),),

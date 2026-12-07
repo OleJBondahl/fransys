@@ -12,7 +12,6 @@ from itertools import islice
 from typing import TYPE_CHECKING, Any
 
 from fransys_model.derive.facts.children import parent_item
-from fransys_model.derive.facts.leads import fitted_on_leads
 from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.kernel import (
     DIGEST_CACHE_SIZE,
@@ -213,17 +212,15 @@ def marked_harnesses(model: Model) -> frozenset[Id[Item]]:
 
 
 def designating_ancestors(model: Model, item: Id[Item]) -> tuple[Id[Item], ...]:
-    """Every enclosing board, harness or leads-parent of `item`, outermost first; never `item`.
+    """Every enclosing board or harness of `item`, outermost first; never `item`.
 
-    `enclosing_boards`, `is_harness`, or the parent of an item `fitted_on_leads`;
-    never a rack or strip. An unknown `item` gives `()`.
+    `enclosing_boards` or `is_harness`; never a rack or strip. An unknown `item` gives `()`.
     """
     if items(model).get(item) is None:
         return ()
     boards = frozenset(enclosing_boards(model, item))
-    fitted = parent_item(model, item) if fitted_on_leads(model, item) else None
     above = islice(item_chain(model, item), 1, None)
-    return tuple(reversed([n for n in above if n in boards or n == fitted or is_harness(model, n)]))
+    return tuple(reversed([n for n in above if n in boards or is_harness(model, n)]))
 
 
 def in_unit_subtree(model: Model, item: Id[Item], unit: Id[Unit]) -> bool:

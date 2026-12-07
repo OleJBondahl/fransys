@@ -7,7 +7,8 @@ lazy from collections.abc import Iterable
 from fransys_author.errors import AuthorAttributeError, AuthorError
 from fransys_author.surface._pairing import End, Ends, SeriesElement
 lazy from fransys_author.handles import Port
-lazy from fransys_model.vocab import ConductorMark, WiringRow
+lazy from fransys_model.elecdef import ConductorMark
+lazy from fransys_model.vocab import WiringRow
 
 if TYPE_CHECKING:
     from fransys_author.surface._ledger import Ledger

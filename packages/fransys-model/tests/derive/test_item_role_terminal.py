@@ -20,10 +20,10 @@ def model() -> fr.Model:
     """A strip of three terminals, a breaker and a two-pin connector, wired to the strip."""
     d = fr.design("demo_parts")
     l0 = d.location("L0", "Workshop")
-    with d.function("T", "Terminals"):
+    with d.group("T", "Terminals"):
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
-        cb = d.device("CB", "DEMO-MCB-3P", place=l0)
-        cn = d.device("CN", "DEMO-CONN-2P", place=l0)
+        cb = d.device("CB", "DEMO-MCB-3P", location=l0)
+        cn = d.device("CN", "DEMO-CONN-2P", location=l0)
         fr.series(cb[1], cn[1], wire=(BU, 0.5))
         fr.series(cb[2], strip[1], wire=(BU, 0.5))
     return built(d).model

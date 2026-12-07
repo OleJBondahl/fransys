@@ -63,7 +63,7 @@ def _star_model(*, parent_lamps: int, own_document: bool = True):
         fr.series(lamp["2"], third["2"], wire=("WH", 0.75))
         return _Io(lamp)
 
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     if own_document:
         d.add(star, "U1")

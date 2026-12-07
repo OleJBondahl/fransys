@@ -30,7 +30,7 @@ def _terminal_side(result: fr.BuildResult) -> str:
 
 @pytest.mark.parametrize("strip_first", [True, False])
 def test_a_container_strip_wired_to_a_nested_unit_lands_outer(*, strip_first: bool) -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     x1 = d.terminal_strip("X1", _FUSE, 2)
     lamp = d.add(_load_unit, "U2").lamp
     pin = lamp["1"]
@@ -40,7 +40,7 @@ def test_a_container_strip_wired_to_a_nested_unit_lands_outer(*, strip_first: bo
 
 
 def test_a_container_strip_wired_to_a_pin_of_its_own_unit_lands_inner() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     x1 = d.terminal_strip("X1", _FUSE, 2)
     h0 = d.device("H2", "DEMO-LAMP-24")
     fr.series(x1[1], h0["1"], wire=(BK, 1.5))

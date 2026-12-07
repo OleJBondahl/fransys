@@ -51,7 +51,7 @@ def relay_part_bundle() -> PartBundle:
         key=no_1_key,
         part=part.id,
         name="no_1",
-        kind=FunctionKind.CONTACT_NO,
+        kind=FunctionKind.CONTACT_MAKE,
     )
     co_1_key = (*part_key, "fn", "co_1")
     co_1 = FunctionTemplate(
@@ -59,7 +59,7 @@ def relay_part_bundle() -> PartBundle:
         key=co_1_key,
         part=part.id,
         name="co_1",
-        kind=FunctionKind.CONTACT_CO,
+        kind=FunctionKind.CONTACT_CHANGEOVER,
     )
 
     def port(function: FunctionTemplate, name: str, role: PortBoundary = PortBoundary.GENERIC) -> PortTemplate:

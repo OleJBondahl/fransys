@@ -1,5 +1,6 @@
 """Tests: `kernel.evolve`."""
 
+import re
 from typing import Any
 
 import pytest
@@ -15,6 +16,7 @@ from fransys_kernel import (
     Model,
     Origin,
     RefError,
+    ValueTypeError,
     evolve,
     freeze,
 )
@@ -44,3 +46,15 @@ def test_evolve_treats_a_retired_id_used_as_a_reference_as_any_dangling_id() -> 
     with pytest.raises(RefError, match="names no record") as excinfo:
         evolve(_aliased(), put=(make_holder("6", owner=owner_id("8")),), origin=_CALL)
     assert excinfo.value.target == owner_id("8")
+
+
+def test_evolve_refuses_a_put_record_nested_too_deeply_to_check() -> None:
+    """A `RecursionError` while checking becomes a `ValueTypeError` with an empty path."""
+    nested: Any = 1
+    for _ in range(5000):
+        nested = frozendict({"k": nested})
+    with pytest.raises(ValueTypeError, match=re.escape("a record is nested too deeply to check")) as excinfo:
+        evolve(_base(), put=(make_owner("4", ext=frozendict({"deep": nested})),), origin=_CALL)
+    assert excinfo.value.path == ()
+    assert excinfo.value.record_id is None
+    assert isinstance(excinfo.value.__cause__, RecursionError)

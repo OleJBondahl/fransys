@@ -13,7 +13,7 @@ from fransys.colours import BU
 
 def _head_example() -> Model:
     """The e-stop head with two NC blocks, both wired to the terminal strip."""
-    d = fc_design("E-stop", place="CAB")
+    d = fc_design("E-stop", location="CAB")
     cabinet = d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5")
     s1 = d.device("S1", "DEMO-HEAD-ESTOP")

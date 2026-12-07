@@ -14,12 +14,12 @@ from fransys_layout.drawing import port_points
 
 
 def _build(mpn: str) -> fr.BuildResult:
-    d = fr.design("demo_parts", "fuse_parts", place="CAB")
+    d = fr.design("demo_parts", "fuse_parts", location="CAB")
     d.project(title="Fuse", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-11-09", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
     xf = d.terminal_strip("XD2", mpn, 2, bridged=True)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         h1 = d.device("H1", "DEMO-LAMP-24")
         h2 = d.device("H2", "DEMO-LAMP-24")

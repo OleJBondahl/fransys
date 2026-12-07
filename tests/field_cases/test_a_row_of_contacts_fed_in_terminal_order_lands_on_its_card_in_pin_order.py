@@ -17,16 +17,16 @@ LANDS = {"F5": 6, "F6": 4, "F7": 5}  # contact -> the channel it feeds, fed from
 
 @cache
 def _built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G0", "PLC inputs"):
+    with d.group("G0", "PLC inputs"):
         card = d.device("K1", "DEMO-PLC-DI-16")
-    with d.function("F", "Feed"):
+    with d.group("F", "Feed"):
         strip = d.terminal_strip("XD2", "DEMO-TB-2.5", 4)
         for terminal, (tag, channel) in enumerate(LANDS.items(), 1):
             contact = d.device(tag, "DEMO-BLOCK-1NO")
-            fr.series(strip[terminal].inner, contact.no["13"], wire=WIRE)
-            fr.series(contact.no["14"], getattr(card, f"di_{channel}")[str(channel)], wire=WIRE)
+            fr.series(strip[terminal].inner, contact.make["13"], wire=WIRE)
+            fr.series(contact.make["14"], getattr(card, f"di_{channel}")[str(channel)], wire=WIRE)
     return fr.build(d, unit_document(cab))
 
 

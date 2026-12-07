@@ -1,8 +1,8 @@
-"""Jumper groups take lanes by first fit over their row spans (pdf-0007)."""
+"""Bridged runs take lanes by first fit over their row spans (pdf-0007)."""
 
 import pytest
 
-from fransys_model.derive import first_fit_lanes, jumper_lane_count, jumper_lanes
+from fransys_model.derive import bridge_lane_count, bridge_lanes, first_fit_lanes
 
 
 def _lanes(result):
@@ -10,8 +10,8 @@ def _lanes(result):
 
 
 def test_no_group_uses_no_lane():
-    result = jumper_lanes((None, None))
-    assert jumper_lane_count(result) == 0
+    result = bridge_lanes((None, None))
+    assert bridge_lane_count(result) == 0
     assert result.lanes == ()
 
 
@@ -25,9 +25,9 @@ def test_no_group_uses_no_lane():
     ],
 )
 def test_groups_take_lanes_by_first_fit_in_group_number_order(groups, lanes, count):
-    result = jumper_lanes(groups)
+    result = bridge_lanes(groups)
     assert _lanes(result) == lanes
-    assert jumper_lane_count(result) == count
+    assert bridge_lane_count(result) == count
 
 
 def test_first_fit_lanes_follows_the_free_before_first_rule():

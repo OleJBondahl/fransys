@@ -32,7 +32,7 @@ _CASES = [
 
 
 def _built(fill: Any) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     fill(d)
     return fr.build(d)

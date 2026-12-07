@@ -16,9 +16,9 @@ _VALVE = ("X2", "terminal", "1")
 
 def _build() -> fr.BuildResult:
     """Fuse F1 feeds strip X2 "valve supply" from the 24 V row; lamp P1 returns to the 0 V row."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         fuse = d.device("F1", "DEMO-FUSE-ABAT")
         lamp = d.device("P1", "DEMO-LAMP-24")
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)

@@ -17,7 +17,7 @@ class _Io(NamedTuple):
 
 @fr.unit("crash-wide", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Crash wide", number="C-1")
 def _crash_wide(u: Any) -> _Io:
-    with u.function("F1", "Monitoring"):
+    with u.group("F1", "Monitoring"):
         monitor = u.device("B1", "FLD-GAS-MONITOR")
         controller = u.device("A1", "FLD-AI-CTRL-80")
     fr.series(monitor.X1["1"], controller.ai_1["ANALOG_INPUT_01_P"], wire=("BK", 1.0))
@@ -26,7 +26,7 @@ def _crash_wide(u: Any) -> _Io:
 
 def test_the_layout_error_stops_the_build_and_nothing_is_written(tmp_path: Path) -> None:
     design = fr.design("demo_parts", "crash_parts")
-    design.add(_crash_wide, "U1", place=None)
+    design.add(_crash_wide, "U1", location=None)
     result = fr.build(design, unit_document("crash-wide"))
     expect_codes(result, "DRAWING_SET_REFUSED", "WIDER_THAN_PAGE", "PAGE_OVERFLOW", "DRAWN_READ_INCOMPLETE")
     assert {f.code for f in fr.check(result) if f.severity.name == "ERROR"} == {

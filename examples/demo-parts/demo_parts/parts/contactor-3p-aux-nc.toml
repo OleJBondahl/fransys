@@ -15,7 +15,7 @@ ports = [{ name = "A1", role = "generic", symbol_port = "in" }, { name = "A2", r
 
 [[function]]
 name = "main"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "1", role = "generic", symbol_port = "1.in" },
@@ -37,7 +37,7 @@ current = [{ nom = "25 A", at = ["AC"] }]
 
 [[function]]
 name = "aux"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "13", role = "generic", symbol_port = "in" },
@@ -47,7 +47,7 @@ links = [{ a = "13", b = "14", kind = "switched" }]
 
 [[function]]
 name = "aux_nc"
-kind = "contact_nc"
+kind = "contact_break"
 symbol = "break-contact"
 ports = [
     { name = "21", role = "generic", symbol_port = "in" },

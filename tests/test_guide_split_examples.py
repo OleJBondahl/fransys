@@ -8,7 +8,7 @@ from test_guide_high_level_first import _cols
 def _sensors(*, series: bool, colour=BU):
     """examples.md's sixteen sensors: B16 added first, so the strip's next free terminal is B1's."""
     d = fr.design("demo_parts")
-    with d.function("SENS", "Sensors"):
+    with d.group("SENS", "Sensors"):
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
         live = d.terminal_strip("X2", "DEMO-TB-2.5", 16, bridged=True, rail=True)
         zero = d.terminal_strip("X3", "DEMO-TB-2.5", 1)

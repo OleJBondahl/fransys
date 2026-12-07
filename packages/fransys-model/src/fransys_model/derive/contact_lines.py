@@ -12,9 +12,9 @@ from .indexes import build_indexes
 
 
 def used_pins(model: Model, item: Id[Item]) -> tuple[Id[Port], ...]:
-    """The ports of `item`'s connector functions where a WIRE, CORE or LEAD lands, in id order.
+    """The ports of `item`'s connector functions where a WIRE or CORE lands, in id order.
 
-    The one definition of a used pin: a contact is crimped on the end of a wire, core or lead.
+    The one definition of a used pin: a contact is crimped on the end of a wire or core.
     """
     idx = build_indexes(model)
     return tuple(
@@ -22,7 +22,7 @@ def used_pins(model: Model, item: Id[Item]) -> tuple[Id[Port], ...]:
         for function in idx.functions_by_item.get(item, ())
         if functions(model)[function].kind is FunctionKind.CONNECTOR
         for port in idx.ports_by_function.get(function, ())
-        if any(conductor_role(model, c).lands for c in idx.conductors_by_port.get(port, ()))
+        if any(conductor_role(model, c).carries for c in idx.conductors_by_port.get(port, ()))
     )
 
 

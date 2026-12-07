@@ -20,7 +20,7 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def _cab(u: Any) -> _Io:
-    with u.function("CTL", "Controller"):
+    with u.group("CTL", "Controller"):
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=(1, 2))
         k1 = u.device("K1", "DEMO-LAMP-24")
         fr.series(x1[1].inner, k1.lamp["1"], wire=(BU, 0.5))
@@ -29,19 +29,19 @@ def _cab(u: Any) -> _Io:
 
 
 def _titles() -> list[str]:
-    d = fr.design("demo_parts", place="FIELD")
+    d = fr.design("demo_parts", location="FIELD")
     d.location("FIELD", "Field")
     loc_b = d.location("B", "Bee")
-    cab = d.add(_cab, "N", place=None)
-    with d.function("BH", "Bulkhead"):
+    cab = d.add(_cab, "N", location=None)
+    with d.group("BH", "Bulkhead"):
         x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
         p1 = d.device("P1", "DEMO-LAMP-24")
         fr.series(cab.X1[1].outer, p1.lamp["1"], wire=(BU, 0.5))
         fr.series(p1.lamp["2"], x2[1].inner, wire=(BU, 0.5))
-    with d.function("LD", "Load"):
-        lamps = [d.device(f"K{i}", "DEMO-LAMP-24", place=loc_b) for i in range(2, 150)]
-    with d.function("BH", "Bulkhead"):
-        tail = d.device("P3", "DEMO-LAMP-24", place=loc_b)
+    with d.group("LD", "Load"):
+        lamps = [d.device(f"K{i}", "DEMO-LAMP-24", location=loc_b) for i in range(2, 150)]
+    with d.group("BH", "Bulkhead"):
+        tail = d.device("P3", "DEMO-LAMP-24", location=loc_b)
     fr.series(x2[1].outer, lamps[0].lamp["1"], wire=(BU, 0.5))
     for a, b in pairwise(lamps):
         fr.series(a.lamp["2"], b.lamp["1"], wire=(BU, 0.5))

@@ -15,7 +15,7 @@ from fransys_model.layout import Page, layout_of, sheet_format_of
 
 
 def _page_svg() -> str:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cab = d.location("C1", "Cabinet")
     resistor = d.device("R1", "DEMO-RES-10K")
     relay = d.device("K1", "DEMO-RLY-2CO-24")

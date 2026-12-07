@@ -11,7 +11,7 @@ _PE = "DEMO-TB-PE-2.5"
 
 
 def _strip(pe: str | None = None) -> fr.Design:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", _FEED, pe=pe)
     strip.run("PE", 2)

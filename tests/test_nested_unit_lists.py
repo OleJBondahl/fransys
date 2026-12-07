@@ -81,14 +81,14 @@ def _nested_strip_model():
     outer.revision(1, date="2026-01-01", text="First release", created="XX")
     cab = outer.location("C1", "Cabinet")
     outer_grp = outer.group("OUT", "Outer")
-    p9 = outer.item("DEMO-CONN-2P", tag="P9", at=cab, group=outer_grp)
+    p9 = outer.item("DEMO-CONN-2P", designation="P9", at=cab, group=outer_grp)
     inner = outer.scope("io", at=cab).unit("inner", revision=1, interface="1")
     inner.revision(1, date="2026-01-01", text="First release", created="XX")
     inner_grp = inner.group("IN", "Inner")
     strip = inner.strip("X5", at=cab)
     terminals = [strip.terminal("DEMO-TB-2.5", group=inner_grp) for _ in range(2)]
-    p1 = inner.item("DEMO-CONN-2P", tag="P1", at=cab, group=inner_grp)
-    motor = d.item("DEMO-MOTOR-4KW", tag="M1", at=fld, group=fld_grp)
+    p1 = inner.item("DEMO-CONN-2P", designation="P1", at=cab, group=inner_grp)
+    motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=fld, group=fld_grp)
     wire = inner.wiring(colour="BU", gauge="0.5")
     wire(terminals[0].inner, p9["1"])
     wire(terminals[0].outer, p1["1"])
@@ -240,7 +240,7 @@ def _plc_model(*, nested_host):
     else:
         host, at = cab, c
     grp = host.group("G", "Plc")
-    module = host.item("DEMO-PLC-DO-2", tag="A1", at=at, group=grp)
+    module = host.item("DEMO-PLC-DO-2", designation="A1", at=at, group=grp)
     kin = host.item("DEMO-RLY-2CO-24", name="kin", at=at, group=grp)
     term_in = host.strip("X1", at=at).terminal("DEMO-TB-2.5", group=grp)
     host.wiring(colour="BU", gauge="0.5")(term_in.inner, kin["A1"])

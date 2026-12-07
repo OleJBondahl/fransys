@@ -174,7 +174,7 @@ def is_pe_port(model: Model, port: Id[Port]) -> bool:
 
 def changeover_functions(model: Model) -> set[tuple[Id[Part], str]]:
     """The (part, name) of every changeover function template (its kind is the one fact)."""
-    return {(template.part, template.name) for template in function_templates(model).values() if template.kind is FunctionKind.CONTACT_CO}
+    return {(template.part, template.name) for template in function_templates(model).values() if template.kind is FunctionKind.CONTACT_CHANGEOVER}
 
 
 def connector_pin_names(functions: Iterable[FunctionTemplate], ports: Iterable[PortTemplate]) -> tuple[str, ...]:

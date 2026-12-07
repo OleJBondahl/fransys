@@ -76,7 +76,7 @@ def fold_plant(*, ctl_group: bool = True, external: tuple[str, ...] = ()) -> tup
         ("w15", k2, b1),
     ):
         plant.wire(a, b, key=key)
-    plant.wire(t2.internal, t3.internal, key="jump", kind=ConductorKind.JUMPER)
+    plant.wire(t2.internal, t3.internal, key="jump", kind=ConductorKind.BRIDGE)
     plant.mate(plant.function_id("k1", "f"), plant.function_id("z1", "f"), key="m1")
     _group(plant, "sup", "SUP", ("p1", "d1", "x1", "x2"))
     if ctl_group:

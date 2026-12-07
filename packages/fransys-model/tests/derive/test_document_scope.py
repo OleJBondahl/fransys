@@ -50,13 +50,13 @@ def models():
     """One design: a loose plug pair with a cable and a wire, and a terminal strip at L0."""
     d = fr.design("demo_parts")
     l0 = d.location("L0", "Workshop")
-    with d.function("LOOSE", "Loose"):
-        a = d.device("PF1", "DEMO-CONN-2P", place=l0)
-        b = d.device("PF2", "DEMO-CONN-2P", place=l0)
-        d.cable("CBL", "DEMO-CBL-4G1.5", name="cc", place=l0).core(1, a[1], b[1])
+    with d.group("LOOSE", "Loose"):
+        a = d.device("PF1", "DEMO-CONN-2P", location=l0)
+        b = d.device("PF2", "DEMO-CONN-2P", location=l0)
+        d.cable("CBL", "DEMO-CBL-4G1.5", name="cc", location=l0).core(1, a[1], b[1])
     fr.series(a[2], b[2], wire=(BU, 0.5))
-    with d.function("STRIP", "Strip"):
-        d.terminal_strip("X1", "DEMO-TB-2.5", 2, place=l0)
+    with d.group("STRIP", "Strip"):
+        d.terminal_strip("X1", "DEMO-TB-2.5", 2, location=l0)
     return {"loose_design": built(d).model}
 
 

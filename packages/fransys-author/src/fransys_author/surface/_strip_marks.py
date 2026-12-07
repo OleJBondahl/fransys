@@ -68,7 +68,7 @@ def _one_range(tag: str, count: int, pair: tuple[int, int]) -> tuple[int, int]:
 
 
 def bridge_ranges(strip: TerminalStrip, bridged: Bridged) -> None:
-    """Jumper each range of terminals of `strip`, each to the next; a refusal names the fix."""
+    """Bridge each range of terminals of `strip`, each to the next; a refusal names the fix."""
     ranges = _ranges(strip._tag, strip._count, bridged)
     ordered = sorted(ranges)
     for (_, last), (first, _) in pairwise(ordered):

@@ -16,9 +16,8 @@ def test_every_member_of_the_three_enums_has_a_row() -> None:
 def test_a_jumper_busbar_and_mount_is_a_link_never_a_wire() -> None:
     """G-POT-20: these join nets and carry no wire; a wire and a core carry and join nothing."""
     for kind in (
-        ConductorKind.JUMPER,
+        ConductorKind.BRIDGE,
         ConductorKind.BUSBAR,
-        ConductorKind.TRACE,
         ConductorKind.MOUNT,
     ):
         assert CONDUCTOR_ROLES[kind].joins_net is True
@@ -28,18 +27,9 @@ def test_a_jumper_busbar_and_mount_is_a_link_never_a_wire() -> None:
         assert not CONDUCTOR_ROLES[kind].joins_net
 
 
-def test_a_lead_is_a_link_that_lands_a_line_by_its_docstring() -> None:
-    """enums.py 157-165 names LEAD a link; `contact_lines` lands it, `overview_conns` does not."""
-    lead = CONDUCTOR_ROLES[ConductorKind.LEAD]
-    assert lead.joins_net is True
-    assert lead.lead is True
-    assert lead.lands is True
-    assert not lead.carries
-
-
 def test_only_the_jumper_bridges() -> None:
     """The set `wiring.py:74` reads."""
-    assert {k for k, r in CONDUCTOR_ROLES.items() if r.bridge} == {ConductorKind.JUMPER}
+    assert {k for k, r in CONDUCTOR_ROLES.items() if r.bridge} == {ConductorKind.BRIDGE}
 
 
 def test_earth_is_the_pe_class_alone() -> None:
@@ -54,4 +44,4 @@ def test_item_kind_is_one_enum_in_vocab_and_derive() -> None:
 
 def test_no_conductor_kind_is_a_rail() -> None:
     """R885, RAIL-FLAG D1: a rail is a flagged `RailGroup`, never a conductor kind the author writes."""
-    assert {k.value for k in ConductorKind} == {"wire", "core", "jumper", "busbar", "trace", "mount", "lead"}
+    assert {k.value for k in ConductorKind} == {"wire", "core", "bridge", "busbar", "mount"}

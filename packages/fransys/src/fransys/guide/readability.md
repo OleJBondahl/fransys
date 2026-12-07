@@ -47,7 +47,7 @@ def measured(c):
     for i in range(1, 6):
         k = c.device(f"K{i}", "DEMO-RLY-2CO-24")
         h = c.device(f"H{i}", "DEMO-LAMP-24")
-        fr.series(plus, k.co_1.no, h.lamp, minus, wire=(BU, 0.75))
+        fr.series(plus, k.co_1.make, h.lamp, minus, wire=(BU, 0.75))
     return Cabinet()
 
 
@@ -94,7 +94,7 @@ def rows_unit(c):
     dc = c.dc_supply("24VDC", c.device("G1", "DEMO-PSU-24").output)
     k = c.device("K1", "DEMO-RLY-2CO-24")
     h = c.device("H1", "DEMO-LAMP-24")
-    fr.series(dc.plus, k.co_1.no, h.lamp, dc.minus, wire=(BU, 0.75))
+    fr.series(dc.plus, k.co_1.make, h.lamp, dc.minus, wire=(BU, 0.75))
     return Cabinet()
 
 

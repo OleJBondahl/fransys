@@ -10,7 +10,7 @@ def test_a_strip_states_its_label() -> None:
     d = fr.design("demo_parts")
     x5 = d.terminal_strip("X5", "DEMO-TB-2.5", 4)
     assert x5.label == "X5"
-    d.device(f"{x5.label} bar 1-3", "DEMO-JUMPER-BAR-3P")
+    d.device(f"{x5.label} bar 1-3", "DEMO-BRIDGE-BAR-3P")
 
 
 def test_a_run_states_its_own_label() -> None:

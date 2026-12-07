@@ -20,5 +20,5 @@ def test_a_wire_and_a_net_connect_their_ports_and_a_bare_port_is_not() -> None:
 def test_a_jumper_connects_nothing() -> None:
     plant = Plant()
     a, b = plant.pin("K1", "aux", "13"), plant.pin("K1", "aux", "14")
-    plant.wire(a, b, key="j", kind=ConductorKind.JUMPER)
+    plant.wire(a, b, key="j", kind=ConductorKind.BRIDGE)
     assert connected_ports(plant.model()) == frozenset()

@@ -6,7 +6,6 @@ from fransys_model.elecdef import LinkKind, OutputKind, Signal
 from fransys_model.kernel import Draft, Id, Origin, make_id
 from fransys_model.layout import SymbolChoice
 from fransys_model.vocab import (
-    ConductorMark,
     ConnectorFacet,
     Energy,
     FunctionKind,
@@ -21,7 +20,7 @@ from fransys_model.vocab import (
 )
 
 from . import _joins, _pole_facts, _port_connector, _ratings, _toml
-from ._fields import REST_WORDS, SIDE_WORDS, connector_of, port_roles
+from ._fields import CONDUCTOR_WORDS, REST_WORDS, SIDE_WORDS, connector_of, port_roles
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,7 +83,7 @@ def _add_ports(
             marking=port.get("marking"),
             pin_role=pin_role,
             side=SIDE_WORDS[port["side"]] if "side" in port else None,
-            conductor_mark=ConductorMark(port["conductor"]) if "conductor" in port else None,
+            conductor_mark=CONDUCTOR_WORDS[port["conductor"]] if "conductor" in port else None,
             source_row=WiringRow(port["source_row"]) if "source_row" in port else None,
             joins=_joins.target_id(function_key[:-2], port["joins"]) if "joins" in port else None,
             connector=connector,

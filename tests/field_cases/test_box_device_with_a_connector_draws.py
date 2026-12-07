@@ -13,11 +13,11 @@ from fransys.colours import BN, BU
 
 
 def _built() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psus = [d.device(f"T{n}", "DEMO-PSU-24") for n in (1, 2)]
         m1 = d.device("M1", "DEMO-RED-2IN-NET")
     for n, psu in enumerate(psus, start=1):
@@ -47,9 +47,9 @@ def test_the_two_supplies_stand_side_by_side_above_the_module() -> None:
 def test_two_boxes_wired_below_one_box_stand_in_one_column(monkeypatch: pytest.MonkeyPatch) -> None:
     """KI-997 (R2393 (3), R2399, R2404): a card wired p1, p2 to one box and p3, p4 to another, both below it: one column, every net drawn."""
     monkeypatch.syspath_prepend(str(Path(__file__).parent / "data"))
-    d = fr.design("box_side_parts", place="CAB")
+    d = fr.design("box_side_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         card, *boxes = (d.device(tag, part) for tag, part in (("U1", "BOX-BOTTOM"), ("U2", "BOX-TOP"), ("U3", "BOX-TOP")))
         for n, pin in enumerate(("p1", "p2", "p3", "p4")):
             fr.series(card[pin], boxes[n // 2][f"p{n % 2 + 1}"], wire=(BU, 0.5))

@@ -27,9 +27,9 @@ def _chain(d: Any, first: int, live: Any, rail: Any, lamps: Any) -> None:
 
 
 def _built(chains: int) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G1", "Relay group"):
+    with d.group("G1", "Relay group"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", 8).run("R", 8, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)

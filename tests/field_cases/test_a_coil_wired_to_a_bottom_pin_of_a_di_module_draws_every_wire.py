@@ -10,18 +10,18 @@ _W = (BU, 0.75)
 
 
 def _build() -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     xf = d.terminal_strip("XF", "DEMO-TB-FUSE-2.5")
     x2 = d.terminal_strip("X2", "DEMO-TB-2.5")
-    with d.function("SUP", "Supply"):
+    with d.group("SUP", "Supply"):
         for n in (1, 2):
             fr.series(dc.plus, xf[n].inner, wire=_W)
-    with d.function("CTL", "Control"):
+    with d.group("CTL", "Control"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         fr.series(xf[2].outer, k1.coil, dc.minus, wire=_W)
-    with d.function("DI", "PLC inputs"):
+    with d.group("DI", "PLC inputs"):
         di = d.device("KE1", "DEMO-PLC-DI-16")
         fr.series(k1.coil.A1, di["15"], wire=_W)
         cv = d.device("QN1", "DEMO-ACT-4P-2SW")

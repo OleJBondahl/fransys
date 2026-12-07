@@ -6,7 +6,7 @@ from fransys_model.vocab import Item
 
 
 def _design() -> fr.Design:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     d.location("C1", "Demo cabinet")
     d.device("Q1", "DEMO-MCB-C6")
     return d

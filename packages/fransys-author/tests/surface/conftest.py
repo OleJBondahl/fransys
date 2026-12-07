@@ -5,9 +5,9 @@ from author_catalogue import _ORIGIN, _function, _library, _part
 from ratings_fixtures import rng
 from series_parts import MINUS, PLUS, _pin, series_library
 
-from fransys_model.elecdef import Unit
+from fransys_model.elecdef import ConductorMark, Unit
 from fransys_model.kernel import Draft, make_id
-from fransys_model.vocab import ConductorMark, FunctionKind, Operating, OperatingFacet, PartCategory
+from fransys_model.vocab import FunctionKind, Operating, OperatingFacet, PartCategory
 
 
 def _psu(draft: Draft, mpn: str, marks: dict[str, ConductorMark | None], volts: str | None) -> None:

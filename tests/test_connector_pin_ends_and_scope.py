@@ -40,7 +40,7 @@ def _outer(u: Any) -> _Open:
 
 def _model() -> Any:
     d = fr.design("demo_parts")
-    d.add(_outer, "C1", place=None)
+    d.add(_outer, "C1", location=None)
     return fr.build(d).model
 
 

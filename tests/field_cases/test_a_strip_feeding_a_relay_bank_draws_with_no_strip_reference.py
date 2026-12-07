@@ -56,9 +56,9 @@ def strip_case_drafts(cover: Path) -> tuple[fr.Design, fr.Draft]:
     """The design and its schematic document: strip X1 feeding a chained bank of relays."""
     d = fr.design("demo_parts")
     room = d.location("C1", "Cabinet")
-    feed = d.terminal_strip("X1", "DEMO-TB-2.5", _TERMINALS, place=room)
-    with d.function("R", "Relays"):
-        bank = [d.device(f"K{i + 1}", "DEMO-RLY-2CO-24", place=room) for i in range(_RELAYS)]
+    feed = d.terminal_strip("X1", "DEMO-TB-2.5", _TERMINALS, location=room)
+    with d.group("R", "Relays"):
+        bank = [d.device(f"K{i + 1}", "DEMO-RLY-2CO-24", location=room) for i in range(_RELAYS)]
     ends: dict[int, Any] = {}  # a terminal point takes one conductor (R1266): each terminal's relays chain from coil pin to coil pin
     for i, relay in enumerate(bank):
         fr.series(ends.get(i % _TERMINALS, feed[1 + i % _TERMINALS].inner), relay.coil["A1"], wire=("WH", 0.75))

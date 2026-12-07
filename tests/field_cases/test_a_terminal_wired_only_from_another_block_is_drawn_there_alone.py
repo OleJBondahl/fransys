@@ -23,9 +23,9 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-strip-block", text="first", by="AB", **_REL)
 def _unit(u: Any) -> _Io:
-    with u.function("STRING", "String") as string:
+    with u.group("STRING", "String") as string:
         a1 = u.device("A1", "DEMO-IO-CLAMPS")
-    with u.function("JB", "Junction box") as jb:
+    with u.group("JB", "Junction box") as jb:
         x2 = u.terminal_strip("X2", None, 4, external=True, interface=True)
         for n in range(1, 5):
             fr.series(x2[n].outer, a1.clamps[str(n)], wire=(BU, 0.5))
@@ -43,7 +43,7 @@ def built() -> _Built:
     """Built in the tests' bodies, so a build error is a test FAILURE, not a fixture error."""
     root = Path(tempfile.mkdtemp())
     design = fr.design("demo_parts")
-    design.add(_unit, "U1", place=None)
+    design.add(_unit, "U1", location=None)
     (root / "c.md").write_text("# c\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-block", cover=root / "c.md")
     result = fr.build(design, doc)

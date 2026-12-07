@@ -20,7 +20,7 @@ class _Out(NamedTuple):
 @fc_unit("demo-cabinet", title="Cabinet")
 def _cabinet(u: Any) -> _Out:
     u.layout.profile(hide_unused_pins=True)
-    with u.function("B", "Group"):
+    with u.group("B", "Group"):
         psu = u.device("T1", "DEMO-PSU-24")
         lamps = [u.device(f"P{i}", "DEMO-LAMP-24") for i in range(5)]
         inputs = [u.device(f"D{i}", "DEMO-PLC-DI-2") for i in range(5)]
@@ -40,7 +40,7 @@ def _cabinet(u: Any) -> _Out:
 @fc_unit("demo-container", title="Container")
 def _container(u: Any) -> _Out:
     u.add(_cabinet, "U1")
-    with u.function("A", "Own"):
+    with u.group("A", "Own"):
         psu = u.device("T1", "DEMO-PSU-24")
         lamp = u.device("H1", "DEMO-LAMP-24")
     u.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])

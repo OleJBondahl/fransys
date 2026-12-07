@@ -92,6 +92,25 @@ def _leads(m: Marker) -> bool:
     return m.kind is RefKind.STUB and m.stand is not StandClass.PIN
 
 
+def _lanes(m: Marker, st: Stand, keeps: Sequence[Keep], ctx: tuple[Options, frozenset[str]]) -> tuple[tuple[str, tuple[int, int]], ...]:
+    """The net and end of each other bundle wire that arrives at the stand line under the box of `m`: the lanes its span reaches (R4736).
+
+    A lane above its own, or one that stops short, lies outside `lane_span` and is the lead of another marker; none is dropped.
+    """
+    options, bundle = ctx
+    box, axis = marker_box(m, options), 0 if st.side in "EW" else 1
+    lo, hi = (box.y, box.y + box.h) if axis == 0 else (box.x, box.x + box.w)
+    other = 1 - axis
+    ends = [(k.owner, e) for k in keeps if k.kind == "wire" and k.owner in bundle and k.owner != m.net for e in k.ends]
+    return tuple(dict.fromkeys(c for c in ends if c[1][axis] == (m.x, m.y)[axis] and lo <= c[1][other] <= hi and c[1][other] != (m.x, m.y)[other]))
+
+
+def _led(m: Marker, first: Marker, st: Stand, ctx: tuple[Sequence[Keep], Options, frozenset[str]]) -> Marker:
+    """`m` stepped out from its stand `first`: it carries the stand and each further lane that ends there, for a lead each (NEXT-SLOT, R4736)."""
+    here, options, bundle = ctx
+    return replace(m, leads=((m.net, (first.x, first.y)), *_lanes(first, st, here, (options, bundle))))
+
+
 def _room(m: Marker, st: Stand, options: Options) -> Demand:
     """The room on the marker's side of its owner that holds its drawn box: its reach from the stand and the label gap (layout-0559).
 
@@ -102,10 +121,21 @@ def _room(m: Marker, st: Stand, options: Options) -> Demand:
     return replace(ask, side=st.side) if st.side in "NS" else ask  # E and W take Demand.side's default
 
 
-def _lead_hit(m: Marker, st: Stand, keeps: Sequence[Keep]) -> tuple[Keep, ...]:
-    """The bodies but its own pin symbol's that the lead from the stand to the slot passes (R2282)."""
+def _along(lead: Box, k: Keep) -> bool:
+    """True for a wire keep that runs along the lead on its line: a crossing wire is passed (NEXT-SLOT), one on the line is the lead's own way."""
+    if k.kind != "wire":
+        return False
+    a0, a1 = (lead.x, lead.x + lead.w) if lead.h == 0 else (lead.y, lead.y + lead.h)
+    b0, b1 = (k.box.x, k.box.x + k.box.w) if lead.h == 0 else (k.box.y, k.box.y + k.box.h)
+    flat = (k.box.h == 0 and k.box.y == lead.y) if lead.h == 0 else (k.box.w == 0 and k.box.x == lead.x)
+    return flat and min(a1, b1) > max(a0, b0)
+
+
+def _lead_hit(m: Marker, st: Stand, keeps: Sequence[Keep], mine: frozenset[str]) -> tuple[Keep, ...]:
+    """The bodies but its own pin symbol's and the foreign wires that the lead from the stand to the slot passes or runs along (R2282, R4767)."""
     lead = Box(min(m.x, st.x), min(m.y, st.y), abs(m.x - st.x), abs(m.y - st.y))
-    return through_keeps(lead, [k for k in keeps if k.kind == "body" and k.owner != m.end.sym], ((st.x, st.y), (m.x, m.y)), frozenset(), {})
+    bodies = through_keeps(lead, [k for k in keeps if k.kind == "body" and k.owner != m.end.sym], ((st.x, st.y), (m.x, m.y)), frozenset(), {})
+    return (*bodies, *(k for k in keeps if k.owner not in mine and _along(lead, k)))
 
 
 class Standing(NamedTuple):
@@ -123,29 +153,29 @@ def _owners(m: Marker, own: Mapping[str, frozenset[str]]) -> tuple[frozenset[str
 
 
 def _open(m: Marker, options: Options, hit: Sequence[Keep], seen: Sequence[Keep], mine: frozenset[str]) -> bool:
-    """True when the slot holds the marker: it hits no keep, and a stub's box lies on no foreign wire."""
+    """True when the slot holds the marker: it hits no keep, and its box lies on no foreign wire (R4767)."""
     wires = [k for k in seen if k.kind == "wire"]
     drawn = marker_box(m, options, drawn=True)
     return (
         not hit
         and not any(k.kind == "text" and overlaps(drawn, k.box) for k in seen)
-        and not (m.kind == "stub" and clear(inset(marker_box(m, options)), wires, {}, own=mine))
+        and not clear(inset(marker_box(m, options)), wires, {}, own=mine)
     )
 
 
 def _stride(m: Marker, st: Stand, options: Options, seen: Sequence[Keep], step: int) -> int:
-    """The way on to the next slot: just far enough, on the wiring grid, to clear the reader text its drawn box meets; else a whole step (R4237)."""
+    """The way on to the next slot: just past the nearest text, marker or wire edge its drawn box meets, on the grid, at most a step (R4237)."""
     box = marker_box(m, options, drawn=True)
-    texts = [k.box for k in seen if k.kind == "text" and overlaps(box, k.box)]
-    if not texts:
+    hit = [k.box for k in seen if k.kind in ("text", "marker", "wire") and overlaps(box, k.box)]
+    if not hit:
         return step
     far = {
-        "N": box.y + box.h - min(t.y for t in texts),
-        "S": max(t.y + t.h for t in texts) - box.y,
-        "W": box.x + box.w - min(t.x for t in texts),
-        "E": max(t.x + t.w for t in texts) - box.x,
+        "N": min(box.y + box.h - t.y for t in hit),
+        "S": min(t.y + t.h - box.y for t in hit),
+        "W": min(box.x + box.w - t.x for t in hit),
+        "E": min(t.x + t.w - box.x for t in hit),
     }[st.side]
-    return min(step, grid_up(far, options.wiring_grid))
+    return min(step, grid_up(far + 1, options.wiring_grid))
 
 
 def _cure(cure: Marker | None, m: Marker, options: Options, seen: Sequence[Keep], owner: frozenset[str]) -> Marker | None:
@@ -185,8 +215,10 @@ def _slot(m: Marker, st: Stand, step: int, ctx: tuple[Options, Size, Mapping[int
     if not st.stood:  # the lane end found no stand at placement: no room (layout-0507)
         return Standing(None, _room(m, st, options))
     while (hit := _hit(m, st, (options, area), (seen, owner))) is not None:
-        if _open(m, options, hit or _lead_hit(m, st, here), seen, mine):
-            return Standing(replace(m, lead_from=(first.x, first.y)) if fed and m != first else m, None)  # a fed stub steps out on a lead (NEXT-SLOT)
+        if _open(m, options, hit or _lead_hit(m, st, here, mine), seen, mine):
+            return Standing(
+                _led(m, first, st, (here, options, owner)) if fed and m != first else m, None
+            )  # a fed stub steps out on a lead (NEXT-SLOT)
         if fed and not _leads(m):  # a fed arrow, copy or pin-stand marker stands (R2210)
             return _floor(m, st, options, area)
         cure = _cure(cure, m, options, seen, owner)

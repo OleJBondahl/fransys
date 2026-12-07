@@ -7,9 +7,9 @@ from fransys_author.errors import AuthorError
 from fransys_author.surface._handles import Fn
 from fransys_author.surface._supply_rails import SupplyRail
 from fransys_model.derive import figure, rail_row
-from fransys_model.elecdef import Current, Unit
+from fransys_model.elecdef import ConductorMark, Current, Unit
 from fransys_model.kernel import natural_join
-from fransys_model.vocab import RAIL_DEFAULTS, ConductorMark
+from fransys_model.vocab import RAIL_DEFAULTS
 lazy from fransys_author.handles import Port
 lazy from fransys_author.surface._device import Device
 
@@ -30,7 +30,7 @@ def _marked(design: Ledger, fn: EngineFn, mark: ConductorMark, given: Port | Non
     found = [port for port in fn.ports if design._pairing_facts.mark(port) is mark]
     if len(found) > 1:
         pins = natural_join(port.name for port in found)
-        msg = f"{fn.name!r} has several {mark.value} pins ({pins}): pass plus= and minus="
+        msg = f"{fn.name!r} has several {mark.marking} pins ({pins}): pass plus= and minus="
         raise AuthorError(msg)
     return found[0] if found else None
 

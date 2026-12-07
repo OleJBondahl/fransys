@@ -23,11 +23,11 @@ class _Io(NamedTuple):
 
 @fr.unit("demo-rs", revision=1, interface_version=1, date="2026-10-14", text="first", by="AB")
 def _rs(u: fr.Design) -> _Io:
-    with u.function("B1", "Block"):
+    with u.group("B1", "Block"):
         strip = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN")
         feed, back = strip.run("A", 1), strip.run("B", 1)
         fuses = [u.device(f"G{n}", "DEMO-FUSE-DC-160") for n in range(1, _CHAIN + 1)]
-    with u.function("B2", "Other"):
+    with u.group("B2", "Other"):
         lamp = u.device("H1", "DEMO-LAMP-24")
     fr.series(*[f.element for f in fuses], wire=(RD, 1.0))
     fr.series(feed[1].inner, fuses[0].element["1"], wire=(RD, 1.0))

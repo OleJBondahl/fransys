@@ -27,7 +27,7 @@ class _Open(NamedTuple):
 @fc_unit("demo-board", title="Relay board")
 def _board(u: Any) -> Any:
     pcb = u.device("A1", "DEMO-PCB-IO")
-    with u.function("F1", "Board circuit"):
+    with u.group("F1", "Board circuit"):
         x = u.device("X1", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
         lamp = u.device("K1", "DEMO-LAMP-24", parent=pcb)
     fr.series(x[1], lamp["1"], wire=(BK, 0.5))
@@ -48,7 +48,7 @@ def _cabinet(u: Any) -> _Open:
 @pytest.mark.rule("OVERVIEW-MEMBERSHIP")
 def test_every_drawing_set_keeps_its_membership_rows() -> None:
     d = fr.design("demo_parts")
-    d.add(_cabinet, "C1", place=None)
+    d.add(_cabinet, "C1", location=None)
     model = fr.build(d, unit_document("demo-cab")).model
     sets = layout_of(model, DrawingSet)
     kept = {m.key[3] for m in layout_of(model, Membership).values()}
@@ -61,8 +61,8 @@ def test_every_drawing_set_keeps_its_membership_rows() -> None:
 
 def _system_of_two_cabinets() -> fr.BuildResult:
     d = fc_design("Two cabinets")
-    d.add(_cabinet, "C1", place=None)
-    d.add(_cabinet, "C2", place=None)
+    d.add(_cabinet, "C1", location=None)
+    d.add(_cabinet, "C2", location=None)
     result = fr.build(d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=_COVER))
     expect_codes(result, "UNPRINTED_SET")
     return result

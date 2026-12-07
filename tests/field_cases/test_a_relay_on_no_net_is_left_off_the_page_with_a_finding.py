@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 def _build(cover: Path) -> fr.BuildResult:
     d = fr.design("demo_parts")
     room = d.location("C1", "Cabinet")
-    with d.function("R", "Relays"):
-        k1, k2, _k3 = (d.device(f"K{i}", "DEMO-RLY-2CO-24", place=room) for i in (1, 2, 3))
+    with d.group("R", "Relays"):
+        k1, k2, _k3 = (d.device(f"K{i}", "DEMO-RLY-2CO-24", location=room) for i in (1, 2, 3))
     fr.series(k1.coil["A1"], k2.coil["A1"], wire=("WH", 0.75))
     fr.series(k1.coil["A2"], k2.coil["A2"], wire=("WH", 0.75))
     cover.write_text("# Cabinet\n", encoding="utf-8")

@@ -87,7 +87,7 @@ def test_location_and_group_are_distinct_aspect_nodes_with_the_same_name(parts):
 
 def test_item_by_mpn_stamps_functions_and_ports(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     assert isinstance(k1, Item)
     names = {fn.name for fn in k1.functions}
     assert names == {"coil", "no_1", "co_2"}
@@ -105,7 +105,7 @@ def test_item_with_only_name_leaves_designation_unset_for_numbering(parts):
 
 def test_item_with_tag_sets_designation_and_is_also_the_name(parts):
     d = Design(parts)
-    d.item("TEST-RLY-2CO", tag="K1")
+    d.item("TEST-RLY-2CO", designation="K1")
     record = _one(d.draft(), ModelItem)
     assert record.tag == "K1"
     assert record.key == ("K1",)
@@ -113,14 +113,14 @@ def test_item_with_tag_sets_designation_and_is_also_the_name(parts):
 
 def test_item_with_manufacturer_tuple_disambiguates(parts):
     d = Design(parts)
-    a = d.item(("Alpha", "TEST-SHARED"), tag="A1")
-    b = d.item(("Beta", "TEST-SHARED"), tag="A2")
+    a = d.item(("Alpha", "TEST-SHARED"), designation="A1")
+    b = d.item(("Beta", "TEST-SHARED"), designation="A2")
     assert a.id != b.id
 
 
 def test_part_less_item_has_no_functions(parts):
     d = Design(parts)
-    item = d.item(None, tag="A1")
+    item = d.item(None, designation="A1")
     assert item.functions == ()
 
 
@@ -129,7 +129,7 @@ def test_item_at_and_group_write_two_placements(parts):
     d = Design(parts)
     c1 = d.location("C1", "cabinet")
     g1 = d.group("G1", "group")
-    k1 = d.item("TEST-RLY-2CO", tag="K1", at=c1, group=g1)
+    k1 = d.item("TEST-RLY-2CO", designation="K1", at=c1, group=g1)
     placements = _only(d.draft(), Placement)
     assert len(placements) == 2
     assert {p.node for p in placements} == {c1.id, g1.id}
@@ -138,8 +138,8 @@ def test_item_at_and_group_write_two_placements(parts):
 
 def test_item_parent_sets_containment(parts):
     d = Design(parts)
-    board = d.item(None, tag="A1")
-    d.item("TEST-RLY-2CO", tag="K1", parent=board, position=2)
+    board = d.item(None, designation="A1")
+    d.item("TEST-RLY-2CO", designation="K1", parent=board, position=2)
     record = next(r for r in _only(d.draft(), ModelItem) if r.key == ("K1",))
     assert record.parent == board.id
     assert record.position == 2
@@ -147,7 +147,7 @@ def test_item_parent_sets_containment(parts):
 
 def test_item_none_mpn_records_description_installed_and_position(parts):
     d = Design(parts)
-    d.item(None, tag="A1", description="motor pump enclosure", installed=False, position=3)
+    d.item(None, designation="A1", description="motor pump enclosure", installed=False, position=3)
     record = _one(d.draft(), ModelItem)
     assert record.description == "motor pump enclosure"
     assert record.installed is False
@@ -156,7 +156,7 @@ def test_item_none_mpn_records_description_installed_and_position(parts):
 
 def test_item_by_mpn_description_and_installed_are_passed_through(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1", description="motor pump relay", installed=False)
+    k1 = d.item("TEST-RLY-2CO", designation="K1", description="motor pump relay", installed=False)
     record = next(r for r in _only(d.draft(), ModelItem) if r.id == k1.id)
     assert record.description == "motor pump relay"
     assert record.installed is False
@@ -219,7 +219,7 @@ def test_cable_core_writes_its_index_and_leaves_the_colour_to_the_part(parts):
     x1 = d.strip("X1")
     t1 = x1.terminal("TEST-TB")
     t2 = x1.terminal("TEST-TB")
-    w1 = d.cable("TEST-CBL-2", tag="W1", length_mm=5000)
+    w1 = d.cable("TEST-CBL-2", designation="W1", length_mm=5000)
     assert isinstance(w1, Cable)
     w1.core(1, t1.outer, t2.outer)
     core_facet = _one(d.draft(), CoreFacet)
@@ -232,7 +232,7 @@ def test_cable_conductor_is_kind_core(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    w1 = d.cable("TEST-CBL-2", tag="W1")
+    w1 = d.cable("TEST-CBL-2", designation="W1")
     w1.core(2, t1.outer, t2.outer)
     conductor = _one(d.draft(), Conductor)
     assert conductor.kind is ConductorKind.CORE
@@ -242,8 +242,8 @@ def test_cable_conductor_is_kind_core(parts):
 def test_cable_from_a_nested_scope_prefixes_the_key_and_takes_a_parent(parts):
     d = Design(parts)
     u = d.scope("p1")
-    board = u.item(None, tag="A1")
-    w1 = u.cable("TEST-CBL-2", tag="W1", parent=board)
+    board = u.item(None, designation="A1")
+    w1 = u.cable("TEST-CBL-2", designation="W1", parent=board)
     record = next(r for r in _only(d.draft(), ModelItem) if r.id == w1.id)
     assert record.key[0] == "p1"
     assert record.parent == board.id
@@ -260,7 +260,7 @@ def test_cable_core_at_the_same_index_with_different_ports_is_a_name_clash(parts
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2, t3 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    w1 = d.cable("TEST-CBL-2", tag="W1")
+    w1 = d.cable("TEST-CBL-2", designation="W1")
     w1.core(1, t1.outer, t2.outer)
     with pytest.raises(AuthorError, match="already names a different"):
         w1.core(1, t1.outer, t3.outer)
@@ -268,7 +268,7 @@ def test_cable_core_at_the_same_index_with_different_ports_is_a_name_clash(parts
 
 def test_cable_length_mm_defaults_to_none(parts):
     d = Design(parts)
-    w1 = d.cable("TEST-CBL-2", tag="W1")
+    w1 = d.cable("TEST-CBL-2", designation="W1")
     assert isinstance(w1, Cable)
     cable_facet = _one(d.draft(), CableFacet)
     assert cable_facet.length_mm is None
@@ -278,7 +278,7 @@ def test_cable_length_mm_defaults_to_none(parts):
 
 def test_harness_is_a_part_less_item(parts):
     d = Design(parts)
-    harness = d.harness(tag="WH1")
+    harness = d.harness(designation="WH1")
     assert harness.functions == ()
     record = _one(d.draft(), ModelItem)
     assert record.part is None
@@ -407,8 +407,8 @@ def test_net_key_carries_scope_prefix(parts):
 
 def test_mate_joins_two_connector_functions(parts):
     d = Design(parts)
-    housing = d.item("TEST-CONN-2P", tag="X1")
-    edge = d.item("TEST-EDGE-2P", tag="X2")
+    housing = d.item("TEST-CONN-2P", designation="X1")
+    edge = d.item("TEST-EDGE-2P", designation="X2")
     d.mate(housing.fn("conn"), edge.fn("conn"))
     mate = _one(d.draft(), Mate)
     assert {mate.a, mate.b} == {housing.fn("conn").id, edge.fn("conn").id}
@@ -416,21 +416,21 @@ def test_mate_joins_two_connector_functions(parts):
 
 def test_mate_accepts_single_function_items(parts):
     d = Design(parts)
-    housing = d.item("TEST-CONN-2P", tag="X1")
-    edge = d.item("TEST-EDGE-2P", tag="X2")
+    housing = d.item("TEST-CONN-2P", designation="X1")
+    edge = d.item("TEST-EDGE-2P", designation="X2")
     d.mate(housing, edge)
     assert len(_only(d.draft(), Mate)) == 1
 
 
 def test_mate_key_is_the_same_regardless_of_argument_order(parts):
     d1 = Design(parts)
-    housing1 = d1.item("TEST-CONN-2P", tag="X1")
-    edge1 = d1.item("TEST-EDGE-2P", tag="X2")
+    housing1 = d1.item("TEST-CONN-2P", designation="X1")
+    edge1 = d1.item("TEST-EDGE-2P", designation="X2")
     d1.mate(housing1.fn("conn"), edge1.fn("conn"))
 
     d2 = Design(parts)
-    housing2 = d2.item("TEST-CONN-2P", tag="X1")
-    edge2 = d2.item("TEST-EDGE-2P", tag="X2")
+    housing2 = d2.item("TEST-CONN-2P", designation="X1")
+    edge2 = d2.item("TEST-EDGE-2P", designation="X2")
     d2.mate(edge2.fn("conn"), housing2.fn("conn"))
 
     mate1 = _one(d1.draft(), Mate)
@@ -441,8 +441,8 @@ def test_mate_key_is_the_same_regardless_of_argument_order(parts):
 def test_mate_from_a_nested_scope_prefixes_the_key(parts):
     d = Design(parts)
     u = d.scope("p1")
-    housing = u.item("TEST-CONN-2P", tag="X1")
-    edge = u.item("TEST-EDGE-2P", tag="X2")
+    housing = u.item("TEST-CONN-2P", designation="X1")
+    edge = u.item("TEST-EDGE-2P", designation="X2")
     u.mate(housing.fn("conn"), edge.fn("conn"))
     mate = _one(d.draft(), Mate)
     assert mate.key[0] == "p1"
@@ -460,7 +460,7 @@ def test_bridge_makes_one_jumper_per_consecutive_pair_on_internal_ports(parts):
         frozenset((l1[0].inner.id, l1[1].inner.id)),
         frozenset((l1[1].inner.id, l1[2].inner.id)),
     }
-    assert all(c.kind is ConductorKind.JUMPER for c in conductors)
+    assert all(c.kind is ConductorKind.BRIDGE for c in conductors)
     assert _only(d.draft(), WireFacet) == ()
 
 
@@ -473,7 +473,7 @@ def test_bridge_jumper_carries_no_carrier_and_keys_under_the_scopes_prefix(parts
     conductor = _one(d.draft(), Conductor)
     assert conductor.carrier is None
     assert conductor.key[0] == "p1"
-    assert conductor.kind is ConductorKind.JUMPER
+    assert conductor.kind is ConductorKind.BRIDGE
     assert {conductor.a, conductor.b} == {l1[0].inner.id, l1[1].inner.id}
 
 
@@ -496,7 +496,7 @@ def test_bridge_puts_every_bridged_terminal_in_one_terminal_rows_group(parts):
     d.bridge(*l1)
     model = with_house(freeze(merge(parts, d.draft())))
     rows = terminal_rows(model, x01.id)
-    assert {row.jumper_group for row in rows} == {1}
+    assert {row.bridged_run for row in rows} == {1}
 
 
 def test_order_writes_one_hint_per_neighbour_pair(parts):
@@ -574,7 +574,7 @@ def test_scope_inherits_at_and_group_as_defaults(parts):
     c1 = d.location("C1", "cabinet")
     g1 = d.group("G1", "group")
     u = d.scope("p1", at=c1, group=g1)
-    u.item("TEST-RLY-2CO", tag="K1")
+    u.item("TEST-RLY-2CO", designation="K1")
     placements = _only(d.draft(), Placement)
     assert len(placements) == 2
     assert {p.node for p in placements} == {c1.id, g1.id}
@@ -585,7 +585,7 @@ def test_scope_call_can_override_the_inherited_default(parts):
     c1 = d.location("C1", "cabinet")
     c2 = d.location("C2", "second cabinet")
     u = d.scope("p1", at=c1)
-    u.item("TEST-RLY-2CO", tag="K1", at=c2)
+    u.item("TEST-RLY-2CO", designation="K1", at=c2)
     placement = _one(d.draft(), Placement)
     assert placement.node == c2.id
 
@@ -600,7 +600,7 @@ def test_nested_scope_extends_the_prefix(parts):
 
 def test_plc_and_scale_return_the_function_for_chaining(parts):
     d = Design(parts)
-    k1 = d.item("TEST-RLY-2CO", tag="K1")
+    k1 = d.item("TEST-RLY-2CO", designation="K1")
     coil = k1.fn("coil")
     result = coil.plc("do", "PUMP1_RUN").scale("m", raw=(0, 100), eng=("0", "10"))
     assert isinstance(result, Fn)
@@ -614,7 +614,7 @@ def test_plc_and_scale_return_the_function_for_chaining(parts):
 
 def test_draft_returns_only_the_design_s_own_records_not_the_parts(parts):
     d = Design(parts)
-    d.item("TEST-RLY-2CO", tag="K1")
+    d.item("TEST-RLY-2CO", designation="K1")
     part_ids = {r.id for r in parts.records()}
     design_ids = {r.id for r in d.draft().records()}
     assert part_ids.isdisjoint(design_ids)
@@ -624,7 +624,7 @@ def test_cable_group_writes_a_second_placement(parts):
     d = Design(parts)
     c1 = d.location("C1", "cabinet")
     sup = d.group("SUP", "supply")
-    w1 = d.cable("TEST-CBL-2", tag="W1", at=c1, group=sup)
+    w1 = d.cable("TEST-CBL-2", designation="W1", at=c1, group=sup)
     placements = _only(d.draft(), Placement)
     assert {p.node for p in placements} == {c1.id, sup.id}
     assert all(p.item == w1.id for p in placements)
@@ -652,7 +652,7 @@ def test_the_full_worked_example_shape_freezes(parts):
     wire(t1.inner, k1.fn("coil")["A1"])
     wire.run(k1.fn("coil")["A2"], t2.inner)
     d.net("P24", t1.outer, cls="power", potential="+24V")
-    w1 = d.cable("TEST-CBL-2", tag="W1", length_mm=12000)
+    w1 = d.cable("TEST-CBL-2", designation="W1", length_mm=12000)
     w1.core(1, t2.outer, k1["13"])
     k1.fn("coil").plc("do", "PUMP1_RUN")
     model = freeze(merge(parts, d.draft()))

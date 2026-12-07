@@ -34,7 +34,21 @@ from fransys_layout.core.text_ends import (
     mark_env,
     pin_stand,
 )
-from fransys_layout.core.text_markers import Standing, _all_keeps, _missed, _moved, _order, _room, _slot, placed_marks, stagger, stand_ref
+from fransys_layout.core.text_markers import (
+    Standing,
+    _all_keeps,
+    _lead_hit,
+    _missed,
+    _moved,
+    _open,
+    _order,
+    _room,
+    _slot,
+    _stride,
+    placed_marks,
+    stagger,
+    stand_ref,
+)
 from fransys_layout.core.values import Box, Bundle, CutEnd, Finding, MarkerBoxes, OutlineRoom, Pin, Ref, RefEnd, RefKind, StandClass
 
 from . import pipeline_fixtures
@@ -603,8 +617,8 @@ def test_a_boundary_stub_steps_straight_out_until_its_box_is_clear_of_a_foreign_
     assert marks[0].x != free.x  # R1007: the foreign wire blocks the first end, the stub takes the other
 
 
-def test_a_wire_of_the_arrows_own_fan_does_not_block_it() -> None:
-    """An arrow is no more exempt from a foreign wire: a wire of its own fan does not block it, another net's moves it."""
+def test_a_wire_of_the_arrows_own_fan_blocks_it_like_any_foreign_wire() -> None:
+    """R4767: an arrow is no more exempt than a stub (R1063): a wire of its own fan through its box moves it, as another net's does."""
     arrow = Marker("f", RefKind.ARROW, 1, 120, 500, PIN, "R180")
     stand = Stand(120, 500, PIN, "R180", "W")
 
@@ -613,7 +627,7 @@ def test_a_wire_of_the_arrows_own_fan_does_not_block_it() -> None:
         return {1: list(wire_keeps([wire]))}
 
     own = {"f": frozenset({"f", "g"})}
-    assert _stag([(arrow, stand)], OPTIONS, AREA, keeps("g"), own) == [arrow]
+    assert _stag([(arrow, stand)], OPTIONS, AREA, keeps("g"), own) != [arrow]
     assert _stag([(arrow, stand)], OPTIONS, AREA, keeps("x"), own) != [arrow]
 
 
@@ -687,8 +701,8 @@ def test_a_leg_stub_touches_a_hanging_box_and_a_fed_stub_steps_past_a_foreign_wi
     got = _stag([(stub, stand)], OPTIONS, Size(1, 1) if unfed else AREA, {1: [*wires, *([] if unfed else fixed)]}, {})
     if case == "fed-foreign-wire":  # the next free slot along its side, a lead from the stand to it
         assert isinstance(got[0], Marker)
-        assert (got[0].lead_from, got[0].x, got[0].y > stub.y) == ((stub.x, stub.y), stub.x, True)
-        assert got[0] == replace(stub, y=got[0].y, lead_from=(stub.x, stub.y))
+        assert (got[0].leads, got[0].x, got[0].y > stub.y) == (((stub.net, (stub.x, stub.y)),), stub.x, True)
+        assert got[0] == replace(stub, y=got[0].y, leads=((stub.net, (stub.x, stub.y)),))
         return
     assert isinstance(got[0], Demand) if unfed else got[0] == stub  # fed: the Marker stands at `first`
     if case == "fed-no-slot":  # no slot is left on its side: it stands at its stand and reports
@@ -935,7 +949,7 @@ def test_a_tag_with_a_foreign_trunk_under_its_pins_asks_the_room_of_the_clear_sl
         None,
         ((box.x - 8, box.y + box.h // 2), (box.x + box.w + 8, box.y + box.h // 2)),
     )
-    step = box.h
+    step = _stride(marker, stand, OPTIONS, [trunk], marker_box(marker, OPTIONS, drawn=True).h)  # the slot just past the trunk, not a whole step
     banded = replace(stand, band=(box.y, stand.y + box.h))  # the slot past the trunk is out of the row band: it only lacks room
     got = stagger([(marker, banded)], OPTIONS, AREA, {1: [trunk]}, {})[0]
     assert got.marker == marker
@@ -1048,3 +1062,36 @@ def test_a_wire_of_the_stubs_own_net_may_still_pass_its_box() -> None:
     wire = Wire("n", 1, ((box.x + box.w // 2, box.y - 8), (box.x + box.w // 2, box.y + box.h + 8)), "trunk")
     own = {"n": frozenset({"n"})}
     assert _stag([(stub, stand)], OPTIONS, AREA, {1: list(wire_keeps([wire]))}, own) == [stub]
+
+
+@pytest.mark.parametrize("kind", ["text", "marker", "wire"])
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_a_blocked_stub_steps_just_past_the_nearest_text_marker_or_wire_it_meets(kind: str) -> None:
+    """STUB-NEXT-SLOT (R4735): the way on clears the nearest edge of any keep the slot hit, on the grid, so a window narrower than a box is found."""
+    marker, stand = stand_ref(_pair_env(), _pair_ref())[0]
+    stand, box = replace(stand, side="E"), marker_box(marker, OPTIONS, drawn=True)
+    near, far = Box(box.x + 2, box.y, 4, 8), Box(box.x + 10, box.y, 4, 8)
+    seen = [Keep("", near, kind, "other"), Keep("", far, kind, "other")]
+    got = _stride(marker, stand, OPTIONS, seen, box.w)
+    assert got == 8 < box.w  # past the nearer edge (x + 6) on the grid, not the farther one (x + 14), not a whole step
+    assert _stride(marker, stand, OPTIONS, [], box.w) == box.w
+
+
+@pytest.mark.parametrize("kind", [RefKind.TAG, RefKind.STUB])
+@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+def test_a_slot_or_lead_that_meets_a_foreign_wire_is_refused_for_every_marker_kind(kind: RefKind) -> None:
+    """STUB-NEXT-SLOT (R4767): every marker kind is refused a slot box on a foreign wire and a lead along one; a lead crossing a wire is passed."""
+    marker, stand = stand_ref(_pair_env(), _pair_ref())[0]
+    marker, stand = replace(marker, kind=kind), replace(stand, side="E")
+    box = marker_box(marker, OPTIONS)
+    foreign = Keep(
+        "", Box(box.x + 2, box.y - 8, 0, box.h + 16), "wire", "other", None, None, ((box.x + 2, box.y - 8), (box.x + 2, box.y + box.h + 8))
+    )
+    assert _open(marker, OPTIONS, (), [foreign], frozenset({marker.net})) is False
+    assert _open(marker, OPTIONS, (), [foreign._replace(owner=marker.net)], frozenset({marker.net})) is True
+    lead = replace(marker, x=stand.x + 40)
+    across = foreign._replace(box=Box(stand.x + 20, stand.y - 8, 0, 16), ends=((stand.x + 20, stand.y - 8), (stand.x + 20, stand.y + 8)))
+    along = foreign._replace(box=Box(stand.x + 8, stand.y, 16, 0), ends=((stand.x + 8, stand.y), (stand.x + 24, stand.y)))
+    assert _lead_hit(lead, stand, [along], frozenset({marker.net})) == (along,)
+    assert _lead_hit(lead, stand, [across], frozenset({marker.net})) == ()
+    assert _lead_hit(lead, stand, [along._replace(owner=marker.net)], frozenset({marker.net})) == ()

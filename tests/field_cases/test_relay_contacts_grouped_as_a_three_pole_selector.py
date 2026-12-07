@@ -18,7 +18,7 @@ _POLES = tuple(zip(range(1, _TOP), ("2", "4", "6"), ("U", "V", "W"), strict=True
 
 def selector_design():
     """Page g's relay as a selector, and the cabinet location its document draws."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cabinet = d.location("CAB", "Cabinet")  # the document subject
     xa, xb = d.terminal_strip("XA", "DEMO-TB-2.5"), d.terminal_strip("XB", "DEMO-TB-2.5")
     a = d.ac_supply("A", "230", xa[1], xa[2], xa[3], names=("A_L1", "A_L2", "A_L3"))
@@ -28,8 +28,8 @@ def selector_design():
     k1, m1 = d.device("K1", "DEMO-RLY-4CO-24"), d.device("M1", "DEMO-MOTOR-4KW")
     fr.series(dc.plus, k1.coil, dc.minus, wire=0.75)
     q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)
-    fr.series(a, qa.element, q.no, m1, wire=2.5)
-    fr.series(b, qb.element, q.nc, wire=2.5)
+    fr.series(a, qa.element, q.make, m1, wire=2.5)
+    fr.series(b, qb.element, q.brk, wire=2.5)
     return d, cabinet
 
 

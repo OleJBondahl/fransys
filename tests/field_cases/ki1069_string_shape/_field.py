@@ -51,7 +51,7 @@ def _terminals(run: fr.Run, count: int) -> tuple[fr.Terminal, ...]:
 
 
 def build_field(d: fr.Design, supply: Supply, plc: Plc, strings: int) -> Field:
-    with d.function("FIELD", "Field terminals"):
+    with d.group("FIELD", "Field terminals"):
         x5 = d.terminal_strip("X5", TERMINAL, interface=True)
         ov_runs = [x5.run(f"OV{n}", 1) for n in range(1, strings + 1)]
         switches = [x5.run(f"LS0{n}", 3) for n in (1, 2)]
@@ -90,9 +90,9 @@ def build_field(d: fr.Design, supply: Supply, plc: Plc, strings: int) -> Field:
 
 
 def build_estop(d: fr.Design, strings: tuple[String, ...], supply: Supply, plc: Plc) -> Estop:
-    with d.function("ESTOP", "Emergency stop"):
+    with d.group("ESTOP", "Emergency stop"):
         door = d.location("DOOR", "Door")
-        s1 = d.device("S1", typed.PRT38, place=door)
+        s1 = d.device("S1", typed.PRT38, location=door)
         d.device(None, typed.PRT37, name="head", parent=s1)
         x3 = d.terminal_strip("X3", TERMINAL, interface=True)
         out = x3.run("ESTOP_OUT", 1)[1]

@@ -29,7 +29,7 @@ def _cabinet(c: fr.Design) -> _Io:
 
 
 def _system_build(tmp_path: Path, *, from_release: bool) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="PLANT")
+    d = fr.design("demo_parts", location="PLANT")
     d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="d")
     d.revision(1, date="2026-01-01", text="first", created="AB")
     cabinet = d.add(_cabinet, "U1", from_release=from_release)

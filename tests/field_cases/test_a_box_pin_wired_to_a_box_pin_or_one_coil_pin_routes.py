@@ -9,11 +9,11 @@ from fransys.colours import BU
 
 
 def _build(*, to_box: bool) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("PLC", "Controller"):
+    with d.group("PLC", "Controller"):
         box = d.device("A1", None, pins=("P1", "P2", "P3", "P4"), external=True)
-    with d.function("B", "Relays"):
+    with d.group("B", "Relays"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
         fr.series(box["P1"], box["P4"] if to_box else k1.coil["A1"], wire=(BU, 0.5))

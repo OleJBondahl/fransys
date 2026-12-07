@@ -11,7 +11,7 @@ Worked example::
     d.revision(1, date="2026-09-21", text="First issue", created="OJB")
     c1 = d.location("C1", "Pump cabinet")
     sup = d.group("SUP", "24 V supply")
-    q1 = d.item("DEMO-MCB-C6", tag="Q1", at=c1, group=sup)
+    q1 = d.item("DEMO-MCB-C6", designation="Q1", at=c1, group=sup)
     draft = d.draft()
 """
 

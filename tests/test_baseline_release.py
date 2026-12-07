@@ -43,7 +43,7 @@ def _board_unit(s, *, wire_colour="BU", revision=1, version=1):
     u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
     grp = u.group("BRD", "I/O board")
     board = u.item("DEMO-PCB-IO", name="board", group=grp)
-    x1 = u.item("DEMO-CONN-2P", tag="X1", parent=board, group=grp)
+    x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
     wire = u.wiring(colour=wire_colour, gauge="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
@@ -58,7 +58,7 @@ def _cabinet_unit(s, *, name, wire_colour="BU"):
     u.revision(1, date="2026-09-26", text="First release", created="OJB")
     c = u.location(name, "Cabinet")
     grp = u.group("FLD", "Field wiring")
-    u.item("DEMO-CONN-2P", tag="P1", at=c, group=grp)
+    u.item("DEMO-CONN-2P", designation="P1", at=c, group=grp)
     board_x1, board_scope = _board_unit(u.scope("brd", at=c), wire_colour=wire_colour)
     u.unused(board_x1)
     return u, board_scope
@@ -243,7 +243,7 @@ def _system_result(*, extra_item):
     if extra_item:
         loc = design.location("SYS", "System")
         grp = design.group("SYS", "System")
-        design.item("DEMO-CONN-2P", tag="A1", at=loc, group=grp)
+        design.item("DEMO-CONN-2P", designation="A1", at=loc, group=grp)
     result = fr.build(parts, design.draft())
     _assert_no_errors(result)
     return result
@@ -291,8 +291,8 @@ def test_an_unrealised_net_is_an_error_that_blocks_the_release(tmp_path_factory)
     design.revision(1, date="2026-09-26", text="First issue", created="OJB")
     loc = design.location("SYS", "System")
     grp = design.group("SYS", "System")
-    p1 = design.item("DEMO-CONN-2P", tag="P1", at=loc, group=grp)
-    p2 = design.item("DEMO-CONN-2P", tag="P2", at=loc, group=grp)
+    p1 = design.item("DEMO-CONN-2P", designation="P1", at=loc, group=grp)
+    p2 = design.item("DEMO-CONN-2P", designation="P2", at=loc, group=grp)
     design.net("unreal", p1["1"], p2["1"])  # never wired: two separate physical nets
 
     result = fr.build(parts, design.draft())
@@ -369,14 +369,14 @@ def _build_interface_board(  # noqa: PLR0913 -- one keyword per release/scenario
         u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
     grp = u.group("BRD", "I/O board")
     board = u.item("DEMO-PCB-IO", name="board", group=grp)
-    x1 = u.item("DEMO-CONN-2P", tag="X1", parent=board, group=grp)
+    x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
     wire = u.wiring(colour="BU", gauge="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
     wire(x1["2"], k1.fn("coil")["A2"])
     u.boundary(x1)
     if with_spare:
-        x2 = u.item("DEMO-CONN-2P", tag="X2", parent=board, group=grp)
+        x2 = u.item("DEMO-CONN-2P", designation="X2", parent=board, group=grp)
         u.boundary(x2)
         u.unused(x2)
     result = fr.build(parts, design.draft(), unit_document(u))
@@ -497,7 +497,7 @@ def _build_rating_board(parts, *, revision, wire_colour="BU"):
     u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
     grp = u.group("BRD", "I/O board")
     board = u.item("DEMO-PCB-IO", name="board", group=grp)
-    x1 = u.item("DEMO-CONN-2P", tag="X1", parent=board, group=grp)
+    x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
     wire = u.wiring(colour=wire_colour, gauge="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
@@ -541,7 +541,7 @@ def _module_unit(s, *, wire_colour="BU"):
     u = s.unit("baseline-module", revision=1, interface="1")
     u.revision(1, date="2026-09-26", text="First release", created="OJB")
     grp = u.group("MOD", "Module")
-    u.item(None, tag="A2", group=grp)
+    u.item(None, designation="A2", group=grp)
     board_x1, board_scope = _board_unit(u.scope("brd"), wire_colour=wire_colour)
     u.boundary(board_x1)
     return u, board_x1, board_scope
@@ -562,7 +562,7 @@ def two_level_scenario(tmp_path_factory):
         cab.revision(1, date="2026-09-26", text="First release", created="OJB")
         c = cab.location("C1", "Cabinet")
         grp = cab.group("FLD", "Field wiring")
-        cab.item("DEMO-CONN-2P", tag="P1", at=c, group=grp)
+        cab.item("DEMO-CONN-2P", designation="P1", at=c, group=grp)
         module_scope, board_x1, board_scope = _module_unit(cab.scope("mod", at=c), wire_colour=wire_colour)
         cab.unused(board_x1)
         result = fr.build(parts, design.draft(), unit_document(cab))
@@ -679,7 +679,7 @@ def _tagged_relay(parts, *, revision, tag):
     design = Design(parts)
     u = design.scope("tag").unit("tagged-relay-unit", revision=revision, interface="1")
     u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
-    u.item("DEMO-RLY-2CO-24", name="coil", tag=tag)
+    u.item("DEMO-RLY-2CO-24", name="coil", designation=tag)
     result = fr.build(parts, design.draft(), unit_document(u))
     return result, u
 
@@ -692,7 +692,7 @@ def _partless_tagged_item(parts, *, revision, tag):
     design = Design(parts)
     u = design.scope("hns").unit("partless-harness-unit", revision=revision, interface="1")
     u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
-    u.item(None, name="hns", tag=tag)
+    u.item(None, name="hns", designation=tag)
     u.item("DEMO-RLY-2CO-24", name="coil")  # a drawn item, so the unit document has a drawing
     result = fr.build(parts, design.draft(), unit_document(u))
     return result, u
@@ -750,8 +750,8 @@ def _board_with_nested_relay(parts, *, revision, board_tag):
     design = Design(parts)
     u = design.scope("nb").unit("nested-board-unit", revision=revision, interface="1")
     u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
-    board = u.item("DEMO-PCB-IO", name="board", tag=board_tag)
-    u.item("DEMO-RLY-2CO-24", tag="K1", parent=board)
+    board = u.item("DEMO-PCB-IO", name="board", designation=board_tag)
+    u.item("DEMO-RLY-2CO-24", designation="K1", parent=board)
     result = fr.build(parts, design.draft(), unit_document(u))
     return result, u
 
@@ -790,10 +790,10 @@ def _mixed_partless_and_coded(parts, *, revision, keep_both):
     u = design.scope("mix").unit("mixed-partless-unit", revision=revision, interface="1")
     u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
     if keep_both:
-        u.item(None, name="hns", tag="W1")
-        u.item("DEMO-RLY-2CO-24", name="coil", tag="K1")
+        u.item(None, name="hns", designation="W1")
+        u.item("DEMO-RLY-2CO-24", name="coil", designation="K1")
     else:
-        u.item("DEMO-RLY-2CO-24", name="only-survivor", tag="K9")
+        u.item("DEMO-RLY-2CO-24", name="only-survivor", designation="K9")
     result = fr.build(parts, design.draft(), unit_document(u))
     return result, u
 
@@ -944,7 +944,7 @@ def test_an_authored_pin_is_never_auto_seeded_onto_a_now_untagged_item(tmp_path_
     design_v1 = Design(parts)
     u_v1 = design_v1.scope("ag").unit("authored-guard-unit", revision=1, interface="1")
     u_v1.revision(1, date="2026-09-26", text="Revision 1", created="OJB")
-    u_v1.item("DEMO-RLY-2CO-24", name="coil", tag="K5")
+    u_v1.item("DEMO-RLY-2CO-24", name="coil", designation="K5")
     result_v1 = fr.build(parts, design_v1.draft(), unit_document(u_v1))
     _release_clean(result_v1, into, u_v1)
 
@@ -978,10 +978,10 @@ def test_seeding_skips_an_item_outside_the_unit_and_one_already_tagged(tmp_path_
     _release_clean(result_v1, into, u_v1)
 
     design_v2 = Design(parts)
-    design_v2.item("DEMO-CONN-2P", tag="P1")  # unit=None: outside every unit, line 310's OR
+    design_v2.item("DEMO-CONN-2P", designation="P1")  # unit=None: outside every unit, line 310's OR
     u_v2 = design_v2.scope("sk1").unit("seeding-skip-unit", revision=2, interface="1")
     u_v2.revision(2, date="2026-09-26", text="Revision 2", created="OJB")
-    u_v2.item("DEMO-RLY-2CO-24", name="coil", tag="K9")  # now independently tagged
+    u_v2.item("DEMO-RLY-2CO-24", name="coil", designation="K9")  # now independently tagged
     result_v2 = fr.build(parts, design_v2.draft(), unit_document(u_v2), releases=into)
     _assert_no_errors(result_v2)
     assert u_v2.unit_id is not None

@@ -8,7 +8,7 @@ from fransys_model.elecdef import PinRole
 from fransys_model.vocab.roles import function_role_of
 lazy from fransys_model.vocab.enums import FunctionKind
 
-# The words a series names a throw by (`k1.co_1.no`), and a changeover's kind word.
+# The words a series names a throw by (`k1.co_1.make`), and a changeover's kind word.
 THROW_WORDS: frozendict[PinRole, str] = frozendict({PinRole.BREAK: "nc", PinRole.MAKE: "no", PinRole.COMMON: "co"})
 
 
@@ -30,7 +30,7 @@ def is_contact_kind(kind: FunctionKind) -> bool:
 def implied_rest(kind: FunctionKind) -> str | None:
     """`open` or `closed` for a contact kind that implies its rest state, else `None`.
 
-    Example: `contact_no` is `open`; a changeover and a switch imply none.
+    Example: `contact_make` is `open`; a changeover and a switch imply none.
     """
     closed = function_role_of(kind).closed_at_rest
     return None if closed is None else "closed" if closed else "open"

@@ -14,11 +14,11 @@ _WIRE = (colours.BU, 0.5)
 
 def test_a_wide_joined_column_cut_on_one_page_keeps_every_join_on_its_net() -> None:
     """Every conductor of the chained A1 and A2 pins is accounted for."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.project(title="Marker", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-02", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         s1 = d.device("S1", "DEMO-PB-NO")
         relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, _COILS + 1)]
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 2, bridged=True, rail=True)

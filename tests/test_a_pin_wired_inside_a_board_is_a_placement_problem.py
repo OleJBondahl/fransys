@@ -13,7 +13,7 @@ from fransys.colours import BU
 
 
 def test_a_channel_pin_wired_under_a_board_is_a_placement_problem() -> None:
-    d = fr.design("demo_parts", place="C1")
+    d = fr.design("demo_parts", location="C1")
     cab = d.location("C1", "Cabinet")
     rack = d.device("R1", "DEMO-PCB-IO")
     card = d.device("KE1", "DEMO-PLC-DO-2", parent=rack, position=1)

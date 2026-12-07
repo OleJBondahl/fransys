@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 def _build(tmp_path: Path) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     psu = d.device("T1", "DEMO-PSU-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
@@ -49,7 +49,7 @@ def test_an_unflagged_terminal_wired_to_a_rail_terminal_draws_as_a_terminal(tmp_
 def test_a_device_pe_pin_wired_to_a_pe_rail_terminal_draws_protective_earth(tmp_path: Path) -> None:
     """The earth shape of the same cause (layout-0137): a PE pin wired to a bridged PE rail terminal draws the
     PE symbol. A pin joined only by `d.earth` draws it too (model-0236)."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=True)
     motor = d.device("M1", "DEMO-MOTOR-4KW")
@@ -62,7 +62,7 @@ def test_a_device_pe_pin_wired_to_a_pe_rail_terminal_draws_protective_earth(tmp_
 
 
 def _motor_earth(tmp_path: Path, *, wired: bool) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=True)
     motor = d.device("M1", "DEMO-MOTOR-4KW")

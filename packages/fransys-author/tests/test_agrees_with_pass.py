@@ -37,7 +37,7 @@ CASES = {
 
 
 def _built(draft, module, steps):
-    d = design(draft, place="C1")
+    d = design(draft, location="C1")
     a1 = d.device("A1", module)
     fns = []
     for way, signal, tag in steps:

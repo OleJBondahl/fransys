@@ -18,7 +18,7 @@ voltage = [{ nom = "24 V" }]
 
 [[function]]
 name = "star"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "17", role = "generic", symbol_port = "in", side = "line" },
@@ -28,7 +28,7 @@ links = [{ a = "17", b = "18", kind = "switched" }]
 
 [[function]]
 name = "delta"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "27", role = "generic", symbol_port = "in", side = "line" },

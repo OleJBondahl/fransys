@@ -56,7 +56,7 @@ NOT_TWINS = {
     "fransys_layout.engines.cable.place_links::Link": "a placed cable link, not elecdef's pin link",
     "fransys_layout.engines.overview.lanes.channels::Channel": "a routing channel, not elecdef's PLC channel",
     "fransys_model.vocab.connectivity::Conductor": "the realisation record of a two-ended connection, not elecdef's conductor figure block",
-    "fransys_model.vocab.enums::ConductorKind": "WIRE/CORE/JUMPER realisation kinds, not elecdef's SOLID/STRANDED construction kinds",
+    "fransys_model.vocab.enums::ConductorKind": "WIRE/CORE/BRIDGE realisation kinds, not elecdef's SOLID/STRANDED construction kinds",
     "fransys_model.vocab.supply_system::Rail": "a supply rail's voltage and phase, not elecdef's DIN rail kind",
 }
 M = "packages/fransys-model/src/fransys_model/"

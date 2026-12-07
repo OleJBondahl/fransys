@@ -11,7 +11,7 @@ from fransys.colours import BK, RD
 
 @cache
 def _built() -> fr.BuildResult:
-    d = fr.design("demo_parts", "intake_parts", place="CAB")
+    d = fr.design("demo_parts", "intake_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     d.project(title="Monitor", number="R-1", customer="Example Co", revision=1, author="XX")
     d.revision(1, date="2026-10-23", text="First issue", created="XX")

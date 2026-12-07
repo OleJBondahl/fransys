@@ -33,16 +33,16 @@ def _box(u: fr.Design) -> _Io:
 def build_room(tmp_path: Path, *, beyond: bool = False) -> fr.BuildResult:
     d = fr.design("demo_parts")
     room = d.location("R", "Room")
-    box = d.add(_box, "U1", place=room)
-    lamp = d.device("H1", "DEMO-LAMP-24", place=room)
+    box = d.add(_box, "U1", location=room)
+    lamp = d.device("H1", "DEMO-LAMP-24", location=room)
     fr.series(box.out.outer, lamp.lamp["1"], wire=("WH", 0.75))
-    x9 = d.terminal_strip("X9", "DEMO-TB-2.5", 2, place=room)
+    x9 = d.terminal_strip("X9", "DEMO-TB-2.5", 2, location=room)
     fr.series(x9[1].inner, lamp.lamp["2"], wire=("WH", 0.75))
     extra = [unit_document("demo-core-box")]
     if beyond:  # a net with one end in another room: the set cuts it (the box's net is whole there, through the terminal replica)
         room2 = d.location("R2", "Room 2")
         extra.append(cabinet_document(room2))
-        far = d.device("H2", "DEMO-LAMP-24", place=room2)
+        far = d.device("H2", "DEMO-LAMP-24", location=room2)
         fr.series(lamp.lamp["2"], far.lamp["1"], wire=("WH", 0.75))
         fr.series(x9[2].inner, far.lamp["2"], wire=("WH", 0.75))
     (tmp_path / "r.md").write_text("# Room\n", encoding="utf-8")
@@ -98,7 +98,7 @@ def _wired_cab(u: Any) -> _WiredIo:
 def _build_wired(tmp_path: Path) -> fr.BuildResult:
     """R636 B: a cabinet set whose internal wires no page draws is one SET_WITHOUT_PAGE error."""
     d = fr.design("demo_parts")
-    d.add(_wired_cab, "U1", place=None)
+    d.add(_wired_cab, "U1", location=None)
     (tmp_path / "cab.md").write_text("# cab\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-int-cab", cover=tmp_path / "cab.md")
     return fr.build(d, doc)

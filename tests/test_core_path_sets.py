@@ -16,11 +16,11 @@ from fransys_model.vocab import aspect_nodes
 
 
 def _build(tmp_path: Path) -> fr.BuildResult:
-    d = fr.design("demo_parts", place="C2")
+    d = fr.design("demo_parts", location="C2")
     second = d.location("C2", "Second")
     first = d.location("C1", "First")
-    with d.function("B", "Relays"):
-        k = [d.device(f"K{n}", "DEMO-RLY-2CO-24", place=place) for n, place in ((1, second), (2, second), (3, first), (4, first))]
+    with d.group("B", "Relays"):
+        k = [d.device(f"K{n}", "DEMO-RLY-2CO-24", location=place) for n, place in ((1, second), (2, second), (3, first), (4, first))]
         for a, b in ((0, 1), (2, 3), (1, 2)):  # the last wire crosses the two cabinets
             fr.series(k[a].coil["A2"], k[b].coil["A1"], wire=(BU, 0.5))
         fr.series(k[3].coil["A2"], k[0].coil["A1"], wire=(BU, 0.5))  # closes the ring: no coil half-wired
@@ -46,11 +46,11 @@ def test_each_drawing_set_has_its_own_page(tmp_path) -> None:
 
 
 def test_a_net_with_two_pins_in_each_location_draws_distinct_wires(tmp_path) -> None:
-    d = fr.design("demo_parts", place="C2")
+    d = fr.design("demo_parts", location="C2")
     second = d.location("C2", "Second")
     first = d.location("C1", "First")
-    with d.function("B", "Relays"):
-        k = [d.device(f"K{n}", "DEMO-RLY-2CO-24", place=place) for n, place in ((1, second), (2, second), (3, first), (4, first))]
+    with d.group("B", "Relays"):
+        k = [d.device(f"K{n}", "DEMO-RLY-2CO-24", location=place) for n, place in ((1, second), (2, second), (3, first), (4, first))]
         for a, b in ((0, 1), (2, 3), (1, 2)):
             fr.series(k[a].coil["A2"], k[b].coil["A2"], wire=(BU, 0.5))
         for a, b in ((0, 1), (2, 3)):  # coil A1 pins stay within one cabinet each: the A2 net is the only cross-location net

@@ -17,8 +17,8 @@ ports = [{ name = "A1", role = "generic", symbol_port = "in" }, { name = "A2", r
 voltage = [{ nom = "24 V", at = ["DC"] }]
 
 [[function]]
-name = "no"
-kind = "contact_no"
+name = "make"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [{ name = "13", role = "generic", symbol_port = "in" }, { name = "14", role = "generic", symbol_port = "out" }]
 links = [{ a = "13", b = "14", kind = "switched" }]

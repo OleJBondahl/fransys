@@ -42,7 +42,7 @@ def test_a_forced_recut_of_a_switch_fan_draws_every_connection(monkeypatch: pyte
 
     monkeypatch.setattr(widen, "overflows", once)
     d = fr.design("demo_parts")
-    d.add(_fan, "U1", place=None)
+    d.add(_fan, "U1", location=None)
     found = Counter(f.code for f in fr.build(d, unit_document("fan")).findings)
     assert found["CONNECTION_NOT_DRAWN"] == 0
 
@@ -63,7 +63,7 @@ class _FanIo(NamedTuple):
 
 
 def _supply_fan(u: Any, *, motors_inside: bool) -> _FanIo:
-    with u.function("SUP", "Supply"):
+    with u.group("SUP", "Supply"):
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         l1, l2, l3 = (x1.run(k, 1) for k in ("L1", "L2", "L3"))
         pe_in = x1.run("PE", 1)
@@ -79,7 +79,7 @@ def _supply_fan(u: Any, *, motors_inside: bool) -> _FanIo:
     x3 = u.terminal_strip("X3", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=not motors_inside)
     mu, mv, mw, mpe = (x3.run(k, _PUMPS) for k in ("U", "V", "W", "PE"))
     for n in range(1, _PUMPS + 1):
-        with u.function(f"P{n}", f"Pump {n}"):
+        with u.group(f"P{n}", f"Pump {n}"):
             ct, ov = u.device(f"Q{n}1", "DEMO-CTR-3P-24"), u.device(f"B{n}2", "DEMO-OVERLOAD-3P")
             for i in range(3):
                 fr.series(rails[i][n].inner, ct.main[str(2 * i + 1)], wire=(_PH[i], 1.5))
@@ -95,7 +95,7 @@ def _supply_fan(u: Any, *, motors_inside: bool) -> _FanIo:
 def _motors(u: Any, runs: tuple[fr.Run, ...]) -> None:
     """The five motors and their cables, authored inside the unit."""
     for n in range(1, _PUMPS + 1):
-        with u.function(f"P{n}", f"Pump {n}"):
+        with u.group(f"P{n}", f"Pump {n}"):
             m, cable = u.device(f"M{n}", "DEMO-MOTOR-4KW"), u.cable(f"W{n}1", "DEMO-CBL-4G1.5", length_m=15)
             for core, (run, pin) in enumerate(zip(runs, ("U", "V", "W", "PE"), strict=True), start=1):
                 cable.core(core, run[n], m.motor[pin])
@@ -112,10 +112,10 @@ def _cabinet_in(u: Any) -> _FanIo:
 
 
 def _built(*, motors_inside: bool = False) -> Any:
-    d = fr.design("demo_parts", place="EXT")
+    d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
-    cab = d.add(_cabinet_in if motors_inside else _cabinet, "U1", place=None)
-    with d.function("SUP", "Supply"):
+    cab = d.add(_cabinet_in if motors_inside else _cabinet, "U1", location=None)
+    with d.group("SUP", "Supply"):
         x0 = d.terminal_strip("X2", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
         w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=10)
         for core, (outside, inside) in enumerate(zip((x0.run(k, 1) for k in ("L1", "L2", "L3", "PE")), cab[:4], strict=True), start=1):

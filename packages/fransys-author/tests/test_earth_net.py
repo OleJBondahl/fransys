@@ -34,7 +34,7 @@ def _assert_pe_net(net, ports):
 
 
 def test_earth_net_is_the_literal_pe_net(demo):
-    d = design(demo, place="C1")
+    d = design(demo, location="C1")
     p = d.device("M1", "DEMO-MOTOR-4KW").motor["PE"].id
     key = ("scope", "net", "PE")
     expected = Net(
@@ -49,7 +49,7 @@ def test_earth_net_is_the_literal_pe_net(demo):
 
 
 def test_d_earth_gives_a_pe_net(demo):
-    d = design(demo, place="C1")
+    d = design(demo, location="C1")
     a = d.device("M1", "DEMO-MOTOR-4KW").motor["PE"]
     b = d.device("M2", "DEMO-MOTOR-4KW").motor["PE"]
     fr.earth(a, b)
@@ -64,7 +64,7 @@ def _motor_pins(d, n):
 
 
 def test_a_net_named_twice_is_one_net_holding_every_port(demo):
-    d = design(demo, place="C1")
+    d = design(demo, location="C1")
     a, b, c = _motor_pins(d, 3)
     d._engine.series_net("SDA", a, b)
     d._engine.series_net("SDA", b, c)
@@ -73,7 +73,7 @@ def test_a_net_named_twice_is_one_net_holding_every_port(demo):
 
 
 def test_a_new_pin_for_a_net_after_the_draft_was_read_raises(demo):
-    d = design(demo, place="C1")
+    d = design(demo, location="C1")
     a, b, c = _motor_pins(d, 3)
     d._engine.series_net("SDA", a, b)
     d.draft()
@@ -82,7 +82,7 @@ def test_a_new_pin_for_a_net_after_the_draft_was_read_raises(demo):
 
 
 def test_d_earth_beside_a_declared_pe_net_raises(demo):
-    d = design(demo, place="C1")
+    d = design(demo, location="C1")
     a, b, _ = _motor_pins(d, 3)
     d._engine.net("PE", a)
     with pytest.raises(AuthorError, match=r"PE net beside fr\.earth"):
@@ -90,7 +90,7 @@ def test_d_earth_beside_a_declared_pe_net_raises(demo):
 
 
 def test_two_supplies_of_one_potential_keep_their_clash(demo):
-    d = design(demo, place="C1")
+    d = design(demo, location="C1")
     a, b, _ = _motor_pins(d, 3)
     d._engine.net("24V", a, cls="power", potential="24V")
     with pytest.raises(AuthorError, match="already names a different"):
@@ -114,7 +114,7 @@ def _read_under(d, salts):
 @pytest.mark.parametrize("salts", [("a", "b"), ("b", "a"), ("a", "a"), ("-", "a")], ids=["forward", "reverse", "same", "default-first"])
 def test_a_draft_read_under_other_id_namespaces_keeps_one_pe_net_and_the_same_records(demo, salts):
     def earthed():
-        d = design(demo, place="C1")
+        d = design(demo, location="C1")
         fr.earth(*_motor_pins(d, 2))
         return d
 

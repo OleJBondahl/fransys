@@ -24,13 +24,13 @@ FEEDS = {1: "43", 2: "23", 3: "13"}  # pole -> the card pin its make throw feeds
 
 @cache
 def _built() -> Model:
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("A", "Outputs"):
+    with d.group("A", "Outputs"):
         card = d.device("KE1", None, pins=PINS, external=True)
-    with d.function("S", "Supply"):
+    with d.group("S", "Supply"):
         source = d.device("A1", "DEMO-CTRL-8")
-    with d.function("R", "Relay"):
+    with d.group("R", "Relay"):
         relay = d.device("K1", "DEMO-RLY-4CO-24")
     for pole, pin in FEEDS.items():
         contact = getattr(relay, f"co_{pole}")

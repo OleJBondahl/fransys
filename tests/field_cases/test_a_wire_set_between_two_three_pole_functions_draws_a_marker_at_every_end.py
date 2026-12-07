@@ -16,10 +16,10 @@ _SHAPES = ("mixed-contactors-to-one-motor", "two-contactors-in-parallel-to-one-m
 
 
 def _built(shape: str) -> fr.BuildResult:
-    d = fc_design("Drive", place="CAB", number="D-1", customer="Demo Co", author="XX", date="2026-10-29")
+    d = fc_design("Drive", location="CAB", number="D-1", customer="Demo Co", author="XX", date="2026-10-29")
     cab, fld = d.location("CAB", "Cabinet"), d.location("FLD", "Field")
     k1, k2 = d.device("K1", "DEMO-CTR-3P-NC"), d.device("K2", "DEMO-CTR-3P-NC")
-    m1, m2 = d.device("M1", "DEMO-MOTOR-4KW", place=fld), d.device("M2", "DEMO-MOTOR-4KW", place=fld)
+    m1, m2 = d.device("M1", "DEMO-MOTOR-4KW", location=fld), d.device("M2", "DEMO-MOTOR-4KW", location=fld)
     if shape == "mixed-contactors-to-one-motor":
         pairs = [(k1.main[2], m1.motor["U"]), (k2.main[4], m1.motor["V"]), (k1.main[6], m1.motor["W"])]
     elif shape == "two-contactors-in-parallel-to-one-motor":

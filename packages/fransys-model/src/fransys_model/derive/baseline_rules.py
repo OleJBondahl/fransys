@@ -11,7 +11,7 @@ from dataclasses import dataclass, fields
 
 OLDEST_VERIFIABLE = "0.13.8"
 KEYED_LISTING_VERSION = (
-    15  # keyed rows, no mate or harness line (0405); schema 25 to 29 (0442 to 0449); 11: R3691; 12: R4199; 13: R4295; 14: R4418; 15: R4581
+    16  # keyed rows, no mate or harness line (0405); schema 25 to 29 (0442 to 0449); 11: R3691; 12: R4199; 13: R4295; 14: R4418; 15: R4581; 16: R4760
 )
 READABLE_LISTING_VERSIONS = (
     6,
@@ -23,8 +23,9 @@ READABLE_LISTING_VERSIONS = (
     12,
     13,
     14,
+    15,
     KEYED_LISTING_VERSION,
-)  # 7 to 12 moved no rule; 13 (R4295), 14 (R4418), 15 (R4581) move text no ListingRules value reproduces (model-0289, 0428, 0442, 0446, R4199)
+)  # 7 to 12 moved no rule; 13 (R4295), 14 (R4418), 15 (R4581), 16 (R4760) move text no ListingRules value reproduces
 
 
 @dataclass(frozen=True, slots=True)

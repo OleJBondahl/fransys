@@ -58,21 +58,21 @@ def _pairs(a, b, names: list[tuple[str, str]]) -> set[frozenset[Any]]:
 
 
 def test_two_four_pin_connectors_pair_one_to_one_in_pin_order(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     j1, j2 = d.device("X2", "TEST-CONN-4"), d.device("X3", "TEST-CONN-4")
     fr.series(j1.x, j2.x, wire=WIRE)
     assert _wires(d) == _pairs(j1.x, j2.x, [(n, n) for n in "1234"])
 
 
 def test_two_four_pin_connectors_pair_one_to_one_in_pin_order_through_a_four_core_cable(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     j1, j2 = d.device("J1", "TEST-CONN-4"), d.device("J2", "TEST-CONN-4")
     fr.series(j1.x, d.cable("W5", "TEST-CBL-4N"), j2.x, wire=WIRE)
     assert _wires(d) == _pairs(j1.x, j2.x, [(n, n) for n in "1234"])
 
 
 def test_pins_with_other_names_pair_in_pin_order_through_a_cable(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     j1, j2 = d.device("X2", "TEST-CONN-NAMED"), d.device("X3", "TEST-CONN-OTHER")
     w1 = d.cable("W1", "TEST-CBL-3")
     fr.series(j1.x, w1, j2.x, wire=WIRE)
@@ -81,7 +81,7 @@ def test_pins_with_other_names_pair_in_pin_order_through_a_cable(lib: Draft) -> 
 
 
 def test_a_strip_between_carries_the_pairs(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     j1, j2 = d.device("X2", "TEST-CONN-3"), d.device("X3", "TEST-CONN-3")
     x1 = d.terminal_strip("X1", "TEST-TERM", 3)
     fr.series(j1.x, x1, j2.x, wire=WIRE)
@@ -89,28 +89,28 @@ def test_a_strip_between_carries_the_pairs(lib: Draft) -> None:
 
 
 def test_unequal_pin_counts_name_both(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     j1, j2 = d.device("X2", "TEST-CONN-4"), d.device("X3", "TEST-CONN-3")
     with pytest.raises(AuthorError, match=r"X2\.x has 4 pins and X3\.x has 3"):
         fr.series(j1.x, j2.x, wire=WIRE)
 
 
 def test_equal_pin_names_in_different_orders_name_both_orders(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     j1, j2 = d.device("X2", "TEST-CONN-NAMED"), d.device("X3", "TEST-CONN-NAMED-REVERSED")
     with pytest.raises(AuthorError, match=r"a, b against b, a"):
         fr.series(j1.x, j2.x, wire=WIRE)
 
 
 def test_a_sideless_function_in_the_middle_raises(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     j1, j2, j3 = (d.device(f"X{i}", "TEST-CONN-3") for i in (1, 2, 3))
     with pytest.raises(AuthorError, match=r"X2\.x has no line/load pole pair.*x2\.x\.pins"):
         fr.series(j1.x, j2.x, j3.x, wire=WIRE)
 
 
 def test_a_sideless_end_against_a_supply_raises(lib: Draft) -> None:
-    d = design(lib, place="C1")
+    d = design(lib, location="C1")
     psu = d.device("G1", "TEST-PSU-24V")
     dc = d.dc_supply("24VDC", psu.out)
     j1 = d.device("X2", "TEST-CONN-NAMED")

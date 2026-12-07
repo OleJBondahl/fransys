@@ -13,9 +13,9 @@ from fransys_model.vocab.tables import functions
 
 def _t1_sides() -> tuple[dict[str, list[str]], FunctionKind, int]:
     """T1's pins by side as `function.pin`, the dc_ok kind and how many placements dc_ok has."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24-OK")
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(3)]
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
@@ -41,5 +41,5 @@ def test_the_dc_output_pins_stand_before_the_dc_ok_pins_and_the_ac_input_is_on_t
     sides, kind, stands = _t1_sides()
     assert sides["n"] == ["input.L", "input.N"]
     assert sides["s"] == ["output.+", "output.-"]
-    assert kind is FunctionKind.CONTACT_NO
+    assert kind is FunctionKind.CONTACT_MAKE
     assert stands >= 1  # the contact stands in its own circuit, apart from the box

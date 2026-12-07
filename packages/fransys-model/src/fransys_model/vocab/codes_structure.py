@@ -145,7 +145,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause=("One item is placed more than once in the same aspect (function, location or product)."),
-        fix=('Place each item once in each aspect. Write: a1 = d.location("A1", "Field"), then d.device("X1", "DEMO-CONN-2P", place=a1)'),
+        fix=('Place each item once in each aspect. Write: a1 = d.location("A1", "Field"), then d.device("X1", "DEMO-CONN-2P", location=a1)'),
         page="findings-validators",
     ),
     CodeInfo(

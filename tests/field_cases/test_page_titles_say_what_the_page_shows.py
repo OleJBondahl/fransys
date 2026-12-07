@@ -26,11 +26,11 @@ def _flat(text: str) -> str:
 
 def _build(root: Path, *, blocks: int) -> tuple[fr.BuildResult, list[str]]:
     """The cabinet with `blocks` circuits, `-X1` wired to `-H1`; the schematic pages' titles."""
-    d = fc_design("Cabinet", place="C1", number="CAB-1", customer="Demo Co", author="d", date="2026-10-12")
+    d = fc_design("Cabinet", location="C1", number="CAB-1", customer="Demo Co", author="d", date="2026-10-12")
     cabinet = d.location("C1", "Cabinet")
     relays = []
     for i in range(1, blocks + 1):
-        with d.function(f"F{i}", f"Relay and lamp circuit {i}"):
+        with d.group(f"F{i}", f"Relay and lamp circuit {i}"):
             relays.append(d.device(f"K{i}", "DEMO-RLY-2CO-24"))
     for a, b in pairwise([*relays, *relays[:1]]):
         fr.series(a.coil["A2"], b.coil["A1"], wire=("WH", 0.75))

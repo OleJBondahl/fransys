@@ -22,10 +22,10 @@ _LINKS = (ConductorKind.MOUNT, ConductorKind.BUSBAR)
 
 def _build() -> fr.BuildResult:
     """One contactor, its overload mounted on it, two terminals and one real wire."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     strip = d.terminal_strip("X1", _TERMINAL)
-    with d.function("G", "Group"):
+    with d.group("G", "Group"):
         contactor = d.device("Q1", "DEMO-CTR-3P-24")
         d.device("F1", "DEMO-OVERLOAD-3P", mounted_on=contactor)
         t = [strip[i] for i in range(1, 3)]

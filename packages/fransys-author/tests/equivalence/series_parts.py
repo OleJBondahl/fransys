@@ -9,13 +9,12 @@ from typing import TYPE_CHECKING, Any
 import fransys_parts
 from author_catalogue import _ORIGIN, _function, _library, _link, _part, build_test_catalogue
 
-from fransys_model.elecdef import LinkKind, PinRole, Range, Role, Side, Unit
+from fransys_model.elecdef import ConductorMark, LinkKind, PinRole, Range, Role, Side, Unit
 from fransys_model.kernel import Draft, make_id, merge
 from fransys_model.vocab import (
     CableProductFacet,
     Conductor,
     ConductorKind,
-    ConductorMark,
     CoreFacet,
     FunctionKind,
     FunctionTemplate,
@@ -107,8 +106,8 @@ def _contactor(draft: Draft, lib) -> None:
         draft, lib, manufacturer="TestCo", mpn="TEST-KM-3P",
         category=PartCategory.ELECTROMECHANICAL, letter="K",
     )  # fmt: skip
-    _poles(draft, part, "main", FunctionKind.CONTACT_NO, LinkKind.SWITCHED, _THREE)
-    _poles(draft, part, "aux", FunctionKind.CONTACT_NO, LinkKind.SWITCHED, [("13", "14")])
+    _poles(draft, part, "main", FunctionKind.CONTACT_MAKE, LinkKind.SWITCHED, _THREE)
+    _poles(draft, part, "aux", FunctionKind.CONTACT_MAKE, LinkKind.SWITCHED, [("13", "14")])
     coil = _function(draft, part, "coil", FunctionKind.COIL)
     _pin(draft, coil, "A1", LINE)
     _pin(draft, coil, "A2", LOAD, MINUS)
@@ -124,15 +123,15 @@ def _overload(draft: Draft, lib) -> None:
         draft, part, "main", FunctionKind.PROTECTION, LinkKind.PROTECTIVE, _THREE,
         protection=ProtectionType.OVERLOAD,
     )  # fmt: skip
-    _poles(draft, part, "aux", FunctionKind.CONTACT_NC, LinkKind.SWITCHED, [("95", "96")])
+    _poles(draft, part, "aux", FunctionKind.CONTACT_BREAK, LinkKind.SWITCHED, [("95", "96")])
     _pin(draft, _function(draft, part, "pass", FunctionKind.GENERIC), "A2", None, MINUS)
 
 
 def _buttons(draft: Draft, lib) -> None:
     """Facts: NC 21/22 and NO 13/14, one SWITCHED pole each, odd pin LINE."""
     for mpn, kind, pair in (
-        ("TEST-BTN-NC", FunctionKind.CONTACT_NC, ("21", "22")),
-        ("TEST-BTN-NO", FunctionKind.CONTACT_NO, ("13", "14")),
+        ("TEST-BTN-NC", FunctionKind.CONTACT_BREAK, ("21", "22")),
+        ("TEST-BTN-NO", FunctionKind.CONTACT_MAKE, ("13", "14")),
     ):
         part = _part(
             draft, lib, manufacturer="TestCo", mpn=mpn,

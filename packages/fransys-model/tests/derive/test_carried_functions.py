@@ -24,7 +24,7 @@ def _plant() -> Plant:
     plant.wire(plant.pin("K1", "coil", "A1"), plant.pin("X1", "t1", "1"), key="w1")
     plant.pin("K2", "coil", "A1")
     for item, name, kind in (
-        ("K3", "aux", FunctionKind.CONTACT_NO),
+        ("K3", "aux", FunctionKind.CONTACT_MAKE),
         ("P9", "lamp", FunctionKind.GENERIC),
         ("X2", "t2", FunctionKind.TERMINAL),
     ):

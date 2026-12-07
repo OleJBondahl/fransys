@@ -21,14 +21,14 @@ def _starter(d):
     ac1 = d.ac_supply("230V", 230, x2[1], n=x2[2], names=("CL", "CN"))
     g1 = d.device("G1", "DEMO-PSU-24")
     dc = d.dc_supply("24VDC", g1)
-    with d.function("MAIN", "Main circuit"):
+    with d.group("MAIN", "Main circuit"):
         q1 = d.device("Q1", "DEMO-CTR-3P-NC")
         f1 = d.device("F1", "DEMO-OVERLOAD-3P")
         fr.series(ac, q1.main, f1.main, wire=(BK, 2.5))
-    with d.function("PSU", "Control supply"):
+    with d.group("PSU", "Control supply"):
         fr.series(ac1.L1, g1.input, ac1.N, wire=(BK, 2.5))
-    with d.function("CTRL", "Control circuit"):
+    with d.group("CTRL", "Control circuit"):
         s1 = d.device("S1", "DEMO-PB-NC")
         s2 = d.device("S2", "DEMO-BLOCK-1NO")
-        fr.series(dc.plus, s1.sw, fr.parallel(s2.no, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
+        fr.series(dc.plus, s1.sw, fr.parallel(s2.make, q1.aux), f1.aux, q1.coil, dc.minus, wire=(BU, 0.75))
     return _Io()

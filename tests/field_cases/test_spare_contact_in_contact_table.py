@@ -39,7 +39,7 @@ def _plant(d, *, mains: bool = True) -> None:
 @functools.cache
 def _built(*, hide: bool, mains: bool = True):
     """The built result of `_plant` in one cabinet document, built once per switch and plant setting."""
-    d = fr.design("demo_parts", place="CAB")
+    d = fr.design("demo_parts", location="CAB")
     if hide:
         d.layout.profile(hide_unused_pins=True)
     cab = d.location("CAB", "Cabinet")

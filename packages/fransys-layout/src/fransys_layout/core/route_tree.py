@@ -77,7 +77,7 @@ def _meet(wire: Sequence[XY], tree: Sequence[Sequence[XY]]) -> list[XY]:
     a, b = wire[-2], wire[-1]
     i = 0 if a[1] == b[1] else 1
     sign, reach = (1 if b[i] >= a[i] else -1), abs(b[i] - a[i])
-    hits = [h for t in tree for seg in pairwise(t) for h in _meets(a, seg, i, sign, reach) if h > 0]
+    hits = [h for t in tree for seg in pairwise(t) for h in _meets(a, seg, i, sign, reach)]
     cut = a[i] + sign * min(hits, default=reach)
     return [*wire[:-1], (cut, b[1]) if i == 0 else (b[0], cut)]
 

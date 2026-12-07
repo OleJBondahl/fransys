@@ -10,7 +10,7 @@ import pytest
 
 def test_an_order_hint_given_strings_is_an_author_error_naming_the_call_and_the_fix() -> None:
     d = fr.design("demo_parts")
-    with d.function("PUMPS", "Pumps") as pumps:
+    with d.group("PUMPS", "Pumps") as pumps:
         d.device("K1", "DEMO-RLY-2CO-24")
     with pytest.raises(fr.AuthorError) as raised:
         fr.layout.order(pumps, cast("Any", "valves"))  # the case is a string given where a Group belongs

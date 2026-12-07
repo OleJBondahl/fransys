@@ -171,6 +171,9 @@ LAYOUT_WARNINGS = {
     "SYMBOL_OVERLAP": 0,
     "JOIN_UNALIGNED": 0,
     "OVERLAP": 0,  # v0.23.13: 12 -> 0 (BY-OTHERS-UNTITLED, el-0127: the by-others frame carries no text); KI-903
+    # KI-127, designer R4800: two row groups from DOC-FED-3's outside devices; back to 0 when
+    # ALIGN-BY-PAGE-ROW lands (row ALIGN-KI-REPAIR)
+    "ALIGN_DROPPED": 2,
 }
 EXPECTED_WARNINGS = LAYOUT_WARNINGS
 

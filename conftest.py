@@ -107,9 +107,7 @@ def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
     """A test that built a mate, a harness, a board or a connected screen must assert the refusal with `expect_codes` (model-0405)."""
     from _build_gate import reached  # noqa: PLC0415 - a top import would load the plugin before pytest registers it for assert rewriting
 
-    REFUSED.extend(
-        f for r in reached(item) for f in getattr(r, "findings", ()) if f.code in REFUSED_CODES
-    )  # a memo hit or a module fixture ran no check here
+    REFUSED.extend(f for r in reached(item) for f in r.findings if f.code in REFUSED_CODES)  # a memo hit or a module fixture ran no check here
     result = yield
     if REFUSED:
         pytest.fail(

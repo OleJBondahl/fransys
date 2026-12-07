@@ -200,8 +200,9 @@ def test_location_document_picks_only_the_unit_none_set_at_its_location():
     """
     c1 = location("C1", "Demo cabinet")
     u = unit("u1", name="nested-unit")
-    ds_nested = drawing_set("ds_nested", location=c1, unit=u, number=1)
+    ds_nested = drawing_set("ds_nested", unit=u, number=1)  # an interior set states no location (R4615)
     ds_top = drawing_set("ds_top", location=c1, number=2)
+    root = item("r1", description="Root of the nested unit", unit=u.id)
     p_nested = layout_page("p_nested", drawing_set=ds_nested, number=1)
     p_top = layout_page("p_top", drawing_set=ds_top, number=1)
     doc = document(
@@ -211,7 +212,7 @@ def test_location_document_picks_only_the_unit_none_set_at_its_location():
         cover="# Cover",
         notes=None,
     )
-    m = model(c1, u, ds_nested, ds_top, p_nested, p_top, doc)
+    m = model(c1, u, root, place("r1", item=root.id, node=c1.id), ds_nested, ds_top, p_nested, p_top, doc)
     record = document_row(m, doc.id)
     pages = schematic_pages(m, record, (K.SCHEMATIC,))
     assert list(pages) == [p_top.id]

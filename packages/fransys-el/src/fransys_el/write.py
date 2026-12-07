@@ -51,7 +51,7 @@ def write_layout(  # noqa: PLR0913 - the library and the place join the five inp
 
     A placed function's symbol is `kit[function].key`, the pick made once (el-0003).
     """
-    sets, pages = write_pages(model, layout.pages, unit, group_ids(model), where)
+    sets, pages = write_pages(model, layout.pages, group_ids(model), where)
     written = Written(model, layout, problem, kit, library, pages, sets[0], unit)
     own = (*set_rows(model, sets[0].number, STAMP), *set_pages(model, sets[0]))
     paged = evolve(model, put=(*sets, *pages.values()), remove=own, origin=_ORIGIN)

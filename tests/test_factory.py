@@ -6,7 +6,8 @@ import re
 import subprocess
 import sys
 from types import SimpleNamespace
-from typing import get_overloads, get_type_hints
+from typing import cast, get_overloads, get_type_hints
+from unittest import mock
 lazy from pathlib import Path
 
 import _factory
@@ -25,9 +26,13 @@ def parts():
     return fransys_parts.load("demo_parts")
 
 
-def _stub(tag: str) -> SimpleNamespace:
-    """A picklable build stand-in with the three fields the store digests."""
-    return SimpleNamespace(model=SimpleNamespace(digest=tag), findings=(), page_svgs={})
+def _stub(tag: str, drawings: dict[str, int] | None = None) -> fr.BuildResult:
+    """A picklable build stand-in with the fields the store digests and `note` reads, taped under the request running."""
+    made = cast(
+        "fr.BuildResult", cast("object", SimpleNamespace(model=SimpleNamespace(digest=tag), findings=(), page_svgs={}, drawings=drawings or {}))
+    )
+    _factory.taped(made)
+    return made
 
 
 def _count(calls: list[int], tag: str):
@@ -51,11 +56,11 @@ def test_fresh_builds_again_and_keeps_nothing():
     assert len(calls) == 2
 
 
-def test_an_active_spy_refuses_the_build_and_fresh_is_the_way_out(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(_factory, "SPIES", [1])
-    with pytest.raises(_factory.PatchedBuildError, match="fresh=True"):
-        _factory.built(builder=("spied", 1), make=lambda: _stub("s"))
-    assert _factory.built(builder=("spied", 1), make=lambda: _stub("s"), fresh=True) is not None
+def test_an_active_spy_refuses_the_build_and_fresh_is_the_way_out():
+    with mock.patch.object(_factory, "SPIES", [1]):  # not `MonkeyPatch`: a held patch refuses the ask for its own reason
+        with pytest.raises(_factory.PatchedBuildError, match="fresh=True"):
+            _factory.built(builder=("spied", 1), make=lambda: _stub("s"))
+        assert _factory.built(builder=("spied", 1), make=lambda: _stub("s"), fresh=True) is not None
 
 
 def test_settings_that_differ_in_paper_are_two_builds(parts):
@@ -82,33 +87,13 @@ def test_a_salt_and_a_releases_folder_are_each_part_of_the_key(parts, tmp_path: 
     assert _factory.built(parts, cabinet_design(parts).draft(), releases=tmp_path) is not plain
 
 
-def test_a_listener_hears_a_miss_and_a_hit(monkeypatch: pytest.MonkeyPatch):
+def test_a_listener_hears_a_miss_and_a_hit():
     heard: list[object] = []
-    monkeypatch.setattr(_factory, "listeners", [lambda result, _row: heard.append(result)])
-    first = _factory.built(builder=("heard", 1), make=lambda: _stub("s"))
-    assert heard == [first]
-    assert _factory.built(builder=("heard", 1), make=lambda: _stub("s")) is first
-    assert heard == [first, first]
-
-
-def test_a_miss_a_memo_hit_and_a_store_load_replay_the_same_input_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
-    """R4335: the build hook files the input key under the running row; a hit and a load of the row replay it, never the row hash."""
-    heard: list[str] = []
-    monkeypatch.setattr(_factory, "listeners", [lambda _result, key: heard.append(key)])
-    monkeypatch.setattr(_factory, "_MEMO", {})
-    monkeypatch.setattr(_factory, "keys", {})
-    monkeypatch.setenv(ENV, str(tmp_path))
-
-    def make():
-        _factory.keys[_factory.building[-1]] = "input-key"  # what rel_sweep's `build` wrapper does at the miss
-        return _stub("keyed")
-
-    _factory.built(builder=("keyed", 1), make=make)
-    _factory.built(builder=("keyed", 1), make=make)  # the memo hit
-    _factory._MEMO.clear()
-    _factory.keys.clear()  # a later process: nothing in memory
-    _factory.built(builder=("keyed", 1), make=make)  # the load
-    assert heard == ["input-key", "input-key", "input-key"]
+    with mock.patch.object(_factory, "listeners", [lambda result, _key: heard.append(result)]):
+        first = _factory.built(builder=("heard", 1), make=lambda: _stub("s"))
+        assert heard == [first]
+        assert _factory.built(builder=("heard", 1), make=lambda: _stub("s")) is first
+        assert heard == [first, first]
 
 
 _LAZY_MODULES = (
@@ -161,9 +146,8 @@ def test_a_tuple_round_trips_through_the_store(tmp_path: Path):
         store.stored("tuple", lambda: pytest.fail("rebuilt"), tmp_path, label="a tuple")
 
 
-def test_a_value_that_does_not_pickle_names_its_builder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv(ENV, str(tmp_path))
-    with pytest.raises(TypeError, match=re.escape(repr(("lam", 1)))):
+def test_a_value_that_does_not_pickle_names_its_builder(tmp_path: Path):
+    with mock.patch.dict(os.environ, {ENV: str(tmp_path)}), pytest.raises(TypeError, match=re.escape(repr(("lam", 1)))):
         _factory.built(builder=("lam", 1), make=lambda: SimpleNamespace(f=lambda: 1))
 
 
@@ -194,15 +178,14 @@ def test_a_folded_function_builds_once_per_arguments():
     assert len(calls) == 3
 
 
-def test_a_build_the_door_serves_has_its_drawn_pages_noted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_a_build_the_door_serves_has_its_drawn_pages_noted(tmp_path: Path):
     import _drawn_pages
 
-    monkeypatch.setenv(ENV, str(tmp_path))
-    result = SimpleNamespace(model=SimpleNamespace(digest="door-noted"), findings=(), page_svgs={}, drawings={"p": 1})
-    _factory.built(builder=("noted", 1), make=lambda: result)
-    _drawn_pages._NOTED.pop("door-noted", None)  # a worker that only loads
-    monkeypatch.setattr(_factory, "_MEMO", {})
-    _factory.built(builder=("noted", 1), make=lambda: pytest.fail("rebuilt"))
+    with mock.patch.dict(os.environ, {ENV: str(tmp_path)}), mock.patch.object(_factory, "_MEMO", {}):
+        _factory.built(builder=("noted", 1), make=lambda: _stub("door-noted", {"p": 1}))
+        _drawn_pages._NOTED.pop("door-noted", None)  # a worker that only loads
+        _factory._MEMO.clear()
+        _factory.built(builder=("noted", 1), make=lambda: pytest.fail("rebuilt"))
     assert _drawn_pages.drawn_pages(SimpleNamespace(digest="door-noted")) == {"p": 1}  # ty: ignore[invalid-argument-type] - a stand-in with the one field read
     _drawn_pages._NOTED.pop("door-noted", None)
 
@@ -211,3 +194,89 @@ def test_built_without_make_is_typed_as_a_build_result():
     """The make-less overload returns the BuildResult, so no caller casts it (R4424)."""
     make_less = get_overloads(_factory.built)[0]
     assert get_type_hints(make_less)["return"] is fr.BuildResult
+
+
+def _heard_during(*asks) -> list[fr.BuildResult]:
+    """The builds listeners were told while ASKS ran, in order."""
+    heard: list[fr.BuildResult] = []
+    with mock.patch.object(_factory, "listeners", [lambda result, _key: heard.append(result)]):
+        for ask in asks:
+            ask()
+    return heard
+
+
+def test_a_request_tells_every_build_it_made_and_not_its_value(tmp_path: Path):
+    """A body with two builds that returns the second tells both, in order, on a miss, a memo hit and a store load."""
+    first, second = _stub("two-a"), _stub("two-b")
+    taped_twice = lambda: (_factory.taped(first, "key-a"), _factory.taped(second, "key-b"), second)[-1]  # noqa: E731 - one request body
+    with mock.patch.dict(os.environ, {ENV: str(tmp_path)}), mock.patch.object(_factory, "_MEMO", {}):
+        keys: list[str] = []
+        with mock.patch.object(_factory, "listeners", [lambda result, key: keys.append(f"{result.model.digest}:{key}")]):
+            _factory.built(builder=("two", 1), make=taped_twice)
+            _factory.built(builder=("two", 1), make=taped_twice)
+            _factory._MEMO.clear()
+            _factory.built(builder=("two", 1), make=taped_twice)
+    assert keys == ["two-a:key-a", "two-b:key-b"] * 3
+
+
+def test_a_value_that_is_no_build_tells_the_builds_it_holds_and_a_body_with_none_tells_nothing():
+    heard = _heard_during(
+        lambda: _factory.built(builder=("holds", 1), make=lambda: (_stub("holds"), 1)),
+        lambda: _factory.built(builder=("none", 1), make=lambda: SimpleNamespace(rows=(1,))),
+    )
+    assert [r.model.digest for r in heard] == ["holds"]
+
+
+def test_a_request_inside_another_tells_once_from_the_outermost():
+    outer = lambda: (_factory.built(builder=("in", 1), make=lambda: _stub("inner")), _stub("outer"))  # noqa: E731 - one request body
+    heard = _heard_during(lambda: _factory.built(builder=("out", 1), make=outer), lambda: _factory.built(builder=("out", 1), make=outer))
+    assert [r.model.digest for r in heard] == ["inner", "outer"] * 2
+
+
+def test_taped_files_a_build_again_to_set_its_key_and_is_false_outside_a_request():
+    made = _stub("filed")
+    assert _factory.taped(made) is False
+    keys: list[str] = []
+
+    def body() -> fr.BuildResult:
+        _factory.taped(made)
+        assert _factory.taped(made, "set-later")
+        return made
+
+    with mock.patch.object(_factory, "listeners", [lambda _result, key: keys.append(key)]):
+        _factory.built(builder=("filed", 1), make=body)
+    assert keys == ["set-later"]
+
+
+def test_an_ask_under_a_held_patch_is_refused_hit_and_miss_and_a_fresh_ask_keeps_nothing():
+    """TSR-DOOR-PATCH: a patched build is never kept under the unpatched key; an env patch counts as a held patch."""
+    versions: list[int] = []
+    make = lambda: _stub(f"v{len(versions)}", versions.append(1) or {})  # noqa: E731 - one builder
+    first = _factory.built(builder=("poison", 1), make=make)
+    with pytest.MonkeyPatch.context() as held:
+        held.setattr(_factory, "ambient_salt", _factory.ambient_salt)  # a patch that changes nothing still marks the ask
+        with pytest.raises(_factory.PatchedBuildError, match="fresh=True"):
+            _factory.built(builder=("poison", 1), make=make)
+        with pytest.raises(_factory.PatchedBuildError):
+            _factory.built(builder=("poison", 2), make=make)
+        patched = _factory.built(builder=("poison", 1), make=make, fresh=True)
+    assert patched is not first
+    assert _factory.built(builder=("poison", 1), make=make) is first
+    with pytest.MonkeyPatch.context() as held:
+        held.setenv("TSR_DOOR_PATCH", "1")
+        with pytest.raises(_factory.PatchedBuildError):
+            _factory.built(builder=("poison", 1), make=make)
+
+
+def test_a_load_proves_each_taped_builds_content_and_a_value_that_is_no_build_its_bytes(tmp_path: Path):
+    """An entry whose value is a taped build digests that build's content, whatever the bytes; any other value adds its bytes."""
+    page = SimpleNamespace(model=SimpleNamespace(digest="d"), findings=(), page_svgs={"p": "<svg>page</svg>"}, drawings={})
+    entry = store.Entry(page, [(page, "k")])
+    assert store.result_digest(entry, b"one pickle") == store.result_digest(entry, b"another pickle")
+    holder = store.Entry((page, 1), [(page, "k")])
+    assert store.result_digest(holder, b"one pickle") != store.result_digest(holder, b"another pickle")
+    store.stored("entry", lambda: entry, tmp_path, label="an entry")
+    path = tmp_path / "entry.pkl"
+    path.write_bytes(path.read_bytes().replace(b"<svg>page", b"<svg>pagf"))
+    with pytest.raises(store.StoreMismatchError, match=r"entry\.pkl"):
+        store.stored("entry", lambda: pytest.fail("rebuilt"), tmp_path, label="an entry")

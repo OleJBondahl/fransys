@@ -21,6 +21,7 @@ from fransys_model.derive.contact_image import (
     contact_marks,
 )
 from fransys_model.derive.designation import connector_designation, port_designation, port_marking
+from fransys_model.derive.document_sets import set_context
 from fransys_model.derive.document_subject import release_name
 from fransys_model.derive.facts.house_settings import revision_form_of, wire_label_text_of
 from fransys_model.derive.facts.revision_label import revision_label
@@ -117,7 +118,7 @@ def page_title_groups(model: Model, page: Page) -> tuple[PageGroup, ...]:
     when the set has no unit (a location-subject page). `page_title_forms` calls this, so the
     rule has one home.
     """
-    unit = layout_of(model, DrawingSet)[page.drawing_set].unit
+    unit = set_context(layout_of(model, DrawingSet)[page.drawing_set])
     if unit is None:
         return page.groups
     own = own_nodes(model, unit)

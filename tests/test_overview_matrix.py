@@ -8,10 +8,9 @@ from fransys_model.derive import field_devices, printed_designation, unit_matrix
 
 
 def test_each_cell_counts_the_cables_between_two_boxes_row_before_column() -> None:
-    """Each motor lands in one cabinet, a field device off the axis; the shared sensor stays."""
+    """Each cabinet feeds one switch; the switches share a cable, so they stay on the axis beside the units."""
     parts = fransys_parts.load("demo_parts")
-    design, _field1, _field2 = _system_design(parts)
-    model = fr.build(parts, design.draft()).model
+    model = fr.build(parts, _system_design(parts, linked=True)[0].draft()).model
     matrix = unit_matrix(model)
     assert all(cell.row < cell.col for cell in matrix.cells)
     found = {
@@ -21,9 +20,11 @@ def test_each_cell_counts_the_cables_between_two_boxes_row_before_column() -> No
         )
         for c in matrix.cells
     }
+    assert found
     assert found == {
         ("+ER+C1", "+FLD-K1"): (1, ("-WM1S",)),
-        ("+ER+C2", "+FLD-K1"): (1, ("-WM2S",)),
+        ("+ER+C2", "+FLD-K2"): (1, ("-WM2S",)),
+        ("+FLD-K1", "+FLD-K2"): (1, ("-WK12",)),
     }
 
 

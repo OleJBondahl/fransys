@@ -13,6 +13,7 @@ lazy from fransys_model.layout import Page, SheetFormat
 lazy from fransys_model.vocab import Document
 
 from .document_pages import drawn_pages, is_replica_only_undrawn
+from .document_sets import set_location
 from .document_sheets import document_sheet_format
 from .library_grid import mm_per_division
 from .printed_sets import document_drawing_sets
@@ -68,7 +69,7 @@ def replica_only_sets(model: Model, document: Id[Document], pages: tuple[PageKin
     if PageKind.SCHEMATIC not in pages:
         return ()
     return tuple(
-        ReplicaOnlySet(id=found.id, location=found.location)
+        ReplicaOnlySet(id=found.id, location=set_location(model, found))
         for found in document_drawing_sets(model, document)
         if is_replica_only_undrawn(model, found)
     )

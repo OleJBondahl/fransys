@@ -31,6 +31,7 @@ from fransys_model.derive import (
     port_templates,
     ports,
     schematic_functions,
+    scope_context,
     template_gender,
 )
 from fransys_model.derive.drawing_text import pole_prefix
@@ -199,7 +200,7 @@ def _hidden(model: Model) -> frozenset[Id[Function]]:
         f
         for f in spare
         if not (function_role(model, f).terminal or function_role(model, f).pin_group)
-        and profile_of(model, function_scopes(model, f)[0][0]).hide_unused_pins
+        and profile_of(model, scope_context(function_scopes(model, f)[0])).hide_unused_pins
     )
 
 

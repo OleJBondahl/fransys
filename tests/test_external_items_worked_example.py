@@ -53,7 +53,8 @@ def _build(*, x0_external=True, switch_external=True):
     cable.core(1, x0_terminals[0].outer, switch.fn("sw")["A"])
     cable.core(2, x0_terminals[1].outer, switch.fn("sw")["B"])
     system_doc = fr.document(DocumentPreset.SYSTEM, None, cover=_COVER)
-    return fr.build(parts, d.draft(), system_doc, unit_document(unit1), unit_document(unit2)).model
+    fld_doc = fr.document(DocumentPreset.CABINET_SCHEMATIC, fld, cover=_COVER)  # the field switch serves both units: its place prints it
+    return fr.build(parts, d.draft(), system_doc, unit_document(unit1), unit_document(unit2), fld_doc).model
 
 
 def _by_key(model, key):

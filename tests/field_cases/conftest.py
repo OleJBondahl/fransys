@@ -30,6 +30,6 @@ def pytest_runtest_teardown():
 def pytest_runtest_call(item: pytest.Item):
     """After a passing test, fail on an ERROR in any build it reaches (its module fixtures' too) whose code no `expect_codes` named."""
     result = yield
-    bad = {f.code for r in reached(item) for f in getattr(r, "findings", ()) if f.severity.name == "ERROR"} - DECLARED
+    bad = {f.code for r in reached(item) for f in r.findings if f.severity.name == "ERROR"} - DECLARED
     assert not bad, f"a build shows undeclared ERROR {sorted(bad)}: assert it with expect_codes or fix it"
     return result

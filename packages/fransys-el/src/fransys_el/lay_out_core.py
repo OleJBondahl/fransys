@@ -118,7 +118,7 @@ def _one_set(
         part,
         run.kit,
         library=run.library,
-        where=SetPlace(location=scope.location, number=number),
+        where=SetPlace(location=scope.location, number=number, owner=scope.owner),
     )
     _keep_read_back(run, layout, drawn)
     run.sink.carried.update((a.value, b.value) for near, far, _ in layout.carriers for a in run.ports.get(near, ()) for b in run.ports.get(far, ()))

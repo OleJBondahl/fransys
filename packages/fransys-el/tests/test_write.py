@@ -367,7 +367,7 @@ def test_a_page_whose_first_group_holds_a_power_net_is_a_power_page(written: Wri
 
 def test_a_page_with_no_group_is_a_control_page(written: Written) -> None:
     plan = replace(written.layout.pages[0], groups=())
-    _, pages = write_pages(written.model, (plan,), None, {})
+    _, pages = write_pages(written.model, (plan,), {})
     assert pages[plan.page].role is PageRole.CONTROL
 
 

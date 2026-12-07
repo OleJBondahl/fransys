@@ -20,7 +20,9 @@ from _expected_codes import DECLARED, expect_codes
 
 def stub(tag):
     err = SimpleNamespace(code="X_ERR", severity=SimpleNamespace(name="ERROR"))
-    return SimpleNamespace(model=SimpleNamespace(digest=tag), findings=(err,), page_svgs={})
+    made = SimpleNamespace(model=SimpleNamespace(digest=tag), findings=(err,), page_svgs={}, drawings={})
+    _factory.taped(made)  # the door tells only the builds a request tapes
+    return made
 """
 
 
@@ -73,6 +75,19 @@ def test_one():
 
 def test_two():
     _factory.built(builder=("hit", 1), make=lambda: stub("h"))
+"""
+    assert failed(tmp_path, source) == {"test_two"}
+
+
+def test_a_folded_value_that_is_no_build_has_its_build_checked_on_a_hit(tmp_path: Path):
+    source = """
+def test_one():
+    _factory.built(builder=("tuple", 1), make=lambda: (stub("t"), 1))
+    DECLARED.add("X_ERR")
+
+
+def test_two():
+    _factory.built(builder=("tuple", 1), make=lambda: (stub("t"), 1))
 """
     assert failed(tmp_path, source) == {"test_two"}
 

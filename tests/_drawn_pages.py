@@ -38,10 +38,11 @@ def _noting(build, result_of=lambda got: got):
         note(result_of(got))
         return got
 
+    noted.noting = True  # ty: ignore[missing-attribute] - a marker on our own function, copied outward by every later `functools.wraps`
     return noted
 
 
-if not getattr(pipeline.build, "__wrapped__", None):
+if not getattr(pipeline.build, "noting", False):
     pipeline.build = fransys.build = _noting(pipeline.build)
 
 if importlib.util.find_spec(

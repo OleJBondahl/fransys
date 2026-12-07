@@ -28,10 +28,11 @@ STAMP = "fransys-el/write_layout"
 
 @dataclass(frozen=True, slots=True)
 class SetPlace:
-    """Where a drawing set stands: the location it draws and its number (PAGE-02)."""
+    """Where a drawing set stands: the location it draws, its number (PAGE-02) and the unit that owns its record."""
 
     location: Id[AspectNode] | None = None
     number: int = 1
+    owner: Id[Unit] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,8 +49,9 @@ class Written:
     within: Id[Unit] | None
 
 
-def drawing_set(unit: Id[Unit] | None, where: SetPlace) -> DrawingSet:
-    """The drawing set of this layout: the unit's (all when `unit` is None) at a location."""
+def drawing_set(where: SetPlace) -> DrawingSet:
+    """The drawing set of this layout: the owner's (all when it is None) at a location."""
+    unit = where.owner
     here = () if where.location is None else (render_id(where.location),)
     key = ("layout", "core", "drawing_set", "all" if unit is None else render_id(unit), *here)
     return DrawingSet(
@@ -86,12 +88,11 @@ def set_pages(model: Model, owner: DrawingSet) -> tuple[Id[Page], ...]:
 def write_pages(
     model: Model,
     plans: tuple[PagePlan, ...],
-    unit: Id[Unit] | None,
     texts: Mapping[str, Id[AspectNode]],
     where: SetPlace | None = None,
 ) -> tuple[tuple[DrawingSet, ...], dict[int, Page]]:
     """The set and each page by its number; keys hold no page number."""
-    owner = drawing_set(unit, where or SetPlace())
+    owner = drawing_set(where or SetPlace())
     seen: Counter[str] = Counter()
     pages: dict[int, Page] = {}
     for plan in plans:

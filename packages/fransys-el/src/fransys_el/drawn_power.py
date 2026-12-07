@@ -14,7 +14,7 @@ from fransys_model.derive import (
     net_of,
     port_power_kind,
     power_identity,
-    set_unit,
+    set_context,
 )
 from fransys_model.layout import DrawingSet, Page, layout_of
 
@@ -90,7 +90,8 @@ def _inked(net: Netlist, page: Id[Page], part: PagePart, port: str) -> bool:
 
 def page_unit(model: Model, page: Id[Page]) -> Id[Unit] | None:
     """The unit of the drawing set of `page`, `None` for the design's own set: the scope a reader of that page reads its symbols in."""
-    return set_unit(layout_of(model, DrawingSet)[layout_of(model, Page)[page].drawing_set])
+    drawing_set = layout_of(model, DrawingSet)[layout_of(model, Page)[page].drawing_set]
+    return set_context(drawing_set)
 
 
 def _class(model: Model, page: Id[Page], port: Id[Port], key: str, text: str | None) -> RailClass:

@@ -48,7 +48,7 @@ def test_an_error_with_no_key_has_no_subjects() -> None:
 def _set_findings(model, unit=None):
     """`set_without_page_findings` of the one set of `unit` over a model with nothing drawn."""
     kit = symbol_kit(model, LIBRARY)
-    scope = DrawingScope(unit, None, frozenset(pin.sym for pin in pin_names(model, kit, symbol_ids(model, kit)).values()))
+    scope = DrawingScope(unit, None, frozenset(pin.sym for pin in pin_names(model, kit, symbol_ids(model, kit)).values()), owner=unit)
     nothing_drawn = cast("Netlist", SimpleNamespace(placed=(), net=lambda *_: ""))
     return set_without_page_findings(model, kit, nothing_drawn, [(scope, 1)])
 

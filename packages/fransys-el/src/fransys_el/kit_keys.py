@@ -13,6 +13,7 @@ from fransys_model.derive import (
     has_function,
     port_function,
     port_is_unused,
+    scope_context,
 )
 from fransys_model.layout import profile_of
 
@@ -51,7 +52,7 @@ def box_ports(model: Model, key: PickKey) -> tuple[Id[Port], ...]:
     """The ports a generic box draws for a function key: all, but the unused ones where its unit hides them (`derive.port_is_unused`)."""
     function = function_of(model, key)
     ports = function_ports(model, function)
-    if not profile_of(model, function_scopes(model, function)[0][0]).hide_unused_pins:
+    if not profile_of(model, scope_context(function_scopes(model, function)[0])).hide_unused_pins:
         return ports
     return tuple(p for p in ports if not port_is_unused(model, p))
 

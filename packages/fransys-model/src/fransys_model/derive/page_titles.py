@@ -20,6 +20,7 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import AspectNode, Function, Unit
 
 from .designation_label import terminal_of
+from .document_sets import set_context
 from .document_subject import unit_label
 from .drawing_text import page_title_groups
 from .facts.house_settings import word
@@ -73,7 +74,7 @@ def _block_entries(model: Model, page: Page) -> tuple[tuple[str, Id[Unit] | None
     A group the set's unit owns, or any group of a set with no unit, has unit `None` (model-0256).
     """
     nodes = aspect_nodes(model)
-    set_unit = layout_of(model, DrawingSet)[page.drawing_set].unit
+    set_unit = set_context(layout_of(model, DrawingSet)[page.drawing_set])
     found: dict[str, Id[Unit] | None] = {}
     for group in function_groups_in_order(model, {one.group for one in page_title_groups(model, page)}):
         nested = None if set_unit is None else _nested_unit(model, set_unit, group)
@@ -84,7 +85,7 @@ def _block_entries(model: Model, page: Page) -> tuple[tuple[str, Id[Unit] | None
 
 def _entries(model: Model, page: Page) -> tuple[tuple[str, Id[Unit] | None], ...]:
     """The title's entries, each text once, with its unit (`None`: the set's own, or no unit)."""
-    if (blocks := _block_entries(model, page)) or layout_of(model, DrawingSet)[page.drawing_set].unit is not None:
+    if (blocks := _block_entries(model, page)) or set_context(layout_of(model, DrawingSet)[page.drawing_set]) is not None:
         found = list(blocks)
     else:
         found = [(text, None) for text in page_designations(model, page)]
@@ -129,7 +130,7 @@ def page_title_forms(model: Model, page: Page) -> tuple[str, ...]:
     """
     found = _entries(model, page)
     if not found:
-        unit = layout_of(model, DrawingSet)[page.drawing_set].unit
+        unit = set_context(layout_of(model, DrawingSet)[page.drawing_set])
         return ("" if unit is None else unit_label(model, unit),)
     entries = tuple(text for text, _ in found)
     forms = [word(model, "list_join").join(entries)]

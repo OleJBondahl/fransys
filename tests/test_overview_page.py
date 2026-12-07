@@ -180,5 +180,6 @@ def test_a_folds_member_rows_are_one_per_member_and_name_their_line() -> None:
 
 def test_a_field_fold_member_row_reads_as_a_stub_label_carrier_first() -> None:
     """O14: breaks if a member row joins its text with " - " again, or drops the carrier."""
-    rows = [m["text"] for v in _data()["views"] for b in v["boxes"] if b["ref"][0] == "fields" for m in b["members"]]
-    assert sorted(rows) == ["-WM1 → +FLD-M1", "-WM2 → +FLD-M2"]
+    rows = [(v["mode"], m["text"]) for v in _data()["views"] for b in v["boxes"] if b["ref"][0] == "fields" for m in b["members"]]
+    assert sorted(t for mode, t in rows if mode == "fields") == ["-WM1 → +FLD-M1", "-WM1S → +FLD-K1", "-WM2 → +FLD-M2", "-WM2S → +FLD-K2"]
+    assert all(re.fullmatch(r"-\w+ → \+FLD-\w+(:\w+)?", t) for _, t in rows)

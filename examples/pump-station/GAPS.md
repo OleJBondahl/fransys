@@ -70,7 +70,7 @@ layout warnings of G29.
   Closed at v0.6.0: `u.busbar(controller.field["+"], module.power["24V"])` and its 0 V twin.
 - **G15.** Every PE terminal bonds to the mounting rail through its own foot. Closed at v0.6.0 by
   `rail_bond`; that call went with the rail flag (0.22), and the two PE bonding wires are drawn
-  again: `u.series(incoming_pe, pe, wire=(GNYE, 1.5))` per pump. PE is not a rail.
+  again: `fr.series(incoming_pe, pe, wire=(GNYE, 1.5))` per pump. PE is not a rail.
 - **G3.** `+EXT-X0` and the switch `+EXT-K1` are parts owned by others. Closed at v0.3.1 by the
   external flag: `d.strip("X0", at=ext, external=True)` and `d.item("1085039", tag="K1", at=ext,
   external=True)`. The BOM has no line for the switch, and the `-W1` drawing marks its `+EXT-X0`

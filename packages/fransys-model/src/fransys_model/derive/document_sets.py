@@ -16,18 +16,40 @@ lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Unit
 lazy from fransys_model.vocab.document import Document
 
-from .document_fed import fed_items
+from .designation import unit_location
 from .document_unit import record_unit
-from .lookups import item_location, unit_chain
+from .lookups import unit_chain
 from .memo import Memo
 from .page_presets import document_page_kinds
 
-__all__ = ["printed_by_release", "printing_document", "set_printers", "set_unit", "unit_has_printer"]
+__all__ = ["printed_by_release", "printing_document", "set_context", "set_location", "set_printers", "set_unit", "unit_has_printer"]
 
 
 def set_unit(drawing_set: DrawingSet) -> Id[Unit] | None:
     """The unit `drawing_set` draws; none at the top level."""
     return drawing_set.unit
+
+
+type ScopeKey = tuple[Id[Unit] | None, Id[AspectNode] | None]
+
+
+def scope_context(key: ScopeKey) -> Id[Unit] | None:
+    """The unit a set is drawn inside: the unit of an interior set, none for a set with a place, which draws the field.
+
+    The unit of a key with a place is the set's document owner, not its context; a device is interior by membership.
+    """
+    return key[0] if key[1] is None else None
+
+
+def set_context(drawing_set: DrawingSet) -> Id[Unit] | None:
+    """The unit `drawing_set` is drawn inside: its record's unit for an interior set, none for a set with a place."""
+    return scope_context((drawing_set.unit, drawing_set.location))
+
+
+def set_location(model: Model, drawing_set: DrawingSet) -> Id[AspectNode] | None:
+    """The location `drawing_set` draws: a unit's interior set states none and draws at the unit's own location."""
+    unit = drawing_set.unit
+    return unit_location(model, unit) if unit is not None and drawing_set.location is None else drawing_set.location
 
 
 def _subjects(
@@ -54,38 +76,12 @@ def _printer_of_unit(model: Model, unit: Id[Unit], by_unit: dict[Id[Unit] | None
     return next((by_unit[u] for u in unit_chain(model, unit) if u in by_unit), None)
 
 
-def _fed_locations(model: Model, by_unit: dict[Id[Unit] | None, Id[Document]]) -> dict[Id[AspectNode], Id[Document]]:
-    """Each location of an item some unit's strips feed, to the first document that prints it."""
-    found: dict[Id[AspectNode], Id[Document]] = {}
-    for unit in units(model):
-        document = _printer_of_unit(model, unit, by_unit)
-        if document is None:
-            continue
-        for item in fed_items(model, unit):
-            if (location := item_location(model, item)) is not None:
-                found.setdefault(location, document)
-    return found
-
-
-type _Printing = tuple[
-    dict[Id[Unit] | None, Id[Document]],
-    dict[Id[AspectNode], Id[Document]],
-    dict[Id[AspectNode], Id[Document]],
-]
-
-
-def _context(model: Model) -> _Printing:
-    """The documents of units, of locations, and of the locations fed from a unit's strips."""
-    by_unit, by_location = _subjects(model)
-    return by_unit, by_location, _fed_locations(model, by_unit)
-
-
-_context_of = Memo(_context)
+_subjects_of = Memo(_subjects)
 
 
 def _unit_printer(model: Model, unit: Id[Unit]) -> Id[Document] | None:
     """The document of the nearest unit above `unit` (itself first) that has one; a unit set never takes the root's."""
-    return _printer_of_unit(model, unit, _context_of(model)[0])
+    return _printer_of_unit(model, unit, _subjects_of(model)[0])
 
 
 def unit_has_printer(model: Model, unit: Id[Unit]) -> bool:
@@ -100,11 +96,16 @@ def printed_by_release(model: Model, unit: Id[Unit]) -> bool:
 
 
 def printing_document(model: Model, unit: Id[Unit] | None, location: Id[AspectNode] | None) -> Id[Document] | None:
-    """The one document printing the set of `unit` at `location`; none if no document does."""
-    by_unit, by_location, fed = _context_of(model)
+    """The one document printing the set of `unit` at `location`; none if no document does.
+
+    A set keyed by a unit and a place (a device its strips feed, R331 cl.2) takes the place's own document,
+    else the unit's printer; a unit's own interior set (no place) takes the unit's.
+    """
+    by_unit, by_location = _subjects_of(model)
     if unit is not None:
-        return _unit_printer(model, unit)
-    return by_location.get(location) or fed.get(location) or by_unit.get(None)
+        placed = by_location.get(location)
+        return placed or _unit_printer(model, unit)
+    return by_location.get(location) or by_unit.get(None)
 
 
 def _printers(model: Model) -> dict[Id[DrawingSet], Id[Document]]:

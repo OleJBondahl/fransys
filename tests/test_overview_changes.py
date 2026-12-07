@@ -166,4 +166,4 @@ def _marked_kinds(mode: str) -> dict[str, str]:
 def test_a_place_box_and_a_field_box_take_the_mark_of_the_items_they_hold() -> None:
     """Breaks if `diff_marks` cannot name a `place:` or `fields:` box (overview-0011)."""
     assert _marked_kinds("location") == {"+FLD": "added"}
-    assert _marked_kinds("fields")["Field devices (1)"] == "added"
+    assert _marked_kinds("fields")["Field devices (2)"] == "added"

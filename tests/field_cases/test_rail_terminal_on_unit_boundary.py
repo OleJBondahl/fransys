@@ -18,6 +18,7 @@ from fransys_model.derive import (
     power_ends_split,
     rail_drawn_by,
     rail_source_unit,
+    set_context,
 )
 from fransys_model.derive import unit_system_designation as tag
 from fransys_model.derive.stands import stands
@@ -67,7 +68,8 @@ def _set_unit_names(model: Any) -> dict[Any, str | None]:
     sets = layout_of(model, DrawingSet)
     named = {}
     for page in layout_of(model, Page).values():
-        unit = sets[page.drawing_set].unit
+        drawing_set = sets[page.drawing_set]
+        unit = set_context(drawing_set)
         named[page.id] = None if unit is None else unit_releases(model)[units(model)[unit].release].name
     return named
 

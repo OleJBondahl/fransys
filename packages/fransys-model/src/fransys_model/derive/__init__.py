@@ -94,7 +94,7 @@ from .document_pages import (
     page_order_key,
 )
 from .document_scope import document_bom_lines, document_scope
-from .document_sets import printed_by_release, printing_document, set_unit, unit_has_printer
+from .document_sets import printed_by_release, printing_document, set_context, set_location, set_unit, unit_has_printer
 from .document_sheets import (
     document_sheet_format,
     document_sheets,
@@ -200,7 +200,7 @@ from .finding_errors import error_count, errors_of, refuses
 from .finding_marks import finding_marks
 from .finding_where import finding_where
 from .frame_labels import frame_labels
-from .function_scopes import function_abroad, function_replicas, function_scopes, mate_carried_by_copy
+from .function_scopes import function_abroad, function_replicas, function_scopes, mate_carried_by_copy, scope_context
 from .group_role import group_role
 from .harness_blocks import (
     cable_blocks,
@@ -1085,9 +1085,12 @@ __all__ = [
     "same_version",
     "schematic_functions",
     "schematic_page_ids",
+    "scope_context",
     "scope_path",
     "seed_pins",
     "series_parallel",
+    "set_context",
+    "set_location",
     "set_unit",
     "sheet_frame",
     "sheet_index_rows",

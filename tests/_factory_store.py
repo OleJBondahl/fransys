@@ -15,7 +15,7 @@ import subprocess
 import time
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -50,20 +50,27 @@ def entry_key(*parts: Obj) -> str:
     return hashlib.sha256("\0".join((source_key(), *map(repr, parts))).encode()).hexdigest()
 
 
-def _build_shaped(result: Obj) -> bool:
-    return all(hasattr(result, name) for name in ("model", "findings", "page_svgs"))
+Tape = list[tuple[Obj, str]]  # the `fr.BuildResult`s a request made, each with its input key, in build order
 
 
-def result_digest(observed: Obj, blob: bytes | None = None) -> str:
-    """The digest of a build (a `BuildResult`, or an `Observed` holding one): its model digest, findings and pages' SVG text.
+class Entry(NamedTuple):
+    """What the door keeps of a request: its value and its tape, in one pickle so the value is the object the tape holds."""
 
-    Any other value digests as the sha256 of its pickle BLOB (made when None).
+    value: Obj
+    tape: Tape
+
+
+def result_digest(entry: Obj, blob: bytes | None = None) -> str:
+    """The digest of a stored ENTRY: the model digest, findings and pages' SVG text of every taped build, and the sha256 of its pickle BLOB.
+
+    A value that is itself a taped build adds no BLOB hash, so a load proves its content, not its bytes. Anything else digests as its BLOB's sha256.
     """
-    result = getattr(observed, "result", observed)
-    if not _build_shaped(result):
-        return hashlib.sha256(dumps(observed) if blob is None else blob).hexdigest()
-    text = repr((result.model.digest, result.findings, sorted(result.page_svgs.items())))
-    return hashlib.sha256(text.encode()).hexdigest()
+    whole = hashlib.sha256(dumps(entry) if blob is None else blob).hexdigest()
+    if not isinstance(entry, Entry):
+        return whole
+    builds = [r for r, _ in entry.tape]
+    text = repr([(r.model.digest, r.findings, sorted(r.page_svgs.items())) for r in builds])
+    return hashlib.sha256((text + ("" if any(entry.value is r for r in builds) else whole)).encode()).hexdigest()
 
 
 def _proxy(items: dict[Obj, Obj]) -> MappingProxyType[Obj, Obj]:
@@ -91,7 +98,7 @@ def load(path: Path) -> Obj:
     blob = path.read_bytes()
     obj = pickle.loads(blob)  # noqa: S301 - the store holds only this run's own pickles
     want = path.with_suffix(".sha").read_text("utf-8")
-    got = hashlib.sha256(blob).hexdigest() if not _build_shaped(getattr(obj, "result", obj)) else result_digest(obj)
+    got = result_digest(obj, blob)
     if got != want:
         msg = f"stored build {path.name} hashes to {got}, not the {want} stored beside it"
         raise StoreMismatchError(msg)

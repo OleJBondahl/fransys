@@ -94,6 +94,21 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-render",
     ),
     CodeInfo(
+        code="FED_DEVICE_NOT_PRINTED",
+        severity=Severity.ERROR,
+        stage="render",
+        who="consumer",
+        cause=(
+            "A device that a unit's strips feed is drawn in a set of that unit, printed by the document of its place or of "
+            "the unit. Two units with documents feed the one device, and no document of its place prints it."
+        ),
+        fix=(
+            "Feed the device from the strips of one unit only, or give its place a document, passing its handle as the subject. "
+            "Write: fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)"
+        ),
+        page="findings-render",
+    ),
+    CodeInfo(
         code="UNPRINTED_SET",
         severity=Severity.ERROR,
         stage="render",

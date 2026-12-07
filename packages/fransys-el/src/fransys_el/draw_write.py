@@ -52,7 +52,7 @@ def write_layout_drawn(  # noqa: PLR0913 - `write_layout`'s inputs [internal bui
         library=library,
         where=where,
     )
-    owner = drawing_set(unit, where)
+    owner = drawing_set(where)
     pages = {p.number: p for p in layout_of(laid, Page).values() if p.drawing_set == owner.id}
     written = Written(model, layout, problem, kit, library, pages, owner, unit)
     return laid, found, draw_set(written), () if skipped else link_markers(written), skipped

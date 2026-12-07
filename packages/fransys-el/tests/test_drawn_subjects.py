@@ -1,6 +1,5 @@
 """`drawn_subjects` gives a drawn symbol's lead function from the kit's picks (R468 S2)."""
 
-from functools import cache
 from typing import TYPE_CHECKING, cast
 
 import fransys as fr
@@ -24,7 +23,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.rule("DRAWING-SUBJECT")
 
 
-@cache
 def _built():
     d = fr.design("demo_parts", place="CAB")
     cab = d.location("CAB", "Cabinet")

@@ -9,6 +9,7 @@ from _drawn_pages import drawn_pages
 from _model_build_cover import cabinet_document, unit_document
 from fransys.colours import BU
 
+from fransys_model.derive import set_context
 from fransys_model.layout import DrawingSet, Page, layout_of
 
 if TYPE_CHECKING:
@@ -52,7 +53,7 @@ def build_room(tmp_path: Path, *, beyond: bool = False) -> fr.BuildResult:
 def _unit_pages_drawn(result: fr.BuildResult) -> bool:
     sets = layout_of(result.model, DrawingSet)
     pages = layout_of(result.model, Page)
-    return any(sets[pages[p].drawing_set].unit is not None for p in drawn_pages(result.model))
+    return any(set_context(sets[pages[p].drawing_set]) is not None for p in drawn_pages(result.model))
 
 
 def test_a_unit_document_is_drawn_on_the_core_path(tmp_path: Path) -> None:
@@ -72,7 +73,7 @@ def test_a_net_cut_by_the_unit_sets_ends_in_a_stub_with_no_warning(tmp_path: Pat
     assert _set_warnings(result) == []
     sets = layout_of(result.model, DrawingSet)
     pages = layout_of(result.model, Page)
-    assert any(sets[pages[p].drawing_set].unit is None for p in drawn_pages(result.model))
+    assert any(set_context(sets[pages[p].drawing_set]) is None for p in drawn_pages(result.model))
 
 
 def test_a_net_between_a_unit_and_its_container_draws_with_no_set_warning(tmp_path: Path) -> None:

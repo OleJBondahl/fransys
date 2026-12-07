@@ -91,16 +91,15 @@ def test_the_location_fold_puts_each_system_box_in_one_top_place(model) -> None:
 
 
 def test_a_field_device_is_an_item_whose_every_connection_lands_in_one_unit(model) -> None:
-    """O9: M1 and M2 each belong to one cabinet; K1, wired to both cabinets, belongs to none."""
+    """O9: M1 and K1 belong to one cabinet, M2 and K2 to the other; each device is fed by one unit."""
     level = overview_level(model, None)
     name = {b.box: b.lines[0] for b in level.boxes}
     owner = {name[item]: unit for item, unit in field_devices(model).items()}
-    assert set(owner) == {"+FLD-M1", "+FLD-M2"}
-    assert owner["+FLD-M1"] != owner["+FLD-M2"]
-    assert "+FLD-K1" in name.values()
+    assert set(owner) == {"+FLD-M1", "+FLD-M2", "+FLD-K1", "+FLD-K2"}
+    assert owner["+FLD-M1"] == owner["+FLD-K1"] != owner["+FLD-M2"] == owner["+FLD-K2"]
     folds = field_fold(model)
-    assert [f.lines for f in folds] == [("Field devices (1)",)] * 2
-    assert {name[d] for f in folds for d in f.devices} == {"+FLD-M1", "+FLD-M2"}
+    assert [f.lines for f in folds] == [("Field devices (2)",)] * 2
+    assert {name[d] for f in folds for d in f.devices} == set(owner)
     assert all(f.cables for f in folds)
 
 

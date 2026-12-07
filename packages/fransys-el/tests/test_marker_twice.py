@@ -41,7 +41,7 @@ def sets(request):
     found = []
     for number in (1, 2):
         pages = {n: _page(number, n) for n in nos}
-        owner = drawing_set(None, SetPlace(number=number))
+        owner = drawing_set(SetPlace(number=number))
         found.append(link_markers(Written(model, layout, problem, kit, LIBRARY, pages, owner, None)))
     return model, found
 

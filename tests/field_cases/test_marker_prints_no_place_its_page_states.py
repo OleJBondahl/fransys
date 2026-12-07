@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
 
+from fransys_model.derive import set_context
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.layout import DrawingSet, LinkMarker, Page, layout_of
 
@@ -47,7 +48,7 @@ def test_a_marker_prints_no_place_its_page_states(tmp_path: Path) -> None:
     """The container page is C1's; the replica's stub it prints names the unit's lamp `-U1-P1:1`, never `+C1-U1-P1:1` (R895)."""
     model = _build(tmp_path).model
     sets, pages = layout_of(model, DrawingSet), layout_of(model, Page)
-    texts = [marker_text(model, m) for m in layout_of(model, LinkMarker).values() if sets[pages[m.page].drawing_set].unit is None]
+    texts = [marker_text(model, m) for m in layout_of(model, LinkMarker).values() if set_context(sets[pages[m.page].drawing_set]) is None]
     assert [t.lstrip("\u2190\u2192 ") for t in texts] == ["-U1-P1:1"], texts  # the arrow follows the pin side
 
 
@@ -55,5 +56,5 @@ def test_a_unit_page_still_prints_the_whole_path_of_an_end_outside_the_unit(tmp_
     """The unit's page states no place (model-0143): its stub keeps `+C1-H1:1`."""
     model = _build(tmp_path).model
     sets, pages = layout_of(model, DrawingSet), layout_of(model, Page)
-    texts = [marker_text(model, m) for m in layout_of(model, LinkMarker).values() if sets[pages[m.page].drawing_set].unit is not None]
+    texts = [marker_text(model, m) for m in layout_of(model, LinkMarker).values() if set_context(sets[pages[m.page].drawing_set]) is not None]
     assert [t.lstrip("\u2190\u2192 ") for t in texts] == ["+C1-H1:1"], texts  # the arrow follows the pin side

@@ -13,6 +13,7 @@ from fransys_model.derive.designation import (
     port_designation,
 )
 from fransys_model.derive.designation_label import terminal_of
+from fransys_model.derive.document_sets import set_context
 from fransys_model.derive.facts.children import child_items
 from fransys_model.derive.facts.item_predicates import is_plc_module
 from fransys_model.derive.facts.roles import function_role, is_internal_port
@@ -329,7 +330,7 @@ def drawn_on_page[R: _Placed](model: Model, record_type: type[R], page: Page) ->
 
     A tie breaks on the designation as printed within the unit, then on the order it came in.
     """
-    unit = layout_of(model, DrawingSet)[page.drawing_set].unit
+    unit = set_context(layout_of(model, DrawingSet)[page.drawing_set])
     return tuple(
         sorted(
             page_slice(model, record_type, page),

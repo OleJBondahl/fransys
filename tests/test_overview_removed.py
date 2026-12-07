@@ -64,7 +64,7 @@ def _marked_texts(data: dict[str, Any]) -> dict[str, str]:
 def test_a_removed_child_marks_its_host_and_a_parentless_device_stays_listed() -> None:
     """Breaks if the host box is not marked changed, or `-K9` (no parent) leaves the list."""
     data = _page(_releases()[0])
-    assert _marked_texts(data) == {"Field devices (2)": "changed"}
+    assert _marked_texts(data) == {"Field devices (3)": "changed"}
     rest = data["changes"]["rest"]
     assert ["removed", _DEVICE] in rest
     assert ["removed", _CHILD] not in rest

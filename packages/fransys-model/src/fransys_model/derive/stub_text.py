@@ -5,6 +5,7 @@ lazy from collections.abc import Iterable, Sequence
 from fransys_model.derive.designation import (
     printed_designation,
 )
+from fransys_model.derive.document_sets import set_context
 from fransys_model.derive.facts.house_settings import stub_text_of
 from fransys_model.derive.line_fact import draws_as_line
 from fransys_model.derive.location_text import stub_far_end
@@ -83,6 +84,6 @@ def off_stub_text(model: Model, marker: LinkMarker) -> tuple[str, ...]:
     if marker.star is not StarKind.OFF or not marker.pairs:
         msg = "off_stub_text needs an off stub (star OFF) with a far port"
         raise ModelError(msg)
-    unit = layout_of(model, DrawingSet)[layout_of(model, Page)[marker.page].drawing_set].unit
+    unit = set_context(layout_of(model, DrawingSet)[layout_of(model, Page)[marker.page].drawing_set])
     north = marker.facing is Side.N
     return tuple(stub_text_at(model, unit, (pair.port, pair.far, pair.carrier), north=north) for pair in marker.pairs)

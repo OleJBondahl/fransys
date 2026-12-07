@@ -148,12 +148,13 @@ def _planted_design(*, crossed: bool = False, reverse: bool = False, **features:
     return d
 
 
-def planted_model(*, crossed: bool = False, reverse: bool = False, **features: bool) -> Model:
+def planted_model(*, crossed: bool = False, reverse: bool = False, fresh: bool = False, **features: bool) -> Model:
     """A design with each of the five features strip, relay, three_pole, generic and unit on or off.
 
     `crossed=True` swaps phases 1 and 2 between the two breakers; `reverse=True` authors the blocks in reverse. No net joins 24 V to 0 V.
+    `fresh=True` builds it anew: a test that patches the code first asks so (the door refuses a kept build under a patch).
     """
-    return built(_planted_design(crossed=crossed, reverse=reverse, **features)).model
+    return built(_planted_design(crossed=crossed, reverse=reverse, **features), fresh=fresh).model
 
 
 def fixture_codes(**features: bool) -> frozenset[str]:

@@ -8,6 +8,7 @@ lazy from pathlib import Path
 import fransys as fr
 from _drawn_pages import drawn_pages, markers_in, ref_texts
 
+from fransys_model.derive import set_context
 from fransys_model.layout import DrawingSet, Page, layout_of
 
 
@@ -43,7 +44,7 @@ def test_a_same_page_black_box_is_joined_by_a_drawn_wire_and_no_stub(tmp_path: P
     """R's page draws a wire to the black box and no stub on H1; U1's document keeps its stub."""
     model = _build(tmp_path).model
     sets, pages = layout_of(model, DrawingSet), layout_of(model, Page)
-    own_page = {p.id for p in pages.values() if sets[p.drawing_set].unit is None}
+    own_page = {p.id for p in pages.values() if set_context(sets[p.drawing_set]) is None}
     drawn = drawn_pages(model)
     texts = [text for page in own_page for m in markers_in(drawn[page]) for text in ref_texts(m)]
     assert texts == [], texts

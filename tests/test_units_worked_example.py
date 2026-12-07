@@ -101,7 +101,8 @@ def pump_cabinet(s, *, name, tag=None, spares=False):
     return field, u
 
 
-def _system_design(parts, *, name1="C1", name2="C2", tags=(None, None), spares=False):
+def _system_design(parts, *, name1="C1", name2="C2", tags=(None, None), spares=False, linked=False):  # noqa: PLR0913 - the worked system's one door: names, tags, spares and the link are each a knob of its callers
+    """The two-cabinet worked system; `linked` joins K1 and K2 by the cable WK12, so neither is a field device."""
     d = Design(parts)
     d.project(**_PROJECT)
     d.revision(1, date="2026-09-22", text="First issue", created="XX")
@@ -114,7 +115,10 @@ def _system_design(parts, *, name1="C1", name2="C2", tags=(None, None), spares=F
     wire_field_to_motor(d, field2, fld=fld, grp=fld_grp, motor_tag="M2")
     switch = d.item("DEMO-SWITCH-2P", tag="K1", at=fld, group=fld_grp)
     wire_field_to_switch(d, field1[1], switch.fn("x1")["1"], cable_tag="WM1S")
-    wire_field_to_switch(d, field2[1], switch.fn("x1")["2"], cable_tag="WM2S")
+    switch2 = d.item("DEMO-SWITCH-2P", tag="K2", at=fld, group=fld_grp)  # a device is fed by one unit only
+    wire_field_to_switch(d, field2[1], switch2.fn("x1")["1"], cable_tag="WM2S")
+    if linked:
+        d.cable("DEMO-CBL-4G1.5", tag="WK12", length_mm=5000).core(1, switch.fn("x1")["2"], switch2.fn("x1")["2"])
     return d, field1, field2
 
 

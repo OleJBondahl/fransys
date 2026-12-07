@@ -16,9 +16,9 @@ from fransys_model.derive import (
     function_scopes,
     item_unit,
     port_function,
+    scope_context,
     stub_far,
     unit_index,
-    unit_location,
     unit_parent,
 )
 from fransys_model.derive.drawing_text import external_frame_title, frame_title
@@ -37,13 +37,19 @@ if TYPE_CHECKING:
 
     from .placement_kit import PickKey, SymbolKit
 
+    type _Key = tuple[Id[Unit] | None, Id[AspectNode] | None]
+
 
 __all__ = ["DrawingScope", "bare_pins", "cut_lines", "drawing_scopes", "frame_titles", "piece_names"]
 
 
 @dataclass(frozen=True, slots=True)
 class DrawingScope:
-    """One drawing set: its unit (`None` for the top level), its location and its symbol ids."""
+    """One drawing set: the unit it is drawn inside (`None` for the top level), its location and its symbol ids.
+
+    `owner` is the unit whose document prints the set: `of_unit` for an interior set, the feeding unit
+    for the set of its fed devices at their place, which draws the field outside every unit.
+    """
 
     of_unit: Id[Unit] | None
     location: Id[AspectNode] | None
@@ -52,6 +58,7 @@ class DrawingScope:
     replicas: frozenset[str] = frozenset()
     abroad: frozenset[str] = frozenset()
     frames: tuple[tuple[str, frozenset[str]], ...] = ()
+    owner: Id[Unit] | None = None
 
     @property
     def away(self) -> frozenset[str]:
@@ -107,7 +114,7 @@ def _replica_frames(model: Model, function: PickKey, found: _Framed) -> None:
     """File `function`'s symbol under its home unit's frame in each unit set that draws it as a replica (R900 G9)."""
     home = home_unit(model, function)
     for key in function_replicas(model, function_of(model, function)):
-        if home is not None and key[0] is not None:
+        if home is not None and scope_context(key) is not None:
             found.setdefault(key, {}).setdefault(render_id(home), set()).add(symbol_key(model, function))
 
 
@@ -117,7 +124,7 @@ def _external_frames(model: Model, function: PickKey, found: _Framed) -> None:
     if root is None:
         return
     for key in function_scopes(model, function_of(model, function)):
-        if key[0] is None or unit_parent(model, key[0]) is None:
+        if (context := scope_context(key)) is None or unit_parent(model, context) is None:
             found.setdefault(key, {}).setdefault(render_id(root), set()).add(symbol_key(model, function))
 
 
@@ -130,29 +137,37 @@ def _framed(model: Model, kit: SymbolKit) -> _Framed:
     return found
 
 
+def _scope_keys(model: Model, found: Iterable[_Key]) -> list[_Key]:
+    """The keys in file order: field sets by location (top level, then each feeding unit), the keyless top level, each unit's interior."""
+    keys = set(found)
+    units = units_in_order(model, {u for u, _ in keys if u is not None})
+    ordered: list[_Key] = []
+    for place in locations_in_order(model, {p for _, p in keys if p is not None}):
+        ordered += [(u, place) for u in (None, *units) if (u, place) in keys]
+    ordered += [(None, None)] * ((None, None) in keys)
+    return ordered + [(unit, None) for unit in units if (unit, None) in keys]
+
+
 def drawing_scopes(model: Model, kit: SymbolKit) -> tuple[DrawingScope, ...]:
     """The scopes of the kit's functions, filed as today's engine files them (layout-0081).
 
-    Top level first: by location in `derive.order` order, no location last. Then one set per unit
-    in `units_in_order`, at the unit's own location; a unit's functions are never split by place.
+    Field sets by location in `derive.order` order, then the keyless top level, then each unit's
+    interior in `units_in_order`; an interior is never split by place.
     """
     found, copied, replicated, abroad = _filed(model, kit)
     framed = _framed(model, kit)
-    located = locations_in_order(model, (p for u, p in found if u is None and p is not None))
-    top = [*located, *([None] if (None, None) in found else [])]
-    keys = [(None, place) for place in top]
-    keys += [(unit, None) for unit in units_in_order(model, (u for u, _ in found if u is not None))]
     return tuple(
         DrawingScope(
-            unit,
-            place if unit is None else unit_location(model, unit),
+            scope_context((unit, place)),
+            place,
             frozenset(found[unit, place]),
             frozenset(copied.get((unit, place), ())),
             frozenset(replicated.get((unit, place), ())),
             frozenset(abroad.get((unit, place), ())),
             tuple((k, frozenset(s)) for k, s in framed.get((unit, place), {}).items()),
+            unit,
         )
-        for unit, place in keys
+        for unit, place in _scope_keys(model, found)
     )
 
 

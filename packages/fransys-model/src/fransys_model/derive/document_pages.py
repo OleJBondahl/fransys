@@ -12,7 +12,7 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.document import Document
 
 from .black_box import drawing_set_is_replica_only
-from .document_sets import set_printers
+from .document_sets import set_context, set_printers
 
 __all__ = [
     "drawn_pages",
@@ -34,7 +34,7 @@ def is_replica_only_undrawn(model: Model, drawing_set: DrawingSet) -> bool:
     if not placed:
         return False
     # pdf-0025: a replica of the page unit's own boundary (a pass-through) is its drawing
-    if drawing_set.unit is not None and set(placed) & set(boundary(model, drawing_set.unit)):
+    if (context := set_context(drawing_set)) is not None and set(placed) & set(boundary(model, context)):
         return False
     if not drawing_set_is_replica_only(model, drawing_set.id):
         return False

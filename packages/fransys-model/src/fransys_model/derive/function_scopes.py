@@ -1,39 +1,40 @@
 """The drawing sets a function is drawn in: its own, and for a terminal each set its conductors reach.
 
 A set is keyed `(unit, place)`: the unit of the function's item, else the unit a by-others item is
-drawn with (BY-OTHERS-DRAWN-WITH), else the item's place (R652).
+drawn with (BY-OTHERS-DRAWN-WITH), else the item's place, with the unit whose strips feed the item
+when a printed unit does (R4078, R652).
 A terminal wired to functions of other sets in its own document is drawn in each of them.
 """
 
-from fransys_model.kernel import Id, Model
-from fransys_model.vocab.aspects import AspectNode
-from fransys_model.vocab.core import Function, Port, Unit
 from fransys_model.vocab.tables import ports
+lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Mate
+lazy from fransys_model.vocab.core import Function, Port, Unit
 
-from .document_sets import printing_document
+from .document_fed import printed_feeders
+from .document_sets import ScopeKey, printing_document, scope_context
 from .facts.roles import function_role
 from .facts.unit_index import boundary_owners, item_unit
-from .facts.units import drawn_with, unit_encloses
+from .facts.units import drawn_with, item_root, unit_encloses
 from .far_pins import far_pins
 from .lookups import item_location
 from .placement_reads import function_item, function_ports
 from .power import is_rail_terminal
 
-__all__ = ["ScopeKey", "function_abroad", "function_replicas", "function_scopes", "mate_carried_by_copy"]
-
-type ScopeKey = tuple[Id[Unit] | None, Id[AspectNode] | None]
+__all__ = ["ScopeKey", "function_abroad", "function_replicas", "function_scopes", "mate_carried_by_copy", "scope_context"]
 
 
 def port_scopes(model: Model, port: Id[Port]) -> frozenset[Id[Unit] | None]:
     """The units of the drawing sets that draw `port`'s function: the scopes a reader reads its symbol in."""
-    return frozenset(unit for unit, _ in function_scopes(model, ports(model)[port].function))
+    return frozenset(scope_context(key) for key in function_scopes(model, ports(model)[port].function))
 
 
 def _own(model: Model, function: Id[Function]) -> ScopeKey:
     item = function_item(model, function)
-    unit = item_unit(model, item) or drawn_with(model, item)
-    return unit, None if unit is not None else item_location(model, item)
+    if unit := item_unit(model, item) or drawn_with(model, item):
+        return unit, None
+    place = item_location(model, item)
+    return next(iter(printed_feeders(model, item_root(model, item))), None), place
 
 
 def _filed(model: Model, function: Id[Function]) -> tuple[tuple[ScopeKey, ...], frozenset[ScopeKey], frozenset[ScopeKey]]:
@@ -45,7 +46,7 @@ def _filed(model: Model, function: Id[Function]) -> tuple[tuple[ScopeKey, ...], 
     owners = boundary_owners(model).get(function, ())
     bounds = own[0] if own[0] in owners else next(iter(owners), None)
     keys = [_own(model, ports(model)[far].function) for _, far in far_pins(model, function_ports(model, function))]
-    replicas = frozenset(k for k in keys if bounds is not None and unit_encloses(model, k[0], bounds))
+    replicas = frozenset(k for k in keys if bounds is not None and unit_encloses(model, scope_context(k), bounds))
     reached = [k for k in keys if k in replicas or (printer is not None and printing_document(model, *k) == printer)]
     found = dict.fromkeys([own, *reached])
     if replicas and is_rail_terminal(model, function_item(model, function)):

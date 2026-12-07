@@ -5,29 +5,29 @@ No document, no layout (owner 2026-09-26): a set no document covers is named, ne
 
 from fransys_model.layout import DrawingSet, Page, layout_of
 from fransys_model.vocab.codes import finding
-from fransys_model.vocab.tables import items
 lazy from fransys_model.kernel import Finding, Model
 
 from .designation import printed_designation
-from .document_sets import printed_by_release, set_unit
+from .document_fed import feeders, printed_feeders
+from .document_sets import printed_by_release, printing_document, set_unit
 from .document_subject import unit_label
-from .facts.unit_index import item_unit
+from .function_scopes import function_scopes
+from .instance_tag import unit_system_designation
 from .lookups import item_location
 from .order import in_designation_order
+from .placement_reads import item_functions
 from .printed_sets import printed_drawing_sets
 
 __all__ = ["check_unprinted_sets"]
 
 UNPRINTED_SET = "UNPRINTED_SET"
+FED_DEVICE_NOT_PRINTED = "FED_DEVICE_NOT_PRINTED"
 
 
 def _items_of(model: Model, drawing_set: DrawingSet) -> str:
-    """The designations of the items drawn in `drawing_set`, in designation order."""
-    held = [
-        item.id
-        for item in items(model).values()
-        if item_unit(model, item.id) == set_unit(drawing_set) and item_location(model, item.id) == drawing_set.location
-    ]
+    """The designations of the items drawn in `drawing_set` by their own key, in designation order."""
+    key = (set_unit(drawing_set), drawing_set.location)
+    held = [item for item, fns in item_functions(model).items() if function_scopes(model, next(iter(fns)))[0] == key]
     names = [printed_designation(model, item) for item in in_designation_order(model, held)]
     return ", ".join(names)
 
@@ -45,11 +45,23 @@ def _printed_by_release(model: Model, drawing_set: DrawingSet) -> bool:
     return unit is not None and printed_by_release(model, unit)
 
 
+def _fed_unprinted(model: Model) -> tuple[Finding, ...]:
+    """One ERROR per device that two documented units feed and no document of its own place prints (R4076, model-0496)."""
+    found: list[Finding] = []
+    for item in feeders(model):
+        printed = printed_feeders(model, item)
+        if len(printed) > 1 and printing_document(model, None, item_location(model, item)) is None:
+            names = ", ".join(unit_system_designation(model, u) or unit_label(model, u) for u in printed)
+            text = f"device {printed_designation(model, item)} is fed by the strips of {names}; feed it from one unit only"
+            found.append(finding(FED_DEVICE_NOT_PRINTED, (item,), text))
+    return tuple(found)
+
+
 def check_unprinted_sets(model: Model) -> tuple[Finding, ...]:
-    """One ERROR per drawing set with a page that no document prints, naming its items."""
+    """One ERROR per drawing set with a page that no document prints, naming its items; then each device two documented units feed."""
     drawn = {page.drawing_set for page in layout_of(model, Page).values()}
     printed = {s.id for s in printed_drawing_sets(model)}
-    return tuple(
+    sets = tuple(
         finding(
             UNPRINTED_SET,
             (),
@@ -59,3 +71,4 @@ def check_unprinted_sets(model: Model) -> tuple[Finding, ...]:
         for s in layout_of(model, DrawingSet).values()
         if s.id in drawn and s.id not in printed and not _printed_by_release(model, s)
     )
+    return (*sets, *_fed_unprinted(model))

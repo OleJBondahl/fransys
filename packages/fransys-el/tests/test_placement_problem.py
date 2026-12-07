@@ -176,7 +176,7 @@ def test_a_tag_with_where_lines_is_measured_as_the_block_of_its_lines(planted: t
 def test_a_tag_in_a_unit_scoped_set_is_measured_as_that_set_prints_it(monkeypatch: pytest.MonkeyPatch) -> None:
     """KI-734 (GAP-FLIP-734 in tests/gap_flip_other.toml): `-U1-X1` prints `-X1` in its unit's set: its run tag there has that width."""
     monkeypatch.setattr(placement_syms, "where_room", lambda *_: "")
-    model = planted_model()
+    model = planted_model(fresh=True)
     kit = kit_for(model)
     problem = build(model, kit, house(), LIBRARY)[0]
     tags = strip_tags(make_env(model, kit, house(), LIBRARY))

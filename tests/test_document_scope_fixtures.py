@@ -120,7 +120,7 @@ EXPECTED = {
             "harnesses": (),
             "bom_scope": "group/FLD",
             "strips": (),
-            "connector_items": ["K1"],
+            "connector_items": ["K1", "K2"],
         },
     },
     "skid": {

@@ -10,6 +10,7 @@ from fransys_model.vocab.tables import functions, items
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
+from .document_sets import set_context
 from .lookups import require
 
 __all__ = ["drawing_set_is_replica_only", "is_black_box_item"]
@@ -33,7 +34,7 @@ def drawing_set_is_replica_only(model: Model, drawing_set: Id[DrawingSet]) -> bo
 
     `fransys_pdf`'s own question: a drawing set holding nothing but replicated black-box
     boundaries has no home content of its own. Reads `is_black_box_item` for the item of every
-    function placed on one of `drawing_set`'s own pages, `drawing_set.unit` the comparison
+    function placed on one of `drawing_set`'s own pages, `set_context(drawing_set)` the comparison
     unit; an empty drawing set gives `True`, since it has no placement that is not black-box
     content.
 
@@ -49,4 +50,4 @@ def drawing_set_is_replica_only(model: Model, drawing_set: Id[DrawingSet]) -> bo
         for row in page_members(model, page)
         if row.function is not None
     }
-    return all(is_black_box_item(model, item, found.unit) for item in placed_items)
+    return all(is_black_box_item(model, item, set_context(found)) for item in placed_items)

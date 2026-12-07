@@ -46,8 +46,9 @@ def test_each_subject_prints_as_an_at_line(monkeypatch):
 
 
 def test_a_clean_build_reports_no_notes_line(monkeypatch):
+    result = _patched()  # asked before the patch: the door refuses an ask under a held patch
     monkeypatch.setattr(_report, "_raw_findings", lambda _result, _svgs: ())
-    assert fr.report(_patched()) == "build: 0 errors, 0 warnings, 0 notes\n"
+    assert fr.report(result) == "build: 0 errors, 0 warnings, 0 notes\n"
 
 
 def test_a_report_fills_the_subject_placeholder_and_keeps_others_literal(monkeypatch):
@@ -76,6 +77,7 @@ def test_a_report_with_a_subject_placeholder_and_no_subject_raises(monkeypatch):
         message="m",
         fix="Fix <subject>",
     )
+    result = _patched()
     monkeypatch.setattr(_report, "_raw_findings", lambda _result, _svgs: (finding,))
     with pytest.raises(SchemaError, match=r"LONE_CELL.*<subject>"):
-        fr.report(_patched())
+        fr.report(result)

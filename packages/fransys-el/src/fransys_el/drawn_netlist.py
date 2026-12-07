@@ -202,8 +202,8 @@ def _homes(model: Model, ids: Mapping[str, Id[Port]], placed: Mapping[str, objec
     sets = layout_of(model, DrawingSet)
     scope_pages: dict[object, set[Id[Page]]] = defaultdict(set)
     for page in layout_of(model, Page).values():
-        unit = set_unit(sets[page.drawing_set])
-        scope_pages[unit, None if unit is not None else sets[page.drawing_set].location].add(page.id)
+        drawing_set = sets[page.drawing_set]
+        scope_pages[set_unit(drawing_set), drawing_set.location].add(page.id)
     found: dict[str, frozenset[Id[Page]]] = {}
     for port in placed:
         function = port_function(model, ids[port])

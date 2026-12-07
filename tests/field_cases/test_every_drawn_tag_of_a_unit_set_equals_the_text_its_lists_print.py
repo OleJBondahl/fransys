@@ -11,7 +11,7 @@ import pytest
 from _drawn_pages import drawn_pages
 from _export_signature import is_export
 
-from fransys_model.derive import function_item, run_point_text, strip_of, strip_tag_text
+from fransys_model.derive import function_item, run_point_text, set_context, strip_of, strip_tag_text
 from fransys_model.layout import DrawingSet, Page, layout_of
 from fransys_model.vocab.tables import functions, items, ports
 
@@ -39,7 +39,7 @@ def _forms(model: Any, unit: Any) -> set[str]:
 
 def _tags_by_unit(model: Any) -> dict[Any, set[str]]:
     sets = layout_of(model, DrawingSet)
-    page_set = {p.id: sets[p.drawing_set].unit for p in layout_of(model, Page).values()}
+    page_set = {p.id: set_context(sets[p.drawing_set]) for p in layout_of(model, Page).values()}
     found: dict[Any, set[str]] = defaultdict(set)
     for page, drawing in drawn_pages(model).items():
         found[page_set[page]] |= {t.text for t in drawing.texts if t.kind == "TAG"}
@@ -71,7 +71,7 @@ def test_a_page_that_prints_a_strip_points_prints_the_strip_tag(case: Any) -> No
     points = {run_point_text(model, f) for f in strip_terminals}
     printed_points: set[str] = set()
     for page, drawing in drawn_pages(model).items():
-        unit = sets[pages[page].drawing_set].unit
+        unit = set_context(sets[pages[page].drawing_set])
         tags = {t.text for t in drawing.texts if t.kind == "TAG"}
         strips = {strip_tag_text(model, f, unit=unit) for f in strip_terminals}
         printed_points |= tags & points - strips

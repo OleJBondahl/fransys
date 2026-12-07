@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/api/derive/">
       
       
       
@@ -5748,6 +5748,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#scope_context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        scope_context
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#scope_path" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -5774,6 +5785,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         series_parallel
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#set_context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        set_context
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#set_location" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        set_location
       </span>
     </span>
   </a>
@@ -12852,6 +12885,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#scope_context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        scope_context
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#scope_path" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -12878,6 +12922,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         series_parallel
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#set_context" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        set_context
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#set_location" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        set_location
       </span>
     </span>
   </a>
@@ -16155,7 +16221,7 @@ Example: a <code>di</code> channel takes <code>Signal.DI</code> and nothing else
 <h3 id="check_unprinted_sets">check_unprinted_sets</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_unprinted_sets</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Finding</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
-<p>One ERROR per drawing set with a page that no document prints, naming its items.</p>
+<p>One ERROR per drawing set with a page that no document prints, naming its items; then each device two documented units feed.</p>
 <h3 id="child_items">child_items</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">child_items</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Item</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Id</span><span class="p">[</span><span class="n">Item</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
@@ -16530,7 +16596,7 @@ that name matches zero or several units.</p>
 <p>Whether every function placed in <code>drawing_set</code> is black-box content, or none are placed.</p>
 <p><code>fransys_pdf</code>'s own question: a drawing set holding nothing but replicated black-box
 boundaries has no home content of its own. Reads <code>is_black_box_item</code> for the item of every
-function placed on one of <code>drawing_set</code>'s own pages, <code>drawing_set.unit</code> the comparison
+function placed on one of <code>drawing_set</code>'s own pages, <code>set_context(drawing_set)</code> the comparison
 unit; an empty drawing set gives <code>True</code>, since it has no placement that is not black-box
 content.</p>
 <p>Raises:
@@ -17984,6 +18050,8 @@ Otherwise <code>GROUND</code>, <code>PE</code> and <code>NONE</code> print none.
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">printing_document</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">AspectNode</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Id</span><span class="p">[</span><span class="n">Document</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
 </code></pre></div>
 <p>The one document printing the set of <code>unit</code> at <code>location</code>; none if no document does.</p>
+<p>A set keyed by a unit and a place (a device its strips feed, R331 cl.2) takes the place's own document,
+else the unit's printer; a unit's own interior set (no place) takes the unit's.</p>
 <h3 id="profile_of">profile_of</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">profile_of</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Profile</span>
 </code></pre></div>
@@ -18241,6 +18309,11 @@ and render, since neither package may import the other.</p>
 </code></pre></div>
 <p>The ids of the SCHEMATIC pages of <code>document</code> in set then page order.</p>
 <p>Empty when <code>pages</code> has no SCHEMATIC.</p>
+<h3 id="scope_context">scope_context</h3>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">scope_context</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n">ScopeKey</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+</code></pre></div>
+<p>The unit a set is drawn inside: the unit of an interior set, none for a set with a place, which draws the field.</p>
+<p>The unit of a key with a place is the set's document owner, not its context; a device is interior by membership.</p>
 <h3 id="scope_path">scope_path</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">scope_path</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">document</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Document</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span>
 </code></pre></div>
@@ -18263,6 +18336,14 @@ S the output end, E and W neither. A net on a rail joins nothing. A symbol whose
 span more than two functions is a hub: it ends a region and is in none. An end on a rail, on
 no wire or on a hub, and a node no symbol enters or leaves, is the region's source or sink.
 Rail ends of two potentials, or a rail end and one off a rail, are two nodes: such a region is a bridge, never a Parallel.</p>
+<h3 id="set_context">set_context</h3>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_context</span><span class="p">(</span><span class="n">drawing_set</span><span class="p">:</span> <span class="n">DrawingSet</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+</code></pre></div>
+<p>The unit <code>drawing_set</code> is drawn inside: its record's unit for an interior set, none for a set with a place.</p>
+<h3 id="set_location">set_location</h3>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_location</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">drawing_set</span><span class="p">:</span> <span class="n">DrawingSet</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Id</span><span class="p">[</span><span class="n">AspectNode</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+</code></pre></div>
+<p>The location <code>drawing_set</code> draws: a unit's interior set states none and draws at the unit's own location.</p>
 <h3 id="set_unit">set_unit</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_unit</span><span class="p">(</span><span class="n">drawing_set</span><span class="p">:</span> <span class="n">DrawingSet</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
 </code></pre></div>
@@ -19859,7 +19940,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.61 documentation
+      Fransys 0.23.62 documentation
     </div>
   
   

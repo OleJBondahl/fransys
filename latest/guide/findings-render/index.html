@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.61/guide/findings-render/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.62/guide/findings-render/">
       
       
       
@@ -1869,6 +1869,14 @@
 <td>No call clears this: send the smallest model that shows it. The message names the record and what the renderer expected.</td>
 </tr>
 <tr>
+<td><a id="fed_device_not_printed"></a>FED_DEVICE_NOT_PRINTED</td>
+<td>ERROR</td>
+<td>render</td>
+<td>consumer</td>
+<td>A device that a unit's strips feed is drawn in a set of that unit, printed by the document of its place or of the unit. Two units with documents feed the one device, and no document of its place prints it.</td>
+<td>Feed the device from the strips of one unit only, or give its place a document, passing its handle as the subject. Write: fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)</td>
+</tr>
+<tr>
 <td><a id="fill_under_min"></a>FILL_UNDER_MIN</td>
 <td>INFO</td>
 <td>render</td>
@@ -2169,7 +2177,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.61 documentation
+      Fransys 0.23.62 documentation
     </div>
   
   

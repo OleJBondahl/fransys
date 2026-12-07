@@ -504,7 +504,7 @@ One `REFERENCE_OFF_DOCUMENT` (`WARNING`) per reference to another, unnamed docum
 def check_unprinted_sets(model: Model) -> tuple[Finding, ...]
 ```
 
-One ERROR per drawing set with a page that no document prints, naming its items.
+One ERROR per drawing set with a page that no document prints, naming its items; then each device two documented units feed.
 
 ### child_items
 
@@ -1175,7 +1175,7 @@ Whether every function placed in `drawing_set` is black-box content, or none are
 
 `fransys_pdf`'s own question: a drawing set holding nothing but replicated black-box
 boundaries has no home content of its own. Reads `is_black_box_item` for the item of every
-function placed on one of `drawing_set`'s own pages, `drawing_set.unit` the comparison
+function placed on one of `drawing_set`'s own pages, `set_context(drawing_set)` the comparison
 unit; an empty drawing set gives `True`, since it has no placement that is not black-box
 content.
 
@@ -3756,6 +3756,9 @@ def printing_document(model: Model, unit: Id[Unit] | None, location: Id[AspectNo
 
 The one document printing the set of `unit` at `location`; none if no document does.
 
+A set keyed by a unit and a place (a device its strips feed, R331 cl.2) takes the place's own document,
+else the unit's printer; a unit's own interior set (no place) takes the unit's.
+
 ### profile_of
 
 ```python
@@ -4215,6 +4218,16 @@ The ids of the SCHEMATIC pages of `document` in set then page order.
 
 Empty when `pages` has no SCHEMATIC.
 
+### scope_context
+
+```python
+def scope_context(key: ScopeKey) -> Id[Unit] | None
+```
+
+The unit a set is drawn inside: the unit of an interior set, none for a set with a place, which draws the field.
+
+The unit of a key with a place is the set's document owner, not its context; a device is interior by membership.
+
 ### scope_path
 
 ```python
@@ -4252,6 +4265,22 @@ S the output end, E and W neither. A net on a rail joins nothing. A symbol whose
 span more than two functions is a hub: it ends a region and is in none. An end on a rail, on
 no wire or on a hub, and a node no symbol enters or leaves, is the region's source or sink.
 Rail ends of two potentials, or a rail end and one off a rail, are two nodes: such a region is a bridge, never a Parallel.
+
+### set_context
+
+```python
+def set_context(drawing_set: DrawingSet) -> Id[Unit] | None
+```
+
+The unit `drawing_set` is drawn inside: its record's unit for an interior set, none for a set with a place.
+
+### set_location
+
+```python
+def set_location(model: Model, drawing_set: DrawingSet) -> Id[AspectNode] | None
+```
+
+The location `drawing_set` draws: a unit's interior set states none and draws at the unit's own location.
 
 ### set_unit
 

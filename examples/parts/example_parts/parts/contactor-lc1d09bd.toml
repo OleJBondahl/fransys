@@ -16,7 +16,7 @@ class_code = "Q"
 
 [[function]]
 name = "main"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "1/L1", role = "generic", side = "line", symbol_port = "1.in" },
@@ -53,7 +53,7 @@ voltage = [{ nom = "24 V", min = "16.8 V", max = "30 V" }]
 
 [[function]]
 name = "aux"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "13/NO", role = "generic", symbol_port = "in" },
@@ -67,7 +67,7 @@ current = [{ nom = "10 A", at = ["AC"] }]
 
 [[function]]
 name = "aux_nc"
-kind = "contact_nc"
+kind = "contact_break"
 symbol = "break-contact"
 ports = [
     { name = "21/NC", role = "generic", symbol_port = "in" },

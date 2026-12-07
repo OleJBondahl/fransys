@@ -37,7 +37,7 @@ ports = [
 
 [[function]]
 name = "contact"
-kind = "contact_co"
+kind = "contact_changeover"
 symbol = "change-over-contact"
 ports = [
     { name = "11", role = "common" },

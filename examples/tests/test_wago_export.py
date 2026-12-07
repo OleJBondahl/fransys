@@ -24,7 +24,7 @@ EXPECTED_DO_CHANNEL_NAMES = ["P1_RUN", "P2_RUN", "DO3", "DO4"]
 
 def test_wago_export_lists_di_and_do_modules_and_channels(built: tuple) -> None:
     _result, out_dir, _intermediates = built
-    xml_path: Path = out_dir / "cabinet" / "data" / "pump-cabinet-v1.11-wago-U1.xml"
+    xml_path: Path = out_dir / "cabinet" / "data" / "pump-cabinet-v1.13-wago-U1.xml"
     root = ET.parse(xml_path).getroot()
 
     modules = root.findall("Module")

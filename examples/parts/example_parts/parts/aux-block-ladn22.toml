@@ -17,8 +17,8 @@ category = "electromechanical"
 class_code = "Q"
 
 [[function]]
-name = "no"
-kind = "contact_no"
+name = "make"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "53/NO", role = "generic", symbol_port = "in" },
@@ -31,8 +31,8 @@ voltage = [{ nom = "690 V", at = ["AC"] }, { nom = "125 V", at = ["DC"] }]
 current = [{ nom = "10 A", at = ["AC"] }, { nom = "0.55 A", at = ["DC"] }]
 
 [[function]]
-name = "nc"
-kind = "contact_nc"
+name = "brk"
+kind = "contact_break"
 symbol = "break-contact"
 ports = [
     { name = "61/NC", role = "generic", symbol_port = "in" },
@@ -46,7 +46,7 @@ current = [{ nom = "10 A", at = ["AC"] }, { nom = "0.55 A", at = ["DC"] }]
 
 [[function]]
 name = "nc_2"
-kind = "contact_nc"
+kind = "contact_break"
 symbol = "break-contact"
 ports = [
     { name = "71/NC", role = "generic", symbol_port = "in" },
@@ -60,7 +60,7 @@ current = [{ nom = "10 A", at = ["AC"] }, { nom = "0.55 A", at = ["DC"] }]
 
 [[function]]
 name = "no_2"
-kind = "contact_no"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "83/NO", role = "generic", symbol_port = "in" },

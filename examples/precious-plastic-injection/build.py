@@ -37,7 +37,7 @@ def zone(u, n, name, *, switched, neutral, live, he_m, tc_p, tc_m):
     `switched` and `neutral` are the controller's supply terminals, `live` the SSR's mains
     terminal, `he_m`, `tc_p` and `tc_m` the X2 terminals of the zone.
     """
-    with u.function(f"Z{n}", f"Zone {n}, {name}"):
+    with u.group(f"Z{n}", f"Zone {n}, {name}"):
         a = u.device(f"A{n}", P.REX_C100FK02_V_AN, name=f"ctrl_{name}")
         k = u.device(f"K{n}", P.SSR_40DA, name=f"ssr_{name}")
         fr.series(neutral, a["1"], wire=(BU, 1.5))
@@ -52,10 +52,10 @@ def zone(u, n, name, *, switched, neutral, live, he_m, tc_p, tc_m):
 
 @fr.unit(
     "injection-box",
-    revision=1,
+    revision=2,
     interface_version=1,
-    date="2026-12-03",
-    text="First issue, rebuilt from the published schematic",
+    date="2026-12-07",
+    text="Re-release on Fransys v0.23.63; the design is unchanged (R4705).",
     by="PP",
     title="Injection machine electric box",
     number="PP-INJ-BOX-1",
@@ -65,12 +65,18 @@ def zone(u, n, name, *, switched, neutral, live, he_m, tc_p, tc_m):
             "date": "2026-12-03",
             "text": "First issue, rebuilt from the published schematic",
             "created": "PP",
-        }
+        },
+        {
+            "revision": 2,
+            "date": "2026-12-07",
+            "text": "Re-release on Fransys v0.23.63; the design is unchanged (R4705).",
+            "created": "PP",
+        },
     ],
 )
 def box(u):
     """The electric box: mains in, rocker switch, two PID controllers with their SSRs."""
-    with u.function("PWR", "Power distribution"):
+    with u.group("PWR", "Power distribution"):
         # X1 takes the mains; X3 distributes it. The sheet has no PE: the box has none.
         x1 = u.terminal_strip("X1", P.P_2002_1201, interface=True)
         in_l, in_n = x1.run("L", 1), x1.run("N", 1)
@@ -105,7 +111,7 @@ def box(u):
     return BoxPoints(in_l, in_n, he1_p, he1_m, he2_p, he2_m, tc1_p, tc1_m, tc2_p, tc2_m)
 
 
-d = fr.design(P, place="MACH")
+d = fr.design(P, location="MACH")
 d.location("MACH", "Machine")
 ext = d.location("EXT", "Mains outlet")
 d.project(
@@ -119,16 +125,16 @@ d.revision(
     1, date="2026-12-03", text="First issue, rebuilt from the published schematic", created="PP"
 )
 
-injection_box = d.add(box, "U1", place=None)
+injection_box = d.add(box, "U1", location=None)
 
 # -- the machine side and the supply, outside the box --------------------------------------
-with d.function("SUP", "Mains supply"):
+with d.group("SUP", "Mains supply"):
     x0 = d.terminal_strip(
-        "X0", P.P_2002_1201, external=True, place=ext
+        "X0", P.P_2002_1201, external=True, location=ext
     )  # the upstream outlet, by others
     up_l, up_n = x0.run("L", 1), x0.run("N", 1)
     d.ac_supply("mains", 230, up_l[1], n=up_n[1])
-    f1 = d.device("F1", P.P_5SY6506_7, place=ext)
+    f1 = d.device("F1", P.P_5SY6506_7, location=ext)
     fr.series(up_l[1], f1.pole["1"], wire=(BN, 1.5))
     fr.series(up_n[1], f1.pole["3 N"], wire=(BU, 1.5))
     fr.series(f1.pole["2"], injection_box.L[1], wire=(BN, 1.5))
@@ -156,7 +162,7 @@ ZONES = (
 )
 heater_no = 0
 for n, name, count, he_p, he_m, tc_p, tc_m in ZONES:
-    with d.function(f"H{n}", f"Zone {n}, {name}, heating and measuring"):
+    with d.group(f"H{n}", f"Zone {n}, {name}, heating and measuring"):
         for point in range(1, count + 1):
             heater_no += 1
             heater = d.device(f"E{heater_no}", P.a12022000ux0095)

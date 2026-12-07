@@ -39,8 +39,8 @@ current = [{ nom = "4 A", at = ["AC"] }]
 type = "overload"
 
 [[function]]
-name = "nc"
-kind = "contact_nc"
+name = "brk"
+kind = "contact_break"
 symbol = "break-contact"
 ports = [
     { name = "95", role = "generic", symbol_port = "in" },
@@ -52,8 +52,8 @@ links = [{ a = "95", b = "96", kind = "switched" }]
 current = [{ nom = "5 A", at = ["AC"] }]
 
 [[function]]
-name = "no"
-kind = "contact_no"
+name = "make"
+kind = "contact_make"
 symbol = "make-contact"
 ports = [
     { name = "97", role = "generic", symbol_port = "in" },

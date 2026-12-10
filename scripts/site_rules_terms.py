@@ -23,16 +23,24 @@ QUOTED = re.compile(r"[\"“]([^\"“”]+)[\"”]")
 STANDARD = re.compile(r"\b(?:IEC|IEV)\s*\d")
 MARK = re.compile(r"\[([^\[\]]+)\]")
 SENTENCE_END = re.compile(r"[.!?]\s+\S")
+# the finding codes of the features refused until they return (spec RULES-LAYERED RL19)
+REFUSAL_CODES = frozenset({"MATES_DISABLED", "SCREEN_DISABLED", "BOARD_SHARES_UNIT", "TERMINAL_MORE_THAN_TWO_PINS"})
 
 Row = dict[str, Any]
 
 
+def is_refusal(row: Row) -> bool:
+    """A refused feature's row: its `codes` are all refusal codes (RL19)."""
+    codes = set(row.get("codes", ()))
+    return bool(codes) and codes <= REFUSAL_CODES
+
+
 def load_rules(register: Path) -> list[Row]:
-    """The default rows of the register that the page shows: a row with a `rule`, not a retired id."""
+    """The register rows the page shows: a row with a `rule`, not retired and not a refused feature's."""
     with register.open("rb") as handle:
         data = tomllib.load(handle)
     retired = set(data.get("retired", ()))
-    return [row for row in data.get("rule", []) if "rule" in row and row["id"] not in retired]
+    return [row for row in data.get("rule", []) if "rule" in row and row["id"] not in retired and not is_refusal(row)]
 
 
 def definition(row: Row) -> str:

@@ -150,7 +150,9 @@ def _terminal(pins: int) -> Model:
     return _freeze(item, function, *ports)
 
 
-def test_a_terminal_with_three_ports_is_refused_with_its_fix_and_two_ports_pass() -> None:
+@pytest.mark.rule("G06-WIRES")
+@pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("REFUSE-MULTI-PIN-TERMINAL"), id="REFUSE-MULTI-PIN-TERMINAL")])
+def test_a_terminal_with_three_ports_is_refused_with_its_fix_and_two_ports_pass(_rule: None) -> None:
     (finding,) = check_terminal_two_pins(_terminal(3))
     assert (finding.code, finding.severity) == (TERMINAL_MORE_THAN_TWO_PINS, Severity.ERROR)
     assert "has 3 ports" in finding.message

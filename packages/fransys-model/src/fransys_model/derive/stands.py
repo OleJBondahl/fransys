@@ -9,13 +9,12 @@ from fransys_model.derive.facts.conductor_facts import conductor_ends
 from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.mates import mate_pairs
-from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
 from fransys_model.derive.facts.rail_source import rail_source_unit
 from fransys_model.derive.function_scopes import port_scopes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab import Port, PowerKind
 
-from .power import drawn_conductors, has_drawn_end, is_rail_terminal, port_power_kind, wire_pieces
+from .power import drawn_conductors, earth_listed, has_drawn_end, is_rail_terminal, port_power_kind, wire_pieces
 from .printed_power import port_power_text
 
 if TYPE_CHECKING:
@@ -109,11 +108,6 @@ def power_ends_split(model: Model) -> Groups:
     return _rails(model)[2]
 
 
-def _earthed(model: Model, port: Id[Port]) -> bool:
-    """Whether a declared earth net lists `port`: its own earth lead, drawn with no conductor (`d.earth`)."""
-    return any(is_earth_net(model, net) for net in declared_nets_of(model, port))
-
-
 def drawn_stands(model: Model) -> frozendict[Id[Port], PowerKind]:
     """`stands` as a drawing sheet draws them: only where a drawn conductor ends or `d.earth` lists the pin.
 
@@ -125,7 +119,7 @@ def drawn_stands(model: Model) -> frozendict[Id[Port], PowerKind]:
         {
             port: kind
             for port, kind in stands(model).items()
-            if not (hide and kind is PowerKind.PE) and (has_drawn_end(model, port) or _earthed(model, port))
+            if not (hide and kind is PowerKind.PE) and (has_drawn_end(model, port) or earth_listed(model, port))
         }
     )
 

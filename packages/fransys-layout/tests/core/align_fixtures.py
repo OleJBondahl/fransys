@@ -1,4 +1,4 @@
-"""Placement problems and y readers for the stage 5 alignment tests (bands, mates, row groups)."""
+"""Placement problems and y readers for the stage 5 alignment tests (bands, row groups)."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 
 from turn_fixtures import refit
 
-from fransys_layout.core import Box, Facts, PinRef, PlacementProblem, Sym
+from fransys_layout.core import Box, Facts, PlacementProblem, Sym
 from fransys_layout.core.geometry import pin_xy
 from fransys_layout.core.pack import cell_node
 
-from .cut_fixtures import AREA, box_sym, chain, elem, free, net
+from .cut_fixtures import AREA, chain, elem, free, net
 from .flow_builders import conductors, hub_pins
 
 if TYPE_CHECKING:
@@ -62,33 +62,6 @@ def two_rows_equal_ranks() -> PlacementProblem:
     return _problem(syms, nets)
 
 
-def mate_columns() -> PlacementProblem:
-    """Columns P and Q: p is 48 tall, so its s pin sits 24 G below its origin; q n is 16 above."""
-    facts = Facts(mates=((PinRef("p", "s"), PinRef("q", "n")),), far_ends=())
-    syms = [elem("gp"), elem("p", height=48), elem("q"), elem("gq")]
-    nets = chain(["gp", "p"], "a") + chain(["q", "gq"], "b")
-    return _problem(syms, nets, facts)
-
-
-def mate_across_rows() -> PlacementProblem:
-    """Wide P and Q share row 0, wide R wraps to row 1; the mate joins P's s pin to R's n pin.
-
-    Row 1 starts below row 0's bottom, so the mate cannot hold as an equality.
-    """
-    facts = Facts(mates=((PinRef("p", "s"), PinRef("r", "n")),), far_ends=())
-    syms = [elem("pa"), _wide("p"), _wide("q"), elem("qb"), _wide("r"), elem("ra")]
-    nets = chain(["pa", "p"], "a") + chain(["q", "qb"], "b") + chain(["r", "ra"], "c")
-    return _problem(syms, nets, facts)
-
-
-def mate_with_box() -> PlacementProblem:
-    """Box A1, pins p1 and p2 each wired to a coil; a mate joins p1 to free column K's n pin."""
-    facts = Facts(mates=((PinRef("A1", "p1"), PinRef("k3", "n")),), far_ends=())
-    syms = [box_sym(2), elem("k1"), elem("k2"), elem("k3"), elem("k4")]
-    nets = [net("c1", "A1.p1", "k1.n"), net("c2", "A1.p2", "k2.n")]
-    return _problem(syms, [*nets, *chain(["k3", "k4"], "k")], facts)
-
-
 def _trunk_parts(group: str | None) -> tuple[list[Sym], list[Net]]:
     """Hub h drops a fan onto l1, l2, l3; chains u1-u2 and v1-v2, v1 with 24 G more footprint."""
     syms = [replace(free("h"), band=1), elem("l1"), _band("l2", 1), elem("l3")]
@@ -118,18 +91,17 @@ def band_trunk_refuses() -> PlacementProblem:
 
 
 def all_three_contradict() -> PlacementProblem:
-    """A row group, a band and a mate, each against the stacks or the fan trunk of one page.
+    """A row group and a band, each against the stacks or the fan trunk of one page.
 
     The fan from x2 to y1 and z hangs a trunk under x2 and over y1. So x1 (above x2) with y2
-    (below y1) is a cycle, the row group heads x1 and y1 disagree, and the mate pins clash.
+    (below y1) is a cycle and the row group heads x1 and y1 disagree.
     """
     head = replace(_band("x1", 1), row_group="R1")
     syms = [head, elem("x2"), replace(elem("y1"), row_group="R1")]
-    syms += [_band("y2", 1), elem("z"), elem("gp"), elem("p", height=48)]
-    nets = chain(["x1", "x2"], "x") + chain(["y1", "y2"], "y") + chain(["gp", "p"], "a")
+    syms += [_band("y2", 1), elem("z")]
+    nets = chain(["x1", "x2"], "x") + chain(["y1", "y2"], "y")
     nets = [*nets, net("f", "x2.s", "y1.n", "z.n")]
-    facts = Facts(mates=((PinRef("p", "s"), PinRef("gp", "n")),), far_ends=())
-    return _problem(syms, nets, facts)
+    return _problem(syms, nets)
 
 
 def _cells_of(env: PageEnv, sym: str) -> Iterator[tuple[str, int, int]]:

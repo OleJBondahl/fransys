@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import fransys as fr
+import pytest
 from _expected_codes import expect_codes
 from _model_build_cover import unit_document
 from fransys.colours import BU
@@ -32,7 +33,9 @@ def _shared(u: fr.Design) -> _Io:
     return _rack_and_relay(u)
 
 
-def test_a_board_beside_another_device_in_a_unit_is_refused_and_names_the_fix() -> None:
+@pytest.mark.rule("G12-UNIT-SCOPE")
+@pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("REFUSE-SHARED-BOARD"), id="REFUSE-SHARED-BOARD")])
+def test_a_board_beside_another_device_in_a_unit_is_refused_and_names_the_fix(_rule: None) -> None:
     d = fr.design("demo_parts")
     d.add(_shared, "U1")
     result = fr.build(d, unit_document("demo-shared"))

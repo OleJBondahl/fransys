@@ -323,7 +323,7 @@ from .plc_tables import plc_tables
 from .plc_words import plc_list_rows, signal_word
 from .pole_gangs import pole_gangs
 from .potential import port_potential_current, port_potential_rank
-from .power import is_pe_conductor, is_rail_terminal, port_power_kind, power_kind
+from .power import has_hidden_end, is_pe_conductor, is_rail_terminal, port_power_kind, power_kind
 from .printed_power import port_power_text, power_text
 from .printed_sets import document_drawing_sets, printed_drawing_sets
 from .printed_tag import printed_strip_tag, printed_tag
@@ -882,6 +882,7 @@ __all__ = [
     "harness_wires",
     "has_documents",
     "has_function",
+    "has_hidden_end",
     "has_project",
     "has_terminal_template",
     "hidden_pins",

@@ -42,8 +42,10 @@ def _design_harness(_cover: Path) -> tuple[fr.Design, tuple[fr.Draft, ...]]:
     return d, ()
 
 
+@pytest.mark.rule("G06-WIRES")
+@pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("REFUSE-MATES-AND-HARNESS-LINES"), id="REFUSE-MATES-AND-HARNESS-LINES")])
 @pytest.mark.parametrize("make", [_design_mate, _design_unit_mate, _design_harness])
-def test_write_refuses_a_mate_and_a_harness_line(make: Callable[[Path], tuple[fr.Design, tuple[fr.Draft, ...]]], tmp_path: Path) -> None:
+def test_write_refuses_a_mate_and_a_harness_line(_rule: None, make: Callable[[Path], tuple[fr.Design, tuple[fr.Draft, ...]]], tmp_path: Path) -> None:
     cover = tmp_path / "cover.md"
     cover.write_text("# Cover\n", encoding="utf-8")
     d, documents = make(cover)

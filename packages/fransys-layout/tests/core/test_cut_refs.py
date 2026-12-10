@@ -198,7 +198,9 @@ def test_the_p3_check_is_silent_when_the_head_page_holds_the_most_legs() -> None
     assert result.spec.findings == ()
 
 
-def test_a_fan_headed_by_a_driver_keeps_its_arrow_and_gets_the_finding() -> None:
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize("code", [pytest.param("HEAD_OFF_LEGS", marks=pytest.mark.rule("FAN-HEAD-WITH-LEGS"), id="FAN-HEAD-WITH-LEGS")])
+def test_a_fan_headed_by_a_driver_keeps_its_arrow_and_gets_the_finding(code: str) -> None:
     """No hub on the trunk: nothing to copy, the page cut stays an arrow pair, P3 still reports."""
     syms = [elem("d0", 500, 400), elem("k1", 700, 400), elem("k2", 600, 400), elem("k3", 600, 400)]
     result = cut_of(syms, [net("feed", "d0.s", "k1.n", "k2.n", "k3.n")])
@@ -211,7 +213,7 @@ def test_a_fan_headed_by_a_driver_keeps_its_arrow_and_gets_the_finding() -> None
             1,
         ),
     )
-    assert [(f.code, f.page, f.subject) for f in result.spec.findings] == [("HEAD_OFF_LEGS", 1, "f:feed")]
+    assert [(f.code, f.page, f.subject) for f in result.spec.findings] == [(code, 1, "f:feed")]
 
 
 @pytest.mark.rule("PAGE-CUT")

@@ -222,7 +222,7 @@ skid = 0
 
 [drawing_terminal_off_page]
 # TERMINAL_OFF_PAGE (TPC C0, R2747, KI-647): a terminal conductor end whose far pin is drawn on a page of the terminal's set with no point of the terminal. looks class; target 0 with TPC P1-P6.
-distribution_board = 0  # BLOCK-SPAN-ROW (R4515): the block-span cut puts the far pin on a page with a point of the terminal; was 1 (R4288, R4289); KI-647 keeps the root
+distribution_board = 1  # EARTH-NEVER-SPARE (R5044): 24 earth-joined PE terminals now draw their symbols, one N6 far end falls on a page with no point; BLOCK-SPAN-ROW (R4515): the block-span cut puts the far pin on a page with a point of the terminal; was 1 (R4288, R4289); KI-647 keeps the root
 machine_panel = 0
 mcc = 0
 panel_di16p = 4  # PAGE-FILL on the 1125o tip: fill-first paging draws no off-page terminal ends for the door_inputs input of P2C (R4312 had raised it 4 -> 6); KI-647 keeps the root
@@ -253,6 +253,6 @@ stock = 0
 TEXT_HIDES_TEXT = 1  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured); +6 plugs=3 lines at (3,2), (3,3), (3,4) revealed by P7E (R4380, KI-1531); 13 to 1 by ANNEX-ONE-LOOP (layout-0671, R4798, measured at d436a9ea): only `(3, 2) U1-J1 ... A2` remains
 
 [law-members]
-# LAW-MEMBERS RF2a (R4960): members of docs/rules.toml with no `pytest.param(..., marks=pytest.mark.rule("ID"), id="ID")` case in their parent's class test, and parents (G02 G03 G04 G05 G07 G13) with no marker of their own id. It only falls; a deleted member case shows as a rise.
-members-uncased = 114
-parents-unmarked = 6
+# LAW-MEMBERS RF2a (R4960): members of docs/rules.toml with no `pytest.param(..., marks=pytest.mark.rule("ID"), id="ID")` case in their parent's class test, and parents (G02 G03 G04 G05 G07) with no marker of their own id. It only falls; a deleted member case shows as a rise.
+members-uncased = 113
+parents-unmarked = 5

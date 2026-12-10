@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 from turn_fixtures import refit
 
-from fransys_layout.core import Box, Facts, PinRef, Placed, PlacementProblem
+from fransys_layout.core import Box, Facts, Placed, PlacementProblem
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.geometry import pin_xy
 from fransys_layout.core.pack import cell_node
@@ -16,10 +15,8 @@ from fransys_layout.core.place_align import (
     Align,
     _beside,
     band_aligns,
-    mate_aligns,
     page_aligns,
     row_group_aligns,
-    unmet_mates,
 )
 from fransys_layout.core.place_assemble import assemble
 from fransys_layout.core.place_x import place_x
@@ -46,7 +43,7 @@ def _nodes(align: Align) -> list[str]:
 
 def test_band_ranks_align_across_columns() -> None:
     """Rank 1 joins a1 and b1, rank 2 joins a2 and b2, ascending rank; every builder builds."""
-    for build in (fx.lane_two_of_a_rank, fx.mate_across_rows, fx.band_squeezes_driver):
+    for build in (fx.lane_two_of_a_rank, fx.band_squeezes_driver):
         assert env_of(build()).pcs
     env = env_of(fx.two_band_columns())
     one, two = band_aligns(env)
@@ -72,57 +69,9 @@ def test_bands_of_different_rows_are_separate_aligns() -> None:
     assert len(band.lines[0]) == 2
 
 
-def test_mated_pins_share_one_y() -> None:
-    """The shift of each half is its pin's offset at its cell: p (48 tall) has s 24 below."""
-    env = env_of(fx.mate_columns())
-    (mate,) = mate_aligns(env)
-    assert mate.kind == "mate"
-    assert mate.subject == "p.s/q.n"
-    assert [s for _, s in mate.lines[0]] == [_offset(env, "p", "s"), _offset(env, "q", "n")]
-    assert mate.lines[0][0][1] == 24
-    assert unmet_mates(env) == ()
-
-
-def _turned(env: PageEnv, sym: str) -> PageEnv:
-    """The env with every cell of `sym` turned R180."""
-    pcs = {
-        k: replace(
-            pc,
-            lanes=tuple(tuple(replace(c, orient="R180") if c.sym == sym else c for c in lane) for lane in pc.lanes),
-        )
-        for k, pc in env.pcs.items()
-    }
-    return replace(env, pcs=pcs)
-
-
-def test_mated_pins_respect_the_cells_orientation() -> None:
-    """Turned R180, p.s lies 24 above its origin: the shift is the pin_xy of the turned cell."""
-    env = _turned(env_of(fx.mate_columns()), "p")
-    (mate,) = mate_aligns(env)
-    assert _offset(env, "p", "s") == -24
-    assert [s for _, s in mate.lines[0]] == [-24, _offset(env, "q", "n")]
-
-
-def test_mates_off_the_page_are_left_alone_and_across_rows_are_returned() -> None:
-    env = env_of(fx.mate_across_rows())
-    assert mate_aligns(env) == ()
-    assert unmet_mates(env) == ((PinRef("p", "s"), PinRef("r", "n")),)
-    boxed = env_of(fx.mate_with_box())
-    assert mate_aligns(boxed) == ()
-    assert len(unmet_mates(boxed)) == 1
-    prob = fx.mate_columns()
-    gone = replace(
-        prob,
-        facts=Facts(mates=((PinRef("p", "s"), PinRef("elsewhere", "n")),), far_ends=()),
-    )
-    env = env_of(gone)
-    assert mate_aligns(env) == ()
-    assert unmet_mates(env) == ()
-
-
-def test_the_keep_order_is_mate_then_row_group_then_band() -> None:
+def test_the_keep_order_is_row_group_then_band() -> None:
     env = env_of(fx.all_three_contradict())
-    assert [a.kind for a in page_aligns(env)] == ["mate", "row_group", "band"]
+    assert [a.kind for a in page_aligns(env)] == ["row_group", "band"]
 
 
 def test_row_groups_keep_their_head_and_foot_lines() -> None:
@@ -135,12 +84,7 @@ def test_row_groups_keep_their_head_and_foot_lines() -> None:
 
 
 def test_aligns_are_in_natural_order_whatever_the_input_order() -> None:
-    """Mates given reversed, and each pair swapped, give the same Align values up to line order."""
-    prob = fx.mate_columns()
-    swapped = replace(prob, facts=Facts(mates=((PinRef("q", "n"), PinRef("p", "s")),), far_ends=()))
-    first = mate_aligns(env_of(prob))[0]
-    other = mate_aligns(env_of(swapped))[0]
-    assert sorted(first.lines[0]) == sorted(other.lines[0])
+    """The band Aligns come in the natural order of their subjects."""
     bands = band_aligns(env_of(fx.two_band_columns()))
     assert [b.subject for b in bands] == sorted(b.subject for b in bands)
 

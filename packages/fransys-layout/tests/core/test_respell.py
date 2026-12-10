@@ -360,7 +360,6 @@ def test_blocks_do_not_depend_on_the_order_of_the_input_tuples(case: str) -> Non
 ALIGN_OPTIONS = core_options(marker_boxes=NO_MARKERS)
 CASES_align: dict[str, Callable[[], PlacementProblem]] = {
     "band": fx.two_band_columns,
-    "mate": fx.mate_columns,
 }
 
 

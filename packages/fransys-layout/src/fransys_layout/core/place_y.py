@@ -19,7 +19,7 @@ from .marker_flags import pair_steps
 from .node_names import box_y_node, col_node
 from .pack import box_edge, cell_node
 from .place_accept import accept
-from .place_align import page_aligns, unmet_mates
+from .place_align import page_aligns
 from .place_foreign import clear_foreign
 from .place_levels import Span, trunk_levels
 from .place_ring import ring_symbols
@@ -277,12 +277,6 @@ def _dropped(env: PageEnv, align: Align) -> Finding:
     return Finding("ALIGN_DROPPED", align.note, env.plan.page, align.subject)
 
 
-def _unmet(env: PageEnv) -> list[Finding]:
-    text = "mate {}: its halves are not cells of one row of this page; dropped, put both symbols in cells of one row (a box pin cannot be mated)"
-    pairs = [f"{a.sym}.{a.pin}/{b.sym}.{b.pin}" for a, b in unmet_mates(env)]
-    return [Finding("ALIGN_DROPPED", text.format(p), env.plan.page, p) for p in pairs]
-
-
 def _loosened(env: PageEnv, trunks: AbstractSet[str]) -> list[Finding]:
     text = "{}: leg alignment contradicts the stacks; dropped, the legs hang loose under the trunk"
     return [Finding("ALIGN_DROPPED", text.format(t), env.plan.page, t) for t in sorted(trunks, key=natural_key)]
@@ -336,7 +330,7 @@ def place_y(env: PageEnv, x: Mapping[str, int]) -> tuple[dict[str, int], tuple[F
         result = accept(base, page_aligns(env))
     if result is None:
         raise YCycleError(_cycle_text(env, base))
-    findings = (*_loosened(env, refused), *_unmet(env), *(_dropped(env, a) for a in result.dropped))
+    findings = (*_loosened(env, refused), *(_dropped(env, a) for a in result.dropped))
     return result.y, findings
 
 

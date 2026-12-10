@@ -5,6 +5,7 @@ from fransys_model.derive.facts.conductor_facts import conductor_ends, is_bridge
 from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import terminal_items
+from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
 from fransys_model.derive.facts.potentials import on_pe_net, pe_firsts, physical_potentials
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.elecdef import Current
@@ -53,7 +54,7 @@ def _piece_kind(model: Model, piece: PhysicalNet, whole: PhysicalNet) -> PowerKi
     A wire is a piece of two ports or a lone pin a bridge cut off `whole`.
     """
     cut_off = len(piece.ports) < _WIRE_PORTS and len(piece.ports) < len(whole.ports)
-    if len(piece.ports) == _WIRE_PORTS or cut_off:
+    if (len(piece.ports) == _WIRE_PORTS and not _earth_lead(model, piece.ports)) or cut_off:
         return PowerKind.NONE
     if whole.ports[0] in pe_firsts(model):
         return PowerKind.PE
@@ -68,10 +69,30 @@ def _kinds(model: Model) -> frozendict[Id[Port], PowerKind]:
     return frozendict({piece.ports[0]: _piece_kind(model, piece, whole) for piece, whole in pieces if whole is not None})
 
 
+def earth_listed(model: Model, port: Id[Port]) -> bool:
+    """Whether a declared earth net lists `port`: its own earth lead, drawn with no conductor (`d.earth`)."""
+    return any(is_earth_net(model, net) for net in declared_nets_of(model, port))
+
+
+def _earth_lead(model: Model, ports: tuple[Id[Port], ...]) -> bool:
+    """Whether `d.earth` lists a pin of `ports` and no drawn conductor reaches any of them: a lead alone, no wire (R5044)."""
+    return any(earth_listed(model, p) for p in ports) and not any(has_drawn_end(model, p) for p in ports)
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def _piece_ports(model: Model) -> frozendict[Id[Port], tuple[Id[Port], ...]]:
+    """Each port's wire piece, as the piece's ports."""
+    return frozendict({port: piece.ports for piece in wire_pieces(model) for port in piece.ports})
+
+
 def _unflagged_pe_terminal_port(model: Model, port: Id[Port]) -> bool:
-    """Whether `port` is a pin of an unflagged terminal on the PE net: it draws as a terminal with its wires, no earth symbol (R4001)."""
+    """Whether `port` is a pin of an unflagged terminal on the PE net: it draws as a terminal with its wires, no earth symbol (R4001).
+
+    A pin that `d.earth` lists and no drawn conductor reaches is no such pin: it draws its earth symbol (R5044).
+    """
     item = item_of_port(model, port)
-    return item in terminal_items(model) and not is_rail_terminal(model, item) and on_pe_net(model, port)
+    on_terminal = item in terminal_items(model) and not is_rail_terminal(model, item) and on_pe_net(model, port)
+    return on_terminal and not _earth_lead(model, _piece_ports(model).get(port, (port,)))
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -172,3 +193,10 @@ def has_drawn_end(model: Model, port: Id[Port]) -> bool:
     """
     drawn = drawn_conductors(model)
     return any(c in drawn for c in build_indexes(model).conductors_by_port.get(port, ()))
+
+
+def has_hidden_end(model: Model, port: Id[Port]) -> bool:
+    """Whether a wire ends at `port` that the sheets leave out: a PE conductor under `hide_pe`, so the pin is wired, not spare."""
+    drawn = drawn_conductors(model)
+    ends = build_indexes(model).conductors_by_port.get(port, ())
+    return any(c not in drawn and not is_bridge(model, c) and not is_rail_bond(model, c) for c in ends)

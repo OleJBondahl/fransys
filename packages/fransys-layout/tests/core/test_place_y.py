@@ -204,7 +204,6 @@ def test_a_foreign_clearance_the_classes_refuse_loosens_the_trunk_that_holds_its
         "clear_foreign": clear,
         "page_aligns": lambda _env: (),
         "_loosened": lambda *_: (),
-        "_unmet": lambda _env: (),
     }.items():
         monkeypatch.setattr(home, name, value)
     y, findings = place_y(SimpleNamespace(attach={"Q"}), {})  # ty: ignore[invalid-argument-type] the stages are stubbed, the env is never read
@@ -269,7 +268,6 @@ def _keep_out_page(monkeypatch, grown: int, a_body: Box, edges: tuple[tuple[str,
     monkeypatch.setattr(home, "_trunked", lambda _env: [])
     monkeypatch.setattr(home, "trunk_levels", lambda *_: frozenset())
     monkeypatch.setattr(home, "_loosened", lambda *_: ())
-    monkeypatch.setattr(home, "_unmet", lambda _env: ())
     monkeypatch.setattr(home, "join_constraints", lambda g, _env: [g.after(nodes[a], nodes[b], d) for a, b, d in edges])
     return env, nodes
 

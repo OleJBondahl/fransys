@@ -576,10 +576,7 @@
 "fransys_layout.core.outline::_runs" = 1
 "fransys_layout.core.pack::flip_column" = 1
 "fransys_layout.core.pack_row::_reserve" = 1
-"fransys_layout.core.place_align::_canonical" = 1
-"fransys_layout.core.place_align::_mates" = 1
 "fransys_layout.core.place_align::_topmost" = 1
-"fransys_layout.core.place_align::_where" = 1
 "fransys_layout.core.place_align::band_aligns" = 1
 "fransys_layout.core.place_align::row_group_aligns" = 1
 "fransys_layout.core.place_assemble::_gaps" = 1
@@ -643,10 +640,7 @@
 "fransys_layout.core.order::_search" = 1
 "fransys_layout.core.order_bare::_host" = 1
 "fransys_layout.core.order_bare::seat_bare_cards" = 1
-"fransys_layout.core.place_align::_canonical" = 2
-"fransys_layout.core.place_align::_mates" = 2
 "fransys_layout.core.place_align::_topmost" = 1
-"fransys_layout.core.place_align::_where" = 1
 "fransys_layout.core.place_align::row_group_aligns" = 1
 "fransys_layout.core.place_assemble::assemble" = 1
 "fransys_layout.core.place_levels::_greedy_order" = 1

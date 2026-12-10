@@ -2,6 +2,8 @@
 
 from typing import Any
 
+import pytest
+
 from fransys_layout.geometry import Box, Point
 from fransys_layout.lint import lint_diagram
 from fransys_layout.lint._diagram_scene import Scene, SceneBox, SceneLine, SceneText
@@ -40,9 +42,11 @@ def _codes(scene: Scene) -> list[str]:
     return [one.code for one in lint_diagram(scene)]
 
 
-def test_box_overlap_names_both_boxes() -> None:
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize("code", [pytest.param("DIAGRAM_BOX_OVERLAP", marks=pytest.mark.rule("DIAGRAM-CLEAR"), id="DIAGRAM-CLEAR")])
+def test_box_overlap_names_both_boxes(code: str) -> None:
     (found,) = lint_diagram(_scene([_box(A, 0, 0), _box(B, 8, 0)]))
-    assert set(found.subjects) == {A, B}
+    assert (found.code, set(found.subjects)) == (code, {A, B})
     assert found.severity is Severity.ERROR
 
 

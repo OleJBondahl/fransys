@@ -25,7 +25,9 @@ def _screened(*, connect: bool) -> fr.BuildResult:
     return fr.build(d)
 
 
-def test_a_connected_screen_is_refused_and_write_raises(tmp_path: Path) -> None:
+@pytest.mark.rule("G06-WIRES")
+@pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("REFUSE-SCREEN-CONNECTION"), id="REFUSE-SCREEN-CONNECTION")])
+def test_a_connected_screen_is_refused_and_write_raises(_rule: None, tmp_path: Path) -> None:
     result = _screened(connect=True)
     expect_codes(result, "SCREEN_DISABLED")
     with pytest.raises(fr.BuildFailedError):

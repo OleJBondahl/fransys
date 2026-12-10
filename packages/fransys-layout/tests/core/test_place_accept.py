@@ -106,7 +106,6 @@ def test_classes_drop_in_priority_order() -> None:
 
 def test_each_class_that_contradicts_is_dropped_with_its_finding_in_keep_order() -> None:
     assert _findings(fx.all_three_contradict()) == [
-        ("ALIGN_DROPPED", "gp.n/p.s"),
         ("ALIGN_DROPPED", "R1, row 0"),
         ("ALIGN_DROPPED", "rank 1, row 0"),
     ]
@@ -134,13 +133,7 @@ def test_a_page_the_stacks_and_trunks_contradict_alone_still_raises_ycycleerror(
 
 def test_one_finding_per_dropped_item_names_it() -> None:
     _, _, findings = solved(fx.all_three_contradict())
-    assert len(findings) == 3
-    assert [f.subject in f.text for f in findings if f.subject] == [True, True, True]
-    assert findings[0].text.startswith("mate ")
-    assert findings[1].text.startswith("row group ")
-    assert findings[2].text.startswith("band ")
-
-
-def test_a_mate_across_rows_or_with_a_box_is_named_not_skipped() -> None:
-    assert _findings(fx.mate_across_rows()) == [("ALIGN_DROPPED", "p.s/r.n")]
-    assert _findings(fx.mate_with_box()) == [("ALIGN_DROPPED", "A1.p1/k3.n")]
+    assert len(findings) == 2
+    assert [f.subject in f.text for f in findings if f.subject] == [True, True]
+    assert findings[0].text.startswith("row group ")
+    assert findings[1].text.startswith("band ")

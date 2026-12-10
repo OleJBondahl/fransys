@@ -116,7 +116,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.11
 
-- `hide_pe` leaves out every conductor on the PE net, however it is joined. An earth-joined PE strip that is no declared rail no longer raises a false `CONNECTION_NOT_DRAWN` ERROR.
+- `hide_pe` leaves out every conductor on the PE net, however it is joined, and every unflagged PE terminal it reaches (the lists keep them). An earth-joined PE strip that is no declared rail no longer raises a false `CONNECTION_NOT_DRAWN` ERROR.
 
 ## New in 0.23.10
 

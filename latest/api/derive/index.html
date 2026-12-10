@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.65/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.66/api/derive/">
       
       
       
@@ -17144,7 +17144,8 @@ as-installed length of a cable and stays that way.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_pe_conductor</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">conductor</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Conductor</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
 </code></pre></div>
 <p>Whether an end of <code>conductor</code> is a pin on the PE net, joined however (earth, bridge, strip run, cable core).</p>
-<p>The one home of what the hide-PE option leaves off the drawing sheets.</p>
+<p>Read from the net, not from <code>port_power_kind</code>: an unflagged PE terminal's pins are <code>NONE</code> there.
+The one home of what the hide-PE option leaves off the drawing sheets.</p>
 <h3 id="is_plc_module">is_plc_module</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_plc_module</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="n">Item</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
 </code></pre></div>
@@ -19994,7 +19995,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.65 documentation
+      Fransys 0.23.66 documentation
     </div>
   
   

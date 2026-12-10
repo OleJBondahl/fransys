@@ -327,11 +327,11 @@ def test_a_port_that_ends_a_boundary_rail_wire_maps_to_the_inside_pins_that_stan
     assert all(pins and set(pins) <= stands(model).keys() for pins in drawn_by.values())
 
 
-def _pe_cabinet(tmp_path: Path, *, hide: bool = False) -> fr.BuildResult:
-    """A flagged PE strip with its jumper, a motor wired to A1 whose PE pin is wired to the strip, and A1:4 wired to A2."""
+def _pe_cabinet(tmp_path: Path, *, hide: bool = False, rail: bool = True) -> fr.BuildResult:
+    """A PE strip (a flagged rail unless `rail` is off) with its jumper; a motor wired to A1, its PE pin wired to the strip; A1:4 wired to A2."""
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=True)
+    bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=rail)
     motor = d.device("M1", "DEMO-MOTOR-4KW")
     zero = d.terminal_strip("A1", "DEMO-TB-2.5", 4).run("L", 4)
     for k, pin in enumerate("UVW", 1):
@@ -362,11 +362,12 @@ def test_the_pe_conductors_are_the_wire_and_the_jumper_on_the_pe_rail_terminals(
     assert _port(model, "M1", "PE") in {p for pins in drawn_by.values() for p in pins}
 
 
-def test_hide_pe_leaves_out_exactly_the_pe_conductors_and_the_lists_keep_them(tmp_path: Path) -> None:
+@pytest.mark.parametrize("rail", [True, False])
+def test_hide_pe_leaves_out_exactly_the_pe_conductors_and_the_lists_keep_them(tmp_path: Path, *, rail: bool) -> None:
     """Can-fail (model-0435): a filter that takes one more or one fewer conductor, or one the lists read, breaks the sets or the rows."""
-    shown, hidden = _pe_cabinet(tmp_path / "a").model, _pe_cabinet(tmp_path / "b", hide=True).model
+    shown, hidden = _pe_cabinet(tmp_path / "a", rail=rail).model, _pe_cabinet(tmp_path / "b", hide=True, rail=rail).model
     pe = {c for c in conductors(shown) if is_pe_conductor(shown, c)}
-    assert pe
+    assert len(pe) == 2  # the motor's PE wire and the strip's jumper
     assert set(conductors(hidden)) - drawn_conductors(hidden) == pe | {c for c in conductors(hidden) if is_bridge(hidden, c)}
     assert set(conductors(shown)) - drawn_conductors(shown) == {c for c in conductors(shown) if is_bridge(shown, c)}
     assert wire_rows(shown) == wire_rows(hidden)

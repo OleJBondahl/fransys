@@ -140,9 +140,10 @@ def is_rail_terminal(model: Model, terminal: Id[Item]) -> bool:
 def is_pe_conductor(model: Model, conductor: Id[Conductor]) -> bool:
     """Whether an end of `conductor` is a pin on the PE net, joined however (earth, bridge, strip run, cable core).
 
+    Read from the net, not from `port_power_kind`: an unflagged PE terminal's pins are `NONE` there.
     The one home of what the hide-PE option leaves off the drawing sheets.
     """
-    return any(port_power_kind(model, p) is PowerKind.PE for p in conductor_ends(model, conductor))
+    return any(on_pe_net(model, p) for p in conductor_ends(model, conductor))
 
 
 def is_rail_bond(model: Model, conductor: Id[Conductor]) -> bool:

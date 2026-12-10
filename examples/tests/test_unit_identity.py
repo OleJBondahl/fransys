@@ -174,6 +174,7 @@ LAYOUT_WARNINGS = {
     # KI-127, designer R4800: two row groups from DOC-FED-3's outside devices; back to 0 when
     # ALIGN-BY-PAGE-ROW lands (row ALIGN-KI-REPAIR)
     "ALIGN_DROPPED": 2,
+    "WIRE_OVER_MARKER": 1,  # R4984: created by a 1207m..1208d landing; row PUMP-WIRE-OVER-MARKER removes it
 }
 EXPECTED_WARNINGS = LAYOUT_WARNINGS
 

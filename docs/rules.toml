@@ -1,0 +1,1962 @@
+# The rules register (spec RR1): 13 general rules (G01..G13), each with detail rows under it (`parent`).
+# A detail row keeps its one home and one gate; a general row's class test is its marker, its own or a detail's.
+# `docs/LAYOUT-RULES.md` keeps how today's engine does it until the cable and block flips; `engines` marks those rows.
+# `retired` holds the ids of deleted rows: an id is never reused.
+retired = ["CONNECTOR-TABLE-FACE", "READ-IDENTITY", "READ-RAILS", "READ-POWER-INK", "READ-REFERENCES", "READ-T-DOT", "READ-DOT-CROSSING", "READ-WIRE-OVER-TIP", "CUTNET-INK-ONLY", "SYMBOL-TIE"]
+
+# The drawing alone tells every connection, and leaves nothing out silently.
+[[rule]]
+id = "G01-CONNECTED"
+layer = "default"
+applies_to = "every finished drawing"
+rule = "Read from the finished pages with no model, the ports of one net lie in one drawn piece and no piece holds two nets; every function and terminal is drawn where it is wired, and what the pages leave out is listed, and named in a Finding when its absence loses information."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL); owner 2026-10-24 (R735 E)"
+home = "fransys_el.drawn_sweep:drawing_sweep"
+gate = [
+    "tests/test_drawn_symbols_placed_by_core.py::test_every_drawn_symbol_is_a_placed_symbol_or_an_anchor_but_a_falling_stock",
+]
+
+# whole-class test: every net on every example page: one wire or a turn-back pair; one pair per cut; loose count 0; every unwired function in a list; every parallel element beside the column it shares both nets with
+[[rule]]
+id = "WHERE-WIRED"
+layer = "default"
+applies_to = "every function, net, page"
+rule = "Drawn where wired; a copy per conductor; the unwired listed; one page one wire per conductor, never one for ends no conductor joins (a turn-back is NO-180-ROUTE), a cut a reference pair (except ROW-WRAP and CROSS-HALF-TAGS), a wire with no path a reference pair (ROUTE-FALLBACK-REFERENCE), out a stub; a terminal wired into several sets of its document is drawn in each, a copy per set; each set stubs the ends it holds whose far end lies outside the sets joined to it; a net with every end inside the joined sets joins through each copy's where-text; no stub (`placement_sets._joined`); a set draws as one net only the pieces it joins itself; a cross-document end keeps its stub; placement ranks first. A parallel element stands beside the column it shares both nets with, joined by short horizontals; `beside=` only overrides which host. A terminal is drawn at its wire, never a reference: there is never a reason to place a refrence instead of a terminal symbol (layout-0216)."
+source = "owner 2026-11-02 (R1581): \"One box, a line each\" (a pin with several undrawn conductors draws one stub box with a line per far end), owner 2026-10-13, 2026-10-14, 2026-10-15, 2026-10-16, 2026-10-18, designer R651, R652, R950, R1185, layout-0216 owner 2026-10-14, owner 2026-10-27 (R1202, TPC amendment 2): \"teminals shall have a copy at every wire end(unless a terminal is between to symbols standing very close, then terminal shall be used as a normal symbol, placed on the circuit, wire in and wire out) but generally, terminals shall be placed with one connection, and the other connection to that same terminal shall be connected to a terminal copy in that circuit. the terminals that have a copy, shall have a text under its designation, that says where the other terminal copy is. so its easy to find the other tmerinal copy, both if its on another page, and on the same page.\"; owner 2026-11-02 (R1571, model-0423) for three or more placements: \"One line per other\" (each line the other placement's position, ordered by drawing set, page, column, row); owner choice for very close: adjacent in its column, directly between its two neighbours in one column on one page, no symbol between, the gap limit a TOML setting; cited: R717; rule-text cites: owner 2026-10-27 (a fully inside net joins through each copy's where-text)"
+home = "packages/fransys-layout/src/fransys_layout/core/place.py::place_pages"
+pending = "TPC-P5 (KI-068, D2: the where-wired clause is rewritten there); TPC-P5 (KI-647, FIX-0.23, designer R1185, R1736)"
+parent = "G01-CONNECTED"
+
+# whole-class test: the finished drawings of a build joined by geometry give the model's nets, one member per class in packages/fransys-el/tests/test_drawn_netlist.py (short, wrong port, missing, drawn twice, unpaired marker, dotless T, crooked wire, wire through a body); the corpus counts are pinned in tests/test_corpus_drawing_invariants.py
+[[rule]]
+id = "DRAWN-NETLIST"
+layer = "default"
+applies_to = "every net of a finished drawing"
+rule = "Read from the drawing alone, the ports of one net lie in one drawn piece (wires, dots, a bundle trunk, a link group's sides, a reference pair, the pages of a copied hub, a bridge in the terminal table), and no piece holds two nets. A marker joins its piece to another piece; it never joins the ports of one piece to each other. A hub copied onto another page is one device drawn on both, so the copy joins that page to the hub's, keyed on its copy's where-text."
+source = "designer R388, R412, R552; owner 2026-12-07 (R4752)"
+home = "fransys_el.drawn_sweep:drawing_sweep"
+gate = [
+    "packages/fransys-el/tests/test_drawn_netlist.py::test_connected[DRAWN-NETLIST]",
+]
+parent = "G01-CONNECTED"
+
+# whole-class test: every example's drawn symbols, each a placed core symbol or an anchor, the count of unplaced ones a falling stock
+[[rule]]
+id = "PLACEMENT"
+layer = "default"
+applies_to = "every drawn symbol and net end"
+rule = "The layout core places every symbol and net end it is given; nothing drawn is placed after the core, and the core names no electrical word."
+source = "owner 2026-10-19, designer R308, R314, R335"
+home = "fransys_layout.core.solve:solve"
+gate = [
+    "tests/test_drawn_symbols_placed_by_core.py::test_every_drawn_symbol_is_a_placed_symbol_or_an_anchor_but_a_falling_stock",
+]
+
+# whole-class test: the planted strips hold wired terminals beside spares: spares are no symbol, one INFO names them
+[[rule]]
+id = "SPARE-TERMINALS"
+layer = "default"
+applies_to = "every terminal no conductor of any set reaches: a spare terminal, a bridged terminal with no wire"
+rule = "A terminal no conductor reaches in any set is spare: the terminal table lists it, it is not drawn, and one INFO finding per document names the count and the strips. A terminal a conductor of another set reaches is drawn where it is wired, a copy per set, with the cut's reference pair (WHERE-WIRED); its net is never dropped for it (no NET_CUT_BY_SET). Severity of an unwired thing: a whole device on no net is a WARNING (NO-SILENT-DROP); a spare contact or terminal of a wired device is an INFO or nothing."
+source = "designer R356 2026-10-19, R930 2026-10-26, R937 2026-10-26; cited: R652"
+home = "fransys_model.derive.unused:function_is_idle_terminal"
+gate = [
+    "packages/fransys-el/tests/test_drawn_netlist.py::test_connected[SPARE-TERMINALS]",
+]
+parent = "G01-CONNECTED"
+
+# whole-class test: a relay on no net is named in a FUNCTION_NOT_WIRED finding, a wired one is not; a lane pair with no wire is a LANE_WIRE_DROPPED finding
+[[rule]]
+id = "NO-SILENT-DROP"
+layer = "default"
+applies_to = "every function or lane wire the page leaves out"
+rule = "A thing the drawing leaves out is a Finding that names it and the fix: a function on no net (FUNCTION_NOT_WIRED, from el) and a lane pair that gets no wire (LANE_WIRE_DROPPED). A whole device on no net is a WARNING; a spare contact or terminal of a wired device is no finding of this row (SPARE-TERMINALS), and a function declared `unused=` is a spare function (SPARE_FUNCTIONS, INFO) whatever its item's wiring. A boundary function of a unit built alone is no loose function; it is drawn with open pins, except that one declared `unused=` stays a spare function (SPARE_FUNCTIONS, INFO) and an unwired interface strip terminal is a spare terminal (SPARE-TERMINALS)."
+source = "designer R324, R335, R336; cited: R1528, R3956, R3966"
+home = "fransys_el.placement_loose:without_loose"
+gate = [
+    "packages/fransys-el/tests/test_drawn_netlist.py::test_connected[NO-SILENT-DROP]",
+]
+parent = "G01-CONNECTED"
+
+# whole-class test: every symbol drawn on the pages of a cabinet build has a subject function, every owned text names a drawn symbol with one, and a power symbol has none
+[[rule]]
+id = "DRAWING-SUBJECT"
+layer = "default"
+applies_to = "every drawn symbol and every owned text"
+rule = "Every drawn symbol and every owned text maps to its subject function through fransys_el.drawn_subjects; a free text has none."
+source = "designer R488, R467, R468"
+home = "fransys_el.drawn_subjects:drawn_subjects"
+gate = [
+    "packages/fransys-el/tests/test_drawn_netlist.py::test_connected[DRAWING-SUBJECT]",
+]
+parent = "G01-CONNECTED"
+
+# whole-class test: a declared net realised by a wire, a link or a board gives no finding; one partly wired or unwired warns and joins no physical net
+[[rule]]
+id = "NET-DECLARED"
+layer = "default"
+applies_to = "every declared net"
+rule = "A declared net states intent: wires, links or a board realise it, otherwise NET_UNREALISED warns; it never joins physical_nets."
+source = "designer R468 C5, R488"
+home = "fransys_model.checks.connectivity:_unrealised"
+gate = [
+    "packages/fransys-model/tests/vocab/test_connectivity_findings.py::test_a_declared_net_joins_nothing_when_unwired",
+    "packages/fransys-model/tests/vocab/test_connectivity_findings.py::test_a_declared_net_realised_by_a_wire_gives_no_finding",
+    "packages/fransys-model/tests/vocab/test_connectivity_findings.py::test_a_declared_net_realised_by_a_link_gives_no_finding",
+    "packages/fransys-model/tests/vocab/test_connectivity_findings.py::test_a_declared_net_realised_by_a_board_gives_no_finding",
+    "packages/fransys-model/tests/vocab/test_connectivity_findings.py::test_a_partly_wired_declared_net_still_warns",
+]
+parent = "G01-CONNECTED"
+
+# Every drawn thing is library data; a library symbol beats a box.
+[[rule]]
+id = "G02-SYMBOL-DATA"
+layer = "default"
+applies_to = "every drawn thing"
+rule = "Every symbol, box, table, marker, frame, wire style, stroke width and dash pattern is symdef or electrical_symbols data with its size, keep-out, ports and slots; layout moves and turns them, render calls symdef; a function draws its part's `symbol=`, else the es table's key, else a box."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL)"
+home = "electrical_symbols.drawn_symbol:drawn_symbol"
+
+# whole-class test: every es symbol builds from symdef with body_box, keepout_box, ports; render's own SVG elements and layout's size literals count 0; the symbol render draws equals the one layout measured, same ports at the same positions
+[[rule]]
+id = "SYMDEF-DATA"
+layer = "default"
+applies_to = "every drawn thing"
+rule = "Every drawn thing is symdef data with its size, keep-out, ports and slots; layout positions and turns, render calls symdef. For every DrawnSymbol on the example pages, the symbol render draws equals the one layout measured (same ports at the same positions)."
+source = "owner 2026-10-15, 2026-10-16"
+home = "packages/electrical-symbols/src/electrical_symbols/drawn_symbol.py::drawn_symbol"
+pending = "DOCS-SYNC-022 (KI-068: no test carries pytest.mark.rule yet)"
+parent = "G02-SYMBOL-DATA"
+
+# whole-class test: every drawn function of the example builds: a box only when the table has no key; every es symbol names its IEC 60617 entry
+[[rule]]
+id = "LIBRARY-SYMBOL"
+layer = "default"
+applies_to = "every drawn function"
+rule = "The part's `symbol=`, else the es table's key, else a box; a library symbol beats a box; each symbol follows IEC 60617."
+source = "owner 2026-10-02, 2026-10-14, 2026-10-18"
+home = "packages/electrical-symbols/src/electrical_symbols/drawn_symbol.py::_box"
+pending = "DOCS-SYNC-022 (KI-068: no test carries pytest.mark.rule yet)"
+parent = "G02-SYMBOL-DATA"
+
+[[rule]]
+id = "ACTUATOR-PLACEMENT"
+layer = "default"
+applies_to = "every device with a manual actuator and several contacts or poles"
+rule = "One switching path is one function with N poles. Functions moved together (the actuator group of one operated_by, or the contacts of one coil) that stand side by side in one circuit block draw as one symbol with one actuator and one linkage; drawn apart they keep their own symbols and cross-references."
+source = "owner 2026-10-14 (page k, then 18:45 and 18:50)"
+home = "fransys_model.derive.pole_gangs:pole_gangs"
+gate = [
+    "tests/field_cases/test_relay_contacts_on_a_breakers_poles_draw_as_one_symbol.py::test_the_gang_draws_as_one_symbol_with_every_pole_marked",
+    "tests/field_cases/test_relay_contacts_on_a_breakers_poles_draw_as_one_symbol.py::test_contacts_in_two_circuits_stay_two_symbols",
+    "tests/field_cases/test_an_estop_heads_actuator_is_drawn_once.py::test_nothing_set_draws_the_head_example_as_it_was_before_one_actuator_per_device",
+]
+parent = "G02-SYMBOL-DATA"
+
+[[rule]]
+id = "SWITCH-SYMBOLS"
+layer = "default"
+applies_to = "every position switch, e-stop and overload relay"
+rule = "A position (limit) switch draws a dashed line from the moving contact ending in a small circle (a roller), with no triangle or solid lever. The e-stop is the full symbol: mushroom head on the left, positive-opening mark and latching mark. An overload relay's main path draws one thermal-overload box per pole, no breaker-style crosses; only 95-96 opens. A motor uses the library symbol motor-3ph-pe on both engines."
+source = "owner 2026-10-14 (page j), 2026-10-02, 2026-10-18"
+home = "fransys_el.symbol_rules:TABLE"
+gate = [
+    "packages/electrical-symbols/tests/test_gates.py::test_emergency_stop_is_the_full_symbol",
+    "tests/test_operated_by_symbols.py::test_a_limit_switch_draws_the_position_switch_once",
+    "packages/fransys-el/tests/test_symbol_rules_motor.py::test_a_motor_draws_as_the_three_phase_motor_with_pe",
+    "packages/fransys-el/tests/test_overload_relay_symbols.py::test_the_overload_main_path_draws_one_thermal_overload_box_for_three_poles",
+    "packages/fransys-el/tests/test_overload_relay_symbols.py::test_only_the_overload_auxiliary_contact_opens",
+]
+parent = "G02-SYMBOL-DATA"
+
+[[rule]]
+id = "CHANGEOVER-COMMON-TOP"
+layer = "default"
+applies_to = "every changeover contact"
+rule = "A changeover stands with its common (11) on top and 12 and 14 below, like 13-14 and 95-96; the fix is in the symbol data, and the turned-pole rule still flips a contact fed from the other side."
+source = "owner 2026-09-24"
+home = "electrical_symbols: change-over-contact.toml"
+gate = [
+    "packages/electrical-symbols/tests/test_data.py::test_change_over_contact_has_com_facing_north_and_no_and_nc_facing_south",
+]
+parent = "G02-SYMBOL-DATA"
+
+[[rule]]
+id = "COMMON-TWO-MAKE"
+layer = "default"
+applies_to = "every contact_changeover function whose common closes to two make throws (a valve actuator's end switches)"
+rule = "A common with two make throws draws as the two-make contact: the common on top, the first make straight below it as `no`, the second 2 M to its right as `no2`, in the natural order of the throws' markings; the common is one pin and one pole; a changeover keeps `nc` and `no`."
+source = "owner 2026-10-15 (build every consumer ask), designer R3972 (look A1, delegated on review-1126a)"
+home = "electrical_symbols: two-make-contact.toml"
+gate = [
+    "packages/electrical-symbols/tests/test_data.py::test_two_make_contact_has_com_north_and_no_and_no2_south",
+    "packages/fransys-el/tests/test_symbol_rules_row101.py::test_a_common_with_two_make_throws_picks_the_two_make_contact_and_a_changeover_keeps_its_symbol",
+    "packages/fransys-layout/tests/engines/test_changeover_binding.py::test_a_common_with_two_makes_binds_no_and_no2_in_marking_order",
+]
+parent = "G02-SYMBOL-DATA"
+
+# whole-class test (home names the first of the ten files; the gate reads all ten): each of the ten PCB symbols is a library file with a tag slot and no rating key
+[[rule]]
+id = "PCB-SYMBOLS"
+layer = "default"
+applies_to = "every part whose symbol is an LED, inductor, Zener diode, NPN or PNP transistor, N or P MOSFET, crystal, polarized capacitor or op-amp"
+rule = "Each of these ten is its own electrical_symbols symbol in IEC style (a tag slot, the pins as marked ports, no rating field), reached by a part's `symbol = \"<slug>\"`; the drawn shape is the library file's"
+source = "designer R4104, R4381 (trial consumers, owner R4101), spec KICAD-NET-IN KN8"
+home = "electrical_symbols: led.toml"
+gate = [
+    "packages/electrical-symbols/tests/test_data.py::test_the_symbol_set_holds_the_ten_pcb_symbols_and_its_count_is_96",
+]
+parent = "G02-SYMBOL-DATA"
+
+# Symbols stand as a series-parallel tree: a series down one column, a parallel side by side.
+[[rule]]
+id = "G03-CIRCUIT-TREE"
+layer = "default"
+applies_to = "every two-ended symbol on a wire"
+rule = "Per region of the wiring (rails, open ends and hubs end it) the symbols form one tree: a series is one column, source first; a parallel's first branch stands plumb under its predecessor and each further branch one parallel_pitch right (a floor under the keep-out pitch), the parts sharing a top; what follows stands under the tallest."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL)"
+home = "fransys_model.derive.series_parallel:series_parallel"
+
+# case test: a mate whose halves stand in no common drawing, both halves wired and one unwired
+[[rule]]
+id = "MATE-REFERENCE"
+layer = "default"
+applies_to = "every mate whose halves stand in no common drawing"
+rule = "A mate whose halves stand in no common drawing draws an OFF stub at each mated pin that is drawn, standing at the pin's mating face, off its wire, naming the partner pin; no ink runs between the pins. A flag step holds the measured ink of what stands in it; a hung stub's room is where it hangs."
+source = "designer R2223, R2267, R3598, R3717 and R3805, CC4 (correctness-check), owner 2026-10-27 (reference fallback is the standard way)"
+home = "fransys_model.derive.far_pins:reach"
+gate = [
+    "tests/field_cases/test_a_mate_between_two_units_draws_a_stub_to_its_partner_pin.py::test_each_mated_pin_draws_an_off_stub_naming_its_partner_pin",
+    "tests/field_cases/test_a_mate_between_two_units_draws_a_stub_to_its_partner_pin.py::test_a_mated_plug_on_power_rails_draws_clean_with_an_off_stub_to_its_partner",
+    "packages/fransys-el/tests/test_drawn_netlist.py::test_a_mate_stub_is_read_only_at_its_pins_mating_point",
+]
+parent = "G01-CONNECTED"
+
+# whole-class test: every mated pair of every example build: the two halves in one column (same x), the half the chain enters first on top; a pair in no chain has the plug on top
+[[rule]]
+id = "MATED-PAIR"
+layer = "default"
+applies_to = "every mated connector pair (plug and its board or panel half)"
+rule = "A mated pair stands face to face in one column; the half the chain enters first stands on top; a pair in no chain keeps the plug on top."
+source = "owner 2026-09-23"
+home = "packages/fransys-layout/src/fransys_layout/core/place_align.py::_mates"
+pending = "DOCS-SYNC-022 (KI-068, D2: waits on the tag path)"
+parent = "G03-CIRCUIT-TREE"
+
+# whole-class test: leaf, series, parallel, nested, hub end and bridge, on built models
+[[rule]]
+id = "SERIES-PARALLEL"
+layer = "default"
+applies_to = "every two-ended symbol on a wire"
+rule = "Symbols stand as one series-parallel tree per region of the wiring: a series in one column, source first; a parallel side by side, joined at both ends (its plumb and pitch: PARALLEL-FIRST-PLUMB; its shared top: ALIGN-PARALLEL). Rails, open ends and hubs end a region; a bridge gets NOT_SERIES_PARALLEL."
+source = "owner 2026-10-19"
+home = "fransys_model.derive.series_parallel:series_parallel"
+gate = [
+    "packages/fransys-model/tests/derive/test_series_parallel.py::test_two_supplies_into_a_redundancy_module_are_a_parallel_then_the_module",
+    "packages/fransys-model/tests/derive/test_series_parallel.py::test_a_nested_control_circuit_keeps_its_inner_series_in_one_lane",
+    "packages/fransys-model/tests/derive/test_series_parallel.py::test_a_hub_ends_the_region_and_the_series_below_it_stands_alone",
+    "packages/fransys-model/tests/derive/test_series_parallel.py::test_two_symbols_side_by_side_with_nothing_in_series_are_one_region",
+    "packages/fransys-model/tests/derive/test_series_parallel.py::test_a_rail_ends_a_region_and_joins_nothing",
+    "packages/fransys-model/tests/derive/test_series_parallel.py::test_a_bridge_gives_no_series_and_names_its_symbols",
+    "packages/fransys-model/tests/derive/test_series_parallel.py::test_a_lone_leaf_is_its_own_part_and_a_parallel_takes_natural_order",
+    "packages/fransys-el/tests/test_placement_series.py::test_a_scope_keeps_its_own_leaves_in_the_tree_shape",
+    "packages/fransys-el/tests/test_placement_series.py::test_a_scope_with_one_leaf_of_a_series_keeps_none_of_it",
+    "packages/fransys-el/tests/test_placement_series.py::test_a_bridge_in_a_build_is_skipped_once_and_its_symbols_stay_drawn",
+    "packages/fransys-el/tests/test_write_skipped.py::test_a_bridge_is_one_note_naming_each_of_its_functions",
+    "tests/test_series_parallel_corpus.py::test_each_tree_of_a_circuit_is_wired_source_first",
+    "packages/fransys-layout/tests/core/test_series_tree.py::test_a_series_is_one_lane_in_its_order",
+    "packages/fransys-layout/tests/core/test_series_tree.py::test_a_parallel_keeps_its_first_part_and_puts_the_next_beside_it",
+    "packages/fransys-layout/tests/core/test_series_tree.py::test_a_nested_series_stays_whole_in_its_lane_and_the_first_part_stays_home",
+    "packages/fransys-layout/tests/core/test_series_tree.py::test_a_parallel_inside_a_joined_lane_joins_that_lane",
+    "packages/fransys-layout/tests/core/test_chain_column.py::test_a_chain_of_boxes_takes_the_order_of_its_series",
+    "packages/fransys-layout/tests/core/test_chain_column.py::test_a_parallel_of_boxes_whose_hop_does_not_face_is_refused",
+    "packages/fransys-layout/tests/core/test_chain_column.py::test_a_parallel_of_boxes_with_no_wire_to_its_neighbour_is_refused",
+    "packages/fransys-layout/tests/core/test_chain_column.py::test_a_parallel_of_boxes_below_a_box_stands_beside_its_span_and_every_net_is_drawn",
+    "packages/fransys-el/tests/test_placement_series.py::test_a_nested_control_circuit_stands_as_one_column_source_first",
+    "tests/field_cases/test_box_device_with_a_connector_draws.py::test_the_two_supplies_stand_side_by_side_above_the_module",
+]
+parent = "G03-CIRCUIT-TREE"
+
+# amends the layout half of SERIES-PARALLEL (owner 2026-10-23); home is _parallel, member_offset in fransys_layout.core.topology_chains serves the fan of loads
+[[rule]]
+id = "PARALLEL-FIRST-PLUMB"
+layer = "default"
+applies_to = "every parallel of a series-parallel tree and every fan of loads off one net"
+rule = "The first branch of a parallel stands in its series predecessor's lane, plumb under it. Each further branch stands parallel_pitch (G) right of the branch before it, or further when the keep-out pitch needs more: parallel_pitch is a floor under KEEP-OUT's pitch, not a second rule. A symbol after the parallel stands below the tallest branch. The first branch is the first of Parallel.parts; the tallest has no privilege. A fan of loads off one net below a series foot: the first load by designation stands plumb under the driver (off a box pin: `topology_fans:plumbed`, drawn once by the fan), each next load parallel_pitch right of the one before, or further. The next loads and a fan off a lane foot are pending FAN-PLUMB-2. A box in parallel below another box stands level with the span's first box, beside it, and its head hop is a cross-link the router draws."
+source = "owner 2026-10-23, designer R463; owner 2026-11-15: \"two symbols of any kind in paralell, its important that the first one (or one of htem) is placed in the vertical circuit, and the other is placed next to it\" (designer R2399); cited: R631"
+home = "fransys_layout.core.series_tree:_parallel"
+gate = [
+    "packages/fransys-layout/tests/core/test_parallel_first_plumb_rule.py::test_every_parallel_first_branch_plumbs_and_each_next_stands_pitch_right",
+    "packages/fransys-layout/tests/core/test_parallel_first_plumb_rule.py::test_the_first_load_of_a_fan_off_a_box_pin_stands_plumb_under_the_pin",
+    "packages/fransys-layout/tests/core/test_parallel_first_plumb_rule.py::test_the_plumbed_first_leg_of_a_fan_is_drawn_once",
+    "packages/fransys-layout/tests/core/test_blocks.py::test_a_fan_block_votes_over_its_own_columns_only",
+    "packages/fransys-layout/tests/core/test_blocks.py::test_a_fan_driven_by_a_box_pin_takes_the_box_group_before_the_vote",
+]
+parent = "G03-CIRCUIT-TREE"
+
+[[rule]]
+id = "CHAIN-COLUMN"
+layer = "default"
+applies_to = "every chain of devices and every path taller than its column"
+rule = "A chain of devices (each hop wires one device to the next) draws as one box per device down a column, the pins facing the previous device on top and those facing the next below. A chain holds each symbol at most once; a net that would bring it back to a symbol it holds is an ordinary net (layout-0576). A tall chain: CHAIN-COLUMN-TALL; a selector: CHANGEOVER-SELECTOR."
+source = "owner 2026-10-14 (page f)"
+home = "fransys_layout.core.topology_boxchain:box_chains"
+gate = [
+    "packages/fransys-layout/tests/core/test_chain_column.py::test_a_chain_of_boxes_is_one_column_in_natural_key_order",
+]
+parent = "G03-CIRCUIT-TREE"
+
+[[rule]]
+id = "NET-END-THROUGH"
+layer = "default"
+applies_to = "every element with both pins on one wiring net"
+rule = "A free-sided element (a terminal) with both pins on the net passes it through: one through end. A pole with both pins on the net is a short, and each pin is its own end. A linked pole (an overload's main pole) stands between two nets, as its conductors run, so no pole passes a net through."
+source = "owner 2026-11-02, designer R1574, R2071"
+home = "fransys_layout.core.topology_elements:net_ends"
+gate = [
+    "packages/fransys-layout/tests/core/test_topology_elements.py::test_net_end_roles_top_bottom_side_through_and_boxpin",
+    "tests/test_dd_star_per_set.py::test_a_coil_wired_to_itself_keeps_a_wire_to_both_pins",
+]
+parent = "G03-CIRCUIT-TREE"
+
+[[rule]]
+id = "CONDUCTOR-INK"
+layer = "default"
+applies_to = "every junction and every run of a drawing"
+rule = "A dot or a trunk says one net; a run that ends on a pin says a conductor lands on that pin. A pin with several conductors is a fan with dots, never a chain of runs. A link's ends here join only along conductors the cut draws (layout-0634). A dot is a connection between different wires; its physical place is the electrician's choice."
+source = "designer R2287 item 2 (R2059 Q6, R2285), designer R3776; rule-text cites: owner 2026-11-24 (the physical place is the electrician's choice)"
+home = "fransys_layout.core.route_wires:_join_end"
+gate = [
+    "packages/fransys-layout/tests/core/test_route_wires.py::test_level_join_pins_are_a_jog_like_any_other",
+    "packages/fransys-layout/tests/core/test_join_room.py::test_a_join_level_or_one_grid_apart_reserves_its_turn_row",
+    "packages/fransys-layout/tests/core/test_route.py::test_a_links_ends_here_get_a_wire_only_where_the_cut_ink_joins_them",
+]
+parent = "G06-WIRES"
+
+[[rule]]
+id = "ALIGN-PARALLEL"
+layer = "default"
+applies_to = "every Parallel and every row of side-by-side circuits"
+rule = "Circuits side by side start at one top line; a row is as tall as its tallest part; the parts of one Parallel share a top, so a fan's source stands above its legs. A stagger of parallel parts is a bug in this row's home."
+source = "owner 2026-10-19 (R381)"
+home = "fransys_layout.core.place_align:row_group_aligns"
+gate = [
+    "packages/fransys-layout/tests/core/test_place_plants.py::test_a_row_group_the_cut_spread_over_two_rows_is_not_dropped",
+]
+parent = "G03-CIRCUIT-TREE"
+
+# Current flows down the page: supply at the top, entry faces north, boxes take flow in at N and out at S.
+[[rule]]
+id = "G04-FLOW-DOWN"
+layer = "default"
+applies_to = "every column, box and turned symbol"
+rule = "A column runs down from its supply end; every entry port faces N; cells stack from the top; a symbol turns as one; a box's pins sit on the side its circuit is on, pin over pin; a power symbol continues its pin's direction."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL)"
+home = "fransys_layout.core.topology_orient:orient_chains"
+
+# whole-class test: every box on every page: sides per the table; N pins over S pins
+[[rule]]
+id = "BOX-SIDES"
+layer = "default"
+applies_to = "every box"
+rule = "Flow in N, out S; a signal box supply N, return S; a box whose pins are all power pins puts them all on N with a straight riser for the return (CROSS-HALF-TAGS); the rest in halves; pin over pin: pin k of the foot edge stands under pin k of the head edge, up to the shorter edge, a pin on a column that spans two pins excepted (enforced in `fransys_layout.core.pack_row:_card` through the `card_edges` option, BT-3). A part whose function states `box_side = \"top\" | \"bottom\"` puts every pin of that function on N or S, before all of these."
+source = "owner 2026-10-02, 2026-10-18, 2026-11-09; cited: R631, R3893, R2060"
+home = "fransys_el.placement_sides:box_sides"
+gate = ["tests/field_cases/test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order.py::test_a_cards_foot_pins_stand_under_its_head_pins_in_both_shapes", "tests/field_cases/test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order.py::test_interleaved_groups_hang_six_straight_drops_under_pins_in_order", "tests/test_dd_rack_boxes.py::test_a_wired_plc_channel_is_a_pin_on_the_south_side_of_its_modules_box", "tests/test_dd_rack_boxes.py::test_the_engines_box_keeps_two_modules_between_ports_on_one_side", "tests/test_dd_rack_boxes.py::test_an_unwired_channel_of_a_half_wired_module_is_a_port_on_the_modules_box", "tests/test_dd_rack_boxes.py::test_a_three_channel_module_with_one_wired_channel_is_one_box_holding_all_three_pins"]
+parent = "G04-FLOW-DOWN"
+
+# whole-class test: every column: y grows along the series; every entry port faces N; the last cell at stack height
+[[rule]]
+id = "FLOW-DOWN"
+layer = "default"
+applies_to = "every column and turned symbol"
+rule = "The series runs down from its supply end; the entry faces N; poles side by side; end points in one row (SECOND-THROW-ROW); cells stack from the top. A chain end at a box-drawn function anchors it: the pin wired to the box faces the box (layout-0181); a head box anchors nothing, its circuit stays above the box. A symbol turns as one. An anchored chain still wins. Otherwise, if any chain of the symbol stands in a bundle, every chain of that symbol takes the bundle's turn. Otherwise all chains take the column's sum."
+source = "owner 2026-09-23, 2026-09-24, 2026-10-14, R497, R502, R537, R540"
+home = "fransys_layout.core.topology_orient:orient_chains"
+gate = [
+    "packages/fransys-layout/tests/core/test_topology_orient.py::test_an_anchored_chain_keeps_its_anchor_against_the_bundle_it_stands_in",
+    "packages/fransys-layout/tests/core/test_topology_orient.py::test_a_lone_chain_never_turns_its_symbol_against_its_other_chains",
+    "packages/fransys-layout/tests/core/test_topology_orient.py::test_a_symbol_in_a_bundle_gives_its_lone_chain_the_bundles_turn",
+    "packages/fransys-el/tests/test_symbol_turns_as_one.py::test_every_symbols_cells_share_one_turn",
+]
+parent = "G04-FLOW-DOWN"
+
+[[rule]]
+id = "POWER-SYMBOL-DIRECTION"
+layer = "default"
+applies_to = "every anchored power or contact symbol"
+rule = "An anchored power or contact symbol continues its pin's direction, and the symbol itself may be turned 180 degrees as needed; the lead never bends (no 180 bending). The straight pose's box is reserved at placement."
+source = "owner 2026-10-02 ('no 180 bending', 'symbols themselfs can be tunred 180'); designer R631, C8"
+home = "fransys_model.derive.power:power_kind"
+gate = [
+    "tests/test_rule_power_net_anchored_direction.py::test_every_anchored_power_symbol_continues_its_pins_direction",
+]
+parent = "G04-FLOW-DOWN"
+
+[[rule]]
+id = "CHANGEOVER-SELECTOR"
+layer = "default"
+applies_to = "every changeover whose throws state side = \"line\""
+rule = "A changeover whose throws state side = \"line\" is a selector: the series enters at the throws, the common is below, toward the load. CHANGEOVER-COMMON-TOP stays the default of an unturned changeover."
+source = "owner 2026-10-14 (page f); designer R631, C21"
+home = "fransys_layout.core.topology_boxchain:box_chains"
+gate = [
+    "packages/fransys/tests/test_series_selector.py::test_the_selector_is_drawn_turned_with_its_commons_toward_the_load",
+]
+parent = "G04-FLOW-DOWN"
+
+# A neighbour stands on its pin's line; the lead is straight; the keep-out is body plus leads and sets the pitch.
+[[rule]]
+id = "G05-PIN-LINE"
+layer = "default"
+applies_to = "every port, neighbour and placed symbol"
+rule = "The symbol a pin is wired to stands on the port's side and line; the lead is straight and never turns back; a symbol's keep-out is its body and leads, with no text inside; the pitch is the widest keep-out plus clearance, and a conflict pushes along the lead by whole grids; on a generic box the pitch holds the pin's measured marking, and a box whose widened pins would pass the page row turns its markings and keeps the plain pitch."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL); cited: R2061, R2069"
+home = "fransys_layout.core.topology_fans:attached_pin"
+
+# A shared pole box has one turn; a free pole's terminal is reached inside its own column, no cross-link (spec SHARED-POLE-TURN).
+[[rule]]
+id = "SHARED-POLE-TURN"
+layer = "default"
+applies_to = "every symbol two lanes share (a pole box)"
+rule = "A symbol two lanes share has one turn, its first chain's. Each lane's net end claims the lane end where its pin stands under that turn; a pin never reaches its far end through a cross-link when it stands free at a lane end."
+source = "owner 2026-11-15, 2026-10-24; designer R2372, R4650"
+home = "fransys_layout.core.topology_lanes:_claim"
+gate = [
+    "tests/field_cases/test_a_two_pole_switch_with_one_pole_in_a_chain_and_one_to_a_terminal_draws_every_connection.py::test_the_terminal_of_the_second_pole_is_reached_inside_its_own_column",
+    "tests/field_cases/test_a_two_pole_switch_with_one_pole_in_a_chain_and_one_to_a_terminal_draws_every_connection.py::test_the_terminals_of_the_other_poles_are_reached_inside_their_own_column",
+    "tests/field_cases/test_a_two_pole_switch_with_one_pole_in_a_chain_and_one_to_a_terminal_draws_every_connection.py::test_a_shared_pole_turn_draws_every_net_and_joins_no_two",
+]
+parent = "G05-PIN-LINE"
+
+# whole-class test: every es symbol: keep-out equals body and leads, no slot inside; every example page: each pitch equals the widest keep-out plus clearance; every drawing: no two bodies, no text on a body, no text on a text (OVERLAP, pinned per case in tests/test_corpus_drawing_invariants.py until each count is 0)
+[[rule]]
+id = "KEEP-OUT"
+layer = "default"
+applies_to = "every placed symbol, column, pin row"
+rule = "Keep-out is body plus leads; pitch is the widest keep-out plus clearance; no text inside; a conflict pushes along the lead by whole grids, clearance wire_min plus box_gap (a stub and its room), and two cells an alignment levels keep no order; a parallel's parallel_pitch is a floor under this pitch (PARALLEL-FIRST-PLUMB)."
+source = "owner 2026-09-24, 2026-10-06, 2026-10-18; designer R4009"
+home = "packages/fransys-layout/src/fransys_layout/core/place_y.py::_keep_out"
+pending = "DOCS-SYNC-022 (KI-068: home is a layout.toml key, needs a function home)"
+parent = "G05-PIN-LINE"
+
+# whole-class test: every box kind (body-only, keep-out wider, footprint wider, hanging item, flipped) gets the one gap
+[[rule]]
+id = "BOX-GAP-BELOW"
+layer = "default"
+applies_to = "every box, above and below its edge, for anything hanging from or passing its pins"
+rule = "Clear of the box edge above and below for anything hanging from or passing its pins: one value, Options.box_gap, or the reach of the box's keep-out or footprint if more."
+source = "designer R2354 and R2358 2026-11-15"
+home = "fransys_layout.core.place_y:_box_gap"
+gate = [
+  "packages/fransys-layout/tests/core/test_place_y.py::test_a_card_box_clears_every_lane_end_by_box_gap_or_the_footprint_or_keepout_reach",
+  "tests/field_cases/test_neighbour_boxes_keep_a_gap.py::test_a_card_box_clears_the_end_of_every_lane_of_its_column",
+]
+parent = "G05-PIN-LINE"
+
+# whole-class test: every lead on every page straight from its port; every neighbour on its port's side; every same-page reference pair has a turn-back cause
+[[rule]]
+id = "PORT-LINE"
+layer = "default"
+applies_to = "every port and its neighbour"
+rule = "The neighbour stands on the port's side and line; the lead is straight; no turn-back, else a reference pair. The turn-back exception is NO-180-ROUTE; second-throw terminals: SECOND-THROW-ROW. A free card pin stands clear of its neighbour column's reach (owner 10-26)."
+source = "owner 2026-10-01, 2026-10-02, 2026-10-14, 2026-10-18, 2026-10-26"
+home = "fransys_layout.core.pack_row:_pin_chain"
+gate = ["tests/test_port_line_cards.py::test_every_card_pin_neighbour_stands_on_its_pin"]
+parent = "G05-PIN-LINE"
+
+[[rule]]
+id = "SECOND-THROW-ROW"
+layer = "default"
+applies_to = "every changeover whose throws go to different strips"
+rule = "Both throws go straight down; the break-throw terminals stand in the first row and the make-throw terminals in the second, each in its lane, with no reference; second-throw terminals stand in one row unless their labels collide."
+source = "owner 2026-09-26, round 1 B5; designer R631, C16"
+home = "fransys_layout.core.topology_fans:attached_pin"
+gate = [
+    "tests/test_changeover_second_row.py::test_second_throw_terminals_stand_in_one_row_under_their_pole",
+]
+parent = "G05-PIN-LINE"
+
+# A wire is right-angled: it may cross a foreign wire at a right angle without a dot, runs along none, and dots where three ends of one net meet.
+[[rule]]
+id = "G06-WIRES"
+layer = "default"
+applies_to = "every wire"
+rule = "Right-angle crossings only; no running along another wire; a dot where and only where three or more ends of one net meet (a join of three or more ink directions has its dot or pin tip, else MISSING_JUNCTION_DOT; a dot never stands where two wires only cross, DOT_ON_CROSSING; a wire never passes over a pin tip with its interior, WIRE_OVER_PIN_TIP); a wire enters a keep-out only at its own port cell; every footprint, marker and anchor box is a closed obstacle; a pin's own anchored symbol never seals its pin: where the pin also ends a net its symbol takes a pose whose lead holds one free grid point, the tap, and its wire runs pin, tap, then along the tap row out of the footprint, a dot at the tap (STAND-TAP, layout-0645); a second wire into a pin is a reference pair, never a 180-degree route; a T is not a crossing: a foreign column that ends on the line stops the walk; a wire end or corner stands a cell clear of a foreign wire (Occupancy.conflicts), so a lane end crosses a foreign riser only where it then lies at least one cell past it; a marker box may touch another marker box (a stub beside a tag hanging, layout-0591), while wires, outlines and labels keep a closed edge. A marker with no clear slot stands at its first slot while its drawn box is inside the page, and asks room sized from the first slot that only lacks room, never from a cure that needs room. A marker's drawn box clears every label; a label no candidate holds stands at the first candidate only a marker blocks, so the next round's marker steps off it."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL); cited: R2411, R4247, R3829"
+home = "fransys_layout.core.text_markers:_slot"
+gate = [
+    "tests/test_corpus_drawing_invariants.py::test_the_invariant_counts_equal_their_ratchet_stock",
+    "tests/test_corpus_drawing_invariants.py::test_no_conductor_is_lost_to_a_marker_beyond_its_floor",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_marker_fed_by_a_fixed_wire_stands_unmoved_at_its_stand_and_only_a_stand_off_the_page_is_refused",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_boundary_stub_steps_straight_out_until_its_box_is_clear_of_a_foreign_wire",
+    "packages/fransys-el/tests/test_drawing_invariants.py::test_a_wire_ending_exactly_on_a_marker_box_edge_raises_wire_over_marker",
+    "tests/test_junction_dots.py::test_a_dot_stands_where_and_only_where_three_ends_of_one_net_meet",
+    "packages/fransys-layout/tests/core/test_route_guard_hard.py::test_a_fixed_wire_through_a_foreign_footprint_is_rerouted",
+    "packages/fransys-layout/tests/core/test_route_guard_hard.py::test_a_fixed_straight_wire_of_a_tapped_pin_laid_through_its_stand_comes_back_routed_and_turns_at_the_tap",
+    "packages/fransys-layout/tests/core/test_anchors_markers.py::test_an_anchored_pin_that_ends_a_net_takes_the_first_pose_with_a_free_lead_point",
+    "packages/fransys-layout/tests/core/test_route_own_port_cell.py::test_a_wire_of_the_owner_does_not_enter_a_different_pins_cell_of_the_symbol",
+    "tests/test_port_line_cards.py::test_every_card_pin_neighbour_stands_on_its_pin",
+    "packages/fransys-layout/tests/core/test_junctions.py::test_a_bundle_conductor_gets_its_dot_at_a_t_like_any_wire",
+    "packages/fransys-layout/tests/core/test_route_amend.py::test_a_further_end_is_cut_where_it_first_meets_the_tree_so_it_runs_along_none",
+]
+
+[[rule]]
+id = "ROUTE-FALLBACK-REFERENCE"
+layer = "default"
+applies_to = "every connection of a drawing"
+rule = "Symbols are placed and pages split first; the wires are routed; every connection the router did not draw, a page crossing or a lost route alike, is drawn as a reference (a tag pair between two pins, a stub at a pin naming the far end) by the one reference planner with its room reserved; designations and texts come last. A lost route re-enters the routing as a fact and is planned in the next round. One INFO WIRE_AS_REFERENCE per fallback; no wire kind is a special case."
+source = "owner 2026-10-27 (R1219 'using the standard wire routing, with a refrence fallback should be the standard way, no need to create a special case for htis'; 'symbol placement and page split, then routing the wires, the wires that cant be routed or cross to another page, becomes refrences instead ... then we place the deisgntaions and other text after refrences again'); owner 2026-10-26 (more references are acceptable); designer R1243, R1245, R1246"
+home = "fransys_layout.core.route_loop:route_round"
+gate = [
+    "packages/fransys-layout/tests/core/test_route_amend.py::test_an_inked_two_pin_piece_across_rows_is_wired_though_its_net_is_referenced_elsewhere",
+]
+parent = "G01-CONNECTED"
+
+[[rule]]
+id = "MARKER-BOX-CLOSED"
+layer = "default"
+applies_to = "every reference marker box"
+rule = "No wire of any kind crosses a marker box; the box is closed on all four edges, and a wire ending on its edge raises WIRE_OVER_MARKER. A stub's box shares no interior with a sibling fan's wire. The owner enters it only at the port cell of the pin its wire ends at (own_end); except at the last stand of a fed end, or of a marker with no clear slot inside the page, counted by WIRE_OVER_MARKER/OVERLAP."
+source = "owner 2026-10-23 (0.21.0-r2 review); the marker clause moved from MARKER-FREE-SIDE and ROUTING (designer R631, C7); layout-0593; cited: R1063, R2411"
+home = "fransys_layout.core.route:route_page"
+gate = [
+    "tests/test_corpus_drawing_invariants.py::test_the_invariant_counts_equal_their_ratchet_stock",
+    "packages/fransys-el/tests/test_drawing_invariants.py::test_a_wire_ending_exactly_on_a_marker_box_edge_raises_wire_over_marker",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_stub_stands_beside_a_sibling_fans_wire_never_on_it",
+]
+parent = "G06-WIRES"
+
+[[rule]]
+id = "CORE-ACCOUNT"
+layer = "default"
+applies_to = "every directed conductor end of a problem, after the core's last round"
+rule = "Each directed end (near, far) is in exactly one state. DRAWN: a wire joins its two pins, read from the router's pieces (`PageRoutes.pieces`: the pins each connected piece of a page's wires reaches) and the ports one symbol node ties. NAMED: not drawn, and the piece of its near pin holds a pin that a placed marker, an anchor, a fan lane or a join stands at or for. An end in neither state, or in both (a wire and a stub that names it, or two stubs), raises CONNECTION_NOT_ACCOUNTED, a WARNING (CL1 postcondition). A net the router draws no wire for is flagged or given its fallback, never silent."
+source = "designer 2026-11-20 R2652, R3102 (owner R2650 B=a); cited: R3112"
+home = "fransys_layout.core.cut_account_check:unaccounted"
+gate = [
+    "packages/fransys-el/tests/test_drawn_netlist.py::test_connected[CORE-ACCOUNT]",
+]
+parent = "G01-CONNECTED"
+
+[[rule]]
+id = "REF-BOX-OWN-LENGTH"
+layer = "default"
+applies_to = "every reference marker box"
+rule = "A reference box is as long as its own text needs, never as long as a worst case no tag prints. The widest line a layout reserves for a tag leads with no document scope, since every end of a reference stands in one set that one document prints. A tag's box is the box of the lines it prints, its count from the reference's other ends (every target distinct, so never undercounted), measured as the marker is stood in the routing loop; each line is as long as the widest line the layout reserves for a tag (KI ANNEX-TEXT-LENGTH)."
+source = "owner 2026-11-09: \"refrence boxes are also drawn way to long, like super long, when there is only a little bit of text, some of them are like 10 times longer than they need to be\" ... \"they should be drawn as long as the text inside needs each one of them\" (designer R2064, R2066); designer R4798 (ANNEX-ONE-LOOP, layout-0671)"
+home = "fransys_model.derive.marker_targets:widest_target_line"
+gate = [
+    "packages/fransys-el/tests/test_placement_widest.py::test_a_tag_box_of_a_multi_document_build_is_the_single_document_one",
+    "packages/fransys-el/tests/test_placement_widest.py::test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_keeps_its_record",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_tag_prints_the_lines_of_its_other_ends_and_its_box_is_that_many_lines",
+    "packages/fransys-el/tests/test_placement_widest.py::test_the_tag_tables_hold_the_lines_the_marker_rule_prints_and_n_widest_lines_of_box",
+]
+parent = "G06-WIRES"
+
+# whole-class test: every crossing a right angle; no shared lane segment; a dot where and only where three or more ends meet; no wire segment crosses a body box on any example page
+[[rule]]
+id = "ROUTING"
+layer = "default"
+applies_to = "every wire"
+rule = "Right-angle crossings only; no running along; a dot at three or more ends; the port cell closed. A wire enters a symbol's keep-out only at its own port; a body is a route obstacle. Every footprint and anchor box is closed on all four edges (a marker box: MARKER-BOX-CLOSED); the owner enters it only at the port cell of the pin its wire ends at (own_end); a fixed wire that meets only a marker or hanging keep stays as drawn and is warned. A second wire into a pin of a box is NO-180-ROUTE; a bundle conductor's dot is ROUTING-DOT; trunk lane ends are BUNDLE-LANE-END."
+source = "today's engine; owner 2026-10-18"
+home = "fransys_layout.core.route:route_page"
+gate = [
+    "tests/test_junction_dots.py::test_a_dot_stands_where_and_only_where_three_ends_of_one_net_meet",
+    "packages/fransys-layout/tests/core/test_route_guard_hard.py::test_a_fixed_wire_through_a_foreign_footprint_is_rerouted",
+    "packages/fransys-layout/tests/core/test_route_own_port_cell.py::test_a_wire_of_the_owner_does_not_enter_a_different_pins_cell_of_the_symbol",
+]
+parent = "G06-WIRES"
+
+[[rule]]
+id = "NO-180-ROUTE"
+layer = "default"
+applies_to = "every second wire into a pin of a box"
+rule = "A second wire into a pin of a box is a reference pair, never a 180-degree route round the device; joins on the same side stay. PORT-LINE and WHERE-WIRED cite this row for the turn-back exception."
+source = "owner 2026-10-01 (M12 'no 180 degree turns like that'); designer R631, C15"
+home = "fransys_layout.core.topology_fans:attached_pin"
+gate = ["tests/test_port_line_cards.py::test_every_card_pin_neighbour_stands_on_its_pin"]
+parent = "G06-WIRES"
+
+[[rule]]
+id = "JOG-NEST"
+layer = "default"
+applies_to = "every nested jog of one page"
+rule = "Nested jogs of one page take distinct grid rows; a group with no free row is a lost route and becomes a reference pair."
+source = "designer R428, R1219, R1473"
+home = "fransys_layout.core.route_wires:nest_jogs"
+gate = ["tests/test_corpus_drawing_invariants.py::test_no_two_jog_rows_of_different_nets_share_a_grid_row_over_one_x_range"]
+parent = "G06-WIRES"
+
+[[rule]]
+id = "ROUTING-DOT"
+layer = "default"
+applies_to = "every T of a bundle conductor"
+rule = "A bundle conductor gets its dot at every T like any wire."
+source = "today's engine; owner 2026-10-18"
+home = "fransys_layout.core.route:route_page"
+gate = [
+    "packages/fransys-layout/tests/core/test_junctions.py::test_a_bundle_conductor_gets_its_dot_at_a_t_like_any_wire",
+]
+parent = "G06-WIRES"
+
+# Conductors that run together are one trunk with a lane per conductor and one fan at each end. Cables pending CABLE-TRUNK (KI-171): a cable's cores still draw as separate wires.
+[[rule]]
+id = "G07-BUNDLES"
+layer = "default"
+applies_to = "every multi-conductor connection"
+rule = "A cable, harness or pole path draws as one trunk at wire pitch with a fan per end toward the far end; a lane swap is one crossing; each lane is a line of its own net from its first tap to its last; a black-box end stops at the outline; at a cut one arrow per bundle, on the lane with a pin on both pages."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL)"
+home = "fransys_layout.core.route_trunk:trunk_wires"
+
+# whole-class test: every cable, harness and pole path on a page: one trunk with n lanes, one fan per end, crossings equal lane-order mismatches
+[[rule]]
+id = "BUNDLE"
+layer = "default"
+applies_to = "every multi-conductor connection"
+rule = "One trunk with lanes at wire pitch; one fan per end toward the far end; a lane swap is one crossing; a black-box end stops at the outline. Each conductor of the trunk is a line of its own net from its first tap to its last tap. Lane ends: BUNDLE-LANE-END; the cut arrow: BUNDLE-ARROW."
+source = "owner 2026-10-11, 2026-10-14, 2026-10-15, 2026-10-23, R544, R545, R550"
+home = "fransys_layout.core.route_trunk:trunk_wires"
+gate = ["tests/test_trunk_lane_ends_corpus.py::test_every_lane_line_ends_at_a_tap_of_its_pole"]
+parent = "G07-BUNDLES"
+
+[[rule]]
+id = "FAN-HUB-ONE-CONDUCTOR"
+layer = "default"
+applies_to = "every free-sided element on a net of a fan"
+rule = "A free-sided element stands inline between two ends it has conductors to; with one conductor to a leg's head pin it stands over the trunk at that leg, as a hub does, only when the fan hangs (has no driver at its foot; in a driven fan it is a leaf); with none it is a leaf with its own lane (CHAIN-FROM-HEAD). In a fan with no driver the hub is the first through wired to a leg's head pin, whichever it is in the net's order, so that every lane of the fan meets its one trunk at the same stack index."
+source = "designer R2628, R2629, R2644, layout-0603; cited: R3579"
+home = "fransys_layout.core.topology_fans:deal"
+gate = [
+    "packages/fransys-layout/tests/core/test_topology_fans.py::test_a_through_with_one_conductor_to_a_leg_head_stands_over_the_trunk_of_a_hanging_fan_only",
+    "packages/fransys-layout/tests/core/test_topology_fans.py::test_a_through_stands_over_a_leg_it_has_conductors_to_and_the_rest_take_lanes_of_their_own",
+    "packages/fransys-layout/tests/core/test_topology_fans.py::test_hub_with_no_driver_heads_the_first_leg_and_others_stay",
+]
+parent = "G07-BUNDLES"
+
+[[rule]]
+id = "BUNDLE-ARROW"
+layer = "default"
+applies_to = "every cut trunk"
+rule = "At a cut one arrow for the bundle. Every end of one reference names a pin of one net, the arrow's lane; a cut that no lane crosses draws no arrow. The arrow's lane is the first net of the fan's pole order with a pin on each page its arrow joins. A fan cut twice draws two stars, one per cut. Fans that meet a common symbol form one bundle for a marker's stand: it may stand beside their lanes. An arrow stands at both its ends or at neither (BUNDLE-LANE-END). A lane runs to an end when it has a pin on that end's page, on that end's side of the cut; a lane with no pin on the page keeps its place. A fan whose hub is copied has no arrow at a page cut (PAGE-CUT), so at a row cut only the pins on that page count. A lane joins `also` only when it runs to both ends that name a pin. No cut end of a lane lists the far pins of its net: the wires and the pairs between a lane's pieces show them (CUT-CONTINUATION)."
+source = "designer R544, R545, R547, R550, R1007, R1061, R1488, R1902, R1904, R2252, R3564; cited: R1682; rule-text cites: owner 2026-11-22"
+home = "fransys_layout.core.cut_ends:lane_ends"
+gate = [
+    "packages/fransys-layout/tests/core/test_cut_refs_lane.py::test_an_arrow_names_a_lane_and_pins_that_stand_on_each_ends_page_and_side_where_any_crossing_lane_does",
+    "packages/fransys-layout/tests/core/test_cut_refs_lane.py::test_a_copied_fan_has_no_arrow_whose_end_lies_on_another_page",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_every_conductor_of_a_cut_fan_is_drawn_whole_or_carried_at_both_ends_by_a_reference",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_one_stub_per_pin_with_no_leg_line_stands_on_its_own_poles_lane_end",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_a_pin_gets_a_leg_only_when_a_conductor_leaves_its_lane_or_no_pair_joins",
+    "packages/fransys-layout/tests/core/test_cut_refs_lane.py::test_both_ends_of_an_arrow_name_pins_of_one_lane",
+    "packages/fransys-layout/tests/core/test_cut_refs_lane.py::test_an_arrow_end_drops_a_lane_whose_pins_on_its_page_all_lie_on_the_other_side_of_the_cut",
+    "packages/fransys-el/tests/test_marker_groups.py::test_a_fans_two_cuts_are_two_groups",
+    "tests/test_rule_bundle_reference_lane.py::test_each_salt_draws_one_net_per_reference",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_marker_stands_beside_the_lanes_of_every_fan_that_meets_its_symbol",
+]
+parent = "G07-BUNDLES"
+
+[[rule]]
+id = "BUNDLE-LANE-END"
+layer = "default"
+applies_to = "every lane of a trunk"
+rule = "A lane runs to the cut end when its net continues; it stops at its last tap when it only branches. No trunk line is drawn where its lane has no tap beyond that point, and none touches the footprint of a symbol its fan does not attach to. The cut end of an arrowed lane lies outside the footprints its fan attaches to, and reachable along clear track from its fan's own symbols. An arrow pair stands at both ends or at neither; a lane whose arrow does not stand ends at its hull. A lane its cut end bundles runs on to the cut end past a leg of its own. A bundle lane with one tap on a row, drawn with no length while another lane of the trunk is drawn, draws no drop: the tap joins nothing on that row (CL1). A leg-class stub end that stood no leg line is a trunk end from the next cut (MARKER-FREE-SIDE)."
+source = "owner 2026-10-23; the trunk clause moved from ROUTING (designer R631, C6); designer R1488; cited: R936, R2714, R1904, R3472"
+home = "fransys_layout.core.route_trunk:trunk_wires"
+gate = [
+    "tests/test_trunk_keepout.py::test_no_trunk_line_crosses_a_fan_symbol_keepout",
+    "tests/test_trunk_clear_corpus.py::test_no_trunk_lane_touches_a_foreign_footprint",
+    "packages/fransys-layout/tests/core/test_trunk_band.py::test_a_keep_under_any_one_lane_pushes_the_trunk",
+    "packages/fransys-layout/tests/core/test_trunk_band.py::test_the_hard_order_decides_the_side_of_the_push_not_the_trunks_side",
+    "tests/test_trunk_lane_ends_corpus.py::test_every_lane_line_ends_at_a_tap_of_its_pole",
+    "tests/test_placement_marker_counts.py::test_every_arrow_marker_lies_outside_every_footprint",
+    "packages/fransys-layout/tests/core/test_trunk_lane_ends.py::test_an_arrowed_end_is_reachable_along_clear_track_or_stays_at_its_own_symbols",
+    "packages/fransys-layout/tests/core/test_trunk_lane_ends.py::test_no_lane_end_lies_past_its_last_tap_without_a_standing_arrow",
+    "tests/test_trunk_lane_ends_corpus.py::test_every_lane_an_arrow_bundles_runs_on_to_the_arrow_past_its_own_leg",
+]
+parent = "G07-BUNDLES"
+
+[[rule]]
+id = "CONNECTOR-HEAD"
+layer = "default"
+applies_to = "every mated connector's pin table"
+rule = "A mated connector's pin table carries one connector-head above its cells, drawn as a cable head is. The head's lines print the connector box text: designation, MPN, and the name when it differs. A connector head is five slots high: designation, part, name, description and where, each left blank when its text is empty; it does not stretch."
+source = "designer R1739, R1644, R1917; R3608"
+home = "electrical_symbols: connector-head.toml"
+gate = [
+    "packages/electrical-symbols/tests/test_table_symbols.py::test_connector_head_lies_before_the_first_pin_cell_and_follows_the_cuts",
+]
+parent = "G07-BUNDLES"
+
+# A power potential is a symbol at the pin, not a wire; only the supply bar prints its name.
+[[rule]]
+id = "G08-POWER"
+layer = "default"
+applies_to = "every pin on a power potential"
+rule = "A power net of three or more ports joined by wires ends in rail symbols at each pin; a bridge never counts and never draws, except one between two flagged terminals, which stays joined by potential; two ports is a wire, PE as 24 V and GND; a conductor between two power pins stays symbols only when some drawing set draws both ends under one printed identity (`derive.power_identity`), else it and every conductor sharing a pin with it is a wire, routed with the reference fallback; a pin whose drawn conductor lands on a flagged rail terminal stays a stand (RAIL-CLOSURE); a rail is a declared group (`rail=True`); an unflagged terminal draws as a terminal, a PE one too: its two sides are no link, so a wire to it is a wire with no earth symbol, and `d.earth` draws one symbol only on a pin that ends no conductor, a terminal only it joins being spare; bridges are listed in the terminal table, never drawn; with `[export] hide_pe` every PE-net conductor, every unflagged PE terminal it reaches and the PE symbols on device pins, with their markings, are left off the drawing sheets and the lists keep them (a flagged PE terminal never draws) (HIDE-PE); a supply net behind a protective device prints its supply name and the tag of the nearest such device, `24 V -F2` (`derive.facts.protected`), and two nets that share one name with no unique device between them are refused (RAIL_IDENTITY_SHARED); a unit boundary terminal on a power potential is the unit's interface and is drawn where its parent draws the boundary (layout-0120); only the supply bar prints, above the T (and a ground symbol only under the source qualifier, `derive.rail_source_unit`), in a box measured from the text (TEXT-BOX-MEASURED); the bar stays one size and a longer name is never refused. Every conductor sharing a pin is a wire. A conductor that ends at a flagged rail terminal is drawn by its drawn_by element at the pin and is never split away from the pin's stand. A power symbol stands only where a drawn conductor ends or `d.earth` lists the pin: a device pin or terminal side no drawn conductor reaches draws no symbol, of any kind (`derive.power.has_drawn_end`). A boundary rail wire ends at the receiving terminal with no power symbol; the reader finds the source at the wire's far end."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL); owner 2026-10-25, R885, R888; owner 2026-11-03 (R1557, amended R1619) \"all text boxes should be measured from the text, that should be easy anyway, as its a symdef function\"; cited: R3641, R3670, R3699, KI-1453, R4001, R4002, R1830, R1976, R2589, R3871, R4670, R4835, R3888, R3900"
+home = "fransys_model.derive.power:power_kind"
+gate = [
+    "tests/test_rule_power_net_rail_terminals.py::test_no_rail_terminal_is_drawn_or_stands_a_power_symbol",
+    "tests/test_anchors_meet_nothing.py::test_no_anchored_item_overlaps_in_a_case",
+    "packages/fransys-layout/tests/core/test_anchors_markers.py::test_a_pose_on_a_marker_box_is_skipped_for_the_next",
+    "packages/fransys-layout/tests/core/test_anchors_markers.py::test_anchors_are_posed_by_pin_position_not_by_id",
+    "packages/fransys-layout/tests/core/test_anchors_markers.py::test_an_anchor_that_fits_nowhere_is_a_finding_that_names_it",
+    "tests/field_cases/test_a_wide_controller_row_leaves_no_column_past_the_content_box.py::test_a_bridged_strip_draws_each_terminals_own_wires_and_no_route_fails",
+    "tests/field_cases/test_a_fanned_pe_pin_wired_across_a_units_boundary_draws_every_end.py::test_a_fanned_pe_pin_wired_to_a_units_boundary_pin_draws_both_ends",
+    "packages/fransys-model/tests/derive/test_stands.py::test_a_symbol_prints_its_text_for_a_supply_its_rails_and_source_for_a_ground_and_pe_for_earth",
+    "packages/fransys-model/tests/derive/test_stands.py::test_a_bridged_pin_draws_no_power_symbol_and_only_its_real_wires",
+    "packages/fransys-model/tests/derive/test_stands.py::test_a_flagged_rail_keeps_its_symbols_at_each_device_pin_whose_terminal_is_bridged",
+    "packages/fransys-model/tests/derive/test_stands.py::test_a_flagged_pe_strip_keeps_its_symbols_at_each_device_pe_pin",
+    "packages/fransys-model/tests/derive/test_stands.py::test_a_pin_wired_to_a_bridged_terminal_prints_the_potential_of_the_whole_net",
+    "packages/fransys-model/tests/derive/test_stands.py::test_a_port_that_ends_a_boundary_rail_wire_maps_to_the_inside_pins_that_stand_its_symbol",
+    "tests/field_cases/test_power_text_stays_in_content_box.py::test_two_flagged_rails_of_different_potential_print_their_potential",
+    "packages/fransys-model/tests/derive/test_stands.py::test_hide_pe_leaves_out_exactly_the_pe_conductors_and_the_lists_keep_them",
+    "packages/fransys-model/tests/derive/test_stands.py::test_hide_pe_draws_no_protective_earth_and_every_other_connection_with_cnd_0",
+    "tests/field_cases/test_hide_pe_leaves_every_pe_net_conductor_and_unflagged_pe_terminal_off_the_sheets.py::test_hide_pe_draws_no_pe_terminal_or_conductor_and_the_lists_keep_them",
+    "packages/fransys-model/tests/derive/test_stands.py::test_a_net_behind_two_fuses_prints_its_nearest_device_and_the_supply_net_prints_plain",
+    "packages/fransys-model/tests/derive/test_stands.py::test_a_net_reached_through_two_fuses_at_one_distance_prints_its_plain_name",
+]
+
+# whole-class test: every power pin on every page shows its symbol continuing the pin's direction; a text only on supply bars
+[[rule]]
+id = "POWER-NET"
+layer = "default"
+applies_to = "every pin on a power potential"
+rule = "A rail terminal inside a unit and the conductors that bond it are not drawn. A device pin wired to a rail terminal, or to another power pin, draws the rail's symbol, and no wire joins two such pins; the wire list keeps the wire. The anchored symbol's direction: POWER-SYMBOL-DIRECTION."
+source = "owner 2026-10-02, 2026-10-05, 2026-10-14; 2026-10-02 'no 180 bending', R538; owner 2026-10-26 (Q-A)"
+home = "fransys_model.derive.power:power_kind"
+gate = [
+    "tests/test_rule_power_net_rail_terminals.py::test_no_rail_terminal_is_drawn_or_stands_a_power_symbol",
+    "tests/test_anchors_meet_nothing.py::test_no_anchored_item_overlaps_in_a_case",
+    "packages/fransys-layout/tests/core/test_anchors_markers.py::test_a_pose_on_a_marker_box_is_skipped_for_the_next",
+]
+parent = "G08-POWER"
+
+# Nothing scales and nothing is lost at a page edge: what does not fit is cut at the fewest conductors, each cut a reference pair.
+[[rule]]
+id = "G09-PAGE"
+layer = "default"
+applies_to = "every page, column, group, box and reference marker"
+rule = "Atoms (a symbol, a top and bottom pin pair, a bundle, a mated pair) stay whole; a column taller than the page is cut into pieces that each fit; a wide box wraps; rows stack while they fit (PAGE-CUT); every page carries the same frame and title block and no ink leaves the content box; a conductor leaving the page ends in a marker that names its far end, on the pin's free side. The cut reads the placed row measure, the larger over the rounds; a page's first row taller than the page is refused unless unbreakable."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL); designer R2000 (layout-0569)"
+home = "fransys_layout.core.cut:cut_pages"
+gate = [
+    "tests/test_rule_marker_free_side.py::test_no_stub_stands_on_a_pin_whose_net_is_drawn_to_its_far_end",
+    "tests/test_corpus_drawing_invariants.py::test_the_invariant_counts_equal_their_ratchet_stock",
+    "packages/fransys-layout/tests/core/test_cut_tall.py::test_a_column_of_four_pages_is_cut_into_pieces_that_each_fit_one",
+    "tests/field_cases/test_a_column_taller_than_one_page_is_cut_into_columns_joined_by_tags.py::test_forty_contacts_in_series_build_with_no_overflow_and_every_contact_drawn",
+    "tests/test_page_recut.py::test_the_default_machine_panel_builds_with_no_page_over",
+    "tests/field_cases/test_a_second_output_card_for_the_valve_coils_builds_with_no_error.py::test_the_cut_row_fits_its_page_with_unused_pins_hidden",
+    "packages/fransys-layout/tests/core/test_widen.py::test_a_window_recorded_over_the_page_is_not_cut_as_one_row_and_an_unrecorded_one_is",
+    "packages/fransys-layout/tests/core/test_chain_column.py::test_a_tall_chain_folds_into_two_columns_with_a_tag_per_net",
+    "packages/electrical-symbols/tests/test_markers.py::test_a_turned_arrow_reads_along_the_wire_south_or_north",
+    "tests/field_cases/test_one_net_has_one_reference_colour_on_every_page.py::test_a_net_on_three_pages_has_one_fill_on_all_of_them",
+    "tests/field_cases/test_one_net_has_one_reference_colour_on_every_page.py::test_neighbouring_nets_have_different_fills",
+]
+
+# whole-class test: every reference marker on every corpus build: the wire and dot members that meet a marker box count down to 0 in the stock-equality test, and a planted wire ending in a marker box or on its edge raises WIRE_OVER_MARKER; no STUB stands on a pin whose net is drawn to its far end on the page (A1)
+[[rule]]
+id = "MARKER-FREE-SIDE"
+layer = "default"
+applies_to = "every reference marker and every wired pin"
+rule = "A pin whose net is drawn on its page to its far end carries no marker; a marker stands on its pin's free side, the side no drawn wire uses. No wire crosses a marker box (MARKER-BOX-CLOSED). A reference never lies on a wire of its own pin. A reference continues straight out of its pin (down at an S pin); its lead never bends. This clause is pending P4D-POSE. A mixed pin with no free side (ONE-SIDED-PIN, WHERE-WIRED) stands no marker on its own side: its undrawn conductors leave the trunk at the cut x by a leg of their own, one per pin, down below the bundle to a marker each, side by side; The legs cross the lower lanes at right angles, and a crossing is no join. A leg whose end would lie on another fan's trunk stands past it. A leg's run never lies along a footprint's pin tip; where no clear x lies before the first one on its lane, there is no leg: the loop hands that pin to the next cut, which ends it at the trunk end with the table's height held below the lane band. One pole has one end at a cut: a pole an arrow end stands for, but its lead, takes no stub of its own. A conductor whose far pin is a tap on its own fan's continued lane, in its drawn piece, is drawn: its pin takes no leg (CUT-CONTINUATION). A leg of a one-lane trunk whose stand lies inside the trunk span starts at its own stand, a T onto the trunk, never at the cut. A stub at a trunk end stands where its lane end stood at placement; a lane end that found no stand files MARKER_UNPLACED, never a silent stand."
+source = "owner 2026-10-23 (0.21.0-r2 review); owner 2026-10-25 (R887, 'From the cut, crossing'); owner 2026-11-22 (R3564, R3565); cited: R2062, R1299, R1816, R1818, R3472, R3484, R4113, R4122, R4144, R4301"
+home = "fransys_layout.core.cut_ledger:account"
+gate = [
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_trunk_end_stub_whose_lane_end_found_no_stand_is_marker_unplaced",
+    "packages/fransys-el/tests/test_drawing_invariants.py::test_a_wire_that_runs_through_its_own_markers_box_before_its_port_raises_wire_over_marker",
+    "tests/test_rule_marker_free_side.py::test_no_stub_stands_on_a_pin_whose_net_is_drawn_to_its_far_end",
+    "tests/test_rule_marker_free_side.py::test_every_conductor_of_a_pin_is_a_drawn_wire_or_has_a_reference",
+    "tests/test_rule_marker_free_side.py::test_every_marker_stands_on_a_side_no_drawn_wire_leaves_by",
+    "tests/test_rule_marker_free_side.py::test_every_undrawn_conductor_of_a_one_sided_mixed_pin_has_a_reference",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_a_pin_gets_a_leg_only_when_a_conductor_leaves_its_lane_or_no_pair_joins",
+    "packages/fransys-layout/tests/core/test_arrow_reserve.py::test_a_leg_stands_past_another_fans_trunk_it_would_end_on",
+    "packages/fransys-layout/tests/core/test_arrow_reserve.py::test_a_legs_run_never_lies_along_a_foreign_pin_tip",
+    "tests/test_corpus_drawing_invariants.py::test_the_invariant_counts_equal_their_ratchet_stock",
+]
+parent = "G09-PAGE"
+
+# whole-class test: the OVERLAP count of every corpus build is a falling stock (tests/test_corpus_drawing_invariants.py), with the unit cases of the grouping
+[[rule]]
+id = "MARKER-STAGGER"
+layer = "default"
+applies_to = "every reference marker and every pin flag"
+rule = "Markers on one side of a page whose boxes overlap stand staggered; no marker box shares ink with another; except at the last stand of a fed end, counted by WIRE_OVER_MARKER/OVERLAP."
+source = "designer R1030 from R1021 (pump-station OVERLAP 39); layout-0593"
+home = "fransys_layout.core.hang_levels:staggered"
+gate = [
+    "tests/test_corpus_drawing_invariants.py::test_the_invariant_counts_equal_their_ratchet_stock",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_markers_on_neighbouring_rows_whose_boxes_overlap_stand_one_box_apart",
+    "packages/fransys-layout/tests/core/test_hang_levels.py::test_each_group_of_overlapping_flags_steps_by_its_own_longest_box",
+]
+parent = "G09-PAGE"
+
+# whole-class test: each marker the stagger cannot place clear stands at its preferred place and files one MARKER_STOOD_BLOCKED, once per stood marker, from the last round only
+[[rule]]
+id = "MARKER-STANDS-BLOCKED"
+layer = "default"
+applies_to = "every reference marker with no clear place on its page"
+rule = "A fed stub at a leg or trunk end whose first slot is blocked steps out along its side to the next free slot on a short lead wire from its stand (route_leads.lead_wires). A marker with no free slot stands at its preferred place while its drawn box is inside the page, and is reported as MARKER_STOOD_BLOCKED (INFO, looks class): one finding per stood marker, from the final round only, naming the marker and its page. A marker with no place inside the page is dropped as MARKER_UNPLACED."
+source = "owner 2026-12-06 R4658 (STAND-REPORTS: stood markers are reported)"
+home = "fransys_layout.core.text_markers:_slot"
+gate = [
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_marker_with_every_slot_refused_stands_at_its_first_and_asks_room",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_marker_fed_by_a_fixed_wire_stands_unmoved_at_its_stand_and_only_a_stand_off_the_page_is_refused",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_leg_stub_touches_a_hanging_box_and_a_fed_stub_steps_past_a_foreign_wire_and_stands_with_no_slot",
+    "packages/fransys-layout/tests/core/test_route_wires.py::test_a_fed_stub_that_stepped_out_gets_a_straight_lead_from_its_stand_to_its_box",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_stub_at_its_mating_port_stands_blocked_only_where_its_box_meets_a_keep",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_an_arrow_at_a_lane_end_that_stands_blocked_files_one_marker_stood_blocked_and_a_clear_one_none",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_tag_pair_whose_second_end_has_no_clear_slot_inside_the_page_stands_whole",
+    "packages/fransys-layout/tests/core/test_fallbacks.py::test_a_case_of_two_rounds_files_one_marker_stood_blocked_per_stood_marker",
+    "packages/fransys-layout/tests/core/test_place_lanes.py::test_a_walked_end_stopped_by_a_wire_it_cannot_cross_is_blocked_and_a_clear_one_is_not",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_two_stubs_of_one_net_at_different_stands_do_not_overlap",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_wire_of_the_stubs_own_net_may_still_pass_its_box",
+]
+parent = "G09-PAGE"
+
+# whole-class test: every page: no atom crosses an edge; every cut conductor has its pair; no ink outside the content box
+[[rule]]
+id = "PAGE-CUT"
+layer = "default"
+applies_to = "every page, column, group, box"
+rule = "Atoms stay whole; a cut falls at the fewest conductors with a reference pair each; a column taller than the page is cut into pieces that each fit it, a tag pair at every cut, none for a copied terminal (it is drawn on each page); tag refs of one net that share a pin are one star and a pin holds one tag of its net (layout-0666); columns continue; a wide box wraps; a card keeps only the pieces of a cut column that meet its pins, the others follow it as free columns (layout-0602); a page is filled before the next begins: any row that fits under the rows above stands there, whatever its height; rows share a top and a row is as tall as its tallest item; a block that stands in several rows is as tall as its tallest row (layout-0644); nothing scales. A flag step holds the measured ink of what stands in it; a hung stub's room is where it hangs."
+source = "owner 2026-09-24, 2026-10-02, 2026-10-08, 2026-10-14, 2026-10-15, 2026-10-18, R3150 (owner 2026-11-21), R3173, designer R3805"
+home = "fransys_layout.core.cut:cut_pages"
+gate = [
+    "packages/fransys-layout/tests/core/test_cut_tall.py::test_a_column_of_four_pages_is_cut_into_pieces_that_each_fit_one",
+    "tests/field_cases/test_a_column_taller_than_one_page_is_cut_into_columns_joined_by_tags.py::test_forty_contacts_in_series_build_with_no_overflow_and_every_contact_drawn",
+    "tests/test_page_recut.py::test_the_default_machine_panel_builds_with_no_page_over",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_a_tag_pair_that_a_copy_of_its_net_ends_at_one_of_its_pins_is_not_planned",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_tag_refs_of_one_net_that_share_a_pin_join_into_the_first_and_the_reader_still_finds_every_partner",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_two_stars_a_pair_joins_become_one_and_disjoint_stars_and_other_nets_stay",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_the_three_tags_at_one_pin_of_bank_80_are_one_star_with_one_end_at_that_pin",
+    "packages/fransys-layout/tests/core/test_cut_refs.py::test_no_star_holds_two_pins_of_one_drawn_piece_a_star_joins_by_pin_and_never_through_a_piece",
+    "packages/fransys-layout/tests/core/test_cut_dp.py::test_a_row_stands_under_the_first_while_it_fits_whatever_its_height",
+]
+parent = "G09-PAGE"
+
+# whole-class test: a card on a bare hub (and on a card with columns) stands after it in the host's pin order; a chain keeps its order
+[[rule]]
+id = "BARE-CARD-2"
+layer = "default"
+applies_to = "every card block with no column and no fan host that is wired by box pins to one card block"
+rule = "A card block with no column and no fan block that reaches it stands right after the one card block, bare or not, all its box-pin ends go to, and the cards of one host stand in the host's pin order. A bare host counts only when its other peers are all one-peer cards; a card of a chain, wired to two or more boxes, keeps its order and the unit's end."
+source = "designer R2159 item 1 (owner 2026-11-09), layout-0580; cited: R2099"
+home = "fransys_layout.core.order_bare:seat_bare_cards"
+gate = [
+    "packages/fransys-layout/tests/core/test_lone_card.py::test_cards_wired_to_one_bare_card_follow_it_in_its_pin_order",
+    "packages/fransys-layout/tests/core/test_lone_card.py::test_a_card_in_a_chain_keeps_the_tag_order",
+]
+parent = "G09-PAGE"
+
+# whole-class test: a justified row of two and of four blocks: every gap between blocks and at the two page edges holds the same extra
+[[rule]]
+id = "ROW-SPREAD"
+layer = "default"
+applies_to = "every justified row of blocks"
+rule = "A row spreads its slack equally over every gap, the two page edges included."
+source = "owner 2026-10-15 and 2026-10-24 (R739)"
+home = "fransys_layout.core.pack_row:build_row_graph"
+gate = [
+    "packages/fransys-layout/tests/core/test_pack_row.py::test_a_justified_row_spreads_its_slack_equally_edges_included",
+]
+parent = "G09-PAGE"
+
+# whole-class test: every symbol origin and wire end of the KI-318 anchor page stands on the wiring grid
+[[rule]]
+id = "ROW-ON-GRID"
+layer = "default"
+applies_to = "every column, box pin and symbol the row solver places"
+rule = "The row solver's positions are whole wiring cells: the symbol layer grows each body and keep-out reach outward to the grid once, so the graph sums whole cells and a lead and the rail it meets share one x."
+source = "designer R1614, R1693 (2026-11-04), owner 2026-10-24 (drawings can move)"
+home = "fransys_layout.symbols._grid:to_reach"
+gate = [
+    "packages/fransys-layout/tests/core/test_constraints.py::test_longest_path_keeps_each_distance_as_given",
+    "tests/field_cases/test_a_coil_driven_by_a_channel_hangs_under_it_on_a_wide_row_spacing.py::test_every_symbol_origin_and_wire_end_x_stands_on_the_wiring_grid",
+    "packages/fransys-layout/tests/core/test_place_span.py::test_a_spans_band_is_the_room_the_solve_held_for_its_trunk",
+]
+parent = "G09-PAGE"
+
+# whole-class test: every PDF page: identical frame and title-block elements; the sheet of its kind; ink inside the inset; every drawing: every body and text inside the content box (OUT_OF_PAGE, pinned per case in tests/test_corpus_drawing_invariants.py)
+[[rule]]
+id = "PAGE-FRAME"
+layer = "default"
+applies_to = "every PDF page"
+rule = "The same frame and title block with one page cell; sheet per kind; margin, bands and inset from settings; no content leaves the page frame. The reference band, top and bottom of the content at constant height, is page-frame data of the sheet, not reserved text room."
+source = "owner 2026-09-22, 2026-09-23, 2026-10-13; cited: R631; rule-text cites: owner 2026-10-01 (page-frame data, not reserved text room)"
+home = "electrical_symbols.sheet:frame_border"
+gate = ["tests/test_corpus_drawing_invariants.py::test_the_invariant_counts_equal_their_ratchet_stock", "packages/fransys-el/tests/test_drawing_invariants.py::test_page_frame_bank8_has_nothing_outside_the_content_box"]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "CHAIN-COLUMN-TALL"
+layer = "default"
+applies_to = "every path taller than its column"
+rule = "A path taller than its column continues at the top of the next column, then the next sheet, with one marker pair per wire; the cut falls between elements. This is the PAGE-CUT rule for a chain."
+source = "owner 2026-10-14 (page f); designer R631, C4"
+home = "fransys_layout.core.topology_boxchain:box_chains"
+gate = [
+    "packages/fransys-layout/tests/core/test_chain_column.py::test_a_tall_chain_folds_into_two_columns_with_a_tag_per_net",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "ROTATED-REFERENCES"
+layer = "default"
+applies_to = "every dense row of pins whose wires leave the page"
+rule = "Each link marker's reference text runs vertically along its stub, reading bottom to top, so each marker is one text height wide. Pending: the one-text-height width is the symbol's fixed box today, not derived from the text."
+source = "owner 2026-10-01"
+home = "fransys_render.draw:_symbol"
+gate = [
+    "packages/electrical-symbols/tests/test_markers.py::test_a_turned_arrow_reads_along_the_wire_south_or_north",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "REFERENCE-TINTS"
+layer = "default"
+applies_to = "every net reference marker in the PDF"
+rule = "A net reference gets one of eight light tints (fill; black text), the same net the same tint on every page; the text is unchanged. The tint set is fixed (REF_TINTS) and none may read as a wire colour of the WIRE-COLOUR table. The overview zooms to individual pins and highlights what a clicked pin connects to. Follow-up (known-issue entry): the check that a tint never reads as a wire colour, and the overview highlight in the tint (it uses the accent colour today)."
+source = "owner 2026-10-15 (OVERVIEW-PINS: T1, U1, V1); cited: R631"
+home = "fransys_el.ref_tints:REF_TINTS"
+gate = [
+    "tests/field_cases/test_one_net_has_one_reference_colour_on_every_page.py::test_a_net_on_three_pages_has_one_fill_on_all_of_them",
+    "tests/field_cases/test_one_net_has_one_reference_colour_on_every_page.py::test_neighbouring_nets_have_different_fills",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "PAGE-NUMBER"
+layer = "default"
+applies_to = "every printed page number"
+rule = "A page prints one number, its place in its PDF counted from 1 on the first page, the cover included; the title block, every reference, the index, the outline and the viewer print it."
+source = "owner 2026-11-06: \"the sheet and page was very confusing, so we need to use only one number for what page/sheet we are on in the pdf\"; designer R1830"
+home = "fransys_model.derive.page_reference_text:page_reference_text"
+gate = [
+    "tests/test_end_to_end.py::test_a_cited_page_is_the_pdf_page_that_holds_its_partner",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "IEC-WORDS"
+layer = "default"
+applies_to = "every printed page, list or column heading"
+rule = "A printed page, list or column heading uses the IEC term for its concept, with its source in the decision record."
+source = "owner R4807: \"sort this out properly, according to iec terms and concepts and describtions\"; designer R4816; decision 0664"
+home = "fransys_model.derive.page_headings:page_headings"
+gate = [
+    "packages/fransys-model/tests/derive/test_page_headings.py::test_the_printed_words_are_pinned",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "COVER-REVISIONS"
+layer = "default"
+applies_to = "a document's cover and its revision table"
+rule = "The revision table fills the cover and continues on the following pages with its header repeated; no row is cut. Pages after it count on."
+source = "designer R2334 and R2336 (consumer break COVER_OVERFLOW, 2026-11-14): Typst is the only page counter; the facade stores its count of the front matter as a model value"
+home = "fransys_model.derive.page_reference_text:front_pages"
+gate = [
+    "tests/field_cases/test_a_cover_revision_table_keeps_a_gap_above_the_title_block.py::test_a_drawing_page_counts_every_cover_page_whatever_the_history_length[18-A3]",
+    "tests/field_cases/test_a_cover_revision_table_keeps_a_gap_above_the_title_block.py::test_a_drawing_page_counts_every_cover_page_whatever_the_history_length[40-A3]",
+    "tests/field_cases/test_a_cover_revision_table_keeps_a_gap_above_the_title_block.py::test_a_drawing_page_counts_every_cover_page_whatever_the_history_length[18-A2]",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "PDF-LINKS"
+layer = "default"
+applies_to = "every printed reference to a place in the same PDF: a marker line and a where line"
+rule = "Each reference line is one invisible link over its text box that jumps to the cell of its target on that page, a cell of its own page too; a reference into another PDF, or an off stub's own line, has none."
+source = "owner 2026-11-09: \"i want that refrence text to be clickable, so it jumps to the other terminal copy ... i want to be able to click on all refrences that points to the same pdf and jump to where that refrence goes\"; designer R2077, R2081"
+home = "fransys_model.derive.page_nav:reference_links"
+gate = [
+    "tests/test_page_nav.py::test_every_marker_line_is_a_link_over_its_box_landing_on_its_cell_even_on_the_same_page",
+    "tests/test_page_nav.py::test_every_where_line_of_a_terminal_copy_is_a_link_over_its_text_landing_on_the_copy",
+    "tests/test_page_nav.py::test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page",
+    "tests/test_page_nav.py::test_a_marker_whose_partner_is_in_another_pdf_has_no_link",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "PAGE-TITLE"
+layer = "default"
+applies_to = "every page title"
+rule = "A page title joins the entries of the groups drawn on the page, a nested unit by its title, in authored order; then first to last when one unit; then the lead and n more; the frame prints the first that fits. A terminal copy adds no group (fransys_layout.core.cut:_drawn_groups, layout-0605)."
+source = "owner 2026-10-24 (R722, R733, R747)"
+home = "fransys_model.derive.page_titles:page_title_forms"
+gate = [
+    "tests/test_page_title_forms.py::test_page_title_is_the_first_form",
+    "tests/field_cases/test_a_terminal_copy_adds_no_group_to_a_page_title.py::test_the_page_that_draws_only_a_strip_copy_of_a_group_is_not_titled_by_it",
+    "tests/test_corpus_drawing_invariants.py::test_every_page_title_names_only_groups_with_ink_on_its_page",
+    "tests/test_page_title_forms.py::test_one_label_under_two_unit_prefixes_stands_in_one_place_on_every_sheet",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "ROW-WRAP"
+layer = "default"
+applies_to = "every net whose row wraps to a lower band on one page"
+rule = "A row that wraps to a lower band on the same page continues by an arrow pair naming the other band's cell; a sanctioned form beside CROSS-HALF-TAGS, and the only same-page reference besides it. A parted joint whose pieces share a page gets a TAG pair on its net (layout-0663)."
+source = "owner 2026-10-25 (Same-page arrows), designer R847; owner 2026-10-26, 2026-10-27, designer R4628, R4629"
+home = "fransys_layout.core.cut_refs:references"
+gate = [
+    "tests/field_cases/test_power_symbols_on_a_dc_supply.py::test_an_ac_supply_draws_no_power_symbol",
+    "tests/test_cut_stub_both_halves.py::test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag",
+]
+
+[[rule]]
+id = "CROSS-HALF-TAGS"
+layer = "default"
+applies_to = "every net with ends on both halves of a two-sided card and no terminal; every box whose pins are all power pins"
+rule = "A net whose box pins stand on both halves of one two-sided box, or whose pin on one half meets a column hung on the other, and that has no terminal, is a tag pair, never a wire round the box (core option tag_across_body, layout-0440); el gives one TAG_ACROSS_BODY per box that names the coils to stand side by side (el-0081). On a card too wide for its page, a column of the other edge that shares a net with the kept columns of a cut edge has no path round the card: it stands on a later page, joined by a tag pair (el-0101). A box whose pins are all power pins puts them all on N, with a straight riser for the return; boxes with signal pins keep DC supply on N and ground on S: `fransys_model.derive.box_sides.pinned_box_sides`."
+source = "owner 2026-10-18 (page 2, B1 and C1)"
+home = "fransys_layout.core.blocks_card:_spill"
+gate = [
+    "tests/field_cases/test_a_net_across_the_halves_of_a_card_is_a_tag_pair.py::test_the_net_across_the_halves_is_two_tags_and_no_wire_round_the_box",
+    "tests/field_cases/test_a_net_across_the_halves_of_a_card_is_a_tag_pair.py::test_the_net_across_the_halves_warns_once_and_names_pins_below",
+    "tests/field_cases/test_a_box_pin_wired_to_a_box_pin_or_one_coil_pin_routes.py::test_a_wire_between_box_pins_or_to_one_coil_pin_routes",
+    "packages/fransys-model/tests/derive/test_pinned_box_sides.py::test_a_box_of_power_pins_only_has_every_pin_on_n",
+    "tests/field_cases/test_a_net_across_the_halves_of_a_card_is_a_tag_pair.py::test_a_net_across_a_full_width_card_is_drawn_whole",
+    "packages/fransys-layout/tests/core/test_blocks_card.py::test_a_column_behind_a_cut_edge_that_shares_a_net_with_it_spills",
+]
+parent = "G09-PAGE"
+
+# Every drawn text is a measured box, placed by one function after the fixed wires and markers and before the A* wires; no text overlaps an earlier box, and a text with no room recuts or demands LABEL_NO_ROOM (layout-0623).
+[[rule]]
+id = "G10-TEXT"
+layer = "default"
+applies_to = "every text a drawing prints"
+rule = "Every drawn text is a box that symdef measures once, placed by fransys_layout.core.annex:place_labels after the fixed wires and markers and before the A* wires. It shares no interior with a body, slot ink, frame edge or title, fixed wire, marker, anchor or earlier text; a reference marker may cross its own unit's frame edge. A text with no room moves its symbol on by a recut, bounded by label_recut_limit, else the ERROR LABEL_NO_ROOM. A framed member's designation stands inside its frame, which grows. A turned designation stands at the end nearest its terminal. Drawing text is four cap heights, exact millimetres, one font."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL); amended by designer R2485 R2465 R2486 (order TEXT-KEEPS, layout-0623)"
+home = "fransys_layout.core.annex:place_labels"
+
+# whole-class test: every label of the seven standard cases stands in one of its owner's four body corners (TL first); no two labels on a page overlap unless LABEL_NO_ROOM names one
+[[rule]]
+id = "TAG-CORNERS"
+layer = "default"
+applies_to = "every label an owner carries (tag, marking, table)"
+rule = "A designation tag is an annex placed before routing and after the fixed wires, at the first free spot of one ladder that fransys_el passes: top left, bottom left, top right, bottom right, each at its corner and one wiring step (8) out (spec LABEL-PLACE). A strip terminal's tag has one rung more at each corner, one label height out along both axes, after rungs 1 to 12: rungs a step apart overlap the 16-high tags of terminals one pitch over, and every rung that stood before stands where it did; no other owner has it. Between the second corner and the others stand the turned pair left of the body (rung 5 and 6), and rung 11 follows them: the tag turned 90 degrees, centred on the terminal's own height, on its left, used only when the other ten are blocked and before any widening. The owner's turned page-line rung (the tag point stays upright beside its terminal and, when the upright spots are blocked, the member's last candidate is the point upright plus the page line turned 90 degrees along the terminal's own wire) is built when a case needs it (piece TURNED-PAGE-LINE). Free is clearance.clear: no shared interior with a body, a fixed wire, a marker, an anchor or an earlier label, inside the content box; a corner or edge touch is clear; a spot that touches only within label_gap is taken last. Nothing stands further away: place_labels returns a spot it was given, or a demand; every ladder spot stands within max(label_gap, wiring grid) of the body box, a strip terminal's far rung within max(label_gap, label height). A tag stands as a wire keep that A* routes round and markers avoid, and does not move between rounds; a route it blocks becomes a reference pair, the tag stays. Its room is reserved at plan time in its row's size (block_reserves). A tag blocked at every spot demands room, the recut widens, and only a label still blocked after its recuts stays at its first spot, with a LABEL_NO_ROOM error that names it (layout-0515). A point text that has no room at its corners stands upright beside the body, along its wire (rung 12). A contact table takes its own order (CONTACT-TABLE)."
+source = "owner 2026-10-18, 2026-10-23, 2026-10-26, 2026-11-06; designer R327, R345, R353, R368, R631, R976, R977, R1118, R1129, R1162, R1446, R1450, R1812, R1813, R1849, R2665, R4008, R4182, R4183; cited: R4010, KI-752; cited: R1880; rule-text cites: owner 2026-11-06: 'Add centred turned (Recommended)'; owner 2026-11-20: \"c\" (rung 12)"
+home = "fransys_layout.core.annex:place_labels"
+gate = [
+    "tests/test_tag_corners_rule.py::test_every_kind_takes_top_left_then_the_next_corner_and_warns_when_none_is_free",
+    "tests/test_text_candidates_rule.py::test_every_label_stands_in_a_corner_and_no_two_overlap",
+    "packages/fransys-layout/tests/core/test_widen.py::test_a_label_blocked_at_every_candidate_widens_its_gap_before_it_is_a_finding",
+]
+parent = "G10-TEXT"
+
+# case test: a harness wire prints its end pair, then colour and cross_section; the author label returns by piece RETURN-WIRE-LABEL (SPEC API-022 section 5, 0469)
+[[rule]]
+id = "CABLE-CAPTION"
+layer = "default"
+applies_to = "every single wire of a detail or harness block"
+rule = "A detail or harness wire's caption is its two end designations, then colour and cross_section; an author label returns by piece RETURN-WIRE-LABEL."
+source = "owner 2026-10-26 (Q-C), designer R982, R994; rule-text cites: owner 2026-10-26"
+home = "fransys_model.derive.drawn_wires:block_wires"
+# harness lines are refused for now (R1216); the full gate returns with MATES-RETURN
+gate = [
+    "tests/field_cases/test_mate_refuses_a_function_that_is_not_a_connector.py::test_write_refuses_a_mate_and_a_harness_line",
+]
+parent = "G10-TEXT"
+
+# a contact table takes the first clear slack step below its coil (layout-0238 amended: its push-down functions are gone)
+[[rule]]
+id = "PLACE-36"
+layer = "default"
+applies_to = "the contact table of each coil"
+rule = "A contact table takes the first clear slack step below its coil, and its room joins the coil's row footprint only. A table keeps the room no pass reserves for it until its home is settled."
+source = "layout-0238 (amended), designer R996 3, R1000 2, R1004, R1016, R1035, R1041; cited: R339, R345"
+home = "fransys_el.placement_tables:is_table_spot"
+gate = [
+    "tests/test_text_candidates_rule.py::test_every_label_stands_in_a_corner_and_no_two_overlap",
+]
+parent = "G10-TEXT"
+
+# whole-class test: every such device on every page: one table, one entry per contact, N/A when undrawn, anchored BR or TR, heading only when stacked
+[[rule]]
+id = "CONTACT-TABLE"
+layer = "default"
+applies_to = "every device with contacts apart"
+rule = "One contact image per split device (a coil, a box device, an actuator's contact list): a text-sized table with cell, page and cell, or N/A; its own corner order is BR then TR; headed when stacked. 0.22 draws no contact table: no toggle, no table is built and no finding fires."
+source = "owner 2026-09-23, 2026-10-05, 2026-10-06, 2026-10-11, 2026-10-18, designer R339, R346, R353, R359; cited: R1458; rule-text cites: owner 2026-10-18 (corner order BR then TR)"
+home = "fransys_el.placement_tables:is_table_spot"
+gate = [
+    "tests/test_text_candidates_rule.py::test_every_label_stands_in_a_corner_and_no_two_overlap",
+]
+parent = "G10-TEXT"
+
+# whole-class test: every compiled PDF page: each capital one of four heights, each stroke a listed width, one font
+[[rule]]
+id = "SIZES"
+layer = "default"
+applies_to = "every glyph and stroke"
+rule = "Exact millimetres; four cap heights (fixed library heights, no setting); ISO 128 widths; one font."
+source = "ISO 3098, ISO 128; owner 2026-10-13"
+home = "packages/fransys/src/fransys/settings.toml::look"
+pending = "SIZES-OUT (values are settings.toml look data; Settings only loads them)"
+parent = "G10-TEXT"
+
+[[rule]]
+id = "BOX-CONTACT"
+layer = "default"
+applies_to = "every box device that also has a contact function"
+rule = "The box keeps its box-drawn functions (inputs on top, output below); the contact stands in the circuit it switches, labelled with the device tag and the box's position; under the box a contact image like a coil's says where each contact is drawn (one rule with CONTACT-TABLE)."
+source = "owner 2026-10-06 (A2)"
+home = "fransys_model.derive.coil_cells:coil_table_texts"
+gate = [
+    "tests/field_cases/test_box_device_contact_stands_in_its_circuit.py::test_the_contact_stands_in_k1s_circuit_and_shows_the_boxs_position",
+    "tests/field_cases/test_box_device_contact_stands_in_its_circuit.py::test_the_contact_prints_its_item_tag_over_the_boxs_cell",
+    "tests/field_cases/test_box_device_contact_stands_in_its_circuit.py::test_the_image_under_the_module_lists_13_14_with_the_contacts_position",
+]
+parent = "G10-TEXT"
+
+# Every printed text and every order comes from one derive function, and never from an id.
+[[rule]]
+id = "G11-NAMES"
+layer = "default"
+applies_to = "every printed text and every order a reader sees"
+rule = "One function per text (designation, port, path, stub, marker, list end) and per order; the shortest unique form on a page; the same text on the drawing and in every list; a result never depends on id text."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL)"
+home = "fransys_model.derive.order:in_place_order"
+
+# whole-class test: every text element on every page and list equals its derive function's value for its thing; every sequence is derive.order's; every Scope cell follows the sigil form
+[[rule]]
+id = "TEXT-FORMS"
+layer = "default"
+applies_to = "every printed text and sequence"
+rule = "One derive function per text and order; shortest unique form; one symbol one designation; reference and stub forms. A path prints its labels with sigils (\"+R+S1\"); a lone label prints bare (\"C1\")."
+source = "owner 2026-09-24, 2026-09-25, 2026-10-05, 2026-10-06, 2026-10-16, 2026-10-18"
+home = "packages/fransys-model/src/fransys_model/derive/texts/designation_render.py::designation_text"
+pending = "DOCS-SYNC-022 (KI-068: no test carries pytest.mark.rule yet)"
+parent = "G11-NAMES"
+
+# whole-class test: every item's letter from the table; every pin name printed or short form; every feeder's points share one number
+[[rule]]
+id = "DESIGNATION-SCHEME"
+layer = "default"
+applies_to = "every item, pin, terminal point"
+rule = "IEC 81346-2 class table; U, J, X; printed pin names; numbering per code in the unit, from [designation] number_start (rack and harness members: RACK-FLAT-HARNESS-THROUGH); feeder numbers shared; the drawn label and every list print the same text, scoped to the document's unit (the project root in the top-level set). A pin of an item with two or more connector functions prints -U2-X1:1 (connector label = [function.connector].marking, else the function name); one connector stays -J1:1. A part item with no function and no authored tag, whose parent is a part item and not a board, prints its parent's designation and is left unnumbered (a fuse link in -F11 reads -F11). A list end prints the pin's marking when it is non-empty and unique among the ports under its printed prefix (`-U2-J3`, `connector_designation`), else the pin's name (derive.port_marking list_end); a drawing prints the marking, else the name. A port that names a connector pin (`connector = \"j3.1\"`) prints under that connector as that pin, and is counted once under the connector's own port of that name (`derive.designation_connector.port_connector`)."
+source = "IEC 81346-2:2019; owner 2026-09-23, 2026-09-24, 2026-09-25, 2026-09-26, 2026-10-06; cited: R1794, R1796, R1799, R1990"
+home = "fransys_model.derive.designation:item_designation"
+gate = [
+    "packages/fransys-pdf/tests/test_scope_cell.py::test_names[DESIGNATION-SCHEME]",
+]
+parent = "G11-NAMES"
+
+[[rule]]
+id = "RACK-FLAT-HARNESS-THROUGH"
+layer = "default"
+applies_to = "every rack module and harness member"
+rule = "Rack modules are numbered flat (DI1, DI2); harness members read through (-W3-X1). Numbering is otherwise per code in the unit."
+source = "owner 2026-09-23; designer R631, C23"
+home = "fransys_model.derive.designation:item_designation"
+gate = [
+    "tests/field_cases/test_every_drawn_tag_of_a_unit_set_equals_the_text_its_lists_print.py::test_each_drawn_tag_of_a_set_is_a_text_its_lists_print",
+]
+parent = "G11-NAMES"
+
+# whole-class test: renaming or nesting a unit leaves the bytes of its drawing and its PDF unchanged
+[[rule]]
+id = "NUMBER-SORT"
+layer = "default"
+applies_to = "every order a reader sees and every drawn element"
+rule = "Every order a reader sees has one home key in `fransys_model.derive.order`; no id, which follows the instance path, decides it. A page draws its symbols, wires and texts top-down, left to right, a tie in the order the layout gave them. Where nothing else decides an order, designations sort alphabetical and numerical (natural)."
+source = "owner 2026-10-16; designer R503 F30; owner 2026-11-23"
+home = "fransys_model.derive.order:in_place_order"
+gate = [
+    "packages/fransys-pdf/tests/test_scope_cell.py::test_names[NUMBER-SORT]",
+]
+parent = "G11-NAMES"
+
+# whole-class test: the core's layout of a problem with every id kind permuted equals the first, mapped back
+[[rule]]
+id = "RANK-INVARIANCE"
+layer = "default"
+applies_to = "every tie the layout core decides"
+rule = "A general technique's result (cut points, whether a net routes, which pin a reference names) is a function of the ranks and costs it is passed, never of id text. Two inputs that differ only in id text give the same drawing, up to the ids."
+source = "owner 2026-10-24 R566; designer R568, R571, R574"
+home = "fransys_layout.core.order:order_blocks"
+gate = [
+    "packages/fransys-pdf/tests/test_scope_cell.py::test_names[RANK-INVARIANCE]",
+]
+parent = "G11-NAMES"
+
+# A document shows one unit, nothing above it, and every nested unit as a black box.
+[[rule]]
+id = "G12-UNIT-SCOPE"
+layer = "default"
+applies_to = "every document, page and list"
+rule = "Each drawing set is printed by exactly one document; nested units are boundary-only boxes with their boundary pins as pin cells; a conductor leaving the unit ends in a stub naming the far end; the unit carries its own identity; the system folder's copies add the far ends; two views of one fact in two documents are no disagreement."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL)"
+home = "fransys_model.derive.document_scope:document_scope"
+gate = [
+    "tests/test_unit_scope_prints_every_set.py::test_every_laid_out_set_is_printed_and_no_warning_is_raised",
+    "tests/test_unit_scope_prints_every_set.py::test_clause_one_a_set_in_a_documented_unit_takes_that_unit_alone_at_a_documented_place",
+    "tests/test_unit_scope_prints_every_set.py::test_clause_two_remote_io_area_sets_print_on_the_box_documents_that_feed_them",
+    "tests/test_unit_scope_prints_every_set.py::test_clause_three_a_set_at_a_place_below_a_documented_place_is_unprinted_and_warned",
+    "tests/test_unit_scope_prints_every_set.py::test_a_by_others_item_drawn_with_a_unit_prints_with_it_and_its_neighbour_on_the_system_document",
+    "tests/test_unit_scope_prints_every_set.py::test_an_item_under_a_by_others_root_drawn_with_a_unit_prints_with_the_root",
+    "tests/test_unit_scope_prints_every_set.py::test_a_drawn_with_unit_with_no_document_is_unprinted_and_never_prints_on_the_system_document",
+    "tests/test_unit_scope_prints_every_set.py::test_every_marker_of_the_drawn_with_build_holds_its_ink_in_its_box",
+    "tests/test_unit_scope_cut_rule.py::test_a_net_in_two_sets_keeps_a_cut_end_in_each_and_each_set_draws_one_stub",
+    "tests/test_unit_scope_cut_rule.py::test_a_net_wholly_in_one_set_has_no_cut_and_no_stub",
+    "tests/field_cases/test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells",
+    "tests/field_cases/test_any_function_may_be_a_unit_boundary.py::test_a_direct_landing_on_any_function_builds_clean",
+]
+
+# whole-class test: every unit document: no text above the unit, every nested unit a black box, every leaving conductor a stub; system copies fill outside ends; externals dashed with no BOM line
+[[rule]]
+id = "UNIT-SCOPE"
+layer = "default"
+applies_to = "every document, page, list"
+rule = "One unit per document; nested units black boxes; nothing above; stubs at the boundary; system copies fill; by others dashed on system and top-level pages only, never on a nested unit's pages; own identity. Each drawing set is printed by exactly one document: a unit's set by the nearest enclosing unit with a document (a nested unit with its own document only there, as a boundary in its parent), a top-level set by the document of its own place (the design root counts as a unit; no climb through places), else by the documented unit whose strips feed one of its own items; the feed never lands on or passes an item by others, else, for a top-level set only, by the system document; a unit set never prints on the system document. A set in a documented unit never also takes a place document. A set no document covers is an UNPRINTED_SET error. A terminal reached from other sets its own document prints is drawn in each; a conductor into another document stays a stub. A by-others item that names a unit with drawn_with prints in that unit's set."
+source = "owner 2026-09-23, 2026-09-24, 2026-09-25, 2026-10-05, 2026-10-08, 2026-10-15, 2026-11-15; cited: R631, R3853, R652; rule-text cites: owner 2026-10-14, 2026-11-15; model-0360, model-0463 (the feed never lands on or passes an item by others); owner 2026-11-15 (system document, drawn_with)"
+home = "fransys_model.derive.document_scope:document_scope"
+gate = [
+    "tests/test_unit_scope_prints_every_set.py::test_every_laid_out_set_is_printed_and_no_warning_is_raised",
+    "tests/test_unit_scope_prints_every_set.py::test_clause_one_a_set_in_a_documented_unit_takes_that_unit_alone_at_a_documented_place",
+    "tests/test_unit_scope_prints_every_set.py::test_clause_two_remote_io_area_sets_print_on_the_box_documents_that_feed_them",
+    "tests/test_unit_scope_prints_every_set.py::test_clause_three_a_set_at_a_place_below_a_documented_place_is_unprinted_and_warned",
+    "tests/test_unit_scope_prints_every_set.py::test_a_by_others_set_with_no_place_document_prints_on_the_system_document",
+    "tests/test_unit_scope_prints_every_set.py::test_the_unit_document_holds_no_set_of_by_others_items",
+    "tests/test_unit_scope_prints_every_set.py::test_a_by_others_set_in_the_system_document_writes_and_its_where_text_names_the_design",
+    "tests/test_unit_scope_prints_every_set.py::test_every_marker_of_the_drawn_with_build_holds_its_ink_in_its_box",
+    "tests/test_unit_scope_cut_rule.py::test_a_net_in_two_sets_keeps_a_cut_end_in_each_and_each_set_draws_one_stub",
+    "tests/test_unit_scope_cut_rule.py::test_a_net_wholly_in_one_set_has_no_cut_and_no_stub",
+]
+parent = "G12-UNIT-SCOPE"
+
+[[rule]]
+id = "UNIT-OUTLINE"
+layer = "default"
+applies_to = "a nested unit drawn on its parent unit's page (nested only; a place or top-level page gets no frame of a unit), and an external root (by others) drawn on a page with no unit above it, which is a unit outline of that root"
+rule = "A unit drawn on a page that is not the page's unit stands inside a dash-dot frame with its title at the top left: its instance designation, then its label and revision (`-U1  demo-board rev 1`). An external root (by others) stands in the same frame drawn dashed with no title by default (a consumer corner text is planned), one frame per outermost root; every unit run is labelled; a by-others run carries no label by default; its symbols are framed on a page with no unit above it, never on a nested unit's own page. The frame holds only that unit's devices. Wires cross it: a member's wire and stub marker may cross its unit's frame line; a non-member never sits inside it. No symbol, text or marker touches its line. A unit drawn in parts on one row draws one frame per run of members, each labelled."
+source = "owner 2026-10-25 via designer R823 R833 R1093 R1104 R1106 R2047 (order UNIT-OUTLINES); cited: R4047, R2717, R2127, KI-910; rule-text cites: owner 2026-11-09"
+home = "fransys_layout.core.outline:unit_hulls"
+gate = [
+    "packages/fransys-layout/tests/core/test_outline.py::test_a_non_member_between_two_members_gives_two_frames_and_neither_holds_it",
+    "packages/fransys-layout/tests/core/test_outline.py::test_a_framed_member_keeps_its_neighbour_outside_the_margin_and_label_room",
+    "tests/field_cases/test_an_external_strip_in_a_unit_is_marked_by_others.py::test_no_outline_box_holds_a_foreign_symbol",
+    "tests/test_unit_outline_worked_example.py::test_a_unit_nested_in_a_skid_draws_its_frame_where_its_terminals_are_replicated",
+]
+parent = "G12-UNIT-SCOPE"
+
+[[rule]]
+id = "UNIT-BOUNDARY-PINS"
+layer = "default"
+applies_to = "every unit with an interface"
+rule = "Any named function pin may be a unit boundary (PLC channel, coil pin, supply output), declared by function name, or true for every function. The parent page's black box prints each boundary pin as a pin cell, like a terminal. BOUNDARY_KIND is retired."
+source = "owner 2026-10-11; designer R1507"
+home = "fransys_model.derive.facts.boundary_pins:unit_boundary_pins"
+gate = [
+    "tests/field_cases/test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells",
+    "tests/field_cases/test_any_function_may_be_a_unit_boundary.py::test_a_direct_landing_on_any_function_builds_clean",
+]
+parent = "G12-UNIT-SCOPE"
+
+[[rule]]
+id = "STRIP-LANDING-SIDE"
+layer = "default"
+applies_to = "every series hop on a terminal strip"
+rule = "A hop lands on the strip terminal's side that faces the unit holding the other end: a bare x[i] lands outer toward another unit and inner toward its own unit; x[i].outer names a field end."
+source = "designer R1507, R1764"
+home = "fransys_author.surface._series:_entered"
+gate = [
+    "tests/field_cases/test_series_on_a_unit_strip_takes_its_boundary_terminals.py::test_a_hop_lands_on_the_strip_side_that_faces_the_unit_of_the_other_end",
+    "tests/field_cases/test_series_on_a_unit_strip_takes_its_boundary_terminals.py::test_a_lone_terminal_hop_lands_on_the_side_that_faces_the_unit_of_the_other_end",
+    "tests/field_cases/test_a_strip_hop_lands_on_the_side_facing_the_unit_of_the_other_end.py::test_a_container_strip_wired_to_a_nested_unit_lands_outer",
+    "tests/field_cases/test_a_strip_hop_lands_on_the_side_facing_the_unit_of_the_other_end.py::test_a_container_strip_wired_to_a_pin_of_its_own_unit_lands_inner",
+]
+parent = "G12-UNIT-SCOPE"
+
+[[rule]]
+id = "FEEDER-STUB"
+layer = "default"
+applies_to = "every cabinet feeder sheet"
+rule = "A cabinet's feeder sheet ends at the terminals with the cable stub naming the far end; it draws no dashed field device. The system folder shows far ends."
+source = "owner 2026-10-15 (API-FRICTION-1)"
+home = "packages/fransys-layout/src/fransys_layout/engines/cable/place_open.py::_stub"
+pending = "DOCS-SYNC-022 (KI-068, D2). Step 1 checks whether the core already ends a cabinet feeder sheet at the terminals with a far-end stub; if so a gate test, drop pending, home the core function; else the cut-ends piece builds it; engines/cable/place_open.py is not the home"
+parent = "G12-UNIT-SCOPE"
+
+[[rule]]
+id = "ONE-DATA-MANY-VIEWS"
+layer = "default"
+applies_to = "every fact drawn in more than one document"
+rule = "Two documents may draw one fact differently (a unit's rail as a power symbol on its own pages, as black-box terminals on the container page); that is no disagreement. Do not unify the views."
+source = "owner 2026-10-06 (C2)"
+home = "packages/fransys-model/src/fransys_model/derive/black_box.py::is_black_box_item"
+pending = "DOCS-SYNC-022 (KI-068, D2)"
+parent = "G12-UNIT-SCOPE"
+
+# Lists, exports and secondary drawings show exactly what the schematic shows, in the builder's words.
+[[rule]]
+id = "G13-LISTS-AND-VIEWS"
+layer = "default"
+applies_to = "every list, export and secondary drawing"
+rule = "A document's lists cover what its drawings draw, one table per device, flowing in two columns, never split, a PLC channel's pins on one page and in one column, no empty page; the cable page, block diagram, overview and readability report derive from the same model facts; export names and CSV form are settings."
+source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL)"
+home = "fransys_pdf._lists:_table"
+
+# whole-class test: every conductor row of the example builds: colour equals its table row unless explicit
+[[rule]]
+id = "WIRE-COLOUR"
+layer = "default"
+applies_to = "every conductor row"
+rule = "The default table holds a colour for every row, PE and OTHER included (DC_SUPPLY RD, DC_GROUND BK, PE GNYE, L1 BN, L2 BK, L3 GY, N BU, control and signal rows WH) and no size; a stated size wins, else 0.5 mm2 unless the wire is on a power path, which is refused with the fix wire= (WM1); design and unit rows override. The house rows are the example project's override table; lists change, drawings do not."
+source = "IEC 60204-1, IEC 60757; owner 2026-10-02, 2026-10-14, 2026-10-18; cited: R4591"
+home = "packages/fransys-author/src/fransys_author/surface/_rows.py::table"
+pending = "DOCS-SYNC-022 (KI-068: no test carries pytest.mark.rule yet)"
+parent = "G13-LISTS-AND-VIEWS"
+
+# whole-class test: every list page: tables within their share in newspaper order; every device pin listed; no empty page
+[[rule]]
+id = "LISTS"
+layer = "default"
+applies_to = "every list page and table"
+rule = "Builder-facing rows; one table per device; share flow; a table never splits; a PLC channel's pins stay on one page and in one column (the split moves to the channel boundary); no empty page; the columns and their PDF and CSV headings are the [[lists.<name>.columns]] settings. A document's lists cover exactly what its drawings draw."
+source = "owner 2026-09-25, 2026-10-05, 2026-10-06, 2026-10-12, 2026-10-13, 2026-10-16"
+home = "fransys_pdf._tables:table_source"
+gate = [
+    "packages/fransys-pdf/tests/test_tables.py::test_a_channel_straddling_the_old_split_stays_in_one_span",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+# whole-class test: every export the write makes is named, placed and encoded by the [export] record
+[[rule]]
+id = "EXPORT-FILES"
+layer = "default"
+applies_to = "every file the write puts in the output folder"
+rule = "The report set, the name signs, the data folder and suffixes and the CSV form (delimiter, encoding, quoting, newline) are the [export] settings; the defaults reproduce the shipped names and bytes; only a .csv takes the CSV encoding."
+source = "designer 2026-10-23 SETTINGS-OPEN SO2, SO-C-2"
+home = "fransys_model.derive.export_names:export_name"
+gate = [
+    "packages/fransys/tests/test_settings_export.py::test_the_default_signs_name_the_files_as_before",
+    "packages/fransys/tests/test_settings_export.py::test_the_csv_form_is_the_consumers_in_every_csv",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+# whole-class test: every composed export file name is fit on Windows, so the output folder is identical on every OS
+[[rule]]
+id = "EXPORT-NAMES"
+layer = "default"
+applies_to = "every export file name the write composes"
+rule = "Each path component of a composed export file name is fit on Windows: no union character, no trailing dot or space, no device name before the first dot; a name Windows refuses is EXPORT_NAME_CHARACTER."
+source = "designer R3922, R3931, R4253, R4256"
+home = "fransys_model.derive.facts.export_signs:file_name_unfit"
+gate = [
+    "tests/test_unit_export_names.py::test_a_composed_file_name_windows_refuses_is_refused_and_a_dotted_one_is_fit",
+    "tests/test_unit_export_names.py::test_file_name_unfit_judges_each_path_component",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+# whole-class test: every cable: one box, n rows, the unit end on top in core order, the far end's pins in landing order; pages packed by part
+[[rule]]
+id = "CABLE-DRAWING"
+layer = "default"
+applies_to = "every cable on a cable page"
+rule = "A cable box with heading and core rows; the unit end on top in core order; the far end's pins in the order their cores land on top, free pins after them in pin order; packed by part. A row link (a core whose two ends stand in one row) is drawn at the row, outside the box, and its text names its cable (`-W1:3 GY`); the block check compares that text with the model's."
+source = "owner 2026-10-06, 2026-10-07; cited: R4157, R4156"
+home = "packages/fransys-model/src/fransys_model/derive/cable_drawing.py::drawn_blocks"
+pending = "DOCS-SYNC-022 (KI-068, D2: the flip landed for schematics; cable and block pages wait on the tag path)"
+engines = "old-until-flip"
+parent = "G13-LISTS-AND-VIEWS"
+
+# a diagram column taller than its sheet continues on the next sheet; the field case and the frame test gate it
+[[rule]]
+id = "BLOCK-DIAGRAM-CUT"
+layer = "default"
+applies_to = "every block diagram column"
+rule = "A column taller than the sheet continues on the next sheet; each line to a moved box ends in a reference marker on both sheets naming the far end."
+source = "owner 2026-10-24 (R726)"
+home = "fransys_layout.engines.overview.sheets:split_sheets"
+gate = [
+    "tests/field_cases/test_a_system_block_diagram_of_one_tall_column_is_drawn.py::test_a_system_block_diagram_of_one_tall_column_is_drawn",
+    "packages/fransys-layout/tests/engines/diagram/test_diagram_frame.py::test_a_column_one_box_taller_than_the_sheet_continues_on_the_next_sheet",
+]
+parent = "G09-PAGE"
+
+# whole-class test: every diagram: one line per cable labelled with its designation; no location frame; A2
+[[rule]]
+id = "BLOCK-DIAGRAM"
+layer = "default"
+applies_to = "every block diagram"
+rule = "Units as boxes; one line per cable with its designation; tabs at landings; no location frames."
+source = "owner 2026-09-23, 2026-10-07, 2026-10-13"
+home = "packages/fransys-model/src/fransys_model/derive/block_diagram.py::diagram_lines"
+pending = "DOCS-SYNC-022 (KI-068, D2: the flip landed for schematics; cable and block pages wait on the tag path)"
+engines = "old-until-flip"
+parent = "G13-LISTS-AND-VIEWS"
+
+# the readability report is visible output: each drawn page's row carries its unit, its markers (reference-marker symbols, never a constant) and fill_percent, read from the Drawing alone
+[[rule]]
+id = "READABILITY"
+layer = "default"
+applies_to = "every page row of fr.readability"
+rule = "A page row names the unit of its one drawing set (none at the top), counts the symbols of the reference-marker keys as its markers, and gives fill_percent, the share of the content box that the placed ink spans. A count the Drawing does not carry (page_cuts) is not in the row, and no field reports a constant 0."
+source = "designer R517 2026-10-23, R479"
+home = "fransys.readability:readability"
+gate = [
+    "tests/field_cases/test_fill_percent_is_a_share_of_the_page.py::test_fill_percent_is_a_share_of_the_page",
+    "packages/fransys-el/tests/test_readability.py::test_markers_count_the_symbols_of_the_marker_keys_not_a_constant",
+    "tests/test_readability_drawings.py::test_each_page_names_the_unit_of_its_drawing_set",
+    "tests/field_cases/test_fill_percent_is_a_share_of_the_page.py::test_the_page_row_names_the_unit_of_its_drawing_set",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+[[rule]]
+id = "OVERVIEW-MEMBERSHIP"
+layer = "default"
+applies_to = "every item on an overview page"
+rule = "The pages an item is on are written per drawing set: a set replaces its own membership rows and leaves the rows of every other set, so a document of several sets keeps all their memberships."
+source = "designer R522, R526 2026-10-23; decision el-0068"
+home = "fransys_el.write_membership:set_rows"
+gate = [
+    "tests/field_cases/test_a_document_with_two_drawing_sets_keeps_both_sets_memberships.py::test_every_drawing_set_keeps_its_membership_rows",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+# whole-class test: every hint has one reader and one spelling; the parts lint finds no use-grouping
+[[rule]]
+id = "DESIGN-DECIDES"
+layer = "default"
+applies_to = "every design call and part file"
+rule = "One keyword with one spelling; the drawing reads the fact; parts as sold; a finding names the hint."
+source = "owner 2026-10-05, 2026-10-11, 2026-10-14"
+home = "packages/fransys/src/fransys/design.py::design"
+pending = "DOCS-SYNC-022 (KI-068: no test carries pytest.mark.rule yet)"
+parent = "G13-LISTS-AND-VIEWS"
+
+# whole-class test: every [layout] key of layout.toml reaches the house Options or Conventions as written; every Options field is a key or a named el convention
+[[rule]]
+id = "SETTINGS"
+layer = "default"
+applies_to = "every size, gap and weight the layout core reads"
+rule = "One key each in fransys_layout/layout.toml; the facade passes the table; core code types no size, weight or default."
+source = "SETTINGS ST1, ST4; designer R319.5, R338, R349; LAYOUT-INPUT LI15"
+home = "fransys_el.placement_options:house_conventions"
+gate = [
+    "packages/fransys-el/tests/test_placement_options.py::test_default_options_are_the_layout_toml_with_the_placement_conventions",
+    "packages/fransys-el/tests/test_placement_options.py::test_the_general_keys_stay_out_of_the_core_options",
+    "packages/fransys/tests/test_settings_toml_files.py::test_layout_toml_holds_todays_values",
+    "packages/fransys/tests/test_settings_toml_files.py::test_layout_toml_keys_are_options_fields",
+    "packages/fransys/tests/test_settings_open.py::test_an_internal_table_in_a_consumer_file_is_refused",
+    "packages/fransys/tests/test_settings_open.py::test_a_lists_table_merges_into_ours_key_by_key",
+    "packages/fransys/tests/test_settings_open.py::test_an_unknown_list_or_key_in_lists_is_refused",
+    "packages/fransys/tests/test_settings_open.py::test_an_export_key_merges_and_an_unknown_one_is_refused",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+# whole-class test: every family value in a record (elecdef, refdef) round-trips encode -> decode with a stable digest
+[[rule]]
+id = "FAMILY-ENCODING"
+layer = "default"
+applies_to = "every stored value of a family-library class in a Model, a part file or a stored release"
+rule = "A family enum is stored by member name; a frozen family dataclass by field and rebuilt through its constructor; At by its items and Ranges as a list; a union or base-class slot stores the class tag of its value and decode reads the tag; a frozenset is stored as a list in canonical order; SCHEMA_VERSION moves with any change of this encoding."
+source = "owner 2026-10-23 (LIB-ADOPT: Full, with a migration tool); designer R587 2026-10-24; decision model-0370"
+home = "fransys_kernel.values:_register"
+gate = ["internal/tests/test_family_roundtrip.py::test_every_family_class_round_trips"]
+parent = "G13-LISTS-AND-VIEWS"
+
+[[rule]]
+id = "STORE-SCHEMA-VERSION"
+layer = "default"
+applies_to = "every stored model and release"
+rule = "A store carries SCHEMA_VERSION; a change to a stored record kind or field bumps it; an older store is refused by version with the fix 'rebuild the release with fr.release'; no loader migrates."
+source = "owner 2026-10-16 (break release folders when better); designer R4384, R4385"
+home = "fransys_kernel.decode:from_data"
+gate = ["packages/fransys-kernel/tests/test_schema_version.py::test_a_release_one_schema_behind_with_a_dropped_kind_is_refused_by_version"]
+parent = "G13-LISTS-AND-VIEWS"
+
+[[rule]]
+id = "DRAWN-LEDGER"
+layer = "default"
+applies_to = "every conductor end and every function symbol of a drawing"
+rule = "The model lists what a drawing must show, and each item is drawn, carried by a named reason, or an ERROR."
+source = "designer R569, R572, R579, R581"
+home = "fransys_model.derive.required_drawn:required_drawn"
+gate = [
+    "packages/fransys-el/tests/test_drawn_netlist.py::test_connected[DRAWN-LEDGER]",
+]
+parent = "G01-CONNECTED"
+
+# partial gate: C1 colour-only-when-set, D2 "shielded" heading, G2 by-others dashing, I1 core-row label have no test of their own (see NEEDS-GATE in the reply)
+[[rule]]
+id = "CABLE-DRAWING-LOOK"
+layer = "default"
+applies_to = "every cable drawing"
+rule = "C1: a colour is written only when the model holds one for the core or wire; none is invented. D2: the word \"shielded\" in the cable heading when the part says so; no shield geometry. G2: by-others shows on the external end's box (dashed, marked) and on the cable box if the cable is. H2: a blank end is bare wire ends with short stubs and no text, only where the end is blank (a nested unit document). I1: a wire label stands in the core row only, when set, with no separator. J1: one drawing per harness, the cables' solid boxes inside one dashed harness box; a lone-cable harness is a plain cable."
+source = "owner 2026-10-06, 2026-10-07: \"A1 B2 C1 (unless colour is set for a wire/core, it is not written) D2 F1 G2 H2 I1 J1 K1\""
+home = "fransys_layout.engines.cable.engine:lay_out_cables"
+gate = [
+    "packages/fransys-layout/tests/engines/test_cable_harness.py::test_a_two_cable_harness_is_one_dashed_box_around_two_solid_ones",
+    "packages/fransys-layout/tests/engines/test_cable_harness.py::test_a_lone_cable_harness_has_a_cable_block_and_no_dashed_box",
+    "packages/fransys-layout/tests/engines/test_cable_engine_units.py::test_blank_end_draws_only_a_one_grid_stub_and_no_box",
+]
+engines = "old-until-flip"
+parent = "G13-LISTS-AND-VIEWS"
+
+[[rule]]
+id = "BUNDLE-LEGS"
+layer = "default"
+applies_to = "every bundle cut with one-sided legs"
+rule = "A bundle with one-sided legs: each leg leaves at the cut and drops; the bundle arrow moves right by one marker step per leg, its box after the last leg drop. Amends the single-arrow stand of BUNDLE-ARROW (lane pitch 8 is below the box half 8). A leg never starts inside its own trunk run: a one-lane leg whose stand lies at or past the trunk end starts at the trunk end. A leg past that room is no leg: its end stands at the trunk end (TRUNK_END)."
+source = "owner 2026-10-25 (designer R903, amends Q8 and R887; R3140; R3587); cited: R1861, R1816, R3472, R3583"
+home = "fransys_layout.core.leg_lines:leg_line"
+gate = [
+    "packages/fransys-layout/tests/core/test_arrow_reserve.py::test_each_leg_leaves_its_own_lane_and_stands_below_the_bundle_past_one_cut_x",
+    "packages/fransys-layout/tests/core/test_arrow_reserve.py::test_the_legs_of_a_fan_are_the_one_sided_pins_that_stand_on_its_page_in_its_row",
+    "packages/fransys-layout/tests/core/test_arrow_reserve.py::test_a_leg_never_drops_into_the_arrow_standing_at_the_lane_end_of_a_three_lane_trunk",
+    "packages/fransys-layout/tests/core/test_arrow_reserve.py::test_the_leg_of_a_one_lane_bundle_drops_at_the_arrow_one_marker_width_back_from_the_stepped_out_end",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_leg_end_with_no_leg_line_stands_at_the_trunk_end_not_at_its_pin",
+]
+parent = "G07-BUNDLES"
+
+
+# packages/fransys-model/src/fransys_model/derive/unused.py:53:def port_is_reached(model: Model, port: Id[Port]) -> bool:
+[[rule]]
+id = "BRIDGE-NO-WIRE-END"
+layer = "default"
+applies_to = "every terminal reached only through a bridge"
+rule = "A terminal that only a bridge reaches draws no wire end for the bridge: the bridge is no wire, so the terminal is idle and listed in the terminal table, and only its real wires draw. Where one of its sides is reached by a wire, the bridge's side takes no stub of that wire."
+source = "owner 2026-10-26 (page F, designer R1019): \"a terminal reached only through a bridge draws no wire end for the bridge; only its real wires\"; owner 2026-10-25: \"a bridge should be shown in the terminal table ... that does not need to be shown on the drawing\""
+home = "fransys_model.derive.unused:port_is_reached"
+gate = [
+    "tests/field_cases/test_a_terminal_no_wire_inside_the_drawing_reaches_is_not_drawn.py::test_a_bridged_terminal_is_no_wire",
+    "tests/test_strip_additions.py::test_a_terminal_side_only_a_bridge_reaches_names_no_stub_far_end",
+]
+parent = "G08-POWER"
+
+# packages/fransys-el/src/fransys_el/symbol_kit.py:212:def drawn_functions(model: Model) -> list[Id[Function]]:
+[[rule]]
+id = "HIDE-UNUSED-PINS-UNIT"
+layer = "default"
+applies_to = "every unit page, every cable drawing"
+rule = "hide_unused_pins is read on a unit's own pages through the unit's profile: a spare function of a unit whose profile hides it is left off that unit's drawings, and a parent's profile never reaches a unit's functions."
+source = "owner 2026-10-02 (feedback_point_to_point_colours_unused_pins): \"ask deisgner in [project name left out] to add flag or something like that so we can turn on auto hiding of unused pins in the drawings, but still show them in the tables of plc modules and other tables\"; owner 2026-10-26 as the designer recorded it (index_drawing_conventions.md, R1032, decision 0455): \"hide_unused_pins must work on unit pages; marker_padding is a cable-drawing setting only\" (the memory holds no owner sentence for 2026-10-26)"
+home = "fransys_el.symbol_kit:drawn_functions"
+gate = [
+    "tests/field_cases/test_a_unit_carries_its_own_layout_profile.py::test_the_unit_profile_hides_its_idle_supply_and_its_idle_ports",
+    "tests/field_cases/test_a_unit_carries_its_own_layout_profile.py::test_a_parent_profile_does_not_reach_a_unit_without_one",
+]
+parent = "G12-UNIT-SCOPE"
+
+# packages/fransys-layout/src/fransys_layout/core/pack_row.py: def pin_pitches (the pitch is max(box minimum, the symbol's own pitch, neighbour column reach + wiring grid); on main)
+[[rule]]
+id = "CARD-PIN-PAST-NEIGHBOUR"
+layer = "default"
+applies_to = "every card pin that has a free neighbour column"
+rule = "A free card pin stands a grid past its neighbour column's reach, so the card is wider; the relays are never lowered to make room."
+source = "owner 2026-10-26 as the designer recorded it (index_drawing_conventions.md, KI-362, R1070): \"a free card pin stands a grid past its neighbour column's reach (wider card), not lower relays\" (the memory holds no owner sentence)"
+home = "fransys_layout.core.pack_row:_pin_chain"
+gate = [
+    "tests/field_cases/test_contacts_of_one_row_print_one_back_reference.py::test_a_fold_of_one_row_draws_every_connection",
+]
+parent = "G05-PIN-LINE"
+
+[[rule]]
+id = "CARD-PIN-PAIR"
+layer = "default"
+applies_to = "every row with a pin_pairs option (a card's N and S pins)"
+rule = "A packed row counts and pairs only the pins a column holds; a pin no column holds, drawn or hidden, never moves a held pin."
+source = "designer R3941, R3946 (KI-1500)"
+home = "fransys_layout.core.pack_row:_pair_pins"
+gate = [
+    "packages/fransys-layout/tests/core/test_pack_row.py::test_a_pin_no_column_holds_is_not_counted_or_paired",
+    "tests/field_cases/test_hidden_pins_on_a_wired_channel.py::test_hiding_keeps_a_wired_channel_as_it_is",
+]
+parent = "G05-PIN-LINE"
+
+# packages/fransys-el/src/fransys_el/placement_chains.py:59:def anchored(env: Env, syms: Sequence[Sym], far_ends: Iterable[tuple[PinRef, PinRef]]) -> tuple[Series, ...]:
+# audit pointed at core/hang_build.py (hangings of markers; not the owner); decision layout-0208 says the rule is a value the caller passes, which `anchored` builds
+[[rule]]
+id = "COIL-UNDER-CHANNEL"
+layer = "default"
+applies_to = "every coil a PLC channel pin switches"
+rule = "A coil that a PLC channel pin switches stands above or below that channel's box edge, as the box's side rule places its circuit, in the box's pin order, on whichever coil terminal the channel wires, and never beside its contacts; the contacts stay in the circuits they switch and the coil's contact table lists them. Every pin of a part-less external device counts as a channel."
+source = "owner 2026-10-02 \"Under its DO channel\" (AskUserQuestion choice, feedback_point_to_point_colours_unused_pins); owner 2026-10-15 \"Under its PLC channel\" (decision layout-0208 R1); owner 2026-10-18 \"circuits above and below\" (R3831)"
+home = "fransys_el.placement_chains:anchored"
+gate = [
+    "tests/field_cases/test_a_coil_driven_by_a_channel_hangs_under_it_on_a_wide_row_spacing.py::test_every_coil_stands_under_its_channel_pin",
+    "tests/field_cases/test_coil_under_do_channel.py::test_each_coil_stands_under_its_own_channel_of_the_module_box",
+]
+parent = "G04-FLOW-DOWN"
+
+# packages/fransys-model/src/fransys_model/derive/document_subject.py:34:def scope_path(model: Model, document: Id[Document]) -> str:
+[[rule]]
+id = "SCOPE-CELL-FULL-PATH"
+layer = "default"
+applies_to = "every sub-place page's title block"
+rule = "The Scope cell of a sub-place page prints the place's full path (+R+S1), one derive function; the tags on the page stay short (-H1)."
+source = "owner 2026-10-16: \"Full path +R+S1\""
+home = "fransys_model.derive.document_subject:scope_path"
+gate = [
+    "packages/fransys-pdf/tests/test_scope_cell.py::test_names[SCOPE-CELL-FULL-PATH]",
+]
+parent = "G11-NAMES"
+
+# packages/fransys-el/src/fransys_el/scopes.py:def drawing_scopes(model: Model, kit: SymbolKit) -> tuple[DrawingScope, ...]:
+# home is a guess: the stub-or-wire choice is made across `drawing_scopes` and `_joined` (restrict.py)
+[[rule]]
+id = "SAME-PAGE-BLACK-BOX-WIRE"
+layer = "default"
+applies_to = "every black-box unit on the page of a device it is wired to"
+rule = "A unit's black box and a device on the same page are joined by a drawn wire; arrows and stubs only for an end on another page."
+source = "owner 2026-10-16: \"Draw the wire\"; owner 2026-10-02: \"draw, dont reference\""
+home = "fransys_el.scopes:drawing_scopes"
+gate = ["tests/field_cases/test_same_page_black_box_gets_a_drawn_wire.py::test_a_same_page_black_box_is_joined_by_a_drawn_wire_and_no_stub"]
+parent = "G12-UNIT-SCOPE"
+
+
+# Gap: the A1 half (a current loop through two groups is one column) has no gate here; the B1/C1 halves are gated.
+[[rule]]
+id = "CORES-CSV-UNIT-CABLES"
+layer = "default"
+applies_to = "every current loop; every export set"
+rule = "One current loop through two function groups draws as one column, in the group layout picks. Fransys writes `cores.csv` in its standard lists (cable, core, colour or number, end A, end B). A unit's cables stay in the unit's own `cables.csv` and `cores.csv`; the system list holds the cables pulled on site; the default write also writes each unit set in units/<unit>/."
+source = "owner 2026-10-14 (review page b, feedback_loop_column_cores_unit_cables): \"as you recommend\", accepting the designer's B1 \"Fransys adds `cores.csv` to its standard lists: cable, core, colour or number, end A, end B\" and C1 \"A unit's cables stay in the unit's own `cables.csv` (black box). The system list holds the cables pulled on site.\" (the owner typed no further sentence); cited: R3596"
+home = "fransys_model.derive.export_set:export_set"
+gate = [
+    "packages/fransys/tests/test_cores_csv.py::test_a_units_cable_is_in_the_units_cores_csv_only",
+    "tests/field_cases/test_a_unit_cable_is_in_its_units_cable_list.py::test_the_units_cables_csv_has_the_units_cable",
+]
+parent = "G12-UNIT-SCOPE"
+
+# case test: a device fed by the strips of two documented units is refused with FED_DEVICE_NOT_PRINTED
+[[rule]]
+id = "FED-DEVICE-ONE-UNIT"
+layer = "default"
+applies_to = "every device fed by the strips of units"
+rule = "A device fed by two units is refused (FED_DEVICE_NOT_PRINTED), because its printed home would be ambiguous; feed it from one unit only."
+source = "designer R4610, R4614"
+home = "fransys_model.derive.unprinted_set_findings:_fed_unprinted"
+gate = [
+    "packages/fransys-model/tests/derive/test_fed_device_scope.py::test_a_device_fed_by_two_documented_units_refuses_naming_both",
+]
+parent = "G12-UNIT-SCOPE"
+
+# The point text has no test: its only one (the changeover texts file) was deleted, KI-1649.
+[[rule]]
+id = "STRIP-TAG-ONCE"
+layer = "default"
+applies_to = "every run of terminals of one strip in one row of one column"
+rule = "A run of terminals of one strip, in one row of one column, prints the strip designation once above it (-X1) and a point text on each terminal (L1:1 L2:1 L3:1). A run holds terminals side by side at the symbols' own pitch; a terminal alone in its run, or a gap from its neighbour, prints the full form (-X1:L2:1) and no strip tag. Bridges show in the terminal table only."
+source = "owner 2026-09-24 (terminal format, via AskUserQuestion): \"this is the right way for such three phase circuits, where they are guaranteed to be next to eachother with a pole pitch. for other cases where two terminals are next to eachother by chance ... the tags shall continue to say the full form.\"; layout-0066; designer R1879 (2026-11-07), amended by R2063 and R2068 (2026-11-09, a run of one prints the full form)"
+home = "fransys_model.derive.tag_text:strip_tag_text"
+gate = [
+    "packages/fransys-model/tests/derive/test_accessory_designation_model.py::test_a_strips_terminals_share_one_strip_tag_and_print_only_their_own_point",
+    "tests/field_cases/test_every_drawn_tag_of_a_unit_set_equals_the_text_its_lists_print.py::test_a_page_that_prints_a_strip_points_prints_the_strip_tag",
+]
+parent = "G10-TEXT"
+
+[[rule]]
+id = "PLC-LIST-WIRING"
+layer = "default"
+applies_to = "every PLC list"
+rule = "The PLC list is a wiring list: one row per pin, with the pin (-A2:5), the channel's own name, the signal, the signal name, its description (`description=` on `.plc`, empty for none; shown in the list only, never drawn) and the pin's far end (where the builder wires it). A two-pin channel takes two rows. The signal kind prints as a datasheet word (DI, DO, AI (V), AI (mA), AO (V), AO (mA)); a channel with no function prints \"spare\"; the CSV keeps the enum value."
+source = "owner 2026-09-25: \"the cabinet plc list is not about signals, its about wire connections, so its therefor obvious that the plc list should say where the cabinet builder should wire that plc pin to, that means the input connector\"; owner 2026-10-13 (H1 words, \"agree with your recommendation\"); owner 2026-10-14 (\"One row per pin (Recommended)\"); cited: R1891"
+home = "fransys_model.derive.plc_words:plc_list_rows"
+gate = [
+    "tests/field_cases/test_plc_list_pin_of_a_later_channel.py::test_the_list_has_one_row_per_pin_in_pin_order_inside_each_channel",
+    "tests/field_cases/test_plc_list_pin_of_a_later_channel.py::test_each_pin_prints_its_own_far_end",
+    "tests/field_cases/test_a_plc_list_prints_datasheet_signal_words.py::test_the_list_prints_the_signal_words",
+    "tests/field_cases/test_a_plc_list_prints_datasheet_signal_words.py::test_a_channel_with_no_function_prints_spare",
+    "tests/field_cases/test_a_plc_list_prints_datasheet_signal_words.py::test_the_csv_data_keeps_the_enum_value",
+    "tests/field_cases/test_a_plc_channel_description_prints_in_the_plc_list.py::test_the_plc_list_has_a_description_column_beside_the_name",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+[[rule]]
+id = "WAGO-CDP-MODULES"
+layer = "default"
+applies_to = "the <Modules> of the Wago I/O-server XML of every rack"
+rule = "The module and channel text follows the CDP reference file, with no setting: a module is `<order>_<channels><kind>_<letter>` (kind DI, AI, DO or AO from the signal's form and direction) or, when its channels mix kinds, the bare order number for the first of its mpn and `<order>_<letter>` for each later one; a channel is its bare signal name, else `<kind><Nr>`; an analogue channel has no Nr; a mixed module lists outputs first and Nr restarts per direction; routing, a spare's name and a channel left out (`configured=False`, Nr keeps its number) are written as set; the module Description is the part's catalogue wording, else its description. Two devices of one controller with one signal name are an ERROR (PLC_SIGNAL_NAME_TWICE)."
+source = "consumer ask 2026-11-06 (CDP reference file); designer R1820, R1821, R1823, R1824"
+home = "fransys_model.derive.plc_rack_cdp:rack_modules_for_cdp"
+gate = [
+    "packages/fransys-wago/tests/test_modules.py::test_the_golden_is_exact_bytes",
+    "packages/fransys-wago/tests/test_modules.py::test_a_mixed_module_writes_outputs_first_and_nr_restarts_per_direction",
+    "packages/fransys-model/tests/derive/test_plc_rack_cdp.py::test_the_module_names_of_a_rack_are_unique_over_every_small_grid",
+    "packages/fransys-model/tests/vocab/test_plc_wiring_findings.py::test_two_devices_of_one_controller_with_one_signal_name_are_refused_naming_both",
+    "tests/field_cases/test_a_plc_channels_cdp_settings_reach_the_wago_modules_text.py::test_the_modules_text_equals_the_reference_fixture",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+[[rule]]
+id = "PLC-CHANNEL-SCALING"
+layer = "default"
+applies_to = "every analogue PLC channel with a .scale call"
+rule = "A channel's engineering range is an installation fact on the channel, never a part fact: unit, raw low and high, engineering low and high. It prints in the Wago rack XML only (unit attribute and scaling points), as in 0.21.2; the PLC list carries no range. The unit is optional (`None` writes no Unit; a blank one raises at the call), and a spare analogue channel takes a scale on its handle. An invalid range, a non-analogue channel or a second .scale is an ERROR."
+source = "consumer ask 2026-11-05 (owner rule \"build every consumer API ask when it comes\"); designer R1753, R1754, R1820, R1824"
+home = "fransys_model.derive.plc_rack:plc_rack_modules"
+gate = [
+    "packages/fransys-wago/tests/test_modules.py::test_the_golden_is_exact_bytes",
+    "packages/fransys-wago/tests/test_modules.py::test_scaling_prints_the_numbers_as_they_are",
+    "packages/fransys-model/tests/vocab/test_structure_findings.py::test_an_eng_or_raw_range_that_is_not_low_to_high_is_refused_with_its_fix",
+    "packages/fransys-model/tests/vocab/test_structure_findings.py::test_a_scaled_digital_or_requestless_function_is_not_analogue",
+    "packages/fransys-model/tests/vocab/test_structure_findings.py::test_every_analogue_signal_passes_and_a_scale_with_no_unit_does_too",
+    "packages/fransys-author/tests/test_errors.py::test_a_second_scale_on_one_channel_says_to_call_it_once",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+# Gate is the unit test of `position_text`, the text `partner_position_text` calls; no test names a stub's far position through a built drawing (weak, see NEEDS-GATE note).
+[[rule]]
+id = "STUB-FAR-POSITION"
+layer = "default"
+applies_to = "every harness or cut stub"
+rule = "A stub prints the far end's position: its page, and its cell when the page has one (p3:1A), led by the far document's code (CROSS-DOC-CODE) only when the reference crosses to another PDF (SYS p2:4A)."
+source = "owner 2026-10-08 (page 18, feedback_tall_page_cut_first): AskUserQuestion choice \"Add the page position\" (every leaving harness stub prints its far end's position in the same set; the spec form is `p2:4A`)"
+home = "fransys_model.derive.frame_position:partner_position_text"
+gate = [
+    "packages/fransys-model/tests/derive/test_drawing_text.py::test_a_position_without_a_cell_names_the_page_alone",
+]
+parent = "G10-TEXT"
+
+[[rule]]
+id = "CROSS-DOC-CODE"
+layer = "default"
+applies_to = "every position printed for a placement or reference in another PDF: a marker, a terminal copy's where-text, a contact page list, the where-text room"
+rule = "A cross-document position leads with the far document's short code, never a project name or a title: `-A2 p7:6C` for a unit document (the unit's designation), `SYS p7:6C` for the system document (the `[words]` entry `system_document_code`, default SYS). Another document keeps its scope path."
+source = "owner 2026-11-16 (page review-1116c, R2447 B1): \"as you recommend on the html page\"; designer 2026-11-16 R2448, R2450"
+home = "fransys_model.derive.page_reference_text:document_prefix"
+gate = [
+    "tests/test_unit_scope_prints_every_set.py::test_every_cross_document_position_prints_a_code_never_a_project_name",
+]
+parent = "G10-TEXT"
+
+# Gap: "cable pages grouped by part" (B1) has no gate found; only the -W1 half is gated.
+[[rule]]
+id = "LONE-CABLE-HARNESS"
+layer = "default"
+applies_to = "every harness with no part and one cable; every cable table page"
+rule = "A harness with no part of its own and exactly one cable prints that cable with the harness's designation (-W1, cores -W1:1); plugs stay -W1-J1. Two or more cables, or a harness with its own part, keep the long form (-W1-W1, -W1-W2). Cable table pages group cables by part, part runs by part number, cables by designation; cables with no part number form one last run."
+source = "owner 2026-10-06 (R129/R130): \"the harness is the cable. Its cable prints -W1, and the plugs stay -W1-J1 and -W1-J2\"; \"one table page per cable type, meaning all cables of one part (MPN) together on one page, each with its core table\""
+home = "fransys_model.derive.lone_cable:lone_cable_harness"
+# harness lines are refused for now (R1216); the full gate returns with MATES-RETURN
+gate = [
+    "tests/field_cases/test_mate_refuses_a_function_that_is_not_a_connector.py::test_write_refuses_a_mate_and_a_harness_line",
+]
+parent = "G07-BUNDLES"
+
+
+# Moved from packages/fransys-layout/docs/rules/shared-support.md and step-7-route.md (the only rows with a live function, DOCS-PRUNE b).
+[[rule]]
+id = "ROUTING-SPACE"
+layer = "default"
+applies_to = "every route step, run, port lane and crossing"
+rule = "A route step is admitted closed, so no obstacle touches it; an own end cell is left out of the touch and a step inside an own lane is exempt. A run crosses a box only through its interior (both axes strict); touching an edge or resting an end on the border is allowed, and lying along a side for a positive length is running along, never a crossing. A port's lane runs from the port along its facing to one grid step past the box's far edge. The search is uniform cost, leaves each end along its facing, and breaks ties on cost, position and heading rank, so the result never depends on insertion order. Two nets meet at a cell only across each other's straight wire, one horizontal and one vertical (grid_path.clean_crossing); the router and the coherence lint ask that one function. Old rule reserve_exits (step-7-route.md): \"the cell in front of each port is kept for its net. A foreign wire may cross it, never seal it. A cell two nets claim is left out.\" Old rule crosses_unless_leaving (shared-support.md): \"a run on the directed lane of its own port, leaving along the facing, is no crossing; one that starts behind the port is.\" Old rule port_exit (shared-support.md, home fransys_layout.geometry.exits:port_exit): \"A port's wire leaves one wiring grid along its facing: the router's first cell, a lane's end, a power lead and the stems a supply text clears all call it.\""
+source = "old-engine rule tables, decision layout-0095, moved by designer R1188 (owner 2026-10-18: ROUTING)"
+home = "fransys_layout.routing.space:step_admitted"
+gate = [
+    "packages/fransys-layout/tests/routing/test_space.py::test_a_step_through_the_interior_is_refused_and_its_clear_twin_admitted",
+    "packages/fransys-layout/tests/routing/test_space.py::test_a_lane_runs_from_the_port_to_one_grid_step_past_the_far_edge",
+    "packages/fransys-layout/tests/routing/test_space.py::test_a_run_through_or_inside_the_box_crosses_and_one_clear_of_it_does_not",
+    "packages/fransys-layout/tests/routing/test_clean_crossing.py::test_two_wires_cross_cleanly_only_one_h_against_one_v",
+    "packages/fransys-layout/tests/routing/test_space.py::test_a_step_inside_the_obstacles_own_lane_is_admitted_and_bare_it_is_refused",
+    "packages/fransys-layout/tests/test_dd_strap_route.py::test_a_wire_round_a_symbol_does_not_seal_the_exit_of_another_port",
+    "packages/fransys-layout/tests/geometry/test_port_exit.py::test_a_port_exit_stands_the_stated_grids_out_along_its_facing",
+    "packages/fransys-layout/tests/test_one_port_exit.py::test_no_module_but_the_home_writes_a_facing_step_table",
+]
+parent = "G06-WIRES"
+
+[[rule]]
+id = "LANE-CLEAR"
+layer = "default"
+applies_to = "every pair of neighbouring lanes beside one shared symbol"
+rule = "Beside one shared symbol, the lanes and the multi-pole symbols (each as one block) on one side are pushed right until their keep-outs clear, never body to body."
+source = "owner 2026-10-26 as the designer recorded it (index_drawing_conventions.md, R995, LANE-CLEAR-2): \"neighbouring symbol bodies keep their keep-outs apart, never body to body\" (the memory holds no owner sentence); designer R1482 (LANE-SHARED-MOVE)"
+home = "fransys_layout.core.topology_lanes:_clear"
+# keep-out measure: KEEPOUT-CLEAR (KI-571); body plus column_gap_min until then
+gate = [
+    "packages/fransys-layout/tests/core/test_topology_lane_offsets.py::test_lanes_whose_own_cells_would_overlap_stand_a_footprint_apart",
+    "packages/fransys-layout/tests/core/test_topology_lane_offsets.py::test_two_interleaved_pole_blocks_beside_one_hub_move_as_one_and_stand_a_gap_apart",
+]
+parent = "G05-PIN-LINE"
+
+[[rule]]
+id = "BOX-WRAP-PIECES"
+layer = "default"
+applies_to = "every fan or column wider than the page row"
+rule = "A keep-whole fan or column wider alone than the page row wraps at a column onto a second row of the same page, never fails and never runs off the page (layout-0309, layout-0464)."
+source = "owner 2026-10-18 (feedback_box_wrap): \"it should split the box when it hits the width limit, and continue underneath if there is space\"; his answer \"Open cut edge + ref\"; cited: KI-451"
+home = "fransys_layout.core.cut_dp:wraps"
+gate = [
+    "packages/fransys-layout/tests/core/test_cut_dp.py::test_wide_fan_wraps_to_a_second_row_of_the_same_page",
+    "packages/fransys-layout/tests/core/test_cut_wide_fan.py::test_a_keep_whole_fan_wider_than_the_room_wraps_with_one_arrow_pair",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "PAPER-FORMATS"
+layer = "default"
+applies_to = "every drawing's paper"
+rule = "Drawings print on A3 or A2 landscape; any other format or a portrait sheet is refused (SHEET_FORMAT_NOT_SUPPORTED, and a SettingsError for a TOML [paper.formats] table)."
+source = "owner 2026-10-30 (designer R1456): \"we only support landscape, never potrait\""
+home = "fransys._paper:unsupported_sheet_findings"
+gate = [
+    "packages/fransys/tests/test_paper_record.py::test_a_sheet_outside_the_closed_set_is_an_error_naming_the_supported_formats",
+]
+parent = "G09-PAGE"
+
+# Every slot that carries text takes its box from the text, as symdef measures it.
+[[rule]]
+id = "TEXT-BOX-MEASURED"
+layer = "default"
+applies_to = "every slot that carries text"
+rule = "A slot's box is measured from its text by symdef (measure), read once in the layout symdef layer; the measured box is the obstacle: placement reserves it, and OVERLAP and OUT_OF_PAGE see its ink. A longer text widens its box and is never refused; no fixed-width slot box and no overflow finding. `slot_ink` is the slot text's ink (`symbols.ink_boxes`), not its measured room."
+source = "owner 2026-11-03 (R1619): \"all text boxes should be measured from the text, that should be easy anyway, as its a symdef function\""
+home = "fransys_layout.symbols.slots:measured_slots"
+gate = [
+    "tests/field_cases/test_power_text_stays_in_content_box.py::test_a_supply_name_longer_than_the_bar_is_measured_not_refused",
+    "tests/field_cases/test_power_text_stays_in_content_box.py::test_the_ink_of_the_longest_text_stands_in_the_slot_and_beyond_the_bar_in_every_turn",
+    "tests/field_cases/test_power_text_stays_in_content_box.py::test_the_ink_of_every_supply_text_in_the_corpus_stands_in_its_slot_and_meets_nothing",
+    "packages/fransys-el/tests/test_write_power.py::test_a_supply_pose_holds_the_box_symdef_measures_around_its_text_in_every_turn",
+]
+parent = "G08-POWER"
+
+# A pin of a device split over blocks is drawn with the wires made on it; a block that draws nothing of its own never takes a pin.
+[[rule]]
+id = "FUNCTION-BLOCK-DRAWS-ITS-WIRES"
+layer = "default"
+applies_to = "every function of a device with two functions or more, wired in a function block"
+rule = "A function whose wires were all made in one function block B, not its device's block, is drawn in B when B draws a function of its own by home membership; wired in two blocks, or in a block that draws nothing, it stays in its device's block. An authored d.layout.draw_in wins. A function block that holds only a connection draws nothing of its own. A function of kind TERMINAL, SUPPLY, CONNECTOR or PLC_CHANNEL is drawn with its item and never follows its wires (derive.drawn_groups._DRAWN_WITH_ITEM)."
+source = "designer R1848 (R1847), R1855 (owner 2026-11-06: \"as you recommend\"), owner 2026-10-15 author-0050 \"a function block is a circuit\""
+home = "fransys_model.derive.drawn_groups:function_moves"
+gate = [
+    "tests/field_cases/test_a_function_wired_in_another_blocks_series_draws_in_that_block.py::test_a_contact_in_blocks_series_stands_with_the_path",
+    "tests/field_cases/test_a_group_drawing_only_a_connection_to_a_nested_units_pin_gets_no_order_hint_error.py::test_a_group_drawing_only_a_connection_to_a_nested_units_pin_gets_no_order_hint_error",
+]
+parent = "G09-PAGE"
+
+
+
+
+
+[[rule]]
+id = "TRUNK-Y-APART"
+layer = "default"
+applies_to = "every two trunks of one row whose spans overlap"
+rule = "Two trunks of one row whose spans overlap never share a y, whatever side of the row their fans stand on. The edge between two levels holds the arrow room of the upper trunk's own markers, as drawn on the current cut: a tag counts only at a pin the trunk's fan attaches to."
+source = "designer R2170 item 3, R2173 item 4 (layout-0583), R3657, R3672"
+home = "fransys_layout.core.place_levels:_groups"
+gate = ["packages/fransys-layout/tests/core/test_place_levels.py::test_two_fans_of_one_row_on_different_sides_never_share_a_y_where_their_spans_overlap",
+    "tests/field_cases/test_a_chain_of_four_conductor_links_across_a_page_break_has_no_dangling_end.py::test_a_chain_of_four_links_with_a_marker_at_one_cut_fills_two_pages_not_one_per_device",
+]
+parent = "G07-BUNDLES"
+
+[[rule]]
+id = "PART-POLE-SIDE"
+layer = "default"
+applies_to = "every protecting function whose part states a conductive link between pins"
+rule = "A pole is a CONDUCTIVE link between a line pin and a load pin, as the part states its sides. A protecting function's conductive link without sides is an ERROR (PART_POLE_WITHOUT_SIDE)."
+source = "designer R2051 R2054 2026-11-09"
+home = "fransys_model.derive.facts.part_pins:poles_by_links"
+gate = [
+    "packages/fransys-model/tests/vocab/test_part_conformance.py::test_a_sideless_conductive_link_of_a_protecting_function_is_an_error",
+]
+parent = "G03-CIRCUIT-TREE"
+
+[[rule]]
+id = "TRANSFORMER-BOX-NAMES"
+layer = "default"
+applies_to = "every transformer-box symbol"
+rule = "A winding's two pin names read outward from their pins (first end west, second end east), each in a 3.5 M slot, so names never overprint at the 2 M pin pitch."
+source = "designer R2159 item 3"
+home = "electrical_symbols: transformer-box.toml"
+gate = [
+    "packages/electrical-symbols/tests/test_box_symbols.py::test_transformer_box_names_grow_apart_and_never_overprint",
+]
+parent = "G02-SYMBOL-DATA"
+
+# R2075: a fused terminal drew the plain terminal symbol, one node for its two nets
+[[rule]]
+id = "FUSE-TERMINAL"
+layer = "default"
+applies_to = "every terminal function with a protective link between its two ports"
+rule = "A terminal whose ports a protective link joins (a fuse in the path) draws the es symbol `terminal-fuse`: one symbol, terminal, fuse, terminal (a connection circle at each end of the fuse), with the tag and the ports `n` and `s`, so its two nets stay apart on the drawing. It follows from the part's link kind; a part that authors `symbol=` keeps its own choice, refused with an ERROR when it draws two ports of the part at one point and no conductive link of the part joins them."
+source = "designer R2075, R2084, R2089 2026-11-09, R3622 2026-11-23"
+home = "fransys_el.symbol_rules:TABLE"
+gate = [
+    "tests/field_cases/test_a_fused_terminal_strip_draws_its_fuse_and_keeps_its_two_nets_apart.py::test_each_fused_terminal_draws_its_fuse_between_two_unjoined_points",
+    "tests/field_cases/test_a_fused_terminal_strip_draws_its_fuse_and_keeps_its_two_nets_apart.py::test_an_authored_symbol_that_draws_the_ports_of_a_protective_link_at_one_point_is_refused",
+]
+parent = "G02-SYMBOL-DATA"
+
+# whole-class test: every strip of a BOM: one designation per strip, quantity the terminal count
+[[rule]]
+id = "BOM-STRIP-ONCE"
+layer = "default"
+applies_to = "every terminal strip in a BOM line"
+rule = "A BOM line's designations cell prints a terminal strip by its own designation, once per strip (`-X15`); the terminals' own numbers (`-X15:1`) are not listed. The quantity stays the terminal count."
+source = "designer R2150 (owner 2026-11-09), model-0454"
+home = "fransys_model.derive.bom:_part_designations"
+gate = [
+    "packages/fransys-model/tests/derive/test_accessory_designation_model.py::test_a_bom_lists_a_strip_once_and_counts_its_terminals",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+[[rule]]
+id = "TERMINAL-TABLE"
+layer = "default"
+applies_to = "terminals.csv, the PDF terminal table, every reader of `TerminalRow`"
+rule = "A terminal row states the terminal's designation, group and index; on each side (internal, external) only the conductors landed on it and their far ends, in far-end order, open cores after; a bridge to a neighbouring terminal is no side entry and stands in `bridged_run` only, numbered per strip from 1 in row order; an unused terminal has empty sides. Every output prints the row as given."
+source = "designer R3289, R3295"
+home = "fransys_model.derive.wiring:terminal_rows"
+gate = [
+    "tests/test_csv_agrees_with_pdf_lists.py::test_a_bridged_terminal_prints_no_neighbour_in_a_side_in_csv_or_pdf",
+]
+parent = "G13-LISTS-AND-VIEWS"
+
+
+# whole-class test: every corpus build counts its TEXT_HIDES_TEXT members, a falling stock (tests/ratchets.toml [text_hides_text])
+[[rule]]
+id = "TEXT-HIDES-TEXT"
+layer = "default"
+applies_to = "every pair of things on one page that each carry reader text: reference markers, texts, outline labels and slot strings"
+rule = "No two things that each carry reader text overlap with positive area; a marker's slot ink is the marker, and two reader-text slots of one symbol that overlap make a pair; a slot pair that is graphics, not reader text, stays OVERLAP. Counted as TEXT_HIDES_TEXT, one member per pair."
+source = "designer R2648 from owner R2647; el-0134"
+home = "fransys_el.drawing_invariants:page_overlaps"
+gate = [
+    "tests/test_corpus_drawing_invariants.py::test_the_invariant_counts_equal_their_ratchet_stock",
+    "packages/fransys-el/tests/test_drawing_invariants.py::test_two_markers_that_meet_are_one_text_hides_text_member_and_a_marker_over_a_plain_body_is_overlap",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "WIRE-MARKING"
+layer = "default"
+applies_to = "every drawn wire"
+rule = "Every drawn wire carries one marking, the IEC colour code and size in mm2 ('BK 1'), along the wire near its middle; a conductor's colour and size come from its connection's wire=, else the design's wiring rows by its potential at rest (rest_rails); a project may mark only wires that differ from its default"
+source = "owner 2026-11-24 (R3735, R3737), spec WIRE-MARKING; rule-text cites: owner 2026-11-24"
+home = "fransys_model.derive.facts.closure:rest_rails"
+parent = "G06-WIRES"
+gate = [
+    "packages/fransys-model/tests/vocab/test_rail_pairs.py::test_rest_rails_is_the_hand_table_for_a_fuse_no_nc_changeover_and_two_contacts",
+]
+
+[[rule]]
+id = "WIRE-ROW-PASSIVE"
+layer = "default"
+applies_to = "every hinted wire"
+rule = "A wire's row comes from its nets in one order: a pin's stated row, PE on an earth net, the rail a power path carries with every contact closed, else the rail at rest, a DC channel's signal row, the control row of the rail with contacts closed, else OTHER; two stated rows or two rails are an ERROR, and a row with no size on a power path is refused with the fix wire= (spec WIRE-MARKING WM1)"
+source = "designer R3742, R4581, spec WIRE-MARKING WM1"
+home = "fransys_model.derive.passes.wire_rows:_row"
+parent = "G06-WIRES"
+gate = [
+    "packages/fransys-model/tests/derive/test_wire_rows_pass.py::test_a_no_contact_hides_the_rail_at_rest_and_a_power_path_keeps_it",
+]
+
+# whole-class test: a part with a value prints it as the second line of its tag, a part without one prints the designation alone
+[[rule]]
+id = "VALUE-TEXT"
+layer = "default"
+applies_to = "every component tag"
+rule = "A part's value (Part.value, a part-file key, default empty) prints as the tag slot's second line under the designation; no value slot"
+source = "designer R4190, R4199"
+home = "fransys_model.derive.printed_tag:tag_lines"
+gate = [
+    "packages/fransys-model/tests/derive/test_tag_lines.py::test_a_part_with_a_value_prints_it_as_the_tags_second_line",
+]
+parent = "G10-TEXT"

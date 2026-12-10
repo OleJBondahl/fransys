@@ -12,7 +12,6 @@ from .place_fixtures import card_with_coils
 from .route_fixtures import envs_of
 
 
-@pytest.mark.rule("NO-SILENT-DROP")
 @pytest.mark.parametrize(
     ("pair_of", "text"),
     [

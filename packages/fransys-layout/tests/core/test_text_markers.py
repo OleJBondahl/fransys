@@ -837,7 +837,6 @@ def test_an_arrow_whose_lane_end_found_no_stand_is_refused_so_its_marker_is_unpl
     assert _stag([other], OPTIONS, AREA, {}, {}) == [other[0]]
 
 
-@pytest.mark.rule("SYMBOL-TIE")
 @pytest.mark.parametrize("names", [("A", "B"), ("Y", "Z"), ("B", "A")])
 def test_the_order_of_ends_follows_the_rank_never_the_symbol_id_text(names) -> None:
     """Whatever the ids spell (a salt renames them), the end of the lower-ranked symbol stands first."""

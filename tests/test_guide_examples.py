@@ -21,6 +21,7 @@ from first_party_imports import first_party_violations
 GUIDE_PAGES = (
     "index",
     "parts",
+    "part-names",
     "authoring",
     "series",
     "drawn-ledger",
@@ -170,3 +171,9 @@ def test_not_expressible_list_and_fieldbus_row():
     future = (Path(__file__).resolve().parent.parent / "docs" / "FUTURE.md").read_text(encoding="utf-8")
     assert "`FIELDBUS-KIND`" in future
     assert not any("FIELDBUS" in files("fransys").joinpath("guide", f"{p}.md").read_text(encoding="utf-8") for p in GUIDE_PAGES)
+
+
+def test_the_index_names_every_other_guide_page():
+    """The guide index links each page by its file name, so a consumer can find it."""
+    index = files("fransys").joinpath("guide", "index.md").read_text(encoding="utf-8")
+    assert [page for page in GUIDE_PAGES if page != "index" and f"{page}.md" not in index] == []

@@ -5,7 +5,6 @@ Fixed by decision NO-SILENT-DROP, a thing left off a page is a Finding that name
 from typing import TYPE_CHECKING
 
 import fransys as fr
-import pytest
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,7 +21,6 @@ def _build(cover: Path) -> fr.BuildResult:
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, room, cover=cover))
 
 
-@pytest.mark.rule("NO-SILENT-DROP")
 def test_the_unwired_coil_is_named_and_the_wired_coils_are_not(tmp_path: Path) -> None:
     found = [f for f in fr.check(_build(tmp_path / "cover.md")) if f.code == "FUNCTION_NOT_WIRED"]
     named = {f.message.split()[3] for f in found}

@@ -1,4 +1,4 @@
-"""REFERENCE_NOT_READABLE: a drawn reference marker or off stub read back against `reference_targets` and `marker_text` (READ-REFERENCES, R2).
+"""REFERENCE_NOT_READABLE: a drawn reference marker or off stub read back against `reference_targets` and `marker_text` (G01-CONNECTED, R2).
 
 The model gives each stored frame cell the candidate markers there. A candidate is drawn when a symbol on its page
 carries its port and prints `marker_text` whole, in the frame cell the stored one names. Markers drawn so are joined

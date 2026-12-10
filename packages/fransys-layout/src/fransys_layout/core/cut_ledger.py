@@ -42,7 +42,7 @@ class Account:
 
     ink: frozenset[Pair]
     refs: tuple[Ref, ...]
-    carried: frozenset[PinRef] = frozenset()  # CUTNET-INK-ONLY: the pins every conductor of which a stub at the pin carries
+    carried: frozenset[PinRef] = frozenset()  # G06-WIRES: the pins every conductor of which a stub at the pin carries
     leads: frozenset[PinRef] = frozenset()  # no field holds lead membership: the stub pins lack the held lead pins and hold crossing pins (R1577)
     unjoined: tuple[tuple[str, Pair], ...] = ()  # (net, (near, far)): pieces the loop must join, handed to the cut by `widen.tagged_by` (layout-0634)
 

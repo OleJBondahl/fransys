@@ -206,7 +206,6 @@ def _marker(pin: PinRef, far: PinRef, also: tuple[PinRef, ...] = ()) -> Marker:
     return Marker("n", RefKind.STUB, 1, 0, 0, pin, also=also, far=(far,))
 
 
-@pytest.mark.rule("CORE-ACCOUNT")
 @pytest.mark.parametrize(
     ("pieces", "markers", "stood", "found"),
     [
@@ -238,7 +237,6 @@ def test_core_account_names_an_end_no_carrier_stands_for(pieces: Any, markers: A
     assert {f.code for f in got} <= {"CONNECTION_NOT_ACCOUNTED"}
 
 
-@pytest.mark.rule("CORE-ACCOUNT")
 def test_a_refused_link_the_loop_stands_as_a_pair_leaves_no_end_unaccounted(monkeypatch: pytest.MonkeyPatch) -> None:
     _refusing(monkeypatch, (PinRef("b", "s"), PinRef("s", "s"), PinRef("c", "n")))
     prob = ring_beside_a_tall_chain()
@@ -263,7 +261,6 @@ SMALL_PAGE = [  # R3112: nets (x0, x1) over symbols a, b, c on a 240 x 120 page:
 ]
 
 
-@pytest.mark.rule("CORE-ACCOUNT")
 @pytest.mark.parametrize("pins", SMALL_PAGE, ids=["+".join(",".join(n) for n in case) for case in SMALL_PAGE])
 def test_a_net_the_router_draws_no_wire_for_is_flagged_or_given_its_fallback(pins: tuple[tuple[str, ...], ...]) -> None:
     nets = [net(f"x{i}", *p) for i, p in enumerate(pins)]
@@ -281,7 +278,6 @@ def _placed(kind: RefKind, *pins: PinRef, cut: int = -1) -> tuple[Marker, ...]:
     return tuple(Marker("n", kind, 1, 0, 0, p, ref=cut) for p in pins)
 
 
-@pytest.mark.rule("CORE-ACCOUNT")
 @pytest.mark.parametrize(
     ("pieces", "refs", "stood", "markers", "how"),
     [

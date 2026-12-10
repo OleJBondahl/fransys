@@ -1,13 +1,15 @@
 """A copied hub is one device on two pages: its where-text joins them (el-0071, R552)."""
 
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pytest
 from fransys_el import drawn_where
 
 from fransys_model.kernel import Id
 from fransys_model.layout import Page
+
+if TYPE_CHECKING:
+    import pytest
 
 P1, P2 = Id[Page](kind="page", value="p1"), Id[Page](kind="page", value="p2")
 
@@ -21,7 +23,6 @@ def _where_net(text: str) -> tuple[Any, Any]:
     return places, net
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_where_text_joins_only_when_it_is_the_other_placements_position(monkeypatch: pytest.MonkeyPatch) -> None:
     """R1397: the text is compared with the recomputed position; a cell off by one joins nothing."""
     places, net = _where_net("p2:2B")

@@ -10,12 +10,14 @@ This page lists what a 0.24 release changed that needs a change on your side. Re
 - BREAKING: the connection verbs move from the design to `fr`. `d.series`, `d.parallel`, `d.mate`, `d.earth`, `d.pair` and `d.layout.order` raise and name the `fr` call: write `fr.series(...)`, `fr.parallel(...)`, `fr.mate(...)`, `fr.earth(...)`, `fr.pair(...)` and `fr.layout.order(...)`. A verb reads its design from its handles, so it takes no design argument. A call whose handles come from two designs raises and names the design to reach through; a unit's interface strip counts as its container's. There is no alias. Rewrite each call by hand.
 - BREAKING: `fr.poles` is gone. Wire each pole with `Fn.pole(n)`, one series per contact: `fr.series(qa.element.pole(k), co.make, m1.motor.pole(k))`.
 - BREAKING: `fr.TRACE`, `ConductorKind.TRACE` and `ConductorKind.LEAD` are removed; `Scope.link(kind=)` takes only "mount" and "bus"; no replacement, no consumer used them. Board copper has no kind until PCB returns.
+- BREAKING: WARNING `SIGNAL_MISMATCH` is gone (an electrical check; a later ERC returns it).
+- The docs site has a Rules and terms tab: Drawing rules (every rule the drawings follow) and Terms, generated from their sources.
 - BREAKING: these names change. There is no alias: rename each one in your code.
 
 | Old | New |
 | --- | --- |
 | part TOML `kind = "contact_no"`, `"contact_nc"`, `"contact_co"` | `"contact_make"`, `"contact_break"`, `"contact_changeover"` (an old value is refused with `ENUM_VALUE`, which lists the new ones) |
-| a part function you named `no` or `nc` (`name = "no"`) and its handle `s1.no`, `s1.nc` | your own word: the demo parts and examples now name them `make` and `brk` (`s1.make`, `s1.brk`). Fransys checks no function name |
+| a part function you named `no` or `nc` (`name = "no"`) and its handle `s1.no`, `s1.nc` | your own word, named by role then kind (`part-names.md`): the demo parts and examples name them `make` and `brk` (`s1.make`, `s1.brk`). Fransys checks no function name |
 | `.no`, `.nc` on a changeover (`k1.co_1.no`; a group `q.no`) | `.make`, `.brk` (`k1.co_1.make`, `k1.co_1.brk`; `q.make`, `q.brk`) |
 | `d.function(name, text)` | `d.group(name, text)` |
 | `tag=` on `d.device`, `d.terminal_strip`, `d.cable`, `d.harness`, `d.rack`, `d.add` | `designation=` |

@@ -264,7 +264,6 @@ def _dot_page(dot_at: tuple[int, int], pin_at: tuple[int, int]) -> list[str]:
     return page_overlaps(_drawing(body, dot)[PAGE], {"P": pin_at})[0]
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_dot_on_its_symbols_own_pin_point_is_no_overlap():
     assert _dot_page((5, 0), (5, 0)) == []
 

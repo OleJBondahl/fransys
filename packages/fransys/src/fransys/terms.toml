@@ -1,0 +1,100 @@
+# The terms of the docs site's Terms page. One home per fact: a row holds its own `definition`, or names an
+# elecdef class (`elecdef`) whose docstring summary is the definition. A definition is one sentence of at most
+# 30 words in our own words; `[term]` marks a word defined by another row. `compatible` names a standard number.
+
+[[term]]
+term = "Document"
+definition = "A document is the set of pages built from a [preset] for one subject, written to one PDF."
+
+[[term]]
+term = "Preset"
+definition = "A preset is a named default set of [page kind]s for a [document], such as the cabinet schematic."
+
+[[term]]
+term = "Page kind"
+definition = "A page kind is one type of page from a closed list that a [document] can hold, such as the cover, the schematic or the bill of materials."
+
+[[term]]
+term = "Schematic"
+definition = "A schematic is a [page kind] that draws the devices of one [unit] as symbols and their wires as lines, so each connection can be followed."
+
+[[term]]
+term = "Unit"
+definition = "A unit is a group of devices, units and wires that is built and drawn as one piece, such as a cabinet or a board."
+
+[[term]]
+term = "Finding"
+definition = "A finding is one reported problem in what the engineer wrote or in a drawing check, returned with its severity and never raised."
+
+[[term]]
+term = "Export"
+definition = "An export is a file that the write call puts in the output folder for an engineer to open or send, such as a PDF or a CSV list."
+
+[[term]]
+term = "Terminal strip"
+definition = "A terminal strip is a row of terminals under one designation, mounted side by side, where each terminal takes the conductors of its connection points."
+
+[[term]]
+term = "Rail"
+definition = "A rail is a [terminal strip] that the engineer flags as carrying one potential, such as 24 V, and that draws as that potential's [power symbol]."
+compatible = "IEV 151-12-30 (busbar)"
+
+[[term]]
+term = "Power symbol"
+definition = "A power symbol is a drawn mark for one potential, such as 24 V or earth, that stands for a real terminal or screw reached by a wire."
+
+[[term]]
+term = "Bridge"
+definition = "A bridge is a link between two adjacent terminals of a [terminal strip] that joins their potentials and is shown in the terminal table only."
+
+[[term]]
+term = "Ground"
+definition = "Ground is the zero-volt reference potential of a supply, and it is not earth, which is the protective conductor PE."
+
+[[term]]
+term = "Junction dot"
+definition = "A junction dot is a dot on a drawing where two wires join, and it stands for a real connection between different wires."
+
+[[term]]
+term = "Reference"
+definition = "A reference is a pair of matching marks on two places of a drawing that stand for one wire, used where routing finds no path."
+
+[[term]]
+term = "Spare"
+definition = "A spare is a declared unused function or terminal of a device that draws no symbol and is named in one information finding."
+
+[[term]]
+term = "Part file"
+definition = "A part file is one TOML file that states one part with its functions and connection points, kept in a [part library]."
+
+[[term]]
+term = "Part library"
+definition = "A part library is a folder of [part file]s and a library file, shipped as a Python package that holds data and no code."
+
+[[term]]
+term = "Circuit breaker"
+elecdef = "CircuitBreaker"
+
+[[term]]
+term = "Contactor"
+elecdef = "Contactor"
+
+[[term]]
+term = "Relay"
+elecdef = "Relay"
+
+[[term]]
+term = "Fuse"
+elecdef = "Fuse"
+
+[[term]]
+term = "Motor overload relay"
+elecdef = "Overload"
+
+[[term]]
+term = "Power supply"
+elecdef = "PowerSupply"
+
+[[term]]
+term = "Terminal block"
+elecdef = "TerminalBlock"

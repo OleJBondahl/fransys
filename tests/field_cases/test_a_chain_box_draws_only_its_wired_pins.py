@@ -5,7 +5,6 @@ Fixed by layout-0215 (amended, owner 2026-10-13): a chain box draws the pins tha
 from itertools import pairwise
 
 import fransys as fr
-import pytest
 from _drawn_facts import symbol_subjects
 from _drawn_pages import drawn_pages
 from _model_build_cover import unit_document
@@ -55,7 +54,6 @@ def test_the_house_profile_draws_no_unwired_pin_of_a_chain_member() -> None:
     assert any("-IN:" in name for name in drawn["D2"])
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_a_chain_box_prints_each_pin_as_the_part_marks_it() -> None:
     """R4657: a box pin prints `derive.port_marking` (`+`, `-`), not its port name (`plus`, `minus`)."""
     printed = {text for drawing in drawn_pages(_model()).values() for s in drawing.symbols if s.key == "generic-box" for _, text in s.slots}

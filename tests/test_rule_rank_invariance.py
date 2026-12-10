@@ -28,7 +28,7 @@ from fransys_layout.core.cut_end_rooms import arrow_room, stub_room
 from fransys_layout.core.topology import build_flow
 
 # Builds here show DANGLING_WIRE_END (KI-414) at the salts (R1219, R1174 anchors); CONNECTION_NOT_DRAWN is 0 (KI-413 closed, R1736).
-pytestmark = [pytest.mark.rule("RANK-INVARIANCE"), pytest.mark.private_input]  # internal/ (R462)
+pytestmark = pytest.mark.private_input  # internal/ (R462)
 
 _NAMES = (
     "distribution_board",
@@ -142,7 +142,6 @@ def test_a_salt_draws_the_same_drawing_up_to_ids(salt: str, name: str) -> None:
 
 
 @pytest.mark.salted
-@pytest.mark.rule("SYMBOL-TIE")
 def test_bank40_markers_and_hub_choice_are_equal_at_salts_default_and_d() -> None:
     """R1504: the markers (order, stands, the hub a copy names) of the bank-of-40 build are the default ids' under salt d."""
     default, other = _salted("-", "bank40"), _salted("d", "bank40")

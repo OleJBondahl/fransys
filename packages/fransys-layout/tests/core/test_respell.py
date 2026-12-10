@@ -586,7 +586,7 @@ def test_links_of_equal_size_are_routed_in_natural_order_not_string_order() -> N
 
 
 def _ranked(name: str) -> PlacementProblem:
-    """The plant with every symbol ranked, as el hands it (SYMBOL-TIE): the rank, never the id text, orders ends."""
+    """The plant with every symbol ranked, as el hands it (RANK-INVARIANCE): the rank, never the id text, orders ends."""
     prob = PLANTS[name]()
     return replace(prob, symbols=tuple(replace(sym, rank=i) for i, sym in enumerate(prob.symbols)))
 

@@ -5,7 +5,6 @@ then gave UNUSED_POINT_WIRED in the system build. Fixed by model-0426 (designer 
 from typing import Any, NamedTuple
 
 import fransys as fr
-import pytest
 from _expected_codes import expect_codes
 from _model_build_cover import unit_document
 
@@ -74,7 +73,6 @@ def _strip(u: Any) -> _Io:
     return _Io(u.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=(1, 2)))  # an interface strip no conductor reaches
 
 
-@pytest.mark.rule("SPARE-TERMINALS")
 def test_an_unwired_interface_strip_terminal_of_a_unit_alone_is_a_spare_terminal() -> None:
     """KI-1519 (designer R3966): an interface terminal no conductor reaches is spare: one INFO, no loose-function warning."""
     d = fr.design("demo_parts")

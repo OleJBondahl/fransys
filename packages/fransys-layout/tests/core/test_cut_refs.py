@@ -636,7 +636,7 @@ def test_a_fan_pin_drawn_to_every_far_end_keeps_no_stub_and_no_leg() -> None:
 
 
 def test_a_pin_is_carried_only_when_every_conductor_leaves_by_a_stub_at_it() -> None:
-    """CUTNET-INK-ONLY: a stub at the pin carries it; a pair of ink at the pin, or a copy standing there, does not."""
+    """G06-WIRES: a stub at the pin carries it; a pair of ink at the pin, or a copy standing there, does not."""
     from fransys_layout.core.cut_drawn import carried_pins
 
     x, y = PinRef("x", "e"), PinRef("y", "e")

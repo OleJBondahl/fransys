@@ -37,19 +37,16 @@ CORPUS = {
 }
 
 
-@pytest.mark.rule("DESIGNATION-SCHEME")
 @pytest.mark.parametrize("name", CORPUS)
 def test_lowest_free_over_used_numbers_equals_first_free_over_texts(name: str) -> None:
     code, taken = CORPUS[name]
     assert lowest_free(used_numbers(code, taken)) == _old(code, taken)
 
 
-@pytest.mark.rule("DESIGNATION-SCHEME")
 def test_only_an_exact_text_uses_a_number() -> None:
     assert used_numbers("A", {"A01", "A1B", "AB1", "a1", "A-1", f"A{ONE}", "A", "A2"}) == {2}
 
 
-@pytest.mark.rule("DESIGNATION-SCHEME")
 @pytest.mark.parametrize("name", CORPUS)
 @pytest.mark.parametrize("codes", [("A",), ("A", "AB", "A"), ("A1", "A", "A1", "A")])
 def test_fifty_allocations_equal_the_old_ones(name: str, codes: tuple[str, ...]) -> None:

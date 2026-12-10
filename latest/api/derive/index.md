@@ -1937,6 +1937,14 @@ def has_function(model: Model, function: Id[Function]) -> bool
 
 Whether `function` is a function of the model.
 
+### has_hidden_end
+
+```python
+def has_hidden_end(model: Model, port: Id[Port]) -> bool
+```
+
+Whether a wire ends at `port` that the sheets leave out: a PE conductor under `hide_pe`, so the pin is wired, not spare.
+
 ### has_project
 
 ```python

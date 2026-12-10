@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.69/api/derive/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.70/api/derive/">
       
       
       
@@ -3675,6 +3675,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         has_function
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#has_hidden_end" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        has_hidden_end
       </span>
     </span>
   </a>
@@ -10830,6 +10841,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#has_hidden_end" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        has_hidden_end
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#has_project" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -17214,6 +17236,10 @@ A wire on no harness, or on two, is left out.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">has_function</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">function</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Function</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
 </code></pre></div>
 <p>Whether <code>function</code> is a function of the model.</p>
+<h3 id="has_hidden_end">has_hidden_end</h3>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">has_hidden_end</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Port</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</code></pre></div>
+<p>Whether a wire ends at <code>port</code> that the sheets leave out: a PE conductor under <code>hide_pe</code>, so the pin is wired, not spare.</p>
 <h3 id="has_project">has_project</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">has_project</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
 </code></pre></div>
@@ -20135,7 +20161,7 @@ for any other box.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.69 documentation
+      Fransys 0.23.70 documentation
     </div>
   
   

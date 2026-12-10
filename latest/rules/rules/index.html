@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.69/rules/rules/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.70/rules/rules/">
       
       
       
@@ -1986,11 +1986,6 @@
 <td>A mate whose halves stand in no common drawing draws an OFF stub at each mated pin that is drawn, standing at the pin's mating face, off its wire, naming the partner pin; no ink runs between the pins. A flag step holds the measured ink of what stands in it; a hung stub's room is where it hangs.</td>
 </tr>
 <tr>
-<td>MATED-PAIR</td>
-<td>every mated connector pair (plug and its board or panel half)</td>
-<td>A mated pair stands face to face in one column; the half the chain enters first stands on top; a pair in no chain keeps the plug on top.</td>
-</tr>
-<tr>
 <td>SERIES-PARALLEL</td>
 <td>every two-ended symbol on a wire</td>
 <td>Symbols stand as one series-parallel tree per region of the wiring: a series in one column, source first; a parallel side by side, joined at both ends (its plumb and pitch: PARALLEL-FIRST-PLUMB; its shared top: ALIGN-PARALLEL). Rails, open ends and hubs end a region; a bridge gets NOT_SERIES_PARALLEL.</td>
@@ -2123,7 +2118,7 @@
 <tr>
 <td>G07-BUNDLES</td>
 <td>every multi-conductor connection</td>
-<td>A cable, harness or pole path draws as one trunk at wire pitch with a fan per end toward the far end; a lane swap is one crossing; each lane is a line of its own net from its first tap to its last; a black-box end stops at the outline; at a cut one arrow per bundle, on the lane with a pin on both pages.</td>
+<td>A cable or pole path draws as one trunk at wire pitch with a fan per end toward the far end; a lane swap is one crossing; each lane is a line of its own net from its first tap to its last; a black-box end stops at the outline; at a cut one arrow per bundle, on the lane with a pin on both pages.</td>
 </tr>
 <tr>
 <td>BUNDLE</td>
@@ -2266,11 +2261,6 @@
 <td>A designation tag is an annex placed before routing and after the fixed wires, at the first free spot of one ladder that fransys_el passes: top left, bottom left, top right, bottom right, each at its corner and one wiring step (8) out (spec LABEL-PLACE). A strip terminal's tag has one rung more at each corner, one label height out along both axes, after rungs 1 to 12: rungs a step apart overlap the 16-high tags of terminals one pitch over, and every rung that stood before stands where it did; no other owner has it. Between the second corner and the others stand the turned pair left of the body (rung 5 and 6), and rung 11 follows them: the tag turned 90 degrees, centred on the terminal's own height, on its left, used only when the other ten are blocked and before any widening. The owner's turned page-line rung (the tag point stays upright beside its terminal and, when the upright spots are blocked, the member's last candidate is the point upright plus the page line turned 90 degrees along the terminal's own wire) is built when a case needs it (piece TURNED-PAGE-LINE). Free is clearance.clear: no shared interior with a body, a fixed wire, a marker, an anchor or an earlier label, inside the content box; a corner or edge touch is clear; a spot that touches only within label_gap is taken last. Nothing stands further away: place_labels returns a spot it was given, or a demand; every ladder spot stands within max(label_gap, wiring grid) of the body box, a strip terminal's far rung within max(label_gap, label height). A tag stands as a wire keep that A* routes round and markers avoid, and does not move between rounds; a route it blocks becomes a reference pair, the tag stays. Its room is reserved at plan time in its row's size (block_reserves). A tag blocked at every spot demands room, the recut widens, and only a label still blocked after its recuts stays at its first spot, with a LABEL_NO_ROOM error that names it (layout-0515). A point text that has no room at its corners stands upright beside the body, along its wire (rung 12). A contact table takes its own order (CONTACT-TABLE).</td>
 </tr>
 <tr>
-<td>CABLE-CAPTION</td>
-<td>every single wire of a detail or harness block</td>
-<td>A detail or harness wire's caption is its two end designations, then colour and cross_section; an author label returns by piece RETURN-WIRE-LABEL.</td>
-</tr>
-<tr>
 <td>PLACE-36</td>
 <td>the contact table of each coil</td>
 <td>A contact table takes the first clear slack step below its coil, and its room joins the coil's row footprint only. A table keeps the room no pass reserves for it until its home is settled.</td>
@@ -2383,7 +2373,7 @@
 <tr>
 <td>CABLE-DRAWING</td>
 <td>every cable on a cable page</td>
-<td>A cable box with heading and core rows; the unit end on top in core order; the far end's pins in the order their cores land on top, free pins after them in pin order; packed by part. A row link (a core whose two ends stand in one row) is drawn at the row, outside the box, and its text names its cable (<code>-W1:3 GY</code>); the block check compares that text with the model's.</td>
+<td>A cable box with heading and core rows; the unit end on top in core order; the far end's pins in the order their cores land on top, free pins after them in pin order; packed by part. A row link (a core whose two ends stand in one row) is drawn at the row, outside the box, and its text names its cable (<code>-W1:3 GY</code>); the block check compares that text with the model's. A cable block the placer cannot route has no page and is an ERROR naming the unit and cable.</td>
 </tr>
 <tr>
 <td>BLOCK-DIAGRAM-CUT</td>
@@ -2516,11 +2506,6 @@
 <td>A cross-document position leads with the far document's short code, never a project name or a title: <code>-A2 p7:6C</code> for a unit document (the unit's designation), <code>SYS p7:6C</code> for the system document (the <code>[words]</code> entry <code>system_document_code</code>, default SYS). Another document keeps its scope path.</td>
 </tr>
 <tr>
-<td>LONE-CABLE-HARNESS</td>
-<td>every harness with no part and one cable; every cable table page</td>
-<td>A harness with no part of its own and exactly one cable prints that cable with the harness's designation (-W1, cores -W1:1); plugs stay -W1-J1. Two or more cables, or a harness with its own part, keep the long form (-W1-W1, -W1-W2). Cable table pages group cables by part, part runs by part number, cables by designation; cables with no part number form one last run.</td>
-</tr>
-<tr>
 <td>ROUTING-SPACE</td>
 <td>every route step, run, port lane and crossing</td>
 <td>A route step is admitted closed, so no obstacle touches it; an own end cell is left out of the touch and a step inside an own lane is exempt. A run crosses a box only through its interior (both axes strict); touching an edge or resting an end on the border is allowed, and lying along a side for a positive length is running along, never a crossing. A port's lane runs from the port along its facing to one grid step past the box's far edge. The search is uniform cost, leaves each end along its facing, and breaks ties on cost, position and heading rank, so the result never depends on insertion order. Two nets meet at a cell only across each other's straight wire, one horizontal and one vertical (grid_path.clean_crossing); the router and the coherence lint ask that one function. Old rule reserve_exits (step-7-route.md): "the cell in front of each port is kept for its net. A foreign wire may cross it, never seal it. A cell two nets claim is left out." Old rule crosses_unless_leaving (shared-support.md): "a run on the directed lane of its own port, leaving along the facing, is no crossing; one that starts behind the port is." Old rule port_exit (shared-support.md, home fransys_layout.geometry.exits:port_exit): "A port's wire leaves one wiring grid along its facing: the router's first cell, a lane's end, a power lead and the stems a supply text clears all call it."</td>
@@ -2571,6 +2556,21 @@
 <td>A terminal whose ports a protective link joins (a fuse in the path) draws the es symbol <code>terminal-fuse</code>: one symbol, terminal, fuse, terminal (a connection circle at each end of the fuse), with the tag and the ports <code>n</code> and <code>s</code>, so its two nets stay apart on the drawing. It follows from the part's link kind; a part that authors <code>symbol=</code> keeps its own choice, refused with an ERROR when it draws two ports of the part at one point and no conductive link of the part joins them.</td>
 </tr>
 <tr>
+<td>CABLE-TABLE-ORDER</td>
+<td>every cable table page</td>
+<td>Cable table pages group cables by part, part runs by part number, cables by designation; cables with no part number form one last run.</td>
+</tr>
+<tr>
+<td>WIRE-CAPTION</td>
+<td>every single wire of a harness block</td>
+<td>A harness block wire's caption is its two end designations, then colour and cross_section.</td>
+</tr>
+<tr>
+<td>LONE-CABLE-NAME</td>
+<td>every device with one cable under it</td>
+<td>A device with no part of its own, one cable under it and no single wire prints that cable under the device's designation. With two cables, each cable keeps its own.</td>
+</tr>
+<tr>
 <td>BOM-STRIP-ONCE</td>
 <td>every terminal strip in a BOM line</td>
 <td>A BOM line's designations cell prints a terminal strip by its own designation, once per strip (<code>-X15</code>); the terminals' own numbers (<code>-X15:1</code>) are not listed. The quantity stays the terminal count.</td>
@@ -2599,6 +2599,21 @@
 <td>VALUE-TEXT</td>
 <td>every component tag</td>
 <td>A part's value (Part.value, a part-file key, default empty) prints as the tag slot's second line under the designation; no value slot</td>
+</tr>
+<tr>
+<td>FAN-HEAD-WITH-LEGS</td>
+<td>every fan head on a page cut</td>
+<td>A fan head stands with its legs.</td>
+</tr>
+<tr>
+<td>WHERE-TEXT-PITCH</td>
+<td>every where-text under another text</td>
+<td>A where-text stands within one line pitch of the text before it.</td>
+</tr>
+<tr>
+<td>DIAGRAM-CLEAR</td>
+<td>every block diagram and system overview view</td>
+<td>On a block diagram or an overview view no two boxes, tabs or texts overlap; each line ends on its box or tab, crosses no other box, shares no track and passes through no label; a view the placer cannot fit is an ERROR, as G06 and G10, on a view.</td>
 </tr>
 </tbody>
 </table>
@@ -2637,7 +2652,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.69 documentation
+      Fransys 0.23.70 documentation
     </div>
   
   

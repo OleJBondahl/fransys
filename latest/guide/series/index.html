@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.69/guide/series/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.70/guide/series/">
       
       
       
@@ -2498,8 +2498,7 @@ starts on no rail takes the rows the earlier series gave its net.</p>
 <h2 id="earth-pins">Earth pins</h2>
 <p><code>fr.earth(*pins)</code> declares the <code>PE</code> net; a wire to the PE terminal builds it. A unit has one <code>PE</code> net: each further <code>fr.earth</code> call in it adds its pins to that net.
 Call fr.earth before draft(); a later call raises.
-A device pin joined by <code>fr.earth</code> that ends no conductor draws the PE symbol. A device pin that no drawn conductor reaches and <code>fr.earth</code> does not list draws no symbol. A PE terminal draws as a terminal with its wires and no symbol, unless its strip is flagged (<code>rail=True</code>). A terminal that only <code>fr.earth</code> joins is a spare (INFO): a terminal point needs its series wire. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
-An interface terminal that only <code>fr.earth</code> joins is a spare like any other, listed with its SPARE_TERMINALS INFO and not drawn. Earth it in the parent with <code>fr.earth</code> to join the parent's PE net.
+A device pin joined by <code>fr.earth</code> that ends no conductor draws the PE symbol. A device pin that no drawn conductor reaches and <code>fr.earth</code> does not list draws no symbol. A PE terminal draws as a terminal with its wires and no symbol, unless its strip is flagged (<code>rail=True</code>) or <code>fr.earth</code> joins it with no wire reaching it. Such a terminal or pin draws its earth symbol. A unit holding only such terminals gets its page. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
 It names the cable and both counts; pick a cable with that many non-earth cores. A load with no PE port leaves the far end open, the near end on the strip's PE terminal. Connect PE with <code>fr.earth</code>; the mechanical drawing or the electrician decides where the wire runs physically. A single wire to a PE terminal is <code>fr.series(pin, pe[1], wire=...)</code>: see <code>detail.md</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fransys.colours</span><span class="w"> </span><span class="kn">import</span> <span class="n">GNYE</span>
@@ -2547,7 +2546,7 @@ It names the cable and both counts; pick a cable with that many non-earth cores.
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.69 documentation
+      Fransys 0.23.70 documentation
     </div>
   
   

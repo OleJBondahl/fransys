@@ -14,6 +14,7 @@ import fransys as fr
 import fransys_parts
 import pytest
 from _expected_codes import expect_codes
+from _factory import built as built_once
 from _model_build_cover import system_document, unit_document
 from fransys._export_ledger import ExportNameClashError, _ExportLedger
 from fransys_author.design import Design
@@ -60,7 +61,7 @@ def _build_worked(settings=None):
     parts = fransys_parts.load("demo_parts")
     d, _field1, _field2 = _system_design(parts, tags=("P1", "P2"))
     draft = d.draft()
-    probe = fr.build(parts, draft).model
+    probe = built_once(parts, draft).model
     cabinet = _unit_id(probe, name="demo-pump-cabinet", prefix="pump1")
     board = _unit_id(probe, name="demo-io-board", prefix="pump1")
     covers = Path(tempfile.mkdtemp())
@@ -78,7 +79,7 @@ def _build_worked(settings=None):
             )
         ),
     )
-    return fr.build(parts, draft, *documents, settings=settings), cabinet, board
+    return built_once(parts, draft, *documents, settings=settings), cabinet, board
 
 
 @pytest.fixture(scope="module")
@@ -211,7 +212,7 @@ def _unit_design(*, strip, rack):
     if rack:
         rack_item = u.item(None, designation="U1", at=c1, group=grp)
         u.item("DEMO-PLC-DO-2", designation="KE1", name="do", parent=rack_item, position=1, at=c1, group=grp)
-    return fr.build(parts, d.draft(), system_document(), unit_document(u)), u
+    return built_once(parts, d.draft(), system_document(), unit_document(u)), u
 
 
 def _unit_names(tmp_path, *, strip, rack):
@@ -322,7 +323,7 @@ def _two_boards_in_one_unit(tags):
         records.extend([part, pcb, item])
     draft = Draft()
     draft.extend(records, origin=_ORIGIN)
-    return fr.build(draft, system_document(), unit_document(unit.id)), unit.id
+    return built_once(draft, system_document(), unit_document(unit.id)), unit.id
 
 
 def test_two_boards_in_one_unit_folder_write_one_connectors_csv(tmp_path):
@@ -372,7 +373,7 @@ def test_export_prefix_reads_the_projects_actual_version():
         version=2,
     )
     d.revision(1, date="2026-09-23", text="First issue", created="XX")
-    result = fr.build(fr.parts(), d.draft(), system_document())
+    result = built_once(fr.parts(), d.draft(), system_document())
     assert export_prefix(result.model, None) == "P-1001-v2.1"
 
 
@@ -410,7 +411,7 @@ def test_a_unit_write_removes_its_own_stale_export_and_keeps_the_current_revisio
     c1 = u.location("C1", "Cabinet")
     grp = u.group("PLC", "PLC")
     _wire_field_terminal(d, u, c1, grp)
-    result = fr.build(parts, d.draft(), system_document(), unit_document(u))
+    result = built_once(parts, d.draft(), system_document(), unit_document(u))
 
     (tmp_path / "demo-unit-v1.5-bom.csv").write_text("stale", encoding="utf-8")
 
@@ -461,7 +462,7 @@ def _location_document_design(covers):
         fr.document(kind, fld, cover=covers[0]),
         fr.document(kind, "demo-unit", cover=covers[0]),
     )
-    return fr.build(parts, d.draft(), *docs, *rest)
+    return built_once(parts, d.draft(), *docs, *rest)
 
 
 def test_two_documents_with_one_location_subject_and_preset_raise(tmp_path):
@@ -520,7 +521,7 @@ def _released_units_with_documents(tmp_path, releases, *, system_cover=None, pro
         cover = tmp_path / f"{system_cover}.md"
         cover.write_text("# System\n", encoding="utf-8")
         documents.append(fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover))
-    return fr.build(parts, d.draft(), *documents), tuple(units)
+    return built_once(parts, d.draft(), *documents), tuple(units)
 
 
 def test_a_units_document_names_the_same_from_its_own_write_and_a_system_write(tmp_path):
@@ -579,7 +580,7 @@ def test_a_unit_name_subject_document_is_still_named_by_its_own_release(tmp_path
     cover.write_text("# Cabinet\n", encoding="utf-8")
     document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-unit", cover=cover)
 
-    result = fr.build(parts, d.draft(), document_draft)
+    result = built_once(parts, d.draft(), document_draft)
     names = _names(fr.write(result, tmp_path / "out", unit=None))
 
     assert "demo-unit-v1.1.pdf" in names
@@ -758,16 +759,16 @@ def test_two_nets_or_two_named_items_of_one_scope_that_differ_only_in_case_are_r
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
     d.net("VCC", first["1"], cls="power")
     d.net("vcc", second["1"], cls="power")
-    expect_codes(fr.build(parts, d.draft()), "NAME_KEY_TWICE", "FUNCTION_HALF_CONNECTED")
+    expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE", "FUNCTION_HALF_CONNECTED")
     parts, d, _lamps = _two_lamps(("relay-a", "Relay-A"))
-    expect_codes(fr.build(parts, d.draft()), "NAME_KEY_TWICE")
+    expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE")
 
 
 def test_distinct_names_in_one_scope_are_not_refused():
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
     d.net("VCC", first["1"], cls="power")
     d.net("GND", second["1"], cls="power")
-    built = fr.build(parts, d.draft())
+    built = built_once(parts, d.draft())
     expect_codes(built, "FUNCTION_HALF_CONNECTED")
     assert "NAME_KEY_TWICE" not in {found.code for found in built.findings}
 
@@ -777,8 +778,8 @@ def test_a_net_keeps_its_polarity_signs_and_an_item_name_folds_them():
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
     d.net("LOOP+", first["1"], cls="power")
     d.net("LOOP-", second["1"], cls="power")
-    built = fr.build(parts, d.draft())
+    built = built_once(parts, d.draft())
     expect_codes(built, "FUNCTION_HALF_CONNECTED")
     assert "NAME_KEY_TWICE" not in {found.code for found in built.findings}
     parts, d, _lamps = _two_lamps(("relay+a", "relay-a"))
-    expect_codes(fr.build(parts, d.draft()), "NAME_KEY_TWICE")
+    expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE")

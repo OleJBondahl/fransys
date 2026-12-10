@@ -1,13 +1,12 @@
 """A set's restriction names its cut nets and the nets it drops for want of a carrier (R520 B1)."""
 
 import tempfile
-from functools import cache
 from pathlib import Path
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
-from _factory import built
+from _factory import built, folded
 from _model_build_cover import unit_document
 from conventions_fixtures import house
 from fransys_el import build, symbol_kit
@@ -54,7 +53,9 @@ def test_a_scope_holding_every_symbol_cuts_and_drops_nothing() -> None:
     assert result.dropped == frozenset()
 
 
-_cached_problem = cache(_problem)
+@folded
+def _cached_problem() -> Any:
+    return _problem()
 
 
 @given(data=st.data())

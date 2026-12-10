@@ -58,17 +58,15 @@ def test_markers_one_box_apart_do_not_overlap_and_closer_ones_do(marker_options)
     assert overlaps(box, marker_box_at(40, 0, marker_options, "R0", KEY))
 
 
-def _tag_options(options, drawn):
-    """`options` whose tag is placed by its plain box and drawn in `drawn`."""
-    plain = options.marker_boxes[None, "tag"].footprint
-    return replace(options, marker_boxes={**options.marker_boxes, (None, "tag"): MarkerBoxes(plain, drawn)})
+def _tag_options(options, views):
+    """`options` whose one-line tag has the boxes `views`."""
+    return replace(options, tag_table={1: MarkerBoxes(views, views)})
 
 
-def test_a_tag_is_drawn_in_its_wide_box_and_placed_by_the_plain_one(marker_options):
+def test_a_tag_is_placed_and_drawn_in_the_box_of_its_lines(marker_options):
     options = _tag_options(marker_options, {**marker_options.marker_boxes[None, "tag"].footprint, "R90": Box(2, 10, 12, 75)})
-    tag = replace(make_marker(10, 10, "R90"), kind=RefKind.TAG)
-    assert marker_box(tag, options, drawn=True) == Box(12, 20, 12, 75)
-    assert marker_box(tag, options) == marker_box_at(10, 10, options, "R90", (END, "tag"))
+    tag = replace(make_marker(10, 10, "R90"), kind=RefKind.TAG, lines=1)
+    assert marker_box(tag, options, drawn=True) == marker_box(tag, options) == Box(12, 20, 12, 75)
 
 
 def test_any_other_kind_is_drawn_in_its_placed_box(marker_options):
@@ -77,11 +75,11 @@ def test_any_other_kind_is_drawn_in_its_placed_box(marker_options):
     assert marker_box(m, options, drawn=True) == marker_box(m, options)
 
 
-def test_the_route_grid_keeps_a_tags_drawn_box(marker_options):
+def test_the_route_grid_keeps_a_tags_box(marker_options):
     from fransys_layout.core.anchors import _marker_keeps
 
     options = _tag_options(marker_options, {**marker_options.marker_boxes[None, "tag"].footprint, "R90": Box(2, 10, 12, 75)})
-    tag = replace(make_marker(10, 10, "R90"), kind=RefKind.TAG)
+    tag = replace(make_marker(10, 10, "R90"), kind=RefKind.TAG, lines=1)
     (keep,) = _marker_keeps(0, [tag], options)
     assert keep.box == marker_box(tag, options, drawn=True) == Box(12, 20, 12, 75)
 
@@ -109,9 +107,9 @@ def test_stub_views_refuses_a_table_without_the_entry():
         stub_views({(NEAR, FAR_A): (2, 2, 2, 2)}, STUB_TABLE, NEAR, [], [FAR_A])
 
 
-def test_a_tag_whose_drawn_box_lacks_the_orientation_is_refused(marker_options):
+def test_a_tag_whose_box_lacks_the_orientation_is_refused(marker_options):
     options = _tag_options(marker_options, {"R0": marker_options.marker_boxes[None, "tag"].footprint["R0"]})
-    tag = replace(make_marker(10, 10, "R90"), kind=RefKind.TAG)
+    tag = replace(make_marker(10, 10, "R90"), kind=RefKind.TAG, lines=1)
     with pytest.raises(CoreError, match=r"Options\.marker_boxes has no box for .* at R90"):
         marker_box(tag, options, drawn=True)
 

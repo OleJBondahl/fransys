@@ -2,11 +2,11 @@
 The bug (v0.18.1): a wire to the fourth channel had no path, boxed in by neighbours: three CONNECTION_NOT_DRAWN.
 Fixed by layout-0223, a wire with no path tries once more across other nets' exit cells."""
 
-from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -33,7 +33,7 @@ def _cab(u: Any) -> _Io:
     return _Io(x)
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", location="C1")
     cab = d.add(_cab, "U1")

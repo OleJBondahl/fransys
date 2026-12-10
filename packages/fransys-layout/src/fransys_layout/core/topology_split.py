@@ -11,12 +11,11 @@ from collections import defaultdict
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import natural_key
+from fransys_model.kernel import UnionFind, natural_key
 
 from .errors import CoreError
 from .flow_values import Attach, CrossLink, Fan
 from .topology_cycles import cyclic_parts, y_cycle_cuts
-from .unionfind import UnionFind
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -39,7 +38,7 @@ def _box_end(col: Column) -> tuple[str, str] | None:
     return first.pin.sym, f"{col.id}:{first.lane}:{len(col.lanes[first.lane].cells) - 1 if first.foot else 0}"
 
 
-def _column_nodes(col: Column, uf: UnionFind) -> Nodes:
+def _column_nodes(col: Column, uf: UnionFind[str]) -> Nodes:
     """Name the cells of one column; a symbol in two lanes and a head join are one node."""
     first: dict[str, str] = {}
     ids: Nodes = {}
@@ -66,7 +65,7 @@ def _nodes(columns: Sequence[Column]) -> tuple[Nodes, Boxes]:
         if (at := _box_end(col)) is not None:
             uf.union(f"box:{at[0]}", at[1])
             boxes[at[0]] = f"box:{at[0]}"
-    return {k: uf.find(n)[0] for k, n in ids.items()}, {b: uf.find(n)[0] for b, n in boxes.items()}
+    return {k: uf.find(n) for k, n in ids.items()}, {b: uf.find(n) for b, n in boxes.items()}
 
 
 class BundleError(CoreError):

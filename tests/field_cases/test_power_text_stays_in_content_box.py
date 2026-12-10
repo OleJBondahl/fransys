@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 import pytest
-from _core_boxes import overlaps
 from _drawn_extent import body_g, page_ink
 from _drawn_pages import drawn_pages, markers_in
 from _model_build_cover import unit_document
@@ -16,6 +15,7 @@ from symdef import Orientation, Weight, measure, orient, to_fragment_mm
 from test_drawn_symbols_placed_by_core import BUILDS, CASE_PARAMS
 
 from electrical_symbols import LIBRARY
+from fransys_layout.core import Box, overlaps
 from fransys_model.layout import PowerSymbol, layout_of
 
 if TYPE_CHECKING:
@@ -70,6 +70,11 @@ def _supplies(model):
     return [(d, s) for d in drawn_pages(model).values() for s in d.symbols if s.key in ("power-supply", "ground", "protective-earth")]
 
 
+def _box(rect: tuple[float, float, float, float]) -> Box:
+    x0, y0, x1, y1 = map(int, rect)  # G values on the integer grid
+    return Box(x0, y0, x1 - x0, y1 - y0)
+
+
 def _slot_g(symbol) -> tuple[float, float, float, float]:
     """The declared `marking.supply` box of a drawn symbol on its page in G, after its turn."""
     box = measure(LIBRARY.get(symbol.key), Orientation(symbol.orient), LIBRARY, dict(symbol.slots), 1.0).slots[_SLOT]
@@ -115,7 +120,7 @@ def test_a_supply_text_has_room_past_its_bar_and_stays_clear_of_the_frame() -> N
     assert [f for f in built.findings if f.code == "LABEL_NO_ROOM"] == []
     assert text[0] > 0
     assert text[2] < drawing.area.w
-    assert not overlaps(text, box)
+    assert not overlaps(_box(text), _box(box))
     assert box[0] >= 0  # inside the content box; flush at the frame edge, as any first box (0114)
 
 

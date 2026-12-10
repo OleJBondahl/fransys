@@ -20,7 +20,7 @@ def engine(lib: Draft) -> Draft:
     x1 = e.strip("X1", at=c1)
     w1 = e.cable("TEST-CBL-4", name="W1", designation="W1", length_mm=5000, at=c1)
     m1 = e.item("TEST-MOTOR-3P", name="M1", designation="M1", at=c1)
-    wire = e.wiring(colour="BK", gauge="2.5")
+    wire = e.wiring(colour="BK", cross_section="2.5")
     terminals = [x1.terminal("TEST-TERM", index=n) for n in (1, 2, 3)]
     for out, terminal in zip("246", terminals, strict=True):
         wire(q1.fn("main")[out], terminal.inner)

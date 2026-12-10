@@ -8,6 +8,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import built
 
 from fransys_model.derive import document_unit
 from fransys_model.vocab.tables import documents
@@ -28,7 +29,7 @@ def test_each_instance_of_one_release_gets_its_own_document(tmp_path: Path) -> N
     d = fr.design("demo_parts")
     first, second = d.add(_board, "U1"), d.add(_board, "U2")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    result = fr.build(d, *(fr.document(preset, one, cover=cover) for one in (first, second)))
+    result = built(d, *(fr.document(preset, one, cover=cover) for one in (first, second)))
     units = {document_unit(result.model, doc) for doc in documents(result.model)}
     assert len(units) == 2
     assert None not in units
@@ -48,7 +49,7 @@ def _two_placements(tmp_path: Path) -> tuple[fr.BuildResult, Path]:
     d = fr.design("demo_parts")
     first, second = d.add(_board, "U1"), d.add(_board, "U2")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    return fr.build(d, *(fr.document(preset, one, cover=cover) for one in (first, second))), tmp_path / "out"
+    return built(d, *(fr.document(preset, one, cover=cover) for one in (first, second))), tmp_path / "out"
 
 
 def test_two_placements_of_one_release_write_pdfs_named_by_their_tags(tmp_path: Path) -> None:

@@ -19,7 +19,7 @@ dev = [
     "vulture==2.16",
     "symdef==0.40.0",
     "refdef==0.4.0",
-    "elecdef==0.8.0",
+    "elecdef==0.9.1",
     "electrical-symbols",
     "fransys-kernel",
     "fransys-model",
@@ -154,7 +154,6 @@ runtime-evaluated-decorators = [
 "tests/test_guide_examples.py" = ["TID251"]  # restores `sys.path` after a guide example that edits it; the test checks that restore
 "internal/placement_corpus/run.py" = ["TID251"]  # standalone runner `python run.py`: the corpus folders are the behaviour
 "tests/rules_register.py" = ["TID251"]  # runs a checked-out tree's `src` in-process
-"internal/scripts/overview_synth.py" = ["TID251"]  # standalone developer tool run as `python file.py`; `pythonpath` does not reach it
 "internal/scripts/scrub_shape.py" = ["TID251"]  # standalone tool run as `python scrub_shape.py`; imports its sibling scrub_names
 "internal/scripts/look.py" = ["TID251"]  # standalone tool; a named sweep build imports the bank builder and corpus runner from tests and internal
 "internal/scripts/rel_sweep.py" = ["TID251"]  # standalone tool run as `python file.py`; puts the repo folders and the pump-station copy on the path

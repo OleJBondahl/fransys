@@ -43,7 +43,7 @@ def _plant(
             key=("cab", "product"),
             subject=part,
             core_colours=_COLOURS,
-            gauge_mm2=Decimal("0.75"),
+            cross_section_mm2=Decimal("0.75"),
             shielded=False,
             pairs=pairs,
         )

@@ -289,11 +289,6 @@ def test_a_head_off_legs_finding_prints_both_converted_pages_and_an_unknown_unit
         kernel_findings(written.out, [Finding("WIDER_THAN_PAGE", "w", first, None, "nowhere", 0)], {}, written.pages)
 
 
-def test_a_code_the_registry_does_not_hold_is_refused(written: Written) -> None:
-    with pytest.raises(ProblemError, match="LANE_TURNED"):
-        kernel_findings(written.model, [Finding("LANE_TURNED", "turned")], {}, {})
-
-
 def test_a_bundle_is_a_trunk_and_a_single_wire_is_a_wire(written: Written) -> None:
     page = next(iter(layout_of(written.out, Page).values()))
     wires = (

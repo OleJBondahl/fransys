@@ -1,4 +1,4 @@
-"""Field case: a fitted cable whose part states its cross-section as "unknown" (gauge_mm2 = "unknown").
+"""Field case: a fitted cable whose part states its cross-section as "unknown" (cross_section_mm2 = "unknown").
 The bug: the contract had no way to say it; a made-up number or a blank would print.
 Fixed by R2540/R2541: the cable list prints the word unknown."""
 
@@ -12,7 +12,7 @@ from fransys_model.derive import cable_list_rows
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
     """One two-core cable between two demo headers."""
-    d = fr.design("demo_parts", "gauge_parts")
+    d = fr.design("demo_parts", "cross_section_parts")
     l0 = d.location("L0", "Workshop")
     j1, j2 = (d.device(tag, "DEMO-CONN-4P", location=l0) for tag in ("X1", "X2"))
     cable = d.cable("W1", "GAUGE-CBL-2C", name="sensor", location=l0)

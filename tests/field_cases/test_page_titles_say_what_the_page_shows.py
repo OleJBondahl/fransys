@@ -43,7 +43,7 @@ def _build(root: Path, *, blocks: int) -> tuple[fr.BuildResult, list[str]]:
     document = pypdfium2.PdfDocument(pdf)
     texts = [_flat(page.get_textpage().get_text_range()) for page in document]
     titles = [m.group(1) for t in texts if (m := _TITLE.search(t))]
-    return result, [t for t in titles if t not in {"Cover", "Sheets", "Terminallist", "BOM"}]
+    return result, [t for t in titles if t not in {"Cover", "Pages", "Terminallist", "BOM"}]
 
 
 @pytest.fixture(scope="module")

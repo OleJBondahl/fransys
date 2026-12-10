@@ -3,7 +3,6 @@ The bug: only the system document marked an external item, so the cabinet drawin
 Fixed by the OUTLINES rule BO1 to BO4: a dashed outline per run and one "by others" note per item and page."""
 
 import tempfile
-from functools import cache
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -11,6 +10,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 from _drawn_facts import symbol_boxes
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _field_designs import fc_design
 
 from electrical_symbols import LIBRARY
@@ -42,7 +42,7 @@ def _ext(u: Any) -> _Open:
     return _Open()
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     """Built in the tests' bodies, so a build error is a test FAILURE, not a fixture error."""
     root = Path(tempfile.mkdtemp())

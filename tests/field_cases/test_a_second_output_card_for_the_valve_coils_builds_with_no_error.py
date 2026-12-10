@@ -3,12 +3,12 @@ With two cards the node conflict (R418) leaves two legs of one net on the driver
 so the cut planned two tags per page cut and stage 8a raised `the end names no pin`."""
 
 from contextlib import contextmanager, nullcontext
-from functools import cache
 from itertools import count
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -110,7 +110,7 @@ def _skid_hidden(d: Any) -> _Io:
     return _skid_body(d, hide=True)
 
 
-@cache
+@folded
 def _built(salt: str, *, hide: bool = False) -> fr.BuildResult:
     with id_namespace(salt) if salt != "-" else nullcontext():
         d = fr.design("demo_parts")

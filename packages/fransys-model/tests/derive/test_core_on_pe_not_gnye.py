@@ -40,7 +40,7 @@ def _findings(colour: str) -> list[tuple[str, Severity]]:
             key=("cab", "product"),
             subject=part,
             core_colours=(colour,),
-            gauge_mm2=Decimal("0.5"),
+            cross_section_mm2=Decimal("0.5"),
             shielded=False,
             pairs=(),
         )

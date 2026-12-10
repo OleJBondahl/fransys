@@ -2,10 +2,9 @@
 The bug (v0.5.0 look): the supply box carried its idle contact's pins and the module box a pin per channel, leading nowhere.
 Fixed by the hide_unused_pins profile rule (no record named): a box leaves out pins and functions with no conductor when on."""
 
-from functools import cache
-
 import fransys as fr
 from _drawn_facts import symbol_subjects
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -14,7 +13,7 @@ from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.tables import functions, items
 
 
-@cache
+@folded
 def _layout(plant, *, hide: bool):
     """The model of `plant(d)` in one cabinet document, built once."""
     d = fr.design("demo_parts", location="CAB")

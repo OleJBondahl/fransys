@@ -3,12 +3,12 @@ The bug: the strip's page drew its four terminals bare, and the parent's black b
 Fixed by layout-0214, a terminal symbol stands only where a wire meets it, and an empty block or page is not drawn."""
 
 import tempfile
-from functools import cache
 from pathlib import Path
 from typing import Any, NamedTuple
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _factory import folded
 from fransys.colours import BU
 
 from fransys_model.layout import DrawingSet, Page, layout_of
@@ -38,7 +38,7 @@ class _Built(NamedTuple):
     source: str
 
 
-@cache
+@folded
 def built() -> _Built:
     """Built in the tests' bodies, so a build error is a test FAILURE, not a fixture error."""
     root = Path(tempfile.mkdtemp())

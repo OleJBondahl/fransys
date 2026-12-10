@@ -41,7 +41,7 @@ def _build():
     u.boundary(x1)
     field = d.location("C", "Field")
     plug = d.item("DEMO-CONN-2P", designation="P1", at=field)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     wire(x1.fn("x1")["2"], lamp.fn("lamp")["2"])
     x2 = u.item("DEMO-CONN-2P", designation="X2", parent=board, at=side_b, group=group)
     wire(lamp.fn("lamp")["1"], x2.fn("x1")["1"])

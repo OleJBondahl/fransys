@@ -11,8 +11,9 @@ from _factory import built
 from conventions_fixtures import house
 from fransys_el import build, lay_out_drawn, symbol_kit
 from fransys_el.placement_ids import symbol_ids
-from fransys_el.placement_markers import marker_boxes_value
+from fransys_el.placement_markers import marker_boxes_value, tag_boxes_value
 from fransys_el.placement_views import marker_boxes
+from fransys_el.placement_widest import widest_line
 from fransys_el.read_markers import drawn_marker
 from fransys_el.scopes import drawing_scopes
 from kit_instances import INSTANCES
@@ -21,6 +22,7 @@ from ring_cases import box_kit, channels_model
 from electrical_symbols import LIBRARY, MARKER_FACING, MARKER_TURN_FACING, MARKER_TURNED, marker_symbol
 from fransys_layout.core import LONE_KINDS
 from fransys_layout.symbols import library_symbol, marker_rule
+from fransys_model.derive import target_lines
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.layout import LinkMarker, layout_of
 from fransys_model.vocab.tables import documents
@@ -151,3 +153,16 @@ def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_ke
         assert out is not None
         want, _ = _body(rec, (rec.width, rec.height))
         assert (out.w, out.h) == (want.w, want.h)
+
+
+def test_the_tag_tables_hold_the_lines_the_marker_rule_prints_and_n_widest_lines_of_box() -> None:
+    """ANNEX-ONE-LOOP A3 (b): `tag_lines[k]` is `target_lines` over k other ends, `tag_table[n]` the box of n widest lines."""
+    model = channels_model(1)
+    kit = box_kit(model)
+    lines, table = tag_boxes_value(model, kit, (None, LIBRARY), 6)
+    assert lines == {k: len(target_lines(1, [str(i) for i in range(k)])) for k in range(1, 7)}
+    assert [lines[k] for k in range(1, 7)] == [1, 2, 1, 1, 1, 1]
+    wide = widest_line(model, kit, LIBRARY, None)
+    assert set(table) == {1, 2}
+    for n, boxes in table.items():
+        assert boxes.footprint == boxes.drawn == marker_boxes(LIBRARY, "\n".join([wide] * n))

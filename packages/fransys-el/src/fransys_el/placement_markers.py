@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 from electrical_symbols import MARKER_FACING
 from fransys_layout.core import LONE_KINDS, MarkerBoxes
-from fransys_model.derive import far_pins, stub_far, stub_text_at
+from fransys_model.derive import far_pins, stub_far, stub_text_at, target_lines
 
 from .placement_ids import pin_ports
 from .placement_views import marker_boxes
@@ -24,16 +24,13 @@ if TYPE_CHECKING:
 
     from .placement_kit import SymbolKit
 
-__all__ = ["ARROW", "KINDS", "TAG", "facing_views", "marker_boxes_value"]
+__all__ = ["ARROW", "KINDS", "facing_views", "marker_boxes_value", "tag_boxes_value"]
 
 #: The reference kind whose box is fitted to the widest line it can print (R350).
 ARROW = "arrow"
 
-#: The reference kind placed by its plain box and drawn as wide as the widest line (R350, R543).
-TAG = "tag"
-
-#: Every reference kind; a kind with no fitted symbol of its own gets the plain marker's box.
-KINDS = (TAG, ARROW, "star", *LONE_KINDS)
+#: Every reference kind but the tag, whose box is its line count's (`tag_boxes_value`); a kind with no fitted symbol gets the plain marker's box.
+KINDS = (ARROW, "star", *LONE_KINDS)
 
 type Boxes = Mapping[tuple[PinRef | None, str], MarkerBoxes]
 type StubLines = Mapping[tuple[PinRef, PinRef], tuple[int, ...]]
@@ -97,11 +94,20 @@ def _sized(
     return fits, lines, table
 
 
-def _boxes(plain: Mapping[Orientation, Box], wide: Mapping[Orientation, Box], kind: str, fitted: Mapping[Orientation, Box]) -> MarkerBoxes:
-    """One kind's boxes at a pin: a tag places by the plain box and draws the widest line (R350, R543), an arrow is the widest line."""
-    if kind == ARROW:
-        return MarkerBoxes(wide, wide)
-    return MarkerBoxes(plain, wide) if kind == TAG else MarkerBoxes(fitted, fitted)
+def _boxes(wide: Mapping[Orientation, Box], kind: str, fitted: Mapping[Orientation, Box]) -> MarkerBoxes:
+    """One kind's boxes at a pin: an arrow is the widest line, any other kind its fitted box."""
+    return MarkerBoxes(wide, wide) if kind == ARROW else MarkerBoxes(fitted, fitted)
+
+
+def tag_boxes_value(
+    model: Model, kit: SymbolKit, unit_library: tuple[Id[Unit] | None, Library], largest: int = 0
+) -> tuple[Mapping[int, int], Mapping[int, MarkerBoxes]]:
+    """The tag's line count by its other ends (up to `largest`) and its boxes by line count: each line the widest the pages can print (R350)."""
+    unit, library = unit_library
+    wide = widest_line(model, kit, library, unit)
+    lines = {k: len(target_lines(1, [str(i) for i in range(k)])) for k in range(1, largest + 1)}
+    sized = {n: marker_boxes(library, "\n".join([wide] * n)) for n in range(1, max(lines.values(), default=1) + 1)}
+    return frozendict(lines), frozendict({n: MarkerBoxes(b, b) for n, b in sized.items()})
 
 
 def marker_boxes_value(
@@ -114,7 +120,7 @@ def marker_boxes_value(
     """The core's marker sizes (R1597): each kind's boxes, each conductor's line width, and the box by (widest width, line count).
 
     `(None, kind)` is the kind's boxes at any pin; `(pin, kind)` a pin's own, a stub or copy fitted to its text, the bound before
-    the ledger exists. A line's width is its one-line turned box along the wire.
+    the ledger exists. A line's width is its one-line turned box along the wire. A tag has none: `tag_boxes_value`.
     """
     unit, library = unit_library
     ports = pin_ports(model, kit)
@@ -122,12 +128,10 @@ def marker_boxes_value(
     wide = marker_boxes(library, widest_line(model, kit, library, unit))
     pins = list(pins)
     fits, lines, table = _sized(library, _lines(model, unit, ports, pins), stands)
-    found = {(None, kind): _boxes(plain, wide, kind, plain) for kind in KINDS}
+    found = {(None, kind): _boxes(wide, kind, plain) for kind in KINDS}
     for pin in set(pins):
         pin_text = _texts(model, unit, ports[pin]) if pin in ports else []
         if pin_text:
             fits[pin_text[0]] = fits.get(pin_text[0]) or marker_boxes(library, pin_text[0])
-            found.update(
-                {(pin, kind): _boxes(plain, wide, kind, fits[pin_text[0]] if kind in LONE_KINDS else plain) for kind in KINDS if kind != ARROW}
-            )
+            found.update({(pin, kind): _boxes(wide, kind, fits[pin_text[0]] if kind in LONE_KINDS else plain) for kind in KINDS if kind != ARROW})
     return frozendict(found), lines, table

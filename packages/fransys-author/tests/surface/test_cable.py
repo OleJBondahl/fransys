@@ -180,7 +180,7 @@ def test_the_series_equals_the_engine_script(lib: Draft) -> None:
     strip = engine.strip("X1", at=at)
     terminals = [strip.terminal("TEST-TERM", index=n) for n in (1, 2, 3)]
     pe = strip.terminal("TEST-TERM-PE", index=4)
-    wiring = engine.wiring(colour="BK", gauge="2.5")
+    wiring = engine.wiring(colour="BK", cross_section="2.5")
     for a, t in zip("246", terminals, strict=True):
         wiring(q.fn("main")[a], t.inner)
     cable = engine.cable(FOUR, name="W1", designation="W1", length_mm=5000, at=at)

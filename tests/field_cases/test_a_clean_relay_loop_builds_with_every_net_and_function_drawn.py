@@ -2,12 +2,12 @@
 Shape: a 24 V supply through a fuse and a contact to a coil and a lamp, plus a three-pole breaker, in one unit with a document.
 Rule: NET_NOT_DRAWN, FUNCTION_NOT_DRAWN, LANE_WIRE_DROPPED, SET_WITHOUT_PAGE and UNPRINTED_SET are ERRORs (SPEC-022 L1); none fires here."""
 
-from functools import cache
-from typing import NamedTuple
+from typing import NamedTuple, cast
 lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import unit_document
 
 _CODES = (
@@ -39,7 +39,7 @@ def _cab(u: fr.Design) -> _Io:
     return _Io()
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts")
     d.add(_cab, "U1")
@@ -48,7 +48,7 @@ def _built() -> fr.BuildResult:
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    return _built()
+    return cast("fr.BuildResult", _built())
 
 
 @pytest.mark.parametrize("code", _CODES)

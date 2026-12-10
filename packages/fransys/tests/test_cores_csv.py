@@ -4,10 +4,10 @@ The worked example, a paired cable with a one-ended screen, and a unit's cable t
 unit's own build.
 """
 
-from functools import cache
 from typing import TYPE_CHECKING
 
 import fransys as fr
+from _factory import folded
 from _field_shared import relay_cab_with_cable_list
 from fransys.colours import GNYE
 
@@ -28,7 +28,7 @@ def _lines(text: str) -> list[str]:
     return text.strip().split("\n")
 
 
-@cache
+@folded
 def _worked() -> fr.BuildResult:
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8, pe="DEMO-TB-PE-2.5")
@@ -43,7 +43,7 @@ def _worked() -> fr.BuildResult:
     return fr.build(d)
 
 
-@cache
+@folded
 def _paired() -> fr.BuildResult:
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)

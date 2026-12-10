@@ -29,7 +29,7 @@ def _plant(*, child: bool, device: bool) -> Any:
     design, field1, _field2 = _system_design(parts, spares=True)
     yard = design.location("YARD", "Yard")
     group = design.group("YARD", "Yard wiring")
-    wire = design.wiring(colour="BU", gauge="0.5")
+    wire = design.wiring(colour="BU", cross_section="0.5")
     host = design.item("DEMO-SWITCH-2P", designation="K7", at=yard, group=group)
     wire(field1[2].outer, host.fn("x1")["1"])
     if child:

@@ -47,23 +47,18 @@ def _is_selector(facts: PartFacts, poles: list[tuple[Port, Port]]) -> bool:
     return bool(sides) and all(side == (Side.A, Side.B) for side in sides)
 
 
-def states_selector(facts: PartFacts, fn: EngineFn) -> bool:
-    """Whether the part of the changeover `fn` states S8's sides: a selector by its part."""
-    return _is_selector(facts, _poles(facts, fn, PinRole.MAKE))
-
-
 class Throw(SeriesElement):
     """One throw of changeovers in a series: line at the common, load at the throw.
 
-    A selector (its throws on the line side, or a `fr.poles` group with `selector=True`) is
+    A selector (its throws on the line side) is
     entered at the throws and left at the commons. Several functions are one pole each, in order.
 
     Does not wire by itself: it stands in a `fr.series` call.
     """
 
-    def __init__(self, fns: tuple[EngineFn, ...], name: str, *, selector: bool = False) -> None:
+    def __init__(self, fns: tuple[EngineFn, ...], name: str) -> None:
         """The throw `name` (`make` or `brk`) of the changeovers `fns`."""
-        self._fns, self._role, self._selector = fns, THROWS[name], selector
+        self._fns, self._role = fns, THROWS[name]
         self._turned = False  # entered at the throw, left at the common (`turn_throws`)
         self._commons = tuple(p for fn in fns for p in fn.ports if p.pin_role is PinRole.COMMON)
 
@@ -77,7 +72,7 @@ class Throw(SeriesElement):
         poles = [pole for fn in self._fns for pole in _poles(facts, fn, self._role)]
         commons = tuple(End(common, facts.mark(common)) for common, _ in poles)
         throws = tuple(End(throw, facts.mark(throw)) for _, throw in poles)
-        if self._selector or self._turned or _is_selector(facts, poles):
+        if self._turned or _is_selector(facts, poles):
             return Ends(throws, commons)
         return Ends(commons, throws)
 

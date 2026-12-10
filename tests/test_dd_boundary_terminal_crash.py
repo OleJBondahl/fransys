@@ -31,7 +31,7 @@ _PROJECT: dict[str, Any] = {
 def _close_coils(d: Design, relays: Any, at: Any, group: Any, tag: str = "X2") -> None:
     """Wire each relay's coil A2 to the terminal `tag` at `at`, so no coil is half connected."""
     x2 = d.strip(tag, at=at).terminal("DEMO-TB-2.5", group=group)
-    wire, last = d.wiring(colour="BU", gauge="0.5"), None
+    wire, last = d.wiring(colour="BU", cross_section="0.5"), None
     for relay in relays:  # the first coil takes the terminal; each next coil chains to the one before (a point takes one, R1266)
         wire(relay.fn("coil")["A2"], x2.inner if last is None else last)
         last = relay.fn("coil")["A2"]
@@ -50,7 +50,7 @@ def _build(relay_pins: tuple[tuple[str, str], ...]):
     terminal = cab.strip("X1", at=c1).terminal("DEMO-TB-2.5-TWIN", group=group)
     cab.boundary(terminal)
     fld = d.location("FLD", "Field")
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     relays = {}
     for tag, pin in relay_pins:
         if tag not in relays:

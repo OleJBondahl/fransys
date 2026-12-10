@@ -32,7 +32,7 @@ def _lib_with_gnye_second():
         key=key,
         subject=cable.id,
         core_colours=colours,
-        gauge_mm2=Decimal("1.5"),
+        cross_section_mm2=Decimal("1.5"),
         shielded=False,
     )
     draft.add(facet, origin=_ORIGIN)

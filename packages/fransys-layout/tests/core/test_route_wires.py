@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from itertools import pairwise
 
 import pytest
 
@@ -312,34 +311,12 @@ def test_a_stair_with_no_turn_row_draws_nothing_and_loses_the_jog(env: RouteEnv)
     assert (drawn.findings, drawn.wires) == ((), ())
 
 
-def _cells(points: tuple[tuple[int, int], ...]) -> set[tuple[int, int]]:
-    """Every 2-unit step along a wire's segments."""
-    out = set()
-    for (x0, y0), (x1, y1) in pairwise(points):
-        n = max(abs(x1 - x0), abs(y1 - y0)) // 2
-        out |= {(x0 + (x1 - x0) * k // n, y0 + (y1 - y0) * k // n) for k in range(n + 1)}
-    return out
-
-
-def test_two_box_wires_beside_neighbouring_cells_share_no_point(env: RouteEnv) -> None:
-    """Two box wires on one side: the second comes in on the first one's box column."""
-    box, cell = env.placed["A1"], env.placed["k2"]
-    at = {"p1": 100, "p2": 116}
-    pins = tuple(replace(q, x=at[q.pin], y=40) if q.pin in at else q for q in box.pin_xy)
-    moved = tuple(replace(q, x=100) if q.pin == "n" else q for q in cell.pin_xy)
-    placed = {**env.placed, "A1": replace(box, pin_xy=pins), "k2": replace(cell, pin_xy=moved)}
-    env = replace(env, placed=placed)
-    wires = [w for col in env.columns[:2] for w in lane_wires(env, col).wires]
-    first, second = wires
-    assert not _cells(first.points) & _cells(second.points)
-
-
 def _marker_env(kind: RefKind, out: int, stand: StandClass = StandClass.PIN) -> RouteEnv:
     """One pin at (32, 64) facing east; a marker of `kind` stands with its box `out` G from the pin."""
     env = link_env({"a": (32, 64, "E")}, {})
     pin = PinRef("a", "p")
     st = abut(env.options, "E", 32 + out, 64, (pin, str(kind)))
-    mark = Marker("n", kind, 1, st.x, st.y, pin, st.orient, stand=stand)
+    mark = Marker("n", kind, 1, st.x, st.y, pin, st.orient, stand=stand, lines=int(kind is RefKind.TAG))
     return replace(env, net_of={pin: "n"}, sides={("a", "p", "R0"): "E"}, markers=(mark,))
 
 

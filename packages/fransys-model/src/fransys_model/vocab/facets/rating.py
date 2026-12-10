@@ -47,7 +47,7 @@ class BlockFacet:
     A fuse link part states its block in a part-level `[block]`, which is the block of its one template (R853).
 
     Example: the template of a partial-range battery fuse carries
-    `block=Fuse(breaking_capacity=(Range(Role.RATED, min=Unit.A(4000)),))`; an mcb carries a `Breaker`
+    `block=Fuse(breaking_capacity=(Range(Role.RATED, min=Unit.A(4000)),))`; an mcb carries a `CircuitBreaker`
     with `icu` set. Fuse figures are `breaking_capacity`, a breaker's are `icn`, `icu` and `ics`.
     """
 

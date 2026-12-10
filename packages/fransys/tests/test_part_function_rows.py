@@ -6,6 +6,7 @@ function-less part each have rows, and `profile_of` is the same function layout 
 
 import fransys as fr
 import pytest
+from _factory import built
 
 import fransys_model.layout
 
@@ -13,7 +14,7 @@ import fransys_model.layout
 @pytest.fixture(scope="module")
 def rows() -> dict[tuple[str, str], fr.derive.PartFunctionRow]:
     """Every row of the demo library, by (mpn, function name)."""
-    model = fr.build(fr.parts("demo_parts")).model
+    model = built(fr.parts("demo_parts")).model
     return {(row.mpn, row.name): row for row in fr.derive.part_function_rows(model)}
 
 
@@ -42,7 +43,7 @@ def test_a_function_less_part_has_one_row_with_the_parts_rating(rows) -> None:
 
 def test_profile_of_is_the_layout_reader() -> None:
     """`fransys_model.layout.profile_of` gives the house profile here (not on `fr.derive`)."""
-    model = fr.build(fr.parts("demo_parts")).model
+    model = built(fr.parts("demo_parts")).model
     assert not hasattr(fr.derive, "profile_of")
     assert fransys_model.layout.profile_of(model).key == ("house", "profile")
 

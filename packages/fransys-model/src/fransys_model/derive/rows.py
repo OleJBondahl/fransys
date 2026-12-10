@@ -310,7 +310,7 @@ class CableListRow(_CableFacts):
     so a cable authored either way round reads the same way round. `from_label` is the first end's
     `HarnessEnd.designation`, the text the drawing prints. `to_label` lists every other end's
     designation in that order, joined by `", "`. With one end `to_label` is `""`, with none
-    both are. `cross_section` is the gauge text: `""` with no product, the `[words]`
+    both are. `cross_section` is the cross_section text: `""` with no product, the `[words]`
     "unknown" for a stated unknown, else the decimal. `pairs` is the number of twisted pairs of the product, `None` for a product with none.
     """
 

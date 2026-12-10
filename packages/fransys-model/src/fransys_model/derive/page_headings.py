@@ -23,7 +23,7 @@ __all__ = [
 _PAGE_WORDS: dict[PageKind, str] = {
     PageKind.COVER: "cover",
     PageKind.NOTES: "notes",
-    PageKind.SHEET_INDEX: "sheets",
+    PageKind.PAGE_INDEX: "pages",
     PageKind.CONTENTS: "contents",
     PageKind.PLC_LIST: "plc_list",
     PageKind.TERMINAL_LIST: "terminal_list",

@@ -2,19 +2,19 @@
 The bug: the coils stand in one column hung on the S half, so the N pin's wire ran round the box and the engineer got no hint.
 Fixed by layout-0440 and el-0081: the net is a tag pair, one WARNING."""
 
-from functools import cache
 from itertools import pairwise
 from typing import Any
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
 PINS = ("P1", "P2", "P3", "P4")
 
 
-@cache
+@folded
 def _built(*, halves: bool) -> fr.BuildResult:
     """Coils K1 and K2 on P1 and P4 and wired to each other; `halves` False puts both on P3 and P4, the S half."""
     d = fr.design("demo_parts", location="CAB")
@@ -66,7 +66,7 @@ def test_control_both_coils_on_one_half_stay_wires() -> None:
     assert not [f for f in result.findings if f.code == "TAG_ACROSS_BODY"]
 
 
-@cache
+@folded
 def _with_terminal() -> fr.BuildResult:
     """Box pins P1 and P4 on both halves wired to one terminal: the net holds a terminal."""
     d = fr.design("demo_parts", location="CAB")
@@ -88,7 +88,7 @@ def test_a_net_with_a_terminal_across_the_halves_is_never_a_tag_pair() -> None:
     assert not [f for f in result.findings if f.code == "TAG_ACROSS_BODY"]
 
 
-@cache
+@folded
 def _overfull_and_crossed() -> fr.BuildResult:
     """A 40-pin box of coils too wide for its card, with the K1 and K2 coils on the first and last pin wired to each other."""
     d = fr.design("demo_parts", location="CAB")

@@ -6,7 +6,7 @@ import fransys_parts
 import pytest
 from part_roots import part_root
 
-from fransys_model.elecdef import Breaker, Current, Fuse, Quantity, Unit
+from fransys_model.elecdef import CircuitBreaker, Current, Fuse, Quantity, Unit
 from fransys_model.kernel import Severity, freeze
 from fransys_model.vocab import BlockFacet, facets_of
 
@@ -85,7 +85,7 @@ def test_a_part_block_takes_the_same_field_checks(tmp_path):
 
 def test_an_mcb_icu_arrives_as_a_breaker_block(tmp_path):
     block = _stored(tmp_path, _block(_AC, "mcb", "icu"))
-    assert isinstance(block, Breaker)
+    assert isinstance(block, CircuitBreaker)
     assert block.icu.max == Quantity(Decimal(10000), Unit.A)
     assert block.icn is None
 

@@ -40,7 +40,7 @@ stock = 1
 # fransys_author, fransys_kernel, fransys_render).
 [twin_doors]
 twins = 103  # +model_digest, +record_hash (kernel and fransys_model.kernel, R4345 Q3, R1797), +CodeBook, +findings_sorted (kernel and fransys_model.kernel, R2711 FINDING-KEY, R2935), +OverviewRef (derive door, R2403, R2416), +port_marking (derive door, R1799(2), MARK-DOOR), -ModelDiff, -diff (CL-KER-1), -check_value (DS-1), +value_data, +value_from (kernel and fransys_model.kernel), -Rating: R809, ADOPT-PARTS-3
-clashes = 26  # +poles (the fr.poles verb beside elecdef poles, R4634 FR-VERBS AD2), -natural_key (layout core/keys.py deleted for the kernel key, KEYS-ONE)
+clashes = 25  # -natural_key (layout core/keys.py deleted for the kernel key, KEYS-ONE)
 
 # HOMES-GATES (root-0350): typed setting literals (numeric value bound to a name ending _mm, _pct,
 # _g, _pt, _gap, _pitch, _margin, _height, _penalty or _width), in packages/*/src. Base 47, 45 after Part B,
@@ -246,4 +246,4 @@ stock = 0
 
 [fallback_property]
 # R4121: failing cases of the lost-pin property (test_drawn_netlist, 143 cases over 8 pool shapes) per finding code; a case counts once per code. Every other code holds 0. It only falls.
-TEXT_HIDES_TEXT = 13  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured); +6 plugs=3 lines at (3,2), (3,3), (3,4) revealed by P7E (R4380, KI-1531)
+TEXT_HIDES_TEXT = 1  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured); +6 plugs=3 lines at (3,2), (3,3), (3,4) revealed by P7E (R4380, KI-1531); 13 to 1 by ANNEX-ONE-LOOP (layout-0671, R4798, measured at d436a9ea): only `(3, 2) U1-J1 ... A2` remains

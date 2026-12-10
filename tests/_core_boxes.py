@@ -41,8 +41,3 @@ def outline_rect(outline) -> Rect:
     xs = [x for x, _ in outline.points]
     ys = [y for _, y in outline.points]
     return int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
-
-
-def overlaps(a: Rect, b: Rect) -> bool:
-    """Whether the rectangles (x0, y0, x1, y1) share area."""
-    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]

@@ -23,7 +23,7 @@ def test_default_pages_with_notes_text():
         K.COVER,
         K.SCHEMATIC,
         K.NOTES,
-        K.SHEET_INDEX,
+        K.PAGE_INDEX,
         K.PLC_LIST,
         K.TERMINAL_LIST,
         K.CONNECTOR_LIST,
@@ -38,8 +38,8 @@ def test_notes_dropped_when_there_is_no_notes_text():
     assert K.NOTES not in document_page_kinds(m, doc.id)
 
 
-def test_every_preset_takes_the_sheet_index():
+def test_every_preset_takes_the_page_index():
     for preset in DocumentPreset:
         c1 = None if preset is DocumentPreset.SYSTEM else location("C1", "Demo cabinet")
         doc = document("d1", preset=preset, subject=c1, cover="# Cover", notes="n")
-        assert K.SHEET_INDEX in document_page_kinds(model(*[r for r in (c1, doc) if r is not None]), doc.id), preset
+        assert K.PAGE_INDEX in document_page_kinds(model(*[r for r in (c1, doc) if r is not None]), doc.id), preset

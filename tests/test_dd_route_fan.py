@@ -39,7 +39,7 @@ def _build():
     d.project(**_PROJECT)
     d.revision(1, date="2026-09-24", text="First issue", created="XX")
     cabinet, group = d.location("C1", "Cabinet"), d.group("G1", "Group")
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     relays = {tag: d.item(_RELAY, designation=tag, name=tag.lower(), at=cabinet, group=group) for tag in ("K1", "K2", "K5", "K6", "K7")}
     for relay in relays.values():  # layout-0112: an unwired contact is not drawn
         wire(relay.fn("co_1")["11"], relay.fn("co_1")["14"])

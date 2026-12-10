@@ -1,12 +1,12 @@
 """Builds the settings-text override tests share: the demo skid under a consumer's settings file."""
 
 import importlib.util
-from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, cast
 
 import fransys as fr
+from _factory import folded
 
 lazy from fransys_model.kernel import Model
 
@@ -20,7 +20,6 @@ def consumer_file(tmp_path: Path, text: str) -> Path:
     return path
 
 
-@cache
 def _skid_design() -> tuple[Any, ...]:
     spec = importlib.util.spec_from_file_location("skid_for_settings_text", _SKID)
     assert spec is not None
@@ -31,7 +30,7 @@ def _skid_design() -> tuple[Any, ...]:
     return made if isinstance(made, tuple) else (made,)
 
 
-@cache
+@folded
 def _skid_built(text: str | None) -> fr.BuildResult:
     """The demo skid built once per process for each settings text; `None` is the house settings."""
     if text is None:
@@ -47,4 +46,4 @@ def skid_model(path: Path | None = None) -> Model:
 
 def skid_result(path: Path | None = None) -> fr.BuildResult:
     """The demo skid built and numbered with `fr.settings(path)`: a result is immutable, so a repeat of one text is the stored build."""
-    return _skid_built(None if path is None else path.read_text(encoding="utf-8"))
+    return cast("fr.BuildResult", _skid_built(None if path is None else path.read_text(encoding="utf-8")))

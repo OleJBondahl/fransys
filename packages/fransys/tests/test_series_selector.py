@@ -5,6 +5,7 @@ from typing import NamedTuple
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
+from _factory import built as built_once
 
 
 class _Io(NamedTuple):
@@ -30,7 +31,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> fr.BuildResult:
     d.add(unit, "U1")
     cover = tmp_path_factory.mktemp("selector") / "cover.md"
     cover.write_text("# Selector\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "sel", cover=cover))
+    return built_once(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "sel", cover=cover))
 
 
 def test_supply_a_reaches_the_make_throws_and_the_commons_feed_the_motor(built) -> None:

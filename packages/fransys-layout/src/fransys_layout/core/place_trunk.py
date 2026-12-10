@@ -182,7 +182,7 @@ def fan_side(env: PageEnv, fan: Fan) -> str:
 def held_room(fan: Fan, env: PageEnv, row: int) -> tuple[int, int]:
     """The G the solve holds above and below the fan's trunk in `row`: the value its edges, `Trunk.room` and the spans read."""
     stood = leg_rows(env.refs, env.plan.page)
-    arrow = arrow_room(env.refs, env.plan, [fan], row, env.options)
+    arrow = arrow_room(env.refs, env.plan, [fan], [fan], (row, env.options))
     leg = max(
         leg_depth(fan, stood, row, leg_fit(env.options, env.refs, env.plan.page), arrow), stub_room(env.refs, env.plan, [fan], row, env.options)
     )
@@ -207,7 +207,7 @@ def trunk_constraints(
     rows = {env.pcs[a.column].row for a in (*fan.drivers, *fan.legs) if a.column is not None and a.column in env.pcs} | {
         at[1] for a in (*fan.drivers, *fan.legs) if (at := box_at(env, a.pin.sym)) is not None
     }
-    hang = _Hang(fan, tangled, {row: arrow_room(env.refs, env.plan, [fan], row, opts) for row in rows})
+    hang = _Hang(fan, tangled, {row: arrow_room(env.refs, env.plan, [fan], [fan], (row, opts)) for row in rows})
     refused = {t for a in legs if (t := _leg(g, hang, a, env)) is not None}
     for row in rows:
         above, below = held_room(fan, env, row)

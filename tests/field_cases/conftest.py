@@ -16,9 +16,7 @@ sys.monitoring.set_local_events(3, pipeline.build.__code__, sys.monitoring.event
 def pytest_runtest_setup():
     """Start each field-case test with no declared code, and feed the log with every `pipeline.build` until its teardown (fixtures included)."""
     DECLARED.clear()
-    sys.monitoring.register_callback(
-        3, sys.monitoring.events.PY_RETURN, lambda _code, _off, ret: LOG.append(ret if hasattr(ret, "findings") else ret.result)
-    )
+    sys.monitoring.register_callback(3, sys.monitoring.events.PY_RETURN, lambda _code, _off, ret: LOG.append(ret))
 
 
 def pytest_runtest_teardown():

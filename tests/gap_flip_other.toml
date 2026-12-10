@@ -7,8 +7,6 @@
 "packages/fransys-layout/tests/test_dd_marker_at_marked_port.py::test_a_marker_stands_at_its_ports_side_though_its_wire_is_drawn_in_another_set" = "GAP-FLIP-434"
 "packages/fransys-layout/tests/test_dd_marker_at_marked_port.py::test_a_terminal_whose_inner_wire_is_drawn_on_the_page_leaves_by_the_outer_port" = "GAP-FLIP-434"
 "packages/fransys-layout/tests/test_dd_marker_at_marked_port.py::test_control_a_port_with_no_other_wire_stands_at_its_own_side" = "GAP-FLIP-434"
-"tests/test_changeover_texts.py::test_every_cross_reference_stays_inside_the_content_box" = "GAP-FLIP-202"
-"tests/test_changeover_texts.py::test_the_row_one_terminals_strip_tag_and_point_text_do_not_overlap" = "GAP-FLIP-202"
 "tests/test_connector_sub_parts_worked_example.py::test_the_build_completes_and_carries_no_error_finding" = "GAP-FLIP-202"
 "tests/test_connector_sub_parts_worked_example.py::test_the_drawn_boxes_of_the_device_name_the_connector" = "GAP-FLIP-202"
 "tests/test_connector_sub_parts_worked_example.py::test_the_two_stubs_on_the_cabinet_side_name_different_connectors_of_the_far_device" = "GAP-FLIP-202"
@@ -31,7 +29,6 @@
 "tests/test_dd_stability.py::test_a_star_marker_key_survives_a_new_reference_pick_in_another_group[E]" = "GAP-FLIP-421"
 "tests/test_dd_stability.py::test_a_star_marker_key_survives_an_earlier_branch_in_another_group[C]" = "GAP-FLIP-421"
 "tests/test_dd_stability.py::test_a_star_marker_key_survives_an_earlier_branch_in_another_group[D]" = "GAP-FLIP-421"
-"tests/test_dd_stability.py::test_no_route_crosses_a_text_on_the_d_page" = "GAP-FLIP-421"
 "tests/test_dd_stability.py::test_the_new_stability_checks_can_fail" = "GAP-FLIP-421"
 "tests/test_dd_stability.py::test_the_pages_before_the_changed_groups_first_page_are_byte_identical[C]" = "GAP-FLIP-421"
 "tests/test_dd_stability.py::test_the_pages_before_the_changed_groups_first_page_are_byte_identical[D]" = "GAP-FLIP-421"
@@ -41,7 +38,6 @@
 "tests/test_dd_star_per_set.py::test_a_port_apart_from_the_reference_in_the_unit_set_gets_a_branch_there[other-page]" = "GAP-FLIP-431"
 "tests/test_dd_star_per_set.py::test_in_the_top_level_set_the_pair_stands_beside_and_takes_no_branch[other-page]" = "GAP-FLIP-431"
 "tests/test_dd_star_per_set.py::test_the_reference_in_the_unit_set_lists_the_branch_of_the_port_apart_from_it[other-page]" = "GAP-FLIP-431"
-"tests/test_guide_examples.py::test_guide_page_blocks_run[drawing]" = "GAP-FLIP-202"
 # XF-STALE-TESTS (R467, decision 0370): a C1 location set holds one page and the overview has no links; needs a ruling (root reason).
 # Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
 # Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
@@ -72,12 +68,9 @@
 # KI-038 (RANK): the hl21 and study_board rows lost their hint/no-hint ids with the hints (API-022).
 "tests/test_unit_outline_holds_references.py::test_an_outline_holds_the_reference_box_and_its_title_stands_above_it" = "GAP-FLIP-202"
 "tests/test_unit_outline_worked_example.py::test_every_outline_group_encloses_its_own_members_and_nothing_else" = "GAP-FLIP-202"
-"tests/test_units_worked_example.py::test_step_4b_board_internal_wiring_and_net_now_route_in_the_boards_own_unit" = "GAP-FLIP-202"
 
 # Source-level strict xfails moved here (R272); each comment keeps the mark's reason.
 # authored votes need the device pole table (TURN-VOTE-B)
-# STAGE-ORDER (Ruling 70, R774): core X=2 on AWS (named 2); KI-209 bar 0 under RT3-FOLLOW
-"packages/fransys-el/tests/test_cross_link_study.py::test_seal_in_has_no_crossing_and_no_reference" = "GAP-FLIP-225"
 # CORE-RING-2 (Ruling 48): core X=1 against today's engine X=0 on this builder
 "packages/fransys-el/tests/test_cross_links.py::test_a_drawn_supply_closing_the_circuit_has_no_crossing" = "GAP-FLIP-226"
 # PIN-OVER-PIN: 96 G (body 16 + table reach 68 + gap 8, on the grid) arrives with the symdef 0.22 pin bump, where keepout_box is body plus leads only
@@ -85,7 +78,6 @@
 # P6 is strict: the cut spreads a row group of three symbols over two rows
 "packages/fransys-layout/tests/core/test_cut_plants.py::test_a_row_group_the_cut_would_spread_over_two_rows_stays_in_one" = "GAP-FLIP-218"
 # TEXT-CANDIDATES no-free-candidate (designer Q4), Ruling 105, 114, recount
-"packages/fransys-layout/tests/core/test_route_wires.py::test_two_box_wires_beside_neighbouring_cells_share_no_point" = "GAP-FLIP-209"
 
 # RANK-INVARIANCE P0 (R568, R571): each flips when the piece named lands; P8 deletes the lines.
 # seam test, all nine builds: build_flow differs first (P4 topology), then P2 order, P3 cut ends, P5 place and text, RT3 router (P6 cancelled, R573)
@@ -94,9 +86,6 @@
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[mcc]" = "GAP-OTHER-CYCLE"
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[panel_di16p]" = "GAP-OTHER-CYCLE"
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[remote_io]" = "GAP-OTHER-CYCLE"
-"tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[demo-skid]" = "GAP-OTHER-CYCLE"
-"tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[contact-table]" = "GAP-OTHER-CYCLE"
-"tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[unit-group]" = "GAP-OTHER-CYCLE"
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[bank40]" = "GAP-OTHER-CYCLE"
 # Fable's repros: the cut flips with P2 RANK-SEARCH, the router with RT3 (P6 cancelled, R573)
 "packages/fransys-layout/tests/core/test_rank_tie_repros.py::test_swapping_two_symbol_ids_leaves_the_cut_as_it_was" = "GAP-OTHER-CYCLE"

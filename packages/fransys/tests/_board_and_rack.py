@@ -3,7 +3,9 @@
 part and neither root fixture uses a PLC module, so `connectors-*.csv`, `wago-*.xml`,
 """
 
-import fransys as fr
+from typing import TYPE_CHECKING
+
+from _factory import built
 from _model_build_cover import system_document
 
 from fransys_model.kernel import Draft, Origin, make_id
@@ -12,6 +14,9 @@ from fransys_model.vocab.core import Function, Item
 from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.facets.pcb import PcbFacet
 from fransys_model.vocab.templates import FunctionTemplate, Part
+
+if TYPE_CHECKING:
+    import fransys as fr
 
 _ORIGIN = Origin(file="packages/fransys/tests/_board_and_rack.py", line=1, note="invented")
 
@@ -132,4 +137,4 @@ def build_board_and_rack() -> fr.BuildResult:
         ],
         origin=_ORIGIN,
     )
-    return fr.build(draft, system_document())
+    return built(draft, system_document())

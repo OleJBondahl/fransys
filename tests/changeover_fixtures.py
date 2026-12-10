@@ -34,7 +34,7 @@ def changeover_bus(*, throw_roles: bool = True) -> tuple[Model, dict[Any, Any]]:
     d = Design(fransys_parts.load("demo_parts"))
     d.supply("MAIN", current="ac", rails=MAIN)
     d.supply("EMERG", current="ac", rails=EMERG)
-    wire = d.wiring(colour="BK", gauge="1.5")
+    wire = d.wiring(colour="BK", cross_section="1.5")
     q1 = d.item(_MPN, name="q1")
     f1 = d.item("DEMO-MCB-2P", name="f1")
     t1 = d.item("DEMO-PSU-24", name="t1")

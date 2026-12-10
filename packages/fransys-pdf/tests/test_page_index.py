@@ -1,4 +1,4 @@
-"""The SHEET_INDEX page: every Page cell equals the PDF page its sheet is on (SI3, SI4)."""
+"""The PAGE_INDEX page: every Page cell equals the PDF page its sheet is on (SI3, SI4)."""
 
 import fransys_render
 import pypdfium2 as pdfium
@@ -7,7 +7,7 @@ import typst
 from _build import document, drawing_set, layout_page, location, model, source, unit
 
 from electrical_symbols import LIBRARY, font_dir
-from fransys_model.derive import document_sheets_of, sheet_index_rows
+from fransys_model.derive import document_sheets_of, page_index_rows
 from fransys_model.kernel import render_id
 from fransys_model.vocab import DocumentPreset, PageKind
 
@@ -57,7 +57,7 @@ def _page_cells(pdf: pdfium.PdfDocument) -> list[int]:
 def test_every_page_cell_is_the_page_its_sheet_is_on_when_notes_overflow():
     m, doc, pages = _fixture(_NOTES)
     pdf = _compile(m, doc, pages)
-    rows = sheet_index_rows(m, doc.id, (PageKind.SCHEMATIC,), ())
+    rows = page_index_rows(m, doc.id, (PageKind.SCHEMATIC,), ())
     expected = [_destination_page(pdf, row.destination) for row in rows]
     assert len(pdf) > 10  # the notes overflow comes after the drawings, so it moves none of them
     assert expected == [2, 3, 4]  # the cover is page 1, the drawings follow it
@@ -87,7 +87,7 @@ def _index_page(pdf: pdfium.PdfDocument) -> int:
 def test_every_cell_of_a_row_links_to_its_sheets_page():
     m, doc, pages = _fixture(_NOTES)
     pdf = _compile(m, doc, pages)
-    rows = sheet_index_rows(m, doc.id, (PageKind.SCHEMATIC,), ())
+    rows = page_index_rows(m, doc.id, (PageKind.SCHEMATIC,), ())
     page = pdf[_index_page(pdf)]
     targets = []
     for n in range(pdfium_raw.FPDFPage_GetAnnotCount(page.raw)):
@@ -104,9 +104,9 @@ def test_the_index_page_background_carries_the_printed_titles_and_no_other_page_
     m, doc, _ = _fixture(None)
     listing = document_sheets_of(m, ())[doc.id]
     backgrounds = fransys_render.sheets(document_sheets_of(m, ()), LIBRARY)
-    index = next(p for p in listing.pages if p.kind is PageKind.SHEET_INDEX)
+    index = next(p for p in listing.pages if p.kind is PageKind.PAGE_INDEX)
     assert index.index
     assert backgrounds[index.key].index_titles == tuple(row.title for row in index.index)
-    others = [backgrounds[p.key] for p in listing.pages if p.kind is not PageKind.SHEET_INDEX]
+    others = [backgrounds[p.key] for p in listing.pages if p.kind is not PageKind.PAGE_INDEX]
     assert others
     assert all(b.index_titles == () for b in others)

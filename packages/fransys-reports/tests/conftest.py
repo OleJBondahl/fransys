@@ -96,7 +96,7 @@ class Plant(BasePlant):
                 key=key,
                 subject=conductor,
                 colour="black",
-                gauge_mm2=Decimal("0.75"),
+                cross_section_mm2=Decimal("0.75"),
                 length_mm=None,
                 label=label,
             )

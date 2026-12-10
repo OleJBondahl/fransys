@@ -45,7 +45,7 @@ class LinkWire(NamedTuple):
     link: str
 
 
-def _gauge(mm2: object) -> Decimal:
+def _cross_section(mm2: object) -> Decimal:
     if isinstance(mm2, float):
         return Decimal(str(mm2))
     if isinstance(mm2, int | str | Decimal) and not isinstance(mm2, bool):
@@ -66,11 +66,11 @@ def wiring_for(design: Ledger, wire: object) -> Wiring:
     if not (isinstance(wire, tuple) and len(wire) == _TUPLE_LEN):
         msg = f"wire= is a (colour, mm2) tuple, got {wire!r}"
         raise AuthorError(msg)
-    return design._engine.wiring(colour=_colour(wire[0]), gauge=_gauge(wire[1]))
+    return design._engine.wiring(colour=_colour(wire[0]), cross_section=_cross_section(wire[1]))
 
 
 def _size(mm2: object) -> Decimal:
-    size = _gauge(mm2)
+    size = _cross_section(mm2)
     if size <= 0:
         msg = f"wire= size is a positive cross-section in mm2, got {mm2!r}"
         raise AuthorError(msg)

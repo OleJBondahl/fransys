@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import fransys_layout
-from fransys_layout.core import Options, Size
+from fransys_layout.core import MarkerBoxes, Options, Size
 
 _NAMES = {f.name for f in fields(Options)}
 _TABLE = tomllib.loads((Path(fransys_layout.__file__).parent / "layout.toml").read_text(encoding="utf-8"))["layout"]
@@ -35,9 +35,16 @@ FACING: dict[str, Any] = {
 }
 
 
+def tag_tables(box: MarkerBoxes) -> dict[str, Any]:
+    """The `Options` tag fields of a fixture whose every tag prints its lines in the one `box`."""
+    return {"tag_lines": {k: min(k, 2) if k < 3 else 1 for k in range(12)} | {0: 1}, "tag_table": {1: box, 2: box}}
+
+
 def core_options(**given: Any) -> Options:
     """`Options` from the layout TOML keys that are `Options` fields, then `given`."""
     keys: dict[str, Any] = {k: _plain(v) for k, v in _TABLE.items() if k in _NAMES}
     keys["margin"] = Size(*keys["margin"])
     keys = {"wiring_grid": _GRID, **keys, **RECORDED, **FACING, **given}
+    if (tag := keys.get("marker_boxes", {}).get((None, "tag"))) is not None:
+        keys = {**tag_tables(tag), **keys}
     return Options(**keys)

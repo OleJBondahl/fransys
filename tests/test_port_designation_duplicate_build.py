@@ -13,6 +13,7 @@ import fransys as fr
 import fransys_parts
 import pytest
 from _expected_codes import expect_codes
+from _factory import built
 from _model_build_cover import cabinet_document
 from fransys_author.design import Design
 
@@ -85,7 +86,7 @@ def _build(root: Path, *, collide: bool) -> fr.BuildResult:
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1")
     cable.core(1, p1["1"], a1.fn("ch1")["7"])
     cable.core(2, p2["1"], a1.fn("ch2")[second])
-    return fr.build(parts, d.draft(), cabinet_document(cabinet), cabinet_document(field))
+    return built(parts, d.draft(), cabinet_document(cabinet), cabinet_document(field))
 
 
 def test_the_build_returns_one_error_naming_the_item_the_functions_and_the_text(

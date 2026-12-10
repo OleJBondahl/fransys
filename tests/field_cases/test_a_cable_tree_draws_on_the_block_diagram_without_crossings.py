@@ -4,11 +4,11 @@ The hub is a four-pin connector, so each pin takes at most two cores (R4279)."""
 # Fixed by no decision record named; the rule: no two lines of a cable tree cross at the system top.
 
 import tempfile
-from functools import cache
 from pathlib import Path
 from typing import Any
 
 import fransys as fr
+from _factory import folded
 from _field_designs import fc_design
 from _field_shared import crossings, diagram_lines
 
@@ -28,7 +28,7 @@ def _wire(d: Any, external: tuple[str, ...]) -> None:
         d.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=2).core(1, *pins)
 
 
-@cache
+@folded
 def _built(external: tuple[str, ...] = ()) -> fr.BuildResult:
     with tempfile.TemporaryDirectory() as tmp:
         cover = Path(tmp) / "cover.md"

@@ -36,7 +36,7 @@ def _build(*, under_box: bool):
     field, cab = scope.location("FIELD", "Field side"), scope.location("CAB", "Interior")
     terminal = scope.strip("X1", at=field).terminal("DEMO-TB-2.5", group=d.group("GA", "Group A"))
     k = scope.item("DEMO-CONN-2P", name="k", at=cab, group=d.group("GB", "Group B"))
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     wire(k.fn("x1")["1"], terminal.inner)
     frame = d.location("FRAME", "Frame")
     dev = d.item("DEMO-CONN-2P", name="dev", at=frame).fn("x1")

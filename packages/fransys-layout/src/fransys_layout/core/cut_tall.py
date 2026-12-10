@@ -16,7 +16,7 @@ from .cut_costs import with_wires
 from .cut_dp import wide_room
 from .errors import CoreError
 from .flow_values import Attach, Block, Column, End, Lane, block_id
-from .geometry import lane_extent, marker_drawn_at, page_room, stack_lane
+from .geometry import lane_extent, marker_drawn_at, page_room, stack_lane, tag_lines_of, tagged
 from .row_extent import grid_up
 from .topology import build_column
 from .values import PinRef, Ref, RefEnd, RefKind
@@ -144,8 +144,8 @@ def _fold_wide(c: Column, env: Tall) -> Fold | None:
 
 
 def _tag_room(options: Options) -> int:
-    """The G a tag the fold places at a piece end holds: its drawn box on the wiring grid (R1430)."""
-    drawn = marker_drawn_at(0, 0, options, options.marker_facing["S"], (None, str(RefKind.TAG))).h
+    """The G a tag the fold places at a piece end holds: its drawn box on the wiring grid (R1430); a joint has two ends."""
+    drawn = marker_drawn_at(0, 0, tagged(options, tag_lines_of(options, 2)), options.marker_facing["S"], (None, str(RefKind.TAG))).h
     return grid_up(drawn, options.wiring_grid)
 
 

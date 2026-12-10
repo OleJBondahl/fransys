@@ -77,7 +77,6 @@ FindingCode = Literal[
     "OUTLINE_NO_ROOM",
     "FILL_UNDER_MIN",
     "WIDER_THAN_PAGE",
-    "LANE_TURNED",
     "MARKER_UNPLACED",
     "MARKER_STOOD_BLOCKED",
     "CONNECTION_NOT_ACCOUNTED",
@@ -267,7 +266,7 @@ class PlacementProblem:
 
 @dataclass(frozen=True, slots=True)
 class MarkerBoxes:
-    """One marker kind's boxes at each orientation: `footprint` places and routes it, `drawn` is what a wire keeps off (a tag draws wider)."""
+    """One marker kind's boxes at each orientation: `footprint` places and routes it, `drawn` is what a wire keeps off."""
 
     footprint: Mapping[Orientation, Box]
     drawn: Mapping[Orientation, Box]
@@ -325,6 +324,9 @@ class Options:
     # placement, and the box (by orientation) of a stub with that widest width and that many lines; the ledger's lines pick the box
     stub_lines: Mapping[tuple[PinRef, PinRef], tuple[int, ...]] = field(default_factory=frozendict)
     stub_table: Mapping[tuple[int, int], Mapping[Orientation, Box]] = field(default_factory=frozendict)
+    # a tag prints one line per target: `tag_lines` maps the number of other ends of its Ref to its printed lines, `tag_table` the lines to its boxes
+    tag_lines: Mapping[int, int] = field(default_factory=frozendict)
+    tag_table: Mapping[int, MarkerBoxes] = field(default_factory=frozendict)
     # PAGE-TITLE: symbols whose group adds no group to a page where they are alone in it; the caller names them
     untitled: frozenset[str] = frozenset()
     # R377: the views whose box lies above or below its pin; el

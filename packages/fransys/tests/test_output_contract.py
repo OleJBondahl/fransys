@@ -8,11 +8,11 @@ import csv
 import html
 import io
 import re
-from functools import cache
 from typing import TYPE_CHECKING
 
 import fransys as fr
 import pytest
+from _factory import built
 from board_cab import Open
 from fransys.colours import BU
 
@@ -43,7 +43,6 @@ def _cab(u: fr.Design) -> Open:
     return Open()
 
 
-@cache
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts")
     ext = d.location("EXT", "External")
@@ -54,7 +53,7 @@ def _built() -> fr.BuildResult:
     w9.core(1, x1[1], h1[1])
     w9.core(2, x1[2], h1[2])
     d.add(_cab, "U1", location=cab)
-    return fr.build(d)
+    return built(d)
 
 
 def _file(paths: tuple[Path, ...], unit: str | None, suffix: str) -> Path:

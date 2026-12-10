@@ -5,6 +5,7 @@ from dataclasses import replace
 from options_fixtures import core_options
 from turn_fixtures import views_of
 
+from fransys_layout.core import overlaps
 from fransys_layout.core.flow_values import Cell, Lane
 from fransys_layout.core.geometry import (
     cell_anchor,
@@ -117,3 +118,9 @@ def test_stair_room_is_whole_grids_apart_minus_one() -> None:
     assert stair_room(0, 10, 10) == 0
     assert stair_room(0, 19, 10) == 0
     assert stair_room(0, 30, 10) == 2
+
+
+def test_overlaps_needs_shared_interior_and_not_a_touched_edge() -> None:
+    """Drawn boxes overlap when their interiors meet; two boxes that only share an edge do not."""
+    assert overlaps(Box(0, 0, 2, 2), Box(1, 1, 2, 2))
+    assert not overlaps(Box(0, 0, 2, 2), Box(2, 0, 2, 2))

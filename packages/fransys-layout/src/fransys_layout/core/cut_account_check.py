@@ -10,9 +10,10 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING
 
+from fransys_model.kernel import UnionFind
+
 from .cut_ledger import standing
 from .cut_pieces import key
-from .unionfind import UnionFind
 from .values import Carrier, Finding, PinRef, RefKind
 
 if TYPE_CHECKING:
@@ -28,16 +29,48 @@ __all__ = ("account_findings", "end_carriers", "unaccounted")
 type Pair = tuple[PinRef, PinRef]
 
 
-def _joined(pieces: Iterable[Sequence[PinRef]]) -> UnionFind:
-    joined = UnionFind()
+def _joined(pieces: Iterable[Sequence[PinRef]]) -> UnionFind[str]:
+    joined: UnionFind[str] = UnionFind()
     for piece in pieces:
         for pin in piece[1:]:
             joined.union(key(piece[0]), key(pin))
     return joined
 
 
-def _root(joined: UnionFind, pin: PinRef) -> object:
-    return joined.find(key(pin))[0]
+def _placed_ends(refs: Iterable[Ref], markers: Collection[Marker]) -> list[list[PinRef]]:
+    """The pins of each TAG, ARROW or STUB reference, only for the ends that a placed marker stands for (R4873).
+
+    A marker belongs to an end when it has its Ref's `cut` (-1 for an unplanned Ref: then kind and pin alone) and kind, and names its pin.
+    """
+    return [
+        [
+            p
+            for e in r.ends
+            if e.pin and any(m.ref == r.cut and m.kind is r.kind and e.pin in (m.end, *m.also) for m in markers)
+            for p in (e.pin, *e.also)
+        ]
+        for r in refs
+        if r.kind in {RefKind.TAG, RefKind.ARROW, RefKind.STUB}
+    ]
+
+
+def _carrier(
+    near: PinRef,
+    far: PinRef,
+    joined: tuple[UnionFind[str], UnionFind[str]],
+    stub: tuple[Collection[str], Collection[tuple[str, PinRef]], Collection[tuple[str, PinRef]]],
+) -> Carrier | None:
+    wired, reffed = joined
+    carried, named, lanes = stub
+    root = wired.find(key(near))
+    if root == wired.find(key(far)):
+        return Carrier.WIRE
+    if reffed.find(key(near)) == reffed.find(key(far)):
+        return Carrier.ARROW
+    end = (root, far)
+    if root in carried or end in named or (end in lanes and (wired.find(key(far)), near) in named):
+        return Carrier.STUB
+    return None
 
 
 def carriers(
@@ -52,27 +85,16 @@ def carriers(
     STUB: an anchor, lane, join or copy marker stands in the near piece, or a marker on its page names the far pin (a bundle lane: and back, R3541).
     """
     stood, markers, page_of = stands
+    markers = tuple(markers)
     wired = _joined(pieces)
-    reffed = _joined(
-        [*pieces, *([p for e in r.ends if e.pin for p in (e.pin, *e.also)] for r in refs if r.kind in {RefKind.TAG, RefKind.ARROW, RefKind.STUB})]
-    )
+    reffed = _joined([*pieces, *_placed_ends(refs, markers)])
     home = [(m, p) for m in markers for p in (m.end, *m.also) if m.page == page_of.get(p.sym)]
-    carried = {_root(wired, p) for p in stood} | {_root(wired, p) for m, p in home if m.kind is RefKind.COPY}
-    named = {(_root(wired, m.end), far) for m, p in home if p == m.end for far in m.far}
-    lanes = {(_root(wired, p), far) for m, p in home if p != m.end for far in m.far}
-    out = []
-    for near, far in far_ends:
-        if _root(wired, near) == _root(wired, far):
-            out.append((near, far, Carrier.WIRE))
-        elif _root(reffed, near) == _root(reffed, far):
-            out.append((near, far, Carrier.ARROW))
-        elif (
-            _root(wired, near) in carried
-            or (_root(wired, near), far) in named
-            or ((_root(wired, near), far) in lanes and (_root(wired, far), near) in named)
-        ):
-            out.append((near, far, Carrier.STUB))
-    return tuple(out)
+    carried = {wired.find(key(p)) for p in stood} | {wired.find(key(p)) for m, p in home if m.kind is RefKind.COPY}
+    named = {(wired.find(key(m.end)), far) for m, p in home if p == m.end for far in m.far}
+    lanes = {(wired.find(key(p)), far) for m, p in home if p != m.end for far in m.far}
+    stub = (carried, named, lanes)
+    carriers_ = ((near, far, _carrier(near, far, (wired, reffed), stub)) for near, far in far_ends)
+    return tuple((near, far, how) for near, far, how in carriers_ if how is not None)
 
 
 def account_findings(

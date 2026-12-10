@@ -68,6 +68,12 @@ def test_struck() -> None:
     text = _text(0, 0)
     assert len(struck_texts([_wire("a", (-5, 2), (20, 2))], [text])) == 1
     assert len(struck_texts([_wire("a", (5, -5), (5, 20))], [text])) == 1
+    wire = _wire("a", (0, 5), (20, 5))
+    beside = _text(5, 0, 5, 10)
+    assert struck_texts([wire], [beside]) == [(wire, beside)]
+    assert struck_texts([_wire("a", (0, 20), (20, 20))], [beside]) == []
+    edge = _wire("a", (0, 0), (20, 0))
+    assert struck_texts([edge], [text]) == [(edge, text)]  # along the top edge
 
 
 def test_struck_negatives() -> None:

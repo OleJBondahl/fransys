@@ -77,7 +77,7 @@ def test_breaker_contactor_overload_motor_equal_the_engine_script(lib: Draft) ->
     fr.series(q1.main, k1, f1, m1, wire=("BK", 2.5))
 
     twin = design(lib, location="C1")
-    wiring = twin._engine.wiring(colour="BK", gauge="2.5")
+    wiring = twin._engine.wiring(colour="BK", cross_section="2.5")
     q, k = (twin._engine.item(m, designation=t, name=t) for t, m in (("Q1", "TEST-MCB-3P"), ("K1", "TEST-KM-3P")))
     f, m = (twin._engine.item(x, designation=t, name=t) for t, x in (("F1", "TEST-OL-3P"), ("M1", "TEST-MOTOR-3P")))
     for source, load in ((q.fn("main"), k.fn("main")), (k.fn("main"), f.fn("main"))):
@@ -104,7 +104,7 @@ def test_a_series_that_reaches_no_supply_writes_hinted_wires_and_no_facet(lib: D
     hints = [r for r in records if isinstance(r, WireRowHint)]
     assert len([r for r in records if isinstance(r, Conductor)]) == len(hints) == 3
     assert not [r for r in records if isinstance(r, WireFacet)]
-    assert {h.gauge_mm2 for h in hints} == {Decimal("0.75")}
+    assert {h.cross_section_mm2 for h in hints} == {Decimal("0.75")}
     assert hints[0].rows["AC_L1"].colour == "BN"  # WM1: L1 is BN
     assert hints[0].rows["DC_SIGNAL"].colour == "WH"  # WM1: control and signal rows are WH
     assert {"PE", "OTHER"} <= hints[0].rows.keys()
@@ -117,7 +117,7 @@ def test_a_parallel_of_a_button_and_a_contactor_aux_in_a_one_pole_series(lib: Dr
     fr.series(s0.contact, fr.parallel(s1, k1.aux), k1.coil, wire=WIRE)
 
     twin = design(lib, location="C1")
-    wiring = twin._engine.wiring(colour="BK", gauge="2.5")
+    wiring = twin._engine.wiring(colour="BK", cross_section="2.5")
     t0, t1 = (twin._engine.item(m, designation=t, name=t) for t, m in (("S5", "TEST-BTN-NC"), ("S1", "TEST-BTN-NO")))
     tk = twin._engine.item("TEST-KM-3P", designation="K1", name="K1")
     out = t0.fn("contact")["22"]
@@ -135,7 +135,7 @@ def test_a_one_port_function_ends_a_series(lib: Draft) -> None:
     twin = design(lib, location="C1")
     t1 = twin._engine.item("TEST-BTN-NO", designation="S1", name="S1")
     ta = twin._engine.item("TEST-PLC-CH", designation="A1", name="A1")
-    twin._engine.wiring(colour="BK", gauge="2.5")(t1.fn("contact")["14"], ta.fn("channel")["CH"])
+    twin._engine.wiring(colour="BK", cross_section="2.5")(t1.fn("contact")["14"], ta.fn("channel")["CH"])
     assert wire_records(d) == wire_records(twin)
 
 
@@ -261,7 +261,7 @@ def test_a_parallel_followed_by_a_parallel_is_a_loop_through_each_group_in_the_o
 
     twin = design(lib, location="C1")
     t0, t1, t2, t3, t4 = (twin._engine.item("TEST-BTN-NO", designation=t, name=t).fn("contact") for t in ("S5", "S1", "S2", "S3", "S4"))
-    wiring = twin._engine.wiring(colour="BK", gauge="2.5")
+    wiring = twin._engine.wiring(colour="BK", cross_section="2.5")
     wiring(t0["14"], t1["13"])
     wiring(t1["13"], t2["13"])
     wiring(t1["14"], t2["14"])

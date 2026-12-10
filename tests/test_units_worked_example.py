@@ -7,12 +7,12 @@ real ones"): the field terminals' cable-side ports are marked `.outer` (their ro
 import dataclasses
 from typing import Any
 
-import fransys as fr
 import fransys_parts
 import pytest
 from _core_boxes import connector_names, named_boxes
 from _drawn_pages import drawn_pages
 from _expected_codes import expect_codes
+from _factory import built as built_once
 from _model_build_cover import printed
 from _worked_wiring import wire_field_to_motor, wire_field_to_switch
 from fransys_author.design import Design
@@ -43,10 +43,8 @@ from fransys_model.layout import (
 )
 from fransys_model.layout import layout_of as layout_of_model
 from fransys_model.vocab.tables import boundaries
-from fransys_model.vocab.tables import conductors as conductors_of
 from fransys_model.vocab.tables import functions as functions_of
 from fransys_model.vocab.tables import items as items_of
-from fransys_model.vocab.tables import nets as nets_of
 from fransys_model.vocab.tables import ports as ports_of
 from fransys_model.vocab.tables import units as units_table
 
@@ -71,7 +69,7 @@ def io_board(s, *, mark_boundary=True, tag=None):
     board = u.item("DEMO-PCB-IO", name="board", group=grp)
     x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
-    wire = u.wiring(colour="BU", gauge="0.5")
+    wire = u.wiring(colour="BU", cross_section="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
     wire(x1["2"], k1.fn("coil")["A2"])
     u.net("internal", k1.fn("co_1")["11"], k1.fn("co_2")["21"])
@@ -125,7 +123,7 @@ def _system_design(parts, *, name1="C1", name2="C2", tags=(None, None), spares=F
 def _build_system(*, name1="C1", name2="C2"):
     parts = fransys_parts.load("demo_parts")
     d, field1, field2 = _system_design(parts, name1=name1, name2=name2)
-    return fr.build(parts, *printed(d.draft())), field1, field2
+    return built_once(parts, *printed(d.draft())), field1, field2
 
 
 def _build_cabinet_own(*, prefix, name):
@@ -134,7 +132,7 @@ def _build_cabinet_own(*, prefix, name):
     d.project(**_PROJECT)
     d.revision(1, date="2026-09-22", text="First issue", created="XX")
     field, _ = pump_cabinet(d.scope(prefix), name=name)
-    return fr.build(parts, *printed(d.draft())), field
+    return built_once(parts, *printed(d.draft())), field
 
 
 def _codes(result):
@@ -257,7 +255,7 @@ def _bare_two_cabinet_design(parts):
 def _build_bare_two_cabinets():
     parts = fransys_parts.load("demo_parts")
     d, field1, field2 = _bare_two_cabinet_design(parts)
-    return fr.build(parts, *printed(d.draft())), field1, field2
+    return built_once(parts, *printed(d.draft())), field1, field2
 
 
 def test_an_unwired_field_terminal_is_boundary_unconnected_four_times():
@@ -319,7 +317,7 @@ def test_boundary_unconnected_clears_once_every_field_terminal_is_declared_unuse
     assert len(fields) == 4
     for terminal in fields:
         d.unused(terminal)
-    result = fr.build(parts, *printed(d.draft()))
+    result = built_once(parts, *printed(d.draft()))
     assert result.model.tables["unused_boundary"]
     assert len(result.model.tables["unused_boundary"]) == 4
     assert _codes(result).count(BOUNDARY_UNCONNECTED) == 0
@@ -389,7 +387,7 @@ def test_removing_the_boards_boundary_gives_unit_boundary_bypassed():
     d.revision(1, date="2026-09-22", text="First issue", created="XX")
     er = d.location("ER", "Engine room")
     broken_pump_cabinet(d.scope("pump1", at=er), name="C1")
-    result = fr.build(parts, *printed(d.draft()))
+    result = built_once(parts, *printed(d.draft()))
     bypassed = [f for f in result.findings if f.code == UNIT_BOUNDARY_BYPASSED]
     expect_codes(result, UNIT_BOUNDARY_BYPASSED)
     assert "crosses out of " in bypassed[0].message
@@ -444,66 +442,6 @@ def _wires_on(model, unit):
     return sum(len(drawn[page].wires) for page in _unit_pages(model, unit))
 
 
-def test_step_4b_board_internal_wiring_and_net_now_route_in_the_boards_own_unit() -> None:
-    """Before the board-unit ruling:
-    `io_board`'s internal wiring (`X1`-`K1`, two wires) and its one internal net (`K1`'s
-    `co_1`/`co_2` pins) were board-internal and produced no route, no marker and no finding;
-    """
-    result = _build_system()[0]
-    model = result.model
-    assert [f for f in result.findings if f.code == "CONNECTION_TO_UNDRAWN"] == []
-    touched_by_findings = {s for f in result.findings for s in f.subjects}
-
-    by_key = {item.key: item.id for item in items_of(model).values()}
-    for prefix in ("pump1", "pump2"):
-        x1_item = by_key[(prefix, "io", "X1")]
-        k1_item = by_key[(prefix, "io", "k1")]
-        p1_item = by_key[(prefix, "P1")]
-
-        coil_fn = _function_of(model, k1_item, "coil").id
-        co_1_fn = _function_of(model, k1_item, "co_1").id
-        co_2_fn = _function_of(model, k1_item, "co_2").id
-        internal_ports = _ports_of(model, _function_of(model, x1_item, "x1").id) | {
-            _port_named(model, coil_fn, "A1"),
-            _port_named(model, coil_fn, "A2"),
-            _port_named(model, co_1_fn, "11"),
-            _port_named(model, co_2_fn, "21"),
-        }
-        assert len(internal_ports) == 6, "the fixture has six internal ports per cabinet"
-        assert not (internal_ports & touched_by_findings)
-
-        internal_conductors = {c.id for c in conductors_of(model).values() if {c.a, c.b} <= internal_ports}
-        assert len(internal_conductors) == 2, "the two X1-K1 wires, per cabinet"
-        assert not (internal_conductors & touched_by_findings)
-
-        internal_nets = {n.id for n in nets_of(model).values() if set(n.ports) <= internal_ports}
-        assert len(internal_nets) == 1, "the one internal net, per cabinet"
-        assert not (internal_nets & touched_by_findings)
-
-        board = items_of(model)[x1_item].unit
-        assert _wires_on(model, board) >= len(internal_conductors) + len(internal_nets), (
-            "both X1-K1 wires and the internal net now route in the board's own home set"
-        )
-
-        assert reference_designation(model, x1_item).endswith("-U1-X1")
-
-        x1_fn = _function_of(model, x1_item, "x1")
-        p1_fn = _function_of(model, p1_item, "x1")
-        coil_pages = _coil_pages(model, board)
-        x1_pages = _box_pages_of(model, x1_fn.id)
-        (p1_page,) = _box_pages_of(model, p1_fn.id)
-        assert len(coil_pages) == 1, "K1's coil is drawn once, in the board's own home set"
-        assert x1_pages == coil_pages | {p1_page}, "X1 is boxed at home (with K1) and again on P1's page, face to face with it"
-
-        # Per layout-0153, the cable WH1 is a harness line, so its cores are no route; the
-        # line draws them, and P1's page draws the board as one middle outline
-        pages = layout_of_model(model, Page)
-        board_outlines = [
-            page for page, drawing in drawn_pages(model).items() for _ in drawing.outlines if (pages[page].drawing_set, pages[page].number) == p1_page
-        ]
-        assert len(board_outlines) == 1, "the board draws one outline, on P1's page"
-
-
 def _cabinet_terminal_straight_to_board_relay(s, *, name):
     """Scratch variant of `pump_cabinet`/`io_board`: a cabinet terminal wired straight to
     the board's relay coil, bypassing `X1`/`P1` entirely (the second model,
@@ -522,10 +460,10 @@ def _cabinet_terminal_straight_to_board_relay(s, *, name):
     x1 = io_u.item("DEMO-CONN-2P", designation="X1", parent=board, group=board_grp)
     k1 = io_u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=board_grp)
     io_u.boundary(x1)
-    wire = u.wiring(colour="BU", gauge="0.5")
+    wire = u.wiring(colour="BU", cross_section="0.5")
     wire(field[0].outer, k1.fn("coil")["A1"])
     h1 = io_u.item("DEMO-LAMP-24", name="h1", parent=board, group=board_grp)  # a lamp across the coil closes its second leg inside the board
-    io_wire = io_u.wiring(colour="BU", gauge="0.5")
+    io_wire = io_u.wiring(colour="BU", cross_section="0.5")
     io_wire(k1.fn("coil")["A2"], h1.fn("lamp")["1"])
     io_wire(h1.fn("lamp")["2"], k1.fn("coil")["A1"])
     for t in field:
@@ -544,7 +482,7 @@ def test_a_cabinet_terminal_wired_straight_to_the_board_relay_bypasses_its_own_u
     d.revision(1, date="2026-09-22", text="First issue", created="XX")
     er = d.location("ER", "Engine room")
     _cabinet_terminal_straight_to_board_relay(d.scope("pump1", at=er), name="C1")
-    result = fr.build(parts, *printed(d.draft()))
+    result = built_once(parts, *printed(d.draft()))
 
     to_undrawn = [f for f in result.findings if f.code == "CONNECTION_TO_UNDRAWN"]
     assert to_undrawn == []

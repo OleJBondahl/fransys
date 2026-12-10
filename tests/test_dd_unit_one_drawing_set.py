@@ -37,7 +37,7 @@ def _build(*, in_unit: bool, nested: bool):
         scope = scope.unit("u1", revision=1, interface="1")
         scope.revision(1, date="2026-01-01", text="First release", created="XX")
     field, cab = scope.location("FIELD", "Field side"), scope.location("CAB", "Interior")
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     for i in range(_PAIRS):
         panel = scope.item("DEMO-CONN-2P", name=f"panel{i}", at=field)
         peer = scope.item("DEMO-CONN-2P", name=f"peer{i}", at=cab)

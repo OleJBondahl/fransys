@@ -211,7 +211,7 @@ def test_the_release_argument_is_interface_version_not_interface() -> None:
 def test_a_removed_d_verb_refuses_and_names_the_fr_verb(verb: str) -> None:
     """AD2: the connection verbs left `d.`; each refuses with the `fr.` spelling in the message."""
     d = design(pair_library())
-    with pytest.raises(AttributeError, match=rf"use fr\.{verb}\("):
+    with pytest.raises(AttributeError, match=rf"use fr\.{'series' if verb == 'poles' else verb}\("):
         getattr(d, verb)
 
 

@@ -7,7 +7,7 @@ names, and asserts the `expected result` cell of design section 4.10. P7.1 B's b
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
-from cross_link_cases import named, solved
+from cross_link_cases import solved
 from study_cases import field_case, study_model
 
 from fransys_model.derive import function_item, function_ports, item_unit, physical_nets
@@ -41,7 +41,6 @@ def _cell(model: Model) -> tuple[int, dict[str, int], dict[str, int], int, str]:
 
 def test_seal_in_has_no_crossing_and_no_reference(seal: Model) -> None:
     x, _, _, refs, shown = _cell(seal)
-    named(x, 2, shown)
     assert (x, refs) == (0, 0), shown
 
 

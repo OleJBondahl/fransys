@@ -13,5 +13,5 @@ voltage = [{ nom = "60 V", at = ["DC"] }]
 [cable_product]
 core_count = 3
 core_colours = ["BN", "BU", "BK"]
-gauge_mm2 = "0.34"
+cross_section_mm2 = "0.34"
 shielded = false

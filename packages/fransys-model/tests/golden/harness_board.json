@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 41,
+  "schema_version": 42,
   "tables": {
     "aspect_node": [
       {
@@ -104,8 +104,8 @@
           "BU",
           "SH"
         ],
+        "cross_section_mm2": "0.5",
         "ext": {},
-        "gauge_mm2": "0.5",
         "id": "facet.cable_product:6fff14f43c78555fb14570a36bd4a76f",
         "key": [
           "cable-4x05",

@@ -18,7 +18,7 @@ def _records(tmp_path, part: str, pins: tuple[str, str]) -> list[PowerSymbol]:
     d.supply("S", current="dc", rails=_RAILS)
     cab = d.location("CAB", "Cabinet")
     g = d.group("G", "Group")
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     boxes = [d.item(part, designation=f"K{i}", at=cab, group=g) for i in range(2)]
     for pin, strip_tag, rail in zip(pins, ("X1", "X2"), ("24V", "0V"), strict=True):
         strip = d.strip(strip_tag, at=cab)

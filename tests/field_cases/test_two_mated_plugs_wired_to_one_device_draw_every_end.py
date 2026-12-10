@@ -3,11 +3,11 @@ The bug: CONNECTION_NOT_DRAWN on the plugs' pins and the device pin, though each
 Fixed at the root (R2578): `cut_loss.whole` and `restood`, called from `widen._stand` after the losses; up to three sibling plugs (R2580)."""
 
 from dataclasses import replace
-from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _field_designs import fc_unit
 from _model_build_cover import unit_document
 from fransys.colours import BU
@@ -59,7 +59,7 @@ class _Open(NamedTuple):
     """A unit with no boundary device to hand back."""
 
 
-@cache
+@folded
 def _built(*, plugs: int, pins: int) -> fr.BuildResult:
     @fc_unit("mate-parent")
     def parent(u: fr.Design) -> _Open:
@@ -109,16 +109,14 @@ def test_a_mate_stub_moved_onto_another_pins_mating_point_leaves_its_pin_undrawn
     """KI-1534 (R4134): J2:2's stub on J1:2's mating point is on ink of its net, yet stands at no mating port of J2:2: its end is not drawn."""
     caught: list[Any] = []
     original, lines_of = lay_out_core.drawn_netlist, lay_out_core.with_lines
-    made: list[Any] = []
-    monkeypatch.setattr(lay_out_core, "drawn_netlist", lambda *args: caught.append(args) or made.append(original(*args)) or made[-1])
+    monkeypatch.setattr(lay_out_core, "drawn_netlist", lambda *args: caught.append(args) or original(*args))
     monkeypatch.setattr(lay_out_core, "with_lines", lambda net, laid, kit, lines: caught.append(lines) or lines_of(net, laid, kit, lines))
-    result = _built.__wrapped__(plugs=2, pins=4)
+    result = vars(_built)["__wrapped__"](plugs=2, pins=4)
     (laid, kit, _, markers, _), lines = caught
 
     def read(drawings: Any) -> tuple[int, int]:
-        """Its not-drawn ends (the core's carriers stand for the layout's ends) and the ink verifier's unreadable stubs."""
+        """Its not-drawn ends and the ink verifier's unreadable stubs."""
         net = with_lines(drawn_netlist(laid, kit, drawings, markers, LIBRARY), laid, kit, lines)
-        net.carried.update(made[0].carried)
         return len(not_drawn_findings(laid, net)), len(reference_findings(net))
 
     net = drawn_netlist(laid, kit, result.drawings, markers, LIBRARY)
@@ -129,4 +127,5 @@ def test_a_mate_stub_moved_onto_another_pins_mating_point_leaves_its_pin_undrawn
     moved = tuple(replace(s, x=there[0], y=there[1]) if (s.x, s.y) == here and dict(s.slots).get(MARKER_SLOT) else s for s in drawing.symbols)
     assert moved != drawing.symbols
     assert read(result.drawings) == (0, 0)
-    assert read({**result.drawings, page: replace(drawing, symbols=moved)}) == (0, 1)
+    # R4873: the moved stub no longer draws the end, and the core's claim no longer hides it
+    assert read({**result.drawings, page: replace(drawing, symbols=moved)}) == (1, 1)

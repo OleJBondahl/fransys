@@ -2,7 +2,6 @@
 The bug: chain discovery homed one contactor's contacts under its channel; the others stayed bundled and were missed.
 Fixed by layout-0099 (a contact with one wire into another group homes under that pin); layout-0125 stops adjacent-channel overlap."""
 
-from functools import cache
 from hashlib import sha256
 from itertools import combinations, pairwise
 from typing import Any
@@ -10,6 +9,7 @@ from typing import Any
 import fransys as fr
 import pytest
 from _drawn_facts import document_facts, pin_turn, symbol_subjects, text_subjects, wire_nets
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -48,7 +48,7 @@ def _plant(d, *, split: bool = False) -> None:
         fr.series(contactor.coil["A2"], far, wire=(BU, 0.5))
 
 
-@cache
+@folded
 def _staged(*, split: bool = False, sixteen: bool = False) -> tuple[Any, ...]:
     """The built model and its findings of one circuit, built once; read only."""
     d = fr.design("demo_parts", location="CAB")

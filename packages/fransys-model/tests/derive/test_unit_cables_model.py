@@ -44,7 +44,7 @@ def _cable(
         key=(key, "part", "product"),
         subject=part.id,
         core_colours=(),
-        gauge_mm2=Decimal("0.5"),
+        cross_section_mm2=Decimal("0.5"),
         shielded=False,
     )
     plant.add(part, product)

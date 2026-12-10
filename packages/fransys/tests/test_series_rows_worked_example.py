@@ -7,6 +7,7 @@ inside each test, because its names (`fr.DC_SUPPLY`, `k1.co_1.make`, ...) land i
 from typing import Any
 
 import fransys as fr
+from _factory import built
 from fransys.colours import BK, BN, GY, RD, WH
 
 
@@ -38,7 +39,7 @@ def _build() -> list[Any]:
     fr.series(k1.co_1.brk, s2.brk, wire={fr.DC_SUPPLY: (WH, 0.5)})
     fr.series(s2.brk["62"], h1["1"])  # the branch ends on a lamp, not on the ground: closed at rest it would short 24 V to 0 V
     fr.series(h1["2"], k2.coil["A2"])  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
-    return list(fr.derive.wire_rows(fr.build(d).model))
+    return list(fr.derive.wire_rows(built(d).model))
 
 
 def _row(rows: list[Any], a: str, b: str):
@@ -105,7 +106,7 @@ def test_a_parallel_fed_from_a_rail_gives_every_loop_conductor_the_rail_colour()
     s1 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC")
     h1, h2, h3 = (d.device(tag, "DEMO-LAMP-24") for tag in ("H1", "H2", "H3"))
     fr.series(dc.plus, s1.make, fr.parallel(h3.lamp, h1.lamp, h2.lamp), dc.minus)
-    rows = list(fr.derive.wire_rows(fr.build(d).model))
+    rows = list(fr.derive.wire_rows(built(d).model))
     loop = [r for r in rows if all(end.endswith(":2") or end == "-G1:-" for end in (r.from_, r.to))]
     assert len(loop) == 3, [(r.from_, r.to) for r in rows]
     assert [(r.colour, r.cross_section_mm2) for r in loop] == [(BK, 0.75)] * len(loop), [(r.from_, r.to, r.colour) for r in loop]

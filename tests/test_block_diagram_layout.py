@@ -40,11 +40,12 @@ def test_a_reading_the_placer_cannot_place_is_an_error_naming_the_unit(monkeypat
 
     Probe: `lay_out_diagrams` drops an unplaced reading with no finding, this test fails.
     """
+    model = _cabinet()
     monkeypatch.setattr(engine, "place_fitted", lambda _model, _library, _facts: None)
-    layout, findings = lay_out_diagrams(_cabinet(), LIBRARY)
+    layout, findings = lay_out_diagrams(model, LIBRARY)
     assert not layout.diagrams
     unplaced = [f for f in findings if f.code == "DIAGRAM_UNPLACED"]
-    facts = read_diagrams(_cabinet(), LIBRARY)
+    facts = read_diagrams(model, LIBRARY)
     assert len(unplaced) == len(facts)
     assert all(f.severity.name == "ERROR" for f in unplaced)
     assert {frozenset((g.scope, g.boxes[0].box)) for g in facts} == {frozenset(f.subjects) for f in unplaced}

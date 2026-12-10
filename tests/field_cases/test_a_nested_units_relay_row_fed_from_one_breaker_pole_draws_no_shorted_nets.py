@@ -3,10 +3,10 @@ The bug (v0.22.5): DRAWING_SHORTS_NETS per relay column, WIRE_THROUGH_BODY; fixe
 KI-736 (layout-0516, R1861): the second reference-marker leg starts at the trunk end, no dangling end."""
 # Pin capacity (R4279): the breaker pole feeds the relay row as a pin-to-pin chain, and the stop button feeds the three coils as a chain on pin A1.
 
-from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BK, BN, BU, RD, WH
 
@@ -101,7 +101,7 @@ def _top(u: Any) -> _Io:
     return _Io()
 
 
-@cache
+@folded
 def _codes() -> frozenset[str]:
     d = fr.design("demo_parts")
     d.add(_top, "S1")

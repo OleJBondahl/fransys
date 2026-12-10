@@ -37,8 +37,8 @@ from fransys_layout.core.flow_values import Attach, CrossLink, CutResult, Fan, F
 from fransys_layout.core.geometry import marker_box_at
 from fransys_layout.core.outputs import Refused, Trunk
 from fransys_layout.core.text_ends import MarkEnv, pinned_stand
-from fransys_layout.core.unionfind import UnionFind
 from fransys_layout.core.values import CutEnd, PagePlan, Ref, RefEnd, RefKind, RowPlan, StandClass
+from fransys_model.kernel import UnionFind
 
 from .conftest import MARKERS
 from .cut_fixtures import AREA, box_sym, chain, cut_of, elem, free, net, page_of, refs_of, side
@@ -835,9 +835,10 @@ def _fan_cuts(draw: st.DrawFn) -> tuple[list[int], list[int], list[int], list[in
     return page, row, lane_of, hubs
 
 
-def _drawn(acc: Any, planned: list[Ref], lane_of: list[int], spot: list[tuple[int, int]]) -> tuple[UnionFind, set[PinRef]]:
+def _drawn(acc: Any, planned: list[Ref], lane_of: list[int], spot: list[tuple[int, int]]) -> tuple[UnionFind[str], set[PinRef]]:
     """The drawn pieces: ink, a lane's trunk ink per (page, row), arrow ends, equal-lane `also` and join pairs; the pins a reference carries."""
-    uf, carried = UnionFind(), set[PinRef]()
+    uf: UnionFind[str] = UnionFind()
+    carried = set[PinRef]()
     for i, j in permutations(range(len(spot)), 2):
         if spot[i] == spot[j] and lane_of[i] == lane_of[j]:
             uf.union(f"{PinRef(f's{i}', 'e')}", f"{PinRef(f's{j}', 'e')}")
@@ -882,7 +883,7 @@ def test_every_conductor_of_a_cut_fan_is_drawn_whole_or_carried_at_both_ends_by_
     acc = account(problem, replace(NO_FLOW, fans=(fan,)), {f"s{i}": page[i] for i in range(size)}, planned, plan)
     drawn, carried = _drawn(acc, planned, lane_of, list(zip(page, row, strict=True)))
     for a, b in conductors:
-        assert drawn.same(f"{a}", f"{b}") or (a in carried and b in carried), (a, b)
+        assert drawn.find(f"{a}") == drawn.find(f"{b}") or (a in carried and b in carried), (a, b)
 
 
 def _stub_env(lane_ends: tuple[tuple[int, int] | None, ...]) -> tuple[MarkEnv, Ref, list[RefEnd]]:

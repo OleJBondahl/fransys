@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
+from _factory import built
 
 
 class _Io(NamedTuple):
@@ -38,10 +39,10 @@ def test_a_bridged_strip_writes_its_marks_as_placed_images(tmp_path: Path) -> No
     d.add(_feed, "U1")
     cover = tmp_path / "cover.md"
     cover.write_text("# cover\n", encoding="utf-8")
-    built = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-feed", cover=cover))
+    result = built(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-feed", cover=cover))
     work = tmp_path / "work"
     work.mkdir()
-    written = fr.write(built, tmp_path / "out", intermediates=work)
+    written = fr.write(result, tmp_path / "out", intermediates=work)
     source = "".join(p.read_text(encoding="utf-8") for p in work.glob("*.typ"))
     assert 'width=\\"3mm\\" height=\\"1mm\\"' in source  # render's lane line, placed
     assert 'width=\\"2mm\\" height=\\"1mm\\"' in source  # and its tick

@@ -1,13 +1,13 @@
 """Helpers that several field cases and tests share: units, line crossings, wire ends, drawn joins."""
 
 import re
-from functools import cache
 from itertools import combinations, pairwise
 from typing import TYPE_CHECKING, Any
 lazy from pathlib import Path
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import system_document, unit_document
 from board_cab import Open
 
@@ -33,7 +33,7 @@ def relay_cab(u: Any) -> Open:
     return Open()
 
 
-@cache
+@folded
 def relay_cab_with_cable_list() -> fr.BuildResult:
     d = fr.design("demo_parts")
     cab = d.location("CAB", "Cabinet")
@@ -67,7 +67,7 @@ def diagram_lines(result: fr.BuildResult) -> tuple[DiagramLine, ...]:
     return tuple(line for d in diagrams.diagrams for sheet in d.sheets for line in sheet.lines)
 
 
-@cache
+@folded
 def cable_lines(plugs: int, edges: tuple[tuple[int, int], ...]) -> tuple[DiagramLine, ...]:
     """The diagram lines of one-core cables joining `plugs` connector devices along `edges`."""
     d = fr.design("demo_parts")

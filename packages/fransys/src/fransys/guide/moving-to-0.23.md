@@ -4,6 +4,17 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](new-in-0.23.md).
 
+## New in 0.23.64
+
+- BREAKING: IEC terms replace three Fransys words: `gauge_mm2` is now `cross_section_mm2` in part files, `gauge=` is now `cross_section=`, and `PageKind.SHEET_INDEX` is now `PageKind.PAGE_INDEX`. `fr.elecdef` renames `Breaker` to `CircuitBreaker` and `Throw` to `ContactCircuit`. Listing version 17. See moving-to-0.24.md.
+- BREAKING: `fr.poles` is gone; wire each pole with `Fn.pole(n)`, one series per contact. The connection verbs on the design (`d.series` and the others) are replaced by `fr.` calls by hand.
+- A multi-pole gang is built from its contacts' single-pole symbols.
+- The drawing is read back and checked against what you wrote; claims that are not drawn are reported.
+- A tag box is sized from its measured ink.
+- The guide has a new page on drawings, and several guide examples are corrected.
+- A connection point with more conductors than its part states is no longer refused; a design-rule check will cover it later.
+- A part-less external box with named pins, cabled to a unit, is refused with CONNECTION_NOT_DRAWN (KI-1648); the fix follows.
+
 ## New in 0.23.63
 
 - BREAKING: the IEV word renames (`tag=` becomes `designation=`, `place=` becomes `location=`, `d.function` becomes `d.group`, `.no`/`.nc` on a changeover become `.make`/`.brk`, jumper becomes bridge, part kinds `contact_make`, `contact_break`, `contact_changeover`). There is no alias. moving-to-0.24.md lists every rename. Listing version 16.
@@ -19,7 +30,7 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 
 - One earth symbol per `d.earth`, and an unflagged PE terminal is drawn as a terminal with its wires.
 - One reference marker per pin star, and fewer hidden marker texts.
-- Author verbs live on `fr.`: `fr.series`, `fr.earth`, `fr.parallel`, `fr.mate`, `fr.pair`, `fr.poles` and `fr.layout.order`. See moving-to-0.24.md.
+- Author verbs live on `fr.`: `fr.series`, `fr.earth`, `fr.parallel`, `fr.mate`, `fr.pair` and `fr.layout.order`. See moving-to-0.24.md.
 
 ## New in 0.23.60
 
@@ -39,9 +50,9 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 - BREAKING: `place=` on `d.device`, `d.cable`, `d.terminal_strip`, `d.add`, `d.harness` and `d.rack` takes the `fr.Location` that `d.location` returns, not a name. Before `d.device("Q1", P.Q, place="HOLD")`; now `hold = d.location("HOLD", text)` and `d.device("Q1", P.Q, place=hold)`. `fr.design(place="HOLD")` still takes the name.
 - BREAKING: the rating checks are gone until the later ERC. Findings: RATING_VOLTAGE_BELOW_CIRCUIT, RATING_CURRENT_KIND_UNSTATED, RATING_CURRENT_BELOW_BRANCH, RATING_STATES_OVER_BUDGET, RATING_BREAKING_BELOW_FAULT, RATING_BREAKING_NO_DATA, LOAD_ABOVE_LIMIT, LOADS_ABOVE_LIMIT, GAUGE_UNKNOWN. `fr.derive`: current_chains, load_limits, prospective_fault, function_rating, function_operating, part_rating, CurrentBound, CurrentChain, CurrentPosition, LimitRole, LoadLimit, ProspectiveFault. Setting `[ratings] max_solves`. Part `[rating]` data stays. Schema 40: rebuild stored releases (`fr.release`); `layout.ratings` and `[ratings]` are gone, and a schema-39 store is refused by version.
 - plc.csv and the PDF list print `channel_name` as the drawn pin marking; a spare named with `.plc(name=...)` prints its name (listing_version 14). A WAGO `Name` of `7` is now `N_7`.
-- BREAKING: a device pin takes two conductors and a terminal point one, unless its part states more. A point with more is the ERROR `POINT_OVERFILLED` on every pin, not only on terminal clamps. End the run on the pin or loop through a terminal; a part may state `conductors_per_clamp` (parts.md).
+- A part may state `conductors_per_clamp` (parts.md). No build refuses a point with more conductors; a design-rule check will.
 - The `examples/demo-skid` valve group now feeds its sixteen relay contacts from a bridged terminal strip (X12), one per free point, where before breaker F8's pin 2 carried all sixteen wires.
-- A pin takes only the conductors its connection point takes (`POINT_OVERFILLED` is an ERROR). Make a fan of many wires a parallel call or a bridged strip, loop a third conductor through a terminal, and give each device its own `d.earth`.
+- Make a fan of many wires a parallel call or a bridged strip, loop a third conductor through a terminal, and give each device its own `d.earth`.
 
 ## New in 0.23.53
 

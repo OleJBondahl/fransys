@@ -2,13 +2,13 @@
 The bug: the fit gate refused every coil at 400 spacing and counted the column's own coil twice, so each coil stood on another page.
 Fixed by layout-0208 (amended by R1), the fit gate never sends a channel's coil back; a too-tall column continues (LC1, layout-0215)."""
 
-from functools import cache
 from typing import Any
 
 import fransys as fr
 import pytest
 from _drawn_facts import symbol_subjects
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 from fransys_el.drawn_identity import net_text
@@ -22,7 +22,7 @@ PINS = tuple(f"CH{j:02d}-" for j in range(1, COUNT + 1))
 MARKER_KEYS = {marker_symbol("tag"), MARKER_TURNED}
 
 
-@cache
+@folded
 def _built() -> Any:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

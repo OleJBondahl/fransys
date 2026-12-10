@@ -37,7 +37,7 @@ def _plant(pairs: tuple[CorePair, ...] = ()) -> tuple[Plant, Id[Port]]:
             key=("cab", "product"),
             subject=part,
             core_colours=("BN", "BU", "GN"),
-            gauge_mm2=Decimal("0.5"),
+            cross_section_mm2=Decimal("0.5"),
             shielded=False,
             pairs=pairs,
         )

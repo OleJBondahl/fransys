@@ -38,7 +38,7 @@ def exports(tmp_path_factory):
     module = cab.item("DEMO-PLC-DO-2", designation="A1", at=c1, group=grp)
     relay = cab.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=grp)
     terminal = cab.strip("X1", at=c1).terminal("DEMO-TB-2.5", group=grp)
-    cab.wiring(colour="BU", gauge="0.5")(module.fn("do_1")["1"], terminal.outer)
+    cab.wiring(colour="BU", cross_section="0.5")(module.fn("do_1")["1"], terminal.outer)
     relay.fn("coil").plc("do", "PUMP_RUN")
     result = fr.build(parts, d.draft())
     (unit,) = (u for u in units(result.model) if unit_release(result.model, u).name == "cab")

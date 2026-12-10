@@ -62,12 +62,12 @@ class _FanIo(NamedTuple):
     PE_LOAD: fr.Run
 
 
-def _supply_fan(u: Any, *, motors_inside: bool) -> _FanIo:
+def _supply_fan(u: Any, *, motors_inside: bool, flagged: bool = False) -> _FanIo:
     with u.group("SUP", "Supply"):
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         l1, l2, l3 = (x1.run(k, 1) for k in ("L1", "L2", "L3"))
         pe_in = x1.run("PE", 1)
-        pe = u.terminal_strip("X5", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", _PUMPS, bridged=True)  # one point a pump (R1266)
+        pe = u.terminal_strip("X5", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", _PUMPS, bridged=True, rail=flagged)  # one point a pump (R1266)
         u.ac_supply("mains", 230, l1[1], l2[1], l3[1])
         q1 = u.device("Q1", "DEMO-MCB-3P")
         for run, pin, colour in ((l1, "1", BN), (l2, "3", BK), (l3, "5", GY)):
@@ -111,10 +111,15 @@ def _cabinet_in(u: Any) -> _FanIo:
     return _supply_fan(u, motors_inside=True)
 
 
-def _built(*, motors_inside: bool = False) -> Any:
+@fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Cabinet")
+def _cabinet_flagged(u: Any) -> _FanIo:
+    return _supply_fan(u, motors_inside=True, flagged=True)
+
+
+def _built(*, motors_inside: bool = False, flagged: bool = False) -> Any:
     d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
-    cab = d.add(_cabinet_in if motors_inside else _cabinet, "U1", location=None)
+    cab = d.add(_cabinet_flagged if flagged else _cabinet_in if motors_inside else _cabinet, "U1", location=None)
     with d.group("SUP", "Supply"):
         x0 = d.terminal_strip("X2", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
         w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=10)
@@ -165,3 +170,9 @@ def test_the_route_and_reference_loop_settles_on_a_cut_fan(monkeypatch: Any) -> 
 
 
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).
+
+
+def test_a_flagged_pe_run_wired_to_the_supply_pe_draws_without_no_cell() -> None:
+    """KI-1614, closed: X5 flagged as a rail plus the X1-X5 PE:1 wire (the shape that raised NO_CELL) draws with no NO_CELL and no error."""
+    findings = _built(motors_inside=True, flagged=True).findings
+    assert not [f"{f.code}: {f.message}" for f in findings if f.severity.name == "ERROR" or f.code in ("NO_CELL", "CONNECTION_NOT_DRAWN")]

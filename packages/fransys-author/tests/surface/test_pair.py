@@ -89,7 +89,7 @@ def _bare_cable_library() -> Draft:
         key=key,
         subject=cable.id,
         core_colours=(),
-        gauge_mm2=Decimal("1.5"),
+        cross_section_mm2=Decimal("1.5"),
         shielded=False,
     )
     draft.add(facet, origin=_ORIGIN)

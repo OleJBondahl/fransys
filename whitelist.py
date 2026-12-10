@@ -88,7 +88,6 @@ _.builds  # TESTS fransys-kernel/tests/test_cache.py:40
 
 # `derive/facts/keep_whole.py`: `KeepWhole` fields, read only by its own tests for now (KI-048).
 _.item_boxes  # OTHER fransys-el/src/fransys_el/placement_facts.py:68
-_.pole_groups  # OTHER fransys-el/src/fransys_el/placement_facts.py:70
 _.line_units  # OTHER fransys-el/src/fransys_el/placement_facts.py:68
 # EL-2a role-table fields (model-0288): FIELDS are `@record` fields; TESTS are read by tests only.
 _.accessory  # FIELDS fransys-model/src/fransys_model/vocab/roles_types.py:82
@@ -193,7 +192,7 @@ _.svg  # OTHER fransys-pdf/src/fransys_pdf/_background.py:59
 _.counter_box  # OTHER fransys-pdf/src/fransys_pdf/_background.py:60
 _.logo_box  # OTHER fransys-pdf/src/fransys_pdf/_background.py:64
 # CC1 (model-0373): the title block's text measures in render; these model fields are read there
-_.index_titles  # OTHER fransys-pdf/src/fransys_pdf/_sheet_index.py:39
+_.index_titles  # OTHER fransys-pdf/src/fransys_pdf/_page_index.py:39
 _.ellipsis  # OTHER fransys-render/src/fransys_render/sheets.py:57
 _.sizes  # OTHER fransys-render/src/fransys_render/sheet_check.py:92
 _.title_text  # OTHER fransys-render/src/fransys_render/title_text.py:221

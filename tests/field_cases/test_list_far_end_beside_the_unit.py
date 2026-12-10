@@ -2,10 +2,10 @@
 The bug: the cabinet's terminal list printed -X2:1, dropping +EXT, while its stub printed +EXT-X2.
 Fixed by model-0143 (amended by a later rule on far ends), an end outside the unit is never short."""
 
-from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
+from _factory import folded
 from _far_end import item_named, stub_text
 
 
@@ -18,7 +18,7 @@ def _cab(u: Any) -> _Cab:
     return _Cab(u.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=True))
 
 
-@cache
+@folded
 def _build() -> tuple[fr.Model, Any]:
     d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")

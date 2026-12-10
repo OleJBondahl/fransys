@@ -8,6 +8,7 @@ import functools
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import _COVER
 from fransys_author.design import Design
 
@@ -39,7 +40,7 @@ def _design(*, extra=None, cable_tag="W1"):
     return parts, d.draft()
 
 
-@functools.cache
+@folded
 def _built(variant: str):
     kwargs = {
         "good": {},

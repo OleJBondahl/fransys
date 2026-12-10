@@ -10,6 +10,7 @@ from typing import Any
 import fransys as fr
 import fransys_parts
 import pytest
+from _factory import built
 from fransys_author.design import Design
 
 from fransys_model.derive import baseline
@@ -33,7 +34,7 @@ def _board(scope):
     board = u.item("DEMO-PCB-IO", designation="A1", group=grp)
     x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", designation="K1", parent=board, group=grp)
-    wire = u.wiring(colour="BU", gauge="0.5")
+    wire = u.wiring(colour="BU", cross_section="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
     wire(x1["2"], k1.fn("coil")["A2"])
     u.boundary(x1)
@@ -65,7 +66,7 @@ def two_cabinet_system():
     d = _new_design(parts)
     cab1_u, board1_u, _p1 = _cabinet(d.scope("cab1", at=d.location("L1", "Room 1")))
     cab2_u, board2_u, _p2 = _cabinet(d.scope("cab2", at=d.location("L2", "Room 2")))
-    result = fr.build(parts, d.draft())
+    result = built(parts, d.draft())
     return result, cab1_u.unit_id, board1_u.unit_id, cab2_u.unit_id, board2_u.unit_id
 
 
@@ -78,12 +79,12 @@ def test_board_own_listing_matches_the_worked_example_text():
     parts = fransys_parts.load("demo_parts")
     d = _new_design(parts)
     u, _x1 = _board(d)
-    result = fr.build(parts, d.draft())
+    result = built(parts, d.draft())
 
     text = baseline.dumps(baseline.listing(result.model, u.unit_id))
 
     expected = {
-        "listing_version": 16,
+        "listing_version": 17,
         "unit": {"name": "demo-io-board", "version": 1, "revision": 3, "interface": "2"},
         "items": [
             {
@@ -134,7 +135,7 @@ def test_board_own_listing_matches_the_worked_example_text():
                 "b": "=BRD-X1:1",
                 "carrier": None,
                 "colour": "BU",
-                "gauge_mm2": "0.5",
+                "cross_section_mm2": "0.5",
                 "length_mm": None,
                 "label": None,
                 "a_key": "K1",
@@ -148,7 +149,7 @@ def test_board_own_listing_matches_the_worked_example_text():
                 "b": "=BRD-X1:2",
                 "carrier": None,
                 "colour": "BU",
-                "gauge_mm2": "0.5",
+                "cross_section_mm2": "0.5",
                 "length_mm": None,
                 "label": None,
                 "a_key": "K1",
@@ -186,7 +187,7 @@ def test_standalone_board_listing_equals_the_nested_instances_own_listing(two_ca
     parts = fransys_parts.load("demo_parts")
     d = _new_design(parts)
     u, _x1 = _board(d)
-    standalone_result = fr.build(parts, d.draft())
+    standalone_result = built(parts, d.draft())
     standalone_listing = baseline.listing(standalone_result.model, u.unit_id)
 
     result, _cab1_id, board1_id, _cab2_id, _board2_id = two_cabinet_system
@@ -204,8 +205,8 @@ def test_loads_dumps_round_trip(two_cabinet_system):
 def test_loads_refuses_an_unknown_listing_version(two_cabinet_system):
     result, cab1_id, _board1_id, _cab2_id, _board2_id = two_cabinet_system
     text = baseline.dumps(baseline.listing(result.model, cab1_id))
-    bad = text.replace('"listing_version":16', '"listing_version":17')
-    assert '"listing_version":17' in bad
+    bad = text.replace('"listing_version":17', '"listing_version":18')
+    assert '"listing_version":18' in bad
     with pytest.raises(SchemaVersionError):
         baseline.loads(bad)
 
@@ -249,13 +250,13 @@ def test_a_cabinet_declared_net_through_a_boards_boundary_pin_stays_out_of_the_b
     parts = fransys_parts.load("demo_parts")
     d = _new_design(parts)
     cab_u, board_u, _p1 = _cabinet_with_boundary_net(d.scope("cab"))
-    nested_result = fr.build(parts, d.draft())
+    nested_result = built(parts, d.draft())
     errors = [f for f in fr.check(nested_result) if f.severity is fr.Severity.ERROR]
     assert errors == [], errors
 
     standalone_d = _new_design(parts)
     standalone_u, _x1 = _board(standalone_d)
-    standalone_result = fr.build(parts, standalone_d.draft())
+    standalone_result = built(parts, standalone_d.draft())
     standalone_listing = baseline.listing(standalone_result.model, standalone_u.unit_id)
 
     nested_board_listing = baseline.listing(nested_result.model, board_u.unit_id)
@@ -286,7 +287,7 @@ def test_two_releases_of_one_unit_in_one_cabinet_give_two_distinct_units_entries
     grp_b = board_b.group("BRD", "I/O board")
     board_b.item("DEMO-PCB-IO", designation="A2", group=grp_b)
 
-    result = fr.build(parts, d.draft())
+    result = built(parts, d.draft())
     cab_listing = baseline.listing(result.model, u.unit_id)
 
     assert len(cab_listing.units) == 2
@@ -301,5 +302,5 @@ def test_loads_reads_a_keyed_text(
     keyed = baseline.listing(result.model, cab1_id)
     assert all(row.key is not None for row in keyed.items)
     text = baseline.dumps(keyed)
-    assert '"listing_version":16' in text
+    assert '"listing_version":17' in text
     assert baseline.loads(text) == keyed

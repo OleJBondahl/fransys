@@ -26,14 +26,14 @@ if TYPE_CHECKING:
     from fransys_model.vocab.core import Port, Unit
 
 _TABLE = {
-    "DC_SUPPLY": RowSpec(colour="RD", gauge_mm2=None),
-    "DC_GROUND": RowSpec(colour="BU", gauge_mm2=Decimal("1.5")),
-    "DC_SIGNAL": RowSpec(colour="WH", gauge_mm2=None),
-    "AC_L1": RowSpec(colour="BK", gauge_mm2=None),
-    "AC_L2": RowSpec(colour="BN", gauge_mm2=None),
-    "OTHER": RowSpec(colour="WH", gauge_mm2=None),
+    "DC_SUPPLY": RowSpec(colour="RD", cross_section_mm2=None),
+    "DC_GROUND": RowSpec(colour="BU", cross_section_mm2=Decimal("1.5")),
+    "DC_SIGNAL": RowSpec(colour="WH", cross_section_mm2=None),
+    "AC_L1": RowSpec(colour="BK", cross_section_mm2=None),
+    "AC_L2": RowSpec(colour="BN", cross_section_mm2=None),
+    "OTHER": RowSpec(colour="WH", cross_section_mm2=None),
 }
-_BY_NAME = {row.value: RowSpec(colour=row.value, gauge_mm2=None) for row in WiringRow}  # the colour names the row
+_BY_NAME = {row.value: RowSpec(colour=row.value, cross_section_mm2=None) for row in WiringRow}  # the colour names the row
 _DC = {"24V": Rail(max_v=Decimal(24), phase=None), "0V": Rail(max_v=Decimal(0), phase=None)}
 
 
@@ -55,7 +55,7 @@ def _hinted(  # noqa: PLR0913 -- the plant, two ports, key, size, table and powe
             key=(key, "hint"),
             subject=conductor,
             rows=frozendict(table),
-            gauge_mm2=None if size is None else Decimal(size),
+            cross_section_mm2=None if size is None else Decimal(size),
             label="W9",
             power=power,
         )
@@ -86,7 +86,7 @@ def test_a_wire_on_a_dc_rail_takes_the_supply_row_and_the_hints_size_and_label()
     _hinted(plant, _dc_rail(plant), _load(plant, "lamp"), "w")
     model, findings = resolve_wire_rows(plant.model())
     facet = _facet(model)
-    assert (facet.colour, facet.gauge_mm2, facet.label, findings) == (
+    assert (facet.colour, facet.cross_section_mm2, facet.label, findings) == (
         "RD",
         Decimal("0.75"),
         "W9",
@@ -103,7 +103,7 @@ def test_a_row_size_is_used_when_the_hint_gives_none() -> None:
     plant.net("zero", (ground,), potential="0V")
     _hinted(plant, ground, _load(plant, "lamp"), "w", size=None)
     model, findings = resolve_wire_rows(plant.model())
-    assert (_facet(model).gauge_mm2, findings) == (Decimal("1.5"), ())
+    assert (_facet(model).cross_section_mm2, findings) == (Decimal("1.5"), ())
 
 
 @pytest.mark.rule("WIRE-ROW-PASSIVE")
@@ -215,7 +215,7 @@ def test_a_control_row_with_no_size_anywhere_takes_half_a_square_millimetre() ->
     _hinted(plant, _dc_rail(plant), _load(plant, "lamp"), "w", size=None)
     model, findings = resolve_wire_rows(plant.model())
     assert findings == ()
-    assert {f.gauge_mm2 for f in facets_of(model, WireFacet).values()} == {Decimal("0.5")}
+    assert {f.cross_section_mm2 for f in facets_of(model, WireFacet).values()} == {Decimal("0.5")}
 
 
 @pytest.mark.rule("WIRE-ROW-PASSIVE")
@@ -309,4 +309,4 @@ def test_an_unsized_control_wire_takes_the_size_of_the_wiring_record() -> None:
     (wiring,) = layout_of(built, WiringForm).values()
     model = evolve(built, remove=[wiring.id], put=[dataclasses.replace(wiring, control_size_mm2=Decimal("0.75"))], origin=built.origins[wiring.id])
     result, findings = resolve_wire_rows(model)
-    assert (_facet(result).gauge_mm2, findings) == (Decimal("0.75"), ())
+    assert (_facet(result).cross_section_mm2, findings) == (Decimal("0.75"), ())

@@ -1,16 +1,17 @@
 """`[export]`: which reports are written, how files are named, placed and encoded (SO-C part B)."""
 
-import functools
 import io
 import itertools
 import xml.etree.ElementTree as ET
 import zipfile
 from tempfile import TemporaryDirectory
-from typing import NamedTuple
+from typing import NamedTuple, cast
 lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _expected_codes import expect_codes
+from _factory import folded
 from fransys.colours import BK
 
 from fransys_model.derive import cable_list_rows, cable_rows, document_rows, document_unit, terminal_rows, wire_rows
@@ -66,8 +67,11 @@ def test_the_name_signs_are_the_consumers(tmp_path: Path) -> None:
 
 def test_a_ref_sign_that_folds_a_name_sign_refuses_the_names_that_hold_it(tmp_path: Path) -> None:
     """`~` folds `-`: the skid's project number `P-1` and release name `demo-skid` hold it, so the build refuses (EXPORT-NAMES R2771)."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    result = skid_result(consumer_file(tmp_path, '[export]\nref_sign = "~"\n'))
+    expect_codes(result, "EXPORT_NAME_CHARACTER")
     with pytest.raises(fr.BuildFailedError, match="EXPORT_NAME_CHARACTER") as raised:
-        _written(tmp_path, '[export]\nref_sign = "~"\n')
+        fr.write(result, tmp_path / "out")
     assert "project number 'P-1'" in str(raised.value)
 
 
@@ -201,7 +205,7 @@ def _ring_io(d: fr.Design) -> _Io:
     return _Io(d.terminal_strip("X3", "DEMO-TB-2.5", 2, interface=(1, 2)))
 
 
-@functools.cache
+@folded
 def _ring_cab_result(*, ship: bool = False, text: str = _RING) -> fr.BuildResult:
     """The ring-out cabinet built once per process for each ship flag and settings text."""
     with TemporaryDirectory() as folder:
@@ -262,7 +266,7 @@ def test_a_ring_out_word_is_the_consumers(tmp_path: Path) -> None:
 
 
 def _ship_sheet(tmp_path: Path, text: str = _RING) -> tuple[fr.BuildResult, dict[str, list[list[str]]]]:
-    result = _ring_cab_result(ship=True, text=text)
+    result = cast("fr.BuildResult", _ring_cab_result(ship=True, text=text))
     fr.write(result, tmp_path / "out")
     sheets = {p.stem: [r for r in _sheet_rows(p.read_bytes()) if r[0].isdigit()] for p in (tmp_path / "out").glob("*.xlsx")}
     return result, sheets

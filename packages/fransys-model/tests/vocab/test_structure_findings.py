@@ -15,17 +15,14 @@ from fransys_model.checks.structure import (
     ASPECT_CROSS_PARENT,
     check_structure,
 )
-from fransys_model.checks.terminal_point_capacity import POINT_OVERFILLED, check_terminal_point_capacity
 from fransys_model.checks.terminal_two_pins import TERMINAL_MORE_THAN_TWO_PINS, check_terminal_two_pins
-from fransys_model.elecdef import Connection, Signal
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Draft, Finding, FreezeError, Id, Model, Origin, Severity, freeze, make_id
-from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, PartCategory, PortBoundary
+from fransys_model.vocab import Aspect, FunctionKind, PortBoundary
 from fransys_model.vocab.aspects import AspectNode, Placement
-from fransys_model.vocab.connectivity import Conductor
 from fransys_model.vocab.core import Function, Item, Port, Unit
-from fransys_model.vocab.facets import BlockFacet, ScalingFacet
+from fransys_model.vocab.facets import ScalingFacet
 from fransys_model.vocab.facets.plc import PlcRequestFacet
-from fransys_model.vocab.templates import FunctionTemplate, Part
 
 _ORIGIN = Origin(file="test_structure_findings.py", line=1, note="fixture")
 
@@ -159,77 +156,6 @@ def test_a_terminal_with_three_ports_is_refused_with_its_fix_and_two_ports_pass(
     assert "has 3 ports" in finding.message
     assert "use a two-pin terminal part" in finding.message
     assert check_terminal_two_pins(_terminal(2)) == ()
-
-
-# ---- POINT_OVERFILLED (R1266, R1268) ---------------------------------------------
-
-
-def _port(owner: Function, name: str) -> Port:
-    key = (*owner.key, name)
-    return Port(id=make_id(Port, key), key=key, function=owner.id, template=None, name=name, boundary=PortBoundary.GENERIC)
-
-
-def _wired_terminal(per_clamp: int | None, wires: int, kind: ConductorKind = ConductorKind.WIRE) -> Model:
-    """A terminal `x1` whose external port takes `wires` conductors of `kind` from a device; `per_clamp` is its part's `Connection`."""
-    item, device = _item("x1"), _item("k1")
-    part = Part(
-        id=make_id(Part, ("p",)), key=("p",), mpn="P", manufacturer="M", description="Invented", category=PartCategory.TERMINAL, class_code="X"
-    )
-    template = FunctionTemplate(id=make_id(FunctionTemplate, ("p", "t")), key=("p", "t"), part=part.id, name="t", kind=FunctionKind.TERMINAL)
-    function = Function(
-        id=make_id(Function, ("x1", "t")),
-        key=("x1", "t"),
-        item=item.id,
-        template=template.id,
-        name="t",
-        kind=FunctionKind.TERMINAL,
-    )
-    other = Function(id=make_id(Function, ("k1", "f")), key=("k1", "f"), item=device.id, template=None, name="f", kind=FunctionKind.GENERIC)
-
-    external, pins = _port(function, "external"), [_port(other, str(n)) for n in range(wires)]
-    conductors = [
-        Conductor(id=make_id(Conductor, ("c", pin.name)), key=("c", pin.name), a=pin.id, b=external.id, kind=kind, carrier=None) for pin in pins
-    ]
-    facets = []
-    if per_clamp is not None:
-        key = ("p", "t", "connection")
-        facets = [BlockFacet(id=make_id(BlockFacet, key), key=key, subject=template.id, block=Connection(conductors_per_clamp=per_clamp))]
-    return _freeze(item, device, part, template, function, other, _port(function, "internal"), external, *pins, *conductors, *facets)
-
-
-@pytest.mark.rule("CONDUCTORS-PER-POINT")
-def test_two_wires_on_a_plain_terminal_point_are_refused_and_on_a_twin_are_clean() -> None:
-    (finding,) = check_terminal_point_capacity(_wired_terminal(None, 2))
-    assert (finding.code, finding.severity) == (POINT_OVERFILLED, Severity.ERROR)
-    assert "'external'" in finding.message
-    assert "has 2 conductors but its part takes 1" in finding.message
-    assert "loop through a terminal" in finding.fix
-    assert check_terminal_point_capacity(_wired_terminal(2, 2)) == ()
-    assert [f.code for f in check_terminal_point_capacity(_wired_terminal(2, 3))] == [POINT_OVERFILLED]
-
-
-def test_a_bridge_counts_no_conductor_on_a_terminal_point() -> None:
-    assert check_terminal_point_capacity(_wired_terminal(None, 2, ConductorKind.BRIDGE)) == ()
-
-
-def _wired_device_pin(wires: int) -> Model:
-    """A part-less device `k1` whose pin `p` takes `wires` conductors, one from each pin of device `k2`."""
-    sink, source = _item("k1"), _item("k2")
-    target = Function(id=make_id(Function, ("k1", "f")), key=("k1", "f"), item=sink.id, template=None, name="f", kind=FunctionKind.GENERIC)
-    origin = Function(id=make_id(Function, ("k2", "f")), key=("k2", "f"), item=source.id, template=None, name="f", kind=FunctionKind.GENERIC)
-
-    pin, pins = _port(target, "p"), [_port(origin, str(n)) for n in range(wires)]
-    wired = [
-        Conductor(id=make_id(Conductor, ("c", q.name)), key=("c", q.name), a=q.id, b=pin.id, kind=ConductorKind.WIRE, carrier=None) for q in pins
-    ]
-    return _freeze(sink, source, target, origin, pin, *pins, *wired)
-
-
-def test_a_device_pin_takes_two_conductors_by_default_and_refuses_a_third() -> None:
-    """The device-pin default of 2 (R4279, R4280): the least a parallel chain needs, in and out on a middle pin."""
-    assert check_terminal_point_capacity(_wired_device_pin(2)) == ()
-    (finding,) = check_terminal_point_capacity(_wired_device_pin(3))
-    assert (finding.code, "has 3 conductors but its part takes 2" in finding.message) == (POINT_OVERFILLED, True)
 
 
 # ---- SCALING_* (R1753, model-0425) --------------------------------------------------------

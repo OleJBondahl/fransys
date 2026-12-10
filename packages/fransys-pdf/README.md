@@ -32,7 +32,7 @@ join. `derive.requests_harness_pages(pages)` is true when a
 page list holds `CONTENTS` or `HARNESS_DRAWING`, the kinds that show cables; the cable choice
 reads it. A `HARNESS_DRAWING` page is a run of pages per cable part (pdf-0020). Each page places
 the cable block SVGs the facade hands in, one per block (pdf-0022). Its page header is the part
-line (mpn, description, cores x gauge, pdf-0021). A harness block runs under its harness's own part, else under "No part number" (pdf-0022). `fransys_layout`'s cable engine places each
+line (mpn, description, cores x cross_section, pdf-0021). A harness block runs under its harness's own part, else under "No part number" (pdf-0022). `fransys_layout`'s cable engine places each
 block and `fransys_render.cable_blocks` draws it. `check` reports a block with no SVG, or one
 larger than the page body (it takes the block sizes as `laid`), as `DOCUMENT_NO_DRAWINGS`. A block's SVG is keyed `cable_block_key(unit, subject)` of `derive.cable_drawing` (model-0159). A unit document's blocks print its cables unit-relative (model-0090). So a
 harness that is a unit's appears twice: absolute in its item document, unit-relative in the

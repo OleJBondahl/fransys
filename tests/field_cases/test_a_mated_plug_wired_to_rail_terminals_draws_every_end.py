@@ -5,8 +5,9 @@ Unmated plug or no rail flag is clean."""
 from typing import Any, NamedTuple
 
 import fransys as fr
-from _core_boxes import overlaps
 from _model_build_cover import unit_document
+
+from fransys_layout.core import overlaps
 
 _REL: dict[str, Any] = {"revision": 1, "interface_version": 1, "date": "2026-11-24", "text": "First", "by": "XX"}
 
@@ -67,6 +68,6 @@ def test_a_power_symbol_of_a_mated_pin_stands_clear_of_the_pins_marker() -> None
             assert stand.outline is not None
             assert mark.outline is not None
             a, b = stand.outline, mark.outline
-            assert not overlaps((a.x, a.y, a.x + a.w, a.y + a.h), (b.x, b.y, b.x + b.w, b.y + b.h))
+            assert not overlaps(a, b)
             checked += 1
     assert checked == 2

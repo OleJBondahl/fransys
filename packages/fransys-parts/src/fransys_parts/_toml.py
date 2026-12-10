@@ -53,9 +53,9 @@ def location(path: str, line: int, text: str) -> str:
     return f"{path}:{line}: {text}"
 
 
-def finding(code: str, path: str, line: int, text: str) -> Finding:
-    """One `Finding` with no subjects; the message carries `path` and `line`."""
-    return codes.finding(code, (), location(path, line, text))
+def finding(code: str, path: str, line: int, text: str, **fix_values: str) -> Finding:
+    """One `Finding` with no subjects; the message carries `path` and `line`; `fix_values` fill the code's fix template."""
+    return codes.finding(code, (), location(path, line, text), **fix_values)
 
 
 def parse(file_path: Path, *, relative_to: Path) -> ParsedFile:

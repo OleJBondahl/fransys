@@ -30,14 +30,14 @@ def _build(tmp_path: Path) -> fr.BuildResult:
 
 
 def test_an_unflagged_terminal_wired_to_a_rail_terminal_draws_as_a_terminal(tmp_path: Path) -> None:
-    """G08-POWER: the unflagged -X2:1 draws as a terminal, a rail symbol at each of its pins; the rail terminal draws nothing."""
+    """G08-POWER: the unflagged -X2:1 draws as a terminal, a rail symbol at its wired pin only (R3788); the rail terminal draws nothing."""
     result = _build(tmp_path)
     model = result.model
     (item,) = (i for i in items(model) if fr.derive.printed_designation(model, i) == "-X2:1")
     funcs = {f.id for f in functions(model).values() if f.item == item}
     mine = {p.id for p in ports(model).values() if p.function in funcs}
     drawn = [s for s in layout_of(model, PowerSymbol).values() if s.port in mine]
-    assert [s.symbol for s in drawn] == ["power-supply", "power-supply"]
+    assert [s.symbol for s in drawn] == ["power-supply"]
     assert [p.symbol for p in symbol_subjects(model) if p.function in funcs] == ["terminal"]
     rail = {i for i in items(model) if fr.derive.printed_designation(model, i).startswith("-X1:")}
     rail_funcs = {f.id for f in functions(model).values() if f.item in rail}

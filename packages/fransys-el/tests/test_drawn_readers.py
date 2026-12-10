@@ -68,9 +68,8 @@ def _homed(places: dict[Any, Any], joined: Sequence[Any] = (), bare: Sequence[An
 P1, P2 = (Id[Page](kind="page", value=v) for v in ("p1", "p2"))
 
 
-def _drawn(net: Netlist, near: str, far: str, carried: frozenset[tuple[str, str]] = frozenset()) -> bool:
-    """True when the end of `near` at `far` is carried: the core's value, ink, its line or its where-text (R1573)."""
-    net.carried.update(carried)
+def _drawn(net: Netlist, near: str, far: str) -> bool:
+    """True when the end of `near` at `far` is carried: ink, its line or its where-text (R1573, R4873)."""
     return _carried(net, (near, far))
 
 
@@ -82,9 +81,10 @@ def test_a_group_is_drawn_where_a_piece_holds_every_member_at_its_home():
     wired = {"s": ((P2, (4, 4)),), "t": ((P1, (1, 1)), (P2, (3, 3)))}
     copies = {"s": ((P1, (1, 1)), (P2, (3, 3))), "t": ((P1, (2, 2)), (P2, (4, 4)))}
     pair = [((P2, (3, 3)), (P2, (4, 4)))]
-    assert _drawn(_homed(two, [((P2, (1, 1)), (P2, (2, 2)))]), "t", "s", frozenset({("t", "s")}))
+    assert _drawn(_homed(two, [((P1, (5, 5)), (P2, (2, 2)))]), "t", "s")
+    assert not _drawn(_homed(two, [((P2, (1, 1)), (P2, (2, 2)))]), "t", "s")  # R4873: ink at a copy draws no home end
     assert not _drawn(_homed(two), "t", "s")
-    assert not _drawn(_homed(wired, pair, [(P1, (1, 1))]), "t", "s", frozenset({("s", "t")}))
+    assert not _drawn(_homed(wired, pair, [(P1, (1, 1))]), "t", "s")
     assert not _drawn(_homed(copies, pair), "s", "t")
 
 

@@ -48,7 +48,7 @@ def _build(wired: tuple[tuple[int, int], ...], *, unit: bool = True):
     if unit:
         for terminal in terminals:
             scope.boundary(terminal)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     for one, other in wired:
         wire(terminals[one].inner, terminals[other].inner)
     return built(parts, d.draft(), layout_trigger_document("demo-pump-cabinet" if unit else cabinet))

@@ -189,7 +189,7 @@ def test_the_stage_values_reject_an_unknown_string_naming_the_field():
 
 def test_the_new_finding_codes_are_in_the_vocabulary():
     codes = typing.get_args(values.FindingCode)
-    for code in ("FILL_UNDER_MIN", "WIDER_THAN_PAGE", "LANE_TURNED"):
+    for code in ("FILL_UNDER_MIN", "WIDER_THAN_PAGE"):
         assert code in codes
 
 

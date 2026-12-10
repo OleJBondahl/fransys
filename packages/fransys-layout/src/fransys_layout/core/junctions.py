@@ -5,9 +5,10 @@
 
 from typing import TYPE_CHECKING
 
+from fransys_model.kernel import UnionFind
+
 from .outputs import Junction
 from .score_wiring import heading
-from .unionfind import UnionFind
 from .values import PinRef
 
 if TYPE_CHECKING:
@@ -58,7 +59,7 @@ def _found(
     pieces: dict[str, list[PinRef]] = {}
     for refs in pins.values():
         for ref in refs:
-            pieces.setdefault(ties.find(f"{ref.sym}/{ref.pin}")[0], []).append(ref)
+            pieces.setdefault(ties.find(f"{ref.sym}/{ref.pin}"), []).append(ref)
     return tuple(found), tuple(tuple(refs) for refs in pieces.values() if len(refs) > 1)
 
 

@@ -4,11 +4,11 @@ Fixed at the root: a single-lane copy at a trunk end is a cut end, so the cut an
 # Shape (pin capacity, R4279): the fused 24 V feeds a bridged plus terminal strip, and each relay pin takes its own rail terminal, not one fuse pin.
 
 from contextlib import nullcontext
-from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -71,7 +71,7 @@ def _load_unit(key: str, groups_n: int) -> Any:
 _LOADS = {20: _load_unit("sup-load", _GROUPS), 16: _load_unit("sup-load16", 4)}
 
 
-@cache
+@folded
 def _build(salt: str, relays: int) -> fr.BuildResult:
     with id_namespace(salt) if salt != "-" else nullcontext():
         d = fr.design("demo_parts", location="PLANT")

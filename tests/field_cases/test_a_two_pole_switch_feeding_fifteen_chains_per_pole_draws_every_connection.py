@@ -4,11 +4,11 @@ Rules BUNDLE-ARROW and BUNDLE-LANE-END, designer R1890, R1902, R1904."""
 
 from collections import Counter
 from contextlib import nullcontext
-from functools import cache
 from typing import NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import RD
 
@@ -27,7 +27,7 @@ class _Io(NamedTuple):
     X1: fr.TerminalStrip
 
 
-@cache
+@folded
 def _counts(first: int, second: int, salt: str) -> Counter[str]:
     @fr.unit("fan", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
     def fan(u: fr.Design) -> _Io:

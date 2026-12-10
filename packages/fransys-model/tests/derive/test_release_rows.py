@@ -85,7 +85,7 @@ def test_libraries_skip_a_part_authored_in_python():
         manufacturer="Demo",
         description="a library-sourced part",
         category=PartCategory.GENERIC,
-        class_code="Z",
+        class_code="A",
         library=library.id,
     )
     no_lib_key = ("part", "Demo", "NO-LIB")
@@ -96,7 +96,7 @@ def test_libraries_skip_a_part_authored_in_python():
         manufacturer="Demo",
         description="a part authored in Python, no library",
         category=PartCategory.GENERIC,
-        class_code="Z",
+        class_code="A",
         library=None,
     )
     with_lib_item_key = ("item", "z1")

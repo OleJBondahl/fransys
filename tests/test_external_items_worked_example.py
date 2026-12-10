@@ -8,6 +8,7 @@ import fransys as fr
 import fransys_parts
 import fransys_render
 import pytest
+from _factory import built as built_once
 from _model_build_cover import _COVER, unit_document
 from _worked_wiring import wire_field_to_motor, wire_field_to_switch
 from fransys_author.design import Design
@@ -54,7 +55,7 @@ def _build(*, x0_external=True, switch_external=True):
     cable.core(2, x0_terminals[1].outer, switch.fn("sw")["B"])
     system_doc = fr.document(DocumentPreset.SYSTEM, None, cover=_COVER)
     fld_doc = fr.document(DocumentPreset.CABINET_SCHEMATIC, fld, cover=_COVER)  # the field switch serves both units: its place prints it
-    return fr.build(parts, d.draft(), system_doc, unit_document(unit1), unit_document(unit2), fld_doc).model
+    return built_once(parts, d.draft(), system_doc, unit_document(unit1), unit_document(unit2), fld_doc).model
 
 
 def _by_key(model, key):

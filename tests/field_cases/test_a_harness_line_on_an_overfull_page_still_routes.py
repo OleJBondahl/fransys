@@ -3,7 +3,6 @@ The bug: a line's far end below the content box had no path inside it (layout-01
 Redrawn without a mate (R1526, R1462) so the outline draws; T-a and T-b are MATES-RETURN witnesses."""
 
 import tempfile
-from functools import cache
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -12,6 +11,7 @@ import fransys_parts
 import pytest
 from _connector_parts import LIBRARY
 from _drawn_pages import drawn_pages
+from _factory import folded
 
 from fransys_model.kernel import merge
 
@@ -101,7 +101,7 @@ def _top_with(contactors: int, deep: int) -> Any:
     return top
 
 
-@cache
+@folded
 def _built(contactors: int, deep: int = 0) -> fr.BuildResult:
     root = Path(tempfile.mkdtemp())
     draft = merge(fransys_parts.load("demo_parts"), fransys_parts.load_path(_library(root / "lib")))

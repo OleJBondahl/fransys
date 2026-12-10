@@ -2,11 +2,11 @@
 The bug: the schematic placed its ink on the content edge, so the box and its tag sat on the frame line and read as touching it.
 Fixed by layout-0187, schematic content keeps the diagram's one `PAGE_PAD` inside the frame line (spec EXACT-SIZES E11)."""
 
-from functools import cache
 from typing import Any
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 
 from electrical_symbols import LIBRARY
@@ -14,9 +14,9 @@ from fransys_layout.geometry import PAGE_PAD
 from fransys_layout.symbols import library_symbol, symbol_shape
 
 
-@cache
-def _left_edges() -> tuple[Any, ...]:
-    """The left edge of the keep-out (body and text slots) of every drawn symbol, for one relay."""
+@folded
+def _built() -> fr.BuildResult:
+    """One relay on two terminals in a cabinet."""
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("G", "Group"):
@@ -24,9 +24,13 @@ def _left_edges() -> tuple[Any, ...]:
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
         fr.series(x1[1].inner, k.coil["A1"], wire=("WH", 0.75))
         fr.series(x1[2].inner, k.coil["A2"], wire=("WH", 0.75))
-    doc = unit_document(cab)
+    return fr.build(d, unit_document(cab))
+
+
+def _left_edges() -> tuple[Any, ...]:
+    """The left edge of the keep-out (body and text slots) of every drawn symbol, for one relay."""
     edges = []
-    for drawing in drawn_pages(fr.build(d, doc).model).values():
+    for drawing in drawn_pages(_built().model).values():
         for one in drawing.symbols:
             shape = symbol_shape(library_symbol(LIBRARY, one.key), LIBRARY)
             edges.append(one.x + min(box.x for box in (shape.body, *shape.slots.values())))

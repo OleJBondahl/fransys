@@ -18,7 +18,7 @@ surface_docstring_lines = 15
 "packages/fransys-layout/src/fransys_layout/core/widen.py::widen" = 21
 
 [module_code_lines]
-"packages/fransys-layout/src/fransys_layout/core/outputs.py" = 301
+"packages/fransys-layout/src/fransys_layout/core/outputs.py" = 302
 "packages/fransys/src/fransys/derive.py" = 329
 
 [surface_types]

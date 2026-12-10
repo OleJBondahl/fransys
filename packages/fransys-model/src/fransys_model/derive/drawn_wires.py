@@ -23,7 +23,7 @@ class DrawnWire:
     """One single wire of a harness block: its conductor, place, two ends and key text.
 
     `index` counts the harness's wires from 1. `text` is the one wire key: label, colour when
-    set, then `<gauge> mm²`.
+    set, then `<cross_section> mm²`.
     """
 
     conductor: Id[Conductor]

@@ -2,12 +2,12 @@
 The bug: the one contact function with a default symbol broke the box's merge, so the module drew as three boxes plus the contact.
 Fixed by layout-0123 (owner 2026-10-06 A2), the module stays one box with a contact image that shows the box's position."""
 
-import functools
 from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 from _drawn_facts import symbol_subjects
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BN, BU
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 BOX = "generic-box"
 
 
-@functools.cache
+@folded
 def _built(*, rails: bool = True) -> Model:
     """The plant, built once per variant; `rails=False` declares no supply (OUT to terminals)."""
     d = fr.design("demo_parts", location="CAB")

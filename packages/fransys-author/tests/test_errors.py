@@ -133,28 +133,28 @@ def test_a_core_index_within_range_is_not_an_error(parts):
     w1.core(2, t1.outer, t2.outer)
 
 
-def test_a_float_gauge_is_refused(parts):
+def test_a_float_cross_section_is_refused(parts):
     d = Design(parts)
-    bad_gauge: Any = 0.75  # deliberately the wrong type, to reach the runtime guard
+    bad_cross_section: Any = 0.75  # deliberately the wrong type, to reach the runtime guard
     with pytest.raises(AuthorError, match="float"):
-        d.wiring(colour="BU", gauge=bad_gauge)
+        d.wiring(colour="BU", cross_section=bad_cross_section)
 
 
-def test_a_str_or_decimal_gauge_is_accepted(parts):
+def test_a_str_or_decimal_cross_section_is_accepted(parts):
 
     d = Design(parts)
-    d.wiring(colour="BU", gauge="0.75")
-    d.wiring(colour="BU", gauge=Decimal("0.75"))
+    d.wiring(colour="BU", cross_section="0.75")
+    d.wiring(colour="BU", cross_section=Decimal("0.75"))
 
 
-def test_a_float_gauge_override_on_a_call_is_also_refused(parts):
+def test_a_float_cross_section_override_on_a_call_is_also_refused(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75")
-    bad_gauge: Any = 1.5
+    wire = d.wiring(colour="BU", cross_section="0.75")
+    bad_cross_section: Any = 1.5
     with pytest.raises(AuthorError, match="float"):
-        wire(t1.inner, t2.inner, gauge=bad_gauge)
+        wire(t1.inner, t2.inner, cross_section=bad_cross_section)
 
 
 def test_neither_name_nor_tag_is_an_error(parts):
@@ -172,7 +172,7 @@ def test_wire_run_needs_at_least_two_points(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1 = x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     with pytest.raises(AuthorError, match="at least 2"):
         wire.run(t1.inner)
 
@@ -181,7 +181,7 @@ def test_wire_run_with_two_points_is_not_an_error(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     wire.run(t1.inner, t2.inner)
 
 
@@ -545,7 +545,7 @@ def test_a_series_on_a_port_bridged_after_it_is_a_power_path_in_the_draft(parts)
     for name, series in (("branch", branch), ("other", other)):
         key = ("hint", name)
         hint = WireRowHint(
-            id=make_id(WireRowHint, key), key=key, subject=make_id(Conductor, key), rows=frozendict(), gauge_mm2=None, label=None, power=False
+            id=make_id(WireRowHint, key), key=key, subject=make_id(Conductor, key), rows=frozendict(), cross_section_mm2=None, label=None, power=False
         )
         d._add_hint(series, hint, caller_origin())
     d.bridge(t1, t2)  # after both series

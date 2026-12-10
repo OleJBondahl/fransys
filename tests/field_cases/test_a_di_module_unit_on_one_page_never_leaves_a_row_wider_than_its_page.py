@@ -2,11 +2,11 @@
 The bug: the cut left a row of about 185 G on a page with 164 G of content (WIDER_THAN_PAGE); the widest unsplittable item is the module's box."""
 
 from contextlib import nullcontext
-from functools import cache
 from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -20,7 +20,7 @@ REFUSED = {"WIDER_THAN_PAGE", "PAGE_OVERFLOW"}
 SHAPES = {"": ("", "_", "_" + "W" * 14, 0), "-L": ("-L", "_" + "W" * 8, "_" + "W" * 8, 0), "30": ("", "_", "_" + "W" * 14, 30)}
 
 
-@cache
+@folded
 def _built(shape: str, salt: str) -> fr.BuildResult:
     with pytest.MonkeyPatch.context() as mp, id_namespace(salt) if salt != "-" else nullcontext():
         mp.syspath_prepend(str(DATA))

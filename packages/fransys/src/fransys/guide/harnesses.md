@@ -2,29 +2,11 @@
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
-This page teaches how to add a harness to a design with `d.harness`, and how its cables and plugs
-print. It follows `authoring.md`, which holds the rest of the authoring calls.
-
-## Add a harness
-
-`d.harness("W5")` adds a part-less harness item and returns its handle, which a document can take
-as its subject (see `documents.md`). A harness holding a cable needs a tag: `d.harness(name="loom")`
-with no tag builds, then fails with `HARNESS_WITHOUT_TAG`. A part-less harness holding exactly one
-cable prints that cable as its own designation (`-W5`, its cores `-W5:1`); its plugs stay `-W5-J1`.
-With two cables they print `-W5-W1` and `-W5-W2`.
-A harness with one cable prints the cable with the harness's designation. The cable's own tag is not printed.
-
-## Wires on a harness
-
-`d.harness("W1")` marks the item as a harness, so plugs and plain wires need no cable. A wire with an
-end on a plug of `W1` is a wire of `W1`: `fransys.derive.harness_wires(model, w1_id)` lists its rows.
-A wire between plugs of two harnesses is the ERROR `WIRE_ON_TWO_HARNESSES`. A cable beside a wire
-prints `-W1-W1`; a cable that is the whole harness prints `-W1`.
-A harness of plain wires draws on a harness drawing as one block, with its end boxes and one line per wire, and no cable box.
+This page covers harnesses. A harness is refused for now: `d.harness` stops with `MATES_DISABLED`, an ERROR, as a cable screen stops with `SCREEN_DISABLED`. `authoring.md` states the rule: a mate inside one drawing, a function on two mates and a harness line are refused for now. A mate between two drawings is allowed. Draw the link as a cable or wires, as `authoring.md` shows.
 
 ## Add crimp contacts
 
-`d.device("P1", "DEMO-HSG-4M", parent=w1, contacts="DEMO-CRIMP-M")` fits that contact part in every
+`d.device("P1", "DEMO-HSG-4M", contacts="DEMO-CRIMP-M")` fits that contact part in every
 used pin of a connector item: a plug, a housing, or any part with a connector function.
 A mapping gives mixed contacts: `contacts={"1": "DEMO-CRIMP-M", "2": "DEMO-CRIMP-F"}`.
 
@@ -34,6 +16,8 @@ the used pins, and its designations are the housings, so one more wire adds one 
 `AuthorError`, and the call adds nothing. The contact part is a part file with no function.
 
 ## Read a harness line's texts
+
+These functions read a harness line's texts from a model. Harness lines are refused for now, so they apply once the refusal lifts.
 
 A cable or harness draws as a harness line when its line carries two or more conductors, cores and single wires together. A cable on a
 harness answers for its harness. Read the conductors from `fr.derive.conductors`.

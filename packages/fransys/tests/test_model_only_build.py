@@ -7,6 +7,7 @@ returns the numbered, validated model unlaid, with no layout call attempted -- n
 import fransys as fr
 import fransys_pdf
 import pytest
+from _factory import built
 from demo_designs import cabinet_design
 from fransys import pipeline
 from fransys_author.design import Design
@@ -26,7 +27,7 @@ def _spy_every_gated_call(monkeypatch):
 def _no_document_build(parts):
     """The demo cabinet design, no document draft at all."""
     design = cabinet_design(parts)
-    return fr.build(parts, design.draft())
+    return built(parts, design.draft(), fresh=True)
 
 
 def _document_build(parts, tmp_path):
@@ -40,7 +41,7 @@ def _document_build(parts, tmp_path):
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
     document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
-    return fr.build(parts, design.draft(), document_draft)
+    return built(parts, design.draft(), document_draft, fresh=True)
 
 
 def test_no_document_build_runs_no_layout_or_render(tmp_path, monkeypatch):
@@ -89,7 +90,7 @@ def _changeover_no_document_draft(parts):
     field_a = scope.strip("X1", at=field)
     field_b = scope.strip("X2", at=field)
     relay = scope.item("DEMO-RLY-4CO-24", designation="K1", at=cab, group=supply)
-    wire = scope.wiring(colour="BK", gauge="1.5")
+    wire = scope.wiring(colour="BK", cross_section="1.5")
     for pole in (3, 4):
         make = field_a.terminal("DEMO-TB-2.5", f"RUN{pole}", group=supply)
         brk = field_b.terminal("DEMO-TB-2.5", f"RUN{pole}", group=supply)
@@ -112,7 +113,7 @@ def test_no_document_build_does_not_raise_but_a_document_build_does(tmp_path, mo
         monkeypatch.setattr(pipeline, name, _raiser)
 
     parts = fr.parts("demo_parts")
-    no_document_result = fr.build(parts, _changeover_no_document_draft(parts))
+    no_document_result = built(parts, _changeover_no_document_draft(parts), fresh=True)
     assert isinstance(no_document_result, fr.BuildResult), "no raise for a document-free build"
 
     # `_document_build` is deterministic (same digest every call, decision 0054); clear the

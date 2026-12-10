@@ -6,8 +6,8 @@ own. It never un-owns `=P1` for the cabinet, so the cabinet's own set titles the
 import re
 from typing import Any
 
-import fransys as fr
 import fransys_parts
+from _factory import built as built_once
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
 
@@ -32,7 +32,7 @@ _STUB = re.compile(r"^-W\d+ [→←] \+EXT-\S+:.+")
 def _laid_out(parts, draft, *printed):
     """`fr.build`'s model, after asserting it carries no `ERROR` (decision 0028: an `ERROR`
     stops `build` before layout, so the test would find no `layout.*` record to measure)."""
-    result = fr.build(parts, draft, layout_trigger_document(), *printed)
+    result = built_once(parts, draft, layout_trigger_document(), *printed)
     errors = [f.code for f in result.findings if f.severity is Severity.ERROR]
     assert errors == []
     return result.model
@@ -133,7 +133,7 @@ def test_a_function_node_shared_with_another_units_item_is_not_the_units_own() -
         u = d.scope(name).unit("demo-pump-cabinet", revision=1, interface="1")
         u.revision(1, date="2026-01-01", text="First release", created="XX")
         u.item("DEMO-CONN-2P", designation="X1", at=u.location(name.upper(), "Cabinet"), group=p1)
-    model = fr.build(parts, d.draft(), layout_trigger_document()).model
+    model = built_once(parts, d.draft(), layout_trigger_document()).model
     assert len(units(model)) == 2
     owned = [_labels(model, own_nodes(model, unit)) for unit in units(model)]
     assert sorted(owned, key=sorted) == [{"CAB1"}, {"CAB2"}]  # no "P1", each its own location
@@ -156,7 +156,7 @@ def _build_nested_board():
     pcb = board.item("DEMO-PCB-IO", name="board")
     j1 = board.item("DEMO-CONN-2P", designation="X3", parent=pcb)
     k1 = board.item("DEMO-RLY-2CO-24", name="k1", parent=pcb)
-    wire = board.wiring(colour="BU", gauge="0.5")
+    wire = board.wiring(colour="BU", cross_section="0.5")
     wire(j1["1"], k1.fn("coil")["A1"])
     wire(j1["2"], k1.fn("coil")["A2"])
     board.boundary(j1)

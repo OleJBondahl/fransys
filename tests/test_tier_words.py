@@ -34,7 +34,7 @@ TIERS = {
     "fr.readability": "Read",
     "fr.export_names": "Read",
     **dict.fromkeys(OUTPUT, "Output"),
-    **dict.fromkeys((f"fr.{n}" for n in ("series", "parallel", "poles", "mate", "earth", "pair")), "Core"),
+    **dict.fromkeys((f"fr.{n}" for n in ("series", "parallel", "mate", "earth", "pair")), "Core"),
     "Fn.plc": "Core",
     "Fn.pole": "Core",
     "Fn.scale": "Core",

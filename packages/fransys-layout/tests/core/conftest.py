@@ -1,7 +1,7 @@
 """Shared core-test values: the one marker box the core tests pass in (layout-0305)."""
 
 import pytest
-from options_fixtures import core_options
+from options_fixtures import core_options, tag_tables
 from turn_fixtures import marker_views, plain_boxes
 
 from fransys_layout.core.values import Box, Options
@@ -13,6 +13,7 @@ MARKER_BOX = Box(0, -8, 48, 16)
 MARKER = marker_views(MARKER_BOX)
 NO_MARKERS = plain_boxes(marker_views(Box(0, 0, 0, 0)))  # no room kept: tests that plant no marker
 MARKERS = plain_boxes(MARKER)  # every kind, at any pin, the one plain box
+TAGS = tag_tables(MARKERS[None, "tag"])  # the tag fields of `Options` for it
 
 
 @pytest.fixture

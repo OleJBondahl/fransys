@@ -28,16 +28,16 @@ _PORTS = 'ports = [{ name = "1", role = "generic" }, { name = "2", role = "gener
 _roots = itertools.count()
 
 
-def _lint(tmp_path, function):
+def _lint(tmp_path, function, head=_HEAD):
     root = tmp_path / f"lib-{next(_roots)}"
     (root / "parts").mkdir(parents=True)
     (root / "library.toml").write_text(_LIBRARY)
-    (root / "parts" / "p.toml").write_text(_HEAD + function)
+    (root / "parts" / "p.toml").write_text(head + function)
     return fransys_parts.lint(root)
 
 
-def _codes(tmp_path, function):
-    return {f.code for f in _lint(tmp_path, function)}
+def _codes(tmp_path, function, head=_HEAD):
+    return {f.code for f in _lint(tmp_path, function, head)}
 
 
 def _switch(kind="switch", rest=None, symbol=None, links=None):
@@ -307,3 +307,26 @@ def test_an_old_contact_kind_is_an_enum_error_naming_the_new_value(tmp_path, old
     assert bad.severity is Severity.ERROR
     assert repr(new) in bad.message
     assert "ENUM_VALUE" not in _codes(tmp_path, _switch(new))
+
+
+def test_an_enum_error_fix_names_the_field_and_its_valid_words(tmp_path):
+    """R4842: the fix is a template filled with the field and the enum's own words, not a fixed example."""
+    wrong = '[[function]]\nname = "s"\nkind = "load"\nports = [{ name = "1", role = "generic", side = "left" }, { name = "2", role = "generic" }]\n'
+    (bad,) = [f for f in _lint(tmp_path, wrong) if f.code == "ENUM_VALUE"]
+    assert bad.fix.endswith("Write: side = one of line, load")
+    (boxed,) = [f for f in _lint(tmp_path, _boxed("left")) if f.code == "ENUM_VALUE"]
+    assert boxed.fix.endswith("Write: box_side = one of top, bottom")
+
+
+def _pole(name, ports):
+    return f'[[function]]\nname = "{name}"\nkind = "protection"\nports = [{ports}]\nlinks = [{{ a = "1", b = "2", kind = "protective" }}]\n'
+
+
+def test_two_protection_functions_with_no_operator_split_one_devices_poles(tmp_path) -> None:
+    """R2.4: a planted part splits its poles over two functions; the clean twin has one function, or an operator."""
+    split = _pole("pole_1", '{ name = "1", role = "generic" }, { name = "2", role = "generic" }') + _pole(
+        "pole_2", '{ name = "1", role = "generic" }, { name = "2", role = "generic" }'
+    )
+    assert "PROTECTION_POLES_SPLIT" in _codes(tmp_path, split)
+    assert "PROTECTION_POLES_SPLIT" not in _codes(tmp_path, _pole("pole_1", '{ name = "1", role = "generic" }, { name = "2", role = "generic" }'))
+    assert "PROTECTION_POLES_SPLIT" not in _codes(tmp_path, split, _HEAD.replace('class_code = "X"', 'class_code = "X"\noperated_by = "turn"'))

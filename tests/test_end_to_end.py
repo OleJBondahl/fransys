@@ -64,7 +64,7 @@ def test_author_build_write_produces_the_cabinet_exports(tmp_path):
     sup = d.group("SUP", "Supply")
     q1 = d.item("DEMO-MCB-C6", designation="Q1", at=c1, group=sup)
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=sup)
-    d.wiring(colour="BU", gauge="0.75")(q1.fn("element")["2"], k1.fn("coil")["A1"])
+    d.wiring(colour="BU", cross_section="0.75")(q1.fn("element")["2"], k1.fn("coil")["A1"])
     d.net("0V", k1.fn("coil")["A2"], cls="power", potential="0V")
     d.net("P24", q1.fn("element")["1"], cls="power", potential="+24V")
 
@@ -105,11 +105,11 @@ def test_document_pdf_has_the_expected_pages_and_embedded_font(demo_cabinet_docu
     # rows/pages to overflow onto a second physical page for this small demo cabinet) gives
     # exactly one `/Type /Page` object; pinned exactly, not a lower bound, because the
     # controller confirmed this same 6-kind shape against a real compiled PDF.
-    # except PLC_LIST, CONNECTOR_LIST and SHEET_INDEX: no PLC channel, no connector and one sheet in
+    # except PLC_LIST, CONNECTOR_LIST and PAGE_INDEX: no PLC channel, no connector and one sheet in
     # the demo cabinet, so those pages are left out (pdf-0019, the empty-list rule).
     assert fr.PageKind.PLC_LIST in pages
     assert fr.PageKind.CONNECTOR_LIST in pages
-    assert fr.PageKind.SHEET_INDEX in pages
+    assert fr.PageKind.PAGE_INDEX in pages
     assert len(_PDF_PAGE.findall(pdf_bytes)) == len(pages) - 3
 
     # Typst embeds the family as a subsetted PostScript name with no space.

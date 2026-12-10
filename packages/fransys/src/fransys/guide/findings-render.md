@@ -8,7 +8,7 @@ A drawing set whose layout failed and drew nothing complete (PLACEMENT_PROBLEM, 
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
-| ALIGN_DROPPED | WARNING | render | Fransys | Symbols of a row group or a band rank, mated pins, or the legs of a trunk, cannot stand level because the stacks in their columns contradict it; layout dropped the alignment. | No call clears this: a Fransys layout limit, tracked in KI-127 and KI-712. |
+| ALIGN_DROPPED | WARNING | render | Fransys | Symbols of a row group or a band rank, mated pins, or the legs of a trunk, cannot stand level because the stacks in their columns contradict it; layout dropped the alignment. | No call clears this: a Fransys layout limit, tracked in KI-127 and KI-711. |
 | BLOCK_NOT_PLACED | ERROR | render | Fransys | A block stands in no row of any page, or a whole block in more than one, so layout draws it by no rule; the message names the block and the stage. | No call clears this: send the smallest model that shows it. |
 | CABLE_UNPLACED | ERROR | render | Fransys | The cable placer found no route for the cores of one cable block between its end rows, or its boxes would cross a wire, so its drawing has no page. The subjects name the unit and the cable. | No call clears this: give the cable fewer cores by splitting them over two d.cable(...) calls, or end the cores so that they do not cross, then rebuild. |
 | CARD_OVERFULL | INFO | render | note | The card of a box is wider than a page; the columns that do not fit stand free of the card on later pages. | Nothing is wrong; each such column is joined to its pin of <subject> by a drawn tag pair. |

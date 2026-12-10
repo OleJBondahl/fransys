@@ -1,16 +1,11 @@
 """The page Drawings a built result's core layout drew: one door for the tests (DEL-4 R237).
 
 A test that needs a drawn fact (symbol, wire, text, outline, marker) calls `drawn_pages(model)`.
-`fr.build` is wrapped on import to note each result's `drawings` under its model's digest, so a
+The test door notes each build it tells (`note`): its `drawings` stand under its model digest, so a test reads them after later builds.
 """
 
-import functools
-import importlib.util
 from typing import TYPE_CHECKING, Any
 lazy from collections.abc import Mapping
-
-import fransys
-from fransys import pipeline
 
 from electrical_symbols import MARKER_SLOT, MARKER_TURNED, marker_symbol
 lazy from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText
@@ -29,29 +24,6 @@ def note(result: Any) -> None:
     """Keep RESULT's drawings under its model's digest (a build the factory loaded ran in no process here)."""
     _NOTED.pop(result.model.digest, None)
     _NOTED[result.model.digest] = result.drawings
-
-
-def _noting(build, result_of=lambda got: got):
-    @functools.wraps(build)
-    def noted(*args, **kwargs):
-        got = build(*args, **kwargs)
-        note(result_of(got))
-        return got
-
-    noted.noting = True  # ty: ignore[missing-attribute] - a marker on our own function, copied outward by every later `functools.wraps`
-    return noted
-
-
-if not getattr(pipeline.build, "noting", False):
-    pipeline.build = fransys.build = _noting(pipeline.build)
-
-if importlib.util.find_spec(
-    "placement_corpus"
-):  # every corpus build a test gets, made or stored, passes `_observe`; a stored one ran in no process here
-    from placement_corpus import run as _corpus
-
-    if not getattr(_corpus._observe, "__wrapped__", None):
-        _corpus._observe = _noting(_corpus._observe, lambda observed: observed.result)
 
 
 def drawn_pages(model: Model) -> Mapping[Id[Any], Drawing]:

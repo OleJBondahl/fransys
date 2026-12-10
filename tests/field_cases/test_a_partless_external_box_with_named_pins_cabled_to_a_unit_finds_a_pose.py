@@ -5,9 +5,15 @@ from contextlib import nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
+from _expected_codes import expect_codes
+from _factory import folded
 from _model_build_cover import _COVER
 from fransys.colours import GNYE
+from fransys_el import symbol_kit
+from fransys_el.drawn_netlist import drawn_netlist
 
+from electrical_symbols import LIBRARY
+from fransys_model.derive import port_designation
 from fransys_model.kernel import id_namespace
 
 _CABLE, _SIG, _TB, _PE, _N = "DEMO-CBL-4G1.5", "DEMO-CBL-8G0.75", "DEMO-TB-2.5", "DEMO-TB-PE-2.5", 15
@@ -64,14 +70,61 @@ def _design() -> tuple[Any, Any]:
     return d, room
 
 
-def test_a_partless_external_box_with_named_pins_cabled_to_a_unit_finds_a_pose() -> None:
+@folded
+def _salt_build(salt: str) -> Any:
     d, room = _design()
     docs = (
         fr.document(fr.DocumentPreset.SYSTEM, None, cover=_COVER),
         fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, room, cover=_COVER),
         fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-box", cover=_COVER),
     )
-    for salt in ("-", "a", "b", "c", "d", "e"):
-        with id_namespace(salt) if salt != "-" else nullcontext():
-            result = fr.build(d, *docs)
+    with id_namespace(salt) if salt != "-" else nullcontext():
+        result = fr.build(d, *docs)
+    expect_codes(result, "CONNECTION_NOT_DRAWN")  # 2 conductors of the box drawn nowhere, KI-1648 (R4904, R4926)
+    return result
+
+
+_SALTS = ("-", "a", "b", "c", "d", "e")
+
+
+def test_a_partless_external_box_with_named_pins_cabled_to_a_unit_finds_a_pose() -> None:
+    for salt in _SALTS:
+        result = _salt_build(salt)
+        expect_codes(result, "CONNECTION_NOT_DRAWN")  # the earth conductor of A6.PE: drawn nowhere, KI-1619 (R4873)
         assert [f.message for f in result.findings if f.code == "PLACEMENT_PROBLEM"] == [], salt
+
+
+def test_the_builds_report_no_connection_not_drawn() -> None:
+    """KI-1648 (R4904): the partless box draws every conductor; each build, the earth build included, reports 2 CONNECTION_NOT_DRAWN today."""
+    builds = {salt: _salt_build(salt) for salt in _SALTS} | {"earth": _earth_build()}
+    assert {k: sum(f.code == "CONNECTION_NOT_DRAWN" for f in r.findings) for k, r in builds.items()} == dict.fromkeys(builds, 0)
+
+
+@folded
+def _earth_build() -> Any:
+    d, room = _design()
+    result = fr.build(
+        d,
+        fr.document(fr.DocumentPreset.SYSTEM, None, cover=_COVER),
+        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, room, cover=_COVER),
+        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-box", cover=_COVER),
+    )
+    expect_codes(result, "CONNECTION_NOT_DRAWN")  # KI-1648 (R4904, R4926)
+    return result
+
+
+def test_the_earth_conductor_of_a_box_pin_is_drawn_to_both_its_ends() -> None:
+    """DRAWN-CLAIM-GAP (R4873): T-1:3, A6.PE and U1-PE:1 are one earth net; each port is on a drawn page, ink or a marker reaches it."""
+    result = _earth_build()
+    net = drawn_netlist(result.model, symbol_kit(result.model, LIBRARY), result.drawings, (), LIBRARY)
+    ends = [k for k in net.ids if port_designation(result.model, net.ids[k]).endswith(("-A2:T-1:3", "-A6:PE", "-U1-PE:1"))]
+    assert len(ends) >= 3
+    assert [p for p in ends if not net.placed.get(p) or not net.reached(p)] == []
+
+
+def test_the_checker_reports_the_earth_conductor_it_finds_drawn_nowhere() -> None:
+    """R4873, R4454: the core's claim no longer stands for ink; both ends of the conductor to U1-PE:1 are reported (drawing fix: MIXED-KIND-NET)."""
+    result = _earth_build()
+    expect_codes(result, "CONNECTION_NOT_DRAWN")
+    named = {port_designation(result.model, f.subjects[0]) for f in result.findings if f.code == "CONNECTION_NOT_DRAWN"}
+    assert named == {"-A2:T-1:3", "-U1-PE:1"}

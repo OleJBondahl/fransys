@@ -29,7 +29,7 @@ def test_the_holder_rule_release_and_later_are_todays_rules(version: str) -> Non
     assert listing_rules(10, version) == ListingRules()
 
 
-@pytest.mark.parametrize(("listing_version", "version"), [(10, "0.13.7"), (10, "0.9.0"), (10, ""), (10, "unreadable"), (5, "0.19.8"), (17, "0.19.8")])
+@pytest.mark.parametrize(("listing_version", "version"), [(10, "0.13.7"), (10, "0.9.0"), (10, ""), (10, "unreadable"), (5, "0.19.8"), (18, "0.19.8")])
 def test_a_release_older_than_the_table_or_another_listing_version_has_no_rules(listing_version: int, version: str) -> None:
     assert listing_rules(listing_version, version) is None
 

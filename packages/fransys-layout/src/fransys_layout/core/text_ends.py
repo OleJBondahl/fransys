@@ -19,7 +19,7 @@ from .clearance import Keep, footprint_keeps
 from .cut_drawn import cut_stands, mating_stands
 from .cut_end_rooms import laned_stub, pole_of
 from .errors import CoreError
-from .geometry import sized
+from .geometry import sized, tag_lines_of, tagged
 from .leg_lines import leg_feet, leg_lines
 from .order import sym_ranks
 from .ref_kind import kind_of
@@ -292,7 +292,9 @@ def legless_pins(env: MarkEnv, refs: Sequence[Ref]) -> tuple[PinRef, ...]:
 
 def end_stand(env: MarkEnv, ref: Ref, end: RefEnd, index: int) -> Stand:
     """Where one end of a reference stands; the rule is the reference kind's. Its box is the one for the lines its ledger end holds (R1598)."""
-    if end.pin is not None:
+    if kind_of(ref) is RefKind.TAG:
+        env = replace(env, options=tagged(env.options, tag_lines_of(env.options, len(ref.ends))))
+    elif end.pin is not None:
         env = replace(env, options=sized(env.options, (end.pin, str(kind_of(ref))), end.also, end.far))
     match kind_of(ref):
         case RefKind.ARROW:

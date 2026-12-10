@@ -21,7 +21,7 @@ MOVED: Final = {
     "Design": {
         "series": "fr.series(a, b, ...)",
         "parallel": "fr.parallel(a, b, ...)",
-        "poles": "fr.poles(k1.co_1, k1.co_2)",
+        "poles": "fr.series(qa.element.pole(k), co.make, m1.motor.pole(k)) per pole",
         "mate": "fr.mate(plug, socket)",
         "earth": "fr.earth(pin, ...)",
         "pair": "fr.pair(a, cable, b)",

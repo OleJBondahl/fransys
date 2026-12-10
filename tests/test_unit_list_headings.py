@@ -129,7 +129,7 @@ def _terminal_page(tmp_path: Path, markings: dict[str, tuple[str | None, str | N
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=grp)
     k2 = d.item("DEMO-RLY-2CO-24", designation="K2", at=c1, group=grp)
     strip = d.strip("X1", at=c1)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     for number, mpn in enumerate(markings, start=1):
         terminal = strip.terminal(mpn, "T", index=number, group=grp)
         wire(terminal.inner, k1.fn(f"co_{number}")[f"{number}1"], n=number)

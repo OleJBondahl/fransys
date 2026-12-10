@@ -5,6 +5,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import built
 
 from fransys_model.vocab import facets_of
 from fransys_model.vocab.facets.assigned_designation import AssignedDesignationFacet
@@ -35,7 +36,7 @@ def _numbered(path: Path | None) -> fr.BuildResult:
     d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
     d.add(cab, "U1")
-    return fr.build(d, settings=fr.settings(path))
+    return built(d, settings=fr.settings(path))
 
 
 def _texts(result: fr.BuildResult) -> list[str]:

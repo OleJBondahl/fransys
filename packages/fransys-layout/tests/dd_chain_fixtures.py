@@ -61,7 +61,7 @@ def contactor_with_pole_one_wired(*, relays: bool) -> Any:
     parts, d = design()
     c, g = d.location("C1", "Cabinet"), d.group("G1", "Group")
     top, bottom = d.strip("XA", at=c), d.strip("XB", at=c)
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     k1 = d.item("DEMO-CTR-3P-24", designation="K1", at=c, group=g)
     wire(top.terminal(TERMINAL, group=g).outer, k1.fn("main")["1"])
     wire(k1.fn("main")["2"], bottom.terminal(TERMINAL, group=g).inner)

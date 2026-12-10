@@ -4,13 +4,13 @@ KI-1374: a system page is asked to account a conductor that only the nested unit
 
 import itertools
 import re
-from functools import cache
 from typing import Any, NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
 import fransys_parts
 import pypdfium2
+from _factory import folded
 from _model_build_cover import cabinet_document, system_document, unit_document
 from _worked_wiring import wire_field_to_motor, wire_field_to_switch
 from fransys_author.design import Design
@@ -19,6 +19,7 @@ from pypdfium2 import raw
 from test_units_worked_example import _PROJECT, pump_cabinet
 
 from electrical_symbols import LIBRARY
+from fransys_layout.core import overlaps
 from fransys_layout.drawing import port_points
 from fransys_model.derive import cable_list_rows, function_placements
 from fransys_model.derive.order import placement_key
@@ -61,9 +62,17 @@ def _build(*, extra: int = 0) -> fr.BuildResult:
     return fr.build(d, *docs)
 
 
-_built = cache(_build)
-_built3 = cache(lambda: _build(extra=1))
-_built4 = cache(lambda: _build(extra=2))
+_built = folded(_build)
+
+
+@folded
+def _built3() -> fr.BuildResult:
+    return _build(extra=1)
+
+
+@folded
+def _built4() -> fr.BuildResult:
+    return _build(extra=2)
 
 
 def _not_drawn(result: fr.BuildResult) -> list[Any]:
@@ -143,7 +152,7 @@ def test_where_lines_stand_in_their_boxes_in_the_compiled_page_without_overlap()
             )
         boxes = [t.box for t in texts]
         for i, a in enumerate(boxes):
-            assert not any(a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h for b in boxes[i + 1 :])
+            assert not any(overlaps(a, b) for b in boxes[i + 1 :])
 
 
 def _terminals(result: fr.BuildResult) -> Any:
@@ -156,10 +165,6 @@ def _terminals(result: fr.BuildResult) -> Any:
                 yield drawing, symbol, where, tag
 
 
-def _overlaps(a: Any, b: Any) -> bool:
-    return bool(a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h)
-
-
 def test_a_terminal_in_four_sets_stands_under_its_tag_and_its_where_lines_without_overlap() -> None:
     """KI-610: each placement of a terminal in four sets prints three where lines under its tag, clear of the body and its leads."""
     seen = 0
@@ -168,7 +173,7 @@ def test_a_terminal_in_four_sets_stands_under_its_tag_and_its_where_lines_withou
         assert len(where) == 3
         assert tag is not None
         assert tag.box.y + tag.box.h <= where[0].box.y
-        assert not any(_overlaps(t.box, symbol.outline) for t in where)
+        assert not any(overlaps(t.box, symbol.outline) for t in where)
     assert seen == 8
 
 

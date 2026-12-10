@@ -16,7 +16,7 @@ _SHEETS = 2  # SI2: the index prints from two sheets
 
 
 @value
-class SheetIndexRow:
+class PageIndexRow:
     """One index row: its title forms, its destination label and its page (`pdf_page`).
 
     `title` is the longest form and `shorter` the others (`page_title_forms`): the PDF prints
@@ -29,12 +29,12 @@ class SheetIndexRow:
     page: int
 
 
-def sheet_index_rows(
+def page_index_rows(
     model: Model,
     document: Id[Document],
     kinds: tuple[PageKind, ...],
     diagrams: tuple[DiagramSheet, ...],
-) -> tuple[SheetIndexRow, ...]:
+) -> tuple[PageIndexRow, ...]:
     """One row per sheet of `sheets`; empty for fewer than two sheets (empty-list rule).
 
     `document` is the document's id; `diagrams` are every sheet the diagram engine placed.
@@ -45,9 +45,9 @@ def sheet_index_rows(
     return tuple(_row(model, one) for one in found)
 
 
-def _row(model: Model, sheet: DiagramSheet | Page) -> SheetIndexRow:
+def _row(model: Model, sheet: DiagramSheet | Page) -> PageIndexRow:
     forms = (diagram_title(model),) if isinstance(sheet, DiagramSheet) else page_title_forms(model, sheet)
-    return SheetIndexRow(
+    return PageIndexRow(
         title=forms[0],
         shorter=forms[1:],
         destination=page_destination(model, sheet),

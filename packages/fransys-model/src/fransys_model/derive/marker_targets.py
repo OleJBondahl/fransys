@@ -21,6 +21,7 @@ lazy from fransys_model.kernel import Model
 if TYPE_CHECKING:
     from fransys_model.layout import LinkMarker, ReferenceText
 
+#: The most lines a marker prints (one per target); el reads the max line count from `target_lines` (ANNEX-ONE-LOOP A3).
 FULL_TARGETS = 2
 
 

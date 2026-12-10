@@ -331,7 +331,7 @@ class _Builder(Builder):
             (*key, "facet"),
             subject=conductor,
             colour="blue",
-            gauge_mm2=Decimal("0.75"),
+            cross_section_mm2=Decimal("0.75"),
             length_mm=None,
             label=f"W{1000 + self.wires}" if label else None,
         )
@@ -425,7 +425,7 @@ def _extras(b: _Builder, parts: dict[str, PartBundle], cab: Cabinet) -> None:
         ("cable", "cable_product"),
         subject=parts["cable"].part.id,
         core_colours=("brown", "blue"),
-        gauge_mm2=Decimal("0.75"),
+        cross_section_mm2=Decimal("0.75"),
         shielded=True,
     )
     b.core(cable, 1, (cab["x2/1"].port("terminal", "external"), lamp.port("lamp", "1")))

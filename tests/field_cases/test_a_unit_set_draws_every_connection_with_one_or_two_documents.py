@@ -3,11 +3,11 @@ A second document widens every reference marker (`widest_scope`); the consumer's
 on a cross-page wire (KI-749 WIDE-MARKER-CND, not reproduced here)."""
 
 from contextlib import nullcontext
-from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _field_designs import fc_design
 from _model_build_cover import system_document, unit_document
 from fransys.colours import BK, RD
@@ -42,7 +42,7 @@ def _wide_chain(u: Any) -> _Io:
     return _Io(x1, x2)
 
 
-@cache
+@folded
 def _built(salt: str, *, with_system: bool) -> fr.BuildResult:
     with id_namespace(salt) if salt != "-" else nullcontext():
         d = fc_design("Demo plant", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")

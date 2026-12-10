@@ -116,7 +116,7 @@ def build_harness_board() -> Draft:
         ("cable-4x05", "cable_product"),
         subject=cable_part.part.id,
         core_colours=_CORE_COLOURS,
-        gauge_mm2=Decimal("0.5"),
+        cross_section_mm2=Decimal("0.5"),
         shielded=True,
     )
 

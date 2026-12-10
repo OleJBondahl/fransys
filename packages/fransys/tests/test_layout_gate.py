@@ -11,6 +11,7 @@ import fransys_pdf
 import fransys_render
 import pytest
 from _expected_codes import expect_codes
+from _factory import built
 from fransys import BuildFailedError, DocumentPreset, Severity, pipeline
 from fransys_author.design import Design
 
@@ -48,7 +49,7 @@ def _a_boundary_of_two_unrelated_units(tmp_path) -> fr.BuildResult:
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo\n", encoding="utf-8")
     document = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
-    return fr.build(parts, d.draft(), document)
+    return built(parts, d.draft(), document)
 
 
 def test_a_boundary_of_two_unrelated_units_is_a_finding_not_a_layout_crash(tmp_path) -> None:

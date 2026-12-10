@@ -316,3 +316,17 @@ def test_a_lost_rise_on_a_zero_length_lane_of_three_taps_hands_every_pin_never_i
     route_page(env, Fixed(drawn))
     assert handed, "no rise was handed: the witness does not reach hand_rise"
     assert all(set(r.ends or ()) == {PinRef(k, "p") for k in "TMU"} for r in handed)
+
+
+def test_a_rerouted_drop_that_joins_its_trunk_ends_where_it_first_meets_it() -> None:
+    """ANNEX-ONE-LOOP: a drop sent round a foreign wire's end stops at its own trunk, and runs on along it to its old end as no wire."""
+    env, grid, _ = _env_and_grid()
+    trunk = Wire("n", 1, ((400, 80), (600, 80)), "trunk")
+    foreign = Wire("o", 1, ((416, 72), (432, 72)), "straight")  # its end stands on the drop's way
+    drop = Wire("n", 1, ((432, 56), (432, 80)), "drop")
+    got = guard(env, grid, Drawn(wires=(trunk, foreign, drop))).wires[2]
+    assert got.kind == "routed"
+    assert got.points[0] == (432, 56)
+    assert got.points[-1] != (432, 80)
+    assert got.points[-1][1] == 80
+    assert all(p[1] != 80 for p in got.points[:-1])

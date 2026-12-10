@@ -33,7 +33,7 @@ def _plant(colours: tuple[str, ...] | None = _COLOURS) -> tuple[Plant, Id[Item],
                 key=("cab", "product"),
                 subject=part,
                 core_colours=colours,
-                gauge_mm2=Decimal("0.5"),
+                cross_section_mm2=Decimal("0.5"),
                 shielded=False,
             )
         )

@@ -2,11 +2,11 @@
 The bug: the end at `-X7` had no pins on the page, so the line ran out to an off-page stub that named `-U1-X7`, a box on the same page.
 Fixed by layout-0206, under layout-0155 (HL18) the harness line runs to a far end on this page; an arrow box prints its page and cell."""
 
-from functools import cache
 from typing import TYPE_CHECKING
 
 from _drawn_extent import Rect, body_g
 from _drawn_pages import drawn_pages
+from _factory import folded
 from board_cab import build_board_cab
 lazy import fransys as fr
 
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnWire
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     return build_board_cab()
 

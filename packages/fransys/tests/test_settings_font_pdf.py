@@ -5,6 +5,7 @@ from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys_author.design import Design
 
 from fransys_model.vocab import DocumentPreset
@@ -22,7 +23,7 @@ def _pdf(tmp_path: Path, settings: fr.Settings) -> bytes:
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n\nText set in the build's font.\n", encoding="utf-8")
     document = fr.document(DocumentPreset.SYSTEM, None, cover=cover)
-    result = fr.build(parts, design.draft(), document, settings=settings)
+    result = built(parts, design.draft(), document, settings=settings)
     (pdf,) = (p for p in fr.write(result, tmp_path / "out") if p.suffix == ".pdf")
     return pdf.read_bytes()
 

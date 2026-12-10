@@ -30,7 +30,7 @@ def _build(rename: int | None = None) -> Model:
     parts, d = design()
     c, g = d.location("C1", "Cabinet"), d.group("G1", "Group")
     strip = d.strip("XA", at=c)
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     for column, (carrier_tag, side_tag, breaker_tag) in enumerate(COLUMNS):
         carrier = d.item(RELAY, designation=carrier_tag, at=c, group=g).fn("coil")
         side = d.item(RELAY, designation=side_tag, at=c, group=g).fn("coil")

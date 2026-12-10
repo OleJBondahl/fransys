@@ -351,7 +351,7 @@ def _header_line(text: str, header: str) -> int:
 def test_supply_footprint_cable_product_and_pcb_facets_load_their_fields_and_origins(tmp_path):
     """mutmut triage rank 1: no other test in this package puts a `[footprint]` table in a
     part file, or reads back a `SupplyFacet.note`, a `FootprintFacet`'s fields, a
-    `CableProductFacet`'s `gauge_mm2`/`shielded`, or a `PcbFacet.revision` -- so this loads
+    `CableProductFacet`'s `cross_section_mm2`/`shielded`, or a `PcbFacet.revision` -- so this loads
     every one of them at once, through `load_path` + `freeze`, and checks each facet's own
     header line is its origin."""
     from decimal import Decimal
@@ -390,7 +390,7 @@ def test_supply_footprint_cable_product_and_pcb_facets_load_their_fields_and_ori
         "[cable_product]\n"
         "core_count = 2\n"
         'core_colours = ["BN", "BK"]\n'
-        'gauge_mm2 = "1.5"\n'
+        'cross_section_mm2 = "1.5"\n'
         "shielded = false\n\n"
         "# comment padding\n"
         "[pcb]\n"
@@ -421,7 +421,7 @@ def test_supply_footprint_cable_product_and_pcb_facets_load_their_fields_and_ori
 
     (cable_product,) = facets_of(model, CableProductFacet).values()
     assert cable_product.core_colours == ("BN", "BK")
-    assert cable_product.gauge_mm2 == Decimal("1.5")
+    assert cable_product.cross_section_mm2 == Decimal("1.5")
     assert cable_product.shielded is False
     assert model.origins[cable_product.id] == Origin(file=rel_path, line=cable_product_line, note="")
 
@@ -524,10 +524,10 @@ def test_demo_housings_name_the_parts_they_mate_with():
         "DEMO-HSG-4F": ("DEMO-HSG-4M", "DEMO-CONN-4P"),
         "DEMO-HSG-4M": ("DEMO-HSG-4F",),
     }
-    assert SCHEMA_VERSION == 41
+    assert SCHEMA_VERSION == 42
 
 
-def test_cable_product_gauge_unknown_loads_as_none(tmp_path):
+def test_cable_product_cross_section_unknown_loads_as_none(tmp_path):
     """R2540: the literal "unknown" is a stated unknown (None, never 0)."""
     from fransys_model.kernel import freeze
     from fransys_model.vocab.facets.cable import CableProductFacet
@@ -536,9 +536,9 @@ def test_cable_product_gauge_unknown_loads_as_none(tmp_path):
     (tmp_path / "library.toml").write_text('schema = 2\nname = "t"\nversion = "0.0.0"\ndescription = "d"\n')
     (tmp_path / "parts").mkdir()
     part = 'schema = 2\n[part]\nmpn = "X"\nmanufacturer = "D"\ndescription = "d"\ncategory = "cable"\nclass_code = "W"\n'
-    cable = '[cable_product]\ncore_count = 1\ncore_colours = ["BN"]\nshielded = false\ngauge_mm2 = "unknown"\n'
+    cable = '[cable_product]\ncore_count = 1\ncore_colours = ["BN"]\nshielded = false\ncross_section_mm2 = "unknown"\n'
     (tmp_path / "parts" / "x.toml").write_text(
         part + '[[function]]\nname = "f"\nkind = "generic"\nports = [{ name = "1", role = "generic" }]\n' + cable
     )
     (facet,) = facets_of(freeze(fransys_parts.load_path(tmp_path)), CableProductFacet).values()
-    assert facet.gauge_mm2 is None
+    assert facet.cross_section_mm2 is None

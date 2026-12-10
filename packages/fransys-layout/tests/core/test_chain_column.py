@@ -11,8 +11,8 @@ from options_fixtures import core_options
 from fransys_layout.core.series_values import Parallel, Series
 
 from .blocks_fixtures import box_sym
-from .chain_fixtures import facing_chain, link_box, tall_chain
-from .conftest import MARKERS
+from .chain_fixtures import backward_path, facing_chain, link_box, tall_chain
+from .conftest import MARKERS, TAGS
 from .flow_builders import elem, net, problem
 from .pipeline_fixtures import blocks_of, cut_of, flow_of, widened_of
 from .test_box_blocks import chain_shape
@@ -91,6 +91,32 @@ def test_a_wiring_that_is_no_column_is_refused() -> None:
     nets = tuple(net("h1k2", "B1.o2", "B2.i2", "B3.i2") if n.id == "h1k2" else n for n in prob.nets)
     _refused(replace(prob, nets=nets), "also wired by net h1k2")
     _refused(chain_shape(), "do not face")
+
+
+@pytest.mark.rule("CHAIN-COLUMN")
+def test_a_path_that_faces_only_from_its_far_end_is_one_column_from_that_end() -> None:
+    flow = flow_of(backward_path(3))
+
+    assert [c.sym for c in flow.columns[0].lanes[0].cells] == ["B3", "B2", "B1"]
+    assert not flow.findings
+
+
+def test_a_path_whose_later_hop_does_not_face_either_way_is_refused() -> None:
+    """The first hop faces forward; the second (B2.o1 to B3.o1) faces neither way."""
+    boxes = [link_box("B1", 1, first=True), link_box("B2", 1), link_box("B3", 1)]
+    nets = [net("a", "B1.o1", "B2.i1"), net("b", "B2.o1", "B3.o1")]
+    _refused(problem(boxes, nets), "do not face")
+
+
+def test_a_far_walk_that_faces_at_its_first_hop_only_does_not_replace_the_natural_walk() -> None:
+    """B1 and B2 face neither way; B3 to B2 faces and B2 to B1 does not. Neither walk faces at every hop.
+
+    The natural walk fails at its first hop, so the refusal names B1 and B2. A check that looks at the
+    first hop only would take the far walk and name B2 and B1 instead.
+    """
+    boxes = [link_box("B1", 1, first=True), link_box("B2", 1), link_box("B3", 1)]
+    nets = [net("a", "B1.o1", "B2.o1"), net("b", "B3.o1", "B2.i1")]
+    _refused(problem(boxes, nets), "the pins of B1 and B2 do not face")
 
 
 def test_a_refused_chain_is_drawn_unchained_with_a_page() -> None:
@@ -179,10 +205,13 @@ def _with_series(prob: PlacementProblem, *parts: SeriesPart) -> PlacementProblem
 
 @pytest.mark.rule("SERIES-PARALLEL")
 def test_a_chain_of_boxes_takes_the_order_of_its_series() -> None:
-    """A series in signal order keeps the column; the same boxes reversed face the wrong way."""
-    for order in (("B1", "B2", "B3"), ("B1", "B3", "B2")):  # the second skips a hop: B1 and B3 share no wire (it raised a KeyError)
+    """A series in signal order keeps the column; the same boxes reversed face only turned round, so the path turns."""
+    for order in (
+        ("B1", "B2", "B3"),
+        ("B1", "B3", "B2"),
+        ("B3", "B2", "B1"),
+    ):  # the second skips a hop: B1 and B3 share no wire (it raised a KeyError)
         assert [c.sym for c in flow_of(_with_series(facing_chain(3), *order)).columns[0].lanes[0].cells] == ["B1", "B2", "B3"]
-    _refused(_with_series(facing_chain(3), "B3", "B2", "B1"), "do not face")
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
@@ -205,7 +234,7 @@ def test_a_parallel_of_boxes_below_a_box_stands_beside_its_span_and_every_net_is
     """R2399, R5: B3 stands level with B2, no CHAIN_REFUSED; its head net b is a cross-link the router draws, also in a tree the cut folds."""
     prob = _below_a_box(tail)
     assert len(flow_of(prob).columns[0].lanes) == 2
-    _, routes, findings = widened_of(prob, replace(core_options(), marker_boxes=MARKERS))
+    _, routes, findings = widened_of(prob, replace(core_options(), marker_boxes=MARKERS, **TAGS))
     assert not {f.code for f in findings} & {"CONNECTION_NOT_DRAWN", "WIRE_AS_REFERENCE", "CHAIN_REFUSED"}
     assert {"a", "b", "c", "d"} <= {w.net for p in routes.pages for w in p.wires}, "b, the head net, is a wire of its own"
 

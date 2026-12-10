@@ -63,7 +63,7 @@ def cable(  # noqa: PLR0913 -- one keyword per cable fact the tests vary
         key=(key, "part", "product"),
         subject=part.id,
         core_colours=(),
-        gauge_mm2=Decimal("0.5"),
+        cross_section_mm2=Decimal("0.5"),
         shielded=shielded,
     )
     plant.add(part, product)

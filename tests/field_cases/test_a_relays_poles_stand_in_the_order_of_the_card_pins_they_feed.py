@@ -2,12 +2,12 @@
 The bug: the card printed its pins in marking order, but the poles kept the relay's own order, so the three wires crossed.
 Fixed by layout-0264, every column wired to a box's pins takes the order of the pins it lands on (a device's poles may reverse)."""
 
-from functools import cache
 from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 from _drawn_facts import symbol_subjects
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _field_designs import wire_crossings
 from _model_build_cover import unit_document
 from fransys.colours import BU
@@ -22,7 +22,7 @@ PINS = ("13", "23", "43")
 FEEDS = {1: "43", 2: "23", 3: "13"}  # pole -> the card pin its make throw feeds
 
 
-@cache
+@folded
 def _built() -> Model:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

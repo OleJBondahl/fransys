@@ -55,7 +55,7 @@ def test_a_connector_is_one_view_per_wired_pin_and_an_idle_one_is_not_drawn() ->
     # UNDO: fransys_layout/engines/schematic/read/views.py:without_idle_pins
     #     keeps every pin (`kept = set(pin_of)`)
     parts, d, c1, grp = _design()
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", name="k1", at=c1, group=grp)
     k2 = d.item("DEMO-RLY-2CO-24", designation="K2", name="k2", at=c1, group=grp)
     plug = d.item("DEMO-CONN-2P", designation="X3", name="j1", at=c1, group=grp)
@@ -77,7 +77,7 @@ def _star_of_relays(*wires, strip=False):
     pins are mixed (A1 and A2) because same-side pins are joined by wires at any column distance,
     so a net of all-A1 pins is wires and no star; a star needs the pins on both sides."""
     parts, d, c1, grp = _design()
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     relays = {tag: d.item("DEMO-RLY-2CO-24", designation=tag, name=tag.lower(), at=c1, group=grp).fn("coil") for tag in ("K1", "K2", "K3", "K4")}
 
     def pin(spec):
@@ -149,7 +149,7 @@ def test_a_black_box_pin_carries_no_star_marker() -> None:
     unit.revision(2, date="2026-01-01", text="First release", created="XX")
     terminal = unit.strip("X2").terminal("DEMO-TB-2.5-TWIN", group=unit.group("FLD", "Field"))
     unit.boundary(terminal)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     strip = d.strip("X1", at=c1)
     for tag in ("K1", "K2"):
         k = d.item("DEMO-RLY-2CO-24", designation=tag, name=tag.lower(), at=c1, group=grp)

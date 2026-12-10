@@ -2,17 +2,17 @@
 The bug: a branch label could stand under the arrow box's text (seen at a 2.6 mm smallest text height, no longer a setting).
 Fixed by layout-0206, a line label keeps clear of the boxes of the stubs its own line ends in, as of every other box."""
 
-from functools import cache
 from typing import NamedTuple
 
 import fransys as fr
 from _expected_codes import expect_codes
+from _factory import folded
 from _field_designs import fc_design
 from _model_build_cover import cabinet_document, unit_document
 from fransys.colours import BK, BU
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", location="C1")
     cab = d.location("C1", "Cabinet")

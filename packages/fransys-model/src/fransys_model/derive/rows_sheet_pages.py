@@ -8,8 +8,8 @@ lazy from fransys_model.kernel import Id
 lazy from fransys_model.layout import SheetFormat
 lazy from fransys_model.vocab import PageKind
 
+lazy from .rows_page_index import PageIndexRow
 lazy from .rows_sheet import SheetKey, Sizes, TitleBlockFields
-lazy from .rows_sheet_index import SheetIndexRow
 
 
 @dataclass(frozen=True)  # plain: it holds a record, which a value may not
@@ -27,7 +27,7 @@ class SheetPage:
     fields: TitleBlockFields
     group: str
     where: str
-    index: tuple[SheetIndexRow, ...] = ()
+    index: tuple[PageIndexRow, ...] = ()
 
 
 @dataclass(frozen=True)  # plain: the closed value set bans float

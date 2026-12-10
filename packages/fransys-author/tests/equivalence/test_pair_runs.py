@@ -34,7 +34,7 @@ def engine(lib: Draft) -> Draft:
     valve = [x3.terminal("TEST-TERM", VALVE, index=n) for n in range(1, 9)]
     e.bridge(*valve)
     sensor = [x3.terminal("TEST-TERM", SENSOR, index=n) for n in range(1, 5)]
-    wire = e.wiring(colour="BU", gauge="0.75")
+    wire = e.wiring(colour="BU", cross_section="0.75")
     for terminal, load in ((valve[0], k1.fn("coil")["A1"]), (valve[1], k2.fn("coil")["A1"])):
         wire(out["+"], terminal.inner)
         wire(terminal.outer, load)

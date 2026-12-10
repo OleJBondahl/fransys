@@ -9,7 +9,7 @@ Turns a part library (TOML files under a `library.toml` root, `docs/contracts/pa
 `cable_product`, `connector`, `plc_channel`, `pcb`, `part_rating`, `rating`, `operating`, `block`). It adds one authored
 `layout.symbol_choice` per function that names a `symbol`, selecting by `template` (model decision 0030).
 The rating facets come from the `[rating]`, `[function.rating]` and `[function.operating]` tables (decision parts-0004).
-The `block` facet, an elecdef `Fuse` or `Breaker`, comes from the breaking figures of `[function.block]` (decision model-0381).
+The `block` facet, an elecdef `Fuse` or `CircuitBreaker`, comes from the breaking figures of `[function.block]` (decision model-0381).
 Lint codes are `RATING_TABLE_EMPTY` and `RATING_VALUE_INVALID`.
 A rating value is positive and an operating value may be 0 (decision parts-0006). Every record's
 origin names the part file and the line its table header started on: `tomllib` gives no line
@@ -132,7 +132,7 @@ class_code = "W"
 [cable_product]
 core_count = 4
 core_colours = ["BN", "BK", "GY", "GNYE"]
-gauge_mm2 = "1.5"
+cross_section_mm2 = "1.5"
 shielded = false
 ```
 

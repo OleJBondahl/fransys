@@ -2,14 +2,13 @@
 The bug (v0.21.1): the drawing set cannot be laid out, a PLACEMENT_PROBLEM ERROR (TrunkError in route_trunk); v0.20 laid it out.
 Fixed by layout-0392 (BUNDLE R283), a bundle has one lane per pole in use, so the set has a page and no ERROR."""
 
-from functools import cache
-
 import fransys as fr
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BK, RD
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", "intake_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

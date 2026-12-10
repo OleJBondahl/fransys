@@ -42,3 +42,10 @@ def facing_chain(n: int, wires: int = 2) -> PlacementProblem:
 def tall_chain(n: int = 24) -> PlacementProblem:
     """A chain taller than the page, so the cut has to fold it."""
     return facing_chain(n)
+
+
+def backward_path(n: int) -> PlacementProblem:
+    """The boxes of `facing_chain(n)` named in the other direction, so the natural key starts at the bottom."""
+    boxes = [link_box(f"B{n + 1 - i}", 2, first=i == 1, last=i == n) for i in range(1, n + 1)]
+    nets = [net(f"h{h}k{k}", f"B{n + 1 - h}.o{k}", f"B{n - h}.i{k}") for h in range(1, n) for k in range(1, 3)]
+    return problem(boxes, nets)

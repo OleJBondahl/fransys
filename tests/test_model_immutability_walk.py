@@ -15,8 +15,8 @@ from enum import Enum
 from typing import Any, NamedTuple, cast
 from uuid import UUID
 
-import fransys as fr
 import fransys_parts
+from _factory import built
 from _model_build_cover import printed
 from scale_units_fixture import (
     build_scale,
@@ -37,7 +37,7 @@ def _build_scale_with_document(n: int):
     it is the "examples' largest build with its documents left
     """
     parts = fransys_parts.load("demo_parts")
-    return fr.build(parts, *printed(scale_design(parts, n).draft()))
+    return built(parts, *printed(scale_design(parts, n).draft()))
 
 
 _MUTABLE = (MutableSequence, MutableMapping, MutableSet, bytearray)

@@ -43,7 +43,7 @@ def engine(lib: Draft) -> Draft:
     )
     e.net("24V", out["+"], cls="power", potential="24V")
     e.net("0V", out["-"], cls="power", potential="0V")
-    power = e.wiring(colour="BK", gauge="2.5")
+    power = e.wiring(colour="BK", cross_section="2.5")
     for a, b in zip(t, [i["Q2"].fn("main")[p] for p in "135"], strict=True):
         power(a.inner, b)
     for source, load in (("Q2", "Q1"), ("Q1", "F1")):
@@ -55,7 +55,7 @@ def engine(lib: Draft) -> Draft:
     for n, (term, pin) in enumerate(zip(x1t, "UVW", strict=True), start=1):
         w1.core(n, term.outer, m1.fn("load")[pin])
     w1.core(4, x1.terminal("DEMO-TB-PE-2.5", index=4).outer, m1.fn("load")["PE"])
-    control = e.wiring(colour="BU", gauge="0.75")
+    control = e.wiring(colour="BU", cross_section="0.75")
     s1, s2, k1, f1 = (i[tag] for tag in ("S1", "S2", "Q1", "F1"))
     control(out["+"], s1.fn("contact")["21"])
     control(s1.fn("contact")["22"], s2.fn("contact")["13"])

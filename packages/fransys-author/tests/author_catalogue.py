@@ -160,7 +160,7 @@ def build_test_catalogue() -> Draft:
             key=key,
             subject=cable.id,
             core_colours=("brown", "blue"),
-            gauge_mm2=Decimal("0.75"),
+            cross_section_mm2=Decimal("0.75"),
             shielded=False,
         ),
         origin=_ORIGIN,

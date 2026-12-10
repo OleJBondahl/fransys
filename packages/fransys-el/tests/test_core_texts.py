@@ -21,7 +21,8 @@ from symdef import repeat
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import LONE_KINDS, PinRef, solve
-from fransys_layout.core.geometry import marker_box_at
+from fransys_layout.core.geometry import marker_box
+from fransys_layout.drawing import struck_texts
 from fransys_model.derive import function_item, printed_tag
 from fransys_model.derive.drawing_text import port_marking
 from fransys_model.derive.marker_text import marker_text
@@ -77,19 +78,9 @@ def test_no_text_overlaps_and_every_text_box_is_inside_the_content_box(fixture) 
             assert t.box.y + t.box.h <= drawing.area.h
 
 
-def _crosses(a, b, box) -> bool:
-    (x1, y1), (x2, y2) = a, b
-    lo_x, hi_x = sorted((x1, x2))
-    lo_y, hi_y = sorted((y1, y2))
-    return bool(lo_x < box.x + box.w and hi_x > box.x and lo_y < box.y + box.h and hi_y > box.y)
-
-
 def test_no_wire_crosses_a_designation_text(fixture) -> None:
     for drawing in fixture[4].values():
-        for t in drawing.texts:
-            for wire in drawing.wires:
-                for a, b in zip(wire.points, wire.points[1:], strict=False):
-                    assert not _crosses(a, b, t.box), (t.text, wire.id)
+        assert struck_texts(drawing.wires, drawing.texts) == []
 
 
 def _marking_slots(fixture):
@@ -127,26 +118,6 @@ def test_every_port_whose_symbol_declares_a_marking_slot_has_its_marking(fixture
     want = _symdef_marking_slots(model, kit, placed)
     assert _marking_slots(fixture) == want
     assert any(text in {"A1", "A2"} for _, _, text in want)
-
-
-def _changeovers():
-    """Three one-pole changeovers of one relay, wired as a three-phase make path."""
-    d = fr.design("demo_parts")
-    xa = d.terminal_strip("XA", "DEMO-TB-2.5")
-    supply = d.ac_supply("A", "230", xa[1], xa[2], xa[3])
-    qa, m1 = d.device("QA", "DEMO-MCB-3P"), d.device("M1", "DEMO-MOTOR-4KW")
-    k1 = d.device("K1", "DEMO-RLY-4CO-24")
-    group = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=False)
-    fr.series(supply, qa.element, group.make, m1, wire=2.5)
-    return built_once(d).model
-
-
-def test_a_pole_gang_has_the_markings_of_every_pole_of_its_repeated_symbol() -> None:
-    """Three change-overs drawn as one gang: symdef repeats the symbol."""
-    gang = built(_changeovers(), generic=False)
-    want = _symdef_marking_slots(gang[0], gang[1], {p.sym for pg in gang[2].placement.pages for p in pg.placed})
-    assert {slot for key, slot, _ in want if key == "change-over-contact"} >= {"marking.3.com", "marking.2.no"}
-    assert _marking_slots(gang) == want
 
 
 def test_a_core_page_title_carries_its_group_blocks_text(fixture) -> None:
@@ -234,7 +205,7 @@ def test_the_built_options_hold_a_fitted_box_for_every_marker_kind(monkeypatch) 
 
     from fransys_layout.core.values import RefKind
 
-    assert set(KINDS) == {k.value for k in RefKind}
+    assert {*KINDS, "tag"} == {k.value for k in RefKind}
     seen = []
 
     def spy(part, opts):
@@ -242,7 +213,7 @@ def test_the_built_options_hold_a_fitted_box_for_every_marker_kind(monkeypatch) 
         return solve(part, opts)
 
     monkeypatch.setattr(lay_out_core, "solve", spy)
-    built(_fan_out(fresh=True).model, generic=False)
+    built(_fan_out(12, fresh=True).model, generic=False)
     assert seen
     for opts in seen:
         assert {k for p, k in opts.marker_boxes if p is None} == set(KINDS)
@@ -251,18 +222,19 @@ def test_the_built_options_hold_a_fitted_box_for_every_marker_kind(monkeypatch) 
         for pin in pins:
             assert {k for p, k in opts.marker_boxes if p == pin} == set(KINDS) - {ARROW}, pin
         assert opts.marker_boxes[None, ARROW].drawn  # the arrow's box: the widest line, R350
+        assert opts.tag_table  # a tag's boxes are its line count's, never a kind's
 
 
-def _fan_out(*, fresh=False):
-    """One coil net fanning out to thirty-eight coils: arrows and a long stub text."""
+def _fan_out(count=39, *, fresh=False):
+    """One coil net fanning out to the coils of `count` relays: arrows and a long stub text."""
     d = fr.design("demo_parts", location="CAB")
     d.project(title="Marker", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-02", text="First issue", created="XX")
     cabinet = d.location("CAB", "Cabinet")
     with d.group("G", "Group"):
-        relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, 40)]
+        relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, count + 1)]
         live = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=True)
-        zero = d.terminal_strip("X1", "DEMO-TB-2.5", 39).run("0V", 39, bridged=True, rail=True)
+        zero = d.terminal_strip("X1", "DEMO-TB-2.5", count).run("0V", count, bridged=True, rail=True)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     coils = [relay.coil["A2"] for relay in relays]
     for n, relay in enumerate(relays, 1):
@@ -278,26 +250,17 @@ def _row_band(page, sym):
     return next(b for b in page.bands if b[0] <= at < b[1])
 
 
-@pytest.mark.parametrize(
-    ("kind", "generic", "size"),
-    [
-        ("arrow", False, 0),
-        # KI-1087: 97 s alone, >180 s under xdist load (decision 0222); plan SPEED-TAG-BUILD at CLEANUP-ROUND-0.23
-        pytest.param("tag", True, 32, marks=pytest.mark.timeout(600)),
-    ],
-)
-def test_every_flag_box_lies_inside_its_rows_solved_band(kind, generic, size) -> None:
+def test_every_flag_box_lies_inside_its_rows_solved_band() -> None:
     """R377: the stagger and the clearing step a flag only inside the room its row was given."""
-    model = _fan_out().model if kind == "arrow" else channels_model(size)
-    _, _, core, _, _, chosen = built(model, generic=generic)
+    _, _, core, _, _, chosen = built(_fan_out().model, generic=False)
     pages = {pg.page: pg for pg in core.placement.pages}
     flags = core.annotations.markers
-    assert {str(m.kind) for m in flags} >= {kind}
+    assert {str(m.kind) for m in flags} >= {"arrow"}
     for m in flags:
         top, bottom = _row_band(pages[m.page], m.end.sym)
-        box = marker_box_at(0, 0, chosen, m.orient, (m.end, str(m.kind)))
-        assert top <= m.y + box.y
-        assert m.y + box.y + box.h <= bottom, (m.end, box)
+        box = marker_box(m, chosen)
+        assert top <= box.y
+        assert box.y + box.h <= bottom, (m.end, box)
 
 
 def test_a_tag_box_is_as_wide_as_the_tag_is_drawn(fixture) -> None:

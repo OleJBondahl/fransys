@@ -151,10 +151,10 @@ class _Facts:
 
 
 def _cross_sections(model: Model, product: CableProductFacet | None) -> tuple[str, str]:
-    """The list's and the part line's gauge text (R2541, R2547); the `[words]` "unknown" is read only for a stated unknown."""
-    gauge = None if product is None else product.gauge_mm2
-    unknown = word(model, "unknown") if product is not None and gauge is None else ""
-    return cross_section_text(gauge, unknown, with_unit=False), cross_section_text(gauge, unknown)
+    """The list's and the part line's cross_section text (R2541, R2547); the `[words]` "unknown" is read only for a stated unknown."""
+    cross_section = None if product is None else product.cross_section_mm2
+    unknown = word(model, "unknown") if product is not None and cross_section is None else ""
+    return cross_section_text(cross_section, unknown, with_unit=False), cross_section_text(cross_section, unknown)
 
 
 def _cable_facts(model: Model, cable: Id[Item], facts: _Facts) -> HarnessCable:

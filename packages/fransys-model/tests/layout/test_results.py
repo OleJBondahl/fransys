@@ -1,6 +1,5 @@
 """Derived layout kinds, cross-record rules."""
 
-import pytest
 from layout_examples import (
     function_id,
 )
@@ -11,10 +10,8 @@ from fransys_model.kernel import (
     Model,
     Origin,
     Record,
-    SchemaError,
     freeze,
 )
-from fransys_model.layout import PoleGroup
 from fransys_model.vocab import Aspect, ConductorKind, PortBoundary
 from fransys_model.vocab.aspects import AspectNode
 from fransys_model.vocab.connectivity import Conductor
@@ -73,23 +70,3 @@ def _other_group() -> AspectNode:
         label="PUMP2",
         description="Invented pump 2",
     )
-
-
-def _pole_group(*functions: str) -> PoleGroup:
-    return PoleGroup(
-        id=Id(kind="layout.pole_group", value="d" * 32),
-        key=("examples", "layout", "pole_group"),
-        functions=tuple(function_id(one) for one in functions),
-        selector=True,
-    )
-
-
-def test_a_pole_group_keeps_the_authors_pole_order() -> None:
-    """The order is the pole order (author-0046): it is never sorted."""
-    assert _pole_group("c", "a", "b").functions == tuple(map(function_id, "cab"))
-
-
-@pytest.mark.parametrize("functions", [(), ("a", "a")])
-def test_a_pole_group_lists_one_function_or_more_each_once(functions: tuple[str, ...]) -> None:
-    with pytest.raises(SchemaError, match="each once"):
-        _pole_group(*functions)

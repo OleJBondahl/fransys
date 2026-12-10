@@ -6,7 +6,7 @@ decides units and conditions, this decides which end of a figure a check reads.
 
 lazy from decimal import Decimal
 
-from fransys_model.elecdef import Block, Breaker, Current, Fuse, Quantity, Range, Unit, Utilisation
+from fransys_model.elecdef import Block, CircuitBreaker, Current, Fuse, Quantity, Range, Unit, Utilisation
 
 
 def value(item: Range, unit: Unit) -> Decimal | None:
@@ -33,6 +33,6 @@ def breaking(block: Block | None) -> tuple[Range, ...]:
     """Every breaking figure of a block: a fuse's `breaking_capacity`, a breaker's `icn`, `icu`, `ics`."""
     if isinstance(block, Fuse):
         return block.breaking_capacity
-    if isinstance(block, Breaker):
+    if isinstance(block, CircuitBreaker):
         return tuple(item for item in (block.icn, block.icu, block.ics) if item is not None)
     return ()

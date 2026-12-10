@@ -97,26 +97,26 @@ wheels = [
 
 [[package]]
 name = "demo-parts"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "examples/demo-parts" }
 
 [[package]]
 name = "demo-skid"
-version = "0.23.63"
+version = "0.23.64"
 source = { virtual = "examples/demo-skid" }
 
 [[package]]
 name = "elecdef"
-version = "0.8.0"
+version = "0.9.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/1c/e0/2f55e7fc8057c24af7cfe4fd36969e0fd8b6717f0a13fdfb3f278628f3ef/elecdef-0.8.0.tar.gz", hash = "sha256:62710713a8864762f572d8bc07daa66241a7bcc7ada6b4c3b2f879adf3b79a03", size = 171949, upload-time = "2026-11-24T15:11:09.685Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/82/7d/3993e260ea59ab02644fb196d288d009fd268d01e075e1a3cb2129c2dedc/elecdef-0.9.1.tar.gz", hash = "sha256:64b5a3f39f19e66a310804dfb8b7620493cbcfce798c660900be6fcf9fd14274", size = 206941, upload-time = "2026-12-09T21:41:39.406Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b1/68/c05e28f3ea2983cceaa37fda1b5b3a649fa0e63335599b52de199fcdfaf7/elecdef-0.8.0-py3-none-any.whl", hash = "sha256:9917d2fd5429e77e61466ffe61668b9e0c7a23acd6177bbe5a1cb8bbed7101e7", size = 54967, upload-time = "2026-11-24T15:11:08.665Z" },
+    { url = "https://files.pythonhosted.org/packages/27/ee/6a8d0a9817ee9dccdb6f269e1762041f98000b142e894a4cb6d8b562d2ef/elecdef-0.9.1-py3-none-any.whl", hash = "sha256:a8cf939a8c43e641ad1a367fd4dbc1ae95aef4a9e5928ae2f4544e71c3bdaf12", size = 54995, upload-time = "2026-12-09T21:41:38.127Z" },
 ]
 
 [[package]]
 name = "electrical-symbols"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/electrical-symbols" }
 dependencies = [
     { name = "symdef" },
@@ -163,7 +163,7 @@ wheels = [
 
 [[package]]
 name = "fransys"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys" }
 dependencies = [
     { name = "electrical-symbols" },
@@ -200,7 +200,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-author"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-author" }
 dependencies = [
     { name = "fransys-model" },
@@ -211,7 +211,7 @@ requires-dist = [{ name = "fransys-model", editable = "packages/fransys-model" }
 
 [[package]]
 name = "fransys-el"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-el" }
 dependencies = [
     { name = "electrical-symbols" },
@@ -228,7 +228,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-kernel"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-kernel" }
 dependencies = [
     { name = "elecdef" },
@@ -237,13 +237,13 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "elecdef", specifier = "==0.8.0" },
+    { name = "elecdef", specifier = "==0.9.1" },
     { name = "refdef", specifier = "==0.4.0" },
 ]
 
 [[package]]
 name = "fransys-kicad"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-kicad" }
 dependencies = [
     { name = "fransys-model" },
@@ -254,7 +254,7 @@ requires-dist = [{ name = "fransys-model", editable = "packages/fransys-model" }
 
 [[package]]
 name = "fransys-layout"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-layout" }
 dependencies = [
     { name = "electrical-symbols" },
@@ -271,7 +271,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-model"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-model" }
 dependencies = [
     { name = "elecdef" },
@@ -281,14 +281,14 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "elecdef", specifier = "==0.8.0" },
+    { name = "elecdef", specifier = "==0.9.1" },
     { name = "fransys-kernel", editable = "packages/fransys-kernel" },
     { name = "refdef", specifier = "==0.4.0" },
 ]
 
 [[package]]
 name = "fransys-overview"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-overview" }
 dependencies = [
     { name = "fransys-layout" },
@@ -303,7 +303,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-parts"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-parts" }
 dependencies = [
     { name = "fransys-model" },
@@ -314,7 +314,7 @@ requires-dist = [{ name = "fransys-model", editable = "packages/fransys-model" }
 
 [[package]]
 name = "fransys-pdf"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-pdf" }
 dependencies = [
     { name = "fransys-model" },
@@ -325,7 +325,7 @@ requires-dist = [{ name = "fransys-model", editable = "packages/fransys-model" }
 
 [[package]]
 name = "fransys-render"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-render" }
 dependencies = [
     { name = "electrical-symbols" },
@@ -344,7 +344,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-reports"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-reports" }
 dependencies = [
     { name = "fransys-model" },
@@ -359,7 +359,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-wago"
-version = "0.23.63"
+version = "0.23.64"
 source = { editable = "packages/fransys-wago" }
 dependencies = [
     { name = "fransys-model" },
@@ -411,7 +411,7 @@ site = [
 dev = [
     { name = "ast-grep-cli", specifier = "==0.51.1" },
     { name = "demo-parts", editable = "examples/demo-parts" },
-    { name = "elecdef", specifier = "==0.8.0" },
+    { name = "elecdef", specifier = "==0.9.1" },
     { name = "electrical-symbols", editable = "packages/electrical-symbols" },
     { name = "fonttools", specifier = "==4.68.0" },
     { name = "fransys", editable = "packages/fransys" },

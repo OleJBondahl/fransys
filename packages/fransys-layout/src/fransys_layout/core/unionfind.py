@@ -58,7 +58,3 @@ class UnionFind:
         self.parent[child] = root
         self.offset[child] = delta
         self.size[root] += self.size[child]
-
-    def same(self, a: str, b: str) -> bool:
-        """True when a and b are in one class."""
-        return self.find(a)[0] == self.find(b)[0]

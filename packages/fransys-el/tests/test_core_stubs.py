@@ -11,7 +11,7 @@ import pytest
 from conventions_fixtures import house
 from fransys_el import build, lay_out_drawn, symbol_kit
 from fransys_el.placement_env import make_env
-from fransys_el.placement_markers import facing_views, marker_boxes_value
+from fransys_el.placement_markers import facing_views, marker_boxes_value, tag_boxes_value
 from fransys_el.placement_options import options
 from fransys_el.placement_syms import strip_tags
 from fransys_el.read_markers import drawn_marker
@@ -36,6 +36,7 @@ def _solved(model, kit, scope, part, chosen):
     pins = [PinRef(s.id, p.id) for s in part.symbols for p in s.pins]
     boxes, lines, table = marker_boxes_value(model, kit, (scope.of_unit, LIBRARY), pins)
     turned = facing_views()
+    tag_lines, tag_table = tag_boxes_value(model, kit, (scope.of_unit, LIBRARY), max((len(n.pins) for n in part.nets), default=2))
     return solve(
         part,
         replace(
@@ -43,6 +44,8 @@ def _solved(model, kit, scope, part, chosen):
             marker_boxes=boxes,
             stub_lines=lines,
             stub_table=table,
+            tag_lines=tag_lines,
+            tag_table=tag_table,
             marker_vertical=turned,
         ),
     )

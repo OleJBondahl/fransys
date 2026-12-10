@@ -10,6 +10,7 @@ import fransys as fr
 import fransys_parts
 import fransys_render
 from _drawn_pages import drawn_pages
+from _factory import built as built_once
 from _model_build_cover import layout_trigger_document, unit_document
 from _pdf_lists import PDF, source
 from fransys._layout_core import lay_out_on_core
@@ -60,7 +61,7 @@ def pump_cabinet(s, *, name, extra_unitless_neighbor=False):
             u.unused(t)  # nothing crosses it: declared, so no BOUNDARY_UNCONNECTED
     if extra_unitless_neighbor:
         neighbor = s.item("DEMO-CONN-2P", designation="P9", at=c, group=grp)
-        wire = s.wiring(colour="BU", gauge="0.5")
+        wire = s.wiring(colour="BU", cross_section="0.5")
         wire(field[2].outer, neighbor["1"])
     return c, field, u
 
@@ -76,7 +77,7 @@ def _build(*, name1="C1", name2="C2", extra_unitless_neighbor=False, drafts=()):
     unit_documents = tuple(  # every unit's own drawing set is printed (UNPRINTED_SET)
         unit_document(unit) for unit in (u1, u2)
     )
-    result = fr.build(parts, d.draft(), layout_trigger_document(), *unit_documents, *drafts)
+    result = built_once(parts, d.draft(), layout_trigger_document(), *unit_documents, *drafts)
     # An `ERROR` stops `build` before layout (decision 0028): no `layout.*` record to measure.
     assert [f.code for f in result.findings if f.severity is Severity.ERROR] == []
     return result.model, c1.id, c2.id
@@ -210,7 +211,7 @@ def test_adding_one_top_level_cable_draws_the_section_and_clears_the_info():
         key=("probe-doc", "extra-cable", "product"),
         subject=extra_cable_part.id,
         core_colours=(),
-        gauge_mm2=Decimal("0.5"),
+        cross_section_mm2=Decimal("0.5"),
         shielded=False,
     )
     extra_cable = Item(

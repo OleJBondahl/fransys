@@ -204,7 +204,7 @@ class PageKind(Enum):
     SCHEMATIC = "schematic"
     HARNESS_DRAWING = "harness_drawing"
     NOTES = "notes"
-    SHEET_INDEX = "sheet_index"
+    PAGE_INDEX = "page_index"
     CONTENTS = "contents"
     PLC_LIST = "plc_list"
     TERMINAL_LIST = "terminal_list"

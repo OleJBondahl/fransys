@@ -3,12 +3,12 @@ The bug (v0.22.4): the unit built alone drew a trunk through a terminal body (WI
 Fixed by layout-0554 (KI-702, KI-699, R1793): the foreign clearance reads the y the page is drawn at, with the kept levels."""
 
 from contextlib import nullcontext
-from functools import cache
 from itertools import pairwise
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import _COVER
 from fransys.colours import BK, BN, GN, RD, WH, YE
 
@@ -45,7 +45,7 @@ def _unit(d: Any) -> _Io:
     return _Io()
 
 
-@cache
+@folded
 def _codes(salt: str) -> list[str]:
     d = fr.design("demo_parts", "chain_parts")
     d.add(_unit, "U1")

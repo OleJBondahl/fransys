@@ -127,7 +127,7 @@ def _catalogue(kit: Kit) -> Catalogue:
         ("cable", "cable_product"),
         subject=catalogue["cable"].part.id,
         core_colours=("BN", "BU"),
-        gauge_mm2=Decimal("0.75"),
+        cross_section_mm2=Decimal("0.75"),
         shielded=True,
     )
     return catalogue

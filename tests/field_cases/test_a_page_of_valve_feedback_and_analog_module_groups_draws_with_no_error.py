@@ -3,11 +3,11 @@ the analog module group (two 4-channel current and two 2-channel RTD modules) an
 The bug (v0.22.6): WIDER_THAN_PAGE, PAGE_OVERFLOW and WIRE_THROUGH_BODY on that page. Open."""
 
 from contextlib import nullcontext
-from functools import cache
 from typing import Any
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import cabinet_document
 from fransys.colours import BK, BN, BU
 
@@ -131,7 +131,7 @@ def _design(*, hide: bool = False) -> tuple[Any, Any]:  # noqa: PLR0915, C901  o
     return d, cab
 
 
-@cache
+@folded
 def _built(salt: str, *, hide: bool = False) -> fr.BuildResult:
     with id_namespace(salt) if salt != "-" else nullcontext():
         d, cab = _design(hide=hide)

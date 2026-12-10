@@ -279,7 +279,7 @@ class Kit(Builder):
                 (*key, "wire"),
                 subject=conductor,
                 colour="BU",
-                gauge_mm2=Decimal("0.75"),
+                cross_section_mm2=Decimal("0.75"),
                 length_mm=None,
                 label="-".join(key).upper(),
             )

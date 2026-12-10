@@ -55,7 +55,7 @@ def _facts(mark, options, pairs, gap: int, boxes) -> Facts:
     pdf_ok = boxes[rec.id] == _link_box_from_outline(rec, sym.outline, gap)
     fit_ok = None
     if kind in ("arrow", "tag"):
-        fit = options.marker_boxes[None, kind].drawn[mark.orient]
+        fit = (options.tag_table[mark.lines] if kind == "tag" else options.marker_boxes[None, kind]).drawn[mark.orient]
         along = sym.stretch[0][0] == "y"
         body = marker_rule(library_symbol(LIBRARY, sym.key), sym.orient, (fit.w, fit.h), LIBRARY, along=along)[1]
         fit_ok = body == fit

@@ -4,12 +4,12 @@ One strip `X1`, a motor `M1`, one three-core cable `W1` (`demo_parts`). Typst ke
 element order in the PDF, so extraction follows it. Before the fix the cores came out in record
 """
 
-import functools
 import re
 import shutil
 from pathlib import Path
 
 import fransys as fr
+from _factory import built, folded
 from _model_build_cover import _COVER
 from fransys_author.design import Design
 from fransys_render import cable_blocks
@@ -21,7 +21,7 @@ from fransys_model.vocab import DocumentPreset
 _TEXT = re.compile(r"<text [^>]*>([^<]*)</text>")
 
 
-@functools.cache
+@folded
 def _svg() -> str:
     parts = fr.parts("demo_parts")
     d = Design(parts)
@@ -35,8 +35,8 @@ def _svg() -> str:
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=5000)
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, motor[pin])
-    built = fr.build(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
-    (svg,) = dict(cable_blocks(built.model, lay_out_cables(built.model, LIBRARY)[0], LIBRARY)).values()
+    result = built(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
+    (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY)).values()
     return svg
 
 
@@ -74,7 +74,7 @@ voltage = [{ nom = "500 V", at = ["AC"] }]
 [cable_product]
 core_count = 3
 core_colours = ["BK", "BK", "BK"]
-gauge_mm2 = "1.5"
+cross_section_mm2 = "1.5"
 shielded = false
 """
 
@@ -99,7 +99,7 @@ def test_equal_colours_read_number_then_colour_in_core_order(tmp_path_factory, m
     cable = d.cable("DEMO-CBL-3BK", designation="W1", length_mm=5000)
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, motor[pin])
-    built = fr.build(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
-    (svg,) = dict(cable_blocks(built.model, lay_out_cables(built.model, LIBRARY)[0], LIBRARY)).values()
+    result = built(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER), fresh=True)  # F6: built under a monkeypatched path
+    (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY)).values()
     texts = _TEXT.findall(svg)
     assert texts[texts.index("-W1, 5000 mm") + 1 : -4] == ["1 BK", "2 BK", "3 BK"]

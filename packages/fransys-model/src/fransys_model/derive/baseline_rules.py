@@ -10,9 +10,10 @@ import re
 from dataclasses import dataclass, fields
 
 OLDEST_VERIFIABLE = "0.13.8"
-KEYED_LISTING_VERSION = (
-    16  # keyed rows, no mate or harness line (0405); schema 25 to 29 (0442 to 0449); 11: R3691; 12: R4199; 13: R4295; 14: R4418; 15: R4581; 16: R4760
-)
+LAST_GAUGE_LISTING_VERSION = 16  # 17 (R4815) stores the conductor cross-section as `cross_section_mm2`, 6 to 16 as `gauge_mm2`
+# keyed rows, no mate or harness line (0405); schema 25 to 29 (0442 to 0449);
+# 11: R3691; 12: R4199; 13: R4295; 14: R4418; 15: R4581; 16: R4760; 17: R4815
+KEYED_LISTING_VERSION = 17
 READABLE_LISTING_VERSIONS = (
     6,
     7,
@@ -24,8 +25,9 @@ READABLE_LISTING_VERSIONS = (
     13,
     14,
     15,
+    16,
     KEYED_LISTING_VERSION,
-)  # 7 to 12 moved no rule; 13 (R4295), 14 (R4418), 15 (R4581), 16 (R4760) move text no ListingRules value reproduces
+)  # 7 to 12 moved no rule; 13 (R4295), 14 (R4418), 15 (R4581), 16 (R4760), 17 (R4815) move text no ListingRules value reproduces
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +70,7 @@ def listing_rules(listing_version: int, fransys_version: str) -> ListingRules | 
     """The rules a version-`listing_version` listing cut by `fransys_version` was written under.
 
     `None` when no row covers it: a release older than `OLDEST_VERIFIABLE`, an unreadable
-    version, or a listing version the table does not know (only 6 to 15 are). Never the current
+    version, or a listing version the table does not know (only 6 to 17 are). Never the current
     rules by default.
     """
     key = version_key(fransys_version)

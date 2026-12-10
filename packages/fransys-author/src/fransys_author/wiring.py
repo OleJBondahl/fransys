@@ -68,8 +68,8 @@ class WireHints:
             id=make_id(WireRowHint, key),
             key=key,
             subject=conductor.id,
-            rows=frozendict({row: RowSpec(colour=colour, gauge_mm2=gauge) for row, (colour, gauge) in rows.items()}),
-            gauge_mm2=size,
+            rows=frozendict({row: RowSpec(colour=colour, cross_section_mm2=cross_section) for row, (colour, cross_section) in rows.items()}),
+            cross_section_mm2=size,
             label=label,
             power=False,
         )
@@ -84,7 +84,7 @@ class Wiring:
     _prefix: AuthoringKey
     _block: Id[AspectNode] | None
     colour: str
-    gauge: Decimal
+    cross_section: Decimal
     label: str | None
 
     def __call__(  # noqa: PLR0913 -- the two ports and four per-wire overrides [public keyword API kept, decision 0444]
@@ -94,7 +94,7 @@ class Wiring:
         *,
         n: int | None = None,
         colour: str | None = None,
-        gauge: str | Decimal | None = None,
+        cross_section: str | Decimal | None = None,
         label: str | None = None,
     ) -> None:
         """One wire between `a` and `b`, keyed by its ports; a parallel one needs `n=2`."""
@@ -108,7 +108,7 @@ class Wiring:
             key=facet_key,
             subject=conductor.id,
             colour=colour if colour is not None else self.colour,
-            gauge_mm2=as_decimal(gauge if gauge is not None else self.gauge, field="gauge"),
+            cross_section_mm2=as_decimal(cross_section if cross_section is not None else self.cross_section, field="cross_section"),
             length_mm=None,
             label=label if label is not None else self.label,
         )
@@ -119,7 +119,7 @@ class Wiring:
         *ports: Port,
         n: int | None = None,
         colour: str | None = None,
-        gauge: str | Decimal | None = None,
+        cross_section: str | Decimal | None = None,
         label: str | None = None,
     ) -> None:
         """One wire between each neighbouring pair of `ports`: a daisy chain."""
@@ -127,7 +127,7 @@ class Wiring:
             msg = f"wire.run needs at least {_MINIMUM_RUN_POINTS} ports, got {len(ports)}"
             raise AuthorError(msg)
         for a, b in pairwise(ports):
-            self(a, b, n=n, colour=colour, gauge=gauge, label=label)
+            self(a, b, n=n, colour=colour, cross_section=cross_section, label=label)
 
 
 _LINK_KINDS = {

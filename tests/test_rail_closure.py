@@ -36,7 +36,7 @@ def _design() -> tuple[Design, Callable[[Port, Port], None]]:
     """A design over the demo parts with the 400 V supply declared, and a wire maker."""
     d = Design(fransys_parts.load("demo_parts"))
     d.supply("400V", current="ac", rails=_RAILS)
-    return d, d.wiring(colour="BK", gauge="1.5")
+    return d, d.wiring(colour="BK", cross_section="1.5")
 
 
 def _freeze(d: Design) -> Model:

@@ -217,7 +217,7 @@ def cable_product_facet(
     *,
     subject: Id[Part],
     core_count: int = 4,
-    gauge_mm2: Decimal = Decimal("0.5"),
+    cross_section_mm2: Decimal = Decimal("0.5"),
     shielded: bool = False,
 ) -> CableProductFacet:
     """A `cable_product` facet on `subject`, an invented cable `Part`'s catalog facts."""
@@ -227,7 +227,7 @@ def cable_product_facet(
         key=key,
         subject=subject,
         core_colours=("brown", "black", "grey", "blue")[:core_count],
-        gauge_mm2=gauge_mm2,
+        cross_section_mm2=cross_section_mm2,
         shielded=shielded,
     )
 
@@ -531,7 +531,7 @@ def wire_facet(key_part: str, *, subject: Id[Conductor], label: str | None) -> W
         key=key,
         subject=subject,
         colour="black",
-        gauge_mm2=Decimal("0.75"),
+        cross_section_mm2=Decimal("0.75"),
         length_mm=None,
         label=label,
     )

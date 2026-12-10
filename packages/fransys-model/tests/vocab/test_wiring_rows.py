@@ -91,8 +91,8 @@ def test_a_hint_freezes_beside_its_conductor_and_survives_the_data_round_trip() 
         id=make_id(WireRowHint, ("w", "hint")),
         key=("w", "hint"),
         subject=conductor,
-        rows=frozendict({"AC_L1": RowSpec(colour="BK", gauge_mm2=None)}),
-        gauge_mm2=Decimal("0.75"),
+        rows=frozendict({"AC_L1": RowSpec(colour="BK", cross_section_mm2=None)}),
+        cross_section_mm2=Decimal("0.75"),
         label="W1",
     )
     plant.add(hint)
@@ -100,7 +100,7 @@ def test_a_hint_freezes_beside_its_conductor_and_survives_the_data_round_trip() 
     back = from_data(to_data(model))
     assert facets_of(back, WireRowHint) == facets_of(model, WireRowHint)
     (found,) = facets_of(back, WireRowHint).values()
-    assert (found.subject, found.rows["AC_L1"].colour, found.gauge_mm2) == (
+    assert (found.subject, found.rows["AC_L1"].colour, found.cross_section_mm2) == (
         conductor,
         "BK",
         Decimal("0.75"),
@@ -127,7 +127,7 @@ def test_every_row_name_is_its_value(row: WiringRow) -> None:
 def test_a_stored_text_holds_source_row_as_null_and_writes_back_byte_identical() -> None:
     """Fails if a `None` `source_row` is left out: canonical JSON writes every value (R2299)."""
     stored = (Path(__file__).resolve().parent.parent / "golden" / "cabinet.json").read_text(encoding="utf-8")
-    assert '"schema_version": 41' in stored
+    assert '"schema_version": 42' in stored
     assert '"source_row": null' in stored
     assert dumps(loads(stored)) == stored
 

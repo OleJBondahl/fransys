@@ -3,18 +3,18 @@ The bug: the continued heading sat in its table's header cell with no spacing, s
 Fixed by pdf-0053, an empty block after the carried heading keeps the heading's own below-spacing (rule LISTS)."""
 
 import tempfile
-from functools import cache
 from pathlib import Path
 
 import fransys as fr
 import pypdfium2 as pdfium
+from _factory import folded
 from _model_build_cover import unit_document
 
 COUNT = 160
 _HEADING_PT = 9  # a heading's letters stand taller than a table cell's
 
 
-@cache
+@folded
 def _pdf() -> bytes:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

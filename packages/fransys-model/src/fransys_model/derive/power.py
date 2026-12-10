@@ -6,6 +6,7 @@ from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import terminal_items
 from fransys_model.derive.facts.potentials import on_pe_net, pe_firsts, physical_potentials
+from fransys_model.derive.indexes import build_indexes
 from fransys_model.elecdef import Current
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab import Item, Net, Port, PowerKind
@@ -154,3 +155,13 @@ def drawn_conductors(model: Model) -> frozenset[Id[Conductor]]:
     """
     hide = export_form_of(model).hide_pe
     return frozenset(c for c in conductors(model) if not (is_bridge(model, c) or is_rail_bond(model, c) or (hide and is_pe_conductor(model, c))))
+
+
+def has_drawn_end(model: Model, port: Id[Port]) -> bool:
+    """Whether some conductor of `drawn_conductors` ends at `port`: a drawn wire reaches the pin.
+
+    A bridge, a rail bond and (with `hide_pe`) a PE conductor are no drawn end; a mate is none.
+    The one reader of "this pin has a wire on the drawing": a pin with none stands no power symbol (model-0500).
+    """
+    drawn = drawn_conductors(model)
+    return any(c in drawn for c in build_indexes(model).conductors_by_port.get(port, ()))

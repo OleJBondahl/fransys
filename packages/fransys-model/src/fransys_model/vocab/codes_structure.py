@@ -215,18 +215,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="POINT_OVERFILLED",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=(
-            "A connection point, a terminal or a device pin, has more wires and cable cores than its part takes "
-            "(conductors_per_clamp, default 1 for a terminal and 2 for a device pin)."
-        ),
-        fix='End the run on this pin, or loop through a terminal. Write: d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)',
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="UNIT_BOUNDARY_BYPASSED",
         severity=Severity.ERROR,
         stage="validators",

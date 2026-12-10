@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from .band import arrow_box
 from .flow_values import block_id
-from .geometry import marker_box_at, stub_views
+from .geometry import marker_box_at, stub_views, tag_lines_of, tagged
 from .ref_kind import kind_of
 from .values import RefKind, StandClass
 
@@ -115,13 +115,15 @@ def stub_room(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], r: int, 
     return max(heights, default=0)
 
 
-def arrow_room(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], r: int, options: Options) -> int:
+def arrow_room(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], tag_fans: Iterable[Fan], at: tuple[int, Options]) -> int:
     """The y a marker takes under row r's trunk line: an arrow's half box, a tag's box, each and one grid (N2, R1646); 0 with none.
 
-    A tag stood at a pin of the row is under every trunk of the row, so the trunk keeps its box clear (CUT-CND, R1802).
+    A tag counts where it stands at a pin of `tag_fans` (R3657, R4808): a trunk passes its own fan, the cut's row all (CUT-CND, R1802).
     The one value of the term: the placed trunk, the solved spans and the cut's row size all read it.
     """
     refs = tuple(refs)
+    r, options = at
+    pins = {a.pin for f in tag_fans for a in (*f.drivers, *f.legs)}
     arrow = next(
         (
             arrow_box(options, options.arrow_sides[0], 0, 0, (c.key[0], c.key[1])).h // 2 + options.wiring_grid
@@ -132,9 +134,9 @@ def arrow_room(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], r: int,
     )
     tall = options.marker_facing["S"]
     tags = [
-        marker_box_at(0, 0, options, tall, (e.pin, str(RefKind.TAG))).h + options.wiring_grid
+        marker_box_at(0, 0, tagged(options, tag_lines_of(options, len(rf.ends))), tall, (e.pin, str(RefKind.TAG))).h + options.wiring_grid
         for rf in refs
-        if kind_of(rf) is RefKind.TAG
+        if kind_of(rf) is RefKind.TAG and any(e.pin in pins for e in rf.ends)
         for e in rf.ends
         if (e.page, e.row) == (plan.page, r) and e.pin is not None
     ]

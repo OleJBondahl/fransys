@@ -2,16 +2,16 @@
 The bug: the placement dropped a net with fewer than two distinct symbols, so the link had no wire on the page.
 Fixed by R371, a net of two or more pins is drawn, whether its pins sit on one symbol or on several."""
 
-from functools import cache
 from typing import Any
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
 
-@cache
+@folded
 def _built(*, linked: bool) -> Any:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

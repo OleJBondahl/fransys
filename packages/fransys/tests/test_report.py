@@ -21,7 +21,7 @@ def test_each_subject_prints_as_an_at_line(monkeypatch):
     d = fr.design("demo_parts")
     d.device("X1", "DEMO-CONN-2P")
     d.device("X2", "DEMO-CONN-2P")
-    result = fr.build(d)
+    result = built(d)
     subjects = tuple(result.model.origins)[:2]
     warning = fr.Finding(
         code="FILL_UNDER_MIN",
@@ -54,7 +54,7 @@ def test_a_clean_build_reports_no_notes_line(monkeypatch):
 def test_a_report_fills_the_subject_placeholder_and_keeps_others_literal(monkeypatch):
     d = fr.design("demo_parts")
     d.device("X1", "DEMO-CONN-2P")
-    result = fr.build(d)
+    result = built(d)
     subject = next(i for i in result.model.origins if i.kind == "item")
     finding = fr.Finding(
         code="LONE_CELL",

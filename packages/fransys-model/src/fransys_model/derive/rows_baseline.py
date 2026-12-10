@@ -79,7 +79,7 @@ class BaselineConductor:
     b: str
     carrier: str | None
     colour: str | None
-    gauge_mm2: str | None
+    cross_section_mm2: str | None
     length_mm: int | None
     label: str | None
     a_key: str | None = None

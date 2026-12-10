@@ -156,7 +156,7 @@ def test_schematic_pages_are_inlined_in_number_order_when_every_key_is_present()
     text = source(m, doc.id, svgs, fransys_render.sheets(document_sheets_of(m, ()), LIBRARY), diagrams=())
     assert text.count("#page(margin: 0mm, background:") == 2  # full bleed
     assert text.index("<svg>one</svg>") < text.index("<svg>two</svg>")
-    assert text.count("#pagebreak()") == 3  # COVER|SHEET_INDEX, SHEET_INDEX|SCHEMATIC, then between the two SCHEMATIC pages
+    assert text.count("#pagebreak()") == 3  # COVER|PAGE_INDEX, PAGE_INDEX|SCHEMATIC, then between the two SCHEMATIC pages
 
 
 def test_schematic_pages_fall_back_to_no_drawings_when_one_key_is_missing():

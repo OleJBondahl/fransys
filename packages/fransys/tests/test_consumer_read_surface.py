@@ -9,6 +9,7 @@ from typing import Any
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys_author.design import Design
 
 _PROJECT: dict[str, Any] = {
@@ -36,13 +37,13 @@ def result() -> fr.BuildResult:
     terminal = inner.strip("X1", at=field).terminal("DEMO-TB-2.5", group=group_a)
     ka = inner.item("DEMO-RLY-2CO-24", name="Ka", at=field, group=group_a)
     k1 = inner.item("DEMO-RLY-2CO-24", name="K1", at=field, group=group_b)
-    wire = inner.wiring(colour="BU", gauge="0.5")
+    wire = inner.wiring(colour="BU", cross_section="0.5")
     wire(ka.fn("coil")["A1"], terminal.function["external"])
     wire(k1.fn("coil")["A1"], terminal.inner)
     wire(ka.fn("coil")["A2"], k1.fn("coil")["A2"])
     inner.net("N24", ka.fn("coil")["A2"], k1.fn("coil")["A2"], cls="power", potential="24V")
     inner.boundary(terminal)
-    return fr.build(parts, d.draft())
+    return built(parts, d.draft())
 
 
 def test_every_table_is_non_empty(result: fr.BuildResult) -> None:

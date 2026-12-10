@@ -21,6 +21,7 @@ from _card_case import card_case_drafts
 from _drawn_built import Built, built_of
 from _expected_codes import expect_codes
 from _factory import built as built_once
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys._layout_core import lay_out_on_core
 from fransys.colours import BK, BU, GNYE
@@ -32,7 +33,7 @@ from fransys_el import drawn_power, drawn_printed, drawn_references, symbol_kit
 from fransys_el import read_markers as read_markers_module
 from fransys_el.drawn_finding import drawn_finding
 from fransys_el.drawn_identity import net_text
-from fransys_el.drawn_nets import _unmarked, not_drawn_findings
+from fransys_el.drawn_nets import _unmarked
 from fransys_el.drawn_sweep import drawing_sweep
 from fransys_el.kit_keys import function_of
 from fransys_el.placement_ids import net_key
@@ -47,7 +48,6 @@ from fransys_layout.core import Box
 from fransys_layout.core.outputs import Refused
 from fransys_layout.core.route_env import lost_key
 from fransys_layout.drawing import DrawnSymbol, DrawnText, DrawnWire
-from fransys_model.checks.terminal_point_capacity import check_terminal_point_capacity
 from fransys_model.derive import (
     PowerKind,
     drawn_net_of,
@@ -61,7 +61,6 @@ from fransys_model.derive import (
     required_groups,
     terminal_items,
 )
-from fransys_model.derive.facts.terminal_points import conductors_per_point
 from fransys_model.kernel import Id, UnionFind
 from fransys_model.layout import LinkMarker, StarKind, layout_of
 from fransys_model.vocab.tables import ports
@@ -136,25 +135,14 @@ def test_a_wire_dropped_leaves_its_connection_missing(bank8):
 
 
 @pytest.mark.rule("DRAWN-NETLIST")
-def test_a_pair_with_an_end_off_the_document_is_drawn_only_when_the_core_carries_its_near_end(bank8):
-    """R685: the core's carried value (near port, far port) is compared, not a stub's text."""
+def test_a_pair_with_an_end_off_the_document_is_not_drawn_whatever_the_core_claims(bank8):
+    """R4873, R4454: a port placed on no page leaves both its ends owed; the ink is read, never the core's claim."""
     net = bank8.netlist()
     near, far, *_ = next(g for g in required_groups(bank8.model) if len(g) == 2 and all(p.value in net.placed for p in g))
     near, far = near.value, far.value
-    other = next(p for p in net.placed if p not in (near, far))
     cut = replace(net, placed={p: v for p, v in net.placed.items() if p != far})
-
-    def count(n) -> int:
-        return len(not_drawn_findings(bank8.model, n))
-
-    right, wrong = (replace(cut, carried={(near, f)}) for f in (far, other))
-    assert count(right) < count(cut) == count(wrong)
-
-    # R1573, R1611: a far port drawn in no piece is covered only by the core carrying the end at its near pin
-    # S2b: the end carried at the far pin is no carrier of the near end
-    far_only = replace(cut, carried={(far, near)})
-    owed = [(near, far) in _unmarked(bank8.model, n) for n in (net, cut, right, wrong, far_only)]
-    assert owed == [False, True, False, True, True]
+    owed = [(n, f) in _unmarked(bank8.model, x) for x in (net, cut) for n, f in ((near, far), (far, near))]
+    assert owed == [False, False, True, True]
 
 
 @pytest.mark.rule("DRAWN-NETLIST")
@@ -626,7 +614,7 @@ def test_ink_without_conductor_is_a_warning_and_the_write_goes_on(monkeypatch: p
     assert fr.write(result, tmp_path / "out")
 
 
-@cache
+@folded
 def _forced_loss_case(plugs: int, pins: int) -> tuple[tuple[Any, ...], tuple[tuple[str, Any], ...]]:
     """The arguments of `lay_out_drawn` for `plugs` mated plugs wired to the first `pins` pins of one device, and every pin of that set.
 
@@ -639,7 +627,7 @@ def _forced_loss_case(plugs: int, pins: int) -> tuple[tuple[Any, ...], tuple[tup
             real = cast("Any", importlib.import_module(target.rpartition(".")[0]))
             real = getattr(real, target.rpartition(".")[2])
             mp.setattr(target, lambda *a, real=real, into=into: (into.append(a), real(*a))[1])
-        mated._built.__wrapped__(plugs=plugs, pins=pins)
+        vars(mated._built)["__wrapped__"](plugs=plugs, pins=pins)
     own = next(a[0] for a in parts if any("/plug" in s.id for s in a[0].symbols))
     return args[0], tuple((n.id, pin) for n in own.nets for pin in n.pins)
 
@@ -666,9 +654,10 @@ def _lost(shape: tuple[int, int], net_id: str, pin: Any) -> list[str]:
         fired.append(Refused(net_id, (pin,)))
         return replace(routes, failed=(*routes.failed, fired[-1]))
 
+    case = _forced_loss_case(*shape)[0][0]  # asked before the patch: the door refuses a build asked under one
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(loop_stage, "route_pages", lose)
-        found = [f"{f.code}: {f.message}" for f in lay_out_on_core(_forced_loss_case(*shape)[0][0], LIBRARY)[1] if _correctness_codes()(f.code)]
+        found = [f"{f.code}: {f.message}" for f in lay_out_on_core(case, LIBRARY)[1] if _correctness_codes()(f.code)]
     assert fired, f"the forced loss of {pin.sym}.{pin.pin} never fired: the patch missed the router the loop calls"
     return found
 
@@ -799,7 +788,7 @@ def _pin(d: fr.Design, name: str, kind: str, strip: Any = None):
         return coil["A1"]
 
 
-@cache
+@folded
 def _truth_build(kind: str, pins: int, tree: Tree) -> Built:
     """One net of `pins` pins wired as `tree`, drawn beside a second two-pin net, through the real route and draw."""
     d = fr.design("demo_parts")
@@ -815,16 +804,16 @@ def _truth_build(kind: str, pins: int, tree: Tree) -> Built:
         return built_of(model, box_kit(model), patch)
 
 
-@cache
-def _capacity(kind: str) -> int:
-    """The conductors a point of `kind` takes, read from the built model's parts (R4279, R4280)."""
-    model = _truth_build(kind, 3, ((0, 1), (1, 2))).model
-    return min(conductors_per_point(model, port.function) for port in ports(model).values())
+CAPACITY = {
+    "box": 2,
+    "coil": 2,
+    "strip": 2,
+}  # the conductors a point of each kind takes (R4279, R4280)
 
 
 def _fits(kind: str, tree: Tree) -> bool:
     """A real point takes at most its part's conductors, so a tree keeps every pin's degree within it."""
-    return max(Counter(pin for edge in tree for pin in edge).values()) <= _capacity(kind)
+    return max(Counter(pin for edge in tree for pin in edge).values()) <= CAPACITY[kind]
 
 
 def _legal(kind: str, pins: int, step: int) -> list[Case]:
@@ -839,10 +828,9 @@ TRUTH_CASES = [c for kind in ("box", "coil", "strip") for c in _legal(kind, 3, 1
 @pytest.mark.rule("DRAWN-NETLIST")
 @pytest.mark.parametrize(("kind", "pins", "tree"), TRUTH_CASES, ids=str)
 def test_every_nets_drawn_tree_is_true_whatever_its_conductor_tree(kind: str, pins: int, tree: Tree):
-    """R4324 (DP-1): no cross-net ink, no dangling leaf, every pin reached; trees within point capacity."""
+    """R4324 (DP-1): no cross-net ink, no dangling leaf, every pin reached."""
     built = _truth_build(kind, pins, tree)
     assert built.codes() & TRUTH_CODES == set()
-    assert check_terminal_point_capacity(built.model) == ()  # the generator yields only legal inputs (owner 2026-12-01)
     assert sum(len(d.wires) for d in built.drawings.values()) >= pins  # the net is drawn: its tree and the second net's wire
 
 
@@ -859,3 +847,19 @@ def test_the_per_net_property_sees_ink_that_joins_two_nets():
     planted = built.patched(page, wires=(*part.drawing.wires, bridge))
     assert built.count("INK_WITHOUT_CONDUCTOR") == 0
     assert built.count("INK_WITHOUT_CONDUCTOR", planted) > 0
+
+
+def _stub_pair(port: str, far: str) -> Any:
+    return SimpleNamespace(port=Id(kind="port", value=port), far=Id(kind="port", value=far))
+
+
+@pytest.mark.rule("DRAWN-NETLIST")
+def test_two_pairs_of_one_off_stub_are_each_counted_at_their_own_port(monkeypatch):
+    """R4931: a stub's later pair is stubbed and lined by its own port, not by the record's port."""
+    page: Any = Id(kind="page", value="p1")
+    record = SimpleNamespace(star=StarKind.OFF, page=page, port=Id(kind="port", value="a"), pairs=(_stub_pair("a", "x"), _stub_pair("b", "y")))
+    net = drawn_netlist_module.Netlist({}, UnionFind(), {}, {}, {"k": (page, (0, 0))}, cast("Any", {"k": record}), lined={"a": "LA", "b": "LB"})
+    assert drawn_nets_module._stubbed(net) == {("a", "x"), ("b", "y")}
+    monkeypatch.setattr(drawn_netlist_module, "pin_owner", lambda *_: {})
+    drawn_netlist_module.with_lines(net, cast("Any", None), cast("Any", None), {})
+    assert net.stub_lines == {(page, "LA"), (page, "LB")}

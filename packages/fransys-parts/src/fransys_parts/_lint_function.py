@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Finding
 
 _SYMBOL_SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+_BOX_SIDES = ("top", "bottom")
+_MIN_SPLIT = 2  # protection functions that split one device's poles
 
 
 @dataclass(slots=True)
@@ -41,7 +43,21 @@ def check_functions(data: _toml.Table, path: str, origins: _toml.Origins) -> lis
             continue
         findings.extend(_check_function_entry(entry, path, line, state, index))
         findings.extend(_ratings.check_function_tables(entry, path, origins, index, line))
+    findings.extend(_split_protection(data, path, origins))
     return [*findings, *_joins.check(functions, path, origins), *_port_connector.refusals(functions, path, origins)]
+
+
+def _split_protection(data: _toml.Table, path: str, origins: _toml.Origins) -> list[Finding]:
+    """`PROTECTION_POLES_SPLIT`: two or more `protection` functions with no part-level `operated_by` (R4745 M3)."""
+    part = data.get("part")
+    if isinstance(part, dict) and "operated_by" in part:
+        return []
+    kinds = [(i, e) for i, e in enumerate(data["function"]) if isinstance(e, dict) and e.get("kind") == "protection"]
+    if len(kinds) < _MIN_SPLIT:
+        return []
+    names = ", ".join(repr(e.get("name")) for _, e in kinds)
+    text = f"protection functions {names} split one device's poles: write one protection function with one port pair per pole"
+    return [_toml.finding("PROTECTION_POLES_SPLIT", path, origins.get(("function", kinds[1][0]), 1), text)]
 
 
 def _check_function_entry(entry: _toml.Table, path: str, line: int, state: _FunctionState, index: int) -> list[Finding]:
@@ -65,10 +81,10 @@ def _check_function_entry(entry: _toml.Table, path: str, line: int, state: _Func
 def _check_box_side(entry: _toml.Table, path: str, line: int) -> list[Finding]:
     """`ENUM_VALUE`: `box_side` is `top` or `bottom` (model-0449); names the function and the two words."""
     side = entry.get("box_side")
-    if side is None or side in ("top", "bottom"):
+    if side is None or side in _BOX_SIDES:
         return []
     text = f"function {entry.get('name')!r}: box_side must be 'top' or 'bottom', not {side!r}"
-    return [_toml.finding("ENUM_VALUE", path, line, text)]
+    return [_toml.finding("ENUM_VALUE", path, line, text, subject="box_side", valid=", ".join(_BOX_SIDES))]
 
 
 def _check_name_and_symbol(entry: _toml.Table, path: str, line: int, state: _FunctionState) -> list[Finding]:

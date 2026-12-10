@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import built as built_once
 from fransys.colours import BU
 
 from fransys_model.derive import page_title, page_title_forms
@@ -32,7 +33,7 @@ def _build(root: Path) -> Model:
         fr.series(k2.coil[pin], k3.coil[pin], wire=("WH", 0.75))
     cover = root / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)).model
+    return built_once(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)).model
 
 
 def _forms(model: Model) -> tuple[str, ...]:
@@ -70,7 +71,7 @@ def test_a_page_with_no_block_reads_its_designations_once_each_in_drawn_order(
     fr.series(sig[2].inner, h1.lamp["2"], wire=("WH", 0.75))
     cover = tmp_path / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    built = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover))
+    built = built_once(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover))
     assert _forms(built.model) == ("-X1, -H1",)
 
 
@@ -89,7 +90,7 @@ def _strip_model(tmp_path: Path, *, strips: int) -> Model:
         fr.series(h1.lamp["2"], x1.run("RET", 1)[1].inner, wire=("WH", 0.75))  # lamp pin 2 returns to X1, not X2: no pin left open
     cover = tmp_path / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)).model
+    return built_once(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)).model
 
 
 def test_a_terminal_stands_as_its_strip_once(tmp_path: Path) -> None:
@@ -139,7 +140,9 @@ def test_one_label_under_two_unit_prefixes_stands_in_one_place_on_every_sheet(tm
     fr.series(cab.X2[2].outer, h3.lamp["1"], wire=(BU, 0.5))
     cover = tmp_path / "cover.md"
     cover.write_text("# Plant\n", encoding="utf-8")
-    built = fr.build(d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover), fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
+    built = built_once(
+        d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover), fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    )
     titles = [page_title(built.model, page) for page in layout_of(built.model, Page).values()]
     assert "Alpha, Bravo, Charlie" in titles, titles
     assert "INK_WITHOUT_CONDUCTOR" not in {f.code for f in fr.check(built)}  # KI-1377 guard

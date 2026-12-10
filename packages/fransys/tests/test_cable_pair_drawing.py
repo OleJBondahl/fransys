@@ -4,16 +4,14 @@ One strip `X1` and a motor `M1` joined by `W1` of a 2x2x0.75 part with a screen 
 Cores 1 and 2 (pair P1) are wired, cores 3 and 4 (pair P2) are spares parked on `X1`, the two screens land on `X1` too.
 """
 
-import functools
-
 import fransys as fr
+from _factory import built
 from fransys_render import cable_blocks
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_cables
 
 
-@functools.cache
 def _model():
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)
@@ -24,7 +22,7 @@ def _model():
     w1.spare(3, at=x1[7])
     w1.spare(4, at=x1[4])
     w1.spare()
-    return fr.build(d).model
+    return built(d).model
 
 
 def _open_wires(model):
@@ -59,7 +57,7 @@ def test_a_cable_with_no_open_core_writes_no_open_core_wire():
     w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=5)
     w1.core(1, x1[1], h1[1])
     w1.core(2, x1[2], h1[2])
-    model = fr.build(d).model
+    model = built(d).model
     cables = lay_out_cables(model, LIBRARY)[0]
     assert not _open_wires(model)
     assert ">spare<" not in dict(cable_blocks(model, cables, LIBRARY)).popitem()[1]

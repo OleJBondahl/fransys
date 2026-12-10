@@ -1,12 +1,10 @@
 """`core_list_rows` reads the ends off `cable_rows` and `open_core_rows` (CO3, CO4, model-0214)."""
 
-from functools import cache
-
 import fransys as fr
+from _factory import built
 from fransys.colours import BU
 
 
-@cache
 def _model() -> fr.Model:
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)
@@ -16,7 +14,7 @@ def _model() -> fr.Model:
     w1.spare(3, at=x1[7])
     w1.spare()
     fr.series(h1[2], x1[2], wire=(BU, 0.75))
-    return fr.build(d).model
+    return built(d).model
 
 
 def test_rows_are_by_core_number_with_the_ends_of_the_cable_and_open_core_rows() -> None:

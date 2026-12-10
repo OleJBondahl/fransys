@@ -33,7 +33,7 @@ def _ungrouped_rack_x(do_position: int, di_position: int) -> dict[Any, Any]:
     di = d.item("DEMO-PLC-DI-2", designation="KE2", name="di", parent=rack, position=di_position)
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=cabinet)
     k2 = d.item("DEMO-RLY-2CO-24", designation="K2", at=cabinet)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     wire(do.fn("do_1")["1"], k1.fn("coil")["A1"])
     wire(do.fn("do_2")["2"], k1.fn("coil")["A2"])
     wire(di.fn("di_1")["1"], k2.fn("co_1")["14"])

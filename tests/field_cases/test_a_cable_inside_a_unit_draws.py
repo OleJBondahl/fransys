@@ -3,10 +3,10 @@ The bug: `fr.build` raised `SchemaError` in `harness_line_ends`, which read only
 Fixed by the rule, no record named: a cable's line ends are one fact wherever it sits (`unit_cables`)."""
 
 import tempfile
-from functools import cache
 from pathlib import Path
 
 import fransys as fr
+from _factory import folded
 from _field_designs import fc_design
 from _field_shared import relay_cab
 from _model_build_cover import cabinet_document
@@ -15,7 +15,7 @@ from fransys_model.derive import harness_line_ends
 from fransys_model.vocab.tables import items
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     """Built in the tests' bodies, so a build error is a test FAILURE, not a fixture error."""
     with tempfile.TemporaryDirectory() as tmp:

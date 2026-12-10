@@ -11,7 +11,7 @@ from fransys_author.surface import Design, design
 from fransys_model.vocab import Conductor, WireFacet, WireRowHint
 
 _ROWS = "RD BK GNYE BN BK GY BU WH WH WH WH"  # DEFAULT_ROWS in order (WM1)
-# Recorded from main (detail.wire at 7257c3f06) before the call was deleted: (record, ends, colours, gauge).
+# Recorded from main (detail.wire at 7257c3f06) before the call was deleted: (record, ends, colours, cross_section).
 _OLD = {
     "pair": [("facet", "H1.1-X1.1", "BK", "0.75"), ("wire", "H1.1-X1.1", None, None)],
     "chain_size": [
@@ -45,9 +45,9 @@ def _records(d: Design) -> list[tuple[str, str, str | None, str | None]]:
         if isinstance(r, Conductor):
             found.append(("wire", _ends(r.key), None, None))
         elif isinstance(r, WireFacet):
-            found.append(("facet", _ends(r.key), r.colour, str(r.gauge_mm2)))
+            found.append(("facet", _ends(r.key), r.colour, str(r.cross_section_mm2)))
         elif isinstance(r, WireRowHint):
-            found.append(("hint", _ends(r.key), " ".join(s.colour for s in r.rows.values()), str(r.gauge_mm2)))
+            found.append(("hint", _ends(r.key), " ".join(s.colour for s in r.rows.values()), str(r.cross_section_mm2)))
     return sorted(found, key=repr)
 
 

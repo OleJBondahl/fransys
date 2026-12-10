@@ -5,6 +5,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import built as door
 from fransys_render import bridge_pieces, cable_blocks, diagram_sheets, sheets
 
 from electrical_symbols import LIBRARY
@@ -40,7 +41,7 @@ def built(tmp_path_factory: pytest.TempPathFactory):
     d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="d")
     d.revision(1, date="2026-01-01", text="first", created="AB")
     unit = d.add(_unit, "U1")
-    result = fr.build(
+    result = door(
         d,
         fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover),
         fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, unit, cover=cover),
@@ -87,7 +88,7 @@ def test_a_build_makes_its_library_once_for_the_build_and_every_write(tmp_path, 
     d = fr.design("demo_parts")
     d.add(_unit, "U1")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    result = fr.build(d, fr.document(preset, "lib-value", cover=cover))
+    result = door(d, fr.document(preset, "lib-value", cover=cover), fresh=True)
     assert result.library is not None
     fr.write(result, tmp_path / "out", intermediates=tmp_path / "tmp")
     fr.write(result, tmp_path / "out")

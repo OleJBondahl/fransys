@@ -13,5 +13,5 @@ voltage = [{ nom = "500 V", at = ["AC"] }]
 [cable_product]
 core_count = 8
 core_colours = ["BN", "BU", "BK", "GY", "WH", "VT", "OG", "RD"]
-gauge_mm2 = "0.75"
+cross_section_mm2 = "0.75"
 shielded = false

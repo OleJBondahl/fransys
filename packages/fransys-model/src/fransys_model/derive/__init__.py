@@ -251,7 +251,7 @@ from .lookups import (
     unit_chain,
 )
 from .loose import function_is_loose
-from .marker_targets import widest_target_line
+from .marker_targets import target_lines, widest_target_line
 from .marker_text import reference_targets
 from .mate_rows import mates
 from .netlist_pins import board_pins, pin_text
@@ -469,6 +469,7 @@ from .rows_overview import (
 )
 from .rows_overview_view import ViewBox, ViewLine, ViewMember, ViewRows
 from .rows_page import ListKey, PageForm, PagePreset
+from .rows_page_index import PageIndexRow, page_index_rows
 from .rows_pin_views import PinMate, PinView
 from .rows_plc import (
     CdpChannel,
@@ -502,7 +503,6 @@ from .rows_sheet import (
     diagram_sheet_key,
     sheet_key_text,
 )
-from .rows_sheet_index import SheetIndexRow, sheet_index_rows
 from .rows_sheet_pages import (
     DocumentSheets,
     FieldForms,
@@ -650,6 +650,7 @@ __all__ = [
     "OverviewStub",
     "PageForm",
     "PageId",
+    "PageIndexRow",
     "PagePreset",
     "ParallelRow",
     "PartFunctionRow",
@@ -683,7 +684,6 @@ __all__ = [
     "SheetBackground",
     "SheetFrame",
     "SheetGroup",
-    "SheetIndexRow",
     "SheetKey",
     "SheetPage",
     "SheetRow",
@@ -984,6 +984,7 @@ __all__ = [
     "owned_contacts",
     "page_destination",
     "page_headings",
+    "page_index_rows",
     "page_kinds",
     "page_order_key",
     "page_preset",
@@ -1093,7 +1094,6 @@ __all__ = [
     "set_location",
     "set_unit",
     "sheet_frame",
-    "sheet_index_rows",
     "sheet_key_text",
     "sheet_title_text",
     "sheets",
@@ -1127,6 +1127,7 @@ __all__ = [
     "tag_text",
     "takes_energy",
     "takes_parents_designation",
+    "target_lines",
     "template_gender",
     "template_throws",
     "terminal_items",

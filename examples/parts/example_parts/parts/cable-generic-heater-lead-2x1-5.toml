@@ -13,5 +13,5 @@ class_code = "W"
 [cable_product]
 core_count = 2
 core_colours = ["BN", "BU"]
-gauge_mm2 = "1.5"
+cross_section_mm2 = "1.5"
 shielded = false

@@ -5,7 +5,7 @@ schema = 2
 # 4x2xAWG22/1 solid, S/FTP shielded (foil per pair + overall copper braid; the shield is not a
 # core, per E3). Core colours in T568B pin order (1-8): white/orange, orange, white/green, blue,
 # white/blue, green, white/brown, brown, written as IEC 60757 codes (WHOG, OG, WHGN, BU, WHBU,
-# GN, WHBN, BN). gauge_mm2 "0.33" is the nominal cross-section of a solid
+# GN, WHBN, BN). cross_section_mm2 "0.33" is the nominal cross-section of a solid
 # AWG22 conductor (~0.326 mm2), converted from the datasheet's AWG figure since the contract
 # field is metric.
 [part]
@@ -18,5 +18,5 @@ class_code = "W"
 [cable_product]
 core_count = 8
 core_colours = ["WHOG", "OG", "WHGN", "BU", "WHBU", "GN", "WHBN", "BN"]
-gauge_mm2 = "0.33"
+cross_section_mm2 = "0.33"
 shielded = true

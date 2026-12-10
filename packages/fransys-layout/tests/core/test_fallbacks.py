@@ -16,6 +16,7 @@ from options_fixtures import core_options
 
 from fransys_layout.core import PinRef
 from fransys_layout.core.clearance import Keep
+from fransys_layout.core.fallback import announced
 from fransys_layout.core.flow_values import Attach, CrossLink
 from fransys_layout.core.outputs import Refused
 from fransys_layout.core.solve import solve
@@ -59,13 +60,6 @@ def test_a_refused_link_gets_a_tag_pair_and_a_wire_as_reference_info(monkeypatch
     assert [e.pin for e in tag.ends] == [*ENDS]
     assert not [f for f in layout.findings if f.code == "MARKER_UNPLACED"]  # the cut planned the pair, so placement reserved its room
     assert [f.code for f in layout.findings if f.subject == "n3"].count("WIRE_AS_REFERENCE") == 1
-
-
-def test_a_refusal_without_ends_draws_no_tag_and_no_info(monkeypatch) -> None:
-    _refusing(monkeypatch, None)
-    layout = _solved()
-    assert not [r for r in layout.references if r.net == "n3" and r.kind is RefKind.TAG]
-    assert "WIRE_AS_REFERENCE" not in [f.code for f in layout.findings]
 
 
 def _rounds(monkeypatch, *, lose_first: bool) -> int:
@@ -141,6 +135,12 @@ def test_a_lone_rest_end_of_a_split_net_keeps_its_wire_to_one_lost_end() -> None
     assert [(ln.tagged, [x.pin for x in ln.ends]) for ln in out] == [(False, [b, c]), (False, [a, b])]
 
 
+def test_a_refused_carries_its_ends_by_construction() -> None:
+    """LOOP-P6 ONE-DOOR (R2654): no Refused without ends reaches the loop or the fallback, so neither drops one silently."""
+    with pytest.raises(TypeError):
+        Refused("n")  # ty: ignore[missing-argument] the call under test: ends is required
+
+
 @pytest.mark.rule("MARKER-STANDS-BLOCKED")
 def test_a_case_of_two_rounds_files_one_marker_stood_blocked_per_stood_marker(monkeypatch) -> None:
     """Only the last round's markers are reported: a wall under every slot stands each marker blocked in both rounds, and each is reported once."""
@@ -163,3 +163,15 @@ def test_a_case_of_two_rounds_files_one_marker_stood_blocked_per_stood_marker(mo
     assert stood
     assert len(stood) == len(rnd.markers)
     assert len({(f.page, f.subject, f.text) for f in stood}) == len(stood)
+
+
+def test_a_join_the_cut_leaves_apart_is_a_reference_but_not_announced_as_a_lost_path() -> None:
+    """LOOP-P6 ONE-DOOR (R2654): an `unjoined` pair stands as a reference, and only a conductor the router lost is announced."""
+    prob = ring_beside_a_tall_chain()
+    pair = (PinRef("lamp", "s"), PinRef("a", "n"))
+    cut = cut_of(prob, OPTIONS)
+    cut = replace(cut, spec=replace(cut.spec, unjoined=(("n1", pair),)))
+    rnd = loop_stage.route_round(cut, placed_from(cut, prob, OPTIONS), prob, OPTIONS)
+    assert [{e.pin for e in r.ends} for r in rnd.refs] == [set(pair)]
+    assert announced(rnd.refs, rnd.apart) == ()
+    assert [f.code for f in announced(rnd.refs)] == ["WIRE_AS_REFERENCE"]  # a lost one, as before

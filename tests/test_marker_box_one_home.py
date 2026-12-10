@@ -16,15 +16,18 @@ def facts(request: pytest.FixtureRequest):
     return marker_box_facts(BUILDS[request.param])
 
 
+@pytest.mark.daily
 def test_layouts_drawn_box_is_the_outline_el_draws(facts) -> None:
     assert facts
     assert all(f.matched for f in facts)
 
 
+@pytest.mark.daily
 def test_the_drawn_box_is_the_marker_rules_box(facts) -> None:
     assert all(f.fit_ok for f in facts if f.fit_ok is not None)
 
 
+@pytest.mark.daily
 def test_the_pdf_link_area_is_the_outline_one_gap_out(facts) -> None:
     assert all(f.pdf_ok for f in facts if f.pdf_ok is not None)
     assert any(f.pdf_ok for f in facts)

@@ -15,6 +15,7 @@ def _codes(case: str) -> Counter[str]:
     return Counter(f.code for f in run.observed(case).result.findings)
 
 
+@pytest.mark.daily
 @pytest.mark.private_input  # reads internal/ (R462)
 @pytest.mark.parametrize(
     ("case", "references"), [("panel_di16p", 0), ("machine_panel", 0)]

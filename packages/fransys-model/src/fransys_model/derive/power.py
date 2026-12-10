@@ -76,9 +76,15 @@ def _unflagged_pe_terminal_port(model: Model, port: Id[Port]) -> bool:
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def _wired_to_pe_terminal(model: Model) -> frozenset[Id[Port]]:
-    """The pins whose drawn conductor ends at an unflagged PE terminal: that wire is drawn, so the pin stands no earth symbol (R4001)."""
+    """The PE-net pins that end a conductor to anything but a flagged rail terminal: that wire is drawn, so no earth symbol (R4001)."""
     ends = [conductor_ends(model, c) for c in conductors(model) if not is_bridge(model, c)]
-    return frozenset(p for one, other in ends for p, far in ((one, other), (other, one)) if _unflagged_pe_terminal_port(model, far))
+    rail = {p for pair in ends for p in pair if is_rail_terminal(model, item_of_port(model, p))}
+    return frozenset(
+        p
+        for one, other in ends
+        for p, far in ((one, other), (other, one))
+        if on_pe_net(model, p) and far not in rail and (p not in rail or _unflagged_pe_terminal_port(model, far))
+    )
 
 
 def port_power_kind(model: Model, port: Id[Port]) -> PowerKind:

@@ -132,12 +132,13 @@ def _grid(env: RouteEnv, fixed: Sequence[Wire], texts: Sequence[Keep] = ()) -> O
 
 def _row_wrapped(env: RouteEnv, linked: frozenset[str]) -> list[CrossLink]:
     """A fan with no trunk and no arrow whose attachments stand in different rows is a link."""
-    trunked = {t.fan for t in env.trunks}
+    trunked, piece = {t.fan for t in env.trunks}, joined(env.ink)
     out = []
     for fan in env.fans.values():
         net, ends = fan.nets[0], (*fan.drivers, *fan.legs)
         pts = [pin_point(env, a.pin.sym, a.pin.pin) for a in ends]
-        if fan.lanes != 1 or fan.id in trunked or net in env.referenced or net in linked:
+        stubbed = net in env.referenced and len({piece.find(key(a.pin)) for a in ends}) == len(ends)  # no two ends joined by ink (layout-0634)
+        if fan.lanes != 1 or fan.id in trunked or stubbed or net in linked:
             continue
         if all(pts) and len({row_of(env.bands, p[1]) for p in pts if p}) > 1:
             out.append(CrossLink(net, ends))
@@ -220,7 +221,7 @@ def route_page(env: RouteEnv, fixed: Fixed | None = None) -> PageResult:
     for link in todo:
         mark_anchors(env, grid, link)
     nego = negotiate(env, grid, todo, drawn.rises)
-    lost = {lost_key(r.net, r.ends or ()): r for r in (*drawn.lost, *_lost(env, drawn, nego))}
+    lost = {lost_key(r.net, r.ends): r for r in (*drawn.lost, *_lost(env, drawn, nego))}
     wires = drawn.wires + nego.risen + tuple(w for ws in nego.routed for w in ws)
     bare = _bare_routes(env, todo)
     wanted = drawn.wires + nego.risen + tuple(w for ws in bare for w in ws)

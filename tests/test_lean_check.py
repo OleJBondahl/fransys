@@ -98,6 +98,7 @@ def test_directory_exempt_covers_an_unreasoned_site_under_it(tmp_path: Path) -> 
     assert lean_check.lean_code_gates.report_unreasoned(sites, {"pkg": "why"}) == ()
 
 
+@pytest.mark.daily
 def test_layout_has_no_unreasoned_suppression_even_without_the_exempt_entry():
     """Every layout `noqa`/`ty: ignore` carries a reason, with no `[exempt]` help."""
     layout = ROOT / "packages/fransys-layout"
@@ -179,6 +180,7 @@ def test_a_bad_ruff_exit_code_raises_instead_of_returning_empty_sections(monkeyp
 # --- limits/checker drift guard --------------------------------------------------------------
 
 
+@pytest.mark.daily
 @pytest.mark.internal_source  # reads internal/ source (R4160)
 def test_assert_limits_match_checkers_passes_for_the_real_starting_limits():
     """The hand-authored `STARTING_LIMITS` agree with every checker's own hardcoded default."""

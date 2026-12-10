@@ -199,7 +199,7 @@ class Refused:
     """
 
     net: str
-    ends: tuple[PinRef, ...] | None = None
+    ends: tuple[PinRef, ...]
 
 
 @dataclass(frozen=True, slots=True)

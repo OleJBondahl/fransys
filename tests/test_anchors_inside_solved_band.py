@@ -12,6 +12,7 @@ def layouts(request: pytest.FixtureRequest):
     return _drawn_and_layouts(request.param)[1]
 
 
+@pytest.mark.daily
 @pytest.mark.rule("PAGE-CUT")
 def test_every_anchored_outline_lies_inside_its_rows_solved_spans(layouts) -> None:
     """The spans of the row holding an anchor's pin, from its top, hold the anchored outline."""

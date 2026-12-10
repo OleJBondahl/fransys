@@ -42,6 +42,5 @@ def test_a_fanned_pe_pin_wired_to_a_units_boundary_pin_draws_both_ends(tmp_path:
     assert [f.message for f in fr.check(result) if f.code == "CONNECTION_NOT_DRAWN"] == []
     drawn = {text for drawing in drawn_pages(result.model).values() for marker in markers_in(drawing) for text in ref_texts(marker)}
     assert drawn == {"-W1 → -U1-E1:1", "-W1 ← +PLANT-A6:PE"}  # each set names the far pin: CND 0 alone passes with nothing drawn
-    (group,) = power_ends_split(result.model)  # one group of the three pins: A4 shares A6's conductor, so it is wired too
-    assert {port_designation(result.model, p) for p in group} == {"-U1-E1:1", "-A6:PE", "-A4:PE"}
-    assert not set(group) & stands(result.model).keys()
+    assert power_ends_split(result.model) == ()  # every pin ends a conductor, so none stands an earth symbol and no group is split
+    assert {port_designation(result.model, p) for p in stands(result.model)}.isdisjoint({"-U1-E1:1", "-A6:PE", "-A4:PE"})

@@ -2,6 +2,14 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](../new-in-0.23/index.md).
 
+## New in 0.23.65
+
+- A part-less external box with named pins, cabled to a unit, now draws its connection. The CONNECTION_NOT_DRAWN refusal of 0.23.64 (KI-1648) is gone.
+- One rule decides when a PE-net pin gets an earth symbol. A pin whose drawn conductor ends anywhere but at a flagged rail terminal gets none.
+- A row wrap follows the drawn ink. A net stubbed to a reference is no longer wrapped across rows when ink already joins its ends.
+- When routing leaves a join apart, the pair now stands as a reference. WIRE_AS_REFERENCE is reported only for a conductor the router lost, not for every reference.
+- `hide_pe` draws unflagged PE terminals (regression since 0.23.6x); fixed in 0.23.66.
+
 ## New in 0.23.64
 
 - BREAKING: IEC terms replace three Fransys words: `gauge_mm2` is now `cross_section_mm2` in part files, `gauge=` is now `cross_section=`, and `PageKind.SHEET_INDEX` is now `PageKind.PAGE_INDEX`. `fr.elecdef` renames `Breaker` to `CircuitBreaker` and `Throw` to `ContactCircuit`. Listing version 17. See moving-to-0.24.md.
@@ -11,7 +19,6 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 - A tag box is sized from its measured ink.
 - The guide has a new page on drawings, and several guide examples are corrected.
 - A connection point with more conductors than its part states is no longer refused; a design-rule check will cover it later.
-- A part-less external box with named pins, cabled to a unit, is refused with CONNECTION_NOT_DRAWN (KI-1648); the fix follows.
 
 ## New in 0.23.63
 

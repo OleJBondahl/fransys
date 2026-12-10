@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/moving-to-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.65/guide/moving-to-0.23/">
       
       
       
@@ -924,6 +924,17 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#new-in-02365" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.65
+      </span>
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#new-in-02364" class="md-nav__link">
@@ -2082,6 +2093,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#new-in-02365" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.65
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-in-02364" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2412,6 +2434,14 @@
 
 <h1 id="moving-to-023">Moving to 0.23</h1>
 <p>This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in <a href="../new-in-0.23/">new-in-0.23.md</a>.</p>
+<h2 id="new-in-02365">New in 0.23.65</h2>
+<ul>
+<li>A part-less external box with named pins, cabled to a unit, now draws its connection. The CONNECTION_NOT_DRAWN refusal of 0.23.64 (KI-1648) is gone.</li>
+<li>One rule decides when a PE-net pin gets an earth symbol. A pin whose drawn conductor ends anywhere but at a flagged rail terminal gets none.</li>
+<li>A row wrap follows the drawn ink. A net stubbed to a reference is no longer wrapped across rows when ink already joins its ends.</li>
+<li>When routing leaves a join apart, the pair now stands as a reference. WIRE_AS_REFERENCE is reported only for a conductor the router lost, not for every reference.</li>
+<li><code>hide_pe</code> draws unflagged PE terminals (regression since 0.23.6x); fixed in 0.23.66.</li>
+</ul>
 <h2 id="new-in-02364">New in 0.23.64</h2>
 <ul>
 <li>BREAKING: IEC terms replace three Fransys words: <code>gauge_mm2</code> is now <code>cross_section_mm2</code> in part files, <code>gauge=</code> is now <code>cross_section=</code>, and <code>PageKind.SHEET_INDEX</code> is now <code>PageKind.PAGE_INDEX</code>. <code>fr.elecdef</code> renames <code>Breaker</code> to <code>CircuitBreaker</code> and <code>Throw</code> to <code>ContactCircuit</code>. Listing version 17. See moving-to-0.24.md.</li>
@@ -2421,7 +2451,6 @@
 <li>A tag box is sized from its measured ink.</li>
 <li>The guide has a new page on drawings, and several guide examples are corrected.</li>
 <li>A connection point with more conductors than its part states is no longer refused; a design-rule check will cover it later.</li>
-<li>A part-less external box with named pins, cabled to a unit, is refused with CONNECTION_NOT_DRAWN (KI-1648); the fix follows.</li>
 </ul>
 <h2 id="new-in-02363">New in 0.23.63</h2>
 <ul>
@@ -2613,7 +2642,7 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.64 documentation
+      Fransys 0.23.65 documentation
     </div>
   
   

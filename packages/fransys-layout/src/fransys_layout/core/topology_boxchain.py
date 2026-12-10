@@ -4,7 +4,8 @@ A hop is a set of nets that each join one pin of one box to one pin of another b
 end. A chain is two or more boxes whose hops form a path; each box has the hop pins facing its
 neighbours (N toward the previous box, S toward the next) and no other net but an attachment to
 a column. Its order is the run of a `Series` that holds its boxes (SERIES-PARALLEL SP3), else
-from the end whose natural key sorts first. Any other shape keeps today's flow and gets a
+from the end whose natural key sorts first; a path that faces only the other way round starts at
+its other end. Any other shape keeps today's flow and gets a
 CHAIN_REFUSED finding that names its boxes and the reason.
 """
 
@@ -14,13 +15,12 @@ from collections import defaultdict
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import natural_key
+from fransys_model.kernel import UnionFind, natural_key
 
 from .series_values import Series
 from .topology_boxtree import BoxChain, HopFacts, box_lane, pin_on, tree_column, tree_of
 from .topology_elements import NetEnd
 from .topology_fans import LaneDraft, attached_pin
-from .unionfind import UnionFind
 from .values import Finding
 
 if TYPE_CHECKING:
@@ -72,10 +72,11 @@ def _column(comp: Sequence[str], hops: Hops, given: Given, series: Sequence[Seri
     if tree is not None:
         return _other_reason(comp, hops, ends) or tree_column(tree, _hop_facts(comp, hops, ends, drawn), given)
     runs = series_runs(series)
-    reason = _refusal(comp, hops, (ends, runs), drawn)
+    faces = _hop_facts(comp, hops, ends, drawn).faces
+    reason = _refusal(comp, hops, (ends, runs), faces)
     if reason is not None:
         return reason
-    chain = _chain(_path(comp, hops, runs), hops, ends, drawn)
+    chain = _chain(_facing_path(comp, hops, runs, faces), hops, ends, drawn)
     return [box_lane(chain, ends)], {n for hop in chain.hops for n in hop}
 
 
@@ -101,7 +102,7 @@ def _components(hops: Hops) -> list[list[str]]:
         uf.union(a, b)
     groups: dict[str, list[str]] = defaultdict(list)
     for box in sorted({x for pair in hops for x in pair}, key=natural_key):
-        groups[uf.find(box)[0]].append(box)
+        groups[uf.find(box)].append(box)
     return sorted(groups.values(), key=lambda g: natural_key(g[0]))
 
 
@@ -131,8 +132,22 @@ def series_runs(series: Sequence[SeriesPart]) -> Runs:
     return out
 
 
-def _path(comp: Sequence[str], hops: Hops, runs: Runs) -> list[str]:
-    """The boxes in the order of the series run that joins them hop by hop, else from the first end.
+def _facing_path(comp: Sequence[str], hops: Hops, runs: Runs, faces: AbstractSet[tuple[str, str]]) -> list[str]:
+    """The path from its natural first end, else from its other end when only that walk faces (R4824, R4825).
+
+    Which end a path starts from is a fact of the pins' sides, so no order is decided here.
+    """
+    first = _path(comp, hops, runs)
+    other = _path(comp, hops, runs, first[-1])
+    return first if _all_face(first, faces) or not _all_face(other, faces) else other
+
+
+def _all_face(path: Sequence[str], faces: AbstractSet[tuple[str, str]]) -> bool:
+    return all(hop in faces for hop in pairwise(path))
+
+
+def _path(comp: Sequence[str], hops: Hops, runs: Runs, start: str | None = None) -> list[str]:
+    """The boxes in the order of the series run that joins them hop by hop, else from `start` (the first end).
 
     Only called on a component that is a path.
     """
@@ -140,9 +155,9 @@ def _path(comp: Sequence[str], hops: Hops, runs: Runs) -> list[str]:
         for i in range(len(run) - len(comp) + 1):
             window = run[i : i + len(comp)]
             if set(window) == set(comp) and all(_pair(a, b) in hops for a, b in pairwise(window)):
-                return list(window)
+                return [window[-k] for k in range(1, len(window) + 1)] if start == window[-1] else list(window)
     near = _neighbours(comp, hops)
-    start = min((b for b in comp if len(near[b]) == 1), key=natural_key)
+    start = start or min((b for b in comp if len(near[b]) == 1), key=natural_key)
     out, prev = [start], ""
     while len(out) < len(comp):
         out.append(next(b for b in near[out[-1]] if b != prev))
@@ -150,7 +165,7 @@ def _path(comp: Sequence[str], hops: Hops, runs: Runs) -> list[str]:
     return out
 
 
-def _refusal(comp: Sequence[str], hops: Hops, given: tuple[Ends, Runs], drawn: Mapping[str, Sym]) -> str | None:
+def _refusal(comp: Sequence[str], hops: Hops, given: tuple[Ends, Runs], faces: AbstractSet[tuple[str, str]]) -> str | None:
     """Why the component is no chain of boxes, or None when it is one."""
     ends, runs = given
     near = _neighbours(comp, hops)
@@ -161,9 +176,9 @@ def _refusal(comp: Sequence[str], hops: Hops, given: tuple[Ends, Runs], drawn: M
     other = _other_reason(comp, hops, ends)
     if other is not None:
         return other
-    path = _path(comp, hops, runs)
+    path = _facing_path(comp, hops, runs, faces)
     for a, b in pairwise(path):
-        if not _facing(a, b, hops, ends, drawn):
+        if (a, b) not in faces:
             return f"not one column: the pins of {a} and {b} do not face (N up, S down)"
     return None
 

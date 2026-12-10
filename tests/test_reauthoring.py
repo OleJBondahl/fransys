@@ -61,7 +61,7 @@ def _reauthor(catalogue: Draft) -> Draft:
     es = d.group("ES", "invented ES")
 
     x1, x2, x3, x4 = d.strip("X1"), d.strip("X2"), d.strip("X3"), d.strip("X4")
-    wire = d.wiring(colour="blue", gauge="0.75")
+    wire = d.wiring(colour="blue", cross_section="0.75")
 
     # -- =SUP: feed terminal, fuse, rail terminal, one chain --
     feed = x1.terminal("EX-TERMINAL-2.5", group=sup)

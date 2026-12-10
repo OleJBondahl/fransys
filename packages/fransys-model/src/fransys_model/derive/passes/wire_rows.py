@@ -121,17 +121,17 @@ def _unresolved(model: Model, hint: WireRowHint, conductor: Conductor, why: str)
 def _facet(model: Model, hint: WireRowHint, conductor: Conductor, row: WiringRow) -> WireFacet | str:
     """The facet the hint's table gives `row`, or why it cannot; a wire with no size takes the `[wiring]` control size."""
     spec = hint.rows[row.value]
-    gauge = hint.gauge_mm2 if hint.gauge_mm2 is not None else spec.gauge_mm2
-    if gauge is None and hint.power:
+    cross_section = hint.cross_section_mm2 if hint.cross_section_mm2 is not None else spec.cross_section_mm2
+    if cross_section is None and hint.power:
         return f"row {row.value} is on a power path, which has no default size: give its size with wire="
-    gauge = wiring_form_of(model).control_size_mm2 if gauge is None else gauge
+    cross_section = wiring_form_of(model).control_size_mm2 if cross_section is None else cross_section
     key = (*conductor.key, "facet")
     return WireFacet(
         id=make_id(WireFacet, key),
         key=key,
         subject=conductor.id,
         colour=spec.colour,
-        gauge_mm2=gauge,
+        cross_section_mm2=cross_section,
         length_mm=None,
         label=hint.label,
     )

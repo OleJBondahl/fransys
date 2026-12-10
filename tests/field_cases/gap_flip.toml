@@ -93,10 +93,10 @@
 
 "test_a_terminal_of_a_unit_set_cut_across_pages_is_drawn_on_each_page.py::test_a_terminal_wired_to_relays_on_two_pages_is_drawn_on_each" = "GAP-FLIP-647"  # KI-647 TERMINAL-PAGE-COPY (WIRE-29): the terminal is drawn once, the far page carries stubs
 "test_a_fed_unit_flags_its_boundary_strip_as_a_rail_without_a_source_inside.py::test_the_unit_alone_files_no_rail_without_potential_and_draws_the_power_symbol" = "GAP-FLIP-649"  # KI-1471 RAIL-IDENTITY-KEY: the unit alone reads no potential for its fed boundary rail (R3822)
-"test_a_recut_that_puts_a_switch_fan_on_one_page_draws_every_connection.py::test_motors_inside_the_unit_draw_without_an_error" = "GAP-FLIP-1614"  # KI-1614 EARTH-FAN-NO-CELL: NO_CELL on X5 PE:1 once the flagged PE run is drawn as a rail (R4678)
-"test_a_recut_that_puts_a_switch_fan_on_one_page_draws_every_connection.py::test_the_route_and_reference_loop_settles_on_a_cut_fan" = "GAP-FLIP-1615"  # KI-1615 LABEL-ROOM-DENSE: LABEL_NO_ROOM 0 to 4 on the dense wired-PE page (R4678)
 "test_d_earth_to_a_pe_strip_terminal_draws_the_terminal.py::test_the_motor_pe_on_a_flagged_rail_draws_one_symbol_that_prints_its_terminal" = "GAP-FLIP-1616"  # KI-1471 RAIL-IDENTITY-KEY witness (R4688): the motor PE on a flagged rail prints no terminal text today (expected: -X1:PE:1)
 
+"test_a_partless_external_box_with_named_pins_cabled_to_a_unit_finds_a_pose.py::test_the_earth_conductor_of_a_box_pin_is_drawn_to_both_its_ends" = "GAP-FLIP-1619"  # KI-1619 MIXED-KIND-NET (R4873): the earth conductor to U1-PE:1 is drawn nowhere
+"test_a_partless_external_box_with_named_pins_cabled_to_a_unit_finds_a_pose.py::test_the_builds_report_no_connection_not_drawn" = "GAP-FLIP-1648"  # KI-1648 DRAWN-CLAIM-GAP-FOLLOW (R4904): 2 CONNECTION_NOT_DRAWN in each of 7 builds
 
 [raises]
 "test_power_symbol_row_keeps_one_height.py::test_the_ground_row_keeps_one_height" = "StopIteration"

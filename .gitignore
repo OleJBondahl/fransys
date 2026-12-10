@@ -9,7 +9,6 @@ htmlcov/
 .eggs/
 secret_external/
 dist/
-claude-tools/
 .fransys/
 examples/staged/
 .superpowers/

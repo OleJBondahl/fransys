@@ -44,7 +44,7 @@ _REASONED_ENTRY_RE = re.compile(r"^_\.(\w+)  # (FIELDS|DICT|OTHER|TESTS) (\S+):(
 # owner 2026-10-07: ceilings may rise; cleanup round lowers
 # 77: CLEANUP-CEILINGS-2 dropped 58 entries a per-package run without the whitelist never flags
 # +61: CORE-WAVE0 contract fields, read by later stages; cleanup round lowers
-# +3: KeepWhole item_boxes, pole_groups, line_units (EL-GATES-FACTS), 2026-10-15
+# +2: KeepWhole item_boxes, line_units (EL-GATES-FACTS), 2026-10-15
 # +3: Natural.keepout, cut_x, cut_y (SYMDEF-SLOTS-WS Part 4), read by the first engine switch's
 # builder; cleanup round lowers
 # +3: DrawnSymbol orient, tint, muted (O3-SCENE), read when render draws the scene

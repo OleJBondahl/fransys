@@ -16,7 +16,7 @@ from fransys_model.kernel import natural_key
 from .anchors import MARKED, Stood, anchor_pages, page_keeps
 from .clearance import Keep, clear, own_end, through_keeps
 from .errors import CoreError
-from .geometry import inset, inside, marker_box, overlaps
+from .geometry import inset, inside, marker_box, overlaps, tag_lines_of
 from .hang_levels import staggered
 from .net_keys import net_of_key
 from .outputs import Demand, Marker
@@ -55,7 +55,8 @@ def stand_ref(env: MarkEnv, ref: Ref) -> list[tuple[Marker, Stand]]:
     stands = [end_stand(env, ref, e, i) for i, e in enumerate(ends)]
     out = []
     for end, st in zip(ends, stands, strict=True):
-        mk = Marker(ref.net, kind_of(ref), end.page, st.x, st.y, st.end, st.orient, ref.cut, end.also, end.far, end.stand, st.span)
+        lines = tag_lines_of(env.options, len(ref.ends)) if kind_of(ref) is RefKind.TAG else 0
+        mk = Marker(ref.net, kind_of(ref), end.page, st.x, st.y, st.end, st.orient, ref.cut, end.also, end.far, end.stand, st.span, lines=lines)
         out.append((mk, st))
     return out
 
@@ -101,7 +102,13 @@ def _lanes(m: Marker, st: Stand, keeps: Sequence[Keep], ctx: tuple[Options, froz
     box, axis = marker_box(m, options), 0 if st.side in "EW" else 1
     lo, hi = (box.y, box.y + box.h) if axis == 0 else (box.x, box.x + box.w)
     other = 1 - axis
+    stands = [k for k in keeps if k.kind == "marker"]
     ends = [(k.owner, e) for k in keeps if k.kind == "wire" and k.owner in bundle and k.owner != m.net for e in k.ends]
+    ends = [
+        (net, e)
+        for net, e in ends
+        if not any(s.net == net and s.box.x <= e[0] <= s.box.x + s.box.w and s.box.y <= e[1] <= s.box.y + s.box.h for s in stands)
+    ]
     return tuple(dict.fromkeys(c for c in ends if c[1][axis] == (m.x, m.y)[axis] and lo <= c[1][other] <= hi and c[1][other] != (m.x, m.y)[other]))
 
 
@@ -131,11 +138,16 @@ def _along(lead: Box, k: Keep) -> bool:
     return flat and min(a1, b1) > max(a0, b0)
 
 
+def _ends_on(m: Marker, k: Keep) -> bool:
+    """True for a wire keep that the lead's far end lies on: a T with no dot (R4793)."""
+    return k.kind == "wire" and k.box.x <= m.x <= k.box.x + k.box.w and k.box.y <= m.y <= k.box.y + k.box.h
+
+
 def _lead_hit(m: Marker, st: Stand, keeps: Sequence[Keep], mine: frozenset[str]) -> tuple[Keep, ...]:
-    """The bodies but its own pin symbol's and the foreign wires that the lead from the stand to the slot passes or runs along (R2282, R4767)."""
+    """The bodies but its own pin symbol's and the foreign wires the lead passes, runs along or ends on (R2282, R4767, R4793)."""
     lead = Box(min(m.x, st.x), min(m.y, st.y), abs(m.x - st.x), abs(m.y - st.y))
     bodies = through_keeps(lead, [k for k in keeps if k.kind == "body" and k.owner != m.end.sym], ((st.x, st.y), (m.x, m.y)), frozenset(), {})
-    return (*bodies, *(k for k in keeps if k.owner not in mine and _along(lead, k)))
+    return (*bodies, *(k for k in keeps if k.owner not in mine and (_along(lead, k) or (lead.w + lead.h > 0 and _ends_on(m, k)))))
 
 
 class Standing(NamedTuple):

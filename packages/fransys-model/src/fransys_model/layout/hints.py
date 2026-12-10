@@ -62,27 +62,3 @@ class SymbolChoice:
         if chosen != 1:
             msg = f"a symbol choice selects by exactly one of function, template, part and kind, not {chosen}"
             raise SchemaError(msg, kind="layout.symbol_choice", record_id=holder_of(self))
-
-
-@record(kind="layout.pole_group")
-class PoleGroup:
-    """Draw these one-pole contacts of one device as one multi-pole symbol (`fr.poles`).
-
-    `functions` is the pole order the author gave, pole 1 first; a function is listed once.
-    With `selector`, the throws of a changeover group face the line (author-0046, layout-0227).
-    """
-
-    id: Id[PoleGroup]
-    key: AuthoringKey
-    functions: tuple[Id[Function], ...]
-    selector: bool = False
-    ext: frozendict[str, Value] = frozendict()
-
-    def __post_init__(self) -> None:
-        """Refuse an empty group and a function listed twice; the order is kept."""
-        functions = self.functions
-        if type(functions) is not tuple or not all(type(one) is Id for one in functions):
-            return
-        if not functions or len(set(functions)) != len(functions):
-            msg = "a pole group lists one function or more, each once"
-            raise SchemaError(msg, kind="layout.pole_group", record_id=holder_of(self))

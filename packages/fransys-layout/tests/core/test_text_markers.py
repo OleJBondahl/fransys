@@ -37,6 +37,7 @@ from fransys_layout.core.text_ends import (
 from fransys_layout.core.text_markers import (
     Standing,
     _all_keeps,
+    _lanes,
     _lead_hit,
     _missed,
     _moved,
@@ -343,19 +344,6 @@ def test_the_spilled_pair_overlaps_without_the_levels() -> None:
     assert not overlaps(_box_of(staggered[0]), _box_of(staggered[1]))
 
 
-def test_a_tag_whose_drawn_box_leaves_the_page_gives_the_room_demand() -> None:
-    """OUT_OF_PAGE (bank:71): a tag is placed by its plain box and drawn stretched (R543); the page test is on the drawn box."""
-    plain = OPTIONS.marker_boxes[None, "tag"].footprint
-    tall_tag = MarkerBoxes(plain, {o: Box(b.x, b.y - 60, b.w, b.h + 60) for o, b in plain.items()})
-    tall = replace(OPTIONS, marker_boxes={**OPTIONS.marker_boxes, (None, "tag"): tall_tag})
-    pairs = stand_ref(_pair_env(), _pair_ref())
-    assert isinstance(_stag(pairs, tall, AREA, {}, {})[0], Marker)
-    top = min(marker_box(m, tall).y for m, _ in pairs)
-    up = [(replace(m, y=m.y - top + 5), replace(st, y=st.y - top + 5)) for m, st in pairs]
-    assert all(inside(marker_box(m, tall), AREA) and not inside(marker_box(m, tall, drawn=True), AREA) for m, _ in up)
-    assert all(isinstance(k, Demand) for k in _stag(up, tall, AREA, {}, {}))
-
-
 @pytest.mark.parametrize(("kind", "drop"), [(RefKind.TAG, "the whole pair is dropped"), (RefKind.STUB, "this end is dropped")])
 def test_a_marker_with_no_slot_gives_the_room_demand_of_its_owner_and_its_finding_says_so(kind: RefKind, drop: str) -> None:
     """Layout-0559 (R436): a box off the page is no slot; the marker gives the room above its owner, never None. KI-912: its finding names
@@ -423,7 +411,7 @@ def test_an_arrow_and_a_copy_of_two_sides_that_meet_stay_at_their_anchors() -> N
 
 def test_two_markers_of_different_nets_on_different_sides_of_one_corner_cell_do_not_overlap() -> None:
     """KI-1006 (R4030): a placed marker's box is a keep for the markers after it, so text never prints over text (R2647)."""
-    up = Marker("a", RefKind.TAG, 1, 100, 200, PIN, "R270")  # box above its pin
+    up = Marker("a", RefKind.TAG, 1, 100, 200, PIN, "R270", lines=1)  # box above its pin
     beside = Marker("b", RefKind.STUB, 1, 96, 160, PinRef("S", "q"), "R0")  # box east of its pin, across the tag's box
     pairs = [(up, Stand(100, 200, PIN, "R270", "N")), (beside, Stand(96, 160, beside.end, "R0", "E"))]
     assert overlaps(_box_of(up), _box_of(beside))
@@ -761,7 +749,7 @@ def test_a_stub_slot_whose_lead_runs_through_a_body_is_refused() -> None:
 @pytest.mark.rule("MARKER-STAGGER")
 def test_markers_on_neighbouring_rows_whose_boxes_overlap_stand_one_box_apart() -> None:
     """KI-360: two markers whose across coordinate differs (200, 208) but whose boxes overlap are one group."""
-    a, b = (Marker(n, RefKind.TAG, 3, x, y, PIN, "R0") for n, x, y in (("a", 200, 500), ("b", 208, 508)))
+    a, b = (Marker(n, RefKind.TAG, 3, x, y, PIN, "R0", lines=1) for n, x, y in (("a", 200, 500), ("b", 208, 508)))
     pairs = [(a, Stand(200, 500, PIN, "R0", "E")), (b, Stand(208, 508, PIN, "R0", "E"))]
     assert overlaps(_box_of(a), _box_of(b))
     got = _all(_stag(pairs, OPTIONS, AREA, {}, {}))
@@ -973,18 +961,13 @@ def test_a_tag_pair_whose_second_end_has_no_clear_slot_inside_the_page_stands_wh
 
 
 @pytest.mark.rule("G06-WIRES")
-def test_a_tag_whose_drawn_box_meets_a_label_steps_off_it() -> None:
-    """R3829: a label is ink the marker's drawn box clears; the plain box alone hid it from the slot test."""
-    footprint = OPTIONS.marker_boxes[None, "tag"].footprint
-    tall_tag = MarkerBoxes(footprint, {o: Box(b.x, b.y - 60, b.w, b.h + 60) for o, b in footprint.items()})
-    tall = replace(OPTIONS, marker_boxes={**OPTIONS.marker_boxes, (None, "tag"): tall_tag})
+def test_a_tag_whose_box_meets_a_label_steps_off_it() -> None:
+    """R3829: a label is ink the marker's box clears."""
     (marker, stand), *_ = stand_ref(_pair_env(), _pair_ref())
     marker, stand = replace(marker, y=marker.y + 400), replace(stand, y=stand.y + 400)
-    plain, drawn = marker_box(marker, tall), marker_box(marker, tall, drawn=True)
-    assert drawn != plain
-    label = Keep("", Box(drawn.x, drawn.y + 4, drawn.w, 4), "text", "L:text")
-    assert not overlaps(plain, label.box)
-    got = stagger([(marker, stand)], tall, AREA, {1: [label]}, {})[0].marker
+    box = marker_box(marker, OPTIONS)
+    label = Keep("", Box(box.x, box.y + 4, box.w, 4), "text", "L:text")
+    got = stagger([(marker, stand)], OPTIONS, AREA, {1: [label]}, {})[0].marker
     assert got is not None
     assert got != marker
 
@@ -994,7 +977,7 @@ def test_a_mating_stub_keeps_its_port_beside_a_tag_on_its_side() -> None:
     """case (2,2) pin 2: a tag whose box meets the mating stub's on its side; the stub stays on its port, a node, not a level out."""
     ref = Ref("n", RefKind.STUB, (RefEnd(1, None, PIN),))
     [(stub, st)] = stand_ref(_mating_env(), ref)
-    tag = replace(stub, kind=RefKind.TAG)
+    tag = replace(stub, kind=RefKind.TAG, lines=1)
     assert st.mating
     got = _stag([(tag, replace(st, mating=False)), (stub, st)], OPTIONS, AREA, {}, {})
     assert got[1] == stub
@@ -1094,4 +1077,38 @@ def test_a_slot_or_lead_that_meets_a_foreign_wire_is_refused_for_every_marker_ki
     along = foreign._replace(box=Box(stand.x + 8, stand.y, 16, 0), ends=((stand.x + 8, stand.y), (stand.x + 24, stand.y)))
     assert _lead_hit(lead, stand, [along], frozenset({marker.net})) == (along,)
     assert _lead_hit(lead, stand, [across], frozenset({marker.net})) == ()
+    tee = foreign._replace(box=Box(lead.x, lead.y - 8, 0, 16), ends=((lead.x, lead.y - 8), (lead.x, lead.y + 8)))  # R4793: the lead's end on a wire
+    assert _lead_hit(lead, stand, [tee], frozenset({marker.net})) == (tee,)
+    assert _lead_hit(lead, stand, [tee._replace(owner=marker.net)], frozenset({marker.net})) == ()
     assert _lead_hit(lead, stand, [along._replace(owner=marker.net)], frozenset({marker.net})) == ()
+
+
+def _table() -> dict[int, MarkerBoxes]:
+    """A 1-line tag box of 8 x 8 and a 2-line one of 8 x 16."""
+    one, two = (MarkerBoxes(b, b) for b in (marker_views(Box(0, -4, 8, 8)), marker_views(Box(0, -4, 8, 16))))
+    return {1: one, 2: two}
+
+
+@pytest.mark.parametrize(("ends", "lines"), [(2, 1), (3, 2), (4, 1)])
+def test_a_tag_prints_the_lines_of_its_other_ends_and_its_box_is_that_many_lines(ends: int, lines: int) -> None:
+    """ANNEX-ONE-LOOP A3 (b): one other end one line, two two lines, three or more one line; the box is the table's for those lines."""
+    options = replace(OPTIONS, tag_table=_table())
+    pins = {("S", f"p{i}"): (1, 100 + 8 * i, 200, "R0") for i in range(ends)}
+    env = replace(_env("N", "R0"), options=options, pins=pins, sides={(s, p, "R0"): "N" for s, p in pins})
+    ref = Ref("n", RefKind.TAG, tuple(RefEnd(1, "c", PinRef("S", f"p{i}")) for i in range(ends)))
+    got = [m for m, _ in stand_ref(env, ref)]
+    assert {m.lines for m in got} == {lines}
+    assert {marker_box(m, options).w * marker_box(m, options).h for m in got} == {64 * lines}
+
+
+def test_a_lane_whose_own_marker_stands_at_its_end_is_no_lead_of_the_marker_that_stepped_past_it() -> None:
+    """R4736, ANNEX-ONE-LOOP: a lane ending under the stepped marker's box leads to the marker standing at its own end, not to this one."""
+    marker, stand = stand_ref(_pair_env(), _pair_ref())[0]
+    box = marker_box(marker, OPTIONS)
+    assert stand.side in "NS"  # the marker lines up along x: a lane ends at its y within the box's x span
+    end = (box.x + box.w, marker.y)
+    lane = Keep("", Box(end[0], end[1] - 16, 0, 16), "wire", "lane", None, None, ((end[0], end[1] - 16), end))
+    own = Keep("", marker_box(replace(marker, net="lane", x=end[0]), OPTIONS), "marker", "lane@S.p/1,1", "lane")
+    ctx = (OPTIONS, frozenset({"lane"}))
+    assert _lanes(marker, stand, [lane], ctx) == (("lane", end),)
+    assert _lanes(marker, stand, [lane, own], ctx) == ()

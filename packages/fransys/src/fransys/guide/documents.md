@@ -28,18 +28,18 @@ The page kinds each preset holds, in the order of the PDF: the cover, the drawin
 | `SCHEMATIC` | yes | yes |
 | `HARNESS_DRAWING` | no | yes |
 | `NOTES` | yes | yes |
-| `SHEET_INDEX` | yes | yes |
+| `PAGE_INDEX` | yes | yes |
 | `PLC_LIST` | yes | no |
 | `TERMINAL_LIST` | yes | no |
 | `CONNECTOR_LIST` | yes | no |
 | `CABLE_LIST` | no | yes |
 | `BOM` | yes | yes |
 
-Every preset also takes `PageKind.SHEET_INDEX`, a "Sheets" page after the notes that lists each
+Every preset also takes `PageKind.PAGE_INDEX`, a "Pages" page after the notes that lists each
 drawing page with its title and its PDF page. It prints from two pages. The PDF is navigable and
-prints the same. Cross references and Sheets rows are invisible links. The outline lists pages and
+prints the same. Cross references and Pages rows are invisible links. The outline lists pages and
 devices. A page has one number: its place in its PDF, counted from 1 with the cover as page 1. Every reference,
-the Sheets page, the outline and the viewer print it. The title block prints it as `m of N`, with the
+the Pages page, the outline and the viewer print it. The title block prints it as `m of N`, with the
 PDF's page count.
 
 ```python

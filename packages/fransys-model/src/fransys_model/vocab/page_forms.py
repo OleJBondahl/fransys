@@ -18,7 +18,7 @@ class PageForm(Enum):
 
     COVER = "cover"
     NOTES = "notes"
-    SHEET_INDEX = "sheet_index"
+    PAGE_INDEX = "page_index"
     CONTENTS = "contents"
     SCHEMATIC = "schematic"
     HARNESS_DRAWING = "harness_drawing"
@@ -48,7 +48,7 @@ _K = PageKind
 PAGE_FORMS: dict[PageKind, tuple[PageForm, ListKey | None, bool]] = {
     _K.COVER: (_F.COVER, None, False),
     _K.NOTES: (_F.NOTES, None, False),
-    _K.SHEET_INDEX: (_F.SHEET_INDEX, None, False),
+    _K.PAGE_INDEX: (_F.PAGE_INDEX, None, False),
     _K.CONTENTS: (_F.CONTENTS, None, False),
     _K.BLOCK_DIAGRAM: (_F.BLOCK_DIAGRAM, None, True),
     _K.SCHEMATIC: (_F.SCHEMATIC, None, True),

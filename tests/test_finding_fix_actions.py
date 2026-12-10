@@ -15,7 +15,7 @@ from fransys_model.kernel import CodeInfo, Severity
 FR_NAME = re.compile(r"\bfr\.([A-Za-z_]\w*)(?:\.([A-Za-z_]\w*))?")
 # an internal name: a package module, a CamelCase type with an attribute, a `kit` or a `Skipped`
 INTERNAL = re.compile(r"\bfransys_\w+|\b[A-Z][a-z]+(?:[A-Z][a-z]*)*\.[a-z_]\w*|\bkit\b|\bSkipped\b")
-ACTION = re.compile(r"\b\w+(?:\.\w+)*\(|\[\w[\w .-]*\]|[\w>] = |\.toml\b")
+ACTION = re.compile(r"\b\w+(?:\.\w+)*\(|\[\w[\w .-]*\]|[\w>}] = |\.toml\b")
 COUNTED = [pytest.param(info, id=info.code) for infos in GROUPS.values() for info in infos if info.severity in {Severity.ERROR, Severity.WARNING}]
 
 

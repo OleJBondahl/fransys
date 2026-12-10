@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys._drawing_library import with_drawing_library
 from fransys._house import with_house
 from sheet_formats import a3
@@ -41,7 +42,7 @@ def _built():
     d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.terminal_strip("X1", "DEMO-TB-2.5", 6)
-    return fr.build(d).model
+    return built(d).model
 
 
 def _housed():
@@ -65,7 +66,7 @@ def test_a_planted_authored_record_is_refused() -> None:
     draft = Draft()
     draft.extend([_authored()], origin=_ORIGIN)
     with pytest.raises(SchemaError, match=r"layout\.drawing_library"):
-        fr.build(draft)
+        built(draft)
 
 
 def test_a_model_that_already_holds_the_record_is_refused() -> None:
@@ -83,7 +84,7 @@ def test_the_refusal_comes_before_freeze(monkeypatch: pytest.MonkeyPatch) -> Non
     draft = Draft()
     draft.extend([_authored()], origin=_ORIGIN)
     with pytest.raises(SchemaError, match=r"layout\.drawing_library"):
-        fr.build(draft)
+        built(draft, fresh=True)
 
 
 def test_the_record_holds_each_height_the_build_prints_at_as_symdefs_em() -> None:

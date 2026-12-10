@@ -2,11 +2,11 @@
 The rule (FAN-FACT-ONE-HOME): `cut_stands` reads the cut's carried pins; a mated fan pin keeps its off stub to the partner pin.
 Witness: base and the one-home change build the same pages, with no correctness finding."""
 
-from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -52,7 +52,7 @@ def _top(u: fr.Design) -> _Plug:
     return _Plug(plug)
 
 
-@cache
+@folded
 def _built() -> tuple[fr.BuildResult, list[tuple[Any, Any]]]:
     """The build and each (problem, cut) `cut_stands` read while placing."""
     seen: list[tuple[Any, Any]] = []

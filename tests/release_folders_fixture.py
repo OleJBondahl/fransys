@@ -23,7 +23,7 @@ def build_board(*, version=1, revision=1, history=None, colour="BU", settings=No
     grp = u.group("BRD", "I/O board")
     x1 = u.item("DEMO-CONN-2P", designation="X1", group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", group=grp)
-    wire = u.wiring(colour=colour, gauge="0.5")
+    wire = u.wiring(colour=colour, cross_section="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
     wire(x1["2"], k1.fn("coil")["A2"])
     u.boundary(x1)
@@ -67,7 +67,7 @@ def build_cabinet(*, board_revision=1, extra_wire=False, with_board=True):
     p1 = u.item("DEMO-CONN-2P", designation="P1", at=place, group=grp)
     if extra_wire:
         p2 = u.item("DEMO-CONN-2P", designation="P2", at=place, group=grp)
-        u.wiring(colour="BU", gauge="0.5")(p1["1"], p2["1"])
+        u.wiring(colour="BU", cross_section="0.5")(p1["1"], p2["1"])
     if with_board:
         u.unused(_board(u.scope("brd", at=place), board_revision))
     return fr.build(parts, design.draft(), unit_document(u)), u

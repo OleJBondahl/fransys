@@ -13,10 +13,9 @@ from .drawn_netlist import drawn_netlist, with_lines
 from .drawn_sweep import drawing_sweep
 from .drawn_where import terminal_off_page, where_joined, where_named
 from .placement_env import make_env
-from .placement_ids import pin_ports
 from .placement_joins import node_joins
 from .placement_kit import ProblemError, refuse
-from .placement_markers import facing_views, marker_boxes_value
+from .placement_markers import facing_views, marker_boxes_value, tag_boxes_value
 from .placement_options import options
 from .placement_syms import strip_tags
 from .restrict import restriction
@@ -33,7 +32,6 @@ if TYPE_CHECKING:
     from fransys_layout.drawing import Drawing
     from fransys_model.kernel import Finding, Id, Model
     from fransys_model.layout import LinkMarker, Page
-    from fransys_model.vocab import Port
 
     from .placement_kit import SymbolKit
     from .placement_options import Conventions
@@ -58,7 +56,6 @@ class _Sink:
     alone: set[tuple[Id[Page], str]]  # (page, drawn symbol) alone in its run there: PRINTED_TEXT_WRONG reads the tags back against them
     titles: dict[str, str]  # the title each drawn frame owes
     refused_pages: set[Id[Page]]  # the pages of the skipped sets: returned, never read by a drawn-page check (R1996)
-    carried: set[tuple[str, str]]  # (near port, far port) of each conductor end the core carries at its near pin (CoreLayout.carriers)
 
     def take(
         self,
@@ -84,7 +81,6 @@ class _Run:
     conventions: Conventions
     library: Library
     sink: _Sink
-    ports: Mapping[PinRef, Sequence[Id[Port]]]
 
 
 def _keep_read_back(run: _Run, layout: CoreLayout, drawn: Mapping[Id[Page], Drawing]) -> None:
@@ -92,6 +88,13 @@ def _keep_read_back(run: _Run, layout: CoreLayout, drawn: Mapping[Id[Page], Draw
     alone = {core_symbol_id(s) for s in alone_of(layout)}
     run.sink.alone.update((page, s.id) for page, d in drawn.items() for s in d.symbols if s.id in alone)
     run.sink.titles.update(outline_titles(layout, frame_titles(run.model, run.kit)))
+
+
+def _with_tags(base: Options, run: _Run, scope: DrawingScope, part: PlacementProblem) -> Options:
+    """`base` with the tag's line table and boxes, sized for the most ends a net of `part` has."""
+    largest = max((len(n.pins) for n in part.nets), default=2)
+    tag_lines, tag_table = tag_boxes_value(run.model, run.kit, (scope.of_unit, run.library), largest)
+    return replace(base, tag_lines=tag_lines, tag_table=tag_table)
 
 
 def _one_set(
@@ -110,7 +113,8 @@ def _one_set(
     boxes, lines, table = marker_boxes_value(run.model, run.kit, (scope.of_unit, run.library), pins)
     turned = facing_views()
     base = replace(run.chosen, untitled=scope.copies, marker_vertical=turned)
-    layout = solve(part, replace(base, marker_boxes=boxes, stub_lines=lines, stub_table=table))
+    sized = _with_tags(replace(base, marker_boxes=boxes, stub_lines=lines, stub_table=table), run, scope, part)
+    layout = solve(part, sized)
     laid, more, drawn, markers, skipped = write_layout_drawn(
         laid,
         scope.of_unit,
@@ -121,7 +125,6 @@ def _one_set(
         where=SetPlace(location=scope.location, number=number, owner=scope.owner),
     )
     _keep_read_back(run, layout, drawn)
-    run.sink.carried.update((a.value, b.value) for near, far, _ in layout.carriers for a in run.ports.get(near, ()) for b in run.ports.get(far, ()))
     run.sink.take(drawn, markers, (scope, number) if scope.symbols and not layout.pages else None)
     if skipped:
         run.sink.failed.append(scope)  # write skipped its output steps: the drawing is incomplete (KI-773, R1991)
@@ -165,8 +168,8 @@ def lay_out_drawn(
 
     The drawings come straight from the layouts (F7).
     """
-    sink = _Sink({}, [], [], [], set(), {}, set(), set())
-    run = _Run(model, problem, kit, options(conventions, library), conventions, library, sink, pin_ports(model, kit))
+    sink = _Sink({}, [], [], [], set(), {}, set())
+    run = _Run(model, problem, kit, options(conventions, library), conventions, library, sink)
     laid, found, lines = _lay_out(run)
     drawings = finish_drawings(laid, sink.drawn, sink.markers, ORIGIN, library)
     drawings = place_texts(laid, kit, library, drawings)
@@ -177,7 +180,6 @@ def lay_out_drawn(
     net.alone.update(sink.alone)
     net.titles.update(sink.titles)
     net.skipped.update(skipped_ports(laid, kit, sink.failed))
-    net.carried.update(sink.carried)
     unread = (
         (read_incomplete_finding(tuple(k for k in drawings if k in sink.refused_pages), net.skipped),) if sink.failed or sink.refused_pages else ()
     )

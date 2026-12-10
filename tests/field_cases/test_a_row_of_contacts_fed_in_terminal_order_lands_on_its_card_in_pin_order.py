@@ -2,11 +2,10 @@
 The bug: the row stood in strip and tag order, not the channel order it lands on, so the wires crossed on the way.
 Fixed by layout-0264: every column wired to a box's pins takes the order of the pins it lands on, within and between groups."""
 
-from functools import cache
-
 import fransys as fr
 from _drawn_facts import symbol_subjects
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _field_designs import wire_crossings
 from _model_build_cover import unit_document
 from fransys.colours import BU
@@ -15,7 +14,7 @@ WIRE = (BU, 0.5)
 LANDS = {"F5": 6, "F6": 4, "F7": 5}  # contact -> the channel it feeds, fed from terminal 1, 2, 3
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

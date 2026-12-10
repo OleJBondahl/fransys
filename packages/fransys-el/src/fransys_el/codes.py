@@ -98,7 +98,7 @@ _CORE: tuple[CodeInfo, ...] = (
             "cannot stand level because the stacks in their columns contradict it; "
             "layout dropped the alignment."
         ),
-        fix="No call clears this: a Fransys layout limit, tracked in KI-127 and KI-712.",
+        fix="No call clears this: a Fransys layout limit, tracked in KI-127 and KI-711.",
         page="findings-render",
     ),
     CodeInfo(

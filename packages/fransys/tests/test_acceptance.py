@@ -10,6 +10,7 @@ import fransys as fr
 import fransys_parts
 import pytest
 from _expected_codes import expect_codes
+from _factory import built
 from demo_designs import cabinet_design
 from fransys._exports import _Export, _exports, _file_safe
 from fransys.pipeline import (
@@ -37,7 +38,7 @@ def _errored_cabinet() -> fr.BuildResult:
     """A real build holding an ERROR, a WARNING and INFO: the demo cabinet plus a function whose part has a port its symbol lacks."""
     parts = fransys_parts.load("demo_parts")
     clash, _part_id, _port_id = _model_with_a_symbol_port_mismatch()
-    result = fr.build(parts, cabinet_design(parts).draft(), clash)
+    result = built(parts, cabinet_design(parts).draft(), clash)
     expect_codes(result, "DESIGNATION_DUPLICATE")
     return result
 
@@ -463,7 +464,7 @@ def test_symbol_port_missing_becomes_one_error_finding():
     `describe`), the raw `code`/`severity`/`message`/`subjects` are exact -- the message
     """
     draft, _part_id, port_template_id = _model_with_a_symbol_port_mismatch()
-    result = fr.build(draft)
+    result = built(draft)
 
     expect_codes(result, "SYMBOL_PORT_MISSING")
     raw = [f for f in result.findings if f.code == "SYMBOL_PORT_MISSING"]
@@ -482,7 +483,7 @@ def test_symbol_port_missing_becomes_one_error_finding():
 def test_symbol_port_missing_blocks_write_and_writes_nothing(tmp_path):
     """PART 1 test (b): `fr.write` raises the findings-policy error and writes no file."""
     draft, _part_id, _port_template_id = _model_with_a_symbol_port_mismatch()
-    result = fr.build(draft)
+    result = built(draft)
     out_dir = tmp_path / "out"
     with pytest.raises(BuildFailedError):
         fr.write(result, out_dir)
@@ -541,7 +542,7 @@ def test_symbol_port_missing_falls_back_to_the_function_with_no_part_at_all():
     blocking), and layout still runs and raises regardless.
     """
     draft, function_id = _model_with_a_part_less_symbol_mismatch()
-    result = fr.build(draft)
+    result = built(draft)
 
     assert any(f.code == "ITEM_WITHOUT_PART" for f in result.findings)
     expect_codes(result, "SYMBOL_PORT_MISSING")
@@ -605,7 +606,7 @@ def _model_with_a_unit_and_a_top_level_cable() -> tuple[Draft, Id[Any]]:
         key=("cab1", "product"),
         subject=cable_part.id,
         core_colours=("BN",),
-        gauge_mm2=Decimal("0.5"),
+        cross_section_mm2=Decimal("0.5"),
         shielded=False,
     )
     cable_item = Item(
@@ -726,7 +727,7 @@ def test_write_includes_cables_csv_for_the_system_and_for_a_unit(tmp_path):
     `overview.html`, on the same model -- a top-level cable and a unit-owned item both exist
     """
     draft, unit_id = _model_with_a_unit_and_a_top_level_cable()
-    result = fr.build(draft)
+    result = built(draft)
 
     whole = fr.write(result, tmp_path / "whole", unit=None)
     assert any(p.name.endswith("cables.csv") for p in whole)

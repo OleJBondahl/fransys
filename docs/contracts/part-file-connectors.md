@@ -62,5 +62,5 @@ A header position that repeats another function's port name is `PORT_NAME_SHARED
 
 A crimp contact is a part file with a `[part]` table and no `[[function]]`, as a fuse link is
 (`DEMO-CRIMP-F`, `DEMO-CRIMP-M`). A design fits it with `contacts=` on a connector item
-(`guide/harnesses.md`); the BOM counts it once per used pin (model-0170). It has no family or gauge
+(`guide/harnesses.md`); the BOM counts it once per used pin (model-0170). It has no family or cross_section
 field yet.

@@ -122,7 +122,7 @@ def _hand_built_model():
                 CableProductFacet,
                 cable_part,
                 core_colours=(),
-                gauge_mm2=Decimal("0.5"),
+                cross_section_mm2=Decimal("0.5"),
                 shielded=False,
             ),
         ),

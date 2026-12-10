@@ -141,6 +141,7 @@ def test_a_salt_draws_the_same_drawing_up_to_ids(salt: str, name: str) -> None:
     assert _salted(salt, name) == _salted("-", name)
 
 
+@pytest.mark.salted
 @pytest.mark.rule("SYMBOL-TIE")
 def test_bank40_markers_and_hub_choice_are_equal_at_salts_default_and_d() -> None:
     """R1504: the markers (order, stands, the hub a copy names) of the bank-of-40 build are the default ids' under salt d."""
@@ -172,7 +173,7 @@ def test_bank40_trunks_with_legs_hold_their_leg_depth_in_the_room_the_row_keeps(
         fit = leg_fit(options, layout.references, page.page)
         for t in page.trunks:
             fan = fans[t.fan]
-            arrow = arrow_room(layout.references, plans[page.page], [fan], t.row, options)
+            arrow = arrow_room(layout.references, plans[page.page], [fan], [fan], (t.row, options))
             depth = max(leg_depth(fan, stood, t.row, fit, arrow), stub_room(layout.references, plans[page.page], [fan], t.row, options))
             assert t.room == trunk_room(t.lanes, options.wiring_grid, depth)
             assert t.room[1] <= page.bands[t.row][1] - t.y  # the solved row keeps what the trunk says it holds

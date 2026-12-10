@@ -5,6 +5,7 @@ The contact part has no function, so only the BOM knows it (decision model-0170)
 """
 
 import fransys as fr
+from _factory import built
 from fransys.colours import BU
 
 
@@ -15,7 +16,7 @@ def _contact_line(wired: int) -> fr.derive.BomLine:
     p1 = d.device("P1", "DEMO-HSG-4M", contacts="DEMO-CRIMP-M")
     for number in range(1, wired + 1):
         fr.series(strip[number].inner, p1[str(number)], wire=(BU, 0.5))
-    model = fr.build(d).model
+    model = built(d).model
     (line,) = (b for b in fr.derive.bom_lines(model) if b.mpn == "DEMO-CRIMP-M")
     return line
 

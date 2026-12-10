@@ -4,6 +4,7 @@ import fransys as fr
 import fransys_pdf
 import pytest
 import typst
+from _factory import built
 from fransys import _exports, pipeline
 
 from electrical_symbols import LIBRARY
@@ -18,7 +19,7 @@ def _compile(monkeypatch: pytest.MonkeyPatch, tmp_path, source_text: str):
     cabinet = d.location("C1", "Cabinet")
     (tmp_path / "c.md").write_text("# c\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=tmp_path / "c.md")
-    model = fr.build(d, doc).model
+    model = built(d, doc).model
     (document_id,) = documents(model)
     monkeypatch.setattr(fransys_pdf, "source", lambda *_args, **_kwargs: source_text)
     return _exports._compile_pdf(pipeline._Drawn(model, {}, DiagramLayout(diagrams=(), keys=()), LIBRARY, {}), document_id, fr.settings())

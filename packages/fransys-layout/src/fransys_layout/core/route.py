@@ -162,7 +162,7 @@ def _links_here(env: RouteEnv) -> list[CrossLink]:
     for link in (ln for ln in env.cross_links if not ln.tagged):
         parts: dict[str, list[Attach]] = {}
         for a in (a for a in link.ends if a.pin.sym in env.placed):
-            parts.setdefault(ink.find(key(a.pin))[0], []).append(a)
+            parts.setdefault(ink.find(key(a.pin)), []).append(a)
         for p in parts.values():
             if len(p) == 1 and (x := _drawn_partner(env, p[0], drawn)):
                 p.append(x)

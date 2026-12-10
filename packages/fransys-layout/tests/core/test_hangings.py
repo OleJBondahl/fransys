@@ -10,7 +10,7 @@ from options_fixtures import core_options
 from fransys_layout.core import Facts, PlacementProblem
 from fransys_layout.core.cut_drawn import cut_stands, mating_stands, stand_pins
 from fransys_layout.core.flow_values import Attach, Fan
-from fransys_layout.core.geometry import marker_box, marker_box_at, shift
+from fransys_layout.core.geometry import marker_box, marker_box_at, shift, tagged
 from fransys_layout.core.hang_build import page_hangings
 from fransys_layout.core.hangings import hanging_keep
 from fransys_layout.core.outputs import Marker
@@ -150,17 +150,17 @@ def test_page_hangings_over_a_real_cut_count_the_non_arrow_ends_and_anchors() ->
 
 
 def test_a_tags_hanging_box_is_the_route_obstacle_box_of_the_marker_standing_there() -> None:
-    """layout-0406: one tag box for the hanging and the route obstacle, both the stretched one."""
+    """layout-0406: one tag box for the hanging and the route obstacle, the one its lines name."""
     wide = {o: Box(b.x, b.y, b.w + 20, b.h + 20) for o, b in MARKER.items()}
-    options = replace(OPTIONS, marker_boxes={**OPTIONS.marker_boxes, (None, "tag"): MarkerBoxes(MARKER, wide)})
+    options = replace(OPTIONS, tag_table={**OPTIONS.tag_table, 1: MarkerBoxes(wide, wide)})
     boxes = _kind_boxes(RefKind.TAG, options)
     assert boxes
     for (sym, pin, _), (side, box) in boxes.items():
         end = PinRef(sym, pin)
-        stand = abut(options, side, 0, 0, (end, "tag"))
-        tag = Marker("n1", RefKind.TAG, 1, stand.x, stand.y, end, stand.orient)
+        stand = abut(tagged(options, 1), side, 0, 0, (end, "tag"))
+        tag = Marker("n1", RefKind.TAG, 1, stand.x, stand.y, end, stand.orient, lines=1)
         assert box == marker_box(tag, options, drawn=True)
-        assert box != marker_box(tag, options)
+        assert box == marker_box(tag, options)
 
 
 def test_a_mixed_pins_hanging_stands_at_a_vertical_sibling_and_stays_at_a_horizontal_one() -> None:

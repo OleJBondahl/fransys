@@ -10,14 +10,13 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import natural_key
+from fransys_model.kernel import UnionFind, natural_key
 
 from .band import trunk_room
 from .blocks_card import box_pin, pin_order
 from .cut_height import lowered
 from .flow_values import Block, block_id
 from .hang_build import stack_extra
-from .unionfind import UnionFind
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -82,8 +81,8 @@ def attached_boxes(flow: FlowGraph) -> dict[str, str]:
     return {c.id: c.box_pins[0].pin.sym for c in flow.columns if c.box_pins}
 
 
-def _unite(box_of: Mapping[str, str], spill: Sequence[str], live: Sequence[tuple[Fan, list[str]]]) -> UnionFind:
-    uf = UnionFind()
+def _unite(box_of: Mapping[str, str], spill: Sequence[str], live: Sequence[tuple[Fan, list[str]]]) -> UnionFind[str]:
+    uf: UnionFind[str] = UnionFind()
     for col, box in box_of.items():
         if col not in spill:
             uf.union(f"box:{box}", f"col:{col}")
@@ -102,12 +101,12 @@ def members(env: Env, box_of: Mapping[str, str], spill: Sequence[str]) -> list[M
     uf = _unite(box_of, spill, live)
     acc: dict[str, _Acc] = {}
     for box in sorted(set(box_of.values()), key=natural_key):
-        acc.setdefault(uf.find(f"box:{box}")[0], _Acc()).boxes.append(box)
+        acc.setdefault(uf.find(f"box:{box}"), _Acc()).boxes.append(box)
     for fan, free in live:
         if free:
-            acc.setdefault(uf.find(f"fan:{fan.id}")[0], _Acc()).fans.append(fan.id)
+            acc.setdefault(uf.find(f"fan:{fan.id}"), _Acc()).fans.append(fan.id)
     for c in env.flow.columns:
-        acc.setdefault(uf.find(f"col:{c.id}")[0], _Acc()).cols.append(c.id)
+        acc.setdefault(uf.find(f"col:{c.id}"), _Acc()).cols.append(c.id)
     return [*(_member(a, env) for a in acc.values()), *_free_boxes(env, box_of)]
 
 

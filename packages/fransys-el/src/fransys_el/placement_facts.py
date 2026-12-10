@@ -67,8 +67,7 @@ def _function_sets(env: Env) -> list[frozenset[Id[Function]]]:
     """Each `keep_whole_sets` set as functions: item sets expanded to the items' functions."""
     sets = keep_whole_sets(env.model)
     of_item = item_functions(env.model)
-    expanded = [frozenset(f for i in s for f in of_item.get(i, ())) for s in (*sets.item_boxes, *sets.line_units)]
-    return [*expanded, *(frozenset(s) for s in sets.pole_groups)]
+    return [frozenset(f for i in s for f in of_item.get(i, ())) for s in (*sets.item_boxes, *sets.line_units)]
 
 
 def keep_whole(env: Env) -> tuple[tuple[frozenset[str], ...], tuple[Skipped, ...]]:

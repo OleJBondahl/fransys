@@ -2,10 +2,9 @@
 The bug: 13 of 16 coils hung under the box, as the fit gate sent coils of channels 4, 6 and 8 back to the load pages.
 Fixed by layout-0208 (amended by R1 and R11): a channel's coil hangs under that channel, and the box prints pins in marking order."""
 
-from functools import cache
-
 import fransys as fr
 from _drawn_facts import Placed, symbol_subjects
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -15,7 +14,7 @@ from fransys_model.vocab.tables import functions, ports
 COUNT = 16
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

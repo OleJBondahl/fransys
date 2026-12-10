@@ -536,8 +536,8 @@ def test_a_row_reserves_the_arrow_room_under_its_lane_and_the_cuts_row_height_re
     assert pin is not None
     want = arrow_box(options, "E", 0, 0, (pin, kind)).h // 2 + options.wiring_grid
     assert want > options.wiring_grid
-    assert ar.arrow_room((ref,), _plan(2), (fan,), 0, options) == want
-    assert ar.arrow_room((), _plan(2), (fan,), 0, options) == 0
+    assert ar.arrow_room((ref,), _plan(2), (fan,), (fan,), (0, options)) == want
+    assert ar.arrow_room((), _plan(2), (fan,), (fan,), (0, options)) == 0
 
 
 def test_the_held_room_of_a_trunk_holds_the_arrow_room_of_its_row() -> None:
@@ -549,7 +549,7 @@ def test_the_held_room_of_a_trunk_holds_the_arrow_room_of_its_row() -> None:
     env = replace(env, refs=(ref,), options=replace(env.options, arrow_sides=("E", "W")))
     fan = next(f for f in env.flow.fans if f.id == "f:n1")
     grid = env.options.wiring_grid
-    room = arrow_room(env.refs, env.plan, [fan], 0, env.options)
+    room = arrow_room(env.refs, env.plan, [fan], [fan], (0, env.options))
     assert room > 0
     assert held_room(fan, env, 0) == trunk_room(fan.lanes, grid, arrow_hang(fan.lanes, grid, room))
     assert held_room(fan, replace(env, refs=()), 0)[1] == fan.lanes * grid
@@ -592,9 +592,21 @@ def test_a_tag_stood_at_a_pin_of_the_row_is_held_clear_under_its_trunk_and_other
     fan = next(f for f in env.flow.fans if f.id == "f:n1")
     grid = env.options.wiring_grid
     want = marker_box_at(0, 0, env.options, env.options.marker_facing["S"], (pin, str(RefKind.TAG))).h + grid
-    assert arrow_room(env.refs, env.plan, [fan], 0, env.options) == want
-    assert arrow_room(env.refs, env.plan, [fan], 1, env.options) == 0
+    assert arrow_room(env.refs, env.plan, [fan], [fan], (0, env.options)) == want
+    assert arrow_room(env.refs, env.plan, [fan], [fan], (1, env.options)) == 0
     assert held_room(fan, env, 0)[1] == fan.lanes * grid + arrow_hang(fan.lanes, grid, want)
+
+
+def test_a_tag_at_another_fans_pin_is_counted_only_where_its_fans_are_passed() -> None:
+    """R4808: a trunk passes its own fan, so another fan's tag is not its box; the cut's row passes every fan and counts it (CUT-CND, R1802)."""
+
+    env = _env()
+    own, other = env.flow.fans[0], env.flow.fans[1]
+    pin = next(a.pin for a in (*other.drivers, *other.legs) if a.pin not in {b.pin for b in (*own.drivers, *own.legs)})
+    tag = Ref(other.id, RefKind.TAG, (RefEnd(env.plan.page, "c", pin, 0), RefEnd(env.plan.page + 1, "c", pin, 0)))
+    row = next(r for r in range(len(env.plan.rows)) if arrow_room((tag,), env.plan, [other], [other], (r, env.options)))
+    assert arrow_room((tag,), env.plan, [own], [own], (row, env.options)) == 0
+    assert arrow_room((tag,), env.plan, [own], env.flow.fans, (row, env.options)) > 0
 
 
 def test_a_legs_run_along_a_body_outline_is_refused_and_a_corner_touch_is_free() -> None:

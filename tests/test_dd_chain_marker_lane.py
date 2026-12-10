@@ -39,7 +39,7 @@ def _build(n: int):
     strip = d.strip("X1", at=cabinet)
     group = d.group("PLC", "PLC")
     terminals = [strip.terminal("DEMO-TB-2.5-TWIN", group=group) for _ in range(n)]
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     for one, other in pairwise(terminals):
         wire(one.inner, other.inner)
     draft = d.draft()

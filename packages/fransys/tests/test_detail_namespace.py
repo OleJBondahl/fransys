@@ -2,6 +2,7 @@
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys.colours import BK
 
 # The digest of this design built with d.wire, d.net and d.busbar at main 8650e4af9, without the rail_bond call (RAIL-FLAG R900 G3 deleted it).
@@ -106,7 +107,8 @@ from fransys.colours import BK
 # API-IEV-WORDS (R4760): the settings keys jumper_group, head_jumper_group are now bridged_run, head_bridged_run (acd14e14463a... before).
 # CONTACT-KIND-WORDS (R4760): the kind values and the demo function names make, brk move it (3b99e241ac6f... before);
 # the pin is measured on the merge with MULTIPOLE-P1 and FOUNDATION-S0 (e3269d4094cf... on the rider alone).
-_DIGEST_BEFORE_THE_MOVE = "05411e760e53d4622fb65e03af4b79dbb49a181ea9ba2f35ad359cc3e67ee364"
+# IEC-RENAMES-1 (R4819): SCHEMA_VERSION 41 -> 42 and the facet field `cross_section_mm2` move it (05411e7... before, the pin measured on main).
+_DIGEST_BEFORE_THE_MOVE = "ce512b749b001b636f77b93011d8c73de4624a697192ef3c3e2b78067c4993a8"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():
@@ -117,7 +119,7 @@ def test_each_moved_call_builds_the_model_it_built_on_d():
     t = [strip[i] for i in range(1, 7)]
     fr.series(t[0], t[1], wire=fr.BUSBAR)
     fr.series(k1.main["1"], t[0].outer, wire=(BK, 1.5))
-    assert fr.build(d).model.digest == _DIGEST_BEFORE_THE_MOVE
+    assert built(d).model.digest == _DIGEST_BEFORE_THE_MOVE
 
 
 def _owner(name: str):

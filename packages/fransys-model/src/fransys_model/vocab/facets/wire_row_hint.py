@@ -11,7 +11,7 @@ class RowSpec:
     """A wiring row's colour and, when the table states one, its cross-section in mm2."""
 
     colour: str
-    gauge_mm2: Decimal | None
+    cross_section_mm2: Decimal | None
 
 
 @record(kind="facet.wire_row_hint", subject="subject", unique=True)
@@ -21,7 +21,7 @@ class WireRowHint:
     Example: a series from a PLC terminal to a channel reaches no rail when written, so it hints
     `rows` (the wiring table in force, keyed by `WiringRow` value) and no facet; the
     `resolve_wire_rows` pass picks the row from the nets and writes the `WireFacet`, or reports
-    `WIRE_ROW_UNRESOLVED`. `gauge_mm2` is a size the call gave for every wire (it wins over a
+    `WIRE_ROW_UNRESOLVED`. `cross_section_mm2` is a size the call gave for every wire (it wins over a
     row's size); `label` goes to the facet. `power` marks a power path: the pass reads its rail with
     every contact closed, and a size is then the engineer's (none by default). The pass removes no record: it adds the facet.
     """
@@ -30,7 +30,7 @@ class WireRowHint:
     key: AuthoringKey
     subject: Id[Conductor]
     rows: frozendict[str, RowSpec]
-    gauge_mm2: Decimal | None = None
+    cross_section_mm2: Decimal | None = None
     label: str | None = None
     power: bool = False
     ext: frozendict[str, Value] = frozendict()

@@ -9,8 +9,9 @@ from __future__ import annotations
 from itertools import pairwise, permutations
 from typing import TYPE_CHECKING
 
+from fransys_model.kernel import UnionFind
+
 from .errors import CoreError
-from .unionfind import UnionFind
 from .values import PinRef, RefKind
 
 if TYPE_CHECKING:
@@ -35,15 +36,15 @@ def key(pin: PinRef) -> str:
     return f"{pin.sym}\x00{pin.pin}"
 
 
-def joined(pairs_: Iterable[Pair]) -> UnionFind:
+def joined(pairs_: Iterable[Pair]) -> UnionFind[str]:
     """The pins one drawn piece holds, transitively, over `pairs_`."""
-    uf = UnionFind()
+    uf: UnionFind[str] = UnionFind()
     for a, b in pairs_:
         uf.union(key(a), key(b))
     return uf
 
 
-def _components(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind, *, linked: bool) -> list[list[PinRef]]:
+def _components(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind[str], *, linked: bool) -> list[list[PinRef]]:
     """The placed pins of `group` in one drawn piece; a model link or mate group also joins its pins by a row of a page (CL1, R676).
 
     A symbol's body joins nothing: each side of a terminal is its own conductor.
@@ -51,7 +52,7 @@ def _components(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: U
     parts: list[list[PinRef]] = []
     for pin in (p for p in group if p.sym in where):
         mine = [pin]
-        for part in [q for q in parts if any((linked and where[b.sym] == where[pin.sym]) or piece.same(key(pin), key(b)) for b in q)]:
+        for part in [q for q in parts if any((linked and where[b.sym] == where[pin.sym]) or piece.find(key(pin)) == piece.find(key(b)) for b in q)]:
             mine += part
             parts.remove(part)
         parts.append(mine)
@@ -109,7 +110,7 @@ def _laned(cells: Sequence[Cell], net_of: Mapping[PinRef, str]) -> list[list[Pin
     return [[a, b] for a, b in [*through(cells, net_of), *between] if a and b and a in net_of and net_of[a] == net_of.get(b)]
 
 
-def split(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind, conductors: Collection[Pair]) -> list[list[PinRef]]:
+def split(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind[str], conductors: Collection[Pair]) -> list[list[PinRef]]:
     """The pieces of a required group not drawn whole, [] when whole."""
     linked = not (len(group) == _PAIR and (tuple(group) in conductors or (group[1], group[0]) in conductors))
     parts = _components(group, where, piece, linked=linked)

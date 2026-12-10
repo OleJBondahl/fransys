@@ -41,5 +41,5 @@ def mark_gaps(items: list[pytest.Item]) -> None:
         test_id = item.nodeid.removeprefix(GAP_PREFIX)
         gap = other.get(item.nodeid) or field.get(test_id)
         if gap is not None:
-            raises = None if item.nodeid in other else field_raises(test_id)
+            raises = AssertionError if item.nodeid in other else field_raises(test_id)
             item.add_marker(pytest.mark.xfail(strict=True, raises=raises, reason=f"{gap}: red on the core"), append=False)

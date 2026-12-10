@@ -34,14 +34,6 @@ def _in_a_parallel(b: SimpleNamespace) -> None:
     fr.series(b.supply, fr.parallel(b.qa.element, b.ext), b.qa.element, wire=2.5)
 
 
-def _in_a_pole_group(b: SimpleNamespace) -> None:
-    fr.series(b.supply, fr.poles(b.ext.box), b.qa.element, wire=2.5)
-
-
-def _last_as_a_pole_group(b: SimpleNamespace) -> None:
-    fr.series(b.supply, b.qa.element, fr.poles(b.ext.box), wire=2.5)
-
-
 def _as_a_supply(b: SimpleNamespace) -> None:
     b.d.dc_supply("S", b.ext)
 
@@ -57,8 +49,6 @@ def _as_a_carrier(b: SimpleNamespace) -> None:
         _middle_device,
         _middle_function,
         _in_a_parallel,
-        _in_a_pole_group,
-        _last_as_a_pole_group,
         _as_a_supply,
         _as_a_carrier,
     ],

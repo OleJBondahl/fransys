@@ -150,7 +150,7 @@ FOOTPRINT_FIELDS = {"library": _Field(str), "name": _Field(str)}
 CABLE_PRODUCT_FIELDS = {
     "core_count": _Field(int),
     "core_colours": _Field(list, elem_type=str),
-    "gauge_mm2": _Field(str),
+    "cross_section_mm2": _Field(str),
     "shielded": _Field(bool),
     # CC8: inline tables `{ cores = [1, 2], screen = 5 }`; their contents are the pair lint's
     "pairs": _Field(list, required=False, elem_type=dict),
@@ -202,6 +202,9 @@ OPERATING_FIELDS = {key: _Field(list, required=False, elem_type=dict) for key in
 }
 
 
+_RENAMED_FIX = {"gauge_mm2": "; it is now `cross_section_mm2` (the IEC term, R4815)"}  # no alias: a renamed key is refused with its fix
+
+
 def block_figures(table: object) -> Spec:
     """The breaking-figure fields a `[function.block]` may state: its `type` decides."""
     kind = table.get("type") if isinstance(table, dict) else None
@@ -213,7 +216,11 @@ def check_fields(table: object, spec: dict[str, _Field], *, path: str, line: int
     loc = _Loc(path=path, line=line, table_name=table_name)
     if not isinstance(table, dict):  # isinstance, not `type(...) is`: ty narrows only this to dict
         return [_toml.finding("FIELD_TYPE", loc.path, loc.line, f"{loc.table_name} must be a table")]
-    findings = [_toml.finding("FIELD_UNKNOWN", loc.path, loc.line, f"{loc.table_name} has no field {key!r}") for key in table if key not in spec]
+    findings = [
+        _toml.finding("FIELD_UNKNOWN", loc.path, loc.line, f"{loc.table_name} has no field {key!r}{_RENAMED_FIX.get(key, '')}")
+        for key in table
+        if key not in spec
+    ]
     for name, field in spec.items():
         findings.extend(_check_field(table, name, field, loc))
     return findings
@@ -257,6 +264,8 @@ def _check_enum(value: object, enum_cls: type[Enum] | Mapping[str, object], loc:
                 loc.path,
                 loc.line,
                 f"{loc.table_name}.{name} must be one of {members}, not {value!r}",
+                subject=name,
+                valid=", ".join(map(str, words)),
             )
         ]
     return []

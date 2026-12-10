@@ -6,10 +6,11 @@ import pytest
 
 from fransys_layout.core import CoreError
 from fransys_layout.core.topology_cycles import CycleCutError, cyclic_parts, y_cycle_cuts
-from fransys_layout.core.topology_split import y_cycles
+from fransys_layout.core.topology_split import y_cycles, y_edges
 from fransys_model.kernel import natural_key
 
 from .cycle_fixtures import ring_problem
+from .flow_builders import elem, net, problem
 from .pipeline_fixtures import flow_of
 
 FIXED = frozenset()
@@ -88,3 +89,17 @@ def test_stage_one_splits_the_ring_into_a_cross_link(extra: int) -> None:
     assert y_cycles(flow.columns, flow.fans) == []
     assert flow.findings == ()
     assert len(flow.cross_links) == 1
+
+
+def test_the_y_edges_of_a_two_lane_chain_are_named_by_their_union_find_root() -> None:
+    """src -> a || b -> coil: the stack edges in order; each node is the smallest member of its set, so a root change shows here."""
+    flow = flow_of(
+        problem(
+            [elem("src", stand_n="SUPPLY"), elem("a"), elem("b"), elem("coil", stand_s="GROUND")],
+            [net("n1", "src.s", "a.n", "b.n"), net("n2", "a.s", "b.s", "coil.n")],
+        )
+    )
+    assert y_edges(flow.columns, flow.fans, None) == [
+        ("c:src:0:0", "c:src:0:1", FIXED),
+        ("c:src:0:1", "c:src:0:2", FIXED),
+    ]

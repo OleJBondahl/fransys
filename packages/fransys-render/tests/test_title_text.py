@@ -271,11 +271,11 @@ def test_the_notice_holds_whole_lines_of_one_and_a_fifth_em(height, font, count)
 
 
 def test_index_titles_print_whole_without_a_title_cell_and_cut_or_shorten_with_one():
-    from fransys_model.derive import SheetIndexRow
+    from fransys_model.derive import PageIndexRow
 
     long, short = "A very long page title indeed", "Short"
-    row = SheetIndexRow(title=long, shorter=(short,), destination="d", page=2)
-    bare = SheetIndexRow(title=long, shorter=(), destination="d", page=2)
+    row = PageIndexRow(title=long, shorter=(short,), destination="d", page=2)
+    bare = PageIndexRow(title=long, shorter=(), destination="d", page=2)
     assert index_titles((row, bare), "…", _SIZES, None) == (long, long)
     room = text_width_mm(short, size_mm=_SIZES.body) + 0.1
     shown = index_titles((row, bare), "…", _SIZES, room)

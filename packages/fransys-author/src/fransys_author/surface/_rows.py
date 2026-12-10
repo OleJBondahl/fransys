@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Final
 lazy from decimal import Decimal
 
 from fransys_author.errors import AuthorError
-from fransys_author.surface._wire import _colour, _gauge
+from fransys_author.surface._wire import _colour, _cross_section
 from fransys_model.elecdef import Colour
 from fransys_model.vocab import WiringRow
 
@@ -48,7 +48,7 @@ def _spec(row: object, value: object) -> Spec:
         msg = f'row {row} value {value} is a bare number, a size; give (colour, size) such as ("BK", {value})'
         raise AuthorError(msg)
     if isinstance(value, tuple) and len(value) == _TUPLE_LEN:
-        return _colour(value[0]), _gauge(value[1])
+        return _colour(value[0]), _cross_section(value[1])
     return _colour(value), None
 
 

@@ -26,7 +26,6 @@ from .formats import (
 )
 from .hints import (
     OrderHint,
-    PoleGroup,
     SymbolChoice,
 )
 from .house_builders import HOUSE_TABLES, front_pages_records, house_records
@@ -110,7 +109,6 @@ __all__ = [
     "PageRole",
     "PaperChoice",
     "PlacementView",
-    "PoleGroup",
     "PowerSymbol",
     "Profile",
     "ReferenceText",

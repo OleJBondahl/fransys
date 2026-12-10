@@ -233,7 +233,6 @@ LAYOUT_FOR_INPUTS = frozenset(
         "SheetFormat",
         "Profile",
         "OrderHint",
-        "PoleGroup",
         "SymbolChoice",
     ]
 )

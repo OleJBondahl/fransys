@@ -76,9 +76,9 @@ def core_mark(pairs: tuple[DrawnPair, ...], index: int) -> str:
     return "" if bracketed else core_pair_word(pairs, index)
 
 
-def pair_form(pairs: tuple[CorePair, ...], gauge_mm2: object) -> str:
+def pair_form(pairs: tuple[CorePair, ...], cross_section_mm2: object) -> str:
     """The heading's pair form, `2x2x0.75` for two pairs of 0.75 mm2; `""` with no pairs."""
-    return f"{len(pairs)}x2x{gauge_mm2}" if pairs else ""
+    return f"{len(pairs)}x2x{cross_section_mm2}" if pairs else ""
 
 
 def screened_pairs(pairs: tuple[CorePair, ...]) -> bool:

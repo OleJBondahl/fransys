@@ -116,3 +116,10 @@ def test_every_field_case_xfail_names_the_exception_it_raises() -> None:
 def test_every_raises_entry_names_a_listed_case_and_a_known_exception() -> None:
     table = tomllib.loads((HERE / "gap_flip.toml").read_text(encoding="utf-8")).get("raises", {})
     assert {t: e for t, e in table.items() if t not in gaps() or e not in EXCEPTIONS} == {}
+
+
+def test_every_other_gap_xfail_names_assertion_error() -> None:
+    """R4924: a gap witness fails only by its assert, so a TypeError in it is a red test, not an xfail."""
+    items = [_Item(t) for t in other_gaps()]
+    mark_gaps(cast("Any", items))
+    assert {i.marks[0].kwargs["raises"] for i in items} == {AssertionError}

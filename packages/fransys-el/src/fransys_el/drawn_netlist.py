@@ -89,7 +89,6 @@ class Netlist:
     owners: dict[str, str] = field(default_factory=dict)
     texted: set[str] = field(default_factory=set)
     named: set[tuple[str, str]] = field(default_factory=set)  # (port, far stand pin): the replica prints where the far power symbol stands
-    carried: set[tuple[str, str]] = field(default_factory=set)  # (port, far port): the core carries this end at its near pin (wire, arrow or stub)
     skipped: set[str] = field(default_factory=set)  # ports of a set whose layout failed: no drawing, not expected drawn (KI-779)
     lanes: Lanes = field(default_factory=Lanes)
     nets: dict[str, str] = field(default_factory=dict)
@@ -261,8 +260,10 @@ def with_lines(net: Netlist, model: Model, kit: SymbolKit, lines: Mapping[PinRef
         {port.value: line_of[sid, pin] for sid, pins in pin_owner(model, kit).items() for pin, port in pins.items() if (sid, pin) in line_of}
     )
     net.stub_lines.update(
-        (r.page, net.lined[r.port.value])
+        (r.page, net.lined[pair.port.value])
         for k, r in net.records.items()
-        if r.star is StarKind.OFF and net.markers.get(k) is not None and r.port.value in net.lined
+        if r.star is StarKind.OFF and net.markers.get(k) is not None
+        for pair in r.pairs
+        if pair.port.value in net.lined
     )
     return net

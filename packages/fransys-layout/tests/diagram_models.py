@@ -104,7 +104,7 @@ def loose() -> Model:
     parts, d = _design()
     group = d.group("FLD", "Field")
     m1, m2 = (d.item(_MOTOR, designation=f"M{i}", group=group) for i in (1, 2))
-    d.wiring(colour="BU", gauge="0.75")(m1["U"], m2["U"])
+    d.wiring(colour="BU", cross_section="0.75")(m1["U"], m2["U"])
     return _numbered(parts, d)
 
 

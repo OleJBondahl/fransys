@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from .anchors import deepest, folded, posed
 from .band import arrow_box
 from .cut_drawn import mating_stands
-from .geometry import shift, union
+from .geometry import shift, tag_lines_of, tagged, union
 from .hang_levels import extra
 from .hangings import Hanging
 from .ref_kind import kind_of
@@ -38,13 +38,13 @@ def _marker_rel(options: Options, side: Side, pin: PinRef, kind: str) -> Box:
     return arrow_box(options, side, 0, 0, (pin, kind))
 
 
-def _ends(refs: Iterable[Ref], page: int) -> Iterable[tuple[PinRef, str]]:
-    """(pin, kind) of each drawn PIN-class end of the page, not an arrow's (a trunk end and a leg hang at their trunk, CL3)."""
+def _ends(refs: Iterable[Ref], page: int) -> Iterable[tuple[PinRef, str, int]]:
+    """(pin, kind, ends of its ref) of each drawn PIN-class end of the page, not an arrow's (a trunk end and a leg hang at their trunk, CL3)."""
     for ref in refs:
         if (kind := kind_of(ref)) is not RefKind.ARROW:
             for end in ref.ends:
                 if end.pin is not None and end.page == page and end.stand is StandClass.PIN:
-                    yield end.pin, str(kind)
+                    yield end.pin, str(kind), len(ref.ends)
 
 
 def page_hangings(
@@ -66,11 +66,12 @@ def page_hangings(
         by_pin.setdefault((sym, pin), []).append((orient, side))
     out: dict[Key, list[Hanging]] = {}
     mating = mating_stands(problem)
-    for end, kind in _ends(refs, page):
+    for end, kind, ends in _ends(refs, page):
+        fit = tagged(options, tag_lines_of(options, ends)) if kind == "tag" else options
         for orient, _ in by_pin.get((end.sym, end.pin), ()):
             pin = mating[end] if end in mating and kind == "stub" else (stands or {}).get(end, {}).get(orient) or end
             at = sides[pin.sym, pin.pin, orient]
-            out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, _marker_rel(options, at, end, kind), kind))
+            out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, _marker_rel(fit, at, end, kind), kind))
     for anchor in (a for a in posed(problem) if a.pin.sym in owners):
         for orient, side in by_pin.get((anchor.pin.sym, anchor.pin.pin), ()):
             if (rel := deepest(anchor, side)) is not None:

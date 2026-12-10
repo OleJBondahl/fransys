@@ -2,10 +2,10 @@
 The bug: the container skipped terminal 1 and took spare terminal 3, giving BOUNDARY_UNCONNECTED (ERROR) on 1 and UNUSED_POINT_WIRED on 3.
 Fixed by author-0040, a strip passed across a unit boundary takes the first terminal wired inside and free outside, never a spare."""
 
-from functools import cache
 from typing import NamedTuple
 
 import fransys as fr
+from _factory import folded
 from fransys.colours import BU
 
 CTRL = (BU, 0.75)
@@ -23,7 +23,7 @@ def _io_board(c: fr.Design) -> _Io:
     return _Io(x1)
 
 
-@cache
+@folded
 def _codes() -> tuple[str, ...]:
     d = fr.design("demo_parts")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)

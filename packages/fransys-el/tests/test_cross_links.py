@@ -94,7 +94,7 @@ def test_without_crosses_unit_the_stubs_are_gone() -> None:
 
 def test_a_drawn_supply_closing_the_circuit_has_no_crossing() -> None:
     x = score_of(solved(drawn_supply_model())).X
-    named(x, 1, f"X={x}")
+    named(x, 2, f"X={x}")
     assert x == 0
 
 

@@ -56,6 +56,7 @@ GUIDE_PAGES = (
     "drawing",
     "readability",
     "overview",
+    "ordering",
 )
 
 _FENCE = re.compile(r"```python\n(.*?)```", re.DOTALL)

@@ -6,6 +6,7 @@ lazy from pathlib import Path
 import fransys as fr
 import pytest
 from _expected_codes import expect_codes
+from _factory import built
 from fransys._paper import with_paper
 
 from fransys_model.kernel import Draft, Origin, Record, SchemaError, make_id
@@ -18,7 +19,7 @@ KIND = fr.PageKind
 
 
 def _sheet_name(settings: fr.Settings, kind: fr.PageKind) -> str:
-    model = fr.build(fr.design("demo_parts"), settings=settings).model
+    model = built(fr.design("demo_parts"), settings=settings).model
     return sheet_for(model, kind).name
 
 
@@ -31,7 +32,7 @@ def test_the_house_build_draws_schematics_on_a3_and_the_block_diagram_on_a2() ->
 def test_a_default_of_a2_draws_the_pages_with_no_sheet_on_a2(tmp_path: Path) -> None:
     path = tmp_path / "fransys.toml"
     path.write_text('[paper]\ndefault = "A2"\n', encoding="utf-8")
-    model = fr.build(fr.design("demo_parts"), settings=fr.settings(path)).model
+    model = built(fr.design("demo_parts"), settings=fr.settings(path)).model
     assert sheet_format_of(model, None).name == "A2 landscape"
     assert sheet_for(model, KIND.SCHEMATIC).name == "A2 landscape"
 
@@ -46,7 +47,7 @@ def test_a_per_kind_choice_moves_that_kind_only() -> None:
 
 
 def test_the_records_are_keyed_by_format_name() -> None:
-    model = fr.build(fr.design("demo_parts")).model
+    model = built(fr.design("demo_parts")).model
     assert {s.key for s in layout_of(model, SheetFormat).values()} == {
         ("build", "paper", "A2"),
         ("build", "paper", "A3"),
@@ -55,7 +56,7 @@ def test_the_records_are_keyed_by_format_name() -> None:
 
 
 def test_a_second_paper_choice_is_refused() -> None:
-    once = fr.build(fr.design("demo_parts")).model
+    once = built(fr.design("demo_parts")).model
     with pytest.raises(SchemaError, match=r"layout\.paper"):
         with_paper(once, fr.settings())
 
@@ -115,7 +116,7 @@ def _sheet_of(width: int, height: int) -> SheetFormat:
 @pytest.mark.rule("PAPER-FORMATS")
 @pytest.mark.parametrize("size", [(420, 300), (210, 297)], ids=["other-size", "portrait"])
 def test_a_sheet_outside_the_closed_set_is_an_error_naming_the_supported_formats(size: tuple[int, int]) -> None:
-    result = fr.build(_planted(_sheet_of(*size)))
+    result = built(_planted(_sheet_of(*size)))
     expect_codes(result, "SHEET_FORMAT_NOT_SUPPORTED")
     refused = [f for f in result.findings if f.code == "SHEET_FORMAT_NOT_SUPPORTED"]
     assert len(refused) == 1
@@ -123,4 +124,4 @@ def test_a_sheet_outside_the_closed_set_is_an_error_naming_the_supported_formats
 
 
 def test_the_three_stock_sheets_are_not_refused() -> None:
-    assert [f for f in fr.build(fr.design("demo_parts")).findings if f.code == "SHEET_FORMAT_NOT_SUPPORTED"] == []
+    assert [f for f in built(fr.design("demo_parts")).findings if f.code == "SHEET_FORMAT_NOT_SUPPORTED"] == []

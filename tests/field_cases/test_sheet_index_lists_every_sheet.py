@@ -1,6 +1,6 @@
 """Field case: a cabinet of eleven relay circuits drawn on several sheets, with a notes page before them.
 The bug: a reader holding the printed set had no list of its sheets, their titles and their PDF pages.
-Fixed by pdf-0031, a Sheets index on by default lists each sheet's number, title and PDF page."""
+Fixed by pdf-0031, a Pages index on by default lists each sheet's number, title and PDF page."""
 
 import re
 lazy from pathlib import Path
@@ -39,7 +39,7 @@ def _pdf(root: Path, *, blocks: int) -> pypdfium2.PdfDocument:
 def _index_rows(pdf: pypdfium2.PdfDocument) -> tuple[int, list[tuple[str, str, int]]]:
     for number, page in enumerate(pdf, start=1):
         text = page.get_textpage().get_text_range()
-        if has_page_title(text, "Sheets"):
+        if has_page_title(text, "Pages"):
             lines = text.rsplit("Sheet Title Page\r\n", 1)[1].splitlines()
             return number, [(m[1], m[2], int(m[3])) for line in lines if (m := _ROW.match(line))]
     return 0, []
@@ -48,7 +48,7 @@ def _index_rows(pdf: pypdfium2.PdfDocument) -> tuple[int, list[tuple[str, str, i
 def test_a_sheets_page_after_the_notes_lists_every_sheet_with_its_pdf_page(tmp_path) -> None:
     pdf = _pdf(tmp_path, blocks=11)
     index_page, rows = _index_rows(pdf)
-    assert index_page == 3  # cover, notes, then the Sheets page
+    assert index_page == 3  # cover, notes, then the Pages page
     assert rows[0][0] == "1"
     assert re.fullmatch(r"Relay and lamp circuit 1 to \d+", rows[0][1])
     assert [row[2] for row in rows] == list(range(4, 4 + len(rows)))

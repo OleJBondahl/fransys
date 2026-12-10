@@ -4,7 +4,7 @@ Fixed by author-0015 (amended, LONE-BRIDGE), the series refuses at authoring tim
 
 import fransys as fr
 import pytest
-from _field_designs import bridged_feeder
+from _field_designs import assert_every_connection_drawn, bridged_feeder
 from fransys.colours import BK
 from fransys_author import AuthorError
 
@@ -33,4 +33,6 @@ def test_a_width_one_bridged_run_still_builds() -> None:
     dc = d.dc_supply("S", plus=x0[1], minus=x0[2], voltage=24)
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
     fr.series(dc.plus, x1.run("P", 3, bridged=True, rail=True), wire=(BK, 1.5))
-    assert [f for f in fr.check(fr.build(d)) if f.severity is not fr.Severity.INFO] == []
+    result = fr.build(d)
+    assert_every_connection_drawn(result)
+    assert [f for f in fr.check(result) if f.severity is not fr.Severity.INFO] == []

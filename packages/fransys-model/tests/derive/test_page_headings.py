@@ -1,5 +1,6 @@
 """The one home of printed headings: page kinds, presets, drawing titles, column labels."""
 
+import pytest
 from derive_helpers import frozen_with_library
 
 from fransys_model import derive
@@ -19,12 +20,13 @@ def test_every_preset_has_a_heading():
     assert set(derive.preset_headings(MODEL)) == set(DocumentPreset)
 
 
+@pytest.mark.rule("IEC-WORDS")
 def test_the_printed_words_are_pinned():
     """Expected values: a changed heading word is a visible output change, never a silent one."""
     assert {kind.name: words for kind, words in derive.page_headings(MODEL).items()} == {
         "COVER": "Cover",
         "NOTES": "Notes",
-        "SHEET_INDEX": "Sheets",
+        "PAGE_INDEX": "Pages",
         "CONTENTS": "Contents",
         "PLC_LIST": "PLC list",
         "TERMINAL_LIST": "Terminal list",
@@ -45,7 +47,12 @@ def test_the_printed_words_are_pinned():
         "MPN",
         "Description",
         "Cores",
-        "Gauge",
+        "Cross-section",
         "Length mm",
         "Ends",
     )
+
+
+def test_the_page_index_kind_is_stored_as_page_index():
+    assert PageKind.PAGE_INDEX.value == "page_index"
+    assert derive.page_headings(MODEL)[PageKind.PAGE_INDEX] == "Pages"

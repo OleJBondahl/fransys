@@ -21,7 +21,6 @@ from .scaling import check_scaling
 from .strip_without_tag import check_strip_without_tag
 from .structure import check_structure
 from .supplies import check_supplies
-from .terminal_point_capacity import check_terminal_point_capacity
 from .terminal_two_pins import check_terminal_two_pins
 from .units import check_units
 from .wire_on_two_harnesses import check_wire_on_two_harnesses
@@ -57,7 +56,6 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
     check_potential_without_supply,
     check_rails,
     check_mates_disabled,
-    check_terminal_point_capacity,
     check_terminal_two_pins,
 )
 
@@ -86,7 +84,6 @@ __all__ = [
     "check_strip_without_tag",
     "check_structure",
     "check_supplies",
-    "check_terminal_point_capacity",
     "check_terminal_two_pins",
     "check_units",
     "check_wire_on_two_harnesses",

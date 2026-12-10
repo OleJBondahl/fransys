@@ -186,6 +186,13 @@ def _class_code_issues(class_code: str) -> set[IssueCode]:
     return issues if class_code else issues | {IssueCode.LETTER_COUNT}
 
 
+def _unknown_class_text(class_code: str) -> str:
+    """The `SCHEME` codes that share the first letter, else its one-letter codes, in index order (R4865)."""
+    codes = [known for known in SCHEME.classes.index if known[:1] == class_code[:1]]
+    codes = codes or [known for known in SCHEME.classes.index if len(known) == 1]
+    return f"is not a class in the designation scheme; use one of {', '.join(codes)}"
+
+
 def _check_class_code(class_code: object, path: str, line: int) -> list[Finding]:
     if type(class_code) is not str:
         return []
@@ -193,6 +200,8 @@ def _check_class_code(class_code: object, path: str, line: int) -> list[Finding]
     for code, words in _CLASS_CODE_TEXT.items():
         if code in issues:
             return [_toml.finding("CLASS_CODE", path, line, f"class_code {class_code!r} {words}")]
+    if IssueCode.UNKNOWN_CLASS in issues:
+        return [_toml.finding("CLASS_CODE", path, line, f"class_code {class_code!r} {_unknown_class_text(class_code)}")]
     return []
 
 

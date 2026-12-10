@@ -38,7 +38,7 @@ def _build():
     g = ua.item("DEMO-CONN-2P", name="g", designation="X2", at=at, group=group_a)
     ua.boundary(f)
     h = d.item("DEMO-CONN-2P", name="h", designation="X3", at=at, group=group_t)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     wire(f["2"], g["2"])
     m = d.item("DEMO-CONN-2P", name="m", designation="X5", at=at, group=group_t)
     wire(h["2"], m["2"])

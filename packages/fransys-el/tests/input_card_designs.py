@@ -6,11 +6,11 @@ path, and goes through `fransys_el.build` and `solve`. `w09` is the second build
 
 import importlib.util
 from dataclasses import replace
-from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from _factory import built as built_once
+from _factory import folded
 from conventions_fixtures import drawn_options, house
 from fransys_el import build, symbol_kit
 
@@ -80,7 +80,7 @@ DESIGNS: dict[str, Callable[[], Model]] = {
 }
 
 
-@cache
+@folded
 def built(name: str) -> tuple[Model, PlacementProblem]:
     """The model of the design `name` and its placement problem (the kit's pick, el-0011)."""
     model = DESIGNS[name]()

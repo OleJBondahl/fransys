@@ -14,7 +14,7 @@ _L = ListKey
 EXPECTED = {
     PageKind.COVER: (_F.COVER, None, False),
     PageKind.NOTES: (_F.NOTES, None, False),
-    PageKind.SHEET_INDEX: (_F.SHEET_INDEX, None, False),
+    PageKind.PAGE_INDEX: (_F.PAGE_INDEX, None, False),
     PageKind.CONTENTS: (_F.CONTENTS, None, False),
     PageKind.BLOCK_DIAGRAM: (_F.BLOCK_DIAGRAM, None, True),
     PageKind.SCHEMATIC: (_F.SCHEMATIC, None, True),

@@ -142,7 +142,7 @@ At most one per file. Maps to the model's `cable_product` facet (subject: `Part`
 |---|---|---|
 | `core_count` | integer | The author's checksum: the lint's `CABLE_PRODUCT_CORE_COUNT` compares it with `core_colours`. The model stores no count; it reads `len(core_colours)` (model-0082) |
 | `core_colours` | array of strings | One entry per core, in core index order. Each is an IEC 60757 colour code: a base code, two base codes joined (`GNYE`), a base code with a number (`BK1`), or `SH` for a shield (model-0070); anything else is an ERROR |
-| `gauge_mm2` | string | Cross-section in mm², read as `Decimal` |
+| `cross_section_mm2` | string | Cross-section in mm², read as `Decimal` |
 | `shielded` | boolean | |
 | `pairs` | array of tables, optional | One `{ cores = [a, b], screen = n }` per twisted pair: two core numbers, and its `SH` core if it has one. The drawing labels the pairs P1, P2 (CC8) |
 
@@ -253,7 +253,7 @@ A rating figure is above 0; a `[function.operating]` quantity may also be 0 (`"0
 decision parts-0006. A bare TOML float is `FLOAT_FORBIDDEN` and an integer is `FIELD_TYPE`. The rating lint codes
 (`RATING_TABLE_EMPTY`, `RATING_VALUE_INVALID` and the two checks that read a rating) are in the findings guide. Only `max_current` and `fault_current` of the operating values are read. A part
 with no current rating limits no branch (model-0088). The loader stores a rating as an elecdef `Rating`.
-It stores a block with a breaking figure as a `Fuse` or `Breaker` in a `block` facet (model-0381).
+It stores a block with a breaking figure as a `Fuse` or `CircuitBreaker` in a `block` facet (model-0381).
 
 ### `[block]`
 
@@ -279,7 +279,7 @@ At most one per file. A terminal part states the conductors each of its points t
 |---|---|---|
 | `conductors_per_clamp` | integer | Wires and cable cores one point takes; a bridge counts none. Unset: 1, a device pin 2 |
 
-A point with more conductors than this gets ERROR `POINT_OVERFILLED`. The fix is a part that takes more, such as the twin `DEMO-TB-2.5-TWIN`, or a second terminal bridged to this one.
+No build checks the count; a design-rule check will (FUTURE).
 
 ```toml
 [connection]
@@ -290,7 +290,7 @@ conductors_per_clamp = 2
 
 - **No floats.** Every table is read with `parse_float=Decimal`. A bare TOML float (`1.5`
   unquoted) is `FLOAT_FORBIDDEN` wherever it sits in the file; write it as a string (`"1.5"`).
-- **Quantities are strings read as `Decimal`.** `gauge_mm2` is the example.
+- **Quantities are strings read as `Decimal`.** `cross_section_mm2` is the example.
 - **Lengths are integer millimetres.** A length field is a plain TOML integer.
 - **The symbol key is a slug.** `symbol` is lowercase and hyphenated (`"operating-device"`,
   `"change-over-contact"`), naming a key in `electrical-symbols`. `fransys_parts` checks the

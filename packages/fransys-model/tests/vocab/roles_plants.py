@@ -187,7 +187,7 @@ def _cable(plant: Plant, ids: dict[str, Id[Any]]) -> Id[Item]:
         key=("cable",),
         subject=part.id,
         core_colours=("BK", "BU"),
-        gauge_mm2=Decimal("1.5"),
+        cross_section_mm2=Decimal("1.5"),
         shielded=False,
     )
     plant.add(part, facet)

@@ -5,7 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from fransys_el import house_conventions
-from fransys_el.placement_markers import facing_views, marker_boxes_value
+from fransys_el.placement_markers import facing_views, marker_boxes_value, tag_boxes_value
 from fransys_el.placement_options import options
 from sheet_formats import a3
 lazy from fransys_el.placement_options import Conventions
@@ -35,8 +35,11 @@ def drawn_options(model, kit, problem: PlacementProblem, conventions: Convention
     pins = [PinRef(s.id, p.id) for s in problem.symbols for p in s.pins]
     boxes, lines, table = marker_boxes_value(model, kit, (None, LIBRARY), pins)
     turned = facing_views()
+    tag_lines, tag_table = tag_boxes_value(model, kit, (None, LIBRARY), max((len(n.pins) for n in problem.nets), default=2))
     return replace(
         options(conventions, LIBRARY),
+        tag_lines=tag_lines,
+        tag_table=tag_table,
         marker_boxes=boxes,
         stub_lines=lines,
         stub_table=table,

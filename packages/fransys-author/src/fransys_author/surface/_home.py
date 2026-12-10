@@ -8,7 +8,6 @@ from fransys_author.surface._boundary_names import _field_functions
 from fransys_author.surface._cable import Cable
 from fransys_author.surface._ends import Parallel
 from fransys_author.surface._fixed import FixedTerminals
-from fransys_author.surface._poles import Poles
 from fransys_author.surface._supply_rails import SupplyRail, _Rails
 from fransys_author.surface._throws import Throw
 
@@ -21,7 +20,7 @@ if TYPE_CHECKING:
 
 _PARTS: Final = (
     (tuple | list, lambda e: e),
-    (Parallel | Poles, lambda e: e._members),
+    (Parallel, lambda e: e._members),
     (_Rails, lambda e: [rail.pin for rail in e._rails]),
     (SupplyRail, lambda e: [e.pin]),
     (Throw, lambda e: [port for fn in e._fns for port in fn.ports]),

@@ -119,10 +119,10 @@ def test_links_with_no_ports_key_reports_link_port_unknown_not_a_crash(tmp_path)
     assert "LINK_PORT_UNKNOWN" in {f.code for f in findings}
 
 
-_CABLE_PRODUCT = '[cable_product]\ncore_count = 3\ncore_colours = ["BN", "BK"]\ngauge_mm2 = "1.5"\nshielded = false'
+_CABLE_PRODUCT = '[cable_product]\ncore_count = 3\ncore_colours = ["BN", "BK"]\ncross_section_mm2 = "1.5"\nshielded = false'
 
 
-_CABLE_PRODUCT_ONE_CORE = '[cable_product]\ncore_count = 1\ncore_colours = ["BN"]\ngauge_mm2 = "1.5"\nshielded = false'
+_CABLE_PRODUCT_ONE_CORE = '[cable_product]\ncore_count = 1\ncore_colours = ["BN"]\ncross_section_mm2 = "1.5"\nshielded = false'
 
 
 _PART_HEAD = _CLEAN_PART[: _CLEAN_PART.index("[[function]]")]
@@ -144,7 +144,7 @@ _SIX_CORES = '["WH", "BN", "WH", "BN", "SH", "SH"]'
 def _pair_part(pairs, colours=_SIX_CORES):
     """A cable part whose `[cable_product]` carries `pairs` (inline-table text) over six cores."""
     cable = _CLEAN_PART.replace('category = "generic"', 'category = "cable"')
-    return cable + f'\n[cable_product]\ncore_count = 6\ncore_colours = {colours}\ngauge_mm2 = "0.75"\nshielded = false\npairs = {pairs}\n'
+    return cable + f'\n[cable_product]\ncore_count = 6\ncore_colours = {colours}\ncross_section_mm2 = "0.75"\nshielded = false\npairs = {pairs}\n'
 
 
 def _pair_codes(tmp_path, pairs, colours=_SIX_CORES):
@@ -226,7 +226,7 @@ def test_part_without_operated_by_loads_none(tmp_path):
 
 def test_class_code_letter_rules_come_from_refdef_standard(tmp_path):
     """A code with an A (QA, MA) and an out-of-table code (J) pass; I or O anywhere and a bad shape are CLASS_CODE findings (R4761)."""
-    accepted = ["QA", "MA", "A", "BA", "J", "DX", "K"]
+    accepted = ["QA", "MA", "A", "BA", "J", "KZ", "K"]
     refused = {
         "I": "forbidden by",
         "O": "forbidden by",
@@ -236,6 +236,7 @@ def test_class_code_letter_rules_come_from_refdef_standard(tmp_path):
         "k": "must be",
         "KKKK": "must be",
         "A1": "must be",
+        "DX": "is not a class",
     }
     for code in [*accepted, *refused]:
         part = _CLEAN_PART.replace('class_code = "X"', f'class_code = "{code}"')
@@ -319,3 +320,22 @@ def test_a_signal_table_loads_as_a_signal_facet(tmp_path):
     root = _root(tmp_path, parts={"p.toml": part})
     (facet,) = facets_of(freeze(fransys_parts.load_path(root)), SignalFacet).values()
     assert (facet.signal, facet.output) == (Signal.DO, OutputKind.TRIAC)
+
+
+def test_the_old_gauge_mm2_key_is_refused_naming_cross_section_mm2(tmp_path):
+    """IEC-RENAMES-1: no alias for the renamed key; the refusal names the new one."""
+    part = _pair_part("[]").replace("cross_section_mm2", "gauge_mm2")
+    findings = [f for f in _findings(_root(tmp_path, parts={"p.toml": part})) if f.code == "FIELD_UNKNOWN"]
+    assert [f.message for f in findings if "gauge_mm2" in f.message and "`cross_section_mm2`" in f.message]
+
+
+def test_unknown_class_text_lists_scheme_codes_of_the_first_letter_else_the_one_letter_codes(tmp_path):
+    """An off-table code is a CLASS_CODE ERROR naming the fix in index order; J, a scheme code, passes (R4865)."""
+    expected = {"KQ": "use one of K, KE, KF, KG, KH, KJ, KZ", "ZZ": "use one of A, B, C, E, F, G, H, K, M, N, P, Q, R, S, T, U, W, X, J"}
+    for code, fix in expected.items():
+        part = _CLEAN_PART.replace('class_code = "X"', f'class_code = "{code}"')
+        found = [f for f in _findings(_root(tmp_path, parts={"p.toml": part})) if f.code == "CLASS_CODE"]
+        assert [f.severity.name for f in found] == ["ERROR"], code
+        assert found[0].message.endswith(fix), code
+    part = _CLEAN_PART.replace('class_code = "X"', 'class_code = "J"')
+    assert not [f for f in _findings(_root(tmp_path, parts={"p.toml": part})) if f.code == "CLASS_CODE"]

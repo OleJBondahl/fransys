@@ -8,14 +8,13 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 lazy from collections.abc import Set as AbstractSet
 
-from fransys_model.kernel import NaturalKey, natural_key
+from fransys_model.kernel import NaturalKey, UnionFind, natural_key
 
 from .flow_values import Cell, End
 from .geometry import lane_extent
 from .row_extent import grid_up
 from .topology_elements import Elem, NetEnd
 from .topology_fans import LaneDraft
-from .unionfind import UnionFind
 from .values import Options, PinRef
 lazy from .sym_values import Sym
 
@@ -107,12 +106,12 @@ def break_cycles(links: Mapping[str, Link], elems: Mapping[str, Elem]) -> dict[s
     kept: dict[str, Link] = {}
     for net, link in links.items():
         a, b = link.a.elem or "", link.b.elem or ""
-        (ra, _), (rb, _) = uf.find(a), uf.find(b)
+        ra, rb = uf.find(a), uf.find(b)
         sa, sb = held.setdefault(ra, {elems[a].sym}), held.setdefault(rb, {elems[b].sym})
         if ra == rb or sa & sb:
             continue
         uf.union(a, b)
-        held[uf.find(a)[0]] = sa | sb
+        held[uf.find(a)] = sa | sb
         kept[net] = link
     return kept
 
@@ -204,7 +203,7 @@ def group_columns(paths: Sequence[tuple[Node, ...]], elems: Mapping[str, Elem]) 
             uf.union(str(j), str(i))
     groups: dict[str, list[int]] = defaultdict(list)
     for i in range(len(paths)):
-        groups[uf.find(str(i))[0]].append(i)
+        groups[uf.find(str(i))].append(i)
     return tuple(tuple(sorted(v)) for _, v in sorted(groups.items(), key=lambda kv: min(kv[1])))
 
 

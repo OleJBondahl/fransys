@@ -56,6 +56,8 @@ def old_listing(result: fr.BuildResult, name: str) -> Any:
 def cut_old(folder: Path, result: fr.BuildResult, name: str, version: str | None, listing: Any = None) -> str:
     """Rewrite `folder`'s listing (default `old_listing`) and say `version`; the new digest."""
     text = baseline.dumps(listing or old_listing(result, name))
+    if '"listing_version":17' not in text:  # a version 16 or older file stores the conductor key as `gauge_mm2` (R4815)
+        text = text.replace('"cross_section_mm2"', '"gauge_mm2"')
     (folder / "baseline" / "listing.json").write_text(text, encoding="utf-8")
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     path = folder / "baseline" / "manifest.json"

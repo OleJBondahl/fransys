@@ -43,7 +43,7 @@ def _wire_row(
         from_=end_text(model, end_from, FAR_END, ctx),
         to=end_text(model, end_to, FAR_END, ctx),
         colour=facet.colour,
-        cross_section_mm2=facet.gauge_mm2,
+        cross_section_mm2=facet.cross_section_mm2,
         ends=wire_text(model, conductor.id, unit=unit),
     )
 

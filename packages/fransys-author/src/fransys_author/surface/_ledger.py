@@ -32,7 +32,6 @@ class Ledger:
     _wired_commons: set[PortId] = field(default_factory=set)  # changeover commons a series wired (S7)
     _carried: dict[PortId, tuple[str, str]] = field(default_factory=dict)  # a load's PE pin -> (label, series)
     _taken_channels: set[Id[Function]] = field(default_factory=set)  # PLC channels a series took (C6.5)
-    _grouped: set[Id[Function]] = field(default_factory=set)  # functions in an fr.poles group (C6.4)
 
     @cached_property
     def _pairing_facts(self) -> PartFacts:

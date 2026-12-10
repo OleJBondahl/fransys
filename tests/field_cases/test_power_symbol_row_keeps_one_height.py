@@ -2,11 +2,10 @@
 The bug: a small row gap left no room for the symbol, so it sat on the box edge.
 Fixed by layout-0117 (owner's choice G1): a row and its box move apart by whole grids until the symbol clears."""
 
-from functools import cache
-
 import fransys as fr
 from _drawn_facts import box_boxes, pin_turn, symbol_boxes, symbol_subjects
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -15,7 +14,7 @@ from fransys_layout.geometry import overlaps, translate
 from fransys_model.layout import PowerSymbol, layout_of
 
 
-@cache
+@folded
 def _build() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

@@ -75,7 +75,7 @@ t1 = x1.terminal("DEMO-TB-2.5", group=sup)          # X1:1
 t2 = x1.terminal("DEMO-TB-2.5", group=p1)           # X1:2, pump 1's return terminal
 l1 = x1.terminal("DEMO-TB-2.5", "L", group=p1)      # X1:L:1
 
-wire = d.wiring(colour="BU", gauge="0.75")          # a wire maker with defaults
+wire = d.wiring(colour="BU", cross_section="0.75")          # a wire maker with defaults
 wire(t1.inner, q1["1"])
 wire(q1["2"], k1["A1"], label="W101")
 wire.run(k1["A2"], h1["2"], t2.inner)               # a daisy chain: two wires

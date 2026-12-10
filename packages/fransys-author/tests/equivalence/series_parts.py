@@ -212,7 +212,7 @@ def _terminals_and_cables(draft: Draft, lib) -> None:
                 key=key,
                 subject=cable.id,
                 core_colours=colours,
-                gauge_mm2=Decimal("1.5"),
+                cross_section_mm2=Decimal("1.5"),
                 shielded=False,
             ),
             origin=_ORIGIN,

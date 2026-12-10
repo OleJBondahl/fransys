@@ -285,7 +285,9 @@ def block_reserves(cut: CutResult, annexes: Sequence[Annex], options: Options) -
             stubs = stub_room(cut.spec.reference_plan, plan, cut.flow.fans, r, options)
             dip = (
                 trunk_room(
-                    1, options.wiring_grid, arrow_hang(1, options.wiring_grid, arrow_room(cut.spec.reference_plan, plan, cut.flow.fans, r, options))
+                    1,
+                    options.wiring_grid,
+                    arrow_hang(1, options.wiring_grid, arrow_room(cut.spec.reference_plan, plan, cut.flow.fans, cut.flow.fans, (r, options))),
                 )[1]
                 - options.wiring_grid
             )

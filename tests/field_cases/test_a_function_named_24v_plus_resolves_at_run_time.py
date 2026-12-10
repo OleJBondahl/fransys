@@ -12,11 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-_FUNCTION = (
-    '\n[[function]]\nname = "{name}"\nkind = "protection"\n'
-    'ports = [\n    {{ name = "{pin}", role = "generic" }},\n]\n'
-    '\n[function.block]\ntype = "mcb"\n'
-)
+_FUNCTION = '\n[[function]]\nname = "{name}"\nkind = "supply"\nports = [\n    {{ name = "{pin}", role = "generic" }},\n]\n'
 _PART = 'schema = 2\n\n[part]\nmpn = "PLANT-24V"\nmanufacturer = "Plant"\ndescription = "Planted part"\ncategory = "protection"\nclass_code = "F"\n'
 
 

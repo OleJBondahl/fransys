@@ -35,9 +35,9 @@ from fransys_model.derive import (
 )
 from fransys_model.derive.designation import port_designation
 from fransys_model.derive.facts.item_of_port import item_of_port
-from fransys_model.derive.power import drawn_conductors, port_power_kind
+from fransys_model.derive.power import drawn_conductors, has_drawn_end, port_power_kind
 from fransys_model.derive.printed_power import port_power_text
-from fransys_model.derive.stands import stands
+from fransys_model.derive.stands import hidden_pins, stands
 from fransys_model.layout import PowerSymbol, layout_of
 from fransys_model.vocab import PowerKind
 from fransys_model.vocab.tables import conductors, functions, items, ports
@@ -565,3 +565,35 @@ def test_every_rail_terminal_a_split_group_pin_wires_to_has_a_drawer(tmp_path: P
     assert rails
     assert rails <= rail_drawn_by(model).keys()
     assert all(rail_drawn_by(model)[q] for q in rails)
+
+
+@pytest.mark.rule("G08-POWER")
+def test_has_drawn_end_is_a_wired_end_and_not_a_bridge_a_hidden_pe_wire_or_a_bare_pin(tmp_path: Path) -> None:
+    """Model-0500: wired true; a bridge-only terminal port, a `hide_pe` PE wire's end and a pin no conductor reaches are false."""
+    d, cab, run = _bridged_strip("Ends", "XF", "DEMO-TB-FUSE-2.5-TWIN")
+    _lamps_fed(d, run[1].inner, run[1].outer, run[2].outer)
+    model = _bridged_model(d, cab)
+    ends = {port_designation(model, p): has_drawn_end(model, p) for p in ports(model)}
+    assert ends["-H1:1"], ends
+    assert not ends["-T1:L"], "no conductor: the supply is declared, not wired"
+    assert not ends[port_designation(model, next(p for p in ports(model) if conductors_at_bridge_only(model, p)))]
+    shown, hidden = _pe_cabinet(tmp_path / "a").model, _pe_cabinet(tmp_path / "b", hide=True).model
+    assert has_drawn_end(shown, _port(shown, "M1", "PE"))
+    assert not has_drawn_end(hidden, _port(hidden, "M1", "PE"))
+
+
+def conductors_at_bridge_only(model: Model, port: Id[Port]) -> bool:
+    """Whether every conductor at `port` is a bridge and at least one is."""
+    here = [c for c in conductors(model) if port in conductor_ends(model, c)]
+    return bool(here) and all(is_bridge(model, c) for c in here)
+
+
+@pytest.mark.rule("G08-POWER")
+def test_hidden_pins_are_the_stand_ports_left_off_that_no_drawn_conductor_reaches(tmp_path: Path) -> None:
+    """Model-0500: a `hide_pe` PE pin and an open supply pin are hidden pins; a wired pin the sheets draw is not."""
+    shown, hidden = _pe_cabinet(tmp_path / "a").model, _pe_cabinet(tmp_path / "b", hide=True).model
+    pe = _port(hidden, "M1", "PE")
+    assert pe in hidden_pins(hidden)
+    assert pe not in hidden_pins(shown)
+    assert hidden_pins(hidden) == stands(hidden).keys() - drawn_stands(hidden).keys()
+    assert all(not has_drawn_end(hidden, p) for p in hidden_pins(hidden))

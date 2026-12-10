@@ -6,7 +6,6 @@ A new kind goes into exactly one of the tuples: the tests go by them. Each pass 
 from .formats import Profile, SheetFormat
 from .hints import (
     OrderHint,
-    PoleGroup,
     SymbolChoice,
 )
 from .house_export import DesignationForm, ExportForm
@@ -33,7 +32,6 @@ from .sheets import LayoutSheet
 
 AUTHORED_KINDS: tuple[type, ...] = (
     OrderHint,
-    PoleGroup,
     Profile,
     SheetFormat,
     SymbolChoice,

@@ -35,7 +35,7 @@ def cabinet_design(parts: Draft) -> Design:
     t2 = x1.terminal("DEMO-TB-2.5", group=sup)
     q1 = d.item("DEMO-MCB-C6", designation="Q1", at=c1, group=sup)
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=sup)
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     wire(t1.inner, q1.fn("element")["1"])
     wire(q1.fn("element")["2"], k1.fn("coil")["A1"])
     wire(k1.fn("coil")["A2"], t2.inner)

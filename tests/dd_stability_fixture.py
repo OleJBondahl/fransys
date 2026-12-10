@@ -95,7 +95,7 @@ def build_result(
         t[name] = [strip.terminal("DEMO-TB-2.5-TWIN", name, group=group[name]) for _ in range(3)]
     rack = d.item(None, designation="U1", at=c1, group=plc_group)
     do = d.item("DEMO-PLC-DO-2", designation="KE1", name="do", parent=rack, position=1, at=c1, group=plc_group)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     links = []
     for i, name in enumerate(GROUPS):
         coil, main, relay = q[name].fn("coil"), q[name].fn("main"), k[name].fn("co_1")

@@ -10,9 +10,9 @@ from plant import Plant
 from fransys_model.derive import (
     DiagramSheet,
     page_destination,
+    page_index_rows,
     page_title_forms,
     pdf_page,
-    sheet_index_rows,
     sheet_title_text,
     sheets,
 )
@@ -82,12 +82,12 @@ def test_the_index_rows_list_diagram_sheets_first_and_none_for_fewer_than_two_sh
     model, pages, diagrams = _fixture()
     record = _document(DocumentPreset.CABINET_SCHEMATIC, _UNIT)
     both = (PageKind.BLOCK_DIAGRAM, PageKind.SCHEMATIC)
-    rows = sheet_index_rows(model, record.id, both, diagrams)
+    rows = page_index_rows(model, record.id, both, diagrams)
     assert [(r.title, r.destination) for r in rows[:2]] == [("Block diagram", f"p{rows[0].page}"), ("Block diagram", f"p{rows[1].page}")]
     assert (rows[2].title, rows[2].page, rows[2].destination) == (page_title_forms(model, pages[0])[0], 2, "p2")
     assert [r.page for r in rows[2:]] == [2, 3, 4]
     system = _document(DocumentPreset.SYSTEM, None)
-    assert sheet_index_rows(model, system.id, both, diagrams) == ()  # one diagram sheet, no pages: one sheet
+    assert page_index_rows(model, system.id, both, diagrams) == ()  # one diagram sheet, no pages: one sheet
 
 
 def test_a_system_document_numbers_its_cover_then_diagram_sheets_then_schematic_pages() -> None:

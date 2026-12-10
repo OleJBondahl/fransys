@@ -2,11 +2,11 @@
 The bug: those pages were titled "Board circuit 1" to "Board circuit 10", the board's blocks.
 Fixed by model-0256: a nested unit's pages read the unit's title. Its build draws every connection: no CONNECTION_NOT_DRAWN (KI-515, R1532)."""
 
-from functools import cache
 from itertools import pairwise
 from typing import Any, NamedTuple
 
 import fransys as fr
+from _factory import folded
 from _field_designs import fc_unit
 from _model_build_cover import unit_document
 from fransys.colours import BK
@@ -65,7 +65,7 @@ def _cabinet() -> Any:
     return cab
 
 
-@cache
+@folded
 def _titles() -> dict[str, list[str]]:
     """Page titles by the name of the unit whose set the page belongs to."""
     d = fr.design("demo_parts")

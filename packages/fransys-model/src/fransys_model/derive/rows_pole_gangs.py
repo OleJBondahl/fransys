@@ -1,8 +1,7 @@
-"""The row of `pole_gangs`: one `fr.poles` group drawn as one multi-pole symbol."""
+"""The row of `pole_gangs`: one group drawn as one multi-pole symbol."""
 
 from fransys_model.kernel import value
 lazy from fransys_model.kernel import Id
-lazy from fransys_model.layout import PoleGroup
 lazy from fransys_model.vocab.core import Function, Port
 
 
@@ -16,11 +15,9 @@ class PolePort:
 
 @value
 class PoleGang:
-    """A pole group whose members are all drawn: `lead` draws it, member k is pole k."""
+    """A gang whose members are all drawn: `lead` draws it, member k is pole k."""
 
-    group: Id[PoleGroup]
     lead: Id[Function]
     members: tuple[Id[Function], ...]
-    selector: bool
     poles: int
     pole_of: tuple[PolePort, ...]

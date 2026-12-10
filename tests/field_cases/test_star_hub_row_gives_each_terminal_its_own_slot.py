@@ -33,7 +33,7 @@ def _built() -> fr.BuildResult:
     hub = x1.terminal("DEMO-TB-2.5-TWIN", group=g1)
     filler = x2.terminal("DEMO-TB-2.5", group=g1)
     right = x3.terminal("DEMO-TB-2.5", group=g1)
-    earth = cab.wiring(colour="GNYE", gauge="2.5")
+    earth = cab.wiring(colour="GNYE", cross_section="2.5")
     earth(hub.inner, left.inner)
     earth(hub.inner, right.inner)
     for terminal in (left, hub, filler, right):

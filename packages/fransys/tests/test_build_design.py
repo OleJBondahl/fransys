@@ -1,6 +1,7 @@
 """`fr.build(d)` takes a surface `Design`, standing for its parts library and its circuit."""
 
 import fransys as fr
+from _factory import built
 
 from fransys_model.vocab import Item
 
@@ -18,14 +19,14 @@ def _tags(result: fr.BuildResult) -> list[str | None]:
 
 def test_build_of_a_design_equals_build_of_its_library_and_draft() -> None:
     d = _design()
-    assert fr.build(d).model.digest == fr.build(d.library, d.draft()).model.digest
+    assert built(d, fresh=True).model.digest == built(d.library, d.draft()).model.digest
 
 
 def test_build_of_a_design_holds_its_devices() -> None:
-    assert _tags(fr.build(_design())) == ["Q1"]
+    assert _tags(built(_design())) == ["Q1"]
 
 
 def test_a_design_mixes_with_plain_drafts() -> None:
     d = _design()
-    plain = fr.build(d.library, d.draft(), fr.Draft())
-    assert fr.build(d, fr.Draft()).model.digest == plain.model.digest
+    plain = built(d.library, d.draft(), fr.Draft())
+    assert built(d, fr.Draft(), fresh=True).model.digest == plain.model.digest

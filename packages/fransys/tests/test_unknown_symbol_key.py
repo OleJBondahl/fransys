@@ -11,6 +11,7 @@ import demo_parts
 import fransys as fr
 import pytest
 from _expected_codes import expect_codes
+from _factory import built
 from _model_build_cover import cabinet_document
 from fransys import BuildFailedError, Severity
 from fransys._codes import BY_CODE
@@ -34,7 +35,7 @@ def _built(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, symbol: str | None) 
     dc = d.dc_supply("24VDC", g1)
     with d.group("FIELD", "Feed"):
         fr.series(dc.plus, k1.coil, dc.minus, wire=("BU", 0.75))
-    return fr.build(d, cabinet_document(cabinet))
+    return built(d, cabinet_document(cabinet), fresh=True)
 
 
 def test_an_unknown_key_is_one_error_naming_the_function_and_its_page(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

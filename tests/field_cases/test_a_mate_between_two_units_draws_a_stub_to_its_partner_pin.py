@@ -2,12 +2,12 @@
 The bug: 0.22 refused every mate, so a plug between two drawings could not be drawn.
 Fixed by model-0445 (R2223): each mated pin owes an OFF stub naming its partner, also on a rail (KI-1405); a mate inside one drawing stays refused."""
 
-from functools import cache
 from typing import NamedTuple
 
 import fransys as fr
 import pytest
 from _expected_codes import expect_codes
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -41,7 +41,7 @@ def _unit(name: str, mpn: str, *, wired: bool) -> fr.UnitDef[_Io]:
     return board
 
 
-@cache
+@folded
 def _built(*, second_wired: bool, third: bool = False) -> fr.BuildResult:
     d = fr.design("demo_parts")
     first = d.add(_unit("demo-mate-a", "DEMO-HSG-4M", wired=True), "A")

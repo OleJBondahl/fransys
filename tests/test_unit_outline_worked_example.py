@@ -9,10 +9,12 @@ import fransys as fr
 import fransys_parts
 from _core_boxes import box_rect, outline_rect
 from _drawn_pages import drawn_pages
+from _factory import built as built_once
 from _model_build_cover import printed
 from test_units_worked_example import _system_design
 
 from electrical_symbols import LIBRARY
+from fransys_layout.core import Box, overlaps
 from fransys_layout.symbols import text_room_on
 from fransys_model.layout import sheet_format_of
 
@@ -20,13 +22,12 @@ from fransys_model.layout import sheet_format_of
 def _build_system():
     parts = fransys_parts.load("demo_parts")
     d, _field1, _field2 = _system_design(parts)
-    return fr.build(parts, *printed(d.draft()))
+    return built_once(parts, *printed(d.draft()))
 
 
-def _intersects(box_a, box_b):
-    ax0, ay0, ax1, ay1 = box_a
-    bx0, by0, bx1, by1 = box_b
-    return ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1
+def _box(rect):
+    x0, y0, x1, y1 = rect
+    return Box(x0, y0, x1 - x0, y1 - y0)
 
 
 # 7, not 4 (measured directly against this build, a probe script, not guessed): the board-unit
@@ -78,7 +79,7 @@ def test_every_outline_group_encloses_its_own_members_and_nothing_else():
     for drawing, outline in outlines:
         box = outline_rect(outline)
         bodies = [box_rect(symbol) for symbol in drawing.symbols]
-        members = [b for b in bodies if _intersects(box, b)]
+        members = [b for b in bodies if overlaps(_box(box), _box(b))]
         assert members, "an outline encloses at least one black-box placement or box"
         for m_min_x, m_min_y, m_max_x, m_max_y in members:
             assert box[0] <= m_min_x
@@ -152,7 +153,7 @@ def test_a_unit_nested_in_a_skid_draws_its_frame_where_its_terminals_are_replica
     design = fr.design("demo_parts")
     design.add(_skid, "S1", location=None)
     docs = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, n, cover=tmp_path / "c.md") for n in ("demo-skid", "demo-cab")]
-    result = fr.build(design, *docs)
+    result = built_once(design, *docs)
     frames = [o for d in drawn_pages(result.model).values() for o in d.outlines]
     assert [o.label.text for o in frames if o.label] == ["-N  demo-cab rev 1.1"]
     assert "OUTLINE_NO_ROOM" not in {f.code for f in result.findings}

@@ -63,7 +63,6 @@
 "fransys_author.surface._fn_pole::kind" = 1
 "fransys_author.surface._pairing::kind" = 1
 "fransys_author.surface._pairing::pin_role" = 1
-"fransys_author.surface._poles::kind" = 10
 "fransys_author.surface._supplies::potential" = 3
 "fransys_author.surface._throws::kind" = 2
 "fransys_author.surface._throws::pin_role" = 1
@@ -439,7 +438,6 @@
 "fransys_model.derive.facts.harness_wires::wire_harnesses" = 1
 "fransys_model.derive.facts.keep_whole::_item_boxes" = 1
 "fransys_model.derive.facts.keep_whole::_line_units" = 1
-"fransys_model.derive.facts.keep_whole::keep_whole_sets" = 1
 "fransys_model.derive.facts.mates::mate_pairs" = 1
 "fransys_model.derive.facts.part_pins::ordered" = 1
 "fransys_model.derive.facts.part_pins::pair_of" = 1
@@ -746,6 +744,7 @@
 "fransys_model.derive.overview_levels::_strip_order" = 1
 "fransys_model.derive.overview_stubs::_fold_key" = 1
 "fransys_model.derive.pin_views::_lower_rank" = 1
+"fransys_model.derive.pole_gangs::_in_order" = 1
 "fransys_model.derive.potential::_order_key" = 1
 "fransys_model.derive.potential::port_potential_rank" = 1
 "fransys_model.derive.print_sizes::height_key" = 1
@@ -789,8 +788,6 @@
 "fransys_author.surface._mount::_mount_poles" = 1
 "fransys_author.surface._pairing::function_template" = 1
 "fransys_author.surface._pairing::port_template" = 1
-"fransys_author.surface._poles::_check" = 1
-"fransys_author.surface._poles::_refusal" = 3
 "fransys_author.surface._runs::check_run" = 1
 "fransys_author.surface._strip::__init__" = 1
 "fransys_author.surface._supplies_dc::_dc_rails" = 1
@@ -814,7 +811,7 @@
 "fransys_pdf._markdown::_element_typst" = 3
 "fransys_pdf._markdown::_run_typst" = 1
 "fransys_pdf._marks::sheet_mark" = 1
-"fransys_pdf._sheet_index::sheet_index_page" = 2
+"fransys_pdf._page_index::page_index_page" = 2
 "fransys_pdf.checks::_empty_list_findings" = 1
 "fransys_pdf.checks::_markdown_findings" = 1
 "fransys_pdf.checks::_mixed_sheet_format_findings" = 1
@@ -827,7 +824,6 @@
 "enum:fransys_model.vocab.enums::OperatedBy" = 1
 "name:electrical_symbols._version::LIBRARY_VERSION" = 1
 "name:fransys.pipeline::check" = 1
-"name:fransys_author.surface._verbs::poles" = 1
 "name:fransys_el.placement_kit::Pick" = 1
 "name:fransys_el.placement_pins::nodes_of" = 1
 "name:fransys_kicad.check::check" = 1

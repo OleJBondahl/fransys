@@ -5,7 +5,7 @@ rating, a coil window, a breaking capacity); `Current` is the AC/DC condition of
 `Signal` and `OutputKind` type a signal function (decision R3837).
 """
 
-from elecdef import At, Block, Breaker, Connection, Fuse, Quantity, Range, Rating, Role, Unit
+from elecdef import At, Block, CircuitBreaker, Connection, Fuse, Quantity, Range, Rating, Role, Unit
 from elecdef.cable import core_colour
 from elecdef.connector import Connector
 from elecdef.pins import Link, LinkKind, Pin, PinRole, Side, pair_poles, poles, throws
@@ -14,7 +14,7 @@ from elecdef.vocab import Colour, ConductorMark, ContactForm, Current, Gender, O
 __all__ = [
     "At",
     "Block",
-    "Breaker",
+    "CircuitBreaker",
     "Colour",
     "ConductorMark",
     "Connection",

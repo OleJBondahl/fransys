@@ -4,11 +4,11 @@ Fixed by model-0205 (derive/far_ends.py), far device pins belong in the terminal
 
 import csv
 import io
-from functools import cache
 from typing import Any, NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
+from _factory import folded
 from fransys.colours import BK
 
 WIRE = (BK, 0.75)
@@ -71,7 +71,7 @@ def _system(pins: tuple[str, ...], *, strip_in_unit: bool) -> fr.BuildResult:
     return fr.build(d)
 
 
-@cache
+@folded
 def _four() -> fr.BuildResult:
     return _system(MOTOR_PINS, strip_in_unit=False)
 

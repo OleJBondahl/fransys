@@ -289,20 +289,20 @@ def test_wiring_writes_conductor_and_facet(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     wire(t1.inner, t2.inner)
     conductor = _one(d.draft(), Conductor)
     facet = _one(d.draft(), WireFacet)
     assert conductor.kind is ConductorKind.WIRE
     assert facet.colour == "BU"
-    assert facet.gauge_mm2 == Decimal("0.75")
+    assert facet.cross_section_mm2 == Decimal("0.75")
 
 
 def test_wiring_overrides_the_wire_maker_defaults(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75", label="W1")
+    wire = d.wiring(colour="BU", cross_section="0.75", label="W1")
     wire(t1.inner, t2.inner, colour="BN", label="W2")
     facet = _one(d.draft(), WireFacet)
     assert facet.colour == "BN"
@@ -313,7 +313,7 @@ def test_wire_n_distinguishes_two_parallel_wires(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     wire(t1.inner, t2.inner)
     wire(t1.inner, t2.inner, n=2)
     conductors = _only(d.draft(), Conductor)
@@ -326,7 +326,7 @@ def test_wiring_from_a_nested_scope_prefixes_the_conductor_key(parts):
     u = d.scope("p1")
     x1 = u.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = u.wiring(colour="BU", gauge="0.75")
+    wire = u.wiring(colour="BU", cross_section="0.75")
     wire(t1.inner, t2.inner)
     conductor = _one(d.draft(), Conductor)
     assert conductor.key[0] == "p1"
@@ -344,7 +344,7 @@ def test_wire_n_distinguishes_two_different_port_pairs_sharing_one_n(parts):
         x1.terminal("TEST-TB"),
         x1.terminal("TEST-TB"),
     )
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     wire(t1.inner, t2.inner, n=1)
     wire(t3.inner, t4.inner, n=1)
     conductors = _only(d.draft(), Conductor)
@@ -356,7 +356,7 @@ def test_wire_falls_back_to_the_maker_s_own_non_none_label(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75", label="DEFAULT")
+    wire = d.wiring(colour="BU", cross_section="0.75", label="DEFAULT")
     wire(t1.inner, t2.inner)
     facet = _one(d.draft(), WireFacet)
     assert facet.label == "DEFAULT"
@@ -366,7 +366,7 @@ def test_wire_run_makes_one_wire_per_neighbouring_pair(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2, t3 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     wire.run(t1.inner, t2.inner, t3.inner)
     conductors = _only(d.draft(), Conductor)
     assert len(conductors) == 2
@@ -648,7 +648,7 @@ def test_the_full_worked_example_shape_freezes(parts):
     t1 = x1.terminal("TEST-TB", group=sup)
     t2 = x1.terminal("TEST-TB", group=sup)
     k1 = d.item("TEST-RLY-2CO", name="run", at=c1, group=p1)
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     wire(t1.inner, k1.fn("coil")["A1"])
     wire.run(k1.fn("coil")["A2"], t2.inner)
     d.net("P24", t1.outer, cls="power", potential="+24V")

@@ -1,8 +1,8 @@
 """A drawing set whose render raises a `DrawError` is one DRAW_PROBLEM error naming the set; `build` never raises (F2)."""
 
-import fransys as fr
 import fransys_parts
 from _expected_codes import expect_codes
+from _factory import built
 from _model_build_cover import cabinet_document
 from demo_designs import cabinet_design
 from fransys._codes import BY_CODE
@@ -22,9 +22,9 @@ def test_a_draw_error_is_one_error_per_set_and_build_never_raises(monkeypatch: p
 
     monkeypatch.setattr("fransys._layout_core.svg", fail)
     parts = fransys_parts.load("demo_parts")
-    built = fr.build(parts, cabinet_design(parts).draft(), cabinet_document(Design(parts).location("C1", "Demo cabinet")))
-    expect_codes(built, "DRAW_PROBLEM")
-    (found,) = (f for f in lay_out_on_core(built.model, LIBRARY)[1] if f.severity is Severity.ERROR)
+    result = built(parts, cabinet_design(parts).draft(), cabinet_document(Design(parts).location("C1", "Demo cabinet")), fresh=True)
+    expect_codes(result, "DRAW_PROBLEM")
+    (found,) = (f for f in lay_out_on_core(result.model, LIBRARY)[1] if f.severity is Severity.ERROR)
     assert "drawing set 1" in found.message
     assert "marker 'm' faces 'Q'" in found.message
     assert found.fix == BY_CODE[found.code].fix

@@ -39,7 +39,7 @@ def test_a_star_that_drops_no_conductor_builds_without_error() -> None:
     left, hub = (x1.terminal("DEMO-TB-2.5-TWIN", group=g1) for _ in range(2))
     filler = x2.terminal("DEMO-TB-2.5", group=g1)  # in the top row between the hub and `right`
     right = x3.terminal("DEMO-TB-2.5", group=g1)
-    earth = cab.wiring(colour="GNYE", gauge="2.5")
+    earth = cab.wiring(colour="GNYE", cross_section="2.5")
     earth(hub.inner, left.inner)
     earth(hub.inner, right.inner)
     for terminal in (left, hub, filler, right):

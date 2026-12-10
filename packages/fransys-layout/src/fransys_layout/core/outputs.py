@@ -228,6 +228,7 @@ class Marker:
     stand is the RefEnd's: PIN for a marker at its pin, so a lead wire runs to it (layout-0544).
     span is the G from an arrow's lane to the last lane below it at its end: its box and flat edge reach over it (BUNDLE-ARROW).
     leads are the net and stand end of each fed lane of a marker that stepped out to a free slot, its own first: a lead runs from each (R4736).
+    lines is a tag's printed line count, read from `Options.tag_lines` by its Ref's other ends; 0 for every other kind.
     """
 
     net: str
@@ -243,6 +244,7 @@ class Marker:
     stand: StandClass = StandClass.PIN
     span: int = 0
     leads: tuple[tuple[str, tuple[int, int]], ...] = ()
+    lines: int = 0
 
 
 @dataclass(frozen=True, slots=True)

@@ -190,7 +190,7 @@ def _cable_part(name):
         key=product_key,
         subject=part.id,
         core_colours=(),
-        gauge_mm2=Decimal("1.5"),
+        cross_section_mm2=Decimal("1.5"),
         shielded=False,
     )
     return part, product

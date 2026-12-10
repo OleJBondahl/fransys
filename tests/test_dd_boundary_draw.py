@@ -78,7 +78,7 @@ def _build_top_level_units(*, second_unit: bool, same: bool):
         units.append(ub)
     else:
         far = d.item("DEMO-CONN-2P", name="h", designation="X2", at=where)
-    d.wiring(colour="BU", gauge="0.5")(f["1"], far["1"])
+    d.wiring(colour="BU", cross_section="0.5")(f["1"], far["1"])
     return built(
         parts,
         d.draft(),
@@ -145,7 +145,7 @@ def _build_pass_through():
     n.boundary(x1)
     a.boundary(x1)
     h = d.item("DEMO-CONN-2P", name="h", designation="X2", at=c1)
-    d.wiring(colour="BU", gauge="0.5")(x1["1"], h["1"])
+    d.wiring(colour="BU", cross_section="0.5")(x1["1"], h["1"])
     return built(parts, d.draft(), layout_trigger_document(), unit_document(a), cabinet_document(c1))
 
 
@@ -164,7 +164,7 @@ def _build_nested_wire():
     f = ua.item("DEMO-CONN-2P", name="f", designation="X1", at=box, group=ua.group("GA", "Group A"))
     ua.boundary(f)
     h = p.item("DEMO-CONN-2P", name="h", designation="X2", at=box, group=p.group("GP", "Group P"))
-    p.wiring(colour="BU", gauge="0.5")(f["1"], h["1"])
+    p.wiring(colour="BU", cross_section="0.5")(f["1"], h["1"])
     return built(parts, d.draft(), layout_trigger_document(), unit_document(p))
 
 
@@ -203,7 +203,7 @@ def _build_nested_chain(units_count: int):
         pins.append(c["1"])
     k = p.item("DEMO-CONN-2P", name="k", designation="X9", at=box, group=p.group("GP", "Group P"))
     pins.append(k["1"])
-    wire = p.wiring(colour="BU", gauge="0.5")
+    wire = p.wiring(colour="BU", cross_section="0.5")
     for i in range(len(pins) - 1):
         wire(pins[i], pins[i + 1])
     return built(parts, d.draft(), layout_trigger_document(), unit_document(p))
@@ -256,7 +256,7 @@ def test_wiring_inside_one_unit_is_untouched() -> None:
     f = ua.item("DEMO-CONN-2P", name="f", designation="X1", at=at, group=group)
     g = ua.item("DEMO-CONN-2P", name="g", designation="X2", at=at, group=group)
     ua.boundary(f)
-    ua.wiring(colour="BU", gauge="0.5")(f["1"], g["1"])
+    ua.wiring(colour="BU", cross_section="0.5")(f["1"], g["1"])
     result = fr.build(parts, d.draft(), layout_trigger_document(), unit_document(ua))
     model = result.model
     assert _errors(result) == []

@@ -25,7 +25,9 @@ if TYPE_CHECKING:
 Obj = Any  # a build, its spies and its pickles have no public type to name here
 ENV = "FRANSYS_BUILD_STORE"  # the store directory; `off` turns the store off
 ROOT = Path(__file__).resolve().parents[1]
-TREES = ("packages/*/src", "examples")  # the corpus keys its own builds in its own store
+TREES = ("packages/*/src", "examples")  # the source trees; the corpus adds its own through `source_key(trees)` (placement_corpus.run)
+REGISTER_FILE = "register.jsonl"  # one line per ask of the run, appended by every worker (tests/_factory.py `_note_ask`)
+LAST_RUN = "shared-build-register-last.jsonl"  # the last full run's lines; `shared-build-scout` reads them
 WAIT_SECONDS = 900  # a lock older than this is a dead builder: raise, never build beside it
 
 _MADE: list[Path] = []  # the directory this process made
@@ -36,9 +38,9 @@ class StoreMismatchError(RuntimeError):
 
 
 @functools.cache
-def source_key() -> str:
-    """sha256 over the path and bytes of every tracked file of the source trees, once per process."""
-    names = subprocess.run(["git", "ls-files", "-z", "--", *TREES], cwd=ROOT, capture_output=True, check=True).stdout  # noqa: S603, S607 - fixed git call
+def source_key(trees: tuple[str, ...] = TREES) -> str:
+    """sha256 over the path and bytes of every tracked file of TREES, once per process and tree set."""
+    names = subprocess.run(["git", "ls-files", "-z", "--", *trees], cwd=ROOT, capture_output=True, check=True).stdout  # noqa: S603, S607 - fixed git call
     hasher = hashlib.sha256()
     for name in sorted(filter(None, names.split(b"\0"))):
         hasher.update(name + b"\0" + (ROOT / name.decode()).read_bytes() + b"\0")
@@ -58,6 +60,7 @@ class Entry(NamedTuple):
 
     value: Obj
     tape: Tape
+    cpu_s: float = 0.0  # the process CPU the miss spent building it (SHARED-BUILD-REGISTER, R4847 2b)
 
 
 def result_digest(entry: Obj, blob: bytes | None = None) -> str:
@@ -152,8 +155,10 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def pytest_unconfigure() -> None:
-    """Plugin: delete the directory this run made."""
+    """Plugin: keep the run's register lines in `.fransys/`, then delete the directory this run made."""
     for where in _MADE:
+        if (asked := where / REGISTER_FILE).exists():
+            shutil.copy(asked, ROOT / ".fransys" / LAST_RUN)
         shutil.rmtree(where, ignore_errors=True)
         os.environ.pop(ENV, None)
     _MADE.clear()

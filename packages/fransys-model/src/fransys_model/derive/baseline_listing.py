@@ -172,7 +172,7 @@ def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) ->
                 b=b_end.text,
                 carrier=carrier,
                 colour=None if facet is None else facet.colour,
-                gauge_mm2=None if facet is None else decimal_text(facet.gauge_mm2),
+                cross_section_mm2=None if facet is None else decimal_text(facet.cross_section_mm2),
                 length_mm=None if facet is None else facet.length_mm,
                 label=None if facet is None else facet.label,
                 **_end_keys(a_end, b_end),
@@ -185,7 +185,7 @@ def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) ->
             r.b,
             _opt_key(r.carrier),
             _opt_key(r.colour),
-            _opt_key(r.gauge_mm2),
+            _opt_key(r.cross_section_mm2),
             num_key(r.length_mm),
             _opt_key(r.label),
         )

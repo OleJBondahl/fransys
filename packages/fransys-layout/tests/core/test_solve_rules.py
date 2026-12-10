@@ -272,8 +272,13 @@ def test_a_net_the_router_draws_no_wire_for_is_flagged_or_given_its_fallback(pin
     assert check_every_net(layout, prob, OPTIONS) == [] or any(f.code == "CONNECTION_NOT_ACCOUNTED" for f in layout.findings)
 
 
-def _ref(kind: RefKind, *pins: PinRef) -> Ref:
-    return Ref("n", kind, tuple(RefEnd(1, None, p) for p in pins))
+def _ref(kind: RefKind, *pins: PinRef, cut: int = -1) -> Ref:
+    return Ref("n", kind, tuple(RefEnd(1, None, p) for p in pins), cut)
+
+
+def _placed(kind: RefKind, *pins: PinRef, cut: int = -1) -> tuple[Marker, ...]:
+    """The markers a placed `_ref` of `kind` over `pins` leaves: one at each end (R4873)."""
+    return tuple(Marker("n", kind, 1, 0, 0, p, ref=cut) for p in pins)
 
 
 @pytest.mark.rule("CORE-ACCOUNT")
@@ -281,10 +286,13 @@ def _ref(kind: RefKind, *pins: PinRef) -> Ref:
     ("pieces", "refs", "stood", "markers", "how"),
     [
         (((A, B),), (), (), (), Carrier.WIRE),
-        (((A, C),), (_ref(RefKind.ARROW, C, B),), (), (), Carrier.ARROW),
-        ((), (_ref(RefKind.TAG, A, B),), (), (), Carrier.ARROW),
-        ((), (_ref(RefKind.ARROW, A, C), _ref(RefKind.STUB, C, B)), (), (), Carrier.ARROW),
-        ((), (Ref("n", RefKind.ARROW, (RefEnd(1, None, C, also=(A,)), RefEnd(1, None, B))),), (), (), Carrier.ARROW),
+        (((A, C),), (_ref(RefKind.ARROW, C, B),), (), _placed(RefKind.ARROW, C, B), Carrier.ARROW),
+        ((), (_ref(RefKind.TAG, A, B),), (), _placed(RefKind.TAG, A, B), Carrier.ARROW),
+        ((), (_ref(RefKind.ARROW, A, C), _ref(RefKind.STUB, C, B)), (), (*_placed(RefKind.ARROW, A, C), *_placed(RefKind.STUB, C, B)), Carrier.ARROW),
+        ((), (Ref("n", RefKind.ARROW, (RefEnd(1, None, C, also=(A,)), RefEnd(1, None, B))),), (), _placed(RefKind.ARROW, C, B), Carrier.ARROW),
+        (((A, C),), (_ref(RefKind.ARROW, C, B),), (), (), None),
+        (((A, C),), (_ref(RefKind.ARROW, C, B, cut=4),), (), _placed(RefKind.ARROW, C, B, cut=3), None),
+        (((A, C),), (_ref(RefKind.ARROW, C, B, cut=4),), (), _placed(RefKind.ARROW, C, B, cut=4), Carrier.ARROW),
         ((), (), (), (_marker(A, B), _marker(B, A)), Carrier.STUB),
         ((), (), (A,), (), Carrier.STUB),
         ((), (), (), (replace(_marker(A, B), kind=RefKind.COPY, far=()),), Carrier.STUB),
@@ -304,6 +312,9 @@ def _ref(kind: RefKind, *pins: PinRef) -> Ref:
         "tag-pair",
         "arrow-then-a-two-end-stub-pair",
         "bundle-arrow-ends-its-listed-lane",
+        "planned-arrow-with-no-placed-marker-carries-nothing",
+        "planned-arrow-whose-marker-is-another-cuts",
+        "planned-arrow-with-its-markers",
         "stub",
         "anchor",
         "copy-marker-names-no-far",

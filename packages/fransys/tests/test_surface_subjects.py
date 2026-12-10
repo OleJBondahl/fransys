@@ -4,6 +4,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys._exports import _resolve_unit
 from fransys.colours import BK
 
@@ -42,7 +43,7 @@ def _records(document) -> list[Any]:
 
 def test_device_and_function_ids_are_read_by_derive_after_a_build() -> None:
     d, p1, _ = _cabinet()
-    model = fr.build(d).model
+    model = built(d).model
     assert fr.derive.items(model)[p1.id].tag == "P1"
     assert fr.derive.functions(model)[p1.x1.id].item == p1.id
 
@@ -58,7 +59,7 @@ def test_a_document_takes_a_release_name_and_refuses_a_device(tmp_path) -> None:
 
 def test_a_unit_is_named_by_its_release_name_only() -> None:
     d, _, io = _cabinet()
-    model = fr.build(d).model
+    model = built(d).model
     by_name = _resolve_unit(model, "demo-io-board")
     assert by_name is not None
     with pytest.raises(TypeError):

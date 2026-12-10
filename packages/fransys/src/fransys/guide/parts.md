@@ -345,13 +345,13 @@ d.device(None, "DEMO-BRIDGE-BAR-3P", name="f1_bar_b", parent=f1)
 
 ## A cable part whose cross-section is not known
 
-A `[cable_product]` table states `gauge_mm2` as a quoted number, `"1.5"`. A fitted cable with no known cross-section in any source states the literal `"unknown"`: `gauge_mm2 = "unknown"`. The cable list prints the word `unknown` (a `[words]` entry) in the gauge cell,. Add the number from the datasheet when it is known. A missing `gauge_mm2` key stays `FIELD_MISSING`.
+A `[cable_product]` table states `cross_section_mm2` as a quoted number, `"1.5"`. A fitted cable with no known cross-section in any source states the literal `"unknown"`: `cross_section_mm2 = "unknown"`. The cable list prints the word `unknown` (a `[words]` entry) in the cross_section cell,. Add the number from the datasheet when it is known. A missing `cross_section_mm2` key stays `FIELD_MISSING`.
 
 ## How many conductors a terminal point takes
 
 A terminal part states the conductors each point takes in a `[connection]` table, `conductors_per_clamp = 2`. An unstated count is 1 for a terminal and 2 for a device pin.
 
-A point with more wires and cable cores than that is an ERROR, `POINT_OVERFILLED`. Bridges do not count. End the run on this pin, or loop through a terminal. A part that takes more, such as `DEMO-TB-2.5-TWIN`, also clears it.
+Bridges do not count. A build does not check the count yet: a design-rule check will (FUTURE).
 
 ```toml
 [connection]

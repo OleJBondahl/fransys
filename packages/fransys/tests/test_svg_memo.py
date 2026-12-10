@@ -8,6 +8,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import built
 from demo_designs import cabinet_design
 from fransys import _layout_core, pipeline
 from fransys_author.design import Design
@@ -18,7 +19,7 @@ from fransys_layout import DiagramLayout
 from ._spy import spy
 
 
-def _document_build(parts: fr.Draft, cover_dir: Path, text="# Demo cabinet\n"):
+def _document_build(parts: fr.Draft, cover_dir: Path, text="# Demo cabinet\n", *, fresh: bool = False):
     """The demo cabinet design plus a `CABINET_SCHEMATIC` document over its own location.
 
     Same shape as `test_model_only_build.py::_document_build`: the document gives a rendered
@@ -29,7 +30,7 @@ def _document_build(parts: fr.Draft, cover_dir: Path, text="# Demo cabinet\n"):
     cover = cover_dir / "cabinet.md"
     cover.write_text(text, encoding="utf-8")
     document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
-    return fr.build(parts, design.draft(), document_draft)
+    return built(parts, design.draft(), document_draft, fresh=fresh)
 
 
 @pytest.fixture(scope="module")
@@ -39,11 +40,11 @@ def result(tmp_path_factory) -> fr.BuildResult:
     """
     parts = fr.parts("demo_parts")
     cover_dir = tmp_path_factory.mktemp("cover")
-    built = _document_build(parts, cover_dir)
-    assert isinstance(built, fr.BuildResult)
-    findings = fr.check(built)
+    first = _document_build(parts, cover_dir)
+    assert isinstance(first, fr.BuildResult)
+    findings = fr.check(first)
     assert not any(f.severity is fr.Severity.ERROR for f in findings), findings
-    return built
+    return first
 
 
 @pytest.fixture(autouse=True)
@@ -121,11 +122,11 @@ def test_a_build_then_check_and_write_render_each_page_once(tmp_path, monkeypatc
     Probe: render a page twice (a second `svg` call in the page loop) -> 2N calls, not N.
     """
     calls = spy(monkeypatch, _layout_core, "svg")
-    built = _document_build(fr.parts("demo_parts"), tmp_path)
-    assert len(built.drawings) > 0, "sanity: the build drew schematic pages"
+    drawn = _document_build(fr.parts("demo_parts"), tmp_path, fresh=True)
+    assert len(drawn.drawings) > 0, "sanity: the build drew schematic pages"
     pipeline._svgs_cache.cache_clear()
 
-    fr.check(built)
-    fr.write(built, tmp_path / "out")
+    fr.check(drawn)
+    fr.write(drawn, tmp_path / "out")
 
-    assert len(calls) == len(built.drawings)
+    assert len(calls) == len(drawn.drawings)

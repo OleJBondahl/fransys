@@ -16,7 +16,7 @@ def _conductor_field_text(field: str, value: object) -> str:
         return cast("str", value)
     if field == "length_mm":
         return "" if value is None else str(value)
-    # carrier, colour, gauge_mm2, label: str | None
+    # carrier, colour, cross_section_mm2, label: str | None
     return "" if value is None else cast("str", value)
 
 
@@ -43,7 +43,7 @@ def _conductor_changes(
     for key in set(a_index) & set(b_index):
         a_row, b_row = a_index[key], b_index[key]
         subject = f"{b_row.a} {b_row.b}"
-        for field in ("carrier", "colour", "gauge_mm2", "kind", "label", "length_mm"):
+        for field in ("carrier", "colour", "cross_section_mm2", "kind", "label", "length_mm"):
             a_val, b_val = getattr(a_row, field), getattr(b_row, field)
             if a_val != b_val:
                 before, after = _conductor_field_text(field, a_val), _conductor_field_text(field, b_val)

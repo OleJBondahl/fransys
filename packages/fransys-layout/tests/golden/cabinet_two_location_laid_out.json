@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 41,
+  "schema_version": 42,
   "tables": {
     "aspect_node": [
       {
@@ -360,8 +360,8 @@
           "brown",
           "blue"
         ],
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.cable_product:29003bb477525775b65adeb91bf50ebe",
         "key": [
           "cable",
@@ -521,8 +521,8 @@
     "facet.wire": [
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:01fde747004053039d8234481d77ea98",
         "key": [
           "cabinet",
@@ -536,8 +536,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:0acdb475fb0a57e48514644120d85fe6",
         "key": [
           "cabinet",
@@ -551,8 +551,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:1fd0e79c180b5f2a914d1b9290b5113c",
         "key": [
           "cabinet",
@@ -566,8 +566,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:2ea2cd7238fd5607b6202f6973f22bf5",
         "key": [
           "cabinet",
@@ -581,8 +581,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:2fe65eeb4ee651d2bb6b10d51059114b",
         "key": [
           "cabinet",
@@ -596,8 +596,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:363ac74f24f45b5db79190b59d897fb0",
         "key": [
           "cabinet",
@@ -611,8 +611,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:4483581ac9b55651baa1f150ee0784d3",
         "key": [
           "cabinet",
@@ -626,8 +626,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:48d349ed7c0e5b339a39f60ac38ea62d",
         "key": [
           "cabinet",
@@ -641,8 +641,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:8d4912b6437257ceb8ec76455c9692bf",
         "key": [
           "cabinet",
@@ -656,8 +656,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:91e9f20821e15b70869d574c09dc524a",
         "key": [
           "cabinet",
@@ -671,8 +671,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:929c65f58b9757b58b98d8613fe7334f",
         "key": [
           "cabinet",
@@ -686,8 +686,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:935851dc9f22569eaa771a12d3d9e0e7",
         "key": [
           "cabinet",
@@ -701,8 +701,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:9dc4771d0b73580faa706fde63d1a90c",
         "key": [
           "cabinet",
@@ -716,8 +716,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:9de757b0fd0455278d90daf0bdd07d46",
         "key": [
           "cabinet",
@@ -731,8 +731,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:a46c382c8e1e5ff2a3a0eed737d089bc",
         "key": [
           "cabinet",
@@ -746,8 +746,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:b41f5fdb994d589eb7e26e96dda4137e",
         "key": [
           "cabinet",
@@ -761,8 +761,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:c09155a8177c5eaa8cf720944ddda4a7",
         "key": [
           "cabinet",
@@ -776,8 +776,8 @@
       },
       {
         "colour": "blue",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:c1c34eebd6a554dba62f29ed7cca61c0",
         "key": [
           "cabinet",

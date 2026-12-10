@@ -132,7 +132,7 @@ def test_the_bank_of_52_plans_rows_that_hold_the_arrow_room_so_no_marker_is_unpl
     assert [f.code for f in layout.findings if f.code in ("MARKER_UNPLACED", "PAGE_OVERFLOW", "WIDER_THAN_PAGE")] == []
 
 
-def test_widen_hands_no_pin_set_to_a_net_twice_on_the_bank_of_54(monkeypatch) -> None:
+def test_widen_hands_no_pin_set_to_a_net_twice_on_the_bank_of_64(monkeypatch) -> None:
     """R1506: each pass of `widen` hands only links its round lost, and a handed link is never routed, so `Net.tagged` holds no pin set twice."""
     handed: list[Any] = []
     real = solve_stage.widen
@@ -143,7 +143,7 @@ def test_widen_hands_no_pin_set_to_a_net_twice_on_the_bank_of_54(monkeypatch) ->
         return out
 
     monkeypatch.setattr(solve_stage, "widen", spy)
-    caught_solves(lambda: bank_model(54))  # R1673: the banks of 40, 48, 52 and 53 lose no link now; 54 is the smallest measured that does
+    caught_solves(lambda: bank_model(64))  # R1673, R4808: the banks of 40 to 63 lose no link now; 64 is the smallest measured that does
     tagged = [n.tagged for problem in handed for n in problem.nets if n.tagged]
     assert tagged
     assert all(len(set(t)) == len(t) for t in tagged)

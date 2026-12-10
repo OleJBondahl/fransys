@@ -1,6 +1,6 @@
-"""Field case: a long chain in one function block keeps its order on the sheets.
+"""Field case: a long chain in one function block draws in series path order on the sheets.
 The bug: each function was its own column, so modules left chain order over sheets and a fuse series ran wider than the page.
-Fixed by layout-0215 (LONG-CHAIN), the chain's modules keep chain order on at most two sheets."""
+Fixed by layout-0215 (LONG-CHAIN), the chain draws its modules in series path order on at most two sheets."""
 
 import re
 from collections import defaultdict
@@ -98,12 +98,44 @@ def _sheets_of(placed: list[tuple[int, int, int, int, str]], module: int) -> set
     return {sheet for sheet, _, _, m, _ in placed if m == module}
 
 
-def test_the_modules_appear_in_chain_order_sheet_by_sheet(placed) -> None:
-    first: dict[int, tuple[int, int, int]] = {}
-    for sheet, x, y, module, _ in sorted(placed, key=lambda r: (r[0], r[1], r[2])):
-        first.setdefault(module, (sheet, x, y))
-    order = sorted(first, key=lambda m: first[m])
-    assert order == list(range(1, _N + 1))
+def _series_path(model) -> list[int]:
+    """The modules along the series path from the top: each hop wires a module's plus to the next one's minus.
+
+    Minus faces south and plus north on every module, so a hop's minus-side module stands above its plus-side one (pin facing).
+    The top is the module no hop puts above; the walk goes down through each module's plus.
+    """
+    tables: Any = model.tables
+    pins = {
+        pid: (int(m[1]), port.name)
+        for pid, port in tables["port"].items()
+        if tables["function"][port.function].name == "pwr" and (m := _MODULE.match(tables["item"][tables["function"][port.function].item].tag))
+    }
+    below: dict[int, int] = {}
+    for c in tables["conductor"].values():
+        if c.a in pins and c.b in pins:
+            (ma, na), (mb, nb) = pins[c.a], pins[c.b]
+            plus, minus = (ma, mb) if (na, nb) == ("plus", "minus") else (mb, ma)
+            below[minus] = plus
+    top = ({m for m, _ in pins.values()} - set(below.values())).pop()
+    path = [top]
+    while path[-1] in below:
+        path.append(below[path[-1]])
+    return path
+
+
+def test_the_series_draws_in_path_order_in_one_column(chain) -> None:
+    """The series path order, not designation order: each module's box, sheet by sheet, column top down, is D18..D1 (CHAIN-COLUMN)."""
+    facts = _port_facts(chain.model)
+    number = {pid: p.number for pid, p in chain.model.tables["layout.page"].items()}
+    boxes: dict[int, tuple[int, int, int]] = {}
+    for pid, drawing in chain.drawings.items():
+        for s in drawing.symbols:
+            match = _MODULE.match(facts[s.ports[0]][0]) if s.ports and s.key == "generic-box" else None
+            if match:
+                boxes[int(match[1])] = (number[pid], s.outline.x, s.outline.y)
+    path = _series_path(chain.model)
+    assert path == list(range(_N, 0, -1))
+    assert sorted(boxes, key=lambda m: boxes[m]) == path
 
 
 def test_consecutive_modules_share_a_sheet_or_sit_on_adjacent_sheets(placed) -> None:

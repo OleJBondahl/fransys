@@ -2,6 +2,7 @@
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys.pipeline import BuildFailedError
 from fransys_author.design import Design
 
@@ -40,7 +41,7 @@ def test_write_produces_a_pdf_and_a_typ_intermediate(parts, design, tmp_path):
         None,
         cover=_cover(tmp_path),
     )
-    result = fr.build(parts, design.draft(), document_draft)
+    result = built(parts, design.draft(), document_draft)
     out_dir, intermediates = tmp_path / "out", tmp_path / "intermediates"
 
     written = fr.write(result, out_dir, intermediates=intermediates)
@@ -63,7 +64,7 @@ def test_document_no_drawings_blocks_every_export_but_the_typ_still_writes(parts
     """
     c1 = design.location("C1", "Demo cabinet")
     document_draft = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=_cover(tmp_path))
-    result = fr.build(parts, design.draft(), document_draft)
+    result = built(parts, design.draft(), document_draft)
     out_dir, intermediates = tmp_path / "out", tmp_path / "intermediates"
 
     with pytest.raises(BuildFailedError) as excinfo:
@@ -90,7 +91,7 @@ def _export_dated(parts, tmp_path, date):
         None,
         cover=_cover(tmp_path),
     )
-    result = fr.build(parts, d.draft(), document_draft)
+    result = built(parts, d.draft(), document_draft)
     intermediates = tmp_path / "intermediates"
     written = fr.write(result, tmp_path / "out", intermediates=intermediates)
     pdf = next(path for path in written if path.suffix == ".pdf").read_bytes()
@@ -120,7 +121,7 @@ def test_two_documents_with_one_typ_stem_are_refused_naming_both(parts, design, 
     design.location("C1", "Demo cabinet")
     one = fr.document(DocumentPreset.SYSTEM, None, cover=_cover(tmp_path))
     two = fr.document(DocumentPreset.SYSTEM, None, cover=_cover(tmp_path, "other.md"))
-    result = fr.build(parts, design.draft(), one, two)
+    result = built(parts, design.draft(), one, two)
     monkeypatch.setattr("fransys._exports.document_stems", lambda model: tuple((i, "cover") for i in document_ids(model)))
     with pytest.raises(ExportNameClashError, match=r"cover\.typ"):
         fr.write(result, tmp_path / "out", intermediates=tmp_path / "inter")

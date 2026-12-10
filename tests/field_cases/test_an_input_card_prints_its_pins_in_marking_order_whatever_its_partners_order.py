@@ -2,7 +2,6 @@
 The bug: the box ordered a wired pin by its partners' x, so the interleaved shape printed 1 3 2 5 4 6 and the fan printed 2 3 4 5 6 1.
 Fixed by layout-0264 (pins follow marking order) and BT-3 (BOX-SIDES: pin k of the foot edge stands under pin k of the head edge)."""
 
-from functools import cache
 from itertools import combinations, pairwise
 from typing import Any
 
@@ -10,6 +9,7 @@ import fransys as fr
 import pytest
 from _drawn_facts import symbol_subjects
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -21,7 +21,7 @@ WIRE = (BU, 0.5)
 INTERLEAVED = {"A": (1, 4), "B": (2, 5), "C": (3, 6)}
 
 
-@cache
+@folded
 def _result(shape: str):
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

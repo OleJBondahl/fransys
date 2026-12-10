@@ -79,7 +79,6 @@ _EXPECTED_ALL = [
     "mate",
     "pair",
     "parallel",
-    "poles",
     "series",
     "diff",
     "document",

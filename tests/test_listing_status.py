@@ -4,6 +4,7 @@ One PE-strip fixture: three motors, two PE wires. The twin lands a wire on anoth
 """
 
 import dataclasses
+from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
@@ -47,15 +48,22 @@ def _model(unit: Any) -> tuple[Any, Any]:
     return model, next(uid for uid, u in units(model).items() if u.key[0] == "B1")
 
 
-_MODEL, _UNIT = _model(_bar_unit)
-_TWIN, _TWIN_UNIT = _model(_twin_unit)
+@cache
+def _bar() -> tuple[Any, Any]:
+    return _model(_bar_unit)
+
+
+@cache
+def _twin() -> tuple[Any, Any]:
+    return _model(_twin_unit)
 
 
 def _stored(rules: baseline.ListingRules) -> str:
-    return baseline.dumps(baseline.listing(_MODEL, _UNIT, rules))
+    return baseline.dumps(baseline.listing(*_bar(), rules))
 
 
-def _status(stored: str, version: str, model: Any = _MODEL, unit: Any = _UNIT) -> Any:
+def _status(stored: str, version: str, built: tuple[Any, Any] | None = None) -> Any:
+    model, unit = built or _bar()
     return baseline.listing_status(stored, model, unit, version)
 
 
@@ -65,7 +73,7 @@ def test_a_listing_cut_under_todays_rules_is_the_same(version: str) -> None:
 
 
 def test_a_changed_unit_differs_under_todays_rules_too() -> None:
-    status = _status(_stored(baseline.ListingRules()), "0.19.8", _TWIN, _TWIN_UNIT)
+    status = _status(_stored(baseline.ListingRules()), "0.19.8", _twin())
     assert (status.state, status.sections) == ("differs", ("conductors",))
 
 

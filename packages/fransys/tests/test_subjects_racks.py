@@ -1,6 +1,6 @@
 """`derive.unit_racks` is the parents of `derive.is_plc_module` children only."""
 
-import fransys as fr
+from _factory import built
 from _model_build_cover import layout_trigger_document
 
 from fransys_model.derive import unit_racks
@@ -45,5 +45,5 @@ def test_only_the_parent_of_a_plc_module_is_a_rack() -> None:
     relay = _item("relay-item", other_part, cabinet)
     draft = Draft()
     draft.extend([module_part, other_part, rack, cabinet, module, relay], origin=_ORIGIN)
-    model = fr.build(draft, layout_trigger_document()).model
+    model = built(draft, layout_trigger_document()).model
     assert unit_racks(model, None) == (rack.id,)

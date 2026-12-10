@@ -30,9 +30,9 @@ from ._lists import (
     wire_label_list_page,
 )
 from ._marks import list_mark
+from ._page_index import page_index_page
 from ._pages import cover_page, notes_page
 from ._schematic_yield import schematic_yields
-from ._sheet_index import sheet_index_page
 from ._sizes import sizes_of
 
 if TYPE_CHECKING:
@@ -84,9 +84,9 @@ def _text_page(kind: PageKind, doc: Doc, texts: _Texts) -> str:
         return cover(model, record)
     if preset.form is PageForm.NOTES:
         return notes_page(cast("str", record.notes), words["notes"])
-    if preset.form is PageForm.SHEET_INDEX:
+    if preset.form is PageForm.PAGE_INDEX:
         headers = (words["title"], words["page"])
-        return sheet_index_page(doc, headers, **flow)
+        return page_index_page(doc, headers, **flow)
     if preset.form is PageForm.CONTENTS:
         return contents_page(model, record, pages)
     if preset.form is PageForm.CABLE_LIST:

@@ -3,11 +3,11 @@ The 120 mm sheet door is deleted (R1461, R1458); the 58-relay test on the defaul
 
 import itertools
 from contextlib import nullcontext
-from functools import cache
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import unit_document
 
 from fransys_model.kernel import id_namespace
@@ -58,7 +58,7 @@ def _bank(*, chained: bool, count: int = _COUNT):
     return bank
 
 
-@cache
+@folded
 def _model(*, chained: bool = False) -> Any:
     d = fr.design("demo_parts")
     d.add(_bank(chained=chained), "U1")

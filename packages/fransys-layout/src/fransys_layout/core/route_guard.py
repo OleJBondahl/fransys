@@ -67,6 +67,11 @@ def _reach(env: RouteEnv, end: XY, toward: XY) -> tuple[XY, ...] | None:
     return None if (out[-1][0] // step, out[-1][1] // step) in blocked else out  # R482, R472
 
 
+def _on_own(grid: Occupancy, net: str, cell: XY) -> bool:
+    """Whether a wire of `net` runs through the grid cell."""
+    return any(o == net for o, _ in grid.used.get(cell, ()))
+
+
 def _again(env: RouteEnv, grid: Occupancy, wire: Wire, net: str) -> tuple[XY, ...] | None:
     """The ends joined by A*; an off-grid end leaves along its run or out of its footprint."""
     step = env.options.wiring_grid
@@ -80,8 +85,11 @@ def _again(env: RouteEnv, grid: Occupancy, wire: Wire, net: str) -> tuple[XY, ..
     if path is None:
         return None
     back: list[XY] = []  # the tail chain read from the grid point to the pin
-    for pt in tail[:-1]:
-        back.insert(0, pt)
+    if _on_own(grid, net, goal):  # an end that joins its net's other wire stops at the first cell of that wire: a run on it is no wire
+        path = path[: next(i for i, cell in enumerate(path) if i and _on_own(grid, net, cell)) + 1]
+    else:
+        for pt in tail[:-1]:
+            back.insert(0, pt)
     return tidy((*head[:-1], *simplify(path, step), *back))
 
 

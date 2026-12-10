@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import built
 from fransys.colours import GNYE
 
 _DATA = Path(__file__).parent / "data" / "listing_tags"
@@ -31,7 +32,7 @@ def _bar(u: Any) -> _Open:
 def result() -> fr.BuildResult:
     d = fr.design("demo_parts")
     d.add(_bar, "U1")
-    return fr.build(d)
+    return built(d)
 
 
 @pytest.mark.parametrize("tag", ["v0.18.3"])

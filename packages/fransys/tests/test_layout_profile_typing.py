@@ -7,6 +7,7 @@ lazy from collections.abc import Callable
 
 import fransys as fr
 import pytest
+from _factory import built
 
 from fransys_model.layout import Profile, profile_of
 
@@ -38,5 +39,5 @@ def test_given_values_reach_the_profile() -> None:
     d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.layout.profile(hide_unused_pins=True)
-    profile = profile_of(fr.build(d).model)
+    profile = profile_of(built(d).model)
     assert profile.hide_unused_pins is True

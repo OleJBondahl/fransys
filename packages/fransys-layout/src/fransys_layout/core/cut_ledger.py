@@ -24,9 +24,10 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Hashable, Iterable, Mapping, Sequence
     from collections.abc import Set as AbstractSet
 
+    from fransys_model.kernel import UnionFind
+
     from .flow_values import Fan, FlowGraph
     from .outputs import Marker
-    from .unionfind import UnionFind
     from .values import PagePlan, PlacementProblem
 
 __all__ = ("Account", "account", "copies", "standing")
@@ -245,7 +246,7 @@ def _at(held: _Held, pin: PinRef) -> tuple[int, int]:
     return page, row or 0
 
 
-def _chained(joined: tuple[str, Pair], held: _Held, wired: UnionFind, earlier: Sequence[tuple[str, Pair]]) -> tuple[str, Pair]:
+def _chained(joined: tuple[str, Pair], held: _Held, wired: UnionFind[str], earlier: Sequence[tuple[str, Pair]]) -> tuple[str, Pair]:
     """`joined` with its pair ended at a pin of the piece just before its far pin's along the lane (page, row), not at a pin an earlier pair ends.
 
     A lane cut twice is then two pairs in piece order, each cut ending its piece once, never a star on one pin (R3577).
@@ -254,14 +255,14 @@ def _chained(joined: tuple[str, Pair], held: _Held, wired: UnionFind, earlier: S
     before = [
         p
         for p, n in held.net_of.items()
-        if n == held.net_of[near] and p.sym in held.piece and wired.same(key(p), key(near)) and _at(held, p) < _at(held, far)
+        if n == held.net_of[near] and p.sym in held.piece and wired.find(key(p)) == wired.find(key(near)) and _at(held, p) < _at(held, far)
     ]
     last = [p for p in before if _at(held, p) == max(_at(held, q) for q in before)]
     taken = {p for _, ends in earlier for p in ends}
     return (net, (next((p for p in last if p not in taken), near), far)) if last else joined
 
 
-def _mend(group: Sequence[PinRef], held: _Held, refs: tuple[Sequence[Ref], list[Ref]], wired: UnionFind) -> list[tuple[str, Pair]]:
+def _mend(group: Sequence[PinRef], held: _Held, refs: tuple[Sequence[Ref], list[Ref]], wired: UnionFind[str]) -> list[tuple[str, Pair]]:
     """The stubs and join pairs of one required group: a piece no reference touches is ended by a stub, a piece one touches is joined by a pair.
 
     A join stands in the routing loop as a fallback tag pair, never as a reserved stub: a stub moved the cut pass over pass (R1711).
@@ -382,7 +383,7 @@ def _on_lane(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int
     net_of = _net_of(problem)
     fan_of = fan_pins(flow.fans)
     piece = joined([*ink, *pairs(arrows, net_of), *trunked(flow, where, net_of)])
-    return {(a, b) for a, b in problem.facts.far_ends if b in fan_of.get(a, ()) and piece.same(key(a), key(b))}
+    return {(a, b) for a, b in problem.facts.far_ends if b in fan_of.get(a, ()) and piece.find(key(a)) == piece.find(key(b))}
 
 
 def _legs(

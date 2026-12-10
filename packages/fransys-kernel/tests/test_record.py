@@ -8,7 +8,7 @@ from typing import Any, cast
 import pytest
 from freeze_probes import Facet, Single
 
-from fransys_kernel import AuthoringKey, Id, SchemaError, Value, field_specs, record, value
+from fransys_kernel import AuthoringKey, Id, SchemaError, UnionFind, Value, field_specs, record, value
 
 
 def test_field_specs_lists_reference_fields_with_target_kind() -> None:
@@ -99,3 +99,20 @@ def test_record_keeps_its_declared_cardinality_and_is_frozen_slotted_keyword_onl
     assert Facet.__dataclass_params__.frozen
     assert "__slots__" in vars(Facet)
     assert all(field.kw_only for field in dataclasses.fields(Facet))
+
+
+@pytest.mark.parametrize(
+    ("unions", "members", "root"),
+    [
+        ([(3, 1), (2, 3)], (1, 2, 3), 1),
+        ([(2, 3), (3, 1)], (1, 2, 3), 1),
+        ([(9, 7), (7, 8), (8, 4)], (4, 7, 8, 9), 4),
+        ([(5, 6), (6, 5)], (5, 6), 5),
+    ],
+)
+def test_union_find_root_is_the_smallest_member_whatever_the_union_order(unions: list[tuple[int, int]], members: tuple[int, ...], root: int) -> None:
+    """After the unions, `find` of each member of a set is the set's smallest member."""
+    uf: UnionFind[int] = UnionFind()
+    for a, b in unions:
+        uf.union(a, b)
+    assert [uf.find(m) for m in members] == [root] * len(members)

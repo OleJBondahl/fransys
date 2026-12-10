@@ -292,7 +292,7 @@ def test_block_reserves_hold_the_arrow_room_under_the_lane_where_it_exceeds_the_
     page = cut.spec.pages[0]
     arrow = Ref(fan.id, RefKind.ARROW, (RefEnd(page.page, None, pin, 0), RefEnd(page.page, None, pin, 1)))
     refs = (arrow,)
-    room = arrow_room(refs, page, cut.flow.fans, 0, options)
+    room = arrow_room(refs, page, cut.flow.fans, cut.flow.fans, (0, options))
     cut = replace(cut, spec=replace(cut.spec, reference_plan=refs))
     reserves = block_reserves(cut, (), options)
     blocks = [b for b in (x for lst in cut.blocks for x in lst.blocks) if b.id in page.rows[0].blocks]

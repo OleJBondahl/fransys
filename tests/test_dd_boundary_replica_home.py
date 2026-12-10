@@ -40,16 +40,16 @@ def _build():
     terminal = inner.strip("X1", at=field).terminal("DEMO-TB-2.5-TWIN", group=group_a)
     ka = inner.item("DEMO-RLY-2CO-24", name="Ka", at=field, group=group_a)
     k1 = inner.item("DEMO-RLY-2CO-24", name="K1", at=field, group=group_b)
-    wire = inner.wiring(colour="BU", gauge="0.5")
+    wire = inner.wiring(colour="BU", cross_section="0.5")
     wire(ka.fn("coil")["A1"], terminal.function["external"])
     wire(k1.fn("coil")["A1"], terminal.inner)
     wire(ka.fn("coil")["A2"], k1.fn("coil")["A2"])
     inner.boundary(terminal)
     # layout-0214: the parent wires the terminal, so its black box keeps the cell
     k9 = outer.item("DEMO-RLY-2CO-24", name="K9")
-    outer.wiring(colour="BU", gauge="0.5")(k9.fn("coil")["A1"], terminal.function["external"])
+    outer.wiring(colour="BU", cross_section="0.5")(k9.fn("coil")["A1"], terminal.function["external"])
     back = outer.strip("X2").terminal("DEMO-TB-2.5")
-    outer.wiring(colour="BU", gauge="0.5")(k9.fn("coil")["A2"], back.function["external"])
+    outer.wiring(colour="BU", cross_section="0.5")(k9.fn("coil")["A2"], back.function["external"])
     return built(parts, *printed(d.draft()))
 
 

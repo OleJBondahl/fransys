@@ -34,7 +34,7 @@ def engine(lib: Draft) -> Draft:
     )
     e.net("P24", out["+"], cls="power", potential="P24")
     e.net("P0", out["-"], cls="power", potential="P0")
-    wire = e.wiring(colour="BU", gauge="0.75")
+    wire = e.wiring(colour="BU", cross_section="0.75")
     contact, coil = i["S1"].fn("contact"), i["K1"].fn("coil")
     wire(out["+"], contact["13"])
     wire(contact["14"], i["A1"].fn("channel")["CH"])

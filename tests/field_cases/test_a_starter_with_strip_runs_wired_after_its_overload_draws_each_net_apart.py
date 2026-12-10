@@ -2,18 +2,18 @@
 The bug (v0.23.8): the strip is drawn under the contactor outputs and tapped off their bus, joining two nets; KI-874 STARTER-SIDE-TAP.
 Also KI-875 (the series through the overload draws it turned 180 degrees) and KI-876 (the guide starter in a cabinet: YCycleError)."""
 
-from functools import cache
 from itertools import pairwise
 
 import fransys as fr
 from _drawn_facts import Placed, pin_turn, symbol_subjects, wire_nets
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _field_shared import Point, join
 from _model_build_cover import cabinet_document
 from fransys.colours import BK, BU
 
 
-@cache
+@folded
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")

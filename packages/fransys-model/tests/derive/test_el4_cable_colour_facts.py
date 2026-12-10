@@ -39,7 +39,7 @@ def _plant(colours: tuple[str, ...]) -> Plant:
             key=key,
             subject=part,
             core_colours=colours,
-            gauge_mm2=Decimal("0.5"),
+            cross_section_mm2=Decimal("0.5"),
             shielded=False,
         )
     )
@@ -102,7 +102,7 @@ def test_unknown_colours_are_listed_for_wires_and_products() -> None:
                 key=(key, "f"),
                 subject=wire,
                 colour=colour,
-                gauge_mm2=Decimal("0.5"),
+                cross_section_mm2=Decimal("0.5"),
                 length_mm=None,
                 label=None,
             )

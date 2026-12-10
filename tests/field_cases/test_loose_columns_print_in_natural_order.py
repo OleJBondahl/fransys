@@ -2,10 +2,9 @@
 The bug: the columns sorted by their authoring key as plain text, so H10 came before H2 and terminal 10 before terminal 2.
 Fixed by layout-0193, the column order calls natural_key over each part of the key, as the pin and function orders do."""
 
-from functools import cache
-
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -26,8 +25,8 @@ def _left_to_right(built: fr.BuildResult, *tags: str) -> list[str]:
     return sorted(at, key=at.__getitem__)
 
 
-@cache
-def _lamps() -> list[str]:
+@folded
+def _lamp_build() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
@@ -39,11 +38,11 @@ def _lamps() -> list[str]:
             lamp = d.device(tag, "DEMO-LAMP-24")
             fr.series(plus[point].inner, lamp["1"], wire=(BU, 0.5))
             fr.series(minus[point].inner, lamp["2"], wire=(BU, 0.5))
-    return _left_to_right(_build(d), "H1", "H2", "H10")
+    return _build(d)
 
 
-@cache
-def _terminals() -> list[str]:
+@folded
+def _terminal_build() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 12)
     prior = strip[12].inner
@@ -52,12 +51,12 @@ def _terminals() -> list[str]:
         fr.series(strip[number].inner, lamp.lamp["1"], wire=("WH", 0.75))
         fr.series(prior, lamp.lamp["2"], wire=("WH", 0.75))
         prior = lamp.lamp["2"]
-    return _left_to_right(_build(d), "P1", "P2", "P10")
+    return _build(d)
 
 
 def test_loose_lamp_columns_run_h1_h2_h10() -> None:
-    assert _lamps() == ["H1", "H2", "H10"]
+    assert _left_to_right(_lamp_build(), "H1", "H2", "H10") == ["H1", "H2", "H10"]
 
 
 def test_terminal_columns_run_1_2_10() -> None:
-    assert _terminals() == ["P1", "P2", "P10"]
+    assert _left_to_right(_terminal_build(), "P1", "P2", "P10") == ["P1", "P2", "P10"]

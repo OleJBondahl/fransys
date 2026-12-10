@@ -5,11 +5,10 @@ outline, drawn-supply and pilot cases are small own copies of the P7.4 and P7.7 
 """
 
 from dataclasses import replace
-from functools import cache
 from typing import TYPE_CHECKING
 
 import fransys as fr
-from _factory import built
+from _factory import built, folded
 from _unit_outline_case import unit_outline_case_drafts
 from conventions_fixtures import drawn_options, house
 from fransys.colours import BU
@@ -51,7 +50,7 @@ CASES = {
 }
 
 
-@cache
+@folded
 def solved(name: str) -> tuple[CoreLayout, Options]:
     """The core layout of case `name` and the options it was solved with."""
     model = CASES[name]()

@@ -2,11 +2,11 @@
 The bug (v0.8.0): the instance check compared each item's unit, which differs per instance, so a duplicate tag passed.
 Fixed by model-0145, a duplicate tag is checked under one parent, as it is for two items."""
 
-from functools import cache
 from typing import NamedTuple
 
 import fransys as fr
 from _expected_codes import expect_codes
+from _factory import folded
 
 
 class _Io(NamedTuple):
@@ -31,7 +31,7 @@ def _cabinet(d: fr.Design) -> _Open:
     return _Open()
 
 
-@cache
+@folded
 def _built(pair: tuple[str, str]) -> fr.BuildResult:
     """The design's build for one pair of tags, made by the test that reads it: another test's expected codes never cover it."""
     d = fr.design("demo_parts", location="C1")

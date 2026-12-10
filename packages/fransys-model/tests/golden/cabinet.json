@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 41,
+  "schema_version": 42,
   "tables": {
     "aspect_node": [
       {
@@ -292,8 +292,8 @@
           "BN",
           "BU"
         ],
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.cable_product:cc8cda14abf25ccca41a99327932d8f5",
         "key": [
           "cable",
@@ -791,8 +791,8 @@
     "facet.wire": [
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:0541dfdac64655178864e608b20d235e",
         "key": [
           "w-l3-k2",
@@ -804,8 +804,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:3aa3b4436b5054169e3ced9320265272",
         "key": [
           "x2",
@@ -819,8 +819,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:52a1133cc382556aabc98d9701321f7e",
         "key": [
           "w-24v",
@@ -833,8 +833,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:7f020b7e46d7565e8a2d83930d72ef34",
         "key": [
           "x2",
@@ -848,8 +848,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:842f0786ae4554ec9e74ff5d478caf76",
         "key": [
           "w-l2-k1",
@@ -861,8 +861,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:8e9bf527b3f859a7aa711393f98b87e0",
         "key": [
           "x2",
@@ -876,8 +876,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:91ed6bdf21d55262a3a45980f46c0b30",
         "key": [
           "x2",
@@ -891,8 +891,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:a4c7dcf7ed115d25aa3d9f739dc74782",
         "key": [
           "x2",
@@ -906,8 +906,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:a81f8757eca651d19c40eb98ab6deaa6",
         "key": [
           "w-24v-in",
@@ -919,8 +919,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:b5408d3be5935fedbde4c1450badc089",
         "key": [
           "w-0v",
@@ -933,8 +933,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:c1df3cb05f955afb986068a14e2fedc3",
         "key": [
           "w-24v",
@@ -947,8 +947,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:c836b82326e05dd08a8b55437083fee3",
         "key": [
           "s1",
@@ -962,8 +962,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:d4cea69c9696574abe270fafb1de5ffd",
         "key": [
           "x2",
@@ -977,8 +977,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:eeafce586b57507bbd4ba08a4d652f4b",
         "key": [
           "w-0v",
@@ -991,8 +991,8 @@
       },
       {
         "colour": "BU",
+        "cross_section_mm2": "0.75",
         "ext": {},
-        "gauge_mm2": "0.75",
         "id": "facet.wire:fd11d86f8660592e9e6a076e5918543b",
         "key": [
           "s1",

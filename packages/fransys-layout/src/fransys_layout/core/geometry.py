@@ -78,7 +78,7 @@ def marker_box_at(x: int, y: int, options: Options, orient: Orientation, key: tu
 
 
 def marker_drawn_at(x: int, y: int, options: Options, orient: Orientation, key: tuple[PinRef | None, str]) -> Box:
-    """The box a marker is drawn in at (x, y), the reserve a wire keeps off: a tag is drawn as wide as its text can be (R543)."""
+    """The box a marker is drawn in at (x, y), the reserve a wire keeps off: a tag's is its measured box."""
     return _box_at(x, y, _boxes(options, key).drawn, orient, key)
 
 
@@ -88,10 +88,27 @@ def sized(options: Options, key: tuple[PinRef, str], also: Sequence[PinRef], far
     return replace(options, marker_boxes={**options.marker_boxes, key: MarkerBoxes(views, views)}) if views else options
 
 
+def tag_lines_of(options: Options, ends: int) -> int:
+    """The lines a tag prints that has `ends` ends: keyed by its other ends, every target distinct (ANNEX-ONE-LOOP A3 b)."""
+    if ends - 1 not in options.tag_lines:
+        msg = f"Options.tag_lines has no line count for {ends - 1} other ends; pass one for every tag's other ends"
+        raise CoreError(msg)
+    return options.tag_lines[ends - 1]
+
+
+def tagged(options: Options, lines: int) -> Options:
+    """`options` with the tag's boxes at any pin those of `lines` lines, one lookup of `Options.tag_table`."""
+    if lines not in options.tag_table:
+        msg = f"Options.tag_table has no box for {lines} lines; pass one for every line count of `tag_lines`"
+        raise CoreError(msg)
+    return replace(options, marker_boxes={**options.marker_boxes, (None, "tag"): options.tag_table[lines]})
+
+
 def marker_box(marker: Marker, options: Options, *, drawn: bool = False) -> Box:
-    """The one home of a marker's box: `marker_box_at` its origin, orientation and key, sized by its ledger end."""
+    """The one home of a marker's box: `marker_box_at` its origin, orientation and key, sized by its ledger end or, for a tag, its lines."""
     key = (marker.end, str(marker.kind))
-    box = (marker_drawn_at if drawn else marker_box_at)(marker.x, marker.y, sized(options, key, marker.also, marker.far), marker.orient, key)
+    fit = tagged(options, marker.lines) if key[1] == "tag" else sized(options, key, marker.also, marker.far)
+    box = (marker_drawn_at if drawn else marker_box_at)(marker.x, marker.y, fit, marker.orient, key)
     return replace(box, h=box.h + marker.span)
 
 

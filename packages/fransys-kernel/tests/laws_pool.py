@@ -116,7 +116,7 @@ class _Plant:
                 "cable",
                 subject=strip.id,
                 core_colours=("BN", "BU"),
-                gauge_mm2=self.draw(st.decimals(-(10**18), 10**18, places=6)),
+                cross_section_mm2=self.draw(st.decimals(-(10**18), 10**18, places=6)),
                 shielded=self.draw(st.booleans()),
             )
         template = self.mk(FunctionTemplate, "relay", "coil", part=relay.id, name="coil", kind=FunctionKind.COIL)

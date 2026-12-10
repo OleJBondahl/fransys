@@ -1,4 +1,4 @@
-"""The connection verbs of `fr`: `series`, `parallel`, `poles`, `mate`, `earth`, `pair`, `layout.order` (AD2, R4634).
+"""The connection verbs of `fr`: `series`, `parallel`, `mate`, `earth`, `pair`, `layout.order` (AD2, R4634).
 
 Each reads its home from its handles (`_home`), then works on that design's ledger.
 """
@@ -10,7 +10,6 @@ from fransys_author.surface._ends import Parallel
 from fransys_author.surface._home import handles_of, home_of
 from fransys_author.surface._links import engine_handle
 from fransys_author.surface._pair import join_pair
-from fransys_author.surface._poles import Poles, group
 from fransys_author.surface._series import wire_series
 from fransys_author.surface._wire import WireArg, _port
 lazy from fransys_author.handles import Group, Port, Terminal
@@ -34,18 +33,6 @@ def series(*elements: object, wire: WireArg = None, net: str | None = None) -> N
         msg = f"fr.series joins at least {_MINIMUM} elements, got {len(elements)}"
         raise AuthorError(msg)
     wire_series(home_of("fr.series", handles_of(elements)), elements, wire, net)
-
-
-def poles(*functions: object, selector: bool = False) -> Poles:
-    """Core: Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.
-
-    A changeover group gives `q.make` and `q.brk`; `selector=True` turns its throws to the line.
-    Does not wire anything: a series wires the group.
-    """
-    if not functions:
-        msg = "fr.poles groups one function or more"
-        raise AuthorError(msg)
-    return group(home_of("fr.poles", handles_of(functions)), functions, selector=selector)
 
 
 def parallel(*members: object) -> Parallel:

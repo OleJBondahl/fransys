@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from fransys_model.derive import (
         DocumentSheets,
         FieldForms,
-        SheetIndexRow,
+        PageIndexRow,
         Sizes,
         TitleBlockFields,
     )
@@ -211,7 +211,7 @@ def title_block_overflows(forms: tuple[FieldForms, ...], sheets: DocumentSheets,
     return tuple(item for item in found if item is not None)
 
 
-def index_titles(rows: tuple[SheetIndexRow, ...], ellipsis: str, sizes: Sizes, room_mm: float | None) -> tuple[str, ...]:
+def index_titles(rows: tuple[PageIndexRow, ...], ellipsis: str, sizes: Sizes, room_mm: float | None) -> tuple[str, ...]:
     """The printed title of each sheet index row: cut to the title cell's room, whole without."""
     if room_mm is None:
         return tuple(row.title for row in rows)

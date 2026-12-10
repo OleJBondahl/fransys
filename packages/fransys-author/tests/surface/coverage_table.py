@@ -50,7 +50,6 @@ ROWS: dict[str, tuple[Entry, ...]] = {
     + surface("Design.dc_supply")
     + dropped("rails=: ac_supply and dc_supply write the rails, a free rails mapping is no spelling (EA6)"),
     "BuildScope.mate": surface("fr.mate"),
-    "BuildScope.pole_group": surface("fr.poles"),
     "BuildScope.harness": surface("Design.harness"),
     "Scope.unit": surface("Design.add"),
     "UnitScope.unit_id": surface("Design.add"),

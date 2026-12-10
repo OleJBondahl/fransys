@@ -2,6 +2,7 @@
 
 import functools
 import itertools
+from collections import Counter
 from typing import Any, NamedTuple
 lazy from pathlib import Path
 
@@ -87,3 +88,9 @@ def wire_crossings(wires: tuple[Any, ...]) -> int:
             (h0, h1), (v0, v1) = ((a0, a1), (b0, b1)) if a0[1] == a1[1] else ((b0, b1), (a0, a1))
             found += min(h0[0], h1[0]) < v0[0] < max(h0[0], h1[0]) and min(v0[1], v1[1]) < h0[1] < max(v0[1], v1[1])
     return int(found)
+
+
+def assert_every_connection_drawn(result: fr.BuildResult) -> None:
+    """The read-back of the drawn netlist: no conductor end undrawn, no two nets drawn as one (R4915)."""
+    found = Counter(f.code for f in fr.check(result))
+    assert (found["CONNECTION_NOT_DRAWN"], found["DRAWING_SHORTS_NETS"]) == (0, 0)

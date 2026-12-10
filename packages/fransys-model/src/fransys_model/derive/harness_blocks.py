@@ -47,7 +47,7 @@ def system_has_no_top_level_cables(model: Model, document: Id[Document], cables_
 
 
 def _part_line(cable: HarnessCable) -> str:
-    """The page's part line (pdf-0021): mpn, description, cores x gauge; unset ones omitted."""
+    """The page's part line (pdf-0021): mpn, description, cores x cross_section; unset ones omitted."""
     composite = None
     if cable.core_count is not None and cable.part_cross_section:
         composite = f"{cable.core_count} x {cable.part_cross_section}"

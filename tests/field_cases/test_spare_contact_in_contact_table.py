@@ -2,12 +2,12 @@
 The bug: an unwired NC contact was drawn alone, and the table printed a page prefix even on the coil's own page.
 Fixed by model-0136 (a same-page place prints the cell only) and layout-0112 (a contact is never drawn unwired)."""
 
-import functools
 from typing import Any
 
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -36,7 +36,7 @@ def _plant(d, *, mains: bool = True) -> None:
         fr.series(q.main[str(2 * pole + 2)], motor.motor[pin], wire=blue)
 
 
-@functools.cache
+@folded
 def _built(*, hide: bool, mains: bool = True):
     """The built result of `_plant` in one cabinet document, built once per switch and plant setting."""
     d = fr.design("demo_parts", location="CAB")

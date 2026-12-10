@@ -2,9 +2,9 @@
 
 from typing import Any
 
-import fransys as fr
 import fransys_parts
 from _drawn_pages import drawn_pages
+from _factory import built as built_once
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
 
@@ -40,7 +40,7 @@ def _build():
     cable = d.cable("DEMO-CBL-4G1.5", name="w3c", designation="W3", at=c1)
     cable.core(1, x1["1"], p2["1"])
     cable.core(2, x1["2"], p2["2"])
-    return fr.build(parts, d.draft(), layout_trigger_document(), cabinet_document(fld), cabinet_document(c1), unit_document(u))
+    return built_once(parts, d.draft(), layout_trigger_document(), cabinet_document(fld), cabinet_document(c1), unit_document(u))
 
 
 def test_a_boundary_declared_unused_draws_no_pin() -> None:

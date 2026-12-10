@@ -7,7 +7,7 @@ One reader for lint and loader. A figure is an elecdef `Range` written as an inl
 `{ role, min, nom, typ, max, at }`; a quantity is the string `"24 V"` (number, space, unit symbol),
 the symbol looked up in `elecdef.Unit`; `at` lists `"AC"`, `"DC"`, a use category such as `"AC-15"`
 or a quantity such as `"250 V"` or `"5 ms"`. A rating is an elecdef `Rating`, a fuse's `breaking_capacity` an elecdef `Fuse`,
-an mcb's `icn`, `icu`, `ics` an elecdef `Breaker`. Finding codes emitted here:
+an mcb's `icn`, `icu`, `ics` an elecdef `CircuitBreaker`. Finding codes emitted here:
 
 - `RATING_TABLE_EMPTY`: a rating or operating table with no field.
 - `RATING_VALUE_INVALID`: a figure or quantity the reader refuses, with the reason.
@@ -18,7 +18,7 @@ import re
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import At, Block, Breaker, Current, Fuse, Quantity, Range, Rating, Role, Unit, Utilisation
+from fransys_model.elecdef import At, Block, CircuitBreaker, Current, Fuse, Quantity, Range, Rating, Role, Unit, Utilisation
 from fransys_model.kernel import Draft, Finding, Id, Origin, make_id
 from fransys_model.vocab import (
     BlockFacet,
@@ -98,12 +98,12 @@ def parse_rating(table: _toml.Table) -> Rating:
 
 
 def parse_block(table: _toml.Table) -> Block | None:
-    """The `Fuse` or `Breaker` of a block's breaking figures; None when it states none."""
+    """The `Fuse` or `CircuitBreaker` of a block's breaking figures; None when it states none."""
     if table.get("type") == "fuse":
         figures = tuple(map(_breaking_point, table.get("breaking_capacity", ())))
         return Fuse(breaking_capacity=figures) if figures else None
     breaker = {key: _breaking_point(table[key]) for key in _fields.BREAKER_KEYS if key in table}
-    return Breaker(icn=breaker.get("icn"), icu=breaker.get("icu"), ics=breaker.get("ics")) if breaker else None
+    return CircuitBreaker(icn=breaker.get("icn"), icu=breaker.get("icu"), ics=breaker.get("ics")) if breaker else None
 
 
 def _checked(unit: Unit, key: str, value: Quantity | Range) -> None:

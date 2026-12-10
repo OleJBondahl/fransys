@@ -65,7 +65,6 @@ Each row is a name that 0.22 removed. A removed attribute raises an error that n
 | <a id="removed-terminal-pins"></a>Terminal part with more than two pins | Refused with ERROR `TERMINAL_MORE_THAN_TWO_PINS`; use a two-pin part: `d.terminal_strip("X1", "DEMO-TB-2.5", 2)` |
 | <a id="removed-settings-tables"></a>`[colours]`, `[grid]`, `[layout]`, `[profile]`, `[pdf]`, `[look]`, `[lines]`, `[dash]`, `[reference]`, `[frame]`, `[stub]`, `[wire_label]`, `[harness]`, `[title_block]`, `[revision_table]`, `[revision]`, `[designation]` | Removed on purpose: Fransys decides (R1458); a `SettingsError` names the table; delete it |
 | <a id="parts-schema-2"></a>Part schema 1 (`schema = 1`) | `schema = 2`; rewrite by hand (the `migrate-parts` command was removed in 0.23) |
-| <a id="terminal-point-overfilled"></a>`POINT_OVERFILLED` (new in 0.22, no 0.21 spelling) | End the run on this pin, or loop through a terminal; or set `conductors_per_clamp = 2` in the terminal part's `[connection]` table, or use a twin part |
 
 ## New in 0.23.1
 

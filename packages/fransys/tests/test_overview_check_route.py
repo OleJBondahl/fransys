@@ -6,6 +6,7 @@ overview call stops every write, whole-system or one unit's, before any file is 
 
 import fransys as fr
 import pytest
+from _factory import built
 from demo_designs import cabinet_design
 from fransys import BuildFailedError, pipeline
 from fransys_author.design import Design
@@ -31,7 +32,7 @@ def _unit_draft(parts):
     supply = scope.group("SUP", "Supply")
     strip = scope.strip("X1", at=cab)
     relay = scope.item("DEMO-RLY-4CO-24", designation="K1", at=cab, group=supply)
-    wire = scope.wiring(colour="BK", gauge="1.5")
+    wire = scope.wiring(colour="BK", cross_section="1.5")
     for pole in (3, 4):
         terminal = strip.terminal("DEMO-TB-2.5", f"RUN{pole}", group=supply)
         wire(terminal.inner, relay.fn(f"co_{pole}")[f"{pole}4"])
@@ -40,7 +41,7 @@ def _unit_draft(parts):
 
 def _built():
     parts = fr.parts("demo_parts")
-    return fr.build(parts, cabinet_design(parts).draft())
+    return built(parts, cabinet_design(parts).draft())
 
 
 def test_build_runs_no_overview_engine_but_check_and_write_do(tmp_path):
@@ -76,7 +77,7 @@ def test_write_gates_on_an_overview_error_and_writes_nothing(tmp_path, monkeypat
 def test_a_unit_write_gates_on_an_overview_error_too(tmp_path, monkeypatch):
     """Fails if a unit write skips the overview findings."""
     parts = fr.parts("demo_parts")
-    result = fr.build(parts, _unit_draft(parts))
+    result = built(parts, _unit_draft(parts))
     unit = next(iter(units(result.model)))
     _plant_error(monkeypatch)
     with pytest.raises(BuildFailedError):

@@ -113,7 +113,7 @@ def test_wire_origin_is_the_calling_line(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    wire = d.wiring(colour="BU", gauge="0.75")
+    wire = d.wiring(colour="BU", cross_section="0.75")
     line = here() + 1
     wire(t1.inner, t2.inner)
     from fransys_model.vocab.connectivity import Conductor

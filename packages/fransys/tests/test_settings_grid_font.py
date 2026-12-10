@@ -7,6 +7,7 @@ from typing import Any, cast
 
 import fransys as fr
 import pytest
+from _factory import built
 from fontTools.ttLib import TTFont
 from fransys._settings_library import build_library, library_of
 from symdef import Weight, text_width
@@ -31,7 +32,7 @@ def _built(settings: fr.Settings):
     d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     d.terminal_strip("X1", "DEMO-TB-2.5", 6)
-    return fr.build(d, settings=settings).model
+    return built(d, settings=settings).model
 
 
 def test_the_house_build_keeps_the_house_grid() -> None:

@@ -3,11 +3,11 @@ The bug: the farther target did not take the outer end and track, so the spans i
 Fixed by layout-0201, same-column ends and tracks nest and take the tracks nearest the column."""
 
 import tempfile
-from functools import cache
 from pathlib import Path
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _field_designs import fc_design
 from _field_shared import crossings, diagram_lines
 
@@ -21,7 +21,7 @@ _RING: Edges = (
 )
 
 
-@cache
+@folded
 def _built(edges: Edges) -> fr.BuildResult:
     tags = sorted({t for edge in edges for t in edge})
     with tempfile.TemporaryDirectory() as tmp:

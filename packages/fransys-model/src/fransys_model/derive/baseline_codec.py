@@ -17,7 +17,7 @@ from .baseline_codec_keys import (
     key_kwargs,
 )
 from .baseline_item_order import key_ordered
-from .baseline_rules import KEYED_LISTING_VERSION, READABLE_LISTING_VERSIONS
+from .baseline_rules import KEYED_LISTING_VERSION, LAST_GAUGE_LISTING_VERSION, READABLE_LISTING_VERSIONS
 from .rows_baseline import (
     BaselineBoundary,
     BaselineConductor,
@@ -76,7 +76,7 @@ def _conductor_dict(c: BaselineConductor) -> dict[str, JsonValue]:
         "b": c.b,
         "carrier": c.carrier,
         "colour": c.colour,
-        "gauge_mm2": c.gauge_mm2,
+        "cross_section_mm2": c.cross_section_mm2,
         "length_mm": c.length_mm,
         "label": c.label,
     } | key_fields(c, END_KEYS)
@@ -186,15 +186,16 @@ def _boundary_from(value: object) -> BaselineBoundary:
     )
 
 
-def _conductor_from(value: object) -> BaselineConductor:
+def _conductor_from(value: object, version: int) -> BaselineConductor:
     d = _mapping(value)
+    section_key = "gauge_mm2" if version <= LAST_GAUGE_LISTING_VERSION else "cross_section_mm2"  # the one versioned read (R4815)
     return BaselineConductor(
         kind=cast("str", d["kind"]),
         a=cast("str", d["a"]),
         b=cast("str", d["b"]),
         carrier=cast("str | None", d["carrier"]),
         colour=cast("str | None", d["colour"]),
-        gauge_mm2=cast("str | None", d["gauge_mm2"]),
+        cross_section_mm2=cast("str | None", d[section_key]),
         length_mm=cast("int | None", d["length_mm"]),
         label=cast("str | None", d["label"]),
         **key_kwargs(d, END_KEYS),
@@ -228,7 +229,7 @@ def loads(text: str) -> Listing:
 
     Raises:
         SchemaError: the text is not valid canonical JSON, or its envelope is malformed.
-        SchemaVersionError: `text`'s `listing_version` is not 6 to 15, the versions this build reads (one shape:
+        SchemaVersionError: `text`'s `listing_version` is not 6 to 17, the versions this build reads (one shape:
             keyed rows with `rating` and `operating` in the kernel's canonical form).
     """
     data = _mapping(read_json(text))
@@ -243,7 +244,7 @@ def loads(text: str) -> Listing:
         items=tuple(_item_from(d) for d in _array(data["items"])),
         units=tuple(_nested_unit_from(d) for d in _array(data["units"])),
         boundary=tuple(_boundary_from(d) for d in _array(data["boundary"])),
-        conductors=tuple(_conductor_from(d) for d in _array(data["conductors"])),
+        conductors=tuple(_conductor_from(d, version) for d in _array(data["conductors"])),
         mates=tuple(_mate_from(d) for d in _array(data["mates"])),
         nets=tuple(_net_from(d) for d in _array(data["nets"])),
     )
@@ -258,7 +259,7 @@ def _version_of(data: Mapping[str, object]) -> int:
 
 
 def stored_version(text: str) -> int:
-    """The `listing_version` of stored listing `text`, whatever it is; `loads` refuses all but 6 to 15."""
+    """The `listing_version` of stored listing `text`, whatever it is; `loads` refuses all but 6 to 17."""
     return _version_of(_mapping(read_json(text)))
 
 

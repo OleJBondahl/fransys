@@ -6,7 +6,6 @@ lazy from decimal import Decimal
 
 from fransys_model.derive import has_terminal_template
 from fransys_model.kernel import AuthoringKey, Id, make_id
-from fransys_model.layout import PoleGroup
 from fransys_model.vocab import (
     CableFacet,
     Conductor,
@@ -214,14 +213,14 @@ class BuildScope:
         self._design._add(HarnessFacet(id=make_id(HarnessFacet, key), key=key, subject=item.id), caller_origin())
         return item
 
-    def wiring(self: Scope, *, colour: str, gauge: str | Decimal, label: str | None = None) -> Wiring:
+    def wiring(self: Scope, *, colour: str, cross_section: str | Decimal, label: str | None = None) -> Wiring:
         """A wire maker with defaults."""
         return Wiring(
             self._design,
             self._prefix,
             self._block,
             colour=colour,
-            gauge=as_decimal(gauge, field="gauge"),
+            cross_section=as_decimal(cross_section, field="cross_section"),
             label=label,
         )
 
@@ -256,13 +255,6 @@ class BuildScope:
         ends = sorted_pair(fn_a.key, fn_b.key)
         key = scoped(self._prefix, "mate", spliced(ends[0]), spliced(ends[1]))
         record = Mate(id=make_id(Mate, key), key=key, a=fn_a.id, b=fn_b.id)
-        self._design._add(record, caller_origin())
-
-    def pole_group(self: Scope, functions: tuple[Fn, ...], *, selector: bool) -> None:
-        """A `PoleGroup` of one device's one-pole contacts, in pole order (C6.4)."""
-        key = scoped(functions[0].key, "pole_group")
-        ids = tuple(fn.id for fn in functions)
-        record = PoleGroup(id=make_id(PoleGroup, key), key=key, functions=ids, selector=selector)
         self._design._add(record, caller_origin())
 
     def bridge(self: Scope, *terminals: Terminal) -> None:

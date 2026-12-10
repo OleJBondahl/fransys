@@ -77,8 +77,7 @@ def test_every_code_the_core_can_emit_is_registered_for_the_mapper():
     from fransys_layout.core.values import FindingCode
 
     held = {info.code for info in (*LAYOUT_CODES, *FINDING_CODES)}
-    # LANE_TURNED is typed but never emitted; test_write pins that the mapper refuses it
-    assert sorted(set(get_args(FindingCode)) - held - {"LANE_TURNED"}) == []
+    assert sorted(set(get_args(FindingCode)) - held) == []
 
 
 def test_a_net_function_lane_wire_set_page_or_print_left_out_is_an_error():

@@ -9,13 +9,13 @@ from fransys_model.derive.facts.conductor_facts import conductor_ends
 from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.mates import mate_pairs
+from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
 from fransys_model.derive.facts.rail_source import rail_source_unit
-from fransys_model.derive.far_pins import far_pins
 from fransys_model.derive.function_scopes import port_scopes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab import Port, PowerKind
 
-from .power import drawn_conductors, is_rail_terminal, port_power_kind, wire_pieces
+from .power import drawn_conductors, has_drawn_end, is_rail_terminal, port_power_kind, wire_pieces
 from .printed_power import port_power_text
 
 if TYPE_CHECKING:
@@ -109,18 +109,28 @@ def power_ends_split(model: Model) -> Groups:
     return _rails(model)[2]
 
 
-def drawn_stands(model: Model) -> frozendict[Id[Port], PowerKind]:
-    """`stands` as a drawing sheet draws them: with `[export] hide_pe` the PE ports are left out.
+def _earthed(model: Model, port: Id[Port]) -> bool:
+    """Whether a declared earth net lists `port`: its own earth lead, drawn with no conductor (`d.earth`)."""
+    return any(is_earth_net(model, net) for net in declared_nets_of(model, port))
 
+
+def drawn_stands(model: Model) -> frozendict[Id[Port], PowerKind]:
+    """`stands` as a drawing sheet draws them: only where a drawn conductor ends or `d.earth` lists the pin.
+
+    A pin no drawn conductor reaches stands no symbol. With `[export] hide_pe` the PE ports are left out too.
     `stands` itself stays whole for ratings, rail reach and series-parallel, which are not drawings.
     """
-    kept = stands(model)
-    if not export_form_of(model).hide_pe:
-        return kept
-    return frozendict({port: kind for port, kind in kept.items() if kind is not PowerKind.PE})
+    hide = export_form_of(model).hide_pe
+    return frozendict(
+        {
+            port: kind
+            for port, kind in stands(model).items()
+            if not (hide and kind is PowerKind.PE) and (has_drawn_end(model, port) or _earthed(model, port))
+        }
+    )
 
 
 def hidden_pins(model: Model) -> frozenset[Id[Port]]:
     """The stand ports `drawn_stands` leaves off whose pin no drawn conductor reaches: a pin the sheets do not show."""
     left = stands(model).keys() - drawn_stands(model).keys()
-    return frozenset(port for port in left if not far_pins(model, [port]))
+    return frozenset(port for port in left if not has_drawn_end(model, port))

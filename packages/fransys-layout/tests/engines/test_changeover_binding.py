@@ -75,7 +75,7 @@ def _built(tmp_path: Path, names: tuple[str, str, str]):
     strip = d.strip("X1", at=c1)
     feed, supply, zero, out1, out2 = (strip.terminal("DEMO-TB-2.5", group=group) for _ in range(5))
     k1 = d.item("BIND-RLY-1CO", designation="K1", at=c1, group=group)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     wire(feed.inner, k1.fn("coil")["A1"])
     wire(k1.fn("coil")["A2"], zero.inner)
     wire(supply.inner, k1.fn("co_1")[com])
@@ -169,7 +169,7 @@ def test_two_changeovers_of_one_item_stay_two_symbols(tmp_path) -> None:
     strip = d.strip("X1", at=c1)
     terminals = [strip.terminal("DEMO-TB-2.5", group=group) for _ in range(6)]
     s1 = d.item("BIND-2CO", designation="S1", at=c1, group=group)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     for terminal, (function, port) in zip(
         terminals,
         (
@@ -261,7 +261,7 @@ def test_a_common_with_two_makes_binds_no_and_no2_in_marking_order(tmp_path, mak
     strip = d.strip("X1", at=c1)
     terminals = [strip.terminal("DEMO-TB-2.5", group=group) for _ in range(3)]
     b1 = d.item("BIND-2MAKE", designation="B1", at=c1, group=group)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     for terminal, port in zip(terminals, ("B1", *makes), strict=True):
         wire(terminal.inner, b1.fn("sw")[port])
     result = built(parts, d.draft(), cabinet_document(c1))

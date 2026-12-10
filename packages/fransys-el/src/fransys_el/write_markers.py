@@ -17,14 +17,14 @@ from fransys_model.layout import LinkMarker, MarkerPair, MarkerSide, Side, StarK
 
 from .placement_ids import pin_names, pin_ports, symbol_ids
 from .placement_kit import refuse
-from .placement_markers import ARROW, TAG, marker_boxes_value
+from .placement_markers import ARROW, marker_boxes_value, tag_boxes_value
 from .write_pages import STAMP
 from .write_stubs import far_port
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from fransys_layout.core import Box, Marker, Orientation, PinRef
+    from fransys_layout.core import Box, Marker, MarkerBoxes, Orientation, PinRef
     from fransys_model.kernel import Id, Model
     from fransys_model.layout import Page
     from fransys_model.vocab import Item, Port
@@ -94,6 +94,7 @@ class _Ctx:
     pages: Mapping[int, Page]
     number: int
     fit: tuple[Boxes, StubLines, StubTable]
+    tags: Mapping[int, MarkerBoxes]
 
 
 def _ends(ctx: _Ctx, marker: Marker) -> tuple[tuple[Id[Port], Id[Port], Id[Item] | None], ...]:
@@ -125,8 +126,8 @@ def _record(
     """The record of `group[index]`: an off stub for a one-end kind, else a pair or star end."""
     marker, key = group[index], keys[index]
     ids = [make_id(LinkMarker, k) for k in keys]
-    boxes = ctx.fit[0].get((marker.end, kind)) or ctx.fit[0][None, kind]
-    views = boxes.drawn if kind in (ARROW, TAG) else _stub_views(ctx.fit, marker) or boxes.footprint  # a tag record holds the wide box
+    boxes = ctx.tags[marker.lines] if marker.lines else ctx.fit[0].get((marker.end, kind)) or ctx.fit[0][None, kind]  # a tag has its line count's box
+    views = boxes.drawn if kind == ARROW else _stub_views(ctx.fit, marker) or boxes.footprint
     box, page, port = views[marker.orient], ctx.pages[marker.page], ctx.ports[marker.end]
     facing = _FACES[marker.orient]
     lone = kind in LONE_KINDS
@@ -166,7 +167,8 @@ def link_markers(w: Written) -> tuple[LinkMarker, ...]:
     markers = w.layout.annotations.markers
     pins = pin_ports(model, kit)
     fit = marker_boxes_value(model, kit, (unit, library), {p for m in markers for p in (m.end, *m.also)}, [[m.end, *m.also] for m in markers])
-    ctx = _Ctx(model, _ports(model, kit), pins, pages, w.owner.number, fit)
+    tags = tag_boxes_value(model, kit, (unit, library), max((m.lines for m in markers), default=0))[1]
+    ctx = _Ctx(model, _ports(model, kit), pins, pages, w.owner.number, fit, tags)
     keys = marker_keys(markers, w.owner.number)
     found = []
     for (net, _, kind), positions in _groups(markers).items():

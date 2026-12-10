@@ -2,13 +2,13 @@
 The bug: a core's route ran round its coil and back into the coil's column, so the page read as a closed loop with A1 and A2 joined.
 Fixed by layout-0172, no bundle runs past its last core entry and no core re-enters its own coil's column."""
 
-from functools import cache
 from itertools import pairwise
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
+from _factory import folded
 from _model_build_cover import unit_document
 
 _STEP = 8  # the wiring grid: every drawn vertex is a multiple of it
@@ -32,7 +32,7 @@ def _cores(d: Any, k1: Any, k2: Any) -> None:
     cable.core(2, k1.coil["A2"], k2.coil["A2"])
 
 
-@cache
+@folded
 def _built(*, in_unit: bool) -> fr.BuildResult:
     """Built in the tests' bodies, so a build error is a test FAILURE, not a fixture error."""
     d = fr.design("demo_parts", location="CAB")

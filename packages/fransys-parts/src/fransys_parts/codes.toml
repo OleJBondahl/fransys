@@ -30,8 +30,8 @@ code = "CLASS_CODE"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
-cause = "`class_code` is not 1 to 3 uppercase letters, or contains I or O."
-fix = "Use 1 to 3 uppercase letters without I or O, such as `K` or `QA`. Write: class_code = \"K\""
+cause = "`class_code` is not 1 to 3 uppercase letters, contains I or O, or is a code outside the designation scheme's class table."
+fix = "Use 1 to 3 uppercase letters without I or O, from the scheme's table, such as `K` or `QA`; the message lists the codes that share the first letter. Write: class_code = \"K\""
 page = "findings-parts"
 
 [[code]]
@@ -40,7 +40,7 @@ severity = "ERROR"
 stage = "library load"
 who = "part author"
 cause = "A field typed as an enum holds a string that is no member of that enum."
-fix = "The field takes one of the values the message lists, spelled as the contract gives them. Write: kind = \"load\""
+fix = "The field takes one of the values the message lists, spelled as the contract gives them. Write: {subject} = one of {valid}"
 page = "findings-parts"
 
 [[code]]
@@ -266,6 +266,15 @@ stage = "library load"
 who = "part author"
 cause = "A `switched` link sits on a `protection` function, or a through link's `kind` does not fit its protection `type`."
 fix = "A fuse, mcb, motor_breaker or rcd link is `protective`, an overload link is `conductive`, never `switched`. Write: kind = \"protective\""
+page = "findings-parts"
+
+[[code]]
+code = "PROTECTION_POLES_SPLIT"
+severity = "ERROR"
+stage = "library load"
+who = "part author"
+cause = "A part has two or more `protection` functions and no part-level `operated_by`: the poles of one protective device are split over functions."
+fix = "One function with N poles: merge the protection functions into one, with a port pair and a link per pole. Write: one `[[function]]` with kind = \"protection\" and ports 1..2N"
 page = "findings-parts"
 
 [[code]]

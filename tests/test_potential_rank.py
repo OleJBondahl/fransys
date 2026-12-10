@@ -143,7 +143,7 @@ def test_a_pin_behind_a_fuse_ranks_as_the_rail_its_protective_link_crosses() -> 
     d.supply("CONTROL", current="dc", rails={"P24": ("24", None)})
     ends = _on_nets(d, {"P24": "P24"})
     fuse = d.item("DEMO-FUSE-ABAT", name="f1")
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     wire(ends["P24"], fuse["1"])
     behind = d.strip("X2", at=d.location("C2", "Cabinet")).terminal("DEMO-TB-2.5", "V").inner
     wire(fuse["2"], behind)

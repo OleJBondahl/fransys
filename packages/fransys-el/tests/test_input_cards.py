@@ -50,5 +50,6 @@ def test_the_p02_terminals_fall_off_their_column_when_no_wire_is_straight(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Planted: with no straight vertical wire the terminals fall off, so the 0 above can fail."""
+    model, problem = built("p02")  # asked before the patch: the door refuses a build asked under one
     monkeypatch.setattr("fransys_layout.core.score_placement._straight", lambda _scene: set())
-    assert counts(solved("p02"))["junction_off_line"] > 0
+    assert counts(solve_problem(model, problem))["junction_off_line"] > 0

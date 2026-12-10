@@ -20,8 +20,8 @@ from .harness_blocks import cable_blocks, harness_cables_for, system_has_no_top_
 from .page_headings import diagram_title, harness_drawing_title, page_headings, schematic_title
 from .page_presets import document_page_kinds
 from .page_titles import page_title_forms
+from .rows_page_index import page_index_rows
 from .rows_sheet import DiagramSheet, SheetKey, TitleBlockFields
-from .rows_sheet_index import sheet_index_rows
 from .rows_sheet_pages import DocumentSheets, SheetFrame, SheetPage
 from .sheet_frame import sheet_frame
 from .sheets import diagram_sheets
@@ -155,7 +155,7 @@ def _pages(model: Model, record: Document, kinds: tuple[PageKind, ...], sheet: S
                     fields=_fields(model, record, (headings[kind],)),
                     where=kind.name,
                     group=first_section.name,
-                    index=sheet_index_rows(model, record.id, kinds, diagrams) if kind is PageKind.SHEET_INDEX else (),
+                    index=page_index_rows(model, record.id, kinds, diagrams) if kind is PageKind.PAGE_INDEX else (),
                 )
             )
     return pages

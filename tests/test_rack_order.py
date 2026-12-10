@@ -31,7 +31,7 @@ def test_a_racks_modules_stand_in_their_authored_position_order() -> None:
     di = d.item("DEMO-PLC-DI-2", designation="KE2", name="di", parent=rack, position=2, at=c1, group=plc)
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=plc)
     k2 = d.item("DEMO-RLY-2CO-24", designation="K2", at=c1, group=plc)
-    wire = d.wiring(colour="BU", gauge="0.5")
+    wire = d.wiring(colour="BU", cross_section="0.5")
     wire(do.fn("do_1")["1"], k1.fn("coil")["A1"])
     wire(di.fn("di_1")["1"], k2.fn("co_1")["14"])
     strip = d.strip("X1", at=c1)

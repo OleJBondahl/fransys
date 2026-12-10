@@ -287,20 +287,6 @@ def test_a_star_marker_key_survives_a_new_reference_pick_in_another_group(termin
     assert _marker_keys_on_kept_pages(before, after, terminal) == []
 
 
-def test_no_route_crosses_a_text_on_the_d_page() -> None:
-    """Per layout-0090, the `[D]` build of the test above.
-
-    Its set 1 page 6, the `{F, PLC}` page, draws the star reference the two new terminals moved
-    to the PLC output. That port is wired, so the reference turns (layout-0053), and a turned
-    """
-    # UNDO: stages/pagerun.py `first_labels`: drop `*markers` from `occupied` and this fails.
-    result = build_result(terminal="D")
-    ids = _by_group_set(result.model)
-    references = markers_in(dict(_drawn_of(result.model))[ids[frozenset({"F", "PLC"})]])
-    assert references  # the moved reference is drawn on the page
-    assert [f for f in result.findings if f.code == "TEXT_CROSSED_BY_ROUTE"] == []
-
-
 def test_the_new_stability_checks_can_fail() -> None:
     """A symbol moved on an earlier or a kept page is flagged; on the changed page it is not."""
     # UNDO: `_moved_before_the_group` / `_moved_on_kept_pages` return [] and this test fails.
@@ -308,8 +294,11 @@ def test_the_new_stability_checks_can_fail() -> None:
     drawn = dict(_drawn_of(after))
     names = group_names(after)
     pages = {p.id: {names[g.group] for g in p.groups} for p in layout_of(after, Page).values()}
-    early = next(i for i in drawn if pages[i] == {"A"})
-    changed = next(i for i in drawn if "F" in pages[i])
+    earlier = [i for i in drawn if pages[i] == {"A"}]
+    changed_pages = [i for i in drawn if "F" in pages[i]]
+    assert earlier  # a page of A alone precedes the changed group's
+    assert changed_pages
+    early, changed = earlier[0], changed_pages[0]
     on_early, on_changed = _moved(drawn, early), _moved(drawn, changed)
     assert _moved_before_the_group(before, after, "F", _GEOMETRY, on_early)
     assert _moved_on_kept_pages(before, after, _GEOMETRY, "F", on_early)

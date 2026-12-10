@@ -6,13 +6,17 @@ It tells each listener the `fr.BuildResult`s a request made with their input key
 
 import functools
 import hashlib
+import json
+import os
+import sys
+import time
 from contextlib import nullcontext
-from typing import Any, overload
+from typing import Any, NamedTuple, overload
 lazy from collections.abc import Callable
 
 import fransys as fr
 import patch_key
-from _factory_store import Entry, Tape, entry_key, stored
+from _factory_store import REGISTER_FILE, Entry, Tape, directory, entry_key, stored
 from fransys import pipeline
 from fransys.inputs import input_digest
 
@@ -26,6 +30,45 @@ listeners: list[
 ] = []  # each hears every build a request stands for (hit, load, miss or fresh) with its input key; the `_build_gate` plugin is the one
 _RUNNING: list[Tape] = []  # the tapes of the requests running now, innermost last
 _MEMO: dict[str, Entry] = {}
+
+
+class Build(NamedTuple):
+    """One shared build, named: SHARED-BUILD-REGISTER (SUITE-CUT S9). Its size, CPU and readers are measured by a run, never typed."""
+
+    name: str
+    matches: tuple[Obj, ...]  # the leading part of the builder identity the door sees: a `folded` (module, qualname) or a corpus `(name,)`
+
+
+class Ask(NamedTuple):
+    """One ask of the door as the register hears it: the entry it resolves to (None: unnamed), who asked and what the build measured."""
+
+    name: str | None
+    builder: str
+    reader: str  # the test file of `PYTEST_CURRENT_TEST` when the ask came; a module fixture's ask names the module's first test
+    pages: int
+    items: int
+    cpu_s: float
+    expected: int = 0  # the results this ask owes the listeners: its tape, 0 if it raised (its error row is `_raised`'s) or an outer ask tells it
+
+
+REGISTER: tuple[Build, ...] = (
+    # S10 first entries (R4809, R4847); each reader was seen by the listener in a local run of its file.
+    Build("corpus ship", ("ship",)),  # read by corpus_drawing_invariants, unit_scope_prints_every_set, rule_rank_invariance
+    Build("corpus mcc", ("mcc",)),  # read by corpus_drawing_invariants, rule_rank_invariance, page_nav, unit_scope_prints_every_set, port_line_cards
+    Build("corpus machine_panel", ("machine_panel",)),  # the 762-item page set: ratchets, rank invariance, unit scope, port_line_cards
+    Build("corpus panel_di16p", ("panel_di16p",)),
+    Build("corpus distribution_board", ("distribution_board",)),
+    Build("corpus remote_io", ("remote_io",)),
+    Build("corpus skid", ("skid",)),
+    Build("corpus distribution_board_large", ("distribution_board_large",)),  # page_nav's PDF reads
+    Build("corpus skid_v64_m6", ("skid_v64_m6",)),  # placement_solve_counts
+    Build("corpus skid_v48_m6", ("skid_v48_m6",)),
+    Build("corpus ratchets: built per case", ("tests.test_corpus_drawing_invariants", "_built")),
+    Build("rank invariance: solved per case", ("tests.test_rule_rank_invariance", "_solved")),
+    Build("rank invariance: id-renamed salts", ("tests.test_rule_rank_invariance", "_salted")),
+    Build("no wires meet: routed per case", ("tests.test_no_wires_meet", "_routed")),
+)
+ASKS: list[Ask] = []  # this process's asks; each is also a line of the store directory's `register.jsonl` when a store stands
 patch_key.install()
 
 
@@ -72,19 +115,67 @@ def built(  # noqa: PLR0913 - the factory's one door: inputs, builder identity, 
         msg = "a build asked under a held patch is not the build its key names: ask before patching, ask with `fresh=True`, or call `fr.build`"
         raise PatchedBuildError(msg)
     make = make or (lambda: fr.build(*drafts, settings=settings, releases=releases))
-    with nullcontext() if salt is None else id_namespace(salt):
-        row = hashlib.sha256(repr((builder, input_digest(drafts, settings, releases=releases), ambient_salt())).encode()).hexdigest()
-        if fresh:
-            value, tape = _run(make)
-        elif row in _MEMO:
-            value, tape = _MEMO[row]
-        else:
-            value, tape = _MEMO[row] = stored(entry_key(row), lambda: _run(make), label=repr(builder))
+    entry = None
+    try:
+        with nullcontext() if salt is None else id_namespace(salt):
+            row = hashlib.sha256(repr((builder, input_digest(drafts, settings, releases=releases), ambient_salt())).encode()).hexdigest()
+            if fresh:
+                entry = _run(make)
+            else:
+                entry = _MEMO[row] = _MEMO.get(row) or stored(entry_key(row), lambda: _run(make), label=repr(builder))
+    finally:
+        _note_ask(builder, entry)  # an ask whose build raises still counts
     if _RUNNING:
-        _RUNNING[-1].extend(tape)  # asked inside another request: the outer one tells
+        _RUNNING[-1].extend(entry.tape)  # asked inside another request: the outer one tells
     else:
-        _tell(tape)
-    return value
+        _tell(entry.tape)
+    return entry.value
+
+
+def named(builder: tuple[Obj, ...], register: tuple[Build, ...] | None = None) -> str | None:
+    """The name of the entry BUILDER resolves to in REGISTER (or the one given), else None: an unnamed ask."""
+    return next((b.name for b in (REGISTER if register is None else register) if builder[: len(b.matches)] == b.matches), None)
+
+
+def unread(register: tuple[Build, ...], asks: list[Ask]) -> list[str]:
+    """The entries of REGISTER no ask of ASKS resolved to: a build with no reader goes (S9)."""
+    read = {ask.name for ask in asks}
+    return [b.name for b in register if b.name not in read]
+
+
+def unnamed(asks: list[Ask]) -> list[str]:
+    """The builders of the asks that resolved to no entry, sorted: each is a shared build the register does not name yet."""
+    return sorted({ask.builder for ask in asks if ask.name is None})
+
+
+def reader() -> str:
+    """The test file running now; "(collection)" for a build asked while pytest collects (a parametrize argument); else an error."""
+    if "PYTEST_CURRENT_TEST" in os.environ:
+        return os.environ["PYTEST_CURRENT_TEST"].split("::")[0]
+    if "pytest" in sys.modules:
+        return "(collection)"
+    msg = "the door was asked outside a pytest run, so the register cannot name the reader: ask it from a test, a fixture or a collected module"
+    raise RuntimeError(msg)
+
+
+def _note_ask(builder: tuple[Obj, ...], entry: Entry | None) -> None:
+    """Tell the register: the reader is the test running now, the size the drawn pages and symbols of the taped builds (none if it raised)."""
+    drawings = [d for result, _ in entry.tape for d in result.drawings.values()] if entry else []
+    asker = reader()
+    owed = 0 if _RUNNING else (len(entry.tape) if entry else 0)
+    ask = Ask(
+        named(builder),
+        repr(builder[:2]),
+        asker,
+        len(drawings),
+        sum(len(getattr(d, "symbols", ())) for d in drawings),
+        entry.cpu_s if entry else 0.0,
+        owed,
+    )
+    ASKS.append(ask)
+    if (where := directory()) is not None:
+        with (where / REGISTER_FILE).open("a", encoding="utf-8") as lines:
+            lines.write(json.dumps(ask._asdict()) + "\n")
 
 
 def taped(result: fr.BuildResult, key: str = "") -> bool:
@@ -109,7 +200,8 @@ def _taping(build: Callable[..., fr.BuildResult]) -> Callable[..., fr.BuildResul
     @functools.wraps(build)
     def taping(*args: Obj, **kwargs: Obj) -> fr.BuildResult:
         result = build(*args, **kwargs)
-        taped(result)
+        if not taped(result):
+            note(result)  # a build outside every request is the test's own: its drawn pages are kept all the same
         return result
 
     taping.taping = True  # ty: ignore[missing-attribute] - a marker on our own function, copied outward by every later `functools.wraps`
@@ -133,8 +225,9 @@ def folded[**P](function: Callable[P, Obj]) -> Callable[P, Obj]:
 
 def _run(make: Callable[[], Obj]) -> Entry:
     _RUNNING.append([])
+    began = time.process_time()
     try:
-        return Entry(make(), _RUNNING[-1])
+        return Entry(make(), _RUNNING[-1], time.process_time() - began)
     finally:
         _RUNNING.pop()
 

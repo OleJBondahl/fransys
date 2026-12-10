@@ -49,7 +49,7 @@ def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
     groups = {n: cab.group(f"G{n}", f"Group {n}") for _, n in spec}
     strips = {name: cab.strip(name, at=c1) for name in dict.fromkeys(n for n, _ in spec)}
     terminals = [strips[name].terminal("DEMO-TB-2.5-TWIN", group=groups[n]) for name, n in spec]
-    earth, blue = cab.wiring(colour="GNYE", gauge="2.5"), cab.wiring(colour="BU", gauge="0.5")
+    earth, blue = cab.wiring(colour="GNYE", cross_section="2.5"), cab.wiring(colour="BU", cross_section="0.5")
     for other in terminals[1:]:
         earth(terminals[0].inner, other.inner)
     if pair:

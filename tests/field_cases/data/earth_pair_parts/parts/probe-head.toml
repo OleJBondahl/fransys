@@ -1,0 +1,28 @@
+schema = 2
+
+[part]
+mpn = "PAIR-PROBE-HEAD"
+manufacturer = "Demo"
+description = "Invented probe head: a plug whose two pins join an internal sensing function"
+category = "generic"
+class_code = "B"
+
+[[function]]
+name = "plug"
+kind = "connector"
+ports = [
+    { name = "plug_1", role = "generic", marking = "1", side = "line", joins = "probe.a" },
+    { name = "plug_2", role = "generic", marking = "2", joins = "probe.kb" },
+]
+
+[function.connector]
+style = "plug-2p"
+poles = 2
+
+[[function]]
+name = "probe"
+kind = "sensor"
+ports = [
+    { name = "a", role = "generic" },
+    { name = "kb", role = "generic" },
+]

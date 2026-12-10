@@ -1,0 +1,21 @@
+schema = 2
+
+[part]
+mpn = "PAIR-PE-BLOCK"
+manufacturer = "Demo"
+description = "Invented PE block, three points on one node"
+category = "terminal"
+class_code = "X"
+
+[[function]]
+name = "busbar"
+kind = "generic"
+ports = [
+    { name = "1", role = "generic" },
+    { name = "2", role = "generic" },
+    { name = "3", role = "generic" },
+]
+links = [
+    { a = "1", b = "2", kind = "conductive" },
+    { a = "1", b = "3", kind = "conductive" },
+]

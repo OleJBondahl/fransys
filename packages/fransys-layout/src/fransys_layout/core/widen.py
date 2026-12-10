@@ -300,7 +300,7 @@ def widen(
             break
         held = keep_legs(held, block_reserves(cut, problem.annexes, options))
         grown = _widened(cut, placement, rnd.routes, (problem2, options, held))
-        if grown[2] and ((marker_only and not overflows(placement, cut, problem, options)) or (over and problem2 is problem and not rose)):
+        if grown[2] and (over and problem2 is problem and not rose):
             break  # the marker stays unplaced where no page can hold its room, or a page over stays over after one more pass: the finding stands
         cut, placement, over = grown
         problem, rnd = problem2, route_round(cut, placement, problem2, options, rnd.memo)

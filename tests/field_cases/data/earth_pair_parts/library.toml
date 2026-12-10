@@ -1,0 +1,4 @@
+schema = 2
+name = "earth-pair-parts"
+version = "0.1.0"
+description = "Invented parts for the PE pair field case."

@@ -266,7 +266,6 @@ def _join_both(monkeypatch: pytest.MonkeyPatch, union: UnionFind[Any], *numbered
     return refs, join_lanes(union, pages, refs, nets)  # ty: ignore[invalid-argument-type] - doubles
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_markers_on_equal_ports_with_different_numbers_are_two_references_and_both_pair_their_lanes(monkeypatch: pytest.MonkeyPatch) -> None:
     """KI-1491: a reference is its port set and its number; one group of four ends pairs only its first side, so the second pair stayed apart."""
     union = UnionFind()
@@ -280,7 +279,6 @@ def test_markers_on_equal_ports_with_different_numbers_are_two_references_and_bo
     assert union.find(("A", (100, 16))) != union.find(("C", (100, 16)))
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_the_same_shape_with_a_lane_cut_short_leaves_its_end_unmet_and_unpaired(monkeypatch: pytest.MonkeyPatch) -> None:
     """KI-1491: keying by number hides no real miss; a lane that stops short is no foot, so it stays unpaired with and without the key."""
     union = UnionFind()

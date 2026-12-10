@@ -6,6 +6,7 @@ round (`Occupancy.share_cost`) the wire rules of R391 are priced, not refused.
 """
 
 import heapq
+from collections import deque
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -21,7 +22,8 @@ if TYPE_CHECKING:
 INF = 1 << 60
 MOVES = ((1, 0, "h"), (-1, 0, "h"), (0, 1, "v"), (0, -1, "v"))
 State = tuple[XY, str]
-Entry = tuple[int, int, int, XY, str, tuple[XY, ...]]
+Trail = tuple[XY, "Trail"] | None
+Entry = tuple[int, int, int, XY, str, Trail]
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,27 +87,28 @@ def anchor(pin: XY, fp: Box, step: int, side: Side, lead: XY | None = None) -> t
     return tidy((pin, corner, (gx, gy)))
 
 
-def _step_cost(grid: Occupancy, leg: Leg, cell: XY, axis: str, options: Options) -> int | None:
-    """None when the cell is blocked, or an end or the goal would lie on another net's wire."""
+def _step_cost(grid: Occupancy, leg: Leg, cell: XY, axis: str, options: Options) -> tuple[int, int] | None:
+    """The step's price and its crossings, or None when the cell is blocked, or an end or the goal would lie on another net's wire."""
     net, soft = leg.net, grid.share_cost
     price = grid.step + grid.history.get((cell, axis), 0)
+    probe = grid.probe(cell, axis, net)
     if cell in leg.free or cell == leg.goal or cell in leg.targets:
-        if grid.foreign(cell, net):
+        if probe.foreign:
             if not soft:
                 return None
             price += soft
         if cell in leg.free:
-            return price
-    if grid.blocked(cell, axis, net, leg.own):
+            return price, probe.crossing
+    if grid.walled(cell, net, leg.own) or probe.refuses(soft):
         return None
-    return price + options.crossing_penalty * grid.crossing(cell, axis, net) + soft * grid.contested(cell, axis, net)
+    return price + options.crossing_penalty * probe.crossing + soft * probe.contested, probe.crossing
 
 
 def _inside(grid: Occupancy, cell: XY) -> bool:
     return 0 <= cell[0] < grid.cols and 0 <= cell[1] < grid.rows
 
 
-def _moves(grid: Occupancy, leg: Leg, state: State, options: Options) -> list[tuple[XY, str, int]]:
+def _moves(grid: Occupancy, leg: Leg, state: State, options: Options) -> list[tuple[XY, str, int, int]]:
     """Steps from a state; a path turns only off another net's wire (R391)."""
     cell, arrived = state
     on_foreign = bool(arrived) and grid.foreign(cell, leg.net)
@@ -115,9 +118,9 @@ def _moves(grid: Occupancy, leg: Leg, state: State, options: Options) -> list[tu
         turn = on_foreign and axis != arrived
         if not _inside(grid, nxt) or (turn and not grid.share_cost):
             continue
-        cost = _step_cost(grid, leg, nxt, axis, options)
-        if cost is not None:
-            out.append((nxt, axis, cost + (grid.share_cost if turn else 0)))
+        step = _step_cost(grid, leg, nxt, axis, options)
+        if step is not None:
+            out.append((nxt, axis, step[0] + (grid.share_cost if turn else 0), step[1]))
     return out
 
 
@@ -127,15 +130,24 @@ def astar(grid: Occupancy, leg: Leg, options: Options) -> tuple[XY, ...] | None:
         return None
     best: dict[State, tuple[int, int]] = {}
     goals = {leg.goal, *leg.targets}
-    heap: list[Entry] = [(0, 0, 0, leg.start, "", (leg.start,))]
+    heap: list[Entry] = [(0, 0, 0, leg.start, "", (leg.start, None))]
     while heap:
         node = heapq.heappop(heap)
         if node[3] in goals:
-            return node[5]
+            return _unwind(node[5])
         if best.get((node[3], node[4]), (INF, 0)) < (node[2], node[1]):
             continue
         _expand(grid, leg, options, (goals, best, heap), node)
     return None
+
+
+def _unwind(trail: Trail) -> tuple[XY, ...]:
+    """The cells of a search path, start first, from its newest-first links."""
+    out: deque[XY] = deque()
+    while trail:
+        out.appendleft(trail[0])
+        trail = trail[1]
+    return tuple(out)
 
 
 def _expand(
@@ -143,14 +155,14 @@ def _expand(
 ) -> None:
     """Queue every better move from one popped node, with its A* estimate to the nearest goal."""
     goals, best, heap = search
-    _, crossed, g, cell, axis, path = node
-    for nxt, nxt_axis, cost in _moves(grid, leg, (cell, axis), options):
+    _, crossed, g, cell, axis, trail = node
+    for nxt, nxt_axis, cost, crossing in _moves(grid, leg, (cell, axis), options):
         bend = options.bend_penalty if axis and axis != nxt_axis else 0
-        ng, nc = g + cost + bend, crossed + grid.crossing(nxt, nxt_axis, leg.net)
+        ng, nc = g + cost + bend, crossed + crossing
         if (ng, nc) < best.get((nxt, nxt_axis), (INF, 0)):
             best[(nxt, nxt_axis)] = (ng, nc)
             h = min(abs(c[0] - nxt[0]) + abs(c[1] - nxt[1]) for c in goals) * grid.step
-            heapq.heappush(heap, (ng + h, nc, ng, nxt, nxt_axis, (*path, nxt)))
+            heapq.heappush(heap, (ng + h, nc, ng, nxt, nxt_axis, (nxt, trail)))
 
 
 def simplify(path: Sequence[XY], step: int) -> tuple[XY, ...]:

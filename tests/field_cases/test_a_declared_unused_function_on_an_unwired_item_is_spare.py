@@ -5,7 +5,6 @@ Fixed by model-0420 (designer R1528), a function declared unused is a spare func
 from typing import Any, NamedTuple
 
 import fransys as fr
-import pytest
 from _model_build_cover import unit_document
 
 
@@ -29,7 +28,6 @@ def _not_wired(result: fr.BuildResult) -> list[str]:
     return [f.message for f in result.findings if f.code == "FUNCTION_NOT_WIRED" and "A1:x2" in f.message]
 
 
-@pytest.mark.rule("NO-SILENT-DROP")
 def test_a_declared_unused_function_is_spare_not_not_wired() -> None:
     assert _not_wired(_built(declared=True)) == []
     assert [f.severity for f in _built(declared=True).findings if f.code == "SPARE_FUNCTIONS"] == [fr.Severity.INFO]
@@ -51,7 +49,6 @@ def _alone(*, declared: bool) -> fr.BuildResult:
     return fr.build(d, unit_document("io-alone"))
 
 
-@pytest.mark.rule("NO-SILENT-DROP")
 def test_a_declared_unused_boundary_function_of_a_unit_alone_is_spare_functions() -> None:
     """KI-1519 (designer R3966): a boundary function declared `unused=` stays a spare function (INFO), not drawn with open pins."""
     findings = _alone(declared=True).findings

@@ -1,4 +1,4 @@
-"""PRINTED_TEXT_WRONG: each text a finished `Drawing` prints, read back against the derive function the writer calls (READ-IDENTITY).
+"""PRINTED_TEXT_WRONG: each text a finished `Drawing` prints, read back against the derive function the writer calls (G01-CONNECTED).
 
 Six readers, each `(model, net) -> Iterator[(subjects, message)]`: pin markings, tags, contact tables, where-texts, frame titles, power potentials.
 The expected side is derive's; the drawn side is the `Drawing`, so a text changed after the write is a finding (CORRECTNESS-PROOF, ruling 9).

@@ -305,6 +305,10 @@ conductors_per_clamp = 2
 - **A file that cannot be read is a finding, not a crash.** An unreadable or non-UTF-8 part file is
   `FILE_UNREADABLE`; `lint` and `load_path` still check every other file.
 
+## Function names
+
+A function's `name` follows the role, then the kind (decision model-0505), and Fransys checks no function name. The guide page `part-names.md` has the rules, the tables and one worked part file per shape.
+
 ## Worked examples
 
 The demo part library, `examples/demo-parts/`, is the worked example of this contract and the fixture every test builds on. Its files are shown in the parts package README, `packages/fransys-parts/README.md`.

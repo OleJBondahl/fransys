@@ -8,7 +8,7 @@ with a function's ports. It is answered here, over `vocab.closure.net_of`, and n
 from typing import TYPE_CHECKING, cast
 
 from fransys_model.derive.facts.closure import net_of
-from fransys_model.derive.facts.roles import function_channels, function_signals
+from fransys_model.derive.facts.roles import function_channels
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
@@ -123,21 +123,3 @@ def requested_signal(request: PlcRequestFacet) -> Signal:
 def is_digital_out(signal: Signal) -> bool:
     """Whether `signal` is a digital output channel: `DO` and `RELAY` (an output that is not analogue)."""
     return signal.output and not signal.analogue
-
-
-def signal_mismatches(model: Model) -> tuple[tuple[Id[Function], Id[Function]], ...]:
-    """Each digital output signal function and the signal function on its net that is not a DI (R3837).
-
-    The signal functions are the PLC channels and the `signal` functions. A pair of outputs is listed
-    once, from the one with the larger id.
-    """
-    signals = function_signals(model)
-    by_function = build_indexes(model).ports_by_function
-    owner_of = owner_of_port(by_function, signals)
-    return tuple(
-        (function, other)
-        for function, signal in signals.items()
-        if is_digital_out(signal)
-        for other in wired_functions(model, by_function.get(function, ()), owner_of) - {function}
-        if signals[other] is not Signal.DI and not (is_digital_out(signals[other]) and other.value < function.value)
-    )

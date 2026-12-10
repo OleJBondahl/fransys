@@ -125,7 +125,6 @@ def _box(u: Any) -> _Strip:
 
 
 @pytest.mark.rule("WHERE-WIRED")
-@pytest.mark.rule("SPARE-TERMINALS")
 def test_a_terminal_a_cut_reaches_is_drawn_with_its_reference_and_a_spare_is_listed_only() -> None:
     """layout-0463: a nested unit's strip and a unit's boundary strip wired from outside are drawn in the unit's set; a spare is not."""
     root = Path(tempfile.mkdtemp())

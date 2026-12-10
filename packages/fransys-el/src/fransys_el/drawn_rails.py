@@ -1,4 +1,4 @@
-"""RAIL_IDENTITY_SHARED over the drawn power symbols (READ-RAILS, R3 second half, R1955).
+"""RAIL_IDENTITY_SHARED over the drawn power symbols (G08-POWER, R3 second half, R1955).
 
 Two unbonded nets that print one rail identity in one cabinet are one drawn piece the model keeps apart. The identity is the
 cabinet plus the printed potential, flagged rail or none.

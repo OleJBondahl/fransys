@@ -144,7 +144,6 @@ def test_the_r308_rise_is_one_per_mixed_pin_stub(name) -> None:
 
 # whole class: every conductor end of a corpus build is drawn or reported CONNECTION_NOT_DRAWN by the sweep (R553, R753, R1611)
 @pytest.mark.rule("MARKER-FREE-SIDE")
-@pytest.mark.rule("G01-CONNECTED")
 def test_every_conductor_of_a_pin_is_a_drawn_wire_or_has_a_reference(solved) -> None:
     name, runs = solved
     ends = [f for f in _built(name).findings if f.code == "CONNECTION_NOT_DRAWN" and f.message.startswith("1 conductor end")]
@@ -232,7 +231,6 @@ def test_env_pins_hold_every_pin_the_planner_has_a_conductor_at() -> None:
 
 
 @pytest.mark.private_input
-@pytest.mark.rule("G01-CONNECTED")
 @pytest.mark.parametrize(("key", "text"), [("ground", None), ("pe", None), ("supply", "24V"), ("supply", None)])
 def test_a_port_drawn_as_an_inked_power_symbol_that_names_its_potential_is_a_carried_end(key: str, text: str | None):
     """R1631, R4: ground, PE and a texted supply with ink to their pin carry its end; a supply with no printed text names no potential."""

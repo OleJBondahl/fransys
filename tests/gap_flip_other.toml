@@ -54,7 +54,7 @@
 "tests/test_port_designation_duplicate_build.py::test_the_same_wiring_with_the_pins_named_apart_builds_clean_and_is_laid_out" = "GAP-FLIP-202"
 "tests/test_ratchet_unread_doors.py::test_unread_door_names_stay_at_their_stock" = "GAP-FLIP-202"
 "tests/test_reader_order.py::test_a_rename_leaves_every_finding_message_identical" = "GAP-FLIP-202"
-# Covered by: SYMBOL-TIE order (R528, R529) - derive.order.symbol_ranks; symbol ids tie on uuid text across salts.
+# Covered by: RANK-INVARIANCE order (R528, R529) - derive.order.symbol_ranks; symbol ids tie on uuid text across salts.
 "tests/test_reader_order.py::test_the_generic_box_draws_its_ports_left_to_right_in_natural_order" = "GAP-FLIP-202"
 "tests/test_revision_print_form.py::test_the_black_box_title_prints_rev_2_1" = "GAP-FLIP-202"
 "tests/test_scale_call_counts.py::test_no_layout_code_object_grows_faster_than_2_5x_per_doubling" = "GAP-FLIP-202"

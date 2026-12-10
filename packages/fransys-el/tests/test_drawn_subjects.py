@@ -3,7 +3,6 @@
 from typing import TYPE_CHECKING, cast
 
 import fransys as fr
-import pytest
 from _factory import built as built_once
 from _model_build_cover import unit_document
 from fransys.colours import BU
@@ -19,8 +18,6 @@ from fransys_model.vocab.tables import functions, ports
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
     from fransys_model.vocab import Port
-
-pytestmark = pytest.mark.rule("DRAWING-SUBJECT")
 
 
 def _built():

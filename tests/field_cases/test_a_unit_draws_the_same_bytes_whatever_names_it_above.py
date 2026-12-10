@@ -5,7 +5,6 @@ Fixed by layout-0177, a unit's drawing reads nothing from above it, and a conduc
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
-import pytest
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -59,7 +58,6 @@ def _inner_pdf(tmp_path: Path, unit: Any, tag: str) -> bytes:
     return (tmp_path / "out" / _PDF).read_bytes()
 
 
-@pytest.mark.rule("NUMBER-SORT")
 def test_renaming_the_instance_tag_leaves_the_units_pdf_unchanged(tmp_path: Path) -> None:
     """U1 against U2, no nesting."""
     for sub in ("one", "two"):
@@ -67,7 +65,6 @@ def test_renaming_the_instance_tag_leaves_the_units_pdf_unchanged(tmp_path: Path
     assert _inner_pdf(tmp_path / "one", _inner, "U1") == _inner_pdf(tmp_path / "two", _inner, "U2")
 
 
-@pytest.mark.rule("NUMBER-SORT")
 def test_nesting_the_unit_leaves_its_pdf_unchanged(tmp_path: Path) -> None:
     """The unit alone against the same unit inside an outer unit."""
     for sub in ("alone", "nested"):

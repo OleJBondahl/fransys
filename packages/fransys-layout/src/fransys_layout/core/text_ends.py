@@ -62,7 +62,7 @@ class MarkEnv:
         default_factory=dict
     )  # by page, each leg's line, by (fan, row, pin)
     bands: Mapping[int, tuple[tuple[int, int], ...]] = field(default_factory=dict)  # by page, the solved row bands
-    ranks: Mapping[str, int] = field(default_factory=dict)  # a symbol -> its rank; no id text decides an order (SYMBOL-TIE)
+    ranks: Mapping[str, int] = field(default_factory=dict)  # a symbol -> its rank; no id text decides an order (RANK-INVARIANCE)
     columns: Mapping[str, tuple[int, ...]] = field(default_factory=dict)  # a column or hub id -> the ranks of its symbols, in cell order
     mating: Mapping[PinRef, PinRef] = field(default_factory=dict)  # a mated pin -> the mating port its stub stands at
 

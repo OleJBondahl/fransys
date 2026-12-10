@@ -136,7 +136,7 @@ class RouteEnv:
     ink: frozenset[tuple[PinRef, PinRef]] = frozenset()
     # the (left, right) poles whose lane still ends at a cut end of each trunk, once the loss withdrew its arrows (R3982)
     standing: Mapping[tuple[int, str, int], tuple[frozenset[int], frozenset[int]]] = field(default_factory=dict)
-    # CUTNET-INK-ONLY: the pins every conductor of which a stub at the pin carries: the trunk taps none of them
+    # G06-WIRES: the pins every conductor of which a stub at the pin carries: the trunk taps none of them
     carried: frozenset[PinRef] = frozenset()
 
 

@@ -61,7 +61,7 @@ class Env:
 
 
 def _ranks(model: Model, ids: Iterable[PickKey]) -> frozendict[PickKey, int]:
-    """Each symbol's rank: a PLC module by its rack place, then the rest as `functions_in_order` gave `ids`; no Id text decides (SYMBOL-TIE)."""
+    """Each symbol's rank: a PLC module by its rack place, then the rest as `functions_in_order` gave `ids`; no Id text decides (RANK-INVARIANCE)."""
     plc = plc_module_ranks(model)
     modules = {k: plc[i] for k in ids if (i := function_item(model, function_of(model, k))) in plc}
     rest = (k for k in ids if k not in modules)

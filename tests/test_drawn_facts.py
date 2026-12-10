@@ -4,7 +4,6 @@ import tempfile
 from pathlib import Path
 
 import fransys as fr
-import pytest
 from _drawn_facts import (
     document_facts,
     item_box,
@@ -19,8 +18,6 @@ from fransys.colours import BU
 from fransys_el.placement_nets import net_ports
 
 from electrical_symbols import GENERIC_BOX_KEY
-
-pytestmark = pytest.mark.rule("DRAWING-SUBJECT")
 
 
 @folded

@@ -167,7 +167,7 @@ def test_a_soft_round_prices_another_nets_end_and_keeps_a_port_end_blocked(cross
     assert crossed.blocked((2, 1), "h", "n")
     crossed.share_cost = 5
     assert not crossed.blocked((2, 1), "h", "n")
-    assert crossed.contested((2, 1), "h", "n") == 1
+    assert crossed.probe((2, 1), "h", "n").contested == 1
     assert crossed.blocked((5, 1), "h", "n")
 
 
@@ -190,3 +190,20 @@ def test_unmarking_a_wire_its_net_lost_to_remove_net_is_a_no_op(grid: Occupancy)
     grid.unmark_wire("x", ((0, 8), (40, 8), (40, 24)))
     assert not grid.used
     assert not grid.ends
+
+
+def test_one_probe_reads_what_the_separate_questions_answer(crossed: Occupancy) -> None:
+    crossed.mark_wire("y", ((16, 8), (16, 40)))
+    crossed.mark_end("port", (16, 16))
+    for net, axis in (("n", "v"), ("n", "h"), ("x", "v")):
+        got = crossed.probe((2, 2), axis, net)
+        assert (got.foreign, got.present, got.crossing, got.ends) == (
+            crossed.foreign((2, 2), net),
+            crossed.present((2, 2), axis, net),
+            crossed.crossing((2, 2), axis, net),
+            sum(1 for n in crossed.ends[(2, 2)] if n != net),
+        )
+    assert crossed.probe((2, 2), "v", "n")[:4] == (True, 2, 0, 1)
+    assert crossed.probe((2, 2), "h", "n")[:4] == (True, 0, 2, 1)
+    assert crossed.probe((9, 5), "h", "n") == crossed.probe((9, 6), "v", "x")
+    assert not any(crossed.probe((9, 5), "h", "n"))

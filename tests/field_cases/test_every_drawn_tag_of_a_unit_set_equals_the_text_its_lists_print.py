@@ -47,7 +47,6 @@ def _tags_by_unit(model: Any) -> dict[Any, set[str]]:
 
 
 @pytest.mark.private_input  # reads internal/ (R462)
-@pytest.mark.rule("DESIGNATION-SCHEME")
 @pytest.mark.parametrize("case", _CASES, ids=[c[0] for c in _CASES])
 def test_each_drawn_tag_of_a_set_is_a_text_its_lists_print(case: Any) -> None:
     model = run.build(case[0], case).model

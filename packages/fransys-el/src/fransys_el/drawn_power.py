@@ -1,4 +1,4 @@
-"""The printed power join and R4 over the drawn netlist (READ-RAILS, READ-POWER-INK).
+"""The printed power join and R4 over the drawn netlist (G08-POWER, G06-WIRES).
 
 Two power symbols are one piece when they print the same potential, with the same symbol, in one scope: the unit of the page's drawing set.
 A power symbol is joined to its pin by ink; the model's hidden net no longer carries a rail across pages.
@@ -107,7 +107,7 @@ def symbol_classes(net: Netlist, model: Model) -> Iterator[tuple[str, RailClass,
 
 
 def join_power(net: Netlist, model: Model) -> None:
-    """Join the inked power symbols of one class: one scope, one symbol, one printed identity (READ-RAILS); ink only (CP-S2c-1).
+    """Join the inked power symbols of one class: one scope, one symbol, one printed identity (G08-POWER); ink only (CP-S2c-1).
 
     A ground class that carries a source unit is its own class, so two unbonded sources stay two pieces (R2590).
     """

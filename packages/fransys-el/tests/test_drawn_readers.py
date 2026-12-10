@@ -34,7 +34,6 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_stub_on_a_line_ends_every_port_of_that_line_on_its_page():
     """R481, R754: a stub is an end for each conductor of its line, so a port on the line needs none of its own."""
     p1, p2 = (Id[Page](kind="page", value=v) for v in ("p1", "p2"))
@@ -73,8 +72,6 @@ def _drawn(net: Netlist, near: str, far: str) -> bool:
     return _carried(net, (near, far))
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
-@pytest.mark.rule("G01-CONNECTED")
 def test_a_group_is_drawn_where_a_piece_holds_every_member_at_its_home():
     """R717: a copy is a second point of its port; a wired copy covers no unwired home port and a complete piece on a copy page is not whole."""
     two = {"s": ((P2, (2, 2)),), "t": ((P1, (5, 5)), (P2, (1, 1)))}
@@ -88,7 +85,6 @@ def test_a_group_is_drawn_where_a_piece_holds_every_member_at_its_home():
     assert not _drawn(_homed(copies, pair), "s", "t")
 
 
-@pytest.mark.rule("G01-CONNECTED")
 @pytest.mark.parametrize("on_port", [True, False], ids=["on-its-port", "one-grid-off"])
 def test_a_marker_on_a_port_is_a_drawn_node_with_no_wire_to_it(monkeypatch: pytest.MonkeyPatch, *, on_port: bool):
     """R916 W1, R1029: the wire stands on the near pin; a marker standing on the far pin is a node, one grid off the pin is none."""
@@ -114,7 +110,6 @@ def _coincident(monkeypatch: pytest.MonkeyPatch, nets: dict[str, str]) -> Netlis
     return net
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_pins_at_one_point_are_one_node_and_a_short_when_their_nets_differ(monkeypatch: pytest.MonkeyPatch):
     """R922: two pins that coincide join with no wire between them; the same net is no finding, two nets are a short."""
     same = _coincident(monkeypatch, {"a": "n", "b": "n"})
@@ -124,7 +119,6 @@ def test_pins_at_one_point_are_one_node_and_a_short_when_their_nets_differ(monke
     assert [f.code for f in short_findings(apart)] == ["DRAWING_SHORTS_NETS"]
 
 
-@pytest.mark.rule("G01-CONNECTED")
 @pytest.mark.parametrize(("pair", "page", "joined"), [(True, P1, True), (False, P1, False), (True, P2, False)], ids=["pair", "no-pair", "other-page"])
 def test_a_join_pair_joins_its_two_ports_on_a_page_with_no_ink_between_them(*, pair: bool, page: Any, joined: bool):
     """R685, R2079 G2: two ports one pitch apart, each a node of its own piece; only a `Netlist.joins` pair joins them, on a page with both."""
@@ -134,7 +128,6 @@ def test_a_join_pair_joins_its_two_ports_on_a_page_with_no_ink_between_them(*, p
     assert (net.union.find((P1, (0, 0))) == net.union.find((page, (8, 0)))) is joined
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_copy_pair_joins_through_its_where_text_and_not_without_it():
     """R1396: s is wired on P1 to a copy of t, t on P2 to a copy of s; the pieces are one only when both draw a where-text."""
     places = {"s": ((P1, (1, 1)), (P2, (3, 3))), "t": ((P2, (4, 4)), (P1, (2, 2)))}
@@ -145,7 +138,6 @@ def test_a_copy_pair_joins_through_its_where_text_and_not_without_it():
     assert _drawn(net, "s", "t")
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_where_text_alone_draws_no_end():
     """A1: a where-text names a copy, so two texted pins with no ink between them are not drawn."""
     net = _homed({"s": ((P1, (1, 1)),), "t": ((P1, (2, 2)),)})
@@ -178,7 +170,6 @@ def replace_net(marker: SimpleNamespace, net: str) -> SimpleNamespace:
     return SimpleNamespace(**{**vars(marker), "net": net})
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_wire_end_on_a_marker_origin_is_met_only_by_the_marker_of_its_own_net():
     """R3401 (checker half of KI-411): the end at a marker's origin is met by that net's marker, and dangling at another net's."""
     wire = DrawnWire("w", ((0, 0), (40, 0)), "wire", net="a")
@@ -197,7 +188,6 @@ def _pinned_net(part: Any, *, pinned: bool = True) -> Netlist:
     return Netlist(cast("Any", {P1: part}), union, {"p": ((P1, (0, 0)),)} if pinned else {}, {}, {}, {})
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 @pytest.mark.parametrize("on", ["marker", "tee"])
 def test_a_leaf_on_a_tee_or_a_marker_of_its_own_net_is_met_only_where_its_piece_holds_a_pin(on: str):
     """R4326.2: the tee and own-net marker exemptions of DANGLING_WIRE_END hold for ink that joins a pin, never for a leaf that joins none."""
@@ -211,7 +201,6 @@ def test_a_leaf_on_a_tee_or_a_marker_of_its_own_net_is_met_only_where_its_piece_
     assert [f.message for f in dangling_findings(_pinned_net(part, pinned=False))] == ["wire end at 40, 0"]
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_marker_whose_net_text_is_empty_is_still_a_marker():
     """R3417: a marker is read by its key (`MARKER_KEYS`), so a net text of `""` never unmarks it; a junction dot with a net is no marker."""
     assert is_marker(cast("Any", SimpleNamespace(key="reference-marker", ports=("p",), net="")))
@@ -260,7 +249,6 @@ def _same_piece(net: Netlist, one: str, other: str) -> bool:
     return net.union.find(first) == net.union.find(second)
 
 
-@pytest.mark.rule("READ-RAILS")
 @pytest.mark.parametrize(
     ("other", "joined"),
     [
@@ -282,7 +270,6 @@ def test_two_power_symbols_join_iff_they_print_one_potential_in_one_cabinet(
     assert _same_piece(net, "a", "b") is joined
 
 
-@pytest.mark.rule("READ-RAILS")
 @pytest.mark.parametrize("kind", ["pe", "ground", "supply"])
 @pytest.mark.parametrize(
     ("nets", "shared"), [({"a": "PE:A", "b": "PE:A", "c": "PE:A"}, False), ({"a": "n1", "b": "n2", "c": "n1"}, True)], ids=["bonded", "unbonded"]
@@ -300,7 +287,6 @@ def test_unbonded_nets_printing_one_identity_in_a_flagged_cabinet_are_rail_ident
         assert found == ()
 
 
-@pytest.mark.rule("READ-RAILS")
 @pytest.mark.parametrize(
     ("kind", "nets", "shared"),
     [("ground", {"a": "n1", "b": "n2"}, True), ("pe", {"a": "n1", "b": "n2"}, True), ("ground", {"a": "n1", "b": "n1"}, False)],
@@ -318,7 +304,6 @@ def test_with_no_flagged_rail_two_unbonded_nets_of_one_cabinet_share_an_identity
         assert found == ()
 
 
-@pytest.mark.rule("READ-RAILS")
 def test_a_ground_identity_carries_its_source_and_two_sources_are_two_classes(monkeypatch: pytest.MonkeyPatch):
     """R2590: two unbonded sources in one cabinet are two ground classes; each joins its own symbols by ink and never the other's."""
     rails = frozenset({"0V"})
@@ -331,7 +316,6 @@ def test_a_ground_identity_carries_its_source_and_two_sources_are_two_classes(mo
     assert not _same_piece(net, "a", "c")
 
 
-@pytest.mark.rule("READ-RAILS")
 @pytest.mark.parametrize(("scope", "drawn"), [("A", True), ("B", False)], ids=["one-scope", "two-scopes"])
 def test_a_conductor_between_two_inked_power_symbols_is_drawn_only_when_one_scope_holds_both(
     monkeypatch: pytest.MonkeyPatch, scope: str, *, drawn: bool
@@ -344,7 +328,6 @@ def test_a_conductor_between_two_inked_power_symbols_is_drawn_only_when_one_scop
     assert _carried(net, ("a", "b")) is drawn
 
 
-@pytest.mark.rule("READ-POWER-INK")
 @pytest.mark.parametrize("wiring", ["lead", "none", "stub", "zero"], ids=["lead", "no-ink", "off-a-pin-with-another-wire", "stands-on-its-pin"])
 def test_a_power_symbol_is_joined_to_its_pin_by_ink_alone(monkeypatch: pytest.MonkeyPatch, wiring: str):
     """R4 over ink (KI-1363): a lead, or the symbol standing on its pin, joins it; one off its pin is an ERROR, even on a pin with another wire."""
@@ -356,7 +339,6 @@ def test_a_power_symbol_is_joined_to_its_pin_by_ink_alone(monkeypatch: pytest.Mo
         assert "report it" in found[0].message
 
 
-@pytest.mark.rule("READ-POWER-INK")
 @pytest.mark.parametrize(("kind", "found"), [("ground", False), ("supply", True), ("pe", True)], ids=["same-kind", "pin-is-supply", "pin-is-pe"])
 def test_a_power_symbol_of_another_kind_than_its_pin_is_power_symbol_wrong_kind(monkeypatch: pytest.MonkeyPatch, kind: str, *, found: bool):
     """A5: the symbol key is the key of the pin's potential kind; ground drawn as protective earth is an ERROR."""
@@ -373,17 +355,13 @@ H, V = [(-20, 0), (20, 0)], [(0, -20), (0, 20)]
 FOUR = [[(-20, 0), (0, 0)], [(0, 0), (20, 0)], [(0, 0), (0, 20)], [(0, 0), (0, -20)]]
 
 
-def _rule(rule: str, code: str | None, geometry: Any) -> Any:
-    return pytest.param(code, geometry, marks=pytest.mark.rule(rule), id=f"{rule}-{code or 'drawn-right'}")
-
-
 INK_CASES = [
-    _rule("READ-T-DOT", "MISSING_JUNCTION_DOT", (FOUR, set(), [])),
-    _rule("READ-T-DOT", None, (FOUR, {(0, 0)}, [])),
-    _rule("READ-DOT-CROSSING", "DOT_ON_CROSSING", ([H, V], {(0, 0)}, [])),
-    _rule("READ-DOT-CROSSING", None, ([H, V], set(), [])),
-    _rule("READ-WIRE-OVER-TIP", "WIRE_OVER_PIN_TIP", ([H], set(), [(0, 0)])),
-    _rule("READ-WIRE-OVER-TIP", None, ([[(-20, 0), (0, 0)]], set(), [(0, 0)])),
+    ("MISSING_JUNCTION_DOT", (FOUR, set(), [])),
+    (None, (FOUR, {(0, 0)}, [])),
+    ("DOT_ON_CROSSING", ([H, V], {(0, 0)}, [])),
+    (None, ([H, V], set(), [])),
+    ("WIRE_OVER_PIN_TIP", ([H], set(), [(0, 0)])),
+    (None, ([[(-20, 0), (0, 0)]], set(), [(0, 0)])),
 ]
 
 
@@ -392,22 +370,11 @@ def _ink(wires: list[list[tuple[int, int]]], dots: set[tuple[int, int]], tips: l
     return ink_findings(cast("Any", SimpleNamespace(pages={page: SimpleNamespace(graph=page_graph(wires, dots, tips))})))
 
 
-@pytest.mark.parametrize(("code", "geometry"), INK_CASES)
-def test_ink_the_page_graph_lists_is_an_error_of_its_code_and_ink_drawn_right_gives_none(code: str | None, geometry: Any):
-    """R5, R6, R7: a four-way with no dot, a dot on a crossing and a wire over a pin tip each give one finding; the same drawn right, none."""
-    found = _ink(*geometry)
-    assert len(found) == (code is not None)
-    if code:
-        expect_codes(SimpleNamespace(findings=found), code)
-
-
-@pytest.mark.rule("READ-T-DOT")
 def test_a_dotless_three_way_is_reported_once_by_the_sweep_side_of_tees_only():
     """R6: a dotless T is a tee, which short_findings reports; ink_findings leaves it to avoid a second finding."""
     assert _ink([H, [(0, 0), (0, 20)]], set(), []) == ()
 
 
-@pytest.mark.rule("G01-CONNECTED")
 def test_two_kit_mapped_nets_drawn_on_one_node_are_joined_by_ink():
     """W5 (KI-1365): a terminal symbol draws its pins n and s at one node; the kit maps them to ports of two nets no link group names: one piece."""
     a, b, c = (Id[Any](kind="port", value=v) for v in "abc")
@@ -455,7 +422,6 @@ _STAR = [((0, 0), _DOT), ((16, 0), _DOT), ((8, 16), _DOT)]  # a, b, c joined by 
 _HUB = [("a", "h"), ("b", "h"), ("c", "h")]
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 @pytest.mark.parametrize(
     ("edges", "pairs", "kw", "found"),
     [
@@ -535,7 +501,6 @@ def test_ink_between_ports_is_a_model_conductor(monkeypatch: pytest.MonkeyPatch,
     assert len(_ink_net(monkeypatch, edges, pairs, **kw)) == found
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_an_off_stub_drawn_on_no_ink_is_reference_not_readable(monkeypatch: pytest.MonkeyPatch):
     """KI-1091: a stub printed at its port with no node on ink is a fault naming it, as a pair marker on no wire is; it is not silently unread."""
 
@@ -552,9 +517,8 @@ def test_an_off_stub_drawn_on_no_ink_is_reference_not_readable(monkeypatch: pyte
         assert ("k" in read.markers) is not faulty
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_a_number_naming_two_groups_in_one_drawing_set_is_a_fault_at_each_end_and_one_group_is_none(monkeypatch: pytest.MonkeyPatch):
-    """READ-REFERENCES: `#1` naming two groups in one drawing set faults at both ends; `#2` naming one group gives none."""
+    """G01-CONNECTED: `#1` naming two groups in one drawing set faults at both ends; `#2` naming one group gives none."""
     monkeypatch.setattr(drawn_references, "reference_targets", lambda _m: {(P1, "c"): [("m1", 1, "A", 0), ("m2", 1, "B", 0), ("m3", 2, "C", 0)]})
     monkeypatch.setattr(drawn_references, "layout_of", lambda *_: {P1: SimpleNamespace(drawing_set="D")})
     assert [marker for _, marker, _ in drawn_references._ambiguous(NONE)] == ["m1", "m2"]
@@ -602,7 +566,6 @@ _RUN = [(0, 0), (16, 0)]
 _BOTH = {"a": (0, 0), "b": (16, 0)}
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 @pytest.mark.parametrize(
     ("wires", "ports", "found"),
     [
@@ -619,7 +582,6 @@ def test_a_wire_end_that_meets_no_port_dot_or_wire_is_a_dangling_end(wires: Any,
     assert sorted(f.message for f in dangling_findings(_laid(wires, ports))) == found
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 @pytest.mark.parametrize(
     ("ports", "nets", "found"),
     [
@@ -636,7 +598,6 @@ def test_a_piece_holding_ports_of_two_nets_is_drawing_shorts_nets(ports: Any, ne
     assert [f.message for f in short_findings(_laid(wires, ports, nets))] == found
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 @pytest.mark.parametrize(
     ("nets", "codes"), [({"a": "n", "b": "n", "c": "n"}, ["MISSING_JUNCTION_DOT"]), ({"a": "n", "b": "n", "c": "m"}, ["DRAWING_SHORTS_NETS"])]
 )
@@ -657,7 +618,6 @@ def _marking(monkeypatch: pytest.MonkeyPatch, wanted: dict[str, str | None], dra
     return len(list(drawn_printed._markings(NONE, cast("Any", net))))
 
 
-@pytest.mark.rule("READ-IDENTITY")
 @pytest.mark.parametrize(
     ("wanted", "drawn", "hidden", "count"),
     [
@@ -679,7 +639,6 @@ def test_a_marking_the_symbol_prints_other_than_the_models_is_printed_text_wrong
     assert _marking(monkeypatch, wanted, drawn, hidden) == count
 
 
-@pytest.mark.rule("READ-RAILS")
 def test_two_power_symbols_with_no_ink_to_their_pins_are_no_rail_identity_shared(monkeypatch: pytest.MonkeyPatch):
     """R3: a symbol with no lead to its pin is not one drawn piece with the pin's net, so two unbonded nets under it share nothing."""
     net = _powered(monkeypatch, {p: ("ground", None, "A", f"p{p}") for p in "ab"}, wiring="none", nets={"a": "n1", "b": "n2"})

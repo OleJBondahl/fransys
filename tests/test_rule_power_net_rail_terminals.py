@@ -78,7 +78,6 @@ def _ends(model: fr.Model, scope: Sequence[Any]) -> list[Any]:
     return [r for r in required_drawn(model, scope) if not isinstance(r, FunctionSymbol)]
 
 
-@pytest.mark.rule("DRAWN-LEDGER")
 @pytest.mark.parametrize("pool_model", [*_CASES, "mated"], indirect=True)
 @given(data=st.data())
 def test_the_required_ends_are_local_unordered_and_read_each_conductor_by_its_ends(pool_model: fr.Model, data: st.DataObject) -> None:

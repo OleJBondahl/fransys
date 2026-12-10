@@ -39,7 +39,6 @@ def _with(built: Built, page: Any, old: Any, **fields: Any) -> dict[Any, Any]:
     return built.patched(page, symbols=tuple(replace(s, **fields) if s is old else s for s in built.drawings[page].symbols))
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_a_marker_printing_another_text_than_derives_is_reference_not_readable(bank20):
     """R2: the drawn text is compared whole with `marker_text`; any other text is REFERENCE_NOT_READABLE."""
     page, symbol = _reference_symbol(bank20)
@@ -47,7 +46,6 @@ def test_a_marker_printing_another_text_than_derives_is_reference_not_readable(b
     assert bank20.count("REFERENCE_NOT_READABLE", _with(bank20, page, symbol, slots=((MARKER_SLOT, dict(symbol.slots)[MARKER_SLOT] + " x"),))) == 1
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_a_marker_drawn_in_another_frame_cell_than_the_stored_one_is_reference_not_readable(bank20):
     """R2: the stored cell must equal `frame_cell` of the drawn point."""
     page, symbol = _reference_symbol(bank20)
@@ -57,7 +55,6 @@ def test_a_marker_drawn_in_another_frame_cell_than_the_stored_one_is_reference_n
     assert bank20.count("REFERENCE_NOT_READABLE", _with(bank20, page, symbol, x=moved)) == 1
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_one_number_naming_two_groups_in_one_drawing_set_is_reference_not_readable(bank20, monkeypatch: pytest.MonkeyPatch):
     """R2: every `#n` of a set names one group; here all ends claim number 1, so each set's other groups collide with it."""
     real = reference_targets(bank20.model)
@@ -67,7 +64,6 @@ def test_one_number_naming_two_groups_in_one_drawing_set_is_reference_not_readab
     assert any("names" in message for message in bank20.messages("REFERENCE_NOT_READABLE", bank20.drawings))
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_marker_whose_partner_is_not_drawn_is_unreadable(bank20):
     net = bank20.netlist()
     for page, part in net.pages.items():

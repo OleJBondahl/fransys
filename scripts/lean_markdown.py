@@ -1,7 +1,7 @@
 """LC4's three markdown gates: token ceiling, opening-paragraph shape, long-sentence count.
 
 Covers the fixed "current truth" file set only (LC4: DESIGN.md, `docs/design/*.md`, every md under
-`packages/*/docs/`, every CLAUDE.md and README, ROADMAP, GLOSSARY, `docs/contracts/` and the
+`packages/*/docs/`, every CLAUDE.md and README, ROADMAP, `docs/contracts/` and the
 consumer guide) -- never
 `docs/decisions/`, `docs/specs/`, `docs/reviews/` or `docs/archive/` (history, read by id).
 
@@ -25,7 +25,6 @@ _PATTERNS: tuple[str, ...] = (
     "docs/DESIGN.md",
     "docs/design/*.md",
     "docs/ROADMAP.md",
-    "docs/GLOSSARY.md",
     "docs/LAYOUT-RULES.md",
     "docs/contracts/*.md",
     "CLAUDE.md",

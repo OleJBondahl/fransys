@@ -198,7 +198,6 @@ def test_an_unmapped_token_beside_a_mapped_one_stays_in_the_message(written: Wri
     assert found.message == "no block (subject not a model record: col:9)"
 
 
-@pytest.mark.rule("NO-SILENT-DROP")
 def test_a_core_symbol_id_maps_to_its_record(written: Written) -> None:
     """A core symbol id maps to the function it draws, so a fix naming `<subject>` gets one.
 
@@ -403,7 +402,6 @@ def test_the_drawn_net_text_is_the_net_key_of_its_port_not_the_first_port_value(
         assert net_text(model, port) == net_key(model, net.ports) != net.ports[0].value
 
 
-@pytest.mark.rule("NO-SILENT-DROP")
 def test_a_strip_run_tag_owner_maps_to_its_strip(written: Written) -> None:
     """A LABEL_NO_ROOM whose owner is a strip run tag (KI-1525) names the strip, so its `<subject>` fix has a subject."""
     symbols = symbol_subjects(written.model, written.kit)

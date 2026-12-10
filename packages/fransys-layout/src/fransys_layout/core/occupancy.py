@@ -8,7 +8,7 @@ not the wires again.
 from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import pairwise
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from .clearance import closed_cells
 from .net_keys import net_of_key
@@ -21,6 +21,28 @@ if TYPE_CHECKING:
 
 Run = tuple[int, int, str]
 INF = 1 << 60
+
+
+class Probe(NamedTuple):
+    """Other nets' marks in one cell: a wire at all, on the axis, across it, their ends, and a port end with no wire of its own."""
+
+    foreign: bool
+    present: int
+    crossing: int
+    ends: int
+    port_end: bool
+
+    @property
+    def contested(self) -> int:
+        """What a soft round prices in the cell: other nets' wires on the axis and their ends."""
+        return self.present + self.ends
+
+    def refuses(self, soft: int) -> bool:
+        """Another net's wire on the axis or its end; in a soft round (`soft` above 0) only a port end (R472)."""
+        return self.port_end if soft else self.ends > 0 or self.present > 0
+
+
+CLEAR = Probe(foreign=False, present=0, crossing=0, ends=0, port_end=False)
 
 
 def cells_between(a: XY, b: XY, step: int) -> list[XY]:
@@ -140,25 +162,27 @@ class Occupancy:
         """The wires of other nets on the same axis in the cell."""
         return sum(1 for o, a in self.used.get(cell, ()) if o != net and a == axis)
 
+    def walled(self, cell: XY, net: str, own: frozenset[str] = frozenset()) -> bool:
+        """A hard box none of `own` owns, unless an admitted wire of `net` enters it (R-A)."""
+        return cell in self.hard and not self.hard[cell] & own and not self._admits(cell, net, own)
+
     def blocked(self, cell: XY, axis: str, net: str, own: frozenset[str] = frozenset()) -> bool:
         """A hard box none of `own` owns, another net's wire on the same axis, or its end.
 
         In a soft round (`share_cost` above 0) only the boxes and the port ends stay blocked.
         """
-        if cell in self.hard and not self.hard[cell] & own and not self._admits(cell, net, own):
-            return True
-        if self.share_cost:
-            return self.port_end(cell, net)
-        return self.touched(cell, net) or self.present(cell, axis, net) > 0
+        return self.walled(cell, net, own) or self.probe(cell, axis, net).refuses(self.share_cost)
 
-    def port_end(self, cell: XY, net: str) -> bool:
-        """An end of another net with no wire of its own in the cell: a port end (R472)."""
-        wired = {o for o, _ in self.used.get(cell, ())}
-        return any(n != net and n not in wired for n in self.ends.get(cell, ()))
-
-    def contested(self, cell: XY, axis: str, net: str) -> int:
-        """What a soft round prices in the cell: other nets' wires on the axis and their ends."""
-        return self.present(cell, axis, net) + sum(1 for n in self.ends.get(cell, ()) if n != net)
+    def probe(self, cell: XY, axis: str, net: str) -> Probe:
+        """What other nets have in the cell, read in one pass over its wires and ends."""
+        used, ends = self.used.get(cell), self.ends.get(cell)
+        if not used and not ends:
+            return CLEAR
+        wired = {o for o, _ in used or ()}
+        others = [n for n in ends or () if n != net]
+        present = sum(1 for o, a in used or () if o != net and a == axis)
+        crossing = sum(1 for o, a in used or () if o != net and a != axis)
+        return Probe(any(o != net for o in wired), present, crossing, len(others), any(n not in wired for n in others))
 
     def _admits(self, cell: XY, net: str, own: frozenset[str]) -> bool:
         return any((o, net_of_key(net)) in self.admitted.get(cell, ()) for o in own)

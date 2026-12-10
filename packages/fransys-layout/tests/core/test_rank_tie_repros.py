@@ -9,8 +9,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-import pytest
-
 from fransys_layout.core import Facts, Hints, PlacementProblem, Size
 from fransys_layout.core.route import route_page
 
@@ -48,7 +46,6 @@ def test_the_four_symbols_page_in_two_pages_of_two_whatever_they_are_named() -> 
         assert sorted(len(p) for p in pages) == [2, 2], spelling
 
 
-@pytest.mark.rule("RANK-INVARIANCE")
 def test_swapping_two_symbol_ids_leaves_the_cut_as_it_was() -> None:
     """The start order of `_search` is the id text: A 1 and A 2 swapped moves the split."""
     assert _pages({i: i for i in IDS}) == _pages(SWAP)
@@ -81,7 +78,6 @@ def test_each_link_routes_alone() -> None:
     assert _routed("a", "b", ("q",)) == {"q": "b"}
 
 
-@pytest.mark.rule("RANK-INVARIANCE")
 def test_both_links_route_whichever_net_id_sorts_first() -> None:
     """Equal bounding boxes tie, the id text decides who routes first, and the other is refused."""
     for first, second in (("a", "b"), ("b", "a")):

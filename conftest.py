@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
     from fransys.pipeline import BuildResult
+    from placement_corpus.run import Observed
 
     from fransys_model.kernel import Model
 
@@ -118,6 +119,14 @@ def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
 
 
 DEMO_PARTS = _ROOT / "examples" / "demo-parts"
+
+
+@pytest.fixture
+def corpus_build(request: pytest.FixtureRequest) -> Observed:
+    """The corpus build named by the indirect param, through the factory door; its cost lands in setup, outside the timed body (R4990)."""
+    from placement_corpus.run import observed  # noqa: PLC0415 - the export has no internal/ folder
+
+    return observed(request.param)
 
 
 @pytest.fixture

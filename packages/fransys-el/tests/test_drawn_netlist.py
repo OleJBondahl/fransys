@@ -23,13 +23,14 @@ from _expected_codes import expect_codes
 from _factory import built as built_once
 from _factory import folded
 from _model_build_cover import unit_document
+from conventions_fixtures import house
 from fransys._layout_core import lay_out_on_core
 from fransys.colours import BK, BU, GNYE
+from fransys_el import build, drawn_power, drawn_printed, drawn_references, skipped_findings, symbol_kit
 from fransys_el import draw_power as draw_power_module
 from fransys_el import drawn_identity as drawn_identity_module
 from fransys_el import drawn_netlist as drawn_netlist_module
 from fransys_el import drawn_nets as drawn_nets_module
-from fransys_el import drawn_power, drawn_printed, drawn_references, symbol_kit
 from fransys_el import read_markers as read_markers_module
 from fransys_el.drawn_finding import drawn_finding
 from fransys_el.drawn_identity import net_text
@@ -38,32 +39,42 @@ from fransys_el.drawn_sweep import drawing_sweep
 from fransys_el.kit_keys import function_of
 from fransys_el.placement_ids import net_key
 from fransys_el.placement_joins import node_joins
+from fransys_el.placement_skips import SPARE_TERMINAL
 from gate_scan import check_stock, stock
+from placement_fixtures import planted_model, sid
 from ring_cases import bank_model, box_kit
 from test_a_clean_relay_loop_builds_with_every_net_and_function_drawn import _built as relay_loop_built
-from test_drawn_readers import P1
+from test_drawn_readers import INK_CASES, P1, _ink
+from test_drawn_subjects import _built as subjects_built
 
 from electrical_symbols import LIBRARY, MARKER_SLOT
-from fransys_layout.core import Box
-from fransys_layout.core.outputs import Refused
+from fransys_layout.core import Box, PinRef
+from fransys_layout.core.cut_account_check import account_findings
+from fransys_layout.core.outputs import Marker, Refused
 from fransys_layout.core.route_env import lost_key
+from fransys_layout.core.values import RefKind
 from fransys_layout.drawing import DrawnSymbol, DrawnText, DrawnWire
 from fransys_model.derive import (
+    ConductorEnd,
     PowerKind,
     drawn_net_of,
     drawn_physical_nets,
     far_pins,
+    function_item,
+    is_bridge,
+    item_of_port,
     link_groups,
     net_of,
     port_power_kind,
     rail_drawn_by,
     reference_targets,
+    required_drawn,
     required_groups,
     terminal_items,
 )
-from fransys_model.kernel import Id, UnionFind
+from fransys_model.kernel import Id, Severity, UnionFind
 from fransys_model.layout import LinkMarker, StarKind, layout_of
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import conductors, ports
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -127,14 +138,6 @@ def test_a_clean_build_raises_none_of_the_sweeps_codes(bank8, bank40):
     assert bank40.codes() & {"CONNECTION_DRAWN_TWICE"} == set()
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
-def test_a_wire_dropped_leaves_its_connection_missing(bank8):
-    page, i = _wire_between_ports(bank8)
-    wires = tuple(w for k, w in enumerate(bank8.drawings[page].wires) if k != i)
-    assert bank8.count("CONNECTION_NOT_DRAWN", bank8.patched(page, wires=wires)) > bank8.count("CONNECTION_NOT_DRAWN")
-
-
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_pair_with_an_end_off_the_document_is_not_drawn_whatever_the_core_claims(bank8):
     """R4873, R4454: a port placed on no page leaves both its ends owed; the ink is read, never the core's claim."""
     net = bank8.netlist()
@@ -145,7 +148,6 @@ def test_a_pair_with_an_end_off_the_document_is_not_drawn_whatever_the_core_clai
     assert owed == [False, False, True, True]
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_second_path_between_two_ports_is_a_connection_drawn_twice(bank8):
     page, i = _wire_between_ports(bank8)
     wire = bank8.drawings[page].wires[i]
@@ -169,7 +171,6 @@ def _overlap(bank8, *, dot: bool):
     return bank8.patched(page, wires=(*drawing.wires, DrawnWire(wire.net, (a, b), wire.style)), symbols=symbols), a, b
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_wire_end_lying_along_another_wire_needs_a_dot_at_the_end_itself(bank8):
     """R1861 (CORRECTNESS-PROOF S0 R6, T needs a dot): a dot further along the shared run does not meet the start of the overlap."""
     planted, a, b = _overlap(bank8, dot=True)
@@ -187,12 +188,6 @@ def _drop_first(built: Built, wanted, code: str) -> None:
     pytest.fail(f"no symbol for {code} in the bank of 40")
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
-def test_a_junction_dot_dropped_leaves_a_dotless_t(bank40):
-    _drop_first(bank40, lambda s: s.key == "junction-dot", "MISSING_JUNCTION_DOT")
-
-
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_diagonal_segment_is_not_orthogonal(bank8):
     page, i = _wire_between_ports(bank8)
     wire = bank8.drawings[page].wires[i]
@@ -202,7 +197,6 @@ def test_a_diagonal_segment_is_not_orthogonal(bank8):
     assert bank8.count("WIRE_NOT_ORTHOGONAL", bank8.patched(page, wires=wires)) > bank8.count("WIRE_NOT_ORTHOGONAL")
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_a_wire_through_a_body_is_an_overlap(bank8):
     page = next(iter(bank8.drawings))
     drawing = cast("Drawing", bank8.drawings[page])
@@ -221,7 +215,6 @@ def relay_loop():
         return built_of(model, symbol_kit(model, LIBRARY), patch)
 
 
-@pytest.mark.rule("READ-POWER-INK")
 def test_a_pin_whose_power_symbol_is_removed_leaves_its_conductor_undrawn_while_its_partner_keeps_a_symbol(relay_loop):
     """A3: a conductor between two powered pins is drawn only while both stand on their symbols; the bare pin's end is CONNECTION_NOT_DRAWN."""
     net = relay_loop.netlist()
@@ -235,7 +228,6 @@ def test_a_pin_whose_power_symbol_is_removed_leaves_its_conductor_undrawn_while_
     assert relay_loop.count("CONNECTION_NOT_DRAWN", planted) > relay_loop.count("CONNECTION_NOT_DRAWN")
 
 
-@pytest.mark.rule("READ-POWER-INK")
 def test_a_rail_fed_pin_whose_power_symbol_is_removed_raises_connection_not_drawn(monkeypatch: pytest.MonkeyPatch):
     """NO-INVENTED-INK checker gap: a pin fed by a flagged rail terminal is exempt only while its symbol stands; without it the end is undrawn."""
     d, cab = _hidden_pe_design()
@@ -256,7 +248,6 @@ def _power_lead(part: Any, port: Any) -> set[Any]:
     return {w.id for w in part.drawing.wires if sym != pin and {w.points[0], w.points[-1]} == {pin, sym}}
 
 
-@pytest.mark.rule("READ-POWER-INK")
 def test_a_power_symbol_kept_without_its_lead_raises_power_symbol_not_joined(relay_loop):
     """KI-1284: a Drawing value with a power symbol kept and its pin-to-symbol lead dropped is flagged; the clean build has none."""
     net = relay_loop.netlist()
@@ -287,7 +278,6 @@ def _hidden_pe_design(*, rail: bool = True) -> tuple[Any, Any]:
     return d, cab
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_every_port_the_reader_spells_is_in_a_drawn_net_with_pe_hidden(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """el-0136: a marker or a power lead is spelled only for a port of a drawn net, with `[export] hide_pe` leaving the PE ports in no drawn net."""
     asked: list[tuple[Any, Id[Port]]] = []
@@ -301,7 +291,6 @@ def test_every_port_the_reader_spells_is_in_a_drawn_net_with_pe_hidden(tmp_path:
     assert [p for m, p in asked if drawn_net_of(m, p) is None] == []
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_an_off_stub_whose_printed_text_differs_by_one_character_is_not_read(bank40):
     """S2b: a stub counts only where its whole text is drawn at its port; one character off is REFERENCE_NOT_READABLE and the stub is unread."""
     net = bank40.netlist()
@@ -326,7 +315,6 @@ def test_an_off_stub_whose_printed_text_differs_by_one_character_is_not_read(ban
     pytest.fail("no read off stub in the bank of 40")
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_a_conductor_stub_read_on_another_nets_ink_is_unreadable(bank40):
     """R4134: a stub moved onto another net's wire is REFERENCE_NOT_READABLE, naming both nets."""
     net = bank40.netlist()
@@ -354,13 +342,11 @@ def _marked(built: Built) -> tuple[Any, Any, list[int]]:
     raise AssertionError(missing)
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_a_drawing_printing_every_pin_marking_as_the_model_gives_it_has_no_printed_text_wrong(card16):
     assert "PRINTED_TEXT_WRONG" not in card16.codes()
     assert card16.netlist().marks
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_two_pins_with_their_marking_texts_swapped_are_printed_text_wrong(card16):
     page, symbol, (a, b) = _marked(card16)
     slots = list(symbol.slots)
@@ -374,7 +360,6 @@ def test_two_pins_with_their_marking_texts_swapped_are_printed_text_wrong(card16
     assert sum(f.code == "PRINTED_TEXT_WRONG" for f in found) == 2
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_a_generic_box_pin_printed_wrong_is_printed_text_wrong(bank8):
     assert "PRINTED_TEXT_WRONG" not in bank8.codes()
     page, box = next(
@@ -393,7 +378,6 @@ def _wrong(built: Built, page, **fields) -> list[str]:
     return built.messages("PRINTED_TEXT_WRONG", built.patched(page, **fields))
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_two_tags_swapped_are_printed_text_wrong(card16):
     """T2: the TAG texts of two symbols swapped; each prints the other's tag."""
     page, drawing = next((p, d) for p, d in card16.drawings.items() if sum(t.kind == "TAG" for t in d.texts) > 1)
@@ -403,7 +387,6 @@ def test_two_tags_swapped_are_printed_text_wrong(card16):
     assert len(_wrong(card16, page, texts=tuple(texts))) == 2
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_a_table_head_not_the_coils_contact_table_is_printed_text_wrong(card16):
     """T4: a head symbol standing for a coil whose cells are not `coil_table_texts` of it."""
     page, drawing = next(iter(card16.drawings.items()))
@@ -415,7 +398,6 @@ def test_a_table_head_not_the_coils_contact_table_is_printed_text_wrong(card16):
     assert len(found) == 1
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_a_where_line_naming_no_other_placement_is_printed_text_wrong(card16):
     """T5: a terminal placed once owes no where-line, so any WHERE text under its tag is wrong."""
     page, drawing = next(iter(card16.drawings.items()))
@@ -424,7 +406,6 @@ def test_a_where_line_naming_no_other_placement_is_printed_text_wrong(card16):
     assert len(_wrong(card16, page, texts=(*drawing.texts, where))) == 1
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_a_frame_label_not_its_units_title_is_printed_text_wrong(card16):
     """T6: the frame of the build prints a label other than its title."""
     page, outline = next((p, o) for p, d in card16.drawings.items() for o in d.outlines)
@@ -433,7 +414,6 @@ def test_a_frame_label_not_its_units_title_is_printed_text_wrong(card16):
     assert len(card16.messages("PRINTED_TEXT_WRONG", {**card16.drawings, page: other})) == 1
 
 
-@pytest.mark.rule("READ-IDENTITY")
 def test_a_power_symbol_printing_another_potential_is_printed_text_wrong(card16, monkeypatch):
     """A5: a symbol that prints `5V` stands on a net whose potential is `24V` (card16 prints no potential, so the net's is given)."""
     page, symbol = next((p, s) for p, d in card16.drawings.items() for s in d.symbols if s.key in drawn_power.POWER_KEYS)
@@ -466,7 +446,6 @@ def _pe_build(*, fresh=False):
     return built_once(d, unit_document(cab), fresh=fresh)
 
 
-@pytest.mark.rule("READ-RAILS")
 def test_two_pe_nets_a_conductor_reaches_from_a_flagged_strip_are_one_net_and_no_short(monkeypatch: pytest.MonkeyPatch):
     """R1937: a real model, no patched net keys: the PE bond merges the nets, so the drawn PE symbols do not short."""
     model = _pe_build().model
@@ -502,7 +481,6 @@ def _earthed_cabinets(cabinets: int):
     return built_once(d, *(unit_document(name) for name in names)).model
 
 
-@pytest.mark.rule("READ-RAILS")
 @pytest.mark.parametrize("cabinets", [1, 2])
 def test_earth_declared_pe_is_one_bond_class_per_cabinet_with_no_flag(monkeypatch: pytest.MonkeyPatch, cabinets: int):
     """R1962: each cabinet's earth-declared PE nets are one class, two cabinets two; no RAIL_IDENTITY_SHARED."""
@@ -528,7 +506,6 @@ def _group_roots(built: Built) -> dict[Any, list[Any]]:
     return found
 
 
-@pytest.mark.rule("READ-REFERENCES")
 def test_the_references_join_the_markers_through_reference_targets_alone(bank40, monkeypatch: pytest.MonkeyPatch):
     """R2: the drawn markers of one reference group are one piece; with no candidate ends the lexicon joins nothing."""
     joined = _group_roots(bank40)
@@ -538,7 +515,6 @@ def test_the_references_join_the_markers_through_reference_targets_alone(bank40,
     assert all(len(set(roots)) == len(roots) for roots in _group_roots(bank40).values())
 
 
-@pytest.mark.rule("G01-CONNECTED")
 def test_a_terminals_sides_are_joined_by_their_symbol_and_the_poles_of_an_overload_are_not():
     """R2079 G1: both ports at one node of one symbol join; a conductive pole link of a switch stands at two nodes and joins nothing."""
     d = fr.design("demo_parts")
@@ -553,7 +529,6 @@ def test_a_terminals_sides_are_joined_by_their_symbol_and_the_poles_of_an_overlo
     assert len(joins) == sum(g.item in terminals for g in groups) > 0
 
 
-@pytest.mark.rule("G01-CONNECTED")
 @pytest.mark.parametrize(("bridged", "pairs"), [((2, 6), 4), (False, 0)], ids=["bridged", "plain"])
 def test_each_declared_bridge_of_a_strip_is_a_join_pair_and_a_plain_strip_has_none(*, bridged: tuple[int, int] | bool, pairs: int):
     """R1009, R2079 G2: terminals 2 to 6 bridged give four consecutive pairs from `is_bridge` and the conductor's ends; no bridge gives none."""
@@ -562,7 +537,6 @@ def test_each_declared_bridge_of_a_strip_is_a_join_pair_and_a_plain_strip_has_no
     assert len(drawn_netlist_module._bridges(built_once(d).model)) == pairs
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_the_reader_spells_two_drawn_nets_a_bridge_joins_as_two_nets():
     """el-0136: a bridged run is one `net_of` net and two drawn nets; `net_text` names each by its own drawn net, as the core's wires do."""
     d = fr.design("demo_parts", location="HALL")
@@ -746,7 +720,6 @@ def _joined_cabinets(first: str):
     return built_once(d, unit_document("cab-A"), unit_document("cab-B")).model
 
 
-@pytest.mark.rule("READ-RAILS")
 @pytest.mark.parametrize("first", ["A", "B"])
 def test_a_pe_net_spanning_two_cabinets_is_one_bond_class_whatever_the_port_order(first: str):
     """R3940: the earthed PE terminals and motors of two cabinets joined by a PE core are one class, in either order of the ports."""
@@ -825,7 +798,6 @@ TRUTH_CASES = [c for kind in ("box", "coil", "strip") for c in _legal(kind, 3, 1
 ]
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 @pytest.mark.parametrize(("kind", "pins", "tree"), TRUTH_CASES, ids=str)
 def test_every_nets_drawn_tree_is_true_whatever_its_conductor_tree(kind: str, pins: int, tree: Tree):
     """R4324 (DP-1): no cross-net ink, no dangling leaf, every pin reached."""
@@ -834,7 +806,6 @@ def test_every_nets_drawn_tree_is_true_whatever_its_conductor_tree(kind: str, pi
     assert sum(len(d.wires) for d in built.drawings.values()) >= pins  # the net is drawn: its tree and the second net's wire
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_the_per_net_property_sees_ink_that_joins_two_nets():
     """Can fail: a wire planted between a port of each net is INK_WITHOUT_CONDUCTOR."""
     built = _truth_build("box", 3, ((0, 1), (1, 2)))
@@ -853,7 +824,6 @@ def _stub_pair(port: str, far: str) -> Any:
     return SimpleNamespace(port=Id(kind="port", value=port), far=Id(kind="port", value=far))
 
 
-@pytest.mark.rule("DRAWN-NETLIST")
 def test_two_pairs_of_one_off_stub_are_each_counted_at_their_own_port(monkeypatch):
     """R4931: a stub's later pair is stubbed and lined by its own port, not by the record's port."""
     page: Any = Id(kind="page", value="p1")
@@ -863,3 +833,120 @@ def test_two_pairs_of_one_off_stub_are_each_counted_at_their_own_port(monkeypatc
     monkeypatch.setattr(drawn_netlist_module, "pin_owner", lambda *_: {})
     drawn_netlist_module.with_lines(net, cast("Any", None), cast("Any", None), {})
     assert net.stub_lines == {(page, "LA"), (page, "LB")}
+
+
+def _drawn_netlist(fx):
+    """A clean build raises none of the sweep's codes; a wire, a junction dot or ink planted wrong raises its own, drawn right none."""
+    bank8 = fx("bank8")
+    assert bank8.codes() & CODES == set()
+    page, i = _wire_between_ports(bank8)
+    wires = tuple(w for k, w in enumerate(bank8.drawings[page].wires) if k != i)
+    assert bank8.count("CONNECTION_NOT_DRAWN", bank8.patched(page, wires=wires)) > bank8.count("CONNECTION_NOT_DRAWN")
+    _drop_first(fx("bank40"), lambda s: s.key == "junction-dot", "MISSING_JUNCTION_DOT")
+    for code, geometry in INK_CASES:  # a four-way with no dot, a dot on a crossing, a wire over a pin tip: one finding each; drawn right, none
+        found = _ink(*geometry)
+        assert len(found) == (code is not None)
+        if code:
+            expect_codes(SimpleNamespace(findings=found), code)
+
+
+def _spare_terminals(_fx):
+    """Spare terminals leave the problem and one INFO names them; the wired terminals stay drawn."""
+    model = planted_model()
+    problem, skipped = build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
+    drawn = {s.id for s in problem.symbols}
+    assert not {sid(model, t) for t in ("2.terminal", "3.terminal")} & drawn
+    assert {sid(model, t) for t in ("1.terminal", "U1-1.terminal")} <= drawn
+    assert len([s for s in skipped if s.reason == SPARE_TERMINAL]) >= 1
+    (found,) = [f for f in skipped_findings(model, skipped) if f.code == "SPARE_TERMINALS"]
+    assert found.severity is Severity.INFO
+    assert str(len(found.subjects)) in found.message
+
+
+def _no_silent_drop(_fx):
+    """A relay wired to nothing is left off the page with a WARNING naming it; the wired ones are not named."""
+    d = fr.design("demo_parts", location="CAB")
+    cab = d.location("CAB", "Cabinet")
+    with d.group("R", "Relays"):
+        k1, k2, _k3 = (d.device(f"K{i}", "DEMO-RLY-2CO-24") for i in (1, 2, 3))
+    fr.series(k1.coil["A1"], k2.coil["A1"], wire=(BU, 0.75))
+    fr.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.75))
+    found = [f for f in fr.check(built_once(d, unit_document(cab))) if f.code == "FUNCTION_NOT_WIRED"]
+    named = {f.message.split()[3] for f in found}
+    assert all(f.severity is fr.Severity.WARNING for f in found)
+    assert "K3:coil" in named
+    assert not {"K1:coil", "K2:coil"} & named
+
+
+def _drawing_subject(_fx):
+    """Every terminal symbol and every owned text of a drawing has a subject."""
+    _, drawings, subjects = subjects_built()
+    terminals = [s.id for d in drawings.values() for s in d.symbols if s.key == "terminal"]
+    owners = [t.owner for d in drawings.values() for t in d.texts if t.owner is not None]
+    assert terminals
+    assert owners
+    assert set(terminals) | set(owners) <= set(subjects)
+
+
+def _drawn_ledger(_fx):
+    """The required ends are local: the ends of a scope are those of its two halves; each wire is two rows in the whole scope."""
+    model = subjects_built()[0]
+    scope = tuple(ports(model))
+    ends = lambda s: Counter(e for e in required_drawn(model, s) if isinstance(e, ConductorEnd))  # noqa: E731 - one-line lambda inside the case
+    assert ends(scope) == ends(scope[: len(scope) // 2]) + ends(scope[len(scope) // 2 :])
+    rows = Counter(e.conductor for e in ends(scope).elements())
+    assert rows
+    assert all(rows[c] == (0 if is_bridge(model, c) else 2) for c in conductors(model))
+
+
+def _core_account(_fx):
+    """An end that no carrier stands for is a finding; named by a stub pair, it is accounted."""
+    a, b = PinRef("a", "e"), PinRef("b", "e")
+    nets = ((), {a: "n", b: "n"}, {"a": 1, "b": 1})
+    stubs = (Marker("n", RefKind.STUB, 1, 0, 0, a, far=(b,)), Marker("n", RefKind.STUB, 1, 0, 0, b, far=(a,)))
+    assert [f.code for f in account_findings([(a, b)], (), (), (), nets)] == ["CONNECTION_NOT_ACCOUNTED"]
+    assert account_findings([(a, b)], (), (), stubs, nets) == ()
+
+
+def _where_wired(_fx):
+    """Every item a conductor reaches has a drawn symbol, on the smallest stock build (`test_drawn_subjects._built`)."""
+    model, drawings, subjects = subjects_built()
+    wired = {item_of_port(model, e.port) for e in required_drawn(model, tuple(ports(model))) if isinstance(e, ConductorEnd)}
+    drawn = {function_item(model, subjects[s.id]) for d in drawings.values() for s in d.symbols if s.id in subjects}
+    assert len(wired) >= 4
+    assert wired <= drawn
+
+
+def _net_declared(_fx):
+    """A declared net whose ports fall in two physical nets warns once, naming it; a wired one is silent (stock `built_once`, four lamps)."""
+    d = fr.design("demo_parts", location="CAB")
+    cab = d.location("CAB", "Cabinet")
+    with d.group("G", "Group"):
+        p1, p2, p3, p4 = (d.device(f"P{i}", "DEMO-LAMP-24") for i in (1, 2, 3, 4))
+    fr.series(p1["1"], p2["1"], wire=(BU, 0.5), net="N1")
+    fr.series(p1["2"], p2["2"], wire=(BU, 0.5), net="N2")
+    fr.series(p3["1"], p4["1"], wire=(BU, 0.5), net="N2")
+    fr.series(p3["2"], p4["2"], p1["1"], wire=(BU, 0.5))  # the lamps' return rail is N1: each lamp closes its circuit
+    built = built_once(d, unit_document(cab))
+    found = [f for f in fr.check(built) if f.code == "NET_UNREALISED"]
+    expect_codes(built, "NET_UNREALISED")
+    assert [("N2" in f.message, "N1" in f.message) for f in found] == [(True, False)]
+
+
+@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(_drawn_netlist, marks=pytest.mark.rule("DRAWN-NETLIST"), id="DRAWN-NETLIST"),
+        pytest.param(_spare_terminals, marks=pytest.mark.rule("SPARE-TERMINALS"), id="SPARE-TERMINALS"),
+        pytest.param(_no_silent_drop, marks=pytest.mark.rule("NO-SILENT-DROP"), id="NO-SILENT-DROP"),
+        pytest.param(_drawing_subject, marks=pytest.mark.rule("DRAWING-SUBJECT"), id="DRAWING-SUBJECT"),
+        pytest.param(_drawn_ledger, marks=pytest.mark.rule("DRAWN-LEDGER"), id="DRAWN-LEDGER"),
+        pytest.param(_core_account, marks=pytest.mark.rule("CORE-ACCOUNT"), id="CORE-ACCOUNT"),
+        pytest.param(_where_wired, marks=pytest.mark.rule("WHERE-WIRED"), id="WHERE-WIRED"),
+        pytest.param(_net_declared, marks=pytest.mark.rule("NET-DECLARED"), id="NET-DECLARED"),
+    ],
+)
+def test_connected(case: Callable[[Callable[[str], Any]], None], request: pytest.FixtureRequest) -> None:
+    """G01: each member's planted defect is found and the same input drawn right is clean (`ratchets.toml [law-members]`)."""
+    case(request.getfixturevalue)

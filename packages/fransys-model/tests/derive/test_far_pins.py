@@ -2,7 +2,6 @@
 
 from typing import TYPE_CHECKING
 
-import pytest
 from connector_builders import make_connector
 from plant import Plant
 from query_builders import make_part, make_pin
@@ -126,7 +125,6 @@ def _named_pins(*named: tuple[str, str, str], head_markings: tuple[str, ...] = (
     return plant.model(), ports
 
 
-@pytest.mark.rule("DESIGNATION-SCHEME")
 def test_two_ports_naming_one_pin_number_on_two_connectors_print_under_their_own_connector() -> None:
     """R1990: the pin prints under the connector the port names, so `P01` on J1 and J2 stays `P01`."""
     model, ports = _named_pins(("a", "j1", "P01"), ("b", "j2", "P01"), head_markings=("P09",))
@@ -134,7 +132,6 @@ def test_two_ports_naming_one_pin_number_on_two_connectors_print_under_their_own
     assert port_designation(model, ports["b"]) == "-U1-J2:P01"
 
 
-@pytest.mark.rule("DESIGNATION-SCHEME")
 def test_a_marking_repeated_across_connectors_prints_behind_each_connectors_prefix() -> None:
     """R1799(3): a marking is unique among the ports under one printed prefix, so `P01` on J1 and on J2 both print."""
     model, ports = _named_pins(head_markings=("P01", "P02"))

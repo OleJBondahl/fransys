@@ -2,12 +2,11 @@
 
 from typing import TYPE_CHECKING
 
-import pytest
 from plant import Plant
 from query_builders import make_channels
 
-from fransys_model.checks.plc import PLC_SIGNAL_NAME_TWICE, SIGNAL_MISMATCH, check_plc_names, check_plc_wiring, check_signal_wiring
-from fransys_model.derive.facts.roles import function_channels, function_signals
+from fransys_model.checks.plc import PLC_SIGNAL_NAME_TWICE, check_plc_names, check_plc_wiring
+from fransys_model.derive.facts.roles import function_channels
 from fransys_model.elecdef import LinkKind, Signal
 from fransys_model.kernel import Id, Severity, make_id, natural_join
 from fransys_model.vocab.enums import FunctionKind, PartCategory
@@ -218,37 +217,10 @@ def _signal_fn(plant: Plant, key: str, signal: Signal) -> tuple[Id[Function], Id
     return function, plant.port(function, "1")
 
 
-@pytest.mark.parametrize(
-    ("other", "warns"),
-    [(Signal.DI, False), (Signal.DO, True), (Signal.RELAY, True), (Signal.AI_CURRENT, True)],
-    ids=["di", "do", "relay", "ai"],
-)
-def test_a_digital_output_wired_to_a_signal_function_warns_unless_it_is_a_di(other: Signal, *, warns: bool) -> None:
-    plant = Plant()
-    (out,) = make_channels(plant, "mod", None, (Signal.DO,))
-    function, pin = _signal_fn(plant, "psu", other)
-    plant.wire(plant.port(out, "1"), pin, key="w")
-    found = check_signal_wiring(plant.model())
-    assert [f.code for f in found] == ([SIGNAL_MISMATCH] if warns else [])
-    if warns:
-        assert found[0].severity is Severity.WARNING
-        assert set(found[0].subjects) == {out, function}
-        assert ref(out) in found[0].message
-        assert ref(function) in found[0].message
-
-
-def test_two_signal_function_outputs_on_one_net_warn_once() -> None:
-    plant = Plant()
-    (_, a), (_, b) = _signal_fn(plant, "a", Signal.DO), _signal_fn(plant, "b", Signal.DO)
-    plant.wire(a, b, key="w")
-    assert len(check_signal_wiring(plant.model())) == 1
-
-
 def test_an_input_and_a_signal_function_never_listed_as_plc_channel() -> None:
     plant = Plant()
     function, _ = _signal_fn(plant, "psu", Signal.DI)
     assert function not in function_channels(plant.model())
-    assert function_signals(plant.model()) == {function: Signal.DI}
 
 
 def test_a_signal_name_equal_to_a_bare_digit_label_in_cdp_form_is_refused() -> None:

@@ -97,13 +97,6 @@ def template_signals(model: Model) -> frozendict[Id[FunctionTemplate], Signal]:
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def function_signals(model: Model) -> frozendict[Id[Function], Signal]:
-    """Each function whose template is a PLC channel or a signal function, with its signal."""
-    signals = template_signals(model)
-    return frozendict({f.id: signals[f.template] for f in functions(model).values() if f.template is not None and f.template in signals})
-
-
-@digest_cached(DIGEST_CACHE_SIZE)
 def _function_roles(model: Model) -> frozendict[Id[Function], FunctionRole]:
     """Every function's refined role, built once per model digest."""
     channels = frozenset(plc_channel_facets(model))

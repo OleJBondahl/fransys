@@ -67,7 +67,7 @@ def cut_stands(problem: PlacementProblem, cut: CutResult) -> dict[PinRef, dict[O
 
 
 def carried_pins(refs: Sequence[Ref], ink: Collection[Pair], mated: Collection[PinRef]) -> frozenset[PinRef]:
-    """The pins whose every conductor leaves by a stub standing at the pin (CUTNET-INK-ONLY): no trunk taps them.
+    """The pins whose every conductor leaves by a stub standing at the pin (G06-WIRES): no trunk taps them.
 
     A stub names each undrawn conductor of its pin, so a pair of `ink` at the pin is the one that does not leave. The cut ledger
     computes this once (`Account.carried`); the router reads it. A `mated` pin is never carried: its stub names the mate, its tap stays.

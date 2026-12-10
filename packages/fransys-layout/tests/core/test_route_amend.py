@@ -158,6 +158,7 @@ def test_a_row_wrapped_fan_with_a_trunk_is_not_also_a_routed_link() -> None:
     assert not any(w.kind == "routed" for w in route_page(trunked)[0].wires)
 
 
+@pytest.mark.rule("ROUTE-FALLBACK-REFERENCE")
 def test_an_inked_two_pin_piece_across_rows_is_wired_though_its_net_is_referenced_elsewhere() -> None:
     """CUTNET-INK-FOLLOW R4985: the ink joins a and z, so a stub on the net's other conductor does not drop their wire."""
     env = replace(row_wrap_env(), referenced=frozenset({"x"}))

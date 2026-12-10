@@ -176,7 +176,7 @@ skid = 0
 mcc_small_four_feeders = 0
 
 [drawing_rail_identity_shared]
-# RAIL_IDENTITY_SHARED (READ-RAILS, R1936/R1937): two unbonded nets print one rail identity in a cabinet (KI-764, S1-RAILS); earth-declared PE is one bond class (R1962). Measured 0 at salt "-".
+# RAIL_IDENTITY_SHARED (G08-POWER, R1936/R1937): two unbonded nets print one rail identity in a cabinet (KI-764, S1-RAILS); earth-declared PE is one bond class (R1962). Measured 0 at salt "-".
 distribution_board = 0
 machine_panel = 0
 mcc = 0
@@ -185,7 +185,7 @@ remote_io = 0
 skid = 0
 
 [drawing_printed_text_wrong]
-# PRINTED_TEXT_WRONG (READ-IDENTITY, R1): a symbol prints at a pin a marking other than the model's port_marking. Target 0 everywhere.
+# PRINTED_TEXT_WRONG (G01-CONNECTED, R1): a symbol prints at a pin a marking other than the model's port_marking. Target 0 everywhere.
 distribution_board = 0
 machine_panel = 0
 mcc = 0
@@ -194,7 +194,7 @@ remote_io = 0
 skid = 0
 
 [drawing_reference_not_readable]
-# REFERENCE_NOT_READABLE (READ-REFERENCES, R2): a reference marker whose drawn text or cell is not the model's, or one `#n` naming two groups in a set. Target 0 everywhere.
+# REFERENCE_NOT_READABLE (G01-CONNECTED, R2): a reference marker whose drawn text or cell is not the model's, or one `#n` naming two groups in a set. Target 0 everywhere.
 distribution_board = 0
 machine_panel = 0
 mcc = 0
@@ -203,7 +203,7 @@ remote_io = 0
 skid = 0
 
 [drawing_dot_on_crossing]
-# DOT_ON_CROSSING (READ-DOT-CROSSING, R5): a junction dot stands where two wires cross. Target 0 everywhere.
+# DOT_ON_CROSSING (G06-WIRES, R5): a junction dot stands where two wires cross. Target 0 everywhere.
 distribution_board = 0
 machine_panel = 0
 mcc = 0
@@ -212,7 +212,7 @@ remote_io = 0
 skid = 0
 
 [drawing_wire_over_pin_tip]
-# WIRE_OVER_PIN_TIP (READ-WIRE-OVER-TIP, R7): a wire passes over a pin tip with its interior. Target 0 everywhere.
+# WIRE_OVER_PIN_TIP (G06-WIRES, R7): a wire passes over a pin tip with its interior. Target 0 everywhere.
 distribution_board = 0
 machine_panel = 0
 mcc = 0
@@ -253,6 +253,6 @@ stock = 0
 TEXT_HIDES_TEXT = 1  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured); +6 plugs=3 lines at (3,2), (3,3), (3,4) revealed by P7E (R4380, KI-1531); 13 to 1 by ANNEX-ONE-LOOP (layout-0671, R4798, measured at d436a9ea): only `(3, 2) U1-J1 ... A2` remains
 
 [law-members]
-# LAW-MEMBERS RF2a (R4960): members of docs/rules.toml with no `pytest.param(..., marks=pytest.mark.rule("ID"), id="ID")` case in their parent's class test, and parents (G02 G03 G04 G05 G07 G11 G13) with no marker of their own id. It only falls; a deleted member case shows as a rise.
-members-uncased = 137
-parents-unmarked = 7
+# LAW-MEMBERS RF2a (R4960): members of docs/rules.toml with no `pytest.param(..., marks=pytest.mark.rule("ID"), id="ID")` case in their parent's class test, and parents (G02 G03 G04 G05 G07 G13) with no marker of their own id. It only falls; a deleted member case shows as a rise.
+members-uncased = 114
+parents-unmarked = 6

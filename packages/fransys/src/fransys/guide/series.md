@@ -257,7 +257,7 @@ fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)  # RD, WH, BK, each 0.
 `fr.earth(*pins)` declares the `PE` net; a wire to the PE terminal builds it. A unit has one `PE` net: each further `fr.earth` call in it adds its pins to that net.
 Call fr.earth before draft(); a later call raises.
 A device pin joined by `fr.earth` that ends no conductor draws the PE symbol. A device pin that no drawn conductor reaches and `fr.earth` does not list draws no symbol. A PE terminal draws as a terminal with its wires and no symbol, unless its strip is flagged (`rail=True`). A terminal that only `fr.earth` joins is a spare (INFO): a terminal point needs its series wire. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
-An interface terminal that only `fr.earth` joins is an open boundary: set `interface=False` on it, or earth it in the parent with `fr.earth`.
+An interface terminal that only `fr.earth` joins is a spare like any other, listed with its SPARE_TERMINALS INFO and not drawn. Earth it in the parent with `fr.earth` to join the parent's PE net.
 It names the cable and both counts; pick a cable with that many non-earth cores. A load with no PE port leaves the far end open, the near end on the strip's PE terminal. Connect PE with `fr.earth`; the mechanical drawing or the electrician decides where the wire runs physically. A single wire to a PE terminal is `fr.series(pin, pe[1], wire=...)`: see `detail.md`.
 
 ```python

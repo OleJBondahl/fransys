@@ -4,6 +4,11 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](new-in-0.23.md).
 
+## New in 0.23.66
+
+- `hide_pe` hides only PE conductors and unflagged PE terminals again; a PE pin pair wired to a PE strip under `fr.earth` draws again (the 0.23.65 regression).
+- An interface terminal that only `fr.earth` joins is a spare (SPARE_TERMINALS INFO, not drawn). An earthed boundary strip in a unit built alone no longer raises a set ERROR.
+
 ## New in 0.23.65
 
 - A part-less external box with named pins, cabled to a unit, now draws its connection. The CONNECTION_NOT_DRAWN refusal of 0.23.64 (KI-1648) is gone.

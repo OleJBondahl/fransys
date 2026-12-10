@@ -125,7 +125,7 @@ def _one_set(
         where=SetPlace(location=scope.location, number=number, owner=scope.owner),
     )
     _keep_read_back(run, layout, drawn)
-    run.sink.take(drawn, markers, (scope, number) if scope.symbols and not layout.pages else None)
+    run.sink.take(drawn, markers, (scope, number) if part.symbols and not layout.pages else None)
     if skipped:
         run.sink.failed.append(scope)  # write skipped its output steps: the drawing is incomplete (KI-773, R1991)
         run.sink.refused_pages.update(drawn)

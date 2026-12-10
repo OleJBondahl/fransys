@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/contracts/part-file/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/contracts/part-file/">
       
       
       
@@ -1324,6 +1324,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guide/ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guide/AGENTS/" class="md-nav__link">
         
   
@@ -2549,7 +2576,7 @@ this reference; it does not read the footprint itself.</p>
 <td>One entry per core, in core index order. Each is an IEC 60757 colour code: a base code, two base codes joined (<code>GNYE</code>), a base code with a number (<code>BK1</code>), or <code>SH</code> for a shield (model-0070); anything else is an ERROR</td>
 </tr>
 <tr>
-<td><code>gauge_mm2</code></td>
+<td><code>cross_section_mm2</code></td>
 <td>string</td>
 <td>Cross-section in mm², read as <code>Decimal</code></td>
 </tr>
@@ -2723,7 +2750,7 @@ A DC breaking figure keeps its time constant as a condition:</p>
 decision parts-0006. A bare TOML float is <code>FLOAT_FORBIDDEN</code> and an integer is <code>FIELD_TYPE</code>. The rating lint codes
 (<code>RATING_TABLE_EMPTY</code>, <code>RATING_VALUE_INVALID</code> and the two checks that read a rating) are in the findings guide. Only <code>max_current</code> and <code>fault_current</code> of the operating values are read. A part
 with no current rating limits no branch (model-0088). The loader stores a rating as an elecdef <code>Rating</code>.
-It stores a block with a breaking figure as a <code>Fuse</code> or <code>Breaker</code> in a <code>block</code> facet (model-0381).</p>
+It stores a block with a breaking figure as a <code>Fuse</code> or <code>CircuitBreaker</code> in a <code>block</code> facet (model-0381).</p>
 <h3 id="block"><code>[block]</code></h3>
 <p>At most one per file. It holds the breaking figures of a part with one function that states them, e.g. a partial-range fuse link
 (<code>type = "fuse"</code>, <code>breaking_capacity = [{ min = "4000 A" }]</code>).
@@ -2766,7 +2793,7 @@ A fuse link fitted in a holder gives the holder its figures. The lint is the one
 </tr>
 </tbody>
 </table>
-<p>A point with more conductors than this gets ERROR <code>POINT_OVERFILLED</code>. The fix is a part that takes more, such as the twin <code>DEMO-TB-2.5-TWIN</code>, or a second terminal bridged to this one.</p>
+<p>No build checks the count; a design-rule check will (FUTURE).</p>
 <div class="highlight"><pre><span></span><code><span class="k">[connection]</span>
 <span class="n">conductors_per_clamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
 </code></pre></div>
@@ -2774,7 +2801,7 @@ A fuse link fitted in a holder gives the holder its figures. The lint is the one
 <ul>
 <li><strong>No floats.</strong> Every table is read with <code>parse_float=Decimal</code>. A bare TOML float (<code>1.5</code>
   unquoted) is <code>FLOAT_FORBIDDEN</code> wherever it sits in the file; write it as a string (<code>"1.5"</code>).</li>
-<li><strong>Quantities are strings read as <code>Decimal</code>.</strong> <code>gauge_mm2</code> is the example.</li>
+<li><strong>Quantities are strings read as <code>Decimal</code>.</strong> <code>cross_section_mm2</code> is the example.</li>
 <li><strong>Lengths are integer millimetres.</strong> A length field is a plain TOML integer.</li>
 <li><strong>The symbol key is a slug.</strong> <code>symbol</code> is lowercase and hyphenated (<code>"operating-device"</code>,
   <code>"change-over-contact"</code>), naming a key in <code>electrical-symbols</code>. <code>fransys_parts</code> checks the
@@ -2853,7 +2880,7 @@ files, no Fransys code inside it.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

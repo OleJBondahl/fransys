@@ -82,22 +82,9 @@ turned.
 
 ### Contacts that switch together
 
-`fr.poles(k1.co_1, k1.co_2, k1.co_3)` groups one-pole contacts of one device, in pole order, as one
-element. It draws as one multi-pole symbol, and each contact keeps its place in the coil's table.
-A changeover group gives `.make` and `.brk`. `selector=True` turns its throws to the line, here
-selecting supply A or B for M1:
-
-```python
-d = fr.design("demo_parts")
-xa, xb = d.terminal_strip("XA", "DEMO-TB-2.5"), d.terminal_strip("XB", "DEMO-TB-2.5")
-a = d.ac_supply("A", "230", xa[1], xa[2], xa[3], names=("A_L1", "A_L2", "A_L3"))
-b = d.ac_supply("B", "230", xb[1], xb[2], xb[3], names=("B_L1", "B_L2", "B_L3"))
-qa, qb = d.device("QA", "DEMO-MCB-3P"), d.device("QB", "DEMO-MCB-3P")
-k1, m1 = d.device("K1", "DEMO-RLY-4CO-24"), d.device("M1", "DEMO-MOTOR-4KW")
-q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)
-fr.series(a, qa.element, q.make, m1, wire=2.5)
-fr.series(b, qb.element, q.brk, wire=2.5)
-```
+Contacts of one coil that join pole k of one multi-pole device draw as one multi-pole symbol by
+themselves, and each contact keeps its place in the coil's table. Wire each pole with its own
+series, one per pole k: `fr.series(qa.element.pole(k), co.make, m1.motor.pole(k), wire=2.5)`.
 
 The pair below feeds a coil from a supply through a bridged run.
 
@@ -267,7 +254,7 @@ fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)  # RD, WH, BK, each 0.
 
 `fr.earth(*pins)` declares the `PE` net; a wire to the PE terminal builds it. A unit has one `PE` net: each further `fr.earth` call in it adds its pins to that net.
 Call fr.earth before draft(); a later call raises.
-A device pin joined by `fr.earth` that ends no conductor draws the PE symbol. A PE terminal draws as a terminal with its wires and no symbol, unless its strip is flagged (`rail=True`). A terminal that only `fr.earth` joins is a spare (INFO): a terminal point needs its series wire. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
+A device pin joined by `fr.earth` that ends no conductor draws the PE symbol. A device pin that no drawn conductor reaches and `fr.earth` does not list draws no symbol. A PE terminal draws as a terminal with its wires and no symbol, unless its strip is flagged (`rail=True`). A terminal that only `fr.earth` joins is a spare (INFO): a terminal point needs its series wire. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
 An interface terminal that only `fr.earth` joins is an open boundary: set `interface=False` on it, or earth it in the parent with `fr.earth`.
 It names the cable and both counts; pick a cable with that many non-earth cores. A load with no PE port leaves the far end open, the near end on the strip's PE terminal. Connect PE with `fr.earth`; the mechanical drawing or the electrician decides where the wire runs physically. A single wire to a PE terminal is `fr.series(pin, pe[1], wire=...)`: see `detail.md`.
 

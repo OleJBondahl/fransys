@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/keywords-design/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/keywords-design/">
       
       
       
@@ -967,17 +967,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#frpoles" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        <code>fr.poles</code>
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#dproject" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1593,6 +1582,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -2143,17 +2159,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#frpoles" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        <code>fr.poles</code>
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#dproject" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2667,7 +2672,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </tbody>
 </table>
 <h2 id="dharness"><code>d.harness</code></h2>
-<p>Refused for now (<code>MATES_DISABLED</code>, an ERROR): draw the link as a cable or wires.</p>
+<p>A harness is refused today with the ERROR <code>MATES_DISABLED</code> until it returns; the table gives the call's signature, not its availability.</p>
 <table>
 <thead>
 <tr>
@@ -2679,7 +2684,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 </thead>
 <tbody>
 <tr>
-<td><a href="../harnesses/#add-a-harness"><code>designation</code></a></td>
+<td><a href="../authoring/#add-a-harness"><code>designation</code></a></td>
 <td><code>None</code></td>
 <td>The part-less harness's tag. <code>None</code> numbers it and needs <code>name=</code>.</td>
 <td><code>d.harness("H1")</code></td>
@@ -2840,26 +2845,6 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
 <p>Example: <code>fr.pair(x8[1:3], w3, b1.sig)</code>.</p>
 <h2 id="frparallel"><code>fr.parallel</code></h2>
 <p><code>fr.parallel(*members)</code> takes the members to group, so a series puts each between the previous load and the next line. It connects nothing alone. A series wires it as a loop: the feed to the first member, then member to member, in the order you list them; designation order follows. Example: <code>fr.series(dc.plus, fr.parallel(h1.lamp, h2.lamp), dc.minus)</code>.</p>
-<h2 id="frpoles"><code>fr.poles</code></h2>
-<p><code>fr.poles(*functions, ...)</code> takes one-pole contacts of one device, in pole order, as one multi-pole element. A series wires the group.</p>
-<table>
-<thead>
-<tr>
-<th>keyword</th>
-<th>default</th>
-<th>effect</th>
-<th>example</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="../series/#contacts-that-switch-together"><code>selector</code></a></td>
-<td><code>False</code></td>
-<td><code>True</code> turns a changeover group's throws to the line side: a series enters at the throws, and the group draws turned. <code>False</code> keeps the line at the commons. It raises on a part that states a selector or a group that is not changeovers.</td>
-<td><code>q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)</code></td>
-</tr>
-</tbody>
-</table>
 <h2 id="dproject"><code>d.project</code></h2>
 <table>
 <thead>
@@ -3007,7 +2992,7 @@ listed twice are refused; see <code>units.md</code>, which holds the worked exam
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

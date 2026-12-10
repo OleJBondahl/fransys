@@ -167,6 +167,3 @@ this page. It shows:
   and a per-pump circuit written once as a function and called for each pump.
 - Several documents for several audiences from one design, then one `fr.build` and a `fr.write`
   per audience.
-
-Consumer bugs become permanent tests in `tests/field_cases/` of the Fransys repository. Each
-module's docstring states the engineering shape and the decision that fixed it.

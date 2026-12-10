@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/harnesses/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/harnesses/">
       
       
       
@@ -546,28 +546,6 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#add-a-harness" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Add a harness
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#wires-on-a-harness" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Wires on a harness
-      </span>
-    </span>
-  </a>
-  
-</li>
       
         <li class="md-nav__item">
   <a href="#add-crimp-contacts" class="md-nav__link">
@@ -1417,6 +1395,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -1791,28 +1796,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#add-a-harness" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Add a harness
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#wires-on-a-harness" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Wires on a harness
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#add-crimp-contacts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1856,23 +1839,9 @@
 
 
 <h1 id="harnesses">Harnesses</h1>
-<p>This page teaches how to add a harness to a design with <code>d.harness</code>, and how its cables and plugs
-print. It follows <code>authoring.md</code>, which holds the rest of the authoring calls.</p>
-<h2 id="add-a-harness">Add a harness</h2>
-<p><code>d.harness("W5")</code> adds a part-less harness item and returns its handle, which a document can take
-as its subject (see <code>documents.md</code>). A harness holding a cable needs a tag: <code>d.harness(name="loom")</code>
-with no tag builds, then fails with <code>HARNESS_WITHOUT_TAG</code>. A part-less harness holding exactly one
-cable prints that cable as its own designation (<code>-W5</code>, its cores <code>-W5:1</code>); its plugs stay <code>-W5-J1</code>.
-With two cables they print <code>-W5-W1</code> and <code>-W5-W2</code>.
-A harness with one cable prints the cable with the harness's designation. The cable's own tag is not printed.</p>
-<h2 id="wires-on-a-harness">Wires on a harness</h2>
-<p><code>d.harness("W1")</code> marks the item as a harness, so plugs and plain wires need no cable. A wire with an
-end on a plug of <code>W1</code> is a wire of <code>W1</code>: <code>fransys.derive.harness_wires(model, w1_id)</code> lists its rows.
-A wire between plugs of two harnesses is the ERROR <code>WIRE_ON_TWO_HARNESSES</code>. A cable beside a wire
-prints <code>-W1-W1</code>; a cable that is the whole harness prints <code>-W1</code>.
-A harness of plain wires draws on a harness drawing as one block, with its end boxes and one line per wire, and no cable box.</p>
+<p>This page covers harnesses. A harness is refused for now: <code>d.harness</code> stops with <code>MATES_DISABLED</code>, an ERROR, as a cable screen stops with <code>SCREEN_DISABLED</code>. <code>authoring.md</code> states the rule: a mate inside one drawing, a function on two mates and a harness line are refused for now. A mate between two drawings is allowed. Draw the link as a cable or wires, as <code>authoring.md</code> shows.</p>
 <h2 id="add-crimp-contacts">Add crimp contacts</h2>
-<p><code>d.device("P1", "DEMO-HSG-4M", parent=w1, contacts="DEMO-CRIMP-M")</code> fits that contact part in every
+<p><code>d.device("P1", "DEMO-HSG-4M", contacts="DEMO-CRIMP-M")</code> fits that contact part in every
 used pin of a connector item: a plug, a housing, or any part with a connector function.
 A mapping gives mixed contacts: <code>contacts={"1": "DEMO-CRIMP-M", "2": "DEMO-CRIMP-F"}</code>.</p>
 <p>A used pin is one where a wire or a core lands. The BOM gets one line per contact part. Its count is
@@ -1880,6 +1849,7 @@ the used pins, and its designations are the housings, so one more wire adds one 
 <code>contacts=</code> on a part with no connector function, an unknown pin name or an unknown part raises
 <code>AuthorError</code>, and the call adds nothing. The contact part is a part file with no function.</p>
 <h2 id="read-a-harness-lines-texts">Read a harness line's texts</h2>
+<p>These functions read a harness line's texts from a model. Harness lines are refused for now, so they apply once the refusal lifts.</p>
 <p>A cable or harness draws as a harness line when its line carries two or more conductors, cores and single wires together. A cable on a
 harness answers for its harness. Read the conductors from <code>fr.derive.conductors</code>.</p>
 <p><code>fransys.derive.harness_line_ends(model, subject)</code> returns one <code>HarnessLineEnd</code> per end of a harness or
@@ -1926,7 +1896,7 @@ prints it: on a unit's own document no text names that unit's tag.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

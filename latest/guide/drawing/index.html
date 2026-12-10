@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/drawing/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/drawing/">
       
       
       
@@ -1439,6 +1439,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -1934,11 +1961,6 @@ a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the
 <span class="n">Path</span><span class="p">(</span><span class="s2">"cover.md"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"# Cabinet</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">rows</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">table</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""The rows of a layout table: `Record` values, whose fields are read by name."""</span>
-    <span class="k">return</span> <span class="n">model</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">table</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">top</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Build one cabinet with a schematic; return its finding codes and its page count."""</span>
 
@@ -1962,7 +1984,7 @@ a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the
         <span class="n">top</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
     <span class="n">doc</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">document</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">DocumentPreset</span><span class="o">.</span><span class="n">CABINET_SCHEMATIC</span><span class="p">,</span> <span class="s2">"cab"</span><span class="p">,</span> <span class="n">cover</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s2">"cover.md"</span><span class="p">))</span>
     <span class="n">result</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">code</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">result</span><span class="p">)],</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"layout.page"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">code</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">result</span><span class="p">)],</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">drawings</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">supply</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The supply feeds a bridged 24 V strip and a bridged 0 V strip; each consumer takes a free point of each."""</span>
@@ -2033,9 +2055,7 @@ a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the
 <p><code>fr.series</code> is a wiring call, not a layout hint, so it has no row.</p>
 <p>The block below applies each row to three relay blocks and reads the result.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">drawn</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Build one cabinet; return the block names on each page and the finding codes."""</span>
-    <span class="n">handles</span> <span class="o">=</span> <span class="p">{}</span>
-
+<span class="w">    </span><span class="sd">"""Build one cabinet; return the block names on each drawn page and the finding codes."""</span>
     <span class="nd">@fr</span><span class="o">.</span><span class="n">unit</span><span class="p">(</span>
         <span class="s2">"cab"</span><span class="p">,</span>
         <span class="n">revision</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
@@ -2047,16 +2067,18 @@ a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the
         <span class="n">number</span><span class="o">=</span><span class="s2">"C-1"</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">cabinet</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
-        <span class="n">handles</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">body</span><span class="p">(</span><span class="n">c</span><span class="p">))</span>
+        <span class="n">body</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">Cabinet</span><span class="p">()</span>
 
     <span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
     <span class="n">d</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">cabinet</span><span class="p">,</span> <span class="s2">"U1"</span><span class="p">)</span>
     <span class="n">doc</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">document</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">DocumentPreset</span><span class="o">.</span><span class="n">CABINET_SCHEMATIC</span><span class="p">,</span> <span class="s2">"cab"</span><span class="p">,</span> <span class="n">cover</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s2">"cover.md"</span><span class="p">))</span>
     <span class="n">result</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
-    <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="n">handle</span><span class="o">.</span><span class="n">id</span><span class="p">:</span> <span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">handle</span> <span class="ow">in</span> <span class="n">handles</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-    <span class="n">pages</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">rows</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="s2">"layout.page"</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">drawing_set</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">number</span><span class="p">))</span>
-    <span class="k">return</span> <span class="p">[[</span><span class="n">names</span><span class="p">[</span><span class="n">g</span><span class="o">.</span><span class="n">group</span><span class="p">]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">p</span><span class="o">.</span><span class="n">groups</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pages</span><span class="p">],</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">code</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">result</span><span class="p">)]</span>
+    <span class="n">pages</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">[</span><span class="sa">f</span><span class="s2">"F</span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s1">'-K'</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">page</span><span class="o">.</span><span class="n">rows</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">derive</span><span class="o">.</span><span class="n">drawn_designations</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">devices</span><span class="p">)</span> <span class="k">if</span> <span class="s2">"-K"</span> <span class="ow">in</span> <span class="n">d</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">page</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">drawings</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+    <span class="p">]</span>
+    <span class="k">return</span> <span class="n">pages</span><span class="p">,</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">code</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">result</span><span class="p">)]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">blocks</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">hint</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
@@ -2079,7 +2101,7 @@ a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the
 <h2 id="what-overrides-what">What overrides what</h2>
 <p>The profile sets the numbers, and the hints set the page order.</p>
 <ul>
-<li><strong>A profile reaches only its own unit.</strong> The top design's profile does not reach a unit, and a unit with no profile of its own uses the house numbers. A unit or the top design has at most one profile, and a second one with other numbers raises <code>AuthorError</code>.</li>
+<li><strong>A profile reaches only its own unit.</strong> The top design's profile does not reach a unit, and a unit with no profile of its own uses the house numbers. A unit or the top design has at most one profile, and a second one with other values raises <code>AuthorError</code>.</li>
 <li><strong>A keyword left out</strong> keeps its house value.</li>
 <li><strong>Order hints that form a cycle</strong> give the ERROR finding <code>ORDER_HINT_CYCLE</code>, which names the file and line of each hint in the cycle.</li>
 <li><strong>A chain names a box-drawn function only at its head or its tail.</strong> A PLC channel or a supply output stands there and anchors the path at its pin. In the middle the build raises <code>fr.AuthorError</code> that says where box-drawn functions may stand.</li>
@@ -2106,7 +2128,7 @@ a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the
 <span class="n">draw</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">numbers</span><span class="p">(</span><span class="n">c</span><span class="p">),</span> <span class="n">top</span><span class="o">=</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="n">d</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">profile</span><span class="p">(</span><span class="n">hide_unused_pins</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>  <span class="c1"># the top design's profile reaches no unit</span>
 
 <span class="k">try</span><span class="p">:</span>
-    <span class="n">draw</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">profile</span><span class="p">(),</span> <span class="n">c</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">profile</span><span class="p">()))</span>
+    <span class="n">draw</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">profile</span><span class="p">(</span><span class="n">hide_unused_pins</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="n">c</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">profile</span><span class="p">(</span><span class="n">hide_unused_pins</span><span class="o">=</span><span class="kc">False</span><span class="p">)))</span>
 <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
     <span class="k">assert</span> <span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"AuthorError"</span>
 <span class="k">else</span><span class="p">:</span>
@@ -2151,7 +2173,7 @@ a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

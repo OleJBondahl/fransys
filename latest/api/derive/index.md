@@ -1272,8 +1272,9 @@ holds at one point (a symbol's node, a bridge). A port nothing reaches is a piec
 def drawn_stands(model: Model) -> frozendict[Id[Port], PowerKind]
 ```
 
-`stands` as a drawing sheet draws them: with `[export] hide_pe` the PE ports are left out.
+`stands` as a drawing sheet draws them: only where a drawn conductor ends or `d.earth` lists the pin.
 
+A pin no drawn conductor reaches stands no symbol. With `[export] hide_pe` the PE ports are left out too.
 `stands` itself stays whole for ratings, rail reach and series-parallel, which are not drawings.
 
 ### drawn_with
@@ -2342,7 +2343,7 @@ Raises:
 def keep_whole_sets(model: Model) -> KeepWhole
 ```
 
-The `KeepWhole` sets of `model`: add-on item boxes, pole groups and units with a line.
+The `KeepWhole` sets of `model`: add-on item boxes and units with a line.
 
 An item box is "an item with children".
 
@@ -3058,6 +3059,16 @@ def page_headings(model: Model) -> dict[PageKind, str]
 
 The heading of each list-like page kind.
 
+### page_index_rows
+
+```python
+def page_index_rows(model: Model, document: Id[Document], kinds: tuple[PageKind, ...], diagrams: tuple[DiagramSheet, ...]) -> tuple[PageIndexRow, ...]
+```
+
+One row per sheet of `sheets`; empty for fewer than two sheets (empty-list rule).
+
+`document` is the document's id; `diagrams` are every sheet the diagram engine placed.
+
 ### page_kinds
 
 ```python
@@ -3374,10 +3385,11 @@ A pole is a connected set of pins: `11-12` and `11-14` share `11`, so they are o
 def pole_gangs(model: Model, drawn: frozenset[Id[Function]]) -> tuple[PoleGang, ...]
 ```
 
-One `PoleGang` per `PoleGroup` whose members are all in `drawn`, sorted by group id.
+One `PoleGang` per set of drawn one-pole contacts that join the poles of one multi-pole function.
 
-The first member leads and member k's ports are pole k. A group with a member not in
-`drawn` has no row: each drawn member then draws alone. `selector` is the author's flag.
+The contacts come from one fact-B group (`actuated_group` or `owned_contacts`) and have one
+function kind; each joins a distinct pole of the neighbour, and its order is the neighbour's.
+The first member leads. Two contacts on one pole, or on two poles, make no gang.
 
 ### pole_pin_names
 
@@ -4300,16 +4312,6 @@ The frame of `sheet`: the border keeps the content box's margin on every side.
 
 The band is the border's bottom part under the content box; the square logo cell ends it.
 
-### sheet_index_rows
-
-```python
-def sheet_index_rows(model: Model, document: Id[Document], kinds: tuple[PageKind, ...], diagrams: tuple[DiagramSheet, ...]) -> tuple[SheetIndexRow, ...]
-```
-
-One row per sheet of `sheets`; empty for fewer than two sheets (empty-list rule).
-
-`document` is the document's id; `diagrams` are every sheet the diagram engine placed.
-
 ### sheet_key_text
 
 ```python
@@ -4679,6 +4681,14 @@ Args:
     model: The frozen model to read.
     item: The item to classify.
     held_switches: `False`: no contact block of held switches (before 0.18.2).
+
+### target_lines
+
+```python
+def target_lines(number: int, positions: Sequence[str]) -> list[str]
+```
+
+`#n-<position>` per distinct target, or the first (reading order) and `+<k>`.
 
 ### template_gender
 
@@ -5326,7 +5336,7 @@ facts, `None` where the part or facet is absent. `designation` is the cable's
 so a cable authored either way round reads the same way round. `from_label` is the first end's
 `HarnessEnd.designation`, the text the drawing prints. `to_label` lists every other end's
 designation in that order, joined by `", "`. With one end `to_label` is `""`, with none
-both are. `cross_section` is the gauge text: `""` with no product, the `[words]`
+both are. `cross_section` is the cross_section text: `""` with no product, the `[words]`
 "unknown" for a stated unknown, else the decimal. `pairs` is the number of twisted pairs of the product, `None` for a product with none.
 
 ### CableRow
@@ -6269,6 +6279,17 @@ class PageForm
 
 How a page kind is built: one form per builder, `LIST` for the lists a heading marks.
 
+### PageIndexRow
+
+```python
+class PageIndexRow
+```
+
+One index row: its title forms, its destination label and its page (`pdf_page`).
+
+`title` is the longest form and `shorter` the others (`page_title_forms`): the PDF prints
+the first that fits, as the title block does.
+
 ### PagePreset
 
 ```python
@@ -6429,7 +6450,7 @@ One pole's ends: `line` is the end on `Side.A` (supply side) when the other is n
 class PoleGang
 ```
 
-A pole group whose members are all drawn: `lead` draws it, member k is pole k.
+A gang whose members are all drawn: `lead` draws it, member k is pole k.
 
 ### Port
 
@@ -6578,17 +6599,6 @@ class SheetGroup
 ```
 
 One sheet format a document's drawn pages name: its `name` and its pages' `numbers`.
-
-### SheetIndexRow
-
-```python
-class SheetIndexRow
-```
-
-One index row: its title forms, its destination label and its page (`pdf_page`).
-
-`title` is the longest form and `shorter` the others (`page_title_forms`): the PDF prints
-the first that fits, as the title block does.
 
 ### SheetKey
 

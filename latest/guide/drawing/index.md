@@ -37,11 +37,6 @@ class Cabinet(NamedTuple):
 Path("cover.md").write_text("# Cabinet\n", encoding="utf-8")
 
 
-def rows(model, table):
-    """The rows of a layout table: `Record` values, whose fields are read by name."""
-    return model.tables[table].values()
-
-
 def draw(body, top=None):
     """Build one cabinet with a schematic; return its finding codes and its page count."""
 
@@ -65,7 +60,7 @@ def draw(body, top=None):
         top(d)
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=Path("cover.md"))
     result = fr.build(d, doc)
-    return [f.code for f in fr.check(result)], len(result.model.tables["layout.page"])
+    return [f.code for f in fr.check(result)], len(result.drawings)
 ```
 
 ```python
@@ -102,7 +97,7 @@ The pump-station example in the examples repository has this shape.
 5. Wire each circuit as a path, source first: supply, protection, switching, load. Layout stands the bands in that order, with the first terminal on top and the last at the bottom.
 6. Set `hide_unused_pins=True` to leave unwired pins of box-drawn devices off the drawings. The lists keep them.
 7. A terminal that only the parent wires is left off the unit's own pages; its table lists it.
-9. Build, then read `fr.check(result)`. The last part of this page lists the findings that point at a missing item above.
+8. Build, then read `fr.check(result)`. The last part of this page lists the findings that point at a missing item above.
 
 Take each consumer's terminal inside the consumer's own block, since a terminal joins the block it is first taken in. A terminal shared by blocks adds no marker.
 
@@ -139,9 +134,7 @@ The block below applies each row to three relay blocks and reads the result.
 
 ```python
 def drawn(body):
-    """Build one cabinet; return the block names on each page and the finding codes."""
-    handles = {}
-
+    """Build one cabinet; return the block names on each drawn page and the finding codes."""
     @fr.unit(
         "cab",
         revision=1,
@@ -153,16 +146,18 @@ def drawn(body):
         number="C-1",
     )
     def cabinet(c):
-        handles.update(body(c))
+        body(c)
         return Cabinet()
 
     d = fr.design("demo_parts")
     d.add(cabinet, "U1")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=Path("cover.md"))
     result = fr.build(d, doc)
-    names = {handle.id: name for name, handle in handles.items()}
-    pages = sorted(rows(result.model, "layout.page"), key=lambda p: (p.drawing_set, p.number))
-    return [[names[g.group] for g in p.groups] for p in pages], [f.code for f in fr.check(result)]
+    pages = [
+        [f"F{d.rpartition('-K')[2]}" for row in page.rows for d in fr.derive.drawn_designations(result.model, row.devices) if "-K" in d]
+        for page in result.drawings.values()
+    ]
+    return pages, [f.code for f in fr.check(result)]
 
 
 def blocks(c, hint=None, count=3):
@@ -187,7 +182,7 @@ assert ordered == [["F2", "F3", "F1"]]
 
 The profile sets the numbers, and the hints set the page order.
 
-- **A profile reaches only its own unit.** The top design's profile does not reach a unit, and a unit with no profile of its own uses the house numbers. A unit or the top design has at most one profile, and a second one with other numbers raises `AuthorError`.
+- **A profile reaches only its own unit.** The top design's profile does not reach a unit, and a unit with no profile of its own uses the house numbers. A unit or the top design has at most one profile, and a second one with other values raises `AuthorError`.
 - **A keyword left out** keeps its house value.
 - **Order hints that form a cycle** give the ERROR finding `ORDER_HINT_CYCLE`, which names the file and line of each hint in the cycle.
 - **A chain names a box-drawn function only at its head or its tail.** A PLC channel or a supply output stands there and anchors the path at its pin. In the middle the build raises `fr.AuthorError` that says where box-drawn functions may stand.
@@ -215,7 +210,7 @@ def cycle(hints, g):
 draw(lambda c: numbers(c), top=lambda d: d.layout.profile(hide_unused_pins=True))  # the top design's profile reaches no unit
 
 try:
-    draw(lambda c: (c.layout.profile(), c.layout.profile()))
+    draw(lambda c: (c.layout.profile(hide_unused_pins=True), c.layout.profile(hide_unused_pins=False)))
 except Exception as error:
     assert type(error).__name__ == "AuthorError"
 else:

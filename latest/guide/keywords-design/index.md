@@ -119,11 +119,11 @@ A group block that holds only a connection draws nothing of its own. Put the dev
 
 ## `d.harness`
 
-Refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
+A harness is refused today with the ERROR `MATES_DISABLED` until it returns; the table gives the call's signature, not its availability.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`designation`](../harnesses/index.md#add-a-harness) | `None` | The part-less harness's tag. `None` numbers it and needs `name=`. | `d.harness("H1")` |
+| [`designation`](../authoring/index.md#add-a-harness) | `None` | The part-less harness's tag. `None` numbers it and needs `name=`. | `d.harness("H1")` |
 | `name` | `None` | The key a released number holds to. | `d.harness(None, name="main-loom")` |
 | [`location`](../authoring/index.md#name-a-place-and-a-group-block) | `...` | Where the harness stands. `None` gives it no place. | `d.harness("H1", location=None)` |
 | `external` | `False` | `True` flags the harness as by others. | `d.harness("H1", external=True)` |
@@ -172,14 +172,6 @@ Example: `fr.pair(x8[1:3], w3, b1.sig)`.
 ## `fr.parallel`
 
 `fr.parallel(*members)` takes the members to group, so a series puts each between the previous load and the next line. It connects nothing alone. A series wires it as a loop: the feed to the first member, then member to member, in the order you list them; designation order follows. Example: `fr.series(dc.plus, fr.parallel(h1.lamp, h2.lamp), dc.minus)`.
-
-## `fr.poles`
-
-`fr.poles(*functions, ...)` takes one-pole contacts of one device, in pole order, as one multi-pole element. A series wires the group.
-
-| keyword | default | effect | example |
-|---|---|---|---|
-| [`selector`](../series/index.md#contacts-that-switch-together) | `False` | `True` turns a changeover group's throws to the line side: a series enters at the throws, and the group draws turned. `False` keeps the line at the commons. It raises on a part that states a selector or a group that is not changeovers. | `q = fr.poles(k1.co_1, k1.co_2, k1.co_3, selector=True)` |
 
 ## `d.project`
 

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/api/fransys/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/api/fransys/">
       
       
       
@@ -1324,6 +1324,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guide/ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guide/AGENTS/" class="md-nav__link">
         
   
@@ -1811,17 +1838,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         parts_module
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#poles" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        poles
       </span>
     </span>
   </a>
@@ -2800,17 +2816,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#poles" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        poles
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#readability" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3670,12 +3675,6 @@ names give an empty Draft. Pass the result to <code>build</code> beside other dr
 <p>Detail: the text of the typed parts module for the libraries <code>sources</code> name.</p>
 <p>For typed part classes in your editor. Try <code>fr.design(...)</code> with an MPN string first.</p>
 <p>Does not write a file: <code>python -m fransys parts-module</code> does.</p>
-<h3 id="poles">poles</h3>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">poles</span><span class="p">(</span><span class="o">*</span><span class="n">functions</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">selector</span><span class="p">:</span> <span class="nb">bool</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Poles</span>
-</code></pre></div>
-<p>Core: Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.</p>
-<p>A changeover group gives <code>q.make</code> and <code>q.brk</code>; <code>selector=True</code> turns its throws to the line.
-Does not wire anything: a series wires the group.</p>
 <h3 id="readability">readability</h3>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">readability</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">BuildResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DrawnReading</span>
 </code></pre></div>
@@ -3994,7 +3993,7 @@ Does not pick a terminal for <code>X1[3]</code>: a number is explicit; <code>tak
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Throw</span>
 </code></pre></div>
 <p>One throw of changeovers in a series: line at the common, load at the throw.</p>
-<p>A selector (its throws on the line side, or a <code>fr.poles</code> group with <code>selector=True</code>) is
+<p>A selector (its throws on the line side) is
 entered at the throws and left at the commons. Several functions are one pole each, in order.</p>
 <p>Does not wire by itself: it stands in a <code>fr.series</code> call.</p>
 <h3 id="typeddevice">TypedDevice</h3>
@@ -4110,7 +4109,7 @@ one and returns the other.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

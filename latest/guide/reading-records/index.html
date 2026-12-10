@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/reading-records/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/reading-records/">
       
       
       
@@ -1417,6 +1417,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -1866,7 +1893,7 @@ reached as <code>fr.derive.NAME</code>.</p>
 <li><code>AspectNode</code> is a node in one aspect tree. Its fields are <code>id</code>, <code>key</code>, <code>aspect</code>, <code>parent</code> (an <code>AspectNode</code> id, or <code>None</code> at the root), <code>label</code>, <code>description</code> and <code>ext</code>. A <code>LOCATION</code> node with label <code>C1</code> is the place <code>+C1</code>. The table is <code>aspect_nodes</code>.</li>
 <li><code>Placement</code> puts one item at one aspect node. Its fields are <code>id</code>, <code>key</code>, <code>item</code>, <code>node</code> and <code>ext</code>. An item has at most one placement per aspect, so one item can have a product placement and a location placement. The table is <code>placements</code>.</li>
 <li><code>Boundary</code> marks a function as part of a unit's interface. Its fields are <code>id</code>, <code>key</code>, <code>unit</code>, <code>function</code>, <code>name</code> and <code>ext</code>. <code>name</code> is the field name the unit gave the function, or <code>None</code>. One function can be the boundary of several units. The table is <code>boundaries</code>.</li>
-<li><code>Port</code> is a connection point on a function. Its fields are <code>id</code>, <code>key</code>, <code>function</code>, <code>template</code>, <code>name</code>, <code>role</code>, <code>marking</code> and <code>ext</code>. <code>template</code> is <code>None</code> for a port without a part template. The <code>marking</code> field is the pin text printed on the drawing: <code>None</code> prints the port's name, an empty string prints nothing, and any other string prints as given.</li>
+<li><code>Port</code> is a connection point on a function. Its fields are <code>id</code>, <code>key</code>, <code>function</code>, <code>template</code>, <code>name</code>, <code>boundary</code>, <code>marking</code>, <code>pin_role</code>, <code>source_row</code> and <code>ext</code>. <code>template</code> is <code>None</code> for a port without a part template. The <code>marking</code> field is the pin text printed on the drawing: <code>None</code> prints the port's name, an empty string prints nothing, and any other string prints as given.</li>
 <li><code>PortBoundary</code> says which side of a unit boundary a port is on. Its members are <code>GENERIC</code>, <code>INTERNAL</code> and <code>EXTERNAL</code>. A terminal's two ports are <code>INTERNAL</code> (panel side) and <code>EXTERNAL</code> (field cable side). A port's <code>pin_role</code> is an <code>elecdef.PinRole</code> or <code>None</code>: a contact's ports are <code>COMMON</code>, <code>BREAK</code> (closed at rest) or <code>MAKE</code> (closed when operated), a protective earth pin is <code>PE</code>.</li>
 <li><code>Conductor</code> is a physical connection with exactly two ends. Its fields are <code>id</code>, <code>key</code>, <code>a</code>, <code>b</code>, <code>kind</code>, <code>carrier</code> (the item that carries it, or <code>None</code>) and <code>ext</code>. <code>a</code> and <code>b</code> are stored in id order, so they do not say a direction. The table is <code>conductors</code>.</li>
 <li><code>ConductorKind</code> says what realises a conductor. Its members are <code>WIRE</code>, <code>CORE</code>, <code>BRIDGE</code>, <code>BUSBAR</code>, <code>MOUNT</code>, <code>RAIL</code> and <code>LEAD</code>. <code>MOUNT</code>, <code>BUSBAR</code>, <code>RAIL</code> and <code>LEAD</code> are links: they close a net and are never wires.</li>
@@ -1891,7 +1918,7 @@ reached as <code>fr.derive.NAME</code>.</p>
 <p><code>fransys_model.derive</code> exports <code>UnitId</code>, <code>ItemId</code>, <code>FunctionId</code>, <code>PortId</code>, <code>DocumentId</code>, <code>NetId</code>, <code>ConductorId</code>, <code>AspectNodeId</code> and <code>UnitReleaseId</code>. Each is <code>Id[...]</code> of its record class. Annotate a value with the alias, so a module that only reads ids imports no record class. An output package reads sheets, documents and connector items through <code>DocumentRow</code>, <code>SheetRow</code>, <code>document_row</code>, <code>document_sheet</code>, <code>kind_sheet</code>, <code>schematic_page_ids</code> and <code>connector_item</code> of the same module, never through a record. <code>fr.derive</code> does not re-export them.</p>
 <h2 id="ratings-and-currents">Ratings and currents</h2>
 <ul>
-<li><code>fr.elecdef.Rating</code> says what a function or a part is rated for: <code>voltage</code>, <code>current</code> (each a tuple of <code>fr.elecdef.Range</code>, one per current kind in its <code>at</code>), <code>power_loss</code> and the other elecdef fields. A field is empty or <code>None</code> when the datasheet gives no value. A protective device's breaking figures are not in the <code>Rating</code>: they are the elecdef <code>Fuse</code> or <code>Breaker</code> of its <code>BlockFacet</code>. <code>fr.derive.Operating</code> holds <code>voltage</code>, <code>max_current</code> and <code>fault_current</code> as <code>Range</code> tuples and <code>fault_time_constant</code> and <code>capacity</code> as <code>Quantity</code>; read a figure with <code>.to(fr.elecdef.Unit.V).value</code>. The model checks the types only; comparing a rating with the plant is a check's job.</li>
+<li><code>fr.elecdef.Rating</code> says what a function or a part is rated for: <code>voltage</code>, <code>current</code> (each a tuple of <code>fr.elecdef.Range</code>, one per current kind in its <code>at</code>), <code>power_loss</code> and the other elecdef fields. A field is empty or <code>None</code> when the datasheet gives no value. A protective device's breaking figures are not in the <code>Rating</code>: they are the elecdef <code>Fuse</code> or <code>CircuitBreaker</code> of its <code>BlockFacet</code>. <code>fr.derive.Operating</code> holds <code>voltage</code>, <code>max_current</code> and <code>fault_current</code> as <code>Range</code> tuples and <code>fault_time_constant</code> and <code>capacity</code> as <code>Quantity</code>; read a figure with <code>.to(fr.elecdef.Unit.V).value</code>. The model checks the types only; comparing a rating with the plant is a check's job.</li>
 <li><code>port_potential_current</code> takes a model and a port. It returns the current kind, <code>AC</code> or <code>DC</code>, of the supply behind the port's potential. It returns <code>None</code> when the port has no potential rank, and it always returns <code>None</code> for protective earth, which belongs to no supply.</li>
 </ul>
 
@@ -1929,7 +1956,7 @@ reached as <code>fr.derive.NAME</code>.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

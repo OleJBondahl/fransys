@@ -49,8 +49,8 @@ and give layout the structure it draws. The detail calls in the table are for th
 | `X1[3]`, `.inner`, `.outer` | a terminal whose number or side is fixed: a published pinout, or several wires on one terminal |
 | `W1.core(BN, a, b)` | a core whose colour or number a termination plan fixes |
 
-`d.series` raises `has no pole pair: its part states no line side` when a part does not say which pin is the line
-side. Fix the part file (`side = "line"`, parts.md), or name the pins one by one in `d.series`. A real circuit that no
+`fr.series` raises `has no pole pair: its part states no line side` when a part does not say which pin is the line
+side. Fix the part file (`side = "line"`, parts.md), or name the pins one by one in `fr.series`. A real circuit that no
 core call can write is a gap in Fransys: report it with its smallest shape.
 
 ## Tasks
@@ -72,14 +72,14 @@ from `fransys.colours`.
 | read a function or pin | `Q1.coil`, `Q1["A1"]`, `Q1[2]` | authoring.md, read a function or pin |
 | add a terminal strip, take a terminal | `d.terminal_strip("X1", P.X, n)`, `X1[3]` | authoring.md, Strips and terminals |
 | a named, bridged run on a strip | `X1.run(label, n, bridged=True)` | authoring.md, Bridges |
-| bridge a set of auto-numbered terminals | `X1.run(label, bridged=True)`, then the run passed to each `d.series` | authoring.md, Bridges |
+| bridge a set of auto-numbered terminals | `X1.run(label, bridged=True)`, then the run passed to each `fr.series` | authoring.md, Bridges |
 | wire along a current path | `fr.series(a, b, c, wire=(BU, 0.75))` | series.md, wire along a current path |
 | branch inside a series | `fr.parallel(a, b)` | series.md, branch inside a series |
 | a branch across part of a path | a second `fr.series(split, ..., join, wire=...)` | series.md, Branch inside a series |
 | a series from one pin, or a branch looped at a fuse's line pins | `fr.series(k1.coil["A1"], a1.di_1)`, `fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)` | keywords-handles.md |
 | bridge adjacent plain terminals | `d.terminal_strip("X4", P.X, 6, bridged=(2, 6))` | authoring.md, Bridges |
 | a pinout the plan fixes, a swap or a bridge between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
-| add a cable | `d.cable("W1", P.X, length_m=)` in a `d.series`, which takes the next free core | series.md, Cables |
+| add a cable | `d.cable("W1", P.X, length_m=)` in a `fr.series`, which takes the next free core | series.md, Cables |
 | a signal pair through a cable, pin for pin | `fr.pair(a, cable, b)` | keywords-design.md, d.pair |
 | choose one core of a cable | `W1.core(BN, a, b)` | detail.md, W1.core |
 | name a wire colour | `from fransys.colours import BU`, then `wire=(BU, 0.75)` | series.md, Wire colours |
@@ -91,8 +91,8 @@ from `fransys.colours`.
 | name a place inside a place | `d.location("BATT", text, within="HOLD")` | authoring.md, A place inside a place |
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
 | list a function's pins in order | `fn.pins` | detail.md, W1.core |
-| plug a connector | `d.mate(a, b)` between two drawings; inside one drawing refused for now (`MATES_DISABLED`): draw a cable or wires | authoring.md, plug a connector |
-| add a harness | refused for now (`MATES_DISABLED`): use a cable | harnesses.md, add a harness |
+| plug a connector | `fr.mate(a, b)` between two drawings; inside one drawing refused for now (`MATES_DISABLED`): draw a cable or wires | authoring.md, plug a connector |
+| add a harness | refused for now (`MATES_DISABLED`): use a cable | harnesses.md |
 | group PLC modules in a rack | `d.rack` | authoring.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | authoring.md, request a PLC channel |
 | wire a path to a PLC channel | `fr.series(dc.plus, s1.make, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
@@ -117,7 +117,7 @@ from `fransys.colours`.
 | list the releases on disk | `fr.releases(root)` | build.md, Listing the releases |
 | read a built model | `fr.derive.<function>(model, ...)` | reading.md |
 | an easy and an efficient level | same calls, a function or a loop around them | examples.md, easy and efficient |
-| A full cabinet from strips, rails, PLC and cables | `@fr.unit` and `d.add`, with `d.series` for each path | examples.md, One full cabinet |
+| A full cabinet from strips, rails, PLC and cables | `@fr.unit` and `d.add`, with `fr.series` for each path | examples.md, One full cabinet |
 
 ## Install
 
@@ -212,7 +212,7 @@ fr.write(result, Path("out"))
 
 ### Moving from an older release
 
-- `moving-to-0.24.md`: the connection verbs that moved from `d.` to `fr.`, and the `just fr-verbs PATH` rewrite.
+- `moving-to-0.24.md`: the connection verbs that moved from `d.` to `fr.`.
 - `moving-to-0.23.md`: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.
 - `new-in-0.23.md`: what each 0.23 release added, newest first, with no change needed on your side.
 - `moving-to-0.22.md`: the elecdef `Rating`, the new `Operating` fields and `Current` from `fr.elecdef`.

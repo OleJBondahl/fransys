@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/parts/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/parts/">
       
       
       
@@ -1593,6 +1593,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -2515,10 +2542,10 @@ It prints its holder's designation and has no row or netlist line, and draws not
 <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"DEMO-BRIDGE-BAR-3P"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"f1_bar_b"</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">f1</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="a-cable-part-whose-cross-section-is-not-known">A cable part whose cross-section is not known</h2>
-<p>A <code>[cable_product]</code> table states <code>gauge_mm2</code> as a quoted number, <code>"1.5"</code>. A fitted cable with no known cross-section in any source states the literal <code>"unknown"</code>: <code>gauge_mm2 = "unknown"</code>. The cable list prints the word <code>unknown</code> (a <code>[words]</code> entry) in the gauge cell,. Add the number from the datasheet when it is known. A missing <code>gauge_mm2</code> key stays <code>FIELD_MISSING</code>.</p>
+<p>A <code>[cable_product]</code> table states <code>cross_section_mm2</code> as a quoted number, <code>"1.5"</code>. A fitted cable with no known cross-section in any source states the literal <code>"unknown"</code>: <code>cross_section_mm2 = "unknown"</code>. The cable list prints the word <code>unknown</code> (a <code>[words]</code> entry) in the cross_section cell,. Add the number from the datasheet when it is known. A missing <code>cross_section_mm2</code> key stays <code>FIELD_MISSING</code>.</p>
 <h2 id="how-many-conductors-a-terminal-point-takes">How many conductors a terminal point takes</h2>
 <p>A terminal part states the conductors each point takes in a <code>[connection]</code> table, <code>conductors_per_clamp = 2</code>. An unstated count is 1 for a terminal and 2 for a device pin.</p>
-<p>A point with more wires and cable cores than that is an ERROR, <code>POINT_OVERFILLED</code>. Bridges do not count. End the run on this pin, or loop through a terminal. A part that takes more, such as <code>DEMO-TB-2.5-TWIN</code>, also clears it.</p>
+<p>Bridges do not count. A build does not check the count yet: a design-rule check will (FUTURE).</p>
 <div class="highlight"><pre><span></span><code><span class="k">[connection]</span>
 <span class="n">conductors_per_clamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
 </code></pre></div>
@@ -2598,7 +2625,7 @@ It prints its holder's designation and has no row or netlist line, and draws not
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

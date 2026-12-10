@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/authoring/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/authoring/">
       
       
       
@@ -1550,6 +1550,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -2173,7 +2200,7 @@ Floating tags: every item call takes <code>None</code> for the tag and numbers t
 Pass <code>name=</code>, the identity a released number holds to; a floating call with no <code>name=</code> raises.
 An accessory takes its holder's designation, no number of its own.</p>
 <p><code>external=True</code> marks an item supplied by others. Every call that makes an item takes it: <code>d.device</code>,
-<code>d.terminal_strip</code>, <code>d.cable</code> and <code>d.harness</code>. <code>drawn_with=</code> names the unit whose PDF prints it (<code>documents.md</code>). The item has no BOM line. A strip's terminals are external
+<code>d.terminal_strip</code> and <code>d.cable</code>. <code>drawn_with=</code> names the unit whose PDF prints it (<code>documents.md</code>). The item has no BOM line. A strip's terminals are external
 with it; a cable's conductors carry no flag. Every drawing marks it: dashed boxes with "(by others)", dashed outlines round schematic symbols.</p>
 <p>An external device or strip may take <code>None</code> for its part, when only its terminal names are known. It needs a tag. A part-less device names its pins with <code>pins=</code>. A part-less strip offers only <code>.outer</code>: see <code>detail.md</code>, "Equipment others supply".</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># easy: group block</span>
@@ -2318,7 +2345,7 @@ A branch from the common feed is a second series; one looped at the line screws 
 (<code>units.md</code> covers a mate across a unit boundary).</p>
 <p>A mate between two drawings (two units, say) draws an OFF stub at each mated pin that names the partner pin. A mate inside one drawing, a function on two mates and a harness line are refused for now (<code>MATES_DISABLED</code>, an ERROR): draw the link as a cable or wires.</p>
 <h2 id="add-a-harness">Add a harness</h2>
-<p><code>d.harness("W5")</code> adds a harness item: see <code>harnesses.md</code>. Refused for now (<code>MATES_DISABLED</code>): its drawing has no correctness guarantee yet; use a cable.</p>
+<p>A harness (<code>d.harness</code>) is refused for now with <code>MATES_DISABLED</code>, an ERROR, as a cable screen is with <code>SCREEN_DISABLED</code>: its drawing has no correctness guarantee yet. Use a cable (<code>harnesses.md</code>).</p>
 <h2 id="request-a-plc-channel">Request a PLC channel</h2>
 <p><code>K1.coil.plc(fr.DO, "Pump run")</code> asks for a digital output named for the signal, and
 <code>.scale("%", raw=(4, 20), eng=("0", "266"))</code> scales an analogue one. The range reaches the Wago rack XML only.
@@ -2434,7 +2461,7 @@ adds a history line. Both are optional.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

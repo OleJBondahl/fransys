@@ -185,17 +185,6 @@ For typed part classes in your editor. Try `fr.design(...)` with an MPN string f
 
 Does not write a file: `python -m fransys parts-module` does.
 
-### poles
-
-```python
-def poles(*functions: object, selector: bool=False) -> Poles
-```
-
-Core: Group one-pole contacts of one device, in pole order, as one element drawn multi-pole.
-
-A changeover group gives `q.make` and `q.brk`; `selector=True` turns its throws to the line.
-Does not wire anything: a series wires the group.
-
 ### readability
 
 ```python
@@ -730,7 +719,7 @@ class Throw
 
 One throw of changeovers in a series: line at the common, load at the throw.
 
-A selector (its throws on the line side, or a `fr.poles` group with `selector=True`) is
+A selector (its throws on the line side) is
 entered at the throws and left at the commons. Several functions are one pole each, in order.
 
 Does not wire by itself: it stands in a `fr.series` call.

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/series/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/series/">
       
       
       
@@ -1517,6 +1517,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -2119,20 +2146,9 @@ After a supply the common is wired to the supply's poles.</p>
 <p>A selector part has its throws on the line side. The series enters it at its throws and draws it
 turned.</p>
 <h3 id="contacts-that-switch-together">Contacts that switch together</h3>
-<p><code>fr.poles(k1.co_1, k1.co_2, k1.co_3)</code> groups one-pole contacts of one device, in pole order, as one
-element. It draws as one multi-pole symbol, and each contact keeps its place in the coil's table.
-A changeover group gives <code>.make</code> and <code>.brk</code>. <code>selector=True</code> turns its throws to the line, here
-selecting supply A or B for M1:</p>
-<div class="highlight"><pre><span></span><code><span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">)</span>
-<span class="n">xa</span><span class="p">,</span> <span class="n">xb</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"XA"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">),</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"XB"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span>
-<span class="n">a</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">ac_supply</span><span class="p">(</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"230"</span><span class="p">,</span> <span class="n">xa</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">xa</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">xa</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">names</span><span class="o">=</span><span class="p">(</span><span class="s2">"A_L1"</span><span class="p">,</span> <span class="s2">"A_L2"</span><span class="p">,</span> <span class="s2">"A_L3"</span><span class="p">))</span>
-<span class="n">b</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">ac_supply</span><span class="p">(</span><span class="s2">"B"</span><span class="p">,</span> <span class="s2">"230"</span><span class="p">,</span> <span class="n">xb</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">xb</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">xb</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">names</span><span class="o">=</span><span class="p">(</span><span class="s2">"B_L1"</span><span class="p">,</span> <span class="s2">"B_L2"</span><span class="p">,</span> <span class="s2">"B_L3"</span><span class="p">))</span>
-<span class="n">qa</span><span class="p">,</span> <span class="n">qb</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"QA"</span><span class="p">,</span> <span class="s2">"DEMO-MCB-3P"</span><span class="p">),</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"QB"</span><span class="p">,</span> <span class="s2">"DEMO-MCB-3P"</span><span class="p">)</span>
-<span class="n">k1</span><span class="p">,</span> <span class="n">m1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"K1"</span><span class="p">,</span> <span class="s2">"DEMO-RLY-4CO-24"</span><span class="p">),</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"M1"</span><span class="p">,</span> <span class="s2">"DEMO-MOTOR-4KW"</span><span class="p">)</span>
-<span class="n">q</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">poles</span><span class="p">(</span><span class="n">k1</span><span class="o">.</span><span class="n">co_1</span><span class="p">,</span> <span class="n">k1</span><span class="o">.</span><span class="n">co_2</span><span class="p">,</span> <span class="n">k1</span><span class="o">.</span><span class="n">co_3</span><span class="p">,</span> <span class="n">selector</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">qa</span><span class="o">.</span><span class="n">element</span><span class="p">,</span> <span class="n">q</span><span class="o">.</span><span class="n">make</span><span class="p">,</span> <span class="n">m1</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="mf">2.5</span><span class="p">)</span>
-<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">qb</span><span class="o">.</span><span class="n">element</span><span class="p">,</span> <span class="n">q</span><span class="o">.</span><span class="n">brk</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="mf">2.5</span><span class="p">)</span>
-</code></pre></div>
+<p>Contacts of one coil that join pole k of one multi-pole device draw as one multi-pole symbol by
+themselves, and each contact keeps its place in the coil's table. Wire each pole with its own
+series, one per pole k: <code>fr.series(qa.element.pole(k), co.make, m1.motor.pole(k), wire=2.5)</code>.</p>
 <p>The pair below feeds a coil from a supply through a bridged run.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># easy: terminal strip and series</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
@@ -2342,7 +2358,7 @@ starts on no rail takes the rows the earlier series gave its net.</p>
 <h2 id="earth-pins">Earth pins</h2>
 <p><code>fr.earth(*pins)</code> declares the <code>PE</code> net; a wire to the PE terminal builds it. A unit has one <code>PE</code> net: each further <code>fr.earth</code> call in it adds its pins to that net.
 Call fr.earth before draft(); a later call raises.
-A device pin joined by <code>fr.earth</code> that ends no conductor draws the PE symbol. A PE terminal draws as a terminal with its wires and no symbol, unless its strip is flagged (<code>rail=True</code>). A terminal that only <code>fr.earth</code> joins is a spare (INFO): a terminal point needs its series wire. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
+A device pin joined by <code>fr.earth</code> that ends no conductor draws the PE symbol. A device pin that no drawn conductor reaches and <code>fr.earth</code> does not list draws no symbol. A PE terminal draws as a terminal with its wires and no symbol, unless its strip is flagged (<code>rail=True</code>). A terminal that only <code>fr.earth</code> joins is a spare (INFO): a terminal point needs its series wire. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
 An interface terminal that only <code>fr.earth</code> joins is an open boundary: set <code>interface=False</code> on it, or earth it in the parent with <code>fr.earth</code>.
 It names the cable and both counts; pick a cable with that many non-earth cores. A load with no PE port leaves the far end open, the near end on the strip's PE terminal. Connect PE with <code>fr.earth</code>; the mechanical drawing or the electrician decides where the wire runs physically. A single wire to a PE terminal is <code>fr.series(pin, pe[1], wire=...)</code>: see <code>detail.md</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
@@ -2391,7 +2407,7 @@ It names the cable and both counts; pick a cable with that many non-earth cores.
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

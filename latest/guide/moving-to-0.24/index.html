@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/moving-to-0.24/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/moving-to-0.24/">
       
       
       
@@ -1384,6 +1384,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -1794,7 +1821,8 @@
 <h2 id="unreleased">Unreleased</h2>
 <ul>
 <li>Class codes containing A (QA, MA, ...) are now accepted.</li>
-<li>BREAKING: the connection verbs move from the design to <code>fr</code>. <code>d.series</code>, <code>d.parallel</code>, <code>d.poles</code>, <code>d.mate</code>, <code>d.earth</code>, <code>d.pair</code> and <code>d.layout.order</code> raise and name the <code>fr</code> call: write <code>fr.series(...)</code>, <code>fr.parallel(...)</code>, <code>fr.poles(...)</code>, <code>fr.mate(...)</code>, <code>fr.earth(...)</code>, <code>fr.pair(...)</code> and <code>fr.layout.order(...)</code>. A verb reads its design from its handles, so it takes no design argument. A call whose handles come from two designs raises and names the design to reach through; a unit's interface strip counts as its container's. There is no alias. To rewrite your project, run <code>just fr-verbs PATH</code>: it lists each call it would move, and each it skips with the reason, then <code>just fr-verbs --apply PATH</code> moves them and adds <code>import fransys as fr</code> where it is missing. Only a name bound to a Design in the file moves; skipped calls are yours to fix by hand.</li>
+<li>BREAKING: the connection verbs move from the design to <code>fr</code>. <code>d.series</code>, <code>d.parallel</code>, <code>d.mate</code>, <code>d.earth</code>, <code>d.pair</code> and <code>d.layout.order</code> raise and name the <code>fr</code> call: write <code>fr.series(...)</code>, <code>fr.parallel(...)</code>, <code>fr.mate(...)</code>, <code>fr.earth(...)</code>, <code>fr.pair(...)</code> and <code>fr.layout.order(...)</code>. A verb reads its design from its handles, so it takes no design argument. A call whose handles come from two designs raises and names the design to reach through; a unit's interface strip counts as its container's. There is no alias. Rewrite each call by hand.</li>
+<li>BREAKING: <code>fr.poles</code> is gone. Wire each pole with <code>Fn.pole(n)</code>, one series per contact: <code>fr.series(qa.element.pole(k), co.make, m1.motor.pole(k))</code>.</li>
 <li>BREAKING: <code>fr.TRACE</code>, <code>ConductorKind.TRACE</code> and <code>ConductorKind.LEAD</code> are removed; <code>Scope.link(kind=)</code> takes only "mount" and "bus"; no replacement, no consumer used them. Board copper has no kind until PCB returns.</li>
 <li>BREAKING: these names change. There is no alias: rename each one in your code.</li>
 </ul>
@@ -1864,8 +1892,11 @@
 </tr>
 </tbody>
 </table>
-<p>The contact kind words change as the table says; a saved model holds the new words, and the listing holds no kind word. listing_version is 16. Rename the settings keys and any reader of the column.</p>
+<p>The contact kind words change as the table says; a saved model holds the new words, and the listing holds no kind word. listing_version is 17: 16 moved the bridge words (API-IEV-WORDS), 17 the cross-section key (IEC-RENAMES-1). Rename the settings keys and any reader of the column.</p>
 <p>A release folder's <code>baseline/model.json</code> keeps the old kind words; nothing reads that file back, so no folder needs a rebuild for this change.</p>
+<ul>
+<li>BREAKING: IEC terms replace three Fransys words (IEC-RENAMES-1). Part files: <code>gauge_mm2</code> is now <code>cross_section_mm2</code>; the author keyword <code>gauge=</code> is now <code>cross_section=</code>. A part file with <code>gauge_mm2</code> is refused, naming the new key (no alias); rename the key in each cable part. <code>PageKind.SHEET_INDEX</code> is now <code>PageKind.PAGE_INDEX</code> and its heading is "Pages"; <code>fr.derive.sheet_index_rows</code> is <code>page_index_rows</code>. The cable and wire list heading is "Cross-section mm2" and the CSV column <code>cross_section_mm2</code>. The finding code <code>LANE_TURNED</code> is gone (never raised). The public <code>fr.elecdef</code> (elecdef 0.9.0) renames <code>Breaker</code> to <code>CircuitBreaker</code> and <code>Throw</code> to <code>ContactCircuit</code>. Stored listings of version 16 and older still read; a stored model of schema 41 is refused by version: rebuild the release with <code>fr.release</code>.</li>
+</ul>
 
 
 
@@ -1901,7 +1932,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

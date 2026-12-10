@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/documents/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/documents/">
       
       
       
@@ -1467,6 +1467,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -2006,7 +2033,7 @@ needs no <code>d.project</code> for either; its Author cell prints <code>created
 <td>yes</td>
 </tr>
 <tr>
-<td><code>SHEET_INDEX</code></td>
+<td><code>PAGE_INDEX</code></td>
 <td>yes</td>
 <td>yes</td>
 </tr>
@@ -2037,11 +2064,11 @@ needs no <code>d.project</code> for either; its Author cell prints <code>created
 </tr>
 </tbody>
 </table>
-<p>Every preset also takes <code>PageKind.SHEET_INDEX</code>, a "Sheets" page after the notes that lists each
+<p>Every preset also takes <code>PageKind.PAGE_INDEX</code>, a "Pages" page after the notes that lists each
 drawing page with its title and its PDF page. It prints from two pages. The PDF is navigable and
-prints the same. Cross references and Sheets rows are invisible links. The outline lists pages and
+prints the same. Cross references and Pages rows are invisible links. The outline lists pages and
 devices. A page has one number: its place in its PDF, counted from 1 with the cover as page 1. Every reference,
-the Sheets page, the outline and the viewer print it. The title block prints it as <code>m of N</code>, with the
+the Pages page, the outline and the viewer print it. The title block prints it as <code>m of N</code>, with the
 PDF's page count.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
@@ -2318,7 +2345,7 @@ document's subject, as the unit example on this page does.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

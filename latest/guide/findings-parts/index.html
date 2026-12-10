@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/findings-parts/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/findings-parts/">
       
       
       
@@ -1336,6 +1336,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../AGENTS/" class="md-nav__link">
         
   
@@ -1792,8 +1819,8 @@
 <td>ERROR</td>
 <td>library load</td>
 <td>part author</td>
-<td><code>class_code</code> is not 1 to 3 uppercase letters, or contains I or O.</td>
-<td>Use 1 to 3 uppercase letters without I or O, such as <code>K</code> or <code>QA</code>. Write: class_code = "K"</td>
+<td><code>class_code</code> is not 1 to 3 uppercase letters, contains I or O, or is a code outside the designation scheme's class table.</td>
+<td>Use 1 to 3 uppercase letters without I or O, from the scheme's table, such as <code>K</code> or <code>QA</code>; the message lists the codes that share the first letter. Write: class_code = "K"</td>
 </tr>
 <tr>
 <td><a id="connector_marking_reused"></a>CONNECTOR_MARKING_REUSED</td>
@@ -1833,7 +1860,7 @@
 <td>library load</td>
 <td>part author</td>
 <td>A field typed as an enum holds a string that is no member of that enum.</td>
-<td>The field takes one of the values the message lists, spelled as the contract gives them. Write: kind = "load"</td>
+<td>The field takes one of the values the message lists, spelled as the contract gives them. Write: <subject> = one of <valid></td>
 </tr>
 <tr>
 <td><a id="facet_kind_mismatch"></a>FACET_KIND_MISMATCH</td>
@@ -2036,6 +2063,14 @@
 <td>A fuse, mcb, motor_breaker or rcd link is <code>protective</code>, an overload link is <code>conductive</code>, never <code>switched</code>. Write: kind = "protective"</td>
 </tr>
 <tr>
+<td><a id="protection_poles_split"></a>PROTECTION_POLES_SPLIT</td>
+<td>ERROR</td>
+<td>library load</td>
+<td>part author</td>
+<td>A part has two or more <code>protection</code> functions and no part-level <code>operated_by</code>: the poles of one protective device are split over functions.</td>
+<td>One function with N poles: merge the protection functions into one, with a port pair and a link per pole. Write: one <code>[[function]]</code> with kind = "protection" and ports 1..2N</td>
+</tr>
+<tr>
 <td><a id="protection_type_on_non_protection"></a>PROTECTION_TYPE_ON_NON_PROTECTION</td>
 <td>ERROR</td>
 <td>library load</td>
@@ -2184,7 +2219,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

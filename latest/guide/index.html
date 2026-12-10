@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.63/guide/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.64/guide/">
       
       
       
@@ -1522,6 +1522,33 @@
   
   
     <li class="md-nav__item">
+      <a href="./ordering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How Fransys sorts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="./AGENTS/" class="md-nav__link">
         
   
@@ -2121,8 +2148,8 @@ and give layout the structure it draws. The detail calls in the table are for th
 </tr>
 </tbody>
 </table>
-<p><code>d.series</code> raises <code>has no pole pair: its part states no line side</code> when a part does not say which pin is the line
-side. Fix the part file (<code>side = "line"</code>, parts.md), or name the pins one by one in <code>d.series</code>. A real circuit that no
+<p><code>fr.series</code> raises <code>has no pole pair: its part states no line side</code> when a part does not say which pin is the line
+side. Fix the part file (<code>side = "line"</code>, parts.md), or name the pins one by one in <code>fr.series</code>. A real circuit that no
 core call can write is a gap in Fransys: report it with its smallest shape.</p>
 <h2 id="tasks">Tasks</h2>
 <p>Each task has one spelling. <code>P</code> is a generated parts module or an MPN string; <code>BU</code> and <code>BN</code> come
@@ -2189,7 +2216,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>bridge a set of auto-numbered terminals</td>
-<td><code>X1.run(label, bridged=True)</code>, then the run passed to each <code>d.series</code></td>
+<td><code>X1.run(label, bridged=True)</code>, then the run passed to each <code>fr.series</code></td>
 <td>authoring.md, Bridges</td>
 </tr>
 <tr>
@@ -2224,7 +2251,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>add a cable</td>
-<td><code>d.cable("W1", P.X, length_m=)</code> in a <code>d.series</code>, which takes the next free core</td>
+<td><code>d.cable("W1", P.X, length_m=)</code> in a <code>fr.series</code>, which takes the next free core</td>
 <td>series.md, Cables</td>
 </tr>
 <tr>
@@ -2284,13 +2311,13 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>plug a connector</td>
-<td><code>d.mate(a, b)</code> between two drawings; inside one drawing refused for now (<code>MATES_DISABLED</code>): draw a cable or wires</td>
+<td><code>fr.mate(a, b)</code> between two drawings; inside one drawing refused for now (<code>MATES_DISABLED</code>): draw a cable or wires</td>
 <td>authoring.md, plug a connector</td>
 </tr>
 <tr>
 <td>add a harness</td>
 <td>refused for now (<code>MATES_DISABLED</code>): use a cable</td>
-<td>harnesses.md, add a harness</td>
+<td>harnesses.md</td>
 </tr>
 <tr>
 <td>group PLC modules in a rack</td>
@@ -2414,7 +2441,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>A full cabinet from strips, rails, PLC and cables</td>
-<td><code>@fr.unit</code> and <code>d.add</code>, with <code>d.series</code> for each path</td>
+<td><code>@fr.unit</code> and <code>d.add</code>, with <code>fr.series</code> for each path</td>
 <td>examples.md, One full cabinet</td>
 </tr>
 </tbody>
@@ -2501,7 +2528,7 @@ found an <code>ERROR</code>. A design with no document has nothing to draw, so <
 </ul>
 <h3 id="moving-from-an-older-release">Moving from an older release</h3>
 <ul>
-<li><code>moving-to-0.24.md</code>: the connection verbs that moved from <code>d.</code> to <code>fr.</code>, and the <code>just fr-verbs PATH</code> rewrite.</li>
+<li><code>moving-to-0.24.md</code>: the connection verbs that moved from <code>d.</code> to <code>fr.</code>.</li>
 <li><code>moving-to-0.23.md</code>: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.</li>
 <li><code>new-in-0.23.md</code>: what each 0.23 release added, newest first, with no change needed on your side.</li>
 <li><code>moving-to-0.22.md</code>: the elecdef <code>Rating</code>, the new <code>Operating</code> fields and <code>Current</code> from <code>fr.elecdef</code>.</li>
@@ -2541,7 +2568,7 @@ found an <code>ERROR</code>. A design with no document has nothing to draw, so <
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.63 documentation
+      Fransys 0.23.64 documentation
     </div>
   
   

@@ -51,7 +51,7 @@ def _reach(pairs: Iterable[Pair], ink: Collection[Pair], down: AbstractSet[PinRe
 
 def _grown(r: Refused, held: Mapping[PinRef, list[Pair]], ink: Collection[Pair], down: AbstractSet[PinRef]) -> Refused:
     """`r` with the far pins `held` names at each of its pins."""
-    pins = r.ends or ()
+    pins = r.ends
     return replace(r, ends=tuple(dict.fromkeys((*pins, *(far for p in pins for far in _reach(held.get(p, ()), ink, down))))))
 
 
@@ -67,10 +67,10 @@ def _spent(
     return {
         x: g.net
         for g in groups
-        for x in g.ends or ()
+        for x in g.ends
         if x not in withheld
         and x in fan_of
-        and all(_rides(x, p, fan_of, ink) for p in g.ends or ())
+        and all(_rides(x, p, fan_of, ink) for p in g.ends)
         and all((x, y) in pairs for a, y in far_ends if a == x and y in fan_of[x])
     }
 
@@ -88,9 +88,9 @@ def whole(
     for near, far in (pair for pair in far_ends if pair in pairs):
         held.setdefault(near, []).extend([(near, far)] * (far.sym in placed))
     lost = list(lost)
-    named = [r for r in lost if len(r.ends or ()) > 1 or any(p in held for p in r.ends or ())]
-    down = {p for r in named for p in r.ends or ()}
-    withheld = {p: r.net for r in lost for p in r.ends or ()}
+    named = [r for r in lost if len(r.ends) > 1 or any(p in held for p in r.ends)]
+    down = {p for r in named for p in r.ends}
+    withheld = {p: r.net for r in lost for p in r.ends}
     fan_of = fan_pins(fans)
     spent: dict[PinRef, str] = {}
     while True:  # a spent pin is no live partner: its lost pin's riders are named too, which can spend more; the set only grows
@@ -192,7 +192,7 @@ def restood(
     A stub end drops each far pin a group in `groups` already names, so a conductor a loss carries is named once (R2766 D).
     """
     kept = Counter(near for near, far in ink if (near, far) not in gone)
-    named = {(a, b) for r in groups for a in r.ends or () for b in r.ends or () if a != b}
+    named = {(a, b) for r in groups for a in r.ends for b in r.ends if a != b}
     out: list[Ref] = []
     for r in plan:
         again = r.kind in (RefKind.STUB, RefKind.COPY, RefKind.STAR)

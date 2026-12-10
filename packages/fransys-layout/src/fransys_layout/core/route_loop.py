@@ -64,7 +64,7 @@ def plan_of(cut: CutResult, placement: Placement, problem: PlacementProblem, los
     refs = fallback(cut, placement, (*groups, *apart))
     plan = arrowed(cut.spec.reference_plan, cut.flow.fans, cut.spec.pages, down.keys())
     stood = restood(plan, down.keys(), groups, gone, cut.spec.drawn)
-    lost_pins = {p for r in lost.values() for p in r.ends or ()}
+    lost_pins = {p for r in lost.values() for p in r.ends}
     withheld = frozenset(lost) | {lost_key(net, (pin,)) for pin, net in down.items() if pin not in lost_pins}
     return Plan(replace(cut, spec=replace(cut.spec, reference_plan=(*stood, *refs))), refs, withheld, apart)
 
@@ -116,7 +116,7 @@ def route_round(cut: CutResult, placement: Placement, problem: PlacementProblem,
     left = options.route_fallback_rounds
     while True:
         rnd = _stand(plan_of(cut, placement, problem, lost), placement, problem, options, (labels, memo))._replace(lost=tuple(lost.values()))
-        new = {k: r for r in rnd.routes.failed if r.ends and (k := lost_key(r.net, r.ends)) not in lost}
+        new = {k: r for r in rnd.routes.failed if (k := lost_key(r.net, r.ends)) not in lost}
         lost |= new
         labels = rnd.routes.labels
         if not new or not left:

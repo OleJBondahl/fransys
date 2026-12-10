@@ -208,12 +208,14 @@ def _assert_ink(built) -> int:
     return seen
 
 
+@pytest.mark.daily
 @pytest.mark.parametrize("loads", [0, 1, 3])
 def test_the_ink_of_every_supply_text_stands_in_its_slot_and_meets_nothing(tmp_path: Path, loads: int) -> None:
     """The two-rail plant (1 or 3 loads each) and the five-load PSU plant (0)."""
     assert _assert_ink(_two_rails(tmp_path, loads=loads) if loads else _build()) >= 2
 
 
+@pytest.mark.daily
 @pytest.mark.parametrize("name", CASE_PARAMS)
 def test_the_ink_of_every_supply_text_in_the_corpus_stands_in_its_slot_and_meets_nothing(name: str) -> None:
     """Every placement corpus build and the skid: a supply text meets nothing, so the pose must hold its slot (R1605)."""

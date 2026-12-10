@@ -27,7 +27,7 @@ ENV = "FRANSYS_BUILD_STORE"  # the store directory; `off` turns the store off
 ROOT = Path(__file__).resolve().parents[1]
 TREES = ("packages/*/src", "examples")  # the source trees; the corpus adds its own through `source_key(trees)` (placement_corpus.run)
 REGISTER_FILE = "register.jsonl"  # one line per ask of the run, appended by every worker (tests/_factory.py `_note_ask`)
-LAST_RUN = "shared-build-register-last.jsonl"  # the last full run's lines; `shared-build-scout` reads them
+LAST_RUN = "shared-build-register-last.jsonl"  # the last run's lines; `shared-build-scout` reads them
 WAIT_SECONDS = 900  # a lock older than this is a dead builder: raise, never build beside it
 
 _MADE: list[Path] = []  # the directory this process made
@@ -155,10 +155,10 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def pytest_unconfigure() -> None:
-    """Plugin: keep the run's register lines in `.fransys/`, then delete the directory this run made."""
+    """Plugin: keep the run's register lines beside its store, then delete the directory this run made."""
     for where in _MADE:
         if (asked := where / REGISTER_FILE).exists():
-            shutil.copy(asked, ROOT / ".fransys" / LAST_RUN)
+            shutil.copy(asked, where.parent / LAST_RUN)
         shutil.rmtree(where, ignore_errors=True)
         os.environ.pop(ENV, None)
     _MADE.clear()

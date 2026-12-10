@@ -57,6 +57,7 @@ _LOOKS = {
 #: read obstacles (MAC-B STOP, R404 R409, R416).
 
 
+@pytest.mark.daily
 @pytest.mark.private_input  # reads internal/ (R462)
 @pytest.mark.rule("ROUTING")
 @pytest.mark.parametrize("case", _CASES)

@@ -88,7 +88,7 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
         *over,
         *unaccounted(cut, placement, rnd, problem),
         *missed,
-        *announced((*handed(cut, placement, problem, (*cut.spec.reference_plan, *rnd.refs)), *rnd.refs)),
+        *announced((*handed(cut, placement, problem, (*cut.spec.reference_plan, *rnd.refs)), *rnd.refs), rnd.apart),
     )
     layout = CoreLayout(
         problem.area,

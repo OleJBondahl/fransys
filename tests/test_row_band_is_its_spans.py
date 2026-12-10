@@ -86,6 +86,7 @@ _LOOKS = {
 }  # SUPPLY-SLOT (R1605) + ID-TEXT-ORDER (R1628): mcc has 3 rows 8 G short of their spans (power symbol keepout; order-text ids); looks
 
 
+@pytest.mark.daily
 @pytest.mark.rule("PAGE-CUT")
 def test_every_row_band_is_the_extent_of_its_spans(request: pytest.FixtureRequest, misses: list[tuple[Any, ...]]) -> None:
     distinct = sorted(set(misses))

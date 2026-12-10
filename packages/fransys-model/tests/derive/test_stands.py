@@ -108,7 +108,7 @@ def test_rail_pins_stand_their_power_kind(model: Model) -> None:
     assert result[_port(model, "P1", "1")] is PowerKind.SUPPLY
     assert result[_port(model, "P3", "1")] is PowerKind.SUPPLY
     assert result[_port(model, "P1", "2")] is PowerKind.GROUND
-    assert result[_port(model, "M5", "PE")] is PowerKind.PE
+    assert {_port(model, tag, "PE") for tag in ("M4", "M5", "M6")}.isdisjoint(result)  # chained by authored wires: drawn wires, no earth symbol
 
 
 @pytest.mark.rule("G08-POWER")

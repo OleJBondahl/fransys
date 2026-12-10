@@ -9,7 +9,7 @@ from .outputs import Refused
 from .values import Finding, Ref, RefEnd, RefKind
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from .flow_values import CutResult
     from .outputs import Placement
@@ -22,11 +22,9 @@ def fallback(cut: CutResult, placement: Placement, lost: Iterable[Refused]) -> t
     column_of = {c.sym: col.id for col in cut.flow.columns for lane in col.lanes for c in lane.cells}
     out: list[Ref] = []
     for r in lost:
-        pins = r.ends or ()
-        if pins:
-            two = len(pins) > 1
-            ends = tuple(RefEnd(page_of[p.sym], column_of.get(p.sym) if two else None, p) for p in pins)
-            out.append(Ref(net_of_key(r.net), RefKind.TAG if two else RefKind.STUB, ends))
+        two = len(r.ends) > 1
+        ends = tuple(RefEnd(page_of[p.sym], column_of.get(p.sym) if two else None, p) for p in r.ends)
+        out.append(Ref(net_of_key(r.net), RefKind.TAG if two else RefKind.STUB, ends))
     return tuple(out)
 
 
@@ -37,10 +35,13 @@ def handed(cut: CutResult, placement: Placement, problem: PlacementProblem, draw
     return tuple(r for r in refs if (r.net, frozenset(e.pin for e in r.ends)) in shown)
 
 
-def announced(refs: Iterable[Ref]) -> tuple[Finding, ...]:
-    """One INFO WIRE_AS_REFERENCE per fallback reference, naming the net and the pins it stands at."""
+def announced(refs: Sequence[Ref], apart: Sequence[Refused] = ()) -> tuple[Finding, ...]:
+    """One INFO WIRE_AS_REFERENCE per reference of a lost conductor, naming the net and the pins it stands at.
+
+    The last `len(apart)` of `refs` stand for the cut's joins (`plan_of` puts them last): no route was lost there, so none is announced.
+    """
     out = []
-    for ref in refs:
+    for ref in refs[: len(refs) - len(apart)]:
         pins = ", ".join(f"{e.pin.sym}.{e.pin.pin}" for e in ref.ends if e.pin)
         text = f"net {ref.net} has no free path between {pins}, so it is drawn as a reference at each"
         out.append(Finding("WIRE_AS_REFERENCE", text, ref.ends[0].page, ref.net))

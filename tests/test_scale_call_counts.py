@@ -38,6 +38,7 @@ def builds() -> tuple[BuildCounts, BuildCounts]:
     return count_pair("build", 8, 16)
 
 
+@pytest.mark.daily
 def test_no_layout_code_object_grows_faster_than_2_5x_per_doubling(builds):
     # UNDO 1: tests/scale_counter.py, `_PASS_CODE = core_solve.__code__`
     #     -> `_PASS_CODE = (lambda: 0).__code__` (no pass is ever seen: the passes assert fails)

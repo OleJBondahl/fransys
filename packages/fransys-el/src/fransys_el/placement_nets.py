@@ -94,8 +94,10 @@ def nets_of(env: Env, syms: Sequence[Sym]) -> tuple[tuple[Net, ...], tuple[Skipp
     """Every net with two drawn ends, in the order of its first pin, and the nets left out."""
     lead_of = {sym: lead for lead, sym in env.ids.items()}
     unit_of = {s.id: home_unit(env.model, lead_of[s.id]) for s in syms}
-    # a power net is drawn by anchors (G08-POWER); a boundary rail terminal's wires and a split power group are nets of their own ends
-    found = [_net(env, ph.ports, unit_of) for ph in drawn_physical_nets(env.model) if port_power_kind(env.model, ph.ports[0]).name == "NONE"]
+    # a net with no wire pin is drawn by anchors (G08-POWER); a boundary rail terminal's wires and a split power group are nets of their own ends
+    found = [
+        _net(env, ph.ports, unit_of) for ph in drawn_physical_nets(env.model) if any(port_power_kind(env.model, p).name == "NONE" for p in ph.ports)
+    ]
     found += [_net(env, ends, unit_of) for ends in _wired_ends(env.model)]
     nets = sorted((n for n in found if isinstance(n, Net)), key=lambda n: _pin_key(n.pins[0]))
     # a lone port gives None: neither a Net nor a Skipped

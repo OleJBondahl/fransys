@@ -50,7 +50,7 @@ from fransys_layout.core.text_markers import (
     stagger,
     stand_ref,
 )
-from fransys_layout.core.values import Box, Bundle, CutEnd, Finding, MarkerBoxes, OutlineRoom, Pin, Ref, RefEnd, RefKind, StandClass
+from fransys_layout.core.values import Box, Bundle, CutEnd, Finding, MarkerBoxes, OutlineRoom, Pin, Ref, RefEnd, RefKind, StandClass, g_text
 
 from . import pipeline_fixtures
 from .conftest import MARKERS
@@ -344,8 +344,8 @@ def test_the_spilled_pair_overlaps_without_the_levels() -> None:
     assert not overlaps(_box_of(staggered[0]), _box_of(staggered[1]))
 
 
-@pytest.mark.parametrize(("kind", "drop"), [(RefKind.TAG, "the whole pair is dropped"), (RefKind.STUB, "this end is dropped")])
-def test_a_marker_with_no_slot_gives_the_room_demand_of_its_owner_and_its_finding_says_so(kind: RefKind, drop: str) -> None:
+@pytest.mark.parametrize("kind", [RefKind.TAG, RefKind.STUB])
+def test_a_marker_with_no_slot_gives_the_room_demand_of_its_owner_and_its_finding_says_so(kind: RefKind) -> None:
     """Layout-0559 (R436): a box off the page is no slot; the marker gives the room above its owner, never None. KI-912: its finding names
     the conductor, the unmet demand and what the drop costs."""
     ref = replace(_pair_ref(), kind=kind)
@@ -364,7 +364,8 @@ def test_a_marker_with_no_slot_gives_the_room_demand_of_its_owner_and_its_findin
     (found,) = _missed(ref, up, got)
     assert found.code == "MARKER_UNPLACED"
     assert "of net n for the conductor to T/1" in found.text
-    assert f"room demand of {ask.room} G on side {ask.side} of S stays unmet, {drop}" in found.text
+    assert found.text.endswith(f"room demand of {g_text(ask.room)} G on side {ask.side} of S stays unmet")
+    assert "dropped" not in found.text
 
 
 def test_a_marker_lifted_past_its_rows_band_stands_at_its_first_slot_and_asks_room() -> None:

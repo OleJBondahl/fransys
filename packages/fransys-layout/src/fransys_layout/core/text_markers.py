@@ -24,7 +24,7 @@ from .ref_kind import LONE_KINDS, kind_of
 from .row_extent import grid_up
 from .stand_fit import Limits, fit
 from .text_ends import bundle_nets, end_stand, legless_pins, mark_env, pin_keeps, who
-from .values import Box, Finding, RefKind, StandClass
+from .values import Box, Finding, RefKind, StandClass, g_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -313,7 +313,7 @@ def placed_marks(
 
 def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Standing]) -> list[Finding]:
     """MARKER_UNPLACED for each end of a stub or copy that found no slot, and one for an arrow or star (R1488)."""
-    lone = [_unplaced(m, k.ask, alone=kind_of(ref) in LONE_KINDS) for (m, _), k in zip(ps, got, strict=True) if k.marker is None and k.ask]
+    lone = [_unplaced(m, k.ask) for (m, _), k in zip(ps, got, strict=True) if k.marker is None and k.ask]
     return lone if kind_of(ref) in LONE_KINDS else lone[:1]
 
 
@@ -329,9 +329,7 @@ def _named(m: Marker) -> str:
     return f"{m.kind} marker at {m.end.sym}/{m.end.pin} of net {m.net}{far}"
 
 
-def _unplaced(m: Marker, ask: Demand, *, alone: bool) -> Finding:
-    """The finding names the conductor, the unmet room demand, and what the drop costs: one end, or the whole pair (R1566)."""
-    drop = "this end is dropped" if alone else "the whole pair is dropped, so no marker carries the conductor"
-    text = f"{_named(m)}: no place on its page; "
-    text += f"its room demand of {ask.room} G on side {ask.side} of {ask.owner} stays unmet, {drop}"
+def _unplaced(m: Marker, ask: Demand) -> Finding:
+    """The finding names the conductor and the room demand that no pass could grant (R1566)."""
+    text = f"{_named(m)}: no place on its page; its room demand of {g_text(ask.room)} G on side {ask.side} of {ask.owner} stays unmet"
     return Finding("MARKER_UNPLACED", text, m.page, f"{m.end.sym},{m.net}")

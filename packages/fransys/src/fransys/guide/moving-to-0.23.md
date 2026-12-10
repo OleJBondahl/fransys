@@ -4,6 +4,12 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](new-in-0.23.md).
 
+## New in 0.23.69
+
+- A marker alone on an overflowing page is no longer given up while the page can still widen.
+- The `MARKER_UNPLACED` message no longer says the marker was dropped, and prints its room in G.
+- Two earthed connector pins in series inside a group draw every connection again (a PE pair).
+
 ## New in 0.23.68
 
 - 0.23.67 was not published; 0.23.68 carries its changes.

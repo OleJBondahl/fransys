@@ -391,3 +391,21 @@ def test_widen_runs_again_while_a_page_is_over_and_ends_when_the_next_pass_fits(
     _, (_, _, _, found) = run(three_columns(), demand=2)
     assert found == ()
     assert len(calls) >= 2
+
+
+@pytest.mark.timeout(30)
+@pytest.mark.parametrize("rounds", [1, 3])
+def test_a_marker_only_problem_on_an_overflowing_page_is_never_given_up_while_widening_can_grow(monkeypatch, rounds: int) -> None:
+    """R5049: a marker room that leaves the page over was a give-up (MARKER_UNPLACED, pair dropped); widen goes on while the room grows, and ends."""
+    prob = three_columns()
+    cut = cut_of(prob, OPTS)
+    placement = placed_from(cut, prob, OPTS)
+    rnd = Round((), (), routed_from(cut, prob, OPTS), ())
+    ran: list[int] = []
+    over = Finding("PAGE_OVERFLOW", "over", 1, None, None, 0, ())
+    ask = Demand("", 0, 16, "c:a0", side="N")
+    monkeypatch.setattr(widen_module, "_marker_room", lambda p, *_: (replace(p), [ask], {}) if len(ran) < rounds else (p, [], {}))
+    monkeypatch.setattr(widen_module, "_widened", lambda c, pl, *_: (ran.append(1), (c, pl, (over,)))[1])
+    monkeypatch.setattr(widen_module, "route_round", lambda *_: rnd)
+    widen(cut, placement, rnd, prob, OPTS)
+    assert len(ran) == rounds + 1

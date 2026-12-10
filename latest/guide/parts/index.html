@@ -8,14 +8,14 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.66/guide/parts/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.68/guide/parts/">
       
       
       
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="../authoring/">
+        <link rel="next" href="../part-names/">
       
       
         
@@ -636,6 +636,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../part-names/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Part function names
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1843,7 +1870,7 @@
   <span class="md-ellipsis">
     
   
-  API
+  Rules and terms
 
     
   </span>
@@ -1856,6 +1883,119 @@
         
           <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
             <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Rules and terms
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Drawing rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/terms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Terms
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -2257,6 +2397,7 @@ list can come from a table or a file.</p>
 argument of <code>d.device</code>, not two spellings of one task. Use the typed object when you write the
 part by hand and want completion and checking, and the string when the MPN comes from data.
 Two parts with one MPN from two makers have no spelling in this release.</p>
+<p>Name a part's functions by role, then by kind (<code>part-names.md</code>).</p>
 <h2 id="the-typed-parts-module">The typed parts module</h2>
 <p>The generator writes one Python module for a library: a class per part, with its functions and
 pins as typed attributes. Your editor then completes <code>H1.lamp[1]</code> and flags a pin the part does
@@ -2472,7 +2613,6 @@ with <code>parent=</code>:</p>
 <span class="k">[function.signal]</span>
 <span class="n">signal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"di"</span>
 </code></pre></div>
-<p>Fransys warns (<code>SIGNAL_MISMATCH</code>) when a digital output, from a PLC channel or such a function, is wired to a PLC channel or signal function that is not a DI.</p>
 <h2 id="ratings-from-a-datasheet">Ratings from a datasheet</h2>
 <p>A part's rating fields are read straight off its datasheet. But a battery or cell datasheet
 often states its rating as a C-rate against the part's capacity rather than as a current: 1C
@@ -2625,7 +2765,7 @@ It prints its holder's designation and has no row or netlist line, and draws not
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.66 documentation
+      Fransys 0.23.68 documentation
     </div>
   
   

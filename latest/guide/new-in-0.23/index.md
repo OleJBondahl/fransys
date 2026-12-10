@@ -25,7 +25,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.49
 
-- A `kind = "signal"` function with `[function.signal]` states a control input or status output: a generic box pin, no PLC channel. A DO to a non-DI warns `SIGNAL_MISMATCH`.
+- A `kind = "signal"` function with `[function.signal]` states a control input or status output: a generic box pin, no PLC channel.
 - A contact figure may give a use category in `at` (`["AC", "AC-15"]`); `derive.part_function_rows` rows gain `signal`.
 - A strip terminal's tag tries more rungs for room; its `LABEL_NO_ROOM` names the strip.
 - Drawings move: a page-cut marker stands at its first slot in the page; a mate stub reserves no length on others' wires.

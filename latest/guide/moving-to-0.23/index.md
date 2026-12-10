@@ -2,6 +2,13 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](../new-in-0.23/index.md).
 
+## New in 0.23.68
+
+- 0.23.67 was not published; 0.23.68 carries its changes.
+- The docs site has a Rules and terms tab: Drawing rules (every rule the drawings follow) and Terms, generated from their sources.
+- A new guide page, `part-names.md`, names part functions in IEC words, by role then kind. Fransys checks no function name.
+- WARNING `SIGNAL_MISMATCH` is removed: it was an electrical check, and the later ERC returns it. The PLC binding check stays.
+
 ## New in 0.23.66
 
 - `hide_pe` hides only PE conductors and unflagged PE terminals again; a PE pin pair wired to a PE strip under `fr.earth` draws again (the 0.23.65 regression).

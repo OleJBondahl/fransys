@@ -175,6 +175,7 @@ fr.write(result, Path("out"))
 ### Writing a project
 
 - `parts.md`: loading and linting a part library, the typed parts module, and a part's rating.
+- `part-names.md`: how to name a part's functions: by role, then by kind, with one worked part file per shape.
 - `authoring.md`: places, functions, devices, strips, bridges, supplies and channels.
 - `series.md`: series, branches, changeovers, cables, wire colours and earth pins.
 - `units.md`: a unit's boundary, its revisions, and nesting one unit inside another.

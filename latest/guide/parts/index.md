@@ -28,6 +28,8 @@ argument of `d.device`, not two spellings of one task. Use the typed object when
 part by hand and want completion and checking, and the string when the MPN comes from data.
 Two parts with one MPN from two makers have no spelling in this release.
 
+Name a part's functions by role, then by kind (`part-names.md`).
+
 ## The typed parts module
 
 The generator writes one Python module for a library: a class per part, with its functions and
@@ -252,8 +254,6 @@ ports = [{ name = "REM", role = "generic" }]
 [function.signal]
 signal = "di"
 ```
-
-Fransys warns (`SIGNAL_MISMATCH`) when a digital output, from a PLC channel or such a function, is wired to a PLC channel or signal function that is not a DI.
 
 ## Ratings from a datasheet
 

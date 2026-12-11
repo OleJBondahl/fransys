@@ -18,7 +18,7 @@ from fransys_layout.core.outputs import PinXY, Placed, Refused, Trunk, Wire
 from fransys_layout.core.route import route_page
 from fransys_layout.core.route_env import Drawn, Rise, hard_keeps, lost_key
 from fransys_layout.core.route_fixed import Fixed, fixed_page
-from fransys_layout.core.route_guard import _meets, guard
+from fransys_layout.core.route_guard import _meets, _unfolded, guard
 
 from .route_fixtures import link_env
 from .test_route_guard_off_grid import X, _env_and_grid
@@ -162,8 +162,25 @@ def test_a_met_trunk_is_rerouted_as_one_tree_over_all_its_taps() -> None:
     out = guard(env, grid, drawn)
     joined = [w for w in out.wires if w.points[0] == (216, 136) and w.points[-1] != (216, 100)]
     assert joined, [w.points for w in out.wires]
-    assert any((200, 136) in (w.points[0], w.points[-1]) and (400, 136) in (w.points[0], w.points[-1]) for w in out.wires)
+    assert any((w.points[0], w.points[-1]) == ((200, 136), (400, 120)) for w in out.wires)
+    assert (400, 120) in [w.points[-1] for w in out.wires if w.kind == "drop"]  # no foot at (400, 136): the tree never runs back along a drop
     assert out.lost == ()
+
+
+def test_a_rerouted_tree_stays_on_a_foot_a_rise_is_aimed_at() -> None:
+    """A rise routed later ends at its target: the tree and the drop there are not cut back from it."""
+    env, grid, drawn = _trunk_of_three(wall=False)
+    rise = Rise("n", PinRef("C", "p"), (400, 100), (400, 136), "riser")
+    out = guard(env, grid, replace(drawn, rises=(rise,)))
+    assert [w.points[-1] for w in out.wires if w.points[-1] == (400, 136)] == [(400, 136)] * 2  # the tree and the drop
+
+
+def test_a_tree_end_is_not_cut_past_a_point_another_tree_wire_ends_on() -> None:
+    """A further wire stands on the stretch that runs back along a drop: the cut stops at it, so its pin stays on the net."""
+    drop = Wire("n", 1, ((400, 100), (400, 136)), "drop")
+    tree = (Wire("n", 1, ((200, 112), (400, 112), (400, 136)), "routed"), Wire("n", 1, ((384, 128), (400, 128)), "routed"))
+    wires, shorter = _unfolded(tree, {0: drop})
+    assert wires[0].points[-1] == shorter[0].points[-1] == (400, 128)
 
 
 def test_a_met_trunk_with_no_tree_hands_every_tap_to_the_reference_loop() -> None:

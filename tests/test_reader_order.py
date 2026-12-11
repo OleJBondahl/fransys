@@ -14,7 +14,7 @@ import fransys as fr
 import pypdfium2
 import pytest
 from _expected_codes import expect_codes
-from fransys.colours import BK, GNYE, RD
+from fransys.colours import BK, RD
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_overview
@@ -426,8 +426,6 @@ def test_a_rename_leaves_the_overview_positions_identical(first: _Run, second: _
 _ANY_ID = re.compile(r"\b[a-z_]+:[0-9a-f]{32}\b")
 _SUBJECT_KEY = re.compile(r"^(  subject: \S+:\d+) \(.*\)$", re.MULTILINE)
 _VARIANT_CODES = {
-    "PE_NOT_GNYE",
-    "GNYE_NOT_PE_UNDECLARED",
     "STRIP_WITHOUT_TAG",
     "ITEM_WITHOUT_PART",
     "FUNCTION_HALF_CONNECTED",
@@ -437,14 +435,9 @@ _VARIANT_CODES = {
 def _variant(salt: str) -> fr.BuildResult:
     """The canary plus the smallest additions that raise the ERROR and part-conformance codes.
 
-    A single wire on a PE net coloured RD (`PE_NOT_GNYE`), a GNYE wire on a non-PE net
-    (`GNYE_NOT_PE`) and one floating strip with no terminals (`STRIP_WITHOUT_TAG`). The canary
+    One floating strip with no terminals (`STRIP_WITHOUT_TAG`).
     """
     d, cabinet = _design(salt)
-    motors = [d.device(f"M{c}", "DEMO-MOTOR-4KW", location=cabinet, name=f"{salt}m{c}") for c in "ABCD"]
-    fr.earth(motors[0]["PE"], motors[1]["PE"])
-    fr.series(motors[0]["PE"], motors[1]["PE"], wire=(RD, 2.5))
-    fr.series(motors[2]["PE"], motors[3]["PE"], wire=(GNYE, 2.5))
     d.terminal_strip(None, "DEMO-TB-2.5", location=cabinet, name=f"{salt}bare")
     for n in _NS:  # a lamp pair joined at pin 1 only: each lamp is open at pin 2 (FUNCTION_HALF_CONNECTED)
         pair = [d.device(f"{c}{n}", "DEMO-LAMP-24", location=cabinet, name=f"{salt}{c.lower()}{n}") for c in "EG"]

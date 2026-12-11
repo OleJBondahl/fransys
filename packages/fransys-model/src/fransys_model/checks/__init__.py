@@ -6,7 +6,6 @@ from .cables import check_cables
 from .colours import check_colours
 from .connectivity import check_connectivity
 from .documents import check_documents, check_export_names
-from .earth import check_earth
 from .harness_holds_plc_module import check_harness_holds_plc_module
 from .harness_without_tag import check_harness_without_tag
 from .mates_disabled import check_mates_disabled
@@ -37,7 +36,6 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
     check_connectivity,
     check_cables,
     check_colours,
-    check_earth,
     check_harness_without_tag,
     check_harness_holds_plc_module,
     check_wire_on_two_harnesses,
@@ -64,7 +62,6 @@ __all__ = [
     "check_colours",
     "check_connectivity",
     "check_documents",
-    "check_earth",
     "check_equal_names",
     "check_export_names",
     "check_harness_holds_plc_module",

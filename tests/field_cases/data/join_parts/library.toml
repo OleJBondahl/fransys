@@ -1,0 +1,4 @@
+schema = 2
+name = "join-parts"
+version = "0.1.0"
+description = "Invented parts for two switch chains that join at one terminal."

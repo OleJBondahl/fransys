@@ -1,0 +1,15 @@
+schema = 2
+
+[part]
+mpn = "JOIN-SWITCH"
+manufacturer = "Generic"
+description = "Invented one-pole power switch"
+category = "electromechanical"
+class_code = "Q"
+
+[[function]]
+name = "main"
+kind = "contact_make"
+symbol = "make-contact"
+ports = [{ name = "A1", role = "generic", side = "line", symbol_port = "in" }, { name = "A2", role = "generic", side = "load", symbol_port = "out" }]
+links = [{ a = "A1", b = "A2", kind = "switched" }]

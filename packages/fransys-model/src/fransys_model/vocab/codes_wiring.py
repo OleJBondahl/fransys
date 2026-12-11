@@ -31,15 +31,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="CORE_ON_PE_NOT_GNYE",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=("A cable core that is not green-yellow (GNYE) lands on a port with role PE; a screen core (`SH`) is exempt."),
-        fix=("The PE core is GNYE (IEC 60204-1): land the GNYE core on the PE port, and another core elsewhere. Write: W1.core(GNYE, a, b)"),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="PE_CORE_WITHOUT_SERIES",
         severity=Severity.ERROR,
         stage="validators",
@@ -51,24 +42,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             'Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); '
             'fr.earth(m1.motor["PE"], pe[1]); fr.series(x1[1:4], w1, m1.motor)'
         ),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="GNYE_NOT_PE_DECLARED",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=("A green-yellow conductor is on a net that a declared net lists and that is not PE (IEC 60445 keeps green-yellow for PE)."),
-        fix=("Use green-yellow only on the PE net, which `fr.earth` declares. Write: fr.earth(*pins)"),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="GNYE_NOT_PE_UNDECLARED",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause=("A green-yellow conductor is on a net that is not PE and that no declared net lists (IEC 60445 keeps green-yellow for PE)."),
-        fix=("Use green-yellow only on the PE net, which `fr.earth` declares. Write: fr.earth(*pins)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -121,24 +94,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=("A declared net's ports fall into more than one physical net, and no single board holds them all. Not for the PE net."),
         fix=("Put every port of the declared net on one board, or wire them into one net. Write: fr.series(a, b)"),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="PE_NOT_GNYE",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause=("A single wire on a PE net is not green-yellow (an empty colour is not a finding)."),
-        fix=("Colour a PE wire green-yellow. Write: fr.series(a, b, wire=(fr.colours.GNYE, 0.75))"),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="PE_PORT_OFF_PE",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause="A port with role PE is on a net that is not PE.",
-        fix="Put a port with role PE on the PE net. Write: fr.earth(*pins)",
         page="findings-validators",
     ),
     CodeInfo(

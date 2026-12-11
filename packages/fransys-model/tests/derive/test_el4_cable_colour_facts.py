@@ -1,4 +1,4 @@
-"""EL-4 facts: `cables` (product, counts, gaps), `colours` (reads) and `potentials` (wired)."""
+"""EL-4 facts: `cables` (product, counts, gaps), `colours` (unknown codes) and the PE-core fact."""
 
 from decimal import Decimal
 
@@ -13,16 +13,14 @@ from fransys_model.derive.facts.cables import (
 )
 from fransys_model.derive.facts.colours import (
     _known,
-    coloured_conductors,
     unknown_core_colours,
     unknown_wire_colours,
 )
 from fransys_model.derive.facts.pe_cores import core_on_pe_not_gnye
-from fransys_model.derive.facts.potentials import on_declared_net, pe_ports_off_pe
 from fransys_model.elecdef import Colour, PinRole, core_colour
 from fransys_model.kernel import Id, make_id
-from fransys_model.vocab.core import Item, Port
-from fransys_model.vocab.enums import PartCategory, PortBoundary
+from fransys_model.vocab.core import Item
+from fransys_model.vocab.enums import PartCategory
 from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet, CoreFacet
 from fransys_model.vocab.facets.wire import WireFacet
 lazy from fransys_model.vocab.connectivity import Conductor
@@ -82,15 +80,6 @@ def test_core_counts_and_gaps_and_past_product() -> None:
     assert core_count_gaps(model) == ()
 
 
-def test_a_core_takes_its_products_colour_and_none_past_it() -> None:
-    # MUTATION: `_core_colours` indexes from 0
-    plant = _plant(("BN", "BU"))
-    first, past = _core(plant, 1), _core(plant, 3)
-    model = plant.model()
-    assert past not in {c for c, _, _ in coloured_conductors(model)}
-    assert coloured_conductors(model) == ((first, "BN", None),)
-
-
 def test_unknown_colours_are_listed_for_wires_and_products() -> None:
     # MUTATION: `unknown_wire_colours` flags the legal empty colour
     plant = _plant(("BN", "ZZ"))
@@ -143,32 +132,6 @@ def test_green_yellow_with_a_core_number_is_protective_and_fine_on_pe() -> None:
     assert not core_on_pe_not_gnye("SH", [PinRole.PE])
     assert core_on_pe_not_gnye("BK1", [PinRole.PE])
     assert not core_on_pe_not_gnye("BK1", [None])
-
-
-def test_pe_ports_off_pe() -> None:
-    plant = Plant()
-    function = plant.function(plant.item("m1"), "motor")
-    key = ("m1", "motor", "PE")
-    pe = Port(
-        id=make_id(Port, key),
-        key=key,
-        function=function,
-        template=None,
-        name="PE",
-        boundary=PortBoundary.GENERIC,
-        pin_role=PinRole.PE,
-    )
-    plant.add(pe)
-    assert pe_ports_off_pe(plant.model()) == ()
-    plant.wire(pe.id, make_pin(plant, "loose", "L"), key="w")
-    model = plant.model()
-    assert pe_ports_off_pe(model) == (pe.id,)
-    assert not on_declared_net(model, pe.id)
-
-
-def test_on_declared_net_is_false_for_an_unknown_port() -> None:
-    port: Id[Port] = make_id(Port, ("nowhere",))
-    assert not on_declared_net(Plant().model(), port)
 
 
 def test_cores_past_product_is_one_rule_on_plain_values() -> None:

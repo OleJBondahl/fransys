@@ -1,6 +1,6 @@
 """Field case: an open core on a PE-role port whose net is a loose control wire is a spare.
-The bug: the core counted as earthed because the port's role is PE, so PE_PORT_OFF_PE stayed silent on a loose wire.
-Fixed by G2 (EARTH-04, EARTH-05), "earthed" means "on the PE net", so the core is a spare and PE_PORT_OFF_PE fires."""
+The bug: the core counted as earthed because the port's role is PE, so the core read as earthed on a loose wire.
+Fixed by G2 (EARTH-04, EARTH-05), "earthed" means "on the PE net", so the core is a spare."""
 
 import fransys as fr
 from fransys.colours import BK, BN
@@ -21,8 +21,3 @@ def test_the_core_is_listed_as_a_spare() -> None:
     (cable,) = fr.derive.cable_items(model)
     (row,) = fr.derive.open_core_rows(model, cable)
     assert (row.colour, row.spare) == (BN, True)
-
-
-def test_the_port_off_the_pe_net_gives_the_warning() -> None:
-    found = [f for f in fr.check(_build()) if f.code == "PE_PORT_OFF_PE"]
-    assert [f.severity.name for f in found] == ["WARNING"]

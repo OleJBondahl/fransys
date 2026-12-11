@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from fransys_model.kernel import UnionFind
 
 from .errors import CoreError
+from .flow_values import facing, one_net
 from .values import PinRef, RefKind
 
 if TYPE_CHECKING:
@@ -68,7 +69,7 @@ def pairs(refs: Sequence[Ref], net_of: Mapping[PinRef, str]) -> set[Pair]:
     for r in refs:
         if r.kind in {RefKind.TAG, RefKind.ARROW}:
             out.update(permutations([e.pin for e in r.ends if e.pin], 2))
-            out.update((p, q) for a, b in permutations(r.ends, 2) for p in a.also for q in b.also if p in net_of and net_of[p] == net_of.get(q))
+            out.update((p, q) for a, b in permutations(r.ends, 2) for p in a.also for q in b.also if one_net((p, q), net_of))
     return out
 
 
@@ -99,15 +100,13 @@ def trunked(flow: FlowGraph, where: Mapping[str, int], net_of: Mapping[PinRef, s
 
 def through(cells: Sequence[Cell], net_of: Mapping[PinRef, str]) -> list[Pair]:
     """The pin pairs a cell's top and bottom pins make on one net: the page's wire passes through the cell."""
-    pins = [(PinRef(c.sym, c.top_pin), PinRef(c.sym, c.bottom_pin)) for c in cells if c.top_pin and c.bottom_pin]
-    return [(a, b) for a, b in pins if a in net_of and net_of[a] == net_of.get(b)]
+    return [pair for c in cells if c.top_pin and c.bottom_pin and one_net(pair := (PinRef(c.sym, c.top_pin), PinRef(c.sym, c.bottom_pin)), net_of)]
 
 
 def _laned(cells: Sequence[Cell], net_of: Mapping[PinRef, str]) -> list[list[PinRef]]:
     """The pin pairs a lane joins on its page: through a cell, and the lane wire between two consecutive cells."""
-    ends = [(PinRef(c.sym, c.top_pin) if c.top_pin else None, PinRef(c.sym, c.bottom_pin) if c.bottom_pin else None) for c in cells]
-    between = [(a[1], b[0]) for a, b in pairwise(ends)]
-    return [[a, b] for a, b in [*through(cells, net_of), *between] if a and b and a in net_of and net_of[a] == net_of.get(b)]
+    between = [pair for a, b in pairwise(cells) if (pair := facing(a, b)) and one_net(pair, net_of)]
+    return [list(pair) for pair in (*through(cells, net_of), *between)]
 
 
 def split(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind[str], conductors: Collection[Pair]) -> list[list[PinRef]]:

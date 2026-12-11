@@ -51,23 +51,6 @@ _HEADER = (
     "# here comes from lean_ceilings.py and lean_check.py.\n\n"
 )
 
-#: LC1's own worked example, hand-authored (Part A): the starting `[limits]`, this order's only.
-STARTING_LIMITS: dict[str, int] = {
-    "statements": 15,
-    "complexity": 8,
-    "branches": 12,
-    "module_code_lines": 300,
-    "docstring_lines": 5,
-    "surface_docstring_lines": 15,
-    "md_tokens": 5000,
-    "sentence_words": 30,
-}
-
-#: Hand-authored, ruled reasons verbatim; do not improvise different text.
-STARTING_EXEMPT: dict[str, str] = {
-    "packages/fransys-overview/src/fransys_overview/_vendor_cytoscape.py": ("generated (overview-0001)"),
-}
-
 
 def _load(name: str, filename: str) -> types.ModuleType:
     """Load `scripts/<filename>` under `name`, the way every other LEAN-GATES script does.
@@ -138,46 +121,23 @@ class Measurement:
     docstrings_measured: int
 
 
-def _assert_limits_match_checkers(limits: dict[str, int]) -> None:
-    """LC1's "one home": fail loudly on drift between `ceilings.toml` and a checker's constant.
-
-    `RUFF_SECTIONS`'s three thresholds and `DEFAULT_DOCSTRING_LINES_LIMIT` are still hardcoded
-    inside their own checkers, with no `limit=` parameter to route `[limits]` through (open item,
-    decision 0044) -- this assert is the stopgap until one of them changes.
-    """
-    checks = (
-        ("statements", lean_code_gates.RUFF_SECTIONS["PLR0915"][1]),
-        ("complexity", lean_code_gates.RUFF_SECTIONS["C901"][1]),
-        ("branches", lean_code_gates.RUFF_SECTIONS["PLR0912"][1]),
-        ("docstring_lines", lean_docstrings.DEFAULT_DOCSTRING_LINES_LIMIT),
-    )
-    for name, checker_default in checks:
-        if limits[name] != checker_default:
-            msg = (
-                f"ceilings.toml [limits].{name}={limits[name]} disagrees with the checker's own "
-                f"default {checker_default} -- update both together (LC1, decision 0044)"
-            )
-            raise ValueError(msg)
-
-
 def measure_all(root: Path, limits: dict[str, int]) -> Measurement:
     """One real run of every checker, `resolve_surface_names` shared, `limits` from `ceilings.toml`.
 
     Cheap AST-only checks (`nested_defs`, `module_code_lines`) run first, so a raise anywhere
     downstream (the ruff subprocess, the surface resolve, the markdown git scan) never wastes
-    the earlier work -- and, symmetrically, a raise here surfaces before any of the slower steps.
+    the earlier work. A `limits` key missing from `ceilings.toml` raises `KeyError` at its first
+    read, before any write.
     """
-    _assert_limits_match_checkers(limits)
-
     nested_defs = lean_code_shape.measure_nested_defs(root)
     module_code_lines = lean_code_shape.measure_module_code_lines(root, limit=limits["module_code_lines"])
 
-    ruff_sections = lean_code_gates.measure_ruff_sections(root)
+    ruff_sections = lean_code_gates.measure_ruff_sections(root, limits)
 
     entries = lean_surface.resolve_surface_names()
     surface_keys = lean_docstrings.surface_site_keys(entries=entries, root=root)
     surface_lengths = lean_docstrings.measure_surface_docstring_lines(limit=limits["surface_docstring_lines"], entries=entries, root=root)
-    docstring_lines = lean_docstrings.measure_docstring_lines(root, surface_keys)
+    docstring_lines = lean_docstrings.measure_docstring_lines(root, surface_keys, limits["docstring_lines"])
 
     surface_types = lean_surface_types.measure_surface_types(entries=entries)
     record_fields = lean_surface_types.measure_record_field_types(entries=entries)
@@ -215,21 +175,15 @@ def measure_all(root: Path, limits: dict[str, int]) -> Measurement:
     )
 
 
-def build_ceilings(existing: lean_ceilings.CeilingsFile | None, measured: dict[str, dict[str, int]]) -> lean_ceilings.CeilingsFile:
+def build_ceilings(existing: lean_ceilings.CeilingsFile, measured: dict[str, dict[str, int]]) -> lean_ceilings.CeilingsFile:
     """Merge fresh `measured` sections onto `existing`, never a from-scratch rewrite.
 
-    A fresh limits/exempt-only file when `existing` is `None`; either way, `limits` and `exempt`
-    are NEVER touched here (hand-authored, kept as-is) -- each numeric section in `measured` is
-    replaced wholesale by `lean_ceilings.first_run(measured[name], exempt=existing.exempt)`.
+    `limits` and `exempt` are NEVER touched here (hand-authored, kept as-is) -- each numeric
+    section in `measured` is replaced wholesale by `lean_ceilings.first_run(measured[name],
+    exempt=existing.exempt)`.
     """
-    if existing is None:
-        limits = dict(STARTING_LIMITS)
-        exempt = dict(STARTING_EXEMPT)
-    else:
-        limits = dict(existing.limits)
-        exempt = dict(existing.exempt)
-    sections = {name: lean_ceilings.first_run(measured[name], exempt=exempt) for name in measured}
-    return lean_ceilings.CeilingsFile(limits=limits, sections=sections, exempt=exempt)
+    sections = {name: lean_ceilings.first_run(measured[name], exempt=existing.exempt) for name in measured}
+    return lean_ceilings.CeilingsFile(limits=dict(existing.limits), sections=sections, exempt=dict(existing.exempt))
 
 
 def _write_ceilings(path: Path, file: lean_ceilings.CeilingsFile) -> None:
@@ -301,7 +255,7 @@ def cmd_hard(root: Path, ceilings_path: Path) -> int:
     surface_violations = lean_docstrings.check_surface_docstrings(limit=ceilings.limits["surface_docstring_lines"], root=root)
     surface_hard = tuple(v for v in surface_violations if v.reason in ("missing", "no def node found"))
     surface_keys = lean_docstrings.surface_site_keys(root=root)
-    banned = lean_docstrings.banned_section_sites(root, surface_keys)
+    banned = lean_docstrings.banned_section_sites(root, surface_keys, ceilings.limits["docstring_lines"])
 
     findings = False
     for site in unreasoned:
@@ -404,10 +358,9 @@ def cmd_lower(root: Path, ceilings_path: Path) -> int:
 
 
 def cmd_first_run(root: Path, ceilings_path: Path) -> int:
-    """`first-run`: LC6 step 3's baseline writer, a merge onto any file, never a rewrite."""
-    existing = lean_ceilings.load_ceilings(ceilings_path) if ceilings_path.exists() else None
-    limits = dict(existing.limits) if existing is not None else dict(STARTING_LIMITS)
-    measurement = measure_all(root, limits)
+    """`first-run`: LC6 step 3's baseline writer, a merge onto the existing `ceilings.toml`, never a rewrite."""
+    existing = lean_ceilings.load_ceilings(ceilings_path)
+    measurement = measure_all(root, existing.limits)
     new_file = build_ceilings(existing, measurement.sections)
     _write_ceilings(ceilings_path, new_file)
     return 0

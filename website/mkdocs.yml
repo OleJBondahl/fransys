@@ -1,24 +1,29 @@
-# The docs site config (decision 0105). Zensical (experimental) and Material for MkDocs both read it.
+# The docs site config (decision 0105). Zensical (experimental) reads it.
 # `internal/scripts/build_site.py` copies it to .fransys/mkdocs.yml (the project root: Zensical keeps site_dir
 # inside it) and appends the `nav:` it generates. Pages are staged into .fransys/site-src/.
 site_name: Fransys
 site_url: https://olejbondahl.github.io/fransys/
-repo_url: https://github.com/OleJBondahl/fransys
 docs_dir: site-src
 site_dir: site
 use_directory_urls: true
-extra:
-  announce: "Beta: the API may change between minor versions until 1.0.0."
 extra_css:
   - extra.css
 
 theme:
   name: material
   custom_dir: overrides
+  font: false # Inter and JetBrains Mono are vendored in assets/fonts (extra.css)
   logo: assets/fransys-wordmark-white.svg
   favicon: assets/fransys-icon.svg
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
+    - navigation.indexes
+    - navigation.path
+    - navigation.top
+    - navigation.footer
+    - toc.follow
     - search.highlight
     - content.code.copy
   palette:
@@ -33,11 +38,19 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
 
+# Not `repo_url`: it adds the header widget, which asks api.github.com (DS14).
+extra:
+  repository: https://github.com/OleJBondahl/fransys
+
 plugins:
   - search
 
 markdown_extensions:
   - admonition
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
   - tables
   - pymdownx.highlight
   - pymdownx.superfences

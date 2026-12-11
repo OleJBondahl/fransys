@@ -53,7 +53,7 @@ def test_every_drawn_symbol_is_held_and_the_trunk_wired_box_is_a_card_holding_th
         for col_id in b.columns:
             held |= {c.sym for col in flow.columns if col.id == col_id for ln in col.lanes for c in ln.cells}
     assert set(flow.drawn) - held == set()
-    assert [(b.kind, b.anchor, b.columns) for b in blocks if b.kind == "card"] == [("card", "K", ("c:T1",))]
+    assert [(b.kind, b.anchor, b.columns) for b in blocks if b.kind == "box"] == [("box", "K", ("c:T1",))]
 
 
 def test_a_flow_with_every_symbol_in_its_cells_has_no_finding() -> None:

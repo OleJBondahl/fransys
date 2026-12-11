@@ -2,7 +2,7 @@
 
 Covers the fixed "current truth" file set only (LC4: DESIGN.md, `docs/design/*.md`, every md under
 `packages/*/docs/`, every CLAUDE.md and README, ROADMAP, `docs/contracts/` and the
-consumer guide) -- never
+consumer guide and `website/*.md`) -- never
 `docs/decisions/`, `docs/specs/`, `docs/reviews/` or `docs/archive/` (history, read by id).
 
 Not a package module (loaded by file path, never imported): lives under root `scripts/`, loaded by
@@ -33,6 +33,7 @@ _PATTERNS: tuple[str, ...] = (
     "packages/*/README.md",
     "packages/*/docs/*.md",
     "packages/fransys/src/fransys/guide/*.md",
+    "website/*.md",
 )
 
 # git's ls-files glob crosses "/" (unlike a shell glob), so "packages/*/README.md" also matches
@@ -147,6 +148,7 @@ def opening_paragraph_violations(files: Iterable[Path], root: Path) -> tuple[Pat
 
 _FENCE_RE = re.compile(r"^\s*```")
 _INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+_LINK_RE = re.compile(r"\[([^\]\n]*)\]\([^)\n]*\)")
 _TABLE_SEPARATOR_RE = re.compile(r"^[\s|:-]+$")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
@@ -162,7 +164,7 @@ def _is_table_row(line: str) -> bool:
 
 
 def _measurable_text(text: str) -> str:
-    """`text`'s lines with fenced code, headings and table rows dropped, inline code stripped.
+    """`text`'s lines with fenced code, headings and table rows dropped, inline code stripped, links kept as their text.
 
     Surviving lines are joined by a single space, which turns LC4's "line's end" sentence
     terminator into an ordinary whitespace one for `_SENTENCE_SPLIT_RE`.
@@ -178,7 +180,7 @@ def _measurable_text(text: str) -> str:
             continue
         if _is_table_row(line) or (index > 0 and _is_table_row(lines[index - 1])):
             continue
-        kept.append(_INLINE_CODE_RE.sub(" ", line))
+        kept.append(_LINK_RE.sub(r"\1", _INLINE_CODE_RE.sub(" ", line)))
     return " ".join(kept)
 
 

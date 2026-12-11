@@ -49,7 +49,7 @@ class _Trial:
         """row_width of the card holding `cols` (in pin order) on the trial edges."""
         block = Block(
             "trial",
-            "card",
+            "box",
             self.box.unit,
             tuple(cols),
             self.box.id,

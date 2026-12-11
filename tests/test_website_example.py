@@ -1,4 +1,4 @@
-"""`website/example.py`, the home page's script, still builds and writes its PDF.
+"""The Get started page's script, which the home page shows, still builds and writes its PDF.
 
 One full build, and the only one in this module, so it takes the few seconds a layout and a PDF
 cost: the test would prove nothing with a stubbed build, since a name the surface lost only
@@ -8,26 +8,36 @@ import csv
 import runpy
 import subprocess
 import sys
+from importlib.resources import files
 from itertools import pairwise
-from pathlib import Path
 
 import fransys as fr
+import pytest
+from site_markdown import script_of
 
 from fransys_layout.core import through
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "website" / "example.py"
+SCRIPT = script_of(files("fransys").joinpath("guide", "get-started.md").read_text(encoding="utf-8"))
 MAX_LINES = 50
 
 
+@pytest.fixture
+def example(tmp_path):
+    """The script saved as `starter.py`, as the page says."""
+    path = tmp_path / "starter.py"
+    path.write_text(SCRIPT, encoding="utf-8")
+    return path
+
+
 def test_example_stays_short():
-    """The home example stays at 50 lines or fewer (raised from 30 for the cabinet unit)."""
-    assert len(EXAMPLE.read_text(encoding="utf-8").splitlines()) <= MAX_LINES
+    """The home script stays at 50 lines or fewer (raised from 30 for the cabinet unit)."""
+    assert len(SCRIPT.splitlines()) <= MAX_LINES
 
 
-def test_example_writes_a_pdf_into_out(tmp_path):
+def test_example_writes_a_pdf_into_out(tmp_path, example):
     """Run in a fresh folder, the script exits 0 and leaves a PDF under `out/`."""
     run = subprocess.run(  # noqa: S603  runs the repo's own example script
-        [sys.executable, str(EXAMPLE)],
+        [sys.executable, str(example)],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -38,10 +48,10 @@ def test_example_writes_a_pdf_into_out(tmp_path):
     assert list((tmp_path / "out").glob("*.pdf"))
 
 
-def test_example_builds_with_no_error_and_no_warning(tmp_path, monkeypatch):
+def test_example_builds_with_no_error_and_no_warning(tmp_path, monkeypatch, example):
     """The cabinet unit has its title and number, so the build holds no ERROR or WARNING."""
     monkeypatch.chdir(tmp_path)
-    result = runpy.run_path(str(EXAMPLE))["result"]
+    result = runpy.run_path(str(example))["result"]
     severe = [f.code for f in fr.check(result) if f.severity in (fr.Severity.ERROR, fr.Severity.WARNING)]
     assert severe == []
     struck = [
@@ -54,10 +64,10 @@ def test_example_builds_with_no_error_and_no_warning(tmp_path, monkeypatch):
     assert struck == []
 
 
-def test_cabinet_bom_holds_no_field_device_and_x1_rows_end_in_pe(tmp_path, monkeypatch):
+def test_cabinet_bom_holds_no_field_device_and_x1_rows_end_in_pe(tmp_path, monkeypatch, example):
     """The motor and cable stand in the top design; X1 ends in a PE run and part (acc 8)."""
     monkeypatch.chdir(tmp_path)
-    result = runpy.run_path(str(EXAMPLE))["result"]
+    result = runpy.run_path(str(example))["result"]
     out = tmp_path / "unit"
     fr.write(result, out, unit="motor-starter")
     bom = (out / "data" / "motor-starter-v1.1-bom.csv").read_text(encoding="utf-8")

@@ -1,13 +1,15 @@
 {% extends "base.html" %}
-{% block announce %}{{ config.extra.announce }}{% endblock %}
 {% block extrahead %}
 {% if page and page.url is defined %}
 <link rel="alternate" type="text/markdown" href="{{ base_url }}/{{ page.url }}index.md">
+<link rel="describedby" type="text/plain" href="{{ base_url }}/llms.txt">
 {% endif %}
 {% endblock %}
 {% block content %}
-{{ super() }}
 {% if page and page.url is defined %}
-<p class="markdown-copy"><a href="{{ base_url }}/{{ page.url }}index.md">Markdown copy of this page</a></p>
+{% set copy = '<p class="markdown-copy"><a href="' ~ base_url ~ '/' ~ page.url ~ 'index.md">Markdown copy of this page</a></p>' %}
+{{ super() | replace("</h1>", "</h1>" ~ copy) | safe }}
+{% else %}
+{{ super() }}
 {% endif %}
 {% endblock %}

@@ -43,7 +43,7 @@ def laned_stub(fan: Fan) -> bool:
 def _first_row(fan: Fan, plan: PagePlan) -> int | None:
     """The first row of the page that holds a column or card the fan attaches to: where its cross-document stub stands (CL2b)."""
     cols = {a.column for a in (*fan.drivers, *fan.legs)}
-    cards = {block_id("card", a.pin.sym) for a in (*fan.drivers, *fan.legs) if a.column is None}
+    cards = {block_id("box", a.pin.sym) for a in (*fan.drivers, *fan.legs) if a.column is None}
     return next((k for k, row in enumerate(plan.rows) if cols.intersection(row.columns) or cards.intersection(row.blocks)), None)
 
 

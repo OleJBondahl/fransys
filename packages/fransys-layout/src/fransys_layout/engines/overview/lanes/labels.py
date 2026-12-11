@@ -3,6 +3,7 @@
 from itertools import pairwise
 lazy from collections.abc import Sequence
 
+from fransys_layout.core import grid_up
 from fransys_layout.engines.overview.sizes import TEXT_LEAD
 from fransys_layout.geometry import WIRING_GRID as G
 from fransys_layout.geometry import Box, overlaps
@@ -36,7 +37,7 @@ def _spots(points: tuple[Point, ...], text_height: int, width: int) -> list[tupl
     return [
         (
             (a.x + b.x) // 2 // G * G,
-            (a.y - gap) // G * G if above else -(-(a.y + gap) // G) * G,
+            (a.y - gap) // G * G if above else grid_up(a.y + gap, G),
             max(0, (abs(b.x - a.x) - width) // 2) // G * G,
         )
         for above in (True, False)

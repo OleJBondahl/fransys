@@ -11,6 +11,9 @@ from _field_designs import fc_design
 from _model_build_cover import cabinet_document, unit_document
 from fransys.colours import BK, BU
 
+from fransys_model.derive.stub_text import off_stub_text
+from fransys_model.layout import LinkMarker, layout_of
+
 
 @folded
 def _built() -> fr.BuildResult:
@@ -69,3 +72,5 @@ def test_a_motor_cabled_from_a_three_pole_overloads_strips_draws_its_bundle_stub
     expect_codes(built, "UNPRINTED_SET")  # the document prints only the motor unit's location
     assert [f.message for f in built.findings if f.code == "PLACEMENT_PROBLEM"] == []
     assert "DRAWN_READ_INCOMPLETE" not in {f.code for f in built.findings}
+    stubs = [m for m in layout_of(built.model, LinkMarker).values() if len(m.pairs) == 3]  # one stub for the whole line
+    assert [(m.width, m.height, off_stub_text(built.model, m)) for m in stubs] == [(91, 48, ("-W1 → +ROOM-CS-X4",) * 3)]

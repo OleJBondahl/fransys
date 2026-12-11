@@ -1,27 +1,34 @@
 # Fransys
 
-Fransys is a Python toolkit for electrical cabinet and harness design. You write the design as a short Python script against a part library, and Fransys checks it as it builds. From that one model it produces the schematic PDF, the parts, terminal, cable and PLC lists, and the KiCad and WAGO exports.
+Fransys turns a short Python script into the schematic, the lists and the exports of an electrical cabinet or harness. Beta until 1.0.
 
---8<-- "site-src/guide/index.md:install"
+- Write devices, wires and cables as Python calls against a part library.
+- Fransys checks the design as it builds, and an error stops the export.
+- Pages are drawn for you, with IEC 60617 symbols and IEC 81346 designations.
+- Parts, terminal, cable and PLC lists, KiCad and WAGO exports come from the same model.
 
-## An example
+<div class="fr-hero" markdown>
+<div markdown>
 
-This script builds a small motor starter from the demo parts and writes its PDFs into `out/`.
+--8<-- "site-src/guide/get-started.md:script"
 
-```python
---8<-- "snippets/example.py"
-```
+</div>
+<div markdown>
 
-The first schematic page of that PDF:
+<!-- sheet-1 -->
 
-[![The motor starter's first schematic page](assets/home.png)](assets/home.png)
+</div>
+</div>
 
-## Where next
+<div class="fr-cards" markdown>
 
-- [The guide](guide/index.md): every consumer task with its one spelling.
-- [The part-file contract](contracts/part-file.md): how a part library is written.
-- [The examples gallery](examples/index.md): whole designs, their PDFs and exports.
-- [The API reference](api/index.md): every name the public surface exports.
-- [The repository](https://github.com/OleJBondahl/fransys).
+- [**Get started** From an empty folder to your first schematic PDF.](guide/get-started.md)
+- [**Guides** Every task with its one spelling.](guide/index.md)
+- [**Examples** Whole designs with their sheets and exports.](examples/index.md)
+- [**Reference** Every name the public surface exports.](api/index.md)
+
+</div>
+
+Agents: read [llms.txt](llms.txt).
 
 Fransys is released under the MIT licence.

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 from electrical_symbols import MARKER_FACING
 from fransys_layout.core import LONE_KINDS, MarkerBoxes
-from fransys_model.derive import far_pins, stub_far, stub_text_at, target_lines
+from fransys_model.derive import far_pins, stub_far, stub_texts, target_lines
 
 from .placement_ids import pin_ports
 from .placement_views import marker_boxes
@@ -49,7 +49,7 @@ def _texts(model: Model, unit: Id[Unit] | None, ports: Sequence[Id[Port]]) -> li
     reach = far_pins(model, ports)
     fars = list(dict.fromkeys(far for _, far in reach))
     ends = [end for far in fars for end in stub_far(model, ports, [far])] if reach else stub_far(model, ports)[:1]
-    lines = [stub_text_at(model, unit, end, north=False) for end in ends]
+    lines = stub_texts(model, unit, ends, north=False)
     return ["\n".join(lines)] if lines else []
 
 
@@ -61,7 +61,7 @@ def _lines(
     found: dict[tuple[PinRef, PinRef], list[str]] = {}
     for near in set(pins):
         for far in dict.fromkeys(pin_of[f] for _, f in far_pins(model, ports.get(near, ())) if f in pin_of):
-            found[near, far] = [stub_text_at(model, unit, end, north=False) for end in stub_far(model, ports[near], ports[far])]
+            found[near, far] = list(stub_texts(model, unit, stub_far(model, ports[near], ports[far]), north=False))
     return found
 
 

@@ -233,6 +233,7 @@ from .indexes import Indexes, build_indexes
 from .instance_tag import unit_system_designation
 from .item_boxes import box_port_text, item_box_views
 from .kinds import cdp_kind, item_kind, item_role, signal_kind
+from .layered import layered
 from .library_grid import font_family, mm_per_division
 from .line_fact import draws_as_line, line_conductors
 from .line_text import line_designation, line_stub_line
@@ -323,7 +324,7 @@ from .plc_tables import plc_tables
 from .plc_words import plc_list_rows, signal_word
 from .pole_gangs import pole_gangs
 from .potential import port_potential_current, port_potential_rank
-from .power import has_hidden_end, is_pe_conductor, is_rail_terminal, port_power_kind, power_kind
+from .power import is_earthed_or_hidden, is_pe_conductor, is_rail_terminal, port_power_kind, power_kind
 from .printed_power import port_power_text, power_text
 from .printed_sets import document_drawing_sets, printed_drawing_sets
 from .printed_tag import printed_strip_tag, printed_tag
@@ -518,7 +519,7 @@ from .sheets import diagram_sheets, sheets
 from .sideless_pins import SidelessPins, sideless_pins
 from .stands import drawn_stands, hidden_pins, power_ends_split, power_identity, rail_drawn_by, stands
 from .stub_far import stub_far
-from .stub_text import stub_text_at
+from .stub_text import stub_texts
 from .symbol_port_subject import symbol_port_subject
 from .tag_text import item_tag_text, run_point_text, strip_tag_text, tag_text
 from .title_block import document_facts, project_facts
@@ -882,7 +883,6 @@ __all__ = [
     "harness_wires",
     "has_documents",
     "has_function",
-    "has_hidden_end",
     "has_project",
     "has_terminal_template",
     "hidden_pins",
@@ -893,6 +893,7 @@ __all__ = [
     "is_cable",
     "is_contact_kind",
     "is_control",
+    "is_earthed_or_hidden",
     "is_own_unit_root",
     "is_pe_conductor",
     "is_plc_module",
@@ -919,6 +920,7 @@ __all__ = [
     "keep_whole_sets",
     "kind_sheet",
     "lane_head",
+    "layered",
     "lead_switch",
     "line_conductors",
     "line_designation",
@@ -1115,7 +1117,7 @@ __all__ = [
     "strip_view",
     "stub_ends",
     "stub_far",
-    "stub_text_at",
+    "stub_texts",
     "subject_kind",
     "subject_kind_text",
     "subject_label",

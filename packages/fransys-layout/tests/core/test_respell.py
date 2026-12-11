@@ -136,7 +136,7 @@ def card() -> tuple[Block, FlowGraph]:
     cols = [f"c{i:02d}" for i in range(1, 13)]
     edges = (("3", "N"), ("1", "N"), ("2", "N"))
     columns = [box_column(c, str(i)) for i, c in enumerate(cols, 1)]
-    return block(cols, kind="card", pin_edges=edges), flow(columns=columns)
+    return block(cols, kind="box", pin_edges=edges), flow(columns=columns)
 
 
 CASES_order = {"twelve": lambda: comb(12), "thirteen": lambda: comb(13), "card": card}

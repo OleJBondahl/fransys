@@ -93,6 +93,7 @@ def problem() -> PlacementProblem:
         },
         box=BoxSpec(("1", "2"), 8, 8),
         row_group="RG",
+        far_rung=True,
         band=1,
         item="I1",
         child_of="K0",
@@ -253,7 +254,7 @@ def flow_values() -> tuple[object, ...]:
     fan = Fan("F1", ("N1",), (attach,), (attach,), "K1", 1, "E", attach)
     block = Block(
         "b1",
-        "card",
+        "box",
         "U1",
         ("C1",),
         "K1",

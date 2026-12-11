@@ -158,7 +158,7 @@ def _dead(fan: Fan, arrows: Sequence[Ref], piece_of: Mapping[str, tuple[int, int
 
 def _key(a: Attach) -> str:
     """The key of the column or block an attach stands in."""
-    return a.column if a.column is not None else block_id("card", a.pin.sym)
+    return a.column if a.column is not None else block_id("box", a.pin.sym)
 
 
 def arrowed(plan: Iterable[Ref], fans: Iterable[Fan], pages: Sequence[PagePlan], down: AbstractSet[PinRef]) -> list[Ref]:

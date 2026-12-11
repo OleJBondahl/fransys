@@ -55,7 +55,7 @@ def block(
         kind,
         "u",
         tuple(cols),
-        None,
+        "=U1" if kind == "box" else None,
         fan_id,
         None,
         100,

@@ -1,5 +1,7 @@
 """Whether a cable or harness draws as a harness line: layout-0154's one test (model-0180)."""
 
+lazy from collections.abc import Iterable
+
 from fransys_model.derive.facts.units import is_harness
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.enums import ConductorKind
@@ -10,7 +12,7 @@ lazy from fransys_model.vocab.core import Item
 
 from .wire_harness import harness_of_wire
 
-__all__ = ["draws_as_line", "line_conductors"]
+__all__ = ["draws_as_line", "ends_whole_line", "line_conductors"]
 
 
 def _owner(model: Model, carrier: Id[Item]) -> Id[Item]:
@@ -43,9 +45,18 @@ def draws_as_line(model: Model, item: Id[Item]) -> bool:
     """Whether `item`, a cable or a harness, draws as a harness line.
 
     True when its line carries two or more conductors, cores and single wires together; a cable
-    on a harness answers for its harness. Layout and `off_stub_text`
+    on a harness answers for its harness. Layout and stub texts
     read it and never count again. Any other item, or an id that is no item, gives `False`.
     """
     if item not in items(model):
         return False
     return _owner(model, item) in line_conductors(model)
+
+
+def ends_whole_line(model: Model, item: Id[Item], carriers: Iterable[Id[Item] | None]) -> bool:
+    """Whether `carriers`, one for each conductor a stub ends, end every conductor of `item`'s line.
+
+    `False` for an item that draws as no line.
+    """
+    lines, line = line_conductors(model), _owner(model, item)
+    return line in lines and sum(c is not None and _owner(model, c) == line for c in carriers) >= len(lines[line])

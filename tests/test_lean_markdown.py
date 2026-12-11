@@ -133,8 +133,9 @@ _WORDS31 = " ".join(["word"] * 31)
         f"# Design\n| Col |\n|---|\n| {_thirty_one_words()} |\n",
         f"# Design\nSee `{_WORDS31}.` here.\n",
         f"# {' '.join(['word'] * 35)}.\nA short body sentence.\n",
+        "# Design\n" + " ".join(f"[{' '.join(['word'] * 9)}.](guide/x.md)" for _ in range(4)) + "\n",
     ],
-    ids=["short-control", "fenced-code", "table-cell", "inline-code", "heading"],
+    ids=["short-control", "fenced-code", "table-cell", "inline-code", "heading", "link-cards"],
 )
 def test_no_long_sentence_entry_for_short_or_excluded_text(tmp_path: Path, text: str):
     """No sentence over 30 words, or the long one sits in fenced code, a table cell, inline code or a heading: absent from `measured`."""

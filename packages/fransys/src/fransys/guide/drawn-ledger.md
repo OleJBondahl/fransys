@@ -1,4 +1,4 @@
-# The required-drawn ledger
+# What a drawing must show
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
@@ -24,7 +24,7 @@ A port the model does not hold raises `SchemaError`. Pass the port ids of the sa
 
 With `[export] hide_pe` on, a PE conductor the sheets leave out is not required, not carried and not missing: the ledger expects none of it.
 
-```python
+```python title="design.py"
 import fransys as fr
 
 d = fr.design("demo_parts")
@@ -38,3 +38,7 @@ ends = [r for r in rows if isinstance(r, fr.derive.ConductorEnd)]
 assert ends
 assert len(ends) % 2 == 0  # two rows per conductor
 ```
+
+## Related
+
+- [Records, lookups and ratings](reading-records.md): the records a row names.

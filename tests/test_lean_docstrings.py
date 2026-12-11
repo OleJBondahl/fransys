@@ -45,7 +45,7 @@ def test_docstring_over_its_cap_is_measured_in_source_and_test_trees(tmp_path, r
     """A 6-line docstring (src, any test tree) or a 4-line field-case module docstring (cap 3) is
     measured over its cap, and `lean_ceilings.check` fails it as unlisted.
     """
-    measured = lean_docstrings.measure_docstring_lines(_write_module(tmp_path, body, rel), frozenset())
+    measured = lean_docstrings.measure_docstring_lines(_write_module(tmp_path, body, rel), frozenset(), limit=5)
     assert [(v.site, v.measured) for v in lean_ceilings.check(measured, {}, limit=5)] == [(f"{rel}::{site}", lines)]
 
 
@@ -55,7 +55,7 @@ def test_returns_section_in_short_non_surface_docstring_is_flagged(tmp_path):
         tmp_path,
         'def g():\n    """Summary.\n    Returns:\n    """\n    return 1\n',
     )
-    banned = lean_docstrings.banned_section_sites(root, frozenset())
+    banned = lean_docstrings.banned_section_sites(root, frozenset(), limit=5)
     assert banned == (f"{_MOD_KEY}::g",)
 
 

@@ -1,4 +1,4 @@
-# New in 0.23
+# What is new in 0.23
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
@@ -6,7 +6,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.52
 
-- A `contact_co` with a `common` port and two `make` ports draws two make contacts joined at a dot (`two-make-contact`; parts.md).
+- A `contact_co` with a `common` port and two `make` ports draws two make contacts joined at a dot (`two-make-contact`; part-file-fields.md).
 - `rail_source_unit` names a unit by the supplies of its set, not of its cabinet.
 - Connect PE with `fr.earth`; the wire's physical route is the mechanical drawing's.
 

@@ -13,5 +13,5 @@ def test_no_page_teaches_the_derive_baseline_diff() -> None:
     assert [n for n, text in _pages().items() if "baseline.diff" in text] == []
 
 
-def test_the_build_page_teaches_sk_diff() -> None:
-    assert "`fr.diff(result, into" in _pages()["build.md"]
+def test_the_release_page_teaches_sk_diff() -> None:
+    assert "`fr.diff(result, into" in _pages()["release-baseline.md"]

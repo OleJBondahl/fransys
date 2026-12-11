@@ -61,7 +61,7 @@ _TABLE: dict[tuple[str, str], tuple[_Row, ...]] = {
     ("aux_nc", "contact_break"): (_same((("21", "22"),)),),
     ("co_1", "contact_changeover"): ((_CO1, _CO1),),
     ("co_2", "contact_changeover"): (_same((("21", "22"), ("21", "24"))),),
-    ("coil", "coil"): (_same((("A1", "A2"),)),),
+    ("coil", "coil"): (_same((("A1", "A2"),)), (_P1, _P1)),
     ("element", "protection"): ((_P1, _P1), (_P3, _P3)),
     ("lamp", "load"): ((_P1, _P1),),
     ("main", "contact_make"): ((_P3, _P3),),

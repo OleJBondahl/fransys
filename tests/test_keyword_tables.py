@@ -13,7 +13,7 @@ import fransys as fr
 from test_tier_words import namespaced, tiered
 
 GUIDE = Path(fr.__file__).parent / "guide"
-PAGES = ("keywords-design.md", "keywords-handles.md", "keywords-output.md")
+PAGES = ("keywords-design.md", "keywords-handles.md", "keywords-output.md", "keywords-connections.md")
 EXEMPT = {"d.layout.profile", "d.layout.sheet"}
 NAMED = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 _HEAD = re.compile(r"^## `([^`]+)`$")

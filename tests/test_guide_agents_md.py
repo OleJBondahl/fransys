@@ -1,7 +1,7 @@
-"""`AGENTS.md`'s own text names the resource-loading mechanism it tells an agent to use to
-find the guide. This proves that mechanism actually works: it extracts the exact
-expression `AGENTS.md` gives (a plain, non-`python`-labeled fence) and executes it, rather
-than checking a hand-copied duplicate string against it. A test that only string-matched
+"""`AGENTS.md`'s paste-able block names the mechanism an agent uses to find the installed
+guide, in its offline line. This proves that mechanism works: it extracts the expression
+that line gives in backticks and executes it, rather than checking a hand-copied
+duplicate string against it.
 """
 
 import importlib.resources
@@ -19,12 +19,10 @@ def _agents_md_text() -> str:
 
 
 def _mechanism_expression(text: str) -> str:
-    """The one fenced snippet of `text` that is not language-tagged `python` (`AGENTS.md`'s
-    mechanism fence is deliberately plain prose, not a runnable python
-    block, so it stays out of `test_guide_examples.py`'s block scan)."""
-    fences: list[str] = [str(body) for lang, body in _FENCE.findall(text) if lang == ""]
-    assert len(fences) == 1, f"expected exactly one plain fence, found {len(fences)}"
-    return fences[0].strip()
+    """The folder-finding expression the paste-able block's offline line gives in backticks."""
+    found = re.search(r"`(importlib\.resources\.files\([^`]*)`", _route_block(text))
+    assert found is not None
+    return str(found.group(1))
 
 
 def test_agents_md_has_no_python_fence():
@@ -39,7 +37,7 @@ def test_agents_md_mechanism_actually_loads_the_guide():
     # Scoped to just `importlib` (so `importlib.resources...`, exactly as named, resolves);
     # no other builtins, since the extracted call needs none.
     result = eval(call, {"__builtins__": {}, "importlib": importlib}, {})  # noqa: S307
-    assert result.startswith("# Fransys")
+    assert result.startswith("# Find the call for a task")
 
 
 def test_agents_md_points_at_index_and_part_file_contract():
@@ -52,6 +50,17 @@ def _route_block(text: str) -> str:
     blocks: list[str] = [str(body) for lang, body in _FENCE.findall(text) if lang == "markdown"]
     (block,) = blocks
     return block
+
+
+def test_agents_md_is_at_most_250_words():
+    assert len(_agents_md_text().split()) <= 250
+
+
+def test_the_block_names_both_llms_files_the_markdown_twin_and_the_one_import():
+    block = _route_block(_agents_md_text())
+    assert f"{SITE_URL}latest/llms.txt" in block
+    assert "`.md` URL, not its HTML" in block
+    assert "`import fransys as fr`" in block
 
 
 def test_agents_md_holds_a_paste_able_route_block():

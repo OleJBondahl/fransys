@@ -1,13 +1,26 @@
 """`ladder_key` (ORDER-LADDER OL1): total, free of Id values, and ordered by L0 designated, L1 natural designation, L2 text, L3 key."""
 
+from dataclasses import replace
+from itertools import permutations
 from typing import Any
 
 import pytest
 from plant import Plant
 from query_builders import make_terminal
 
-from fransys_model.derive.order import ladder_key, pin_rungs
-from fransys_model.kernel import Id, Model
+from fransys_model.derive.order import (
+    blocks_in_print_order,
+    drawn_on_page,
+    far_end_key,
+    ladder_key,
+    pin_rungs,
+    plc_channel_key,
+    plc_racks,
+    throw_key,
+)
+from fransys_model.kernel import Id, Model, make_id
+from fransys_model.layout import DrawingSet, Orientation, Page, PageRole, PowerSymbol
+from fransys_model.vocab.enums import PartCategory
 from fransys_model.vocab.tables import conductors, functions, items, nets, ports
 
 
@@ -87,3 +100,89 @@ def test_a_subject_of_another_kind_is_refused() -> None:
     model, _ = _model()
     with pytest.raises(Exception, match="ladder_key"):
         ladder_key(model, Id(kind="unit", value="u"))
+
+
+def test_far_end_keys_run_pins_with_top_places_by_the_lowest_one_then_by_core_key() -> None:
+    expected = [((9, 3), 8), ((4,), 0), ((4,), 1), ((), 1), ((), 2)]
+    for ends in permutations(expected):
+        assert sorted(ends, key=lambda e: far_end_key(*e)) == expected
+
+
+def test_throws_run_by_marking_natural() -> None:
+    plant = Plant()
+    contact = plant.function(plant.item("k1", designation="K1"), "contact")
+    found = [plant.port(contact, name) for name in ("B10", "B1", "B2")]
+    model = plant.model()
+    assert sorted(found, key=lambda p: throw_key(model, p)) == [found[1], found[2], found[0]]
+
+
+def test_blocks_print_absolute_then_by_unit_cables_by_key_then_wire_only_by_designation() -> None:
+    plant = Plant()
+    units = {key: plant.unit(key, tag=tag) for key, tag in (("ua", "U10"), ("ub", "U2"), ("n2", None), ("n1", None))}
+    cabled = [(None, plant.item(key, designation=tag)) for key, tag in (("a", "W9"), ("b", "W1"))]
+    wired = [(None, plant.item(key, designation=tag)) for key, tag in (("c", "X10"), ("d", "X2"))]
+    boxed = [(units[unit], plant.item(key)) for key, unit in (("e", "ua"), ("f", "ub"), ("g", "n2"), ("h", "n1"))]
+    model = plant.model()
+    expected = (*cabled, wired[1], wired[0], boxed[3], boxed[2], boxed[1], boxed[0])
+    assert blocks_in_print_order(model, expected[::-1], cabled={*cabled, *boxed}) == expected
+
+
+def test_plc_channels_run_by_rack_own_channels_then_module_then_channel_and_loose_items_last() -> None:
+    plant = Plant()
+    module = plant.part("A", key="mod", category=PartCategory.PLC_MODULE)
+    ten, two = plant.item("a", designation="C10"), plant.item("z", designation="C2")
+    first = plant.item("m_z", designation="M9", parent=two, part=module)
+    second = plant.item("m_a", designation="M1", parent=two, part=module)
+    last = plant.item("m_b", designation="M0", parent=ten, part=module)
+    x10, x2 = plant.item("b", designation="X10"), plant.item("y", designation="X2")
+    positions = {first: 1, second: 2}
+    plant.records = [replace(one, position=positions[one.id]) if one.id in positions else one for one in plant.records]
+    channels = [(two, 3, "di_3"), (first, 1, "di_1"), (first, 1, "do_1"), (first, 2, "di_2"), (second, 1, "di_1")]
+    channels += [(last, 1, "di_1"), (x2, 1, "di_1"), (x10, 1, "di_1")]
+    made = [(item, number, plant.function(item, name)) for item, number, name in channels]
+    model = plant.model()
+    racks = plc_racks(model)
+
+    def key(one: tuple[Id[Any], int, Id[Any]]) -> Any:
+        return plc_channel_key(model, racks, one[0], one[1], functions(model)[one[2]])
+
+    backwards = made[::-1]  # a constant key would keep this order
+    assert sorted(backwards, key=key) == made
+
+
+@pytest.mark.parametrize("swapped", [False, True])
+def test_a_page_draws_top_down_left_to_right_then_by_port_designation(*, swapped: bool) -> None:
+    """Two symbols on one spot, run both ways round so the arrival (id) order cannot give the answer."""
+    plant = Plant()
+    tags = ("K10", "K2") if swapped else ("K2", "K10")
+    pins = [plant.port(plant.function(plant.item(k, designation=t), "coil"), "A1") for k, t in zip("ab", tags, strict=True)]
+    pins += [plant.port(plant.function(plant.item(k, designation=None), "coil"), "A1") for k in "cde"]
+    drawing_set = DrawingSet(id=make_id(DrawingSet, ("s",)), key=("s",), location=None, number=1, produced_by="t")
+    page = Page(
+        id=make_id(Page, ("p",)),
+        key=("p",),
+        drawing_set=drawing_set.id,
+        number=1,
+        role=PageRole.POWER,
+        sheet_format=None,
+        groups=(),
+        produced_by="t",
+    )
+    places = [(10, 10), (10, 10), (10, 10), (20, 5), (5, 5)]  # (x, y); pins[2] is undesignated and goes first on its spot
+    made = [
+        PowerSymbol(
+            id=make_id(PowerSymbol, (str(n),)),
+            key=(str(n),),
+            port=pin,
+            page=page.id,
+            symbol="ground",
+            x=x,
+            y=y,
+            orientation=Orientation.R0,
+            produced_by="t",
+        )
+        for n, (pin, (x, y)) in enumerate(zip(pins, places, strict=True))
+    ]
+    plant.add(drawing_set, page, *made)
+    k2, k10 = (made[1], made[0]) if swapped else (made[0], made[1])
+    assert drawn_on_page(plant.model(), PowerSymbol, page) == (made[4], made[3], made[2], k2, k10)

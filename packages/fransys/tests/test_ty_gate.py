@@ -13,7 +13,7 @@ import pytest
 from fransys.parts_module import parts_module
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "uv.lock").is_file())
-FENCE = re.compile(r"```python\n(.*?)```", re.DOTALL)
+FENCE = re.compile(r"```python[^\n]*\n(.*?)```", re.DOTALL)
 SPELLINGS = """
 from typing import NamedTuple
 

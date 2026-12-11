@@ -116,7 +116,7 @@ skid = 0
 [drawing_wire_over_marker]
 # R1193 LEDGER-INTEGRATION: the ledger's leg and PE copy stubs stand where a wire or dot meets their box: distribution_board 0 -> 2, mcc 0 -> 2 (KI-457)
 distribution_board = 0  # R3568 CUT-CONT-D1X: a lane ending on the arrow's flat edge is no wire over it, was 12; before: BLOCK-RESTACK: the merged tree measures 12 (main 6, CFH6 alone 11; R2633 CHAIN-FROM-HEAD, looks); R2714 LANE-TO-ARROW (looks class, R1081): +1 where a bundled lane now runs on to its arrow; was 5; R1957 falls, KI-636: was 6 (R1715: was 7)
-machine_panel = 0
+machine_panel = 9  # R5147 FAR-END-PIN (looks, R1081): per-core stubs name their far port; one straight B2 wire at y=104 crosses all nine longer boxes (KI-457)
 mcc = 0  # R3568 CUT-CONT-D1X: a lane ending on the arrow's flat edge is no wire over it, was 10; before: BLOCK-RESTACK: the merged tree measures 10 (main 9); R2633 CHAIN-FROM-HEAD (looks): was 8; R2408 shared pole turn, KI-1003: two wires over markers, was 6; R2071 OVERLOAD-SERIES: a copy of a bundle stands on its own pole lane, falls from 9; R1957 falls, KI-636: was 10; R1730 (looks class): the cut flags the handed link it plans a tag for; was 16
 # R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_MARKER +1)
 panel_di16p = 0  # R1693 and R1715 (looks falls, KI-636): was 1

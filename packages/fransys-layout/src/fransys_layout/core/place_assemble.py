@@ -104,7 +104,7 @@ def _boxes(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int]) -> dict[str
     out: dict[str, Placed] = {}
     for row in env.plan.rows:
         for b in (env.blocks[name] for name in row.blocks):
-            if b.is_card and b.anchor:
+            if b.holds_box and b.anchor:
                 oy = y[box_y_node(b.anchor)]
                 out[b.anchor] = _placed_box(env, b.anchor, dict(b.pin_edges), x, oy)
     return out
@@ -202,7 +202,7 @@ def _rows(env: PageEnv, placed: Mapping[str, Placed], y: Mapping[str, int]) -> t
     out = []
     for r, spec in enumerate(row_specs(env)):
         syms = {c.sym for pc in env.pcs.values() if pc.row == r for ln in pc.lanes for c in ln}
-        syms |= {env.blocks[b].anchor or "" for b in env.plan.rows[r].blocks if env.blocks[b].is_card}
+        syms |= {env.blocks[b].anchor or "" for b in env.plan.rows[r].blocks if env.blocks[b].holds_box}
         top, bottom = _row_bounds(env, y, r)
         out.append((bottom - top, row_width(spec) if any(s in placed for s in syms) else 0))
     return tuple(out)

@@ -1,4 +1,4 @@
-"""authoring.md's channel example takes channels 1 to 16; its fixed twin builds the same list."""
+"""plc-channels.md's channel example takes channels 1 to 16; its fixed twin builds the same list."""
 
 import re
 from importlib.resources import files
@@ -7,7 +7,7 @@ import fransys as fr
 from fransys.colours import BU
 
 _SECTION = re.compile(r"## How channels are numbered\n(.*?)\n## ", re.DOTALL)
-_BLOCK = re.compile(r"```python\n(.*?)```", re.DOTALL)
+_BLOCK = re.compile(r"```python[^\n]*\n(.*?)```", re.DOTALL)
 
 
 def _list(design: fr.Design) -> list[tuple[str, str | None]]:
@@ -15,7 +15,7 @@ def _list(design: fr.Design) -> list[tuple[str, str | None]]:
 
 
 def _worked_example() -> fr.Design:
-    page = files("fransys").joinpath("guide/authoring.md").read_text(encoding="utf-8")
+    page = files("fransys").joinpath("guide/plc-channels.md").read_text(encoding="utf-8")
     section = _SECTION.search(page)
     assert section is not None
     scope: dict[str, object] = {}

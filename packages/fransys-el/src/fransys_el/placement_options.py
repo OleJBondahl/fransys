@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 __all__ = ["Conventions", "house_conventions", "options", "sheet_area"]
 
 #: The `[layout]` keys `house_conventions` takes for itself; every other key is an `Options` field.
-GENERAL = ("step", "pad")
+GENERAL = ("step", "pad", "end_bias", "label")
 
 
 def _plain(value: object) -> object:
@@ -57,6 +57,8 @@ class Conventions:
     options: Options
     text_height: int
     area: Size
+    end_bias: Mapping[str, int]
+    label: Mapping[str, object]
 
 
 def options(conventions: Conventions, library: Library) -> Options:
@@ -87,4 +89,6 @@ def house_conventions(layout: Mapping[str, object], library: Library, *, text_he
         core_options(rest, library.grid.wire_pitch),
         text_height=text_height,
         area=sheet_area(sheet),
+        end_bias=cast("Mapping[str, int]", layout["end_bias"]),
+        label=cast("Mapping[str, object]", layout["label"]),
     )

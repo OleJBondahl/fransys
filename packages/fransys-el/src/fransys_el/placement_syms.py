@@ -8,7 +8,9 @@ from fransys_layout.symbols import Ask, TableAsk, library_symbol, symbol_views
 from fransys_model.derive import (
     coil_cells,
     function_item,
+    item_kind,
     item_unit,
+    layered,
     printed_strip_tag,
     printed_tag,
     strip_of,
@@ -152,6 +154,7 @@ def _drawn(env: Env, lead: PickKey, pick: Pick, homes: Collection[Id[Unit] | Non
         views=drawn.views,
         box=box,
         row_group=None if strip is None else strip.value,
+        far_rung=bool(layered(env.conventions.label, item_kind(env.model, item).value)["far_rung"]),
         item=item.value,
         child_of=env.parents[item].value if item in env.parents else None,
         rank=env.ranks[lead],

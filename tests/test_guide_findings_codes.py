@@ -20,7 +20,7 @@ import fransys_pdf
 import fransys_render
 import pytest
 from fransys import _codes as fransys_codes
-from gate_scan import load_module
+from gate_scan import guide_findings_rows, load_module
 
 import fransys_layout
 from fransys_model import vocab
@@ -401,31 +401,9 @@ def scanned_codes() -> frozenset[str]:
     return scanned_finding_codes()
 
 
-def _findings_table_rows(markdown: str) -> list[list[str]]:
-    """`findings.md`'s one table's data rows, each as its `|`-delimited cells, stripped.
-
-    The page is a header row, a `---` separator row, then data rows: this skips the first two
-    `|`-led lines (header, separator) and returns the rest. Reusable by a later test in this
-    """
-    table_lines = [line.strip() for line in markdown.splitlines() if line.strip().startswith("|")]
-    if len(table_lines) < 2:
-        return []
-    return [[cell.strip() for cell in line.strip("|").split("|")] for line in table_lines[2:]]
-
-
-FINDINGS_PAGES = tuple(sorted(p.name.removesuffix(".md") for p in files("fransys").joinpath("guide").iterdir() if p.name.startswith("findings-")))
-
-
-def _all_rows() -> list[list[str]]:
-    """The data rows of every findings page."""
-    return [
-        row for page in FINDINGS_PAGES for row in _findings_table_rows(files("fransys").joinpath("guide", f"{page}.md").read_text(encoding="utf-8"))
-    ]
-
-
 def findings_md_codes() -> frozenset[str]:
     """The set of finding codes with a row in a findings page (each data row's first cell)."""
-    return frozenset(row[0] for row in _all_rows() if row and row[0])
+    return frozenset(row[0] for row in guide_findings_rows() if row and row[0])
 
 
 def _registry() -> tuple[CodeInfo, ...]:
@@ -476,7 +454,7 @@ def test_findings_codes_match_the_registry() -> None:
 
 def test_no_todo_placeholder_remains() -> None:
     """No cell of a findings page's table is still the literal placeholder string `TODO`."""
-    rows = _all_rows()
+    rows = guide_findings_rows()
     stale = [row[0] for row in rows if row and "TODO" in row]
     assert not stale, f"still has a TODO cell: {stale}"
 

@@ -1,9 +1,9 @@
-# Examples
+# Worked examples
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
-Worked examples of whole circuits, each shown the easy way and the efficient way, and a pointer to
-a full build script outside this repository. All parts are from `demo_parts`.
+Worked examples of whole circuits, each shown the easy way and the efficient way.
+All parts are from `demo_parts`.
 
 ## A motor starter with a start/stop latch
 
@@ -155,17 +155,3 @@ channels, and fans and valves wired through them. Read it in this order:
    `design()` adds the unit as `U1` to a cabinet.
 
 The skid has no cable. For a cable, read the motor starter above and series.md, Cables.
-
-## The whole shape of a build script
-
-The examples above build small pieces of a design. For a real build script end to end, see
-`examples/pump-station/build.py` in the public `fransys` repository, at the tag you pinned. It has its
-own parts library (`example_parts`), so it cannot run as a block on
-this page. It shows:
-
-- The project and its revision history, set up once at the top.
-- A cabinet unit with a second unit, the relay-interface board, mated to it through headers.
-- Locations and functions built section by section: incoming supply, control supply, a PLC rack,
-  and a per-pump circuit written once as a function and called for each pump.
-- Several documents for several audiences from one design, then one `fr.build` and a `fr.write`
-  per audience.

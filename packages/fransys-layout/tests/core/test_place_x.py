@@ -64,7 +64,7 @@ def test_two_edges_second_half_stands_above_at_r180() -> None:
     Each pin is drawn on the edge its column hangs from (BOX-SIDES A), so no column flips.
     """
     env = env_of(two_edge_card(16, 94))
-    edges = dict(next(b for b in env.blocks.values() if b.kind == "card").pin_edges)
+    edges = dict(next(b for b in env.blocks.values() if b.kind == "box").pin_edges)
     assert {"N", "S"} <= set(edges.values())
     for col, (_, pin, _) in env.attach.items():
         pc = env.pcs[col]

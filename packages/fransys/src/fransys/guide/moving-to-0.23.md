@@ -1,8 +1,15 @@
-# Moving to 0.23
+# Upgrade to 0.23
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](new-in-0.23.md).
+
+## New in 0.23.72
+
+- BREAKING: the `DrawnRow.term` value `"card"` is now `"box"`.
+- A cable stub that ends only some of a line's conductors names each far pin again.
+- A hidden or earthed PE terminal is no longer reported as a spare terminal or as a function not wired.
+- The demo-skid example drives its valves with a valve part, not a lamp, and connects the motors' PE and the -Q1 supply.
 
 ## New in 0.23.71
 
@@ -80,11 +87,11 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 ## New in 0.23.59
 
 - BREAKING: part files no longer take `resistance`, `nominal_power` or `nominal_current` in `[function.operating]` (no check read them); delete the three keys from your parts.
-- Routing keeps the single-end part of a cross link, so every inked pin gets its wire.
 - BREAKING: `place=` on `d.device`, `d.cable`, `d.terminal_strip`, `d.add`, `d.harness` and `d.rack` takes the `fr.Location` that `d.location` returns, not a name. Before `d.device("Q1", P.Q, place="HOLD")`; now `hold = d.location("HOLD", text)` and `d.device("Q1", P.Q, place=hold)`. `fr.design(place="HOLD")` still takes the name.
 - BREAKING: the rating checks are gone until the later ERC. Findings: RATING_VOLTAGE_BELOW_CIRCUIT, RATING_CURRENT_KIND_UNSTATED, RATING_CURRENT_BELOW_BRANCH, RATING_STATES_OVER_BUDGET, RATING_BREAKING_BELOW_FAULT, RATING_BREAKING_NO_DATA, LOAD_ABOVE_LIMIT, LOADS_ABOVE_LIMIT, GAUGE_UNKNOWN. `fr.derive`: current_chains, load_limits, prospective_fault, function_rating, function_operating, part_rating, CurrentBound, CurrentChain, CurrentPosition, LimitRole, LoadLimit, ProspectiveFault. Setting `[ratings] max_solves`. Part `[rating]` data stays. Schema 40: rebuild stored releases (`fr.release`); `layout.ratings` and `[ratings]` are gone, and a schema-39 store is refused by version.
+- Routing keeps the single-end part of a cross link, so every inked pin gets its wire.
 - plc.csv and the PDF list print `channel_name` as the drawn pin marking; a spare named with `.plc(name=...)` prints its name (listing_version 14). A WAGO `Name` of `7` is now `N_7`.
-- A part may state `conductors_per_clamp` (parts.md). No build refuses a point with more conductors; a design-rule check will.
+- A part may state `conductors_per_clamp` (part-file-fields.md). No build refuses a point with more conductors; a design-rule check will.
 - The `examples/demo-skid` valve group now feeds its sixteen relay contacts from a bridged terminal strip (X12), one per free point, where before breaker F8's pin 2 carried all sixteen wires.
 - Make a fan of many wires a parallel call or a bridged strip, loop a third conductor through a terminal, and give each device its own `d.earth`.
 
@@ -134,8 +141,8 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives `Sch
 ## New in 0.23.21
 
 - BREAKING: a stored model of schema 35 or older is refused. Schema 36 adds the `[ratings]` house record. Schema 35 drops `layout.group_hint`. Schema 34 adds `drawn_with=` below. Schema 33 puts the diagram sheet count in the front page. Rebuild stored releases with `fr.release`.
-- By-others sets print on the system drawing with no setting on your side: a by-others device wired to one unit no longer appears on that unit's PDF. The system document now holds a schematic section, and a reference into it reads `<design title> p<n>:<cell>`.
 - BREAKING: a design that declares a SYSTEM document must set `d.project(...)`, because its heading and the where-texts into it print the project title. 0.23.20 built such a design without a project title; this release refuses it with `SYSTEM_DOCUMENT_NO_PROJECT`.
+- By-others sets print on the system drawing with no setting on your side: a by-others device wired to one unit no longer appears on that unit's PDF. The system document now holds a schematic section, and a reference into it reads `<design title> p<n>:<cell>`.
 - A design with by-others devices needs a SYSTEM document, or its by-others set raises `UNPRINTED_SET`.
 
 ## New in 0.23.17

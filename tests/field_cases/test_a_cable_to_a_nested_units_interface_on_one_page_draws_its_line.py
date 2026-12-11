@@ -45,7 +45,7 @@ def _unpaired() -> list[str]:
     texts: dict[str, list[str]] = {}
     for m in _stub_markers():
         texts.setdefault(m.net, []).extend(v.split()[-1] for _, v in m.slots)
-    return [net for net, ends in texts.items() if sorted(ends) != ["-C1-X1", "-U1-X7"]]
+    return [net for net, ends in texts.items() if sorted(ends) != [f"-C1-X1:{ends[0][-1]}", f"-U1-X7:{ends[0][-1]}"]]
 
 
 def test_the_line_runs_to_the_interface_box_or_a_complete_pair_names_each_far_end() -> None:

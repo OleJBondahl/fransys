@@ -53,7 +53,7 @@ class RowTerm(StrEnum):
     """
 
     BODY = "body"
-    CARD = "card"
+    BOX = "box"
     MARKER_ROOM = "marker_room"
     STUB = "stub"
     ANNEX = "annex"

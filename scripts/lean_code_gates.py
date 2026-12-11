@@ -57,12 +57,8 @@ lean_ceilings = _load_lean_ceilings()
 
 # --- Check 1: ruff-measured statements/complexity/branches ---------------------------------
 
-#: ruff rule code -> (this check's section name, LC2's own lower threshold for that rule).
-RUFF_SECTIONS: dict[str, tuple[str, int]] = {
-    "PLR0915": ("statements", 15),
-    "C901": ("complexity", 8),
-    "PLR0912": ("branches", 12),
-}
+#: ruff rule code -> this check's section name, which is also its `ceilings.toml [limits]` key.
+RUFF_SECTIONS: dict[str, str] = {"PLR0915": "statements", "C901": "complexity", "PLR0912": "branches"}
 
 _MEASURED_RE = re.compile(r"\((\d+)\s*[<>]")
 
@@ -92,11 +88,11 @@ def _qualname_map(path: Path) -> dict[int, str]:
     return mapping
 
 
-def measure_ruff_sections(root: Path) -> dict[str, dict[str, int]]:
+def measure_ruff_sections(root: Path, limits: Mapping[str, int]) -> dict[str, dict[str, int]]:
     """Run ruff once over every `packages/*/src`; split its findings into the three sections.
 
     One `uv run ruff check` subprocess (JSON output, `--ignore-noqa` so a real suppression still
-    shows up), at `RUFF_SECTIONS`'s own thresholds layered onto the root `pyproject.toml` via
+    shows up), at the `limits` the caller read from `ceilings.toml`, layered onto the root `pyproject.toml` via
     `--config`, with the root's `per-file-ignores` emptied: they ignore these three rules under
     `packages/*/src/**` (the lean gate owns them), and `--ignore-noqa` does not lift them
     (never a replacement scratch config, which would lose the root's excludes and
@@ -106,7 +102,7 @@ def measure_ruff_sections(root: Path) -> dict[str, dict[str, int]]:
     free. A finding whose `location.row` is not a function's own `lineno` (should not happen for
     these three rules, which always point at a `def`) is skipped rather than mis-mapped.
     """
-    sections: dict[str, dict[str, int]] = {name: {} for name, _limit in RUFF_SECTIONS.values()}
+    sections: dict[str, dict[str, int]] = {name: {} for name in RUFF_SECTIONS.values()}
     src_dirs = sorted(root.glob("packages/*/src"))
     if not src_dirs:
         return sections
@@ -126,11 +122,11 @@ def measure_ruff_sections(root: Path) -> dict[str, dict[str, int]]:
             "--output-format",
             "json",
             "--config",
-            f"lint.mccabe.max-complexity={RUFF_SECTIONS['C901'][1]}",
+            f"lint.mccabe.max-complexity={limits['complexity']}",
             "--config",
-            f"lint.pylint.max-statements={RUFF_SECTIONS['PLR0915'][1]}",
+            f"lint.pylint.max-statements={limits['statements']}",
             "--config",
-            f"lint.pylint.max-branches={RUFF_SECTIONS['PLR0912'][1]}",
+            f"lint.pylint.max-branches={limits['branches']}",
             "--config",
             "lint.per-file-ignores={}",  # the root's ignores of these rules must not hide a site
         ],
@@ -152,7 +148,7 @@ def measure_ruff_sections(root: Path) -> dict[str, dict[str, int]]:
         code = finding["code"]
         if code not in RUFF_SECTIONS:
             continue
-        section, _limit = RUFF_SECTIONS[code]
+        section = RUFF_SECTIONS[code]
         file_path = Path(finding["filename"]).resolve()
         if file_path not in qualname_cache:
             # `dict.setdefault(k, _qualname_map(k))` would re-parse the file on every finding --

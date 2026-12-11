@@ -42,7 +42,7 @@ def box_at(env: PageEnv, sym: str) -> tuple[str, int] | None:
     """The y node of the card box `sym` and the row it stands in; None for any other symbol."""
     for r, row in enumerate(env.plan.rows):
         for b in row.blocks:
-            if env.blocks[b].is_card and env.blocks[b].anchor == sym:
+            if env.blocks[b].holds_box and env.blocks[b].anchor == sym:
                 return box_y_node(sym), r
     return None
 

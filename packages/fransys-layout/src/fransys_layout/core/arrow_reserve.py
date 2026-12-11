@@ -255,7 +255,7 @@ def row_arrows(refs: Iterable[Ref], plan: PagePlan, blocks: Mapping[str, Block],
     fans = tuple(fans)
     r, options = at
     left, right = end_widths(refs, plan, fans, r, options)
-    cards = {blocks[b].anchor for b in plan.rows[r].blocks if blocks[b].is_card}
+    cards = {blocks[b].anchor for b in plan.rows[r].blocks if blocks[b].holds_box}
     for fan in fans:
         ends = (*fan.drivers, *fan.legs)
         if cards.isdisjoint(a.pin.sym for a in ends):
@@ -294,11 +294,11 @@ def block_reserves(cut: CutResult, annexes: Sequence[Annex], options: Options) -
             for b in row.blocks:
                 blk, key = blocks[b], blocks[b].anchor or b
                 out[key] = RowReserve(
-                    wide + legs if blk.is_card else 0, annex_room(annexes, blk.anchor) + max(0, stubs - blk.height_est) * blk.is_card + dip
+                    wide + legs if blk.holds_box else 0, annex_room(annexes, blk.anchor) + max(0, stubs - blk.height_est) * blk.holds_box + dip
                 )
                 out |= (
                     {}
-                    if blk.is_card
+                    if blk.holds_box
                     else {
                         (key, c): replace(
                             column_legs(cut.spec.reference_plan, plan, cut.flow.fans, (r, c), options),

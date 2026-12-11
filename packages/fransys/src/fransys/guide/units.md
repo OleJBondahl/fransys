@@ -1,11 +1,14 @@
-# Units
+# Write a unit
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
-A unit is a released, independently built part of a design: a board, a cabinet, a box, anything
-built and delivered on its own revision. This page shows how to write one, mark its interface,
-record its revisions and nest it in a cabinet. A cabinet is itself a unit: it holds components,
-units and wires, and it is never split into places.
+A unit is a released, independently built part of a design, such as a board or a cabinet.
+This page shows how to write one, mark its interface, record its revisions and nest it.
+
+Needs: places, devices and strips ([Authoring a design](authoring.md)).
+
+A unit is anything built and delivered on its own revision: a board, a cabinet or a box. A cabinet
+is itself a unit: it holds components, units and wires, and it is never split into places.
 
 `@fr.unit(name, revision=, interface_version=, date=, text=, by=)` turns a Python function into a unit.
 The function builds the unit's devices on the design it receives and returns an instance of a
@@ -53,7 +56,7 @@ A device with several functions takes the names of the boundary ones: `interface
 unused=("x2",)`. `True` takes every function. A name the part lacks raises and lists its
 functions; a part class from `fr.parts` rejects it when the type checker runs.
 
-```python
+```python title="design.py"
 from typing import NamedTuple
 
 import fransys as fr
@@ -69,7 +72,7 @@ def supply_strip(d):
     return Feed(x1)
 ```
 
-```python
+```python title="design.py"
 import subprocess
 import sys
 from typing import NamedTuple
@@ -96,7 +99,7 @@ def box(d: fr.Design) -> Io:
 Annotate each device field with the generated part class it was built from, as `P.DEMO_CONN_2P`
 above. A bare `fr.Device` hides the part's functions from the type checker.
 
-```python
+```python title="design.py"
 from typing import NamedTuple
 
 import fransys as fr
@@ -128,7 +131,7 @@ The same call takes a port, `d.unused(m1.minus)`: the port is open on purpose an
 A point or port that is wired gives `UNUSED_POINT_WIRED`, one that is no boundary point gives `UNUSED_NOT_BOUNDARY`,
 and a point listed twice raises `UNUSED_LISTED_TWICE`.
 
-```python
+```python title="design.py"
 from typing import NamedTuple
 
 import fransys as fr
@@ -162,7 +165,7 @@ takes the name, the revision and the variant, and returns the decorated unit.
 
 `@fr.unit` returns a `fr.UnitDef[R]`, where `R` is the tuple or NamedTuple your build returns. Annotate a parameter or a return with it.
 
-```python
+```python title="design.py"
 from typing import NamedTuple
 
 import fransys as fr
@@ -208,7 +211,7 @@ Nets do not cross a unit boundary. Join across it with `fr.series(a, b, wire=...
 The container below wires terminal 1 of strip unit `U1` to terminal 1 of strip unit `U2`. The wire
 goes through the container, and each unit's strip is seen from outside through its interface field `x1`.
 
-```python
+```python title="design.py"
 from typing import NamedTuple
 
 import fransys as fr
@@ -260,157 +263,9 @@ up, in the top design, they print behind the cabinet's own tag: `-U1-U2-X1`. A c
 pump's or one string's, is a group block (`with d.group(...)`), never a place. A place is where
 units and field devices stand: a room, a site, a ship's hold.
 
-## A board with parts mounted on it
+## Board units
 
-A part installed on the board as part of its assembly (pressed or bolted onto its copper) is a
-child of the board: `parent=board`. The enclosure receptacles are not part of the board, so they
-stay in the enclosure. For the board's parts and nets to draw, the board must be the only top-level
-device of its own unit. So make the board assembly its own unit: the board plus its mounted parts.
-Nest that unit in the enclosure unit, which holds the receptacles. Join the board's interface
-connector to the receptacles with `fr.series(..., wire=...)`; the wire crosses the unit
-boundary and draws as a boundary connection. The board's parts draw on the board unit's pages, not
-the enclosure's. A board that shares its unit with another top-level device is refused: `BOARD_SHARES_UNIT` is an ERROR
-that names the board; give it a unit of its own.
-
-## Task: a board unit in a cabinet
-
-The cabinet is the unit that holds the boards. It holds two identical io boards, `U1` and `U2`. A
-board has one connector the cabinet plugs into and one spare connector left open. Both boards share
-one release; each instance prints its own tag, so no designation repeats. The same tag twice in one
-unit gives `PRODUCT_DESIGNATION_DUPLICATE`. The cabinet is added to the top design.
-
-```python
-# easy: board units in a cabinet
-from typing import NamedTuple
-
-import fransys as fr
-
-
-class Io(NamedTuple):
-    X1: fr.Device
-
-
-@fr.unit("demo-io-board", revision=1, interface_version=1, date="2026-01-01", text="first release", by="AB")
-def board(d):
-    x1 = d.device("X1", "DEMO-CONN-2P", interface=True)
-    d.device("X2", "DEMO-CONN-2P", interface=True, unused=True)
-    return Io(x1)
-
-
-class Cabinet(NamedTuple):
-    pass
-
-
-@fr.unit(
-    "demo-cabinet",
-    revision=1,
-    interface_version=1,
-    date="2026-01-01",
-    text="first release",
-    by="AB",
-    title="Demo cabinet",
-    number="DC-1",
-)
-def cabinet(c):
-    io1 = c.add(board, "U1")
-    io2 = c.add(board, "U2")
-    p1 = c.device("P1", "DEMO-CONN-2P")
-    p2 = c.device("P2", "DEMO-CONN-2P")
-    c.cable("W1", "DEMO-CBL-4G1.5").core(1, p1[1], io1.X1[1])
-    c.cable("W2", "DEMO-CBL-4G1.5").core(1, p2[1], io2.X1[1])
-    return Cabinet()
-
-
-d = fr.design("demo_parts")
-d.add(cabinet, "U1")
-```
-
-The efficient level builds the same model. The cabinet's boards and plugs come from one loop.
-
-```python
-# efficient: board units in a cabinet
-from typing import NamedTuple
-
-import fransys as fr
-
-
-class Io(NamedTuple):
-    X1: fr.Device
-
-
-@fr.unit("demo-io-board", revision=1, interface_version=1, date="2026-01-01", text="first release", by="AB")
-def board(d):
-    x1 = d.device("X1", "DEMO-CONN-2P", interface=True)
-    d.device("X2", "DEMO-CONN-2P", interface=True, unused=True)
-    return Io(x1)
-
-
-class Cabinet(NamedTuple):
-    pass
-
-
-@fr.unit(
-    "demo-cabinet",
-    revision=1,
-    interface_version=1,
-    date="2026-01-01",
-    text="first release",
-    by="AB",
-    title="Demo cabinet",
-    number="DC-1",
-)
-def cabinet(c):
-    for n in (1, 2):
-        io = c.add(board, f"U{n}")
-        c.cable(f"W{n}", "DEMO-CBL-4G1.5").core(1, c.device(f"P{n}", "DEMO-CONN-2P")[1], io.X1[1])
-    return Cabinet()
-
-
-d = fr.design("demo_parts")
-d.add(cabinet, "U1")
-```
-
-A loop of boards takes a tag for each instance, and a `name=` is the identity its number holds to in later releases.
-
-```python
-@fr.unit(
-    "demo-io-board",
-    revision=1,
-    interface_version=1,
-    date="2026-01-01",
-    text="first release",
-    by="AB",
-)
-def numbered_board(d):
-    return Io(d.device("X1", "DEMO-CONN-2P", interface=True))
-
-
-@fr.unit(
-    "demo-numbered-cabinet",
-    revision=1,
-    interface_version=1,
-    date="2026-01-01",
-    text="first release",
-    by="AB",
-    title="Numbered cabinet",
-    number="NC-1",
-)
-def numbered_cabinet(c):
-    for n in (1, 2):
-        c.add(numbered_board, f"U{n}", name=f"module{n}")
-    return Cabinet()
-
-
-floating = fr.design("demo_parts")
-floating.add(numbered_cabinet, "U1")
-```
-
-Check that the cabinet build has no errors.
-
-```python
-result = fr.build(d)
-assert not [f for f in fr.check(result) if f.severity is fr.Severity.ERROR]
-```
+A board with parts mounted on it, in a cabinet, is in [board-units.md](board-units.md).
 
 ## Recording revisions
 
@@ -421,7 +276,7 @@ entry, the build reports `REVISION_CURRENT_MISSING`.
 Each history entry also takes `version`. An entry with no `version` takes the unit's current
 version, so after a version bump, earlier entries must name their old `version`.
 
-```python
+```python title="design.py"
 from typing import NamedTuple
 
 class Io(NamedTuple):
@@ -460,3 +315,8 @@ project's history the same way.
 `fr.write(result, out_dir, unit="demo-io-board")` restricts `out_dir` to that unit's own
 documents and lists. A unit's release name is the `unit=` value. The tuple `d.add` returns, such as
 `io`, is not accepted there. To list a model's units, read `sorted(fr.derive.units(model))`.
+
+## Related
+
+- [Add a board unit to a cabinet](board-units.md): a board with parts mounted on it.
+- [Release and verify a frozen baseline](release-baseline.md): releasing a unit.

@@ -10,7 +10,7 @@ from fransys_model.kernel import natural_key
 
 from .clearance import pin_points, through_keeps
 from .errors import CoreError
-from .flow_values import hop_wires
+from .flow_values import facing, hop_wires, one_net
 from .geometry import stair_room
 from .intervals import levels
 from .jog_rows import bend_rows, taken_rows
@@ -92,22 +92,21 @@ def _dropped(env: RouteEnv, col: Column, i: int, cells: tuple[Cell, Cell], why: 
 def _between(env: RouteEnv, col: Column, i: int, cells: tuple[Cell, Cell]) -> Drawn:
     """The wire between two consecutive cells of lane i, joined at their facing pins."""
     a, b = cells
-    if not (a.bottom_pin and b.top_pin):
+    if not (pins := facing(a, b)):
         return _dropped(env, col, i, cells, "has no pin facing the other")
-    ref_a, ref_b = PinRef(a.sym, a.bottom_pin), PinRef(b.sym, b.top_pin)
-    net, other = env.net_of.get(ref_a), env.net_of.get(ref_b)
+    net, other = (env.net_of.get(p) for p in pins)
     if net is None or other is None:
         return _dropped(env, col, i, cells, "has a facing pin on no net")
-    if net != other:
+    if not one_net(pins, env.net_of):
         text = (
             f"cells {a.sym} and {b.sym} of lane {i} in column {col.id} are on different nets at "
             f"{a.bottom_pin} and {b.top_pin}, so no wire is drawn between them: put both pins "
             "on one net"
         )
         return _refused(text)
-    if (net, ref_a, ref_b) in env.dealt:
+    if (net, *pins) in env.dealt:
         return Drawn()  # the fan's trunk draws this connection (R1519)
-    return _pair(env, net, ref_a, ref_b) or Drawn()
+    return _pair(env, net, *pins) or Drawn()
 
 
 def _lane(env: RouteEnv, col: Column, i: int) -> Drawn:

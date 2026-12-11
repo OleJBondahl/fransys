@@ -13,12 +13,11 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from fransys_model.kernel import natural_key
 
-from .flow_values import hop_wires
+from .flow_values import facing, hop_wires, one_net
 from .geometry import cell_anchor, pin_xy, stair_room
 from .intervals import levels
 from .node_names import col_node
 from .pack import cell_node
-from .values import PinRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -27,6 +26,7 @@ if TYPE_CHECKING:
     from .flow_values import Cell
     from .pack import PlacedColumn
     from .place_env import PageEnv
+    from .values import PinRef
 
 Step = tuple[str, int, int]  # (column id, lane, index of the upper cell)
 
@@ -57,9 +57,8 @@ def _wires(
     """The wires between consecutive cells of a column: each lane's own, and the chain hops (route draws the same, `hop_wires`)."""
     for li, cells in enumerate(pc.lanes):
         for i, (a, b) in enumerate(pairwise(cells)):
-            own = net_of.get(PinRef(a.sym, a.bottom_pin or ""))
-            if own is not None and a.bottom_pin and b.top_pin and own == net_of.get(PinRef(b.sym, b.top_pin)):
-                yield (pc.id, li, i), a, a.bottom_pin, b, b.top_pin, own
+            if (ends := facing(a, b)) and one_net(ends, net_of):
+                yield (pc.id, li, i), a, ends[0].pin, b, ends[1].pin, net_of[ends[0]]
     for i, _, _, net, pa, pb in hop_wires(env.columns[pc.id], net_of, pins):
         if pa and pb:
             yield (pc.id, 0, i), pc.lanes[0][i], pa.pin, pc.lanes[0][i + 1], pb.pin, net

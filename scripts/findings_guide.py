@@ -1,8 +1,8 @@
 """Renders the tables of the guide's `findings-*.md` pages from the finding codes registry.
 
 Run `uv run python scripts/findings_guide.py` after changing any package's finding codes registry.
-Each page's prose stays as written; only its one table is rewritten, so the registry is the one
-source of every code's row (BUILD-MESSAGES M8).
+Each page's prose stays as written; only its stage sections are rewritten, so the registry is the
+one source of every code's row (BUILD-MESSAGES M8).
 """
 
 from __future__ import annotations
@@ -51,14 +51,18 @@ def render_table(infos: Iterable[CodeInfo]) -> str:
     return HEADER + "".join(_row(info) for info in sorted(infos, key=lambda i: i.code))
 
 
+def render_stages(infos: Iterable[CodeInfo]) -> str:
+    """One H2 and table per stage, the stages in the order the registry first names them."""
+    rows = tuple(infos)
+    stages = dict.fromkeys(info.stage for info in rows)
+    return "\n".join(f"## Stage `{stage}`\n\n{render_table(info for info in rows if info.stage == stage)}" for stage in stages)
+
+
 def render_page(text: str, infos: Iterable[CodeInfo]) -> str:
-    """`text` with its one table (its lines starting with `|`) replaced by the rendered table."""
+    """`text` with its generated part (from the first stage heading or table on) rendered anew."""
     lines = text.splitlines(keepends=True)
-    start = next(i for i, line in enumerate(lines) if line.startswith("|"))
-    end = start
-    while end < len(lines) and lines[end].startswith("|"):
-        end += 1
-    return "".join(lines[:start]) + render_table(infos) + "".join(lines[end:])
+    start = next(i for i, line in enumerate(lines) if line.startswith(("|", "## Stage ")))
+    return "".join(lines[:start]) + render_stages(infos)
 
 
 def expected_pages(guide_dir: Path) -> dict[Path, str]:

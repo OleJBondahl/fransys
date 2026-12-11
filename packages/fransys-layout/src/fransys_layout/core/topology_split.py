@@ -68,10 +68,6 @@ def _nodes(columns: Sequence[Column]) -> tuple[Nodes, Boxes]:
     return {k: uf.find(n) for k, n in ids.items()}, {b: uf.find(n) for b, n in boxes.items()}
 
 
-class BundleError(CoreError):
-    """A bundle fan cannot be split: a driver and a leg stand on one node, or a member is cut."""
-
-
 def _end_node(a: Attach, nodes: tuple[Nodes, Boxes]) -> str:
     """The y node an attachment stands on: its cell, or its box."""
     cells, boxes = nodes
@@ -92,25 +88,19 @@ def bundle_conflicts(columns: Sequence[Column], fans: Sequence[Fan]) -> list[tup
     return out
 
 
-def check_bundles(columns: Sequence[Column], fans: Sequence[Fan]) -> None:
-    """Raise BundleError when a bundle's driver and leg stand on one node: no stack can seat it."""
-    for fan, both, _ in bundle_conflicts(columns, fans):
-        text = (
-            f"bundle {fan.id} (nets {', '.join(fan.nets)}) has a driver and a leg on one "
-            f"node ({', '.join(both)}): give the node's pins one "
-            "side, or draw the bundle's nets apart"
-        )
-        raise BundleError(text)
+def _owner(fan: Fan, a: Attach) -> str:
+    """What a cut takes out for one attachment: its net, or its whole bundle."""
+    return fan.id if fan.lanes > 1 else a.net
 
 
 def _fan_edges(fan: Fan, nodes: tuple[Nodes, Boxes], net_of: NetOf | None) -> set[Edge]:
     """Each driver above each leg; a box pin stands on its box's node; gone once a net is cut."""
-    ends = [[(_end_node(a, nodes), None if net_of is None else a.net) for a in side] for side in (fan.drivers, fan.legs)]
+    ends = [[(_end_node(a, nodes), None if net_of is None else _owner(fan, a)) for a in side] for side in (fan.drivers, fan.legs)]
     return {(a, b, frozenset(o for o in (oa, ob) if o is not None)) for a, oa in ends[0] for b, ob in ends[1]}
 
 
 def y_edges(columns: Sequence[Column], fans: Sequence[Fan], net_of: NetOf | None) -> list[Edge]:
-    """Stack edges (fixed, head above foot) and fan edges (owned by their nets)."""
+    """Stack edges (fixed, head above foot) and fan edges (owned by their net or bundle)."""
     nodes = _nodes(columns)
     cells = nodes[0]
     out: set[Edge] = set()
@@ -138,15 +128,15 @@ def check_acyclic(columns: Sequence[Column], fans: Sequence[Fan]) -> None:
 
 
 def cut_nets(columns: Sequence[Column], fans: Sequence[Fan], net_of: Mapping[PinRef, str]) -> frozenset[str]:
-    """The nets to take out of their fans: the fewest drivers lost, ties by natural key."""
-    check_bundles(columns, fans)
+    """The nets to take out of their fans: the fewest drivers lost, ties by natural key; a bundle's all together."""
     edges = y_edges(columns, fans, net_of)
     cost: dict[str, int] = defaultdict(int)
     for fan in fans:
         for a in fan.drivers:
-            cost[a.net] += 1
+            cost[_owner(fan, a)] += 1
     keys = {n: natural_key(n) for a, b, owners in edges for n in (a, b, *owners)}
-    return y_cycle_cuts(edges, cost, keys)
+    bundles = {fan.id: fan.nets for fan in fans if fan.lanes > 1}
+    return frozenset(n for o in y_cycle_cuts(edges, cost, keys) for n in bundles.get(o, (o,)))
 
 
 def _ends_of(fan: Fan, net: str) -> tuple[Attach, ...]:
@@ -158,12 +148,6 @@ def _split_fan(fan: Fan, cuts: AbstractSet[str]) -> tuple[Fan | None, dict[str, 
     rest = tuple(n for n in fan.nets if n not in cuts)
     if len(rest) == len(fan.nets):
         return fan, {}
-    if fan.lanes > 1:
-        text = (
-            f"stage 1 cut net {next(n for n in fan.nets if n in cuts)} out of bundle {fan.id}: "
-            "a bundle lane is its net's place, so a member cannot leave; report the circuit"
-        )
-        raise BundleError(text)
     drivers = tuple(a for a in fan.drivers if a.net in rest)
     legs = tuple(a for a in fan.legs if a.net in rest)
     if not drivers or not legs:

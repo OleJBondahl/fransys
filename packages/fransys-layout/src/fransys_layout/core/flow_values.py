@@ -13,7 +13,7 @@ lazy from .values import Finding, Orientation, PageSpec, PinRef
 
 EndKind = Literal["biased", "boxpin", "boundary", "fan", "crosslink", "join", "open"]
 
-BlockKind = Literal["card", "fan", "column", "blackbox"]
+BlockKind = Literal["box", "fan", "column"]
 
 Seat = Literal["none", "beside", "alone"]
 
@@ -97,6 +97,16 @@ class Column:
     def is_chain(self) -> bool:
         """The one place that asks whether a column is a chain of boxes."""
         return bool(self.hops)
+
+
+def facing(a: Cell, b: Cell) -> tuple[PinRef, PinRef] | None:
+    """The pins two consecutive cells of a lane turn to each other, None when one has none."""
+    return (PinRef(a.sym, a.bottom_pin), PinRef(b.sym, b.top_pin)) if a.bottom_pin and b.top_pin else None
+
+
+def one_net(pins: tuple[PinRef, PinRef], net_of: Mapping[PinRef, str]) -> bool:
+    """True when both pins stand on one net, so a wire or a cell joins them."""
+    return pins[0] in net_of and net_of[pins[0]] == net_of.get(pins[1])
 
 
 def hop_wires(
@@ -222,9 +232,9 @@ class Block:
     rise: int = 0
 
     @property
-    def is_card(self) -> bool:
-        """The one place that asks whether a block is a card box."""
-        return self.kind == "card"
+    def holds_box(self) -> bool:
+        """The one place that asks whether a block stands on a box symbol."""
+        return self.anchor is not None
 
 
 def block_id(kind: str, name: str) -> str:

@@ -6,7 +6,7 @@ from _expected_codes import expect_codes
 from plant import Plant
 
 from fransys_model.checks import check_mates_disabled
-from fransys_model.derive import FunctionSymbol, far_pins, required_drawn, stub_far, stub_text_at
+from fransys_model.derive import FunctionSymbol, far_pins, required_drawn, stub_far, stub_texts
 from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.far_pins import reach
 from fransys_model.derive.rows_drawn import ConductorEnd, MateEnd
@@ -62,9 +62,9 @@ def test_a_conductor_end_comes_before_a_mate_end_at_one_pin() -> None:
 
 
 def test_a_mate_end_prints_as_a_stub_to_its_partner_and_is_owed() -> None:
-    """A mate stub prints `stub_text_at`'s carrier-free text; `required_drawn` owes the mate end beside the function symbols (R2223.1)."""
+    """A mate stub prints `stub_texts`' carrier-free text; `required_drawn` owes the mate end beside the function symbols (R2223.1)."""
     model, plug, socket, _ = _mated()
-    text = stub_text_at(model, None, stub_far(model, [plug])[0], north=False)
+    text = stub_texts(model, None, stub_far(model, [plug]), north=False)[0]
     assert "→" in text
     owed = [row for row in required_drawn(model, [plug, socket]) if not isinstance(row, FunctionSymbol)]
     assert {(row.port, row.far) for row in owed} == {(plug, socket), (socket, plug)}

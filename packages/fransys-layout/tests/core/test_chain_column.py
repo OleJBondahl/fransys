@@ -44,7 +44,7 @@ def test_a_chain_is_one_block_that_is_no_card():
 
     assert len(blocks) == 1
     assert len(blocks[0].columns) == 1
-    assert not blocks[0].is_card
+    assert not blocks[0].holds_box
     assert blocks[0].anchor is None
 
 
@@ -158,9 +158,9 @@ def _chain_beside_a_card() -> PlacementProblem:
 
 def test_a_card_beside_a_chain_keeps_its_block_and_the_chain_is_one_block() -> None:
     blocks = {b.id: b for bl in blocks_of(_chain_beside_a_card()) for b in bl.blocks}
-    cards = [b for b in blocks.values() if b.is_card]
+    cards = [b for b in blocks.values() if b.holds_box]
     assert [(b.anchor, b.columns) for b in cards] == [("K", ("c:E",))]
-    (chain_block,) = [b for b in blocks.values() if not b.is_card and "c:B1" in b.columns]
+    (chain_block,) = [b for b in blocks.values() if not b.holds_box and "c:B1" in b.columns]
     assert chain_block.columns == ("c:B1",)
 
 

@@ -20,9 +20,6 @@ says what changed.
 - Document sets for one unit, with its nested units shown as black boxes.
 - Items supplied by others, drawn dashed and kept off the BOM.
 
-## Documentation
-- A documentation index for coding agents.
-
 ## 1.0.0
 - A stable API, kept stable across minor versions.
 - A review of the packaging: PyPI, and whether stable building blocks such as the symbol

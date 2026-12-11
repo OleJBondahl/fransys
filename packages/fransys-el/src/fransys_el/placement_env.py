@@ -20,7 +20,7 @@ from fransys_model.derive.order import plc_module_ranks
 from .kit_keys import function_of, held_ports, hidden_box_ports
 from .placement_ids import pin_names, symbol_ids, symbol_key, symbol_of
 from .placement_kit import refuse
-from .placement_spares import spare_leads
+from .placement_spares import earthed_or_hidden_symbols, spare_leads
 from .symbol_pins import undrawn_pins
 lazy from .kit_keys import PickKey
 
@@ -58,6 +58,7 @@ class Env:
     spare: frozendict[PickKey, str] = frozendict()
     ranks: frozendict[PickKey, int] = frozendict()
     boundary: frozenset[Id[Function]] = frozenset()
+    earthed_or_hidden: frozenset[str] = frozenset()
 
 
 def _ranks(model: Model, ids: Iterable[PickKey]) -> frozendict[PickKey, int]:
@@ -72,7 +73,8 @@ def make_env(model: Model, kit: SymbolKit, conventions: Conventions, library: Li
     """The ids and pins of `kit` over `model`; `ProblemError` for a pick that does not fit."""
     ids = symbol_ids(model, kit)
     pins = pin_names(model, kit, ids)
-    spare = spare_leads(model, kit, ids, pins)
+    connected = earthed_or_hidden_symbols(model, pins)
+    spare = spare_leads(model, kit, ids, pins, connected)
     if spare:  # a spare terminal is listed, not drawn (R356)
         kit = frozendict({k: v for k, v in kit.items() if k not in spare})
         ids = frozendict({k: v for k, v in ids.items() if k not in spare})
@@ -90,6 +92,7 @@ def make_env(model: Model, kit: SymbolKit, conventions: Conventions, library: Li
         spare,
         _ranks(model, ids),
         frozenset(f for u in unit_ids(model) for f in boundary(model, u)),
+        connected,
     )
 
 

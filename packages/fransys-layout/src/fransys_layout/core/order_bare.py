@@ -25,7 +25,7 @@ _NO_PIN = natural_key("")
 
 def is_bare(block: Block) -> bool:
     """The one place that asks whether a block is a card with no column."""
-    return block.is_card and not block.columns
+    return block.holds_box and not block.columns
 
 
 def is_chain_box(box: str | None, flow: FlowGraph) -> bool:
@@ -54,7 +54,7 @@ def seat_bare_cards(unit: BlockList, flow: FlowGraph) -> BlockList:
 
 def _hosts(bare: Sequence[Block], rest: Sequence[Block], unit: BlockList, flow: FlowGraph) -> tuple[dict[str, Block], dict[str, Block]]:
     """Each card's fan block, else the card block of its peer; a card in neither map goes to the end."""
-    peers, by_anchor = _peers(flow), {b.anchor: b for b in unit.blocks if b.is_card}
+    peers, by_anchor = _peers(flow), {b.anchor: b for b in unit.blocks if b.holds_box}
     fan = {c.id: h for c in bare if (h := _host(c, rest, flow)) is not None}
     peer = {c.id: h for c in bare if c.id not in fan and (h := _peer_host(c, peers, by_anchor)) is not None}
     return fan, peer

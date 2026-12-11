@@ -1,10 +1,10 @@
-# Keywords and handles
+# Names and types
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
 This page lists the public names of the facade's handles and signal types, then the keyword
-arguments of the record constructors. The keywords of the `d.*` calls are in `keywords-design.md`,
-those of the handle methods and layout hints in `keywords-handles.md`, those of the `fr.*` functions in `keywords-output.md`.
+arguments of the record constructors. The keywords of the `d.*` calls are in `keywords-design.md`, those of the connection calls in `keywords-connections.md`.
+Those of the handle methods and layout hints are in `keywords-handles.md`, those of the `fr.*` functions in `keywords-output.md`.
 
 ## Signal types and short names
 
@@ -25,7 +25,7 @@ two digital kinds. Use the full member, `fr.elecdef.Signal.<NAME>`, for the rest
 - `fr.elecdef.Signal.TC`: a thermocouple.
 - `fr.elecdef.Signal.RELAY`: a relay signal.
 
-```python
+```python title="design.py"
 import fransys as fr
 
 assert fr.DI is fr.elecdef.Signal.DI

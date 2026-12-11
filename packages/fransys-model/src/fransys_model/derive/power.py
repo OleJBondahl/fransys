@@ -195,8 +195,8 @@ def has_drawn_end(model: Model, port: Id[Port]) -> bool:
     return any(c in drawn for c in build_indexes(model).conductors_by_port.get(port, ()))
 
 
-def has_hidden_end(model: Model, port: Id[Port]) -> bool:
-    """Whether a wire ends at `port` that the sheets leave out: a PE conductor under `hide_pe`, so the pin is wired, not spare."""
+def is_earthed_or_hidden(model: Model, port: Id[Port]) -> bool:
+    """Whether `port` is connected whatever the sheets draw: `d.earth` lists it, or a PE conductor under `hide_pe` ends there."""
     drawn = drawn_conductors(model)
     ends = build_indexes(model).conductors_by_port.get(port, ())
-    return any(c not in drawn and not is_bridge(model, c) and not is_rail_bond(model, c) for c in ends)
+    return earth_listed(model, port) or any(c not in drawn and not is_bridge(model, c) and not is_rail_bond(model, c) for c in ends)

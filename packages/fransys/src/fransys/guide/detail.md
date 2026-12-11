@@ -102,7 +102,7 @@ fr.earth(m1.motor["PE"], pe[1])
 ## W1.core
 
 `W1.core(BN, a, b)` wires one core between two pins, named by its colour or its number. The core
-colours come from the cable part. A green-yellow core goes to a protective-earth pin only.
+colours come from the cable part. Only the green-yellow core may land on a protective-earth pin.
 
 ```python
 import fransys as fr

@@ -48,14 +48,15 @@ def _cell(p: XY, step: int) -> XY:
     return (p[0] // step, p[1] // step)
 
 
+def on_segment(p: XY, a: XY, b: XY) -> bool:
+    """Whether `p` is on the straight segment `a`-`b`."""
+    return min(a[0], b[0]) <= p[0] <= max(a[0], b[0]) and min(a[1], b[1]) <= p[1] <= max(a[1], b[1])
+
+
 def _held(path: Sequence[XY], wire: Sequence[XY], step: int) -> set[XY]:
     """The path's cells that the tidied wire still passes; tidy drops a backtrack corner at an end."""
     segs = list(pairwise(wire))
-    return {
-        c
-        for c in path
-        if any(min(a[0], b[0]) <= c[0] * step <= max(a[0], b[0]) and min(a[1], b[1]) <= c[1] * step <= max(a[1], b[1]) for a, b in segs)
-    }
+    return {c for c in path if any(on_segment((c[0] * step, c[1] * step), a, b) for a, b in segs)}
 
 
 def _meets(a: XY, tree_seg: tuple[XY, XY], i: int, sign: int, reach: int) -> list[int]:

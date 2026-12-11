@@ -4,6 +4,11 @@
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](new-in-0.23.md).
 
+## New in 0.23.71
+
+- A re-routed trunk no longer leaves a wire end dangling, which a system build of released units reported as a false `DANGLING_WIRE_END`.
+- The finding codes CORE_ON_PE_NOT_GNYE, GNYE_NOT_PE_DECLARED, GNYE_NOT_PE_UNDECLARED, PE_NOT_GNYE and PE_PORT_OFF_PE are removed.
+
 ## New in 0.23.70
 
 - An earthed terminal (`fr.earth`) is never reported as a spare terminal, also when `hide_pe` hides it; an earth-only terminal draws one earth symbol.

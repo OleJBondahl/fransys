@@ -13,11 +13,12 @@ from .net_keys import net_of_key
 from .outputs import Refused, Wire
 from .route_astar import Leg, astar, simplify, tidy
 from .route_env import hard_keeps, is_tapped, own_syms, pin_exit, pin_point
-from .route_tree import tree
+from .route_tree import MIN_ENDS, on_segment, tree
+from .score_wiring import heading
 from .values import Box, Finding, PinRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from .clearance import Keep
     from .occupancy import Occupancy
@@ -163,10 +164,58 @@ def _taps(drawn: Drawn, trunk: Wire) -> tuple[tuple[int, ...], tuple[Rise, ...]]
     return taps, tuple(r for r in drawn.rises if r.net == trunk.net and _on_line(trunk, r.target))
 
 
-def _retree(env: RouteEnv, grid: Occupancy, drawn: Drawn, i: int) -> tuple[Wire, ...] | None:
+def _folded(e: XY, n: XY, drop: Sequence[XY], held: Sequence[XY]) -> XY | None:
+    """Where an end `e` of a segment from `n` stops when the segment runs back along `drop` from the drop's foot; None when it stays.
+
+    It stops short of nothing the tree holds (`held`), and never at the drop's own start: that would leave the drop no length.
+    """
+    *_, d, foot = drop
+    if e != foot or heading(e, n) != heading(e, d):
+        return None
+    on_leg = (p for p in held if _covers((e, n), p))
+    stop = min((abs(p[0] - e[0]) + abs(p[1] - e[1]), p) for p in (n, d, *on_leg))[1]
+    return None if stop in (e, drop[0]) else stop
+
+
+def _stops(e: XY, n: XY, drops: Mapping[int, Wire], held: Sequence[XY]) -> dict[int, XY]:
+    """Per drop the segment `n`-`e` runs back along, where its end `e` stops (KI-1530)."""
+    return {j: stop for j, drop in drops.items() if (stop := _folded(e, n, drop.points, held)) is not None}
+
+
+def _covers(points: Sequence[XY], p: XY) -> bool:
+    """Whether the polyline runs through `p`."""
+    return any(on_segment(p, a, b) for a, b in pairwise(points))
+
+
+def _cut_ends(wire: Wire, drops: Mapping[int, Wire], held: Sequence[XY]) -> tuple[Wire, dict[int, XY]]:
+    """The tree wire with both ends stopped where they meet a drop they ran back along, and the stop per drop met."""
+    (first, second, *_), (*_, before, last) = wire.points, wire.points
+    head, tail = _stops(first, second, drops, held), _stops(last, before, drops, held)
+    ends = (next(iter(head.values()), first), *wire.points[1:-1], next(iter(tail.values()), last))
+    return replace(wire, points=tidy(ends)), head | tail
+
+
+def _unfolded(tree_wires: Sequence[Wire], drops: Mapping[int, Wire]) -> tuple[tuple[Wire, ...], dict[int, Wire]]:
+    """The rerouted tree and the drops it changes: neither runs along the other, and no foot is left holding nothing."""
+    ends = [(w, p) for w in tree_wires for p in (w.points[0], w.points[-1])]
+    cut = [_cut_ends(w, drops, [p for v, p in ends if v is not w]) for w in tree_wires]
+    kept = tuple(w for w, _ in cut if len(w.points) >= MIN_ENDS)
+    stops = {j: stop for _, met in cut for j, stop in met.items()}
+    shorter = {
+        j: replace(drops[j], points=tidy((*drops[j].points[:-1], stop)))
+        for j, stop in stops.items()
+        if not any(_covers(w.points, drops[j].points[-1]) for w in (*kept, *(d for k, d in drops.items() if k != j)))
+    }
+    return kept, shorter
+
+
+Retreed = tuple[tuple[Wire, ...], dict[int, Wire]]
+
+
+def _retree(env: RouteEnv, grid: Occupancy, drawn: Drawn, i: int) -> Retreed | None:
     """A trunk rerouted as one tree over the points of all its taps; None, trunk marked as placed, when there is none.
 
-    The drops stay as drawn. The first-to-last reroute dropped every inner tap (KI-731).
+    The drops stay as drawn but for what the tree would run along (`_unfolded`). The first-to-last reroute dropped every inner tap (KI-731).
     """
     trunk, net = drawn.wires[i], net_of_key(drawn.wires[i].net)
     taps, aimed = _taps(drawn, trunk)
@@ -179,7 +228,14 @@ def _retree(env: RouteEnv, grid: Occupancy, drawn: Drawn, i: int) -> tuple[Wire,
     if found is None:
         grid.mark_wire(net, trunk.points)
         return None
-    return tuple(replace(w, net=trunk.net) for w in found)
+    tree_wires, shorter = _unfolded(
+        tuple(replace(w, net=trunk.net) for w in found),
+        {j: drawn.wires[j] for j in taps if drawn.wires[j].points[-1] not in {r.target for r in aimed}},
+    )
+    for j, drop in shorter.items():
+        grid.unmark_wire(net, drawn.wires[j].points)
+        grid.mark_wire(net, drop.points)
+    return tree_wires, shorter
 
 
 def _pins(env: RouteEnv, drawn: Drawn, wire: Wire) -> tuple[tuple[PinRef, ...], tuple[int, ...], tuple[Rise, ...]]:
@@ -214,7 +270,7 @@ def hand_rise(env: RouteEnv, drawn: Drawn, rise: Rise) -> Refused:
 
 def _settled(env: RouteEnv, grid: Occupancy, drawn: Drawn, hard: tuple[Keep, ...]) -> tuple[dict[int, tuple[Wire, ...]], list[int]]:
     """Every wire marked, then trunks first (R439) and the rest: what each becomes, and the ones with no way."""
-    wires, stuck = drawn.wires, list[int]()
+    wires, stuck = list(drawn.wires), list[int]()
     kept: dict[int, tuple[Wire, ...]] = {}
     for w in wires:
         grid.mark_wire(net_of_key(w.net), w.points)
@@ -223,7 +279,9 @@ def _settled(env: RouteEnv, grid: Occupancy, drawn: Drawn, hard: tuple[Keep, ...
             kept[i] = (wires[i],)
         elif wires[i].kind == "trunk":
             found = _retree(env, grid, drawn, i)
-            kept[i] = found or (wires[i],)
+            kept[i], shorter = found or ((wires[i],), {})
+            for j, drop in shorter.items():
+                wires[j] = drop
             stuck += [i] * (found is None)
         else:
             w, no_way = _settle(env, grid, wires[i], hard)

@@ -1,13 +1,11 @@
-"""The potentials one physical net carries: the one read, shared by a validator and `power_kind`."""
+"""The potentials one physical net carries: the one read `power_kind` takes."""
 
 from fransys_model.derive.facts.closure import PhysicalNet, net_of
 from fransys_model.derive.facts.net_facts import is_earth_net, net_potential
-from fransys_model.derive.facts.roles import is_pe_port
-from fransys_model.derive.facts.wired_ports import wired_ports
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.enums import PowerKind
-from fransys_model.vocab.tables import nets, ports
+from fransys_model.vocab.tables import nets
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Net, RailGroup
 lazy from fransys_model.vocab.core import Port
@@ -44,26 +42,6 @@ def on_pe_net(model: Model, port: Id[Port]) -> bool:
     """Whether `port` lies on a physical net holding a port of an earth net."""
     physical = net_of(model, port)
     return physical is not None and physical.ports[0] in pe_firsts(model)
-
-
-@digest_cached(DIGEST_CACHE_SIZE)
-def declared_firsts(model: Model) -> frozenset[Id[Port]]:
-    """The first port of each physical net holding a port of any declared net."""
-    physical = (net_of(model, port) for net in nets(model).values() for port in net.ports)
-    return frozenset(net.ports[0] for net in physical if net is not None)
-
-
-def on_declared_net(model: Model, port: Id[Port]) -> bool:
-    """Whether `port` lies on a physical net holding a port of any declared net."""
-    physical = net_of(model, port)
-    return physical is not None and physical.ports[0] in declared_firsts(model)
-
-
-@digest_cached(DIGEST_CACHE_SIZE)
-def pe_ports_off_pe(model: Model) -> tuple[Id[Port], ...]:
-    """The wired PE-role ports whose physical net holds no earth net."""
-    wired = wired_ports(model)
-    return tuple(port for port in ports(model) if is_pe_port(model, port) and port in wired and not on_pe_net(model, port))
 
 
 def rail_potential(model: Model, group: RailGroup) -> str | None:

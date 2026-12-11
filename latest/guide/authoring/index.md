@@ -1,8 +1,10 @@
 # Authoring a design
 
 This page teaches how to write a design with `fr.design`: places, group blocks, devices, terminal
-strips, wires, cables, supplies, PLC requests and layout advice. Each task has one spelling, shown
+strips, wires, cables, supplies and layout advice. Each task has one spelling, shown
 first written out and then with Python around it.
+
+Needs: `import fransys as fr` and a part library ([Use a part library](../parts/index.md)).
 
 A `Design` is one object with no global state. Every call returns a handle, never a string, and later calls take it. A design is a draft: `fr.build(d)` freezes it (see `build.md`).
 
@@ -37,7 +39,7 @@ A place sorts the lists by place and sets the `+` part of the printed designatio
 `d.device(tag, part, location=, parent=, mounted_on=, interface=, unused=, name=)` adds one device.
 `unused=` works on a boundary device and on an internal one.
 On an internal device, `unused=True` declares its unwired functions as spares. A spare is left off the page and counted in `SPARE_FUNCTIONS` (INFO). Without it, a function on no net gives `FUNCTION_NOT_WIRED` (WARNING). `d.unused(...)` is another call: it declares open boundary points of a nested unit.
-A contact block with `parent=` an operator head prints the head's tag, as `-S1:11` (guide `parts.md`).
+A contact block with `parent=` an operator head prints the head's tag, as `-S1:11` (guide `part-file-fields.md`).
 `part` is a manufacturer part number such as `"DEMO-LAMP-24"`.
 
 A second call with a tag already used by a device or a strip raises, naming both calls: keep the handle from the first call.
@@ -51,7 +53,7 @@ with it; a cable's conductors carry no flag. Every drawing marks it: dashed boxe
 
 An external device or strip may take `None` for its part, when only its terminal names are known. It needs a tag. A part-less device names its pins with `pins=`. A part-less strip offers only `.outer`: see `detail.md`, "Equipment others supply".
 
-```python
+```python title="design.py"
 # easy: group block
 import fransys as fr
 from fransys.colours import BU
@@ -67,7 +69,7 @@ with d.group("RUN", "Pump run"):
     fr.series(dc.plus, k2.aux, h2.lamp, dc.minus, wire=(BU, 0.75))
 ```
 
-```python
+```python title="design.py"
 # efficient: group block
 import fransys as fr
 from fransys.colours import BU
@@ -127,7 +129,7 @@ A tuple takes one-terminal runs, `(x4.l1[1], x4.l2[1])`, and the colours of the 
 terminal, and a tuple of numbers, `interface=(1, 2)`, only those; the others stay inside the unit. On
 a run they take `True` or a tuple too: `x1.run("24V", 4, bridged=True, interface=(1, 2))` (see `units.md`).
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BU
 
@@ -157,7 +159,7 @@ each new one is bridged to the one before. `feed[n]` names a terminal already ta
 raises. A strip or a run is also a core's end: each place takes its next free terminal, a series on the
 inner side and `W1.core` on the outer side.
 
-```python
+```python title="design.py"
 # a growing bridged run fed by fr.series
 import fransys as fr
 from fransys.colours import BU
@@ -180,7 +182,7 @@ A power rail is declared, never guessed. `rail=True` on a bridged run (`x1.run("
 An unflagged terminal draws as a terminal, even on a power net, and its bridges show in the terminal table only.
 A group of several terminals must be bridged; give a run its count. Several groups of one potential may be flagged in a unit when wiring inside the unit joins them; a pair joined only across a unit boundary is refused.
 
-```python
+```python title="design.py"
 # two flagged rails feeding one supply
 import fransys as fr
 
@@ -216,7 +218,7 @@ branch or a second source of one voltage is not a supply: make it a strip with a
 wire it point to point. `ac_supply` on a fuse's pins raises "a fused branch is not a supply".
 A branch from the common feed is a second series; one looped at the line screws starts at its line pins (`index.md`).
 
-```python
+```python title="design.py"
 import fransys as fr
 
 d = fr.design("demo_parts")
@@ -235,82 +237,20 @@ A mate between two drawings (two units, say) draws an OFF stub at each mated pin
 
 ## Add a harness
 
-A harness (`d.harness`) is refused for now with `MATES_DISABLED`, an ERROR, as a cable screen is with `SCREEN_DISABLED`: its drawing has no correctness guarantee yet. Use a cable (`harnesses.md`).
+A harness (`d.harness`) is refused for now with `MATES_DISABLED`, an ERROR, as a cable screen is with `SCREEN_DISABLED`: its drawing has no correctness guarantee yet. Use a cable or wires; a mate between two drawings is allowed.
 
 
-## Request a PLC channel
+## PLC channels
 
-`K1.coil.plc(fr.DO, "Pump run")` asks for a digital output named for the signal, and
-`.scale("%", raw=(4, 20), eng=("0", "266"))` scales an analogue one. The range reaches the Wago rack XML only.
-A bad range is an ERROR: `SCALING_RANGE_INVALID` or `SCALING_NOT_ANALOGUE`. A float in `eng` raises, and so does a blank unit (`unit=None` writes none).
-A spare analogue channel takes the same call on its handle: `ai.ai_3.plc(name="unused").scale("%", raw=(0, 32767), eng=("0", "100"))`.
-Two devices of one controller with one CDP name are an ERROR, `PLC_SIGNAL_NAME_TWICE`, CDP keeps letters, digits and underscores, so "Door" and "Door!" are one name. A channel with no signal name is written as its pin label (`DI3`). Two channels of one module under one name are refused too: a repeated label, or a label equal to a signal name. Rename one with `.plc(signal, name)`.
-A series that ends or starts
-at a PLC module binds the request to a channel (next section). A request no series wires keeps the
-build's own allocation.
-`d.rack("U1")` adds the part-less rack the modules sit under with `parent=`; a `d.harness` rack stops with `HARNESS_HOLDS_PLC_MODULE`.
-
-## The Wago rack XML follows the CDP reference
-
-The `<Modules>` of the Wago rack XML is written as CDP's own reference file reads; no setting changes it.
-- A module is named `<order>_<channels><kind>_<letter>`, with the kind DI, AI, DO or AO, or the bare order number when its channels mix kinds.
-- A channel is named by its bare signal name from `.plc(signal, name)`. A channel with no name is `<kind><Nr>` (DO0, DI14), or the name set on its handle: `ai.ai_3.plc(name="unused")`.
-- An analogue channel has no `Nr`. A mixed module lists outputs first and `Nr` restarts at 0 for each direction.
-- `.plc(..., routing="Controller.Section.Tank")` writes the channel's `Routing`, `routing=""` writes it empty, and none writes none.
-- `.plc(configured=False)` on a module's channel handle leaves that channel out; the others keep their `Nr`.
-- A relay output reads "Digital output channel".
-
-## How channels are numbered
-
-A PLC module passed whole to `fr.series` takes its lowest-numbered free channel, as a strip takes
-its next free terminal.
-
-| rule | what happens |
-|---|---|
-| Order | A call takes the lowest free channel when it runs. Calls take channels in the order they run. |
-| Direction | A module that ends a path gives an input. A module that starts a path gives an output. A module in the middle of a path raises. |
-| Kind | The request on a function of the path, `s1.make.plc(fr.DI, name)`, names the kind. With no request, the module's only kind for that direction. Two kinds and no request raises, naming both kinds and the request that settles it. |
-| Fixed | `a1.di_7` is a fixed channel, for one that an existing PLC program or IO list fixes. A fixed channel is taken, and the lowest-free rule skips it. |
-
-Sixteen sensors from a table in IO-list order get channels 1 to 16:
-
-```python
-import fransys as fr
-from fransys.colours import BU
-
-d = fr.design("demo_parts")
-psu = d.device("G1", "DEMO-PSU-24")
-feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
-fr.series(psu.output["+"], feed, wire=(BU, 0.75))
-d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
-a1 = d.device("A1", "DEMO-PLC-DI-16")
-io_list = [f"Sensor {n}" for n in range(1, 17)]  # the IO list, in channel order
-for number, name in enumerate(io_list, start=1):
-    sensor = d.device(f"S{number}", "DEMO-PB-NC")
-    sensor.sw.plc(fr.DI, name)
-    fr.series(feed, sensor.sw, a1, wire=(BU, 0.75))  # S1 takes -A1:1, S2 takes -A1:2, ...
-```
-
-To reproduce an existing channel map, write the paths in channel order. Use the fixed form for a
-channel that call order cannot reach, such as one after a gap. A program that reads channel 5 after
-channel 1 needs `a1.di_5` for the second path. The paths after it continue from channel 2.
-
-```python
-d = fr.design("demo_parts")
-psu = d.device("G1", "DEMO-PSU-24")
-feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
-fr.series(psu.output["+"], feed, wire=(BU, 0.75))
-d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
-a1 = d.device("A1", "DEMO-PLC-DI-16")
-start, reset, stop = (d.device(tag, "DEMO-PB-NC") for tag in ("S1", "S2", "S3"))
-fr.series(feed, start.sw, a1, wire=(BU, 0.75))      # channel 1
-fr.series(feed, reset.sw, a1.di_5, wire=(BU, 0.75))  # fixed: channel 5, after a gap
-fr.series(feed, stop.sw, a1, wire=(BU, 0.75))       # channel 2: the lowest free one
-```
+Requesting, naming and numbering PLC channels are in [plc-channels.md](../plc-channels/index.md).
 
 ## Title block, revision
 
 `d.project(title=, number=, customer=, ...)` fills the title block and `d.revision(1, date=, text=)`
 adds a history line. Both are optional.
 
+## Related
 
+- [Wiring a design](../series/index.md): the calls that join what this page places.
+- [Request a PLC channel](../plc-channels/index.md): channels and the rack XML.
+- [Write a unit](../units/index.md): a released part of a design.

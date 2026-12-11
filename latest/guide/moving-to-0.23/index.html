@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -8,7 +10,8 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.71/guide/moving-to-0.23/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.72/guide/moving-to-0.23/">
+      
       
       
       
@@ -22,18 +25,18 @@
       
       
       <link rel="icon" href="../../assets/fransys-icon.svg">
-      <meta name="generator" content="zensical-0.1.0">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
-        <title>Moving to 0.23 - Fransys</title>
+        <title>Upgrade to 0.23 - Fransys</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.66234c7e.min.css">
       
         
           
@@ -41,6 +44,7 @@
         <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
       
       
+      
 
 
     
@@ -48,18 +52,12 @@
       
     
     
-      
-        
-        
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
-        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
       
     
     
       <link rel="stylesheet" href="../../extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -67,6 +65,7 @@
     
 
 <link rel="alternate" type="text/markdown" href="../../guide/moving-to-0.23/index.md">
+<link rel="describedby" type="text/plain" href="../../llms.txt">
 
 
   </head>
@@ -92,14 +91,6 @@
     </div>
     <div data-md-component="announce">
       
-        <aside class="md-banner">
-          <div class="md-banner__inner md-grid md-typeset">
-            
-            Beta: the API may change between minor versions until 1.0.0.
-          </div>
-          
-        </aside>
-      
     </div>
     
     
@@ -107,7 +98,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="Fransys" class="md-header__button md-logo" aria-label="Fransys" data-md-component="logo">
       
@@ -129,7 +120,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Moving to 0.23
+              Upgrade to 0.23
             
           </span>
         </div>
@@ -183,26 +174,286 @@
     
     <div class="md-header__source">
       
-        <a href="https://github.com/OleJBondahl/fransys" title="Go to repository" class="md-source" data-md-component="source">
-  <div class="md-source__icon md-icon">
-    
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
-  </div>
-  <div class="md-source__repository">
-    GitHub
-  </div>
-</a>
-      
     </div>
   </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../get-started/" class="md-tabs__link">
+          
+  
+  Start
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../drawing/" class="md-tabs__link">
+          
+  
+  Concepts
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../examples/" class="md-tabs__link">
+        
+  
+  Examples
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../moving-to-0.24/" class="md-tabs__link">
+          
+  
+  Releases
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
   
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -216,8 +467,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="Fransys" class="md-nav__button md-logo" aria-label="Fransys" data-md-component="logo">
       
@@ -227,18 +480,6 @@
     Fransys
   </label>
   
-    <div class="md-nav__source">
-      <a href="https://github.com/OleJBondahl/fransys" title="Go to repository" class="md-source" data-md-component="source">
-  <div class="md-source__icon md-icon">
-    
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
-  </div>
-  <div class="md-source__repository">
-    GitHub
-  </div>
-</a>
-    </div>
-  
   <ul class="md-nav__list" data-md-scrollfix>
     
       
@@ -247,59 +488,39 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../.." class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Home
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-    
-  
-  
-  
-    
-    
     
     
       
         
+      
+        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-  Guide
+  Start
 
     
   </span>
@@ -310,12 +531,12 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_2">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_1">
               <span class="md-nav__icon md-icon"></span>
               
   
-  Guide
+  Start
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -327,14 +548,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../" class="md-nav__link">
+      <a href="../get-started/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Overview
+  Get started
 
     
   </span>
@@ -346,6 +567,201 @@
   
 
                 
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Worked examples
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AGENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use Fransys with a coding agent
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parts
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Parts
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
                   
@@ -361,7 +777,7 @@
   <span class="md-ellipsis">
     
   
-  Parts
+  Use a part library
 
     
   </span>
@@ -381,14 +797,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../part-names/" class="md-nav__link">
+      <a href="../part-file-fields/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Part function names
+  Describe a part in a part file
 
     
   </span>
@@ -400,6 +816,82 @@
   
 
                 
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Write a design
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Write a design
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
                   
@@ -416,6 +908,33 @@
     
   
   Authoring a design
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plc-channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Request a PLC channel
 
     
   </span>
@@ -462,33 +981,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../drawn-ledger/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  The required-drawn ledger
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../detail/" class="md-nav__link">
         
   
@@ -496,34 +988,7 @@
   <span class="md-ellipsis">
     
   
-  Detail calls
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../harnesses/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Harnesses
+  Use the detail calls
 
     
   </span>
@@ -550,7 +1015,7 @@
   <span class="md-ellipsis">
     
   
-  Units
+  Write a unit
 
     
   </span>
@@ -562,6 +1027,126 @@
   
 
                 
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../board-units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a board unit to a cabinet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../documents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add documents to a build
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build and release
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Build and release
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
                   
@@ -597,14 +1182,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../documents/" class="md-nav__link">
+      <a href="../release-baseline/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Documents
+  Release and verify a frozen baseline
 
     
   </span>
@@ -616,6 +1201,72 @@
   
 
                 
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Read a model
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Read a model
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
                   
@@ -651,14 +1302,107 @@
   
   
     <li class="md-nav__item">
-      <a href="../layout-numbers/" class="md-nav__link">
+      <a href="../readability/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Layout numbers
+  Read the pages as numbers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Outputs
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Outputs
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kicad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import the netlist into KiCad
 
     
   </span>
@@ -678,14 +1422,117 @@
   
   
     <li class="md-nav__item">
-      <a href="../reading-rows/" class="md-nav__link">
+      <a href="../overview/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Reading: rows, columns and printed texts
+  Read the system overview file
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Concepts
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Concepts
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../drawing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How layout reads a design
 
     
   </span>
@@ -705,14 +1552,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reading-records/" class="md-nav__link">
+      <a href="../ordering/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Reading: records, lookups and ratings
+  How lists are ordered
 
     
   </span>
@@ -724,6 +1571,1033 @@
   
 
                 
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../drawn-ledger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What a drawing must show
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-index/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Find the call for a task (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-detail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use the detail calls (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Write a unit (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-parts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use a part library (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-authoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Authoring a design (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-series/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Wiring a design (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-keywords-handles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Handle methods and layout hints (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-keywords-connections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Connection calls (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Building a design (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Settings (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-documents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add documents to a build (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-release-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Release and verify a frozen baseline (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-reading-rows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rows, columns and printed texts (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-reading-records/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Records, lookups and ratings (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-keywords/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Names and types (fr)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fransys-keywords-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  fr functions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-index/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Find the call for a task (fr.derive)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Building a design (fr.derive)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-reading-records/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Records, lookups and ratings (fr.derive)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-new-in-0.23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What is new in 0.23 (fr.derive)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-moving-to-0.22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.22 (fr.derive)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-other-functions-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Other fr.derive names, functions: aspect_nodes – list_csv_header
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-other-functions-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Other fr.derive names, functions: list_pdf_columns – units
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-other-functions-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Other fr.derive names, functions: wire_rows – wire_rows
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-other-classes-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Other fr.derive names, classes: Aspect – UnitRelease
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-other-classes-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Other fr.derive names, classes: WireRow – WireRow
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/derive-other-constants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Other fr.derive names, constants
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Keywords
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Keywords
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
                   
@@ -739,7 +2613,7 @@
   <span class="md-ellipsis">
     
   
-  Keywords and handles
+  Names and types
 
     
   </span>
@@ -766,7 +2640,7 @@
   <span class="md-ellipsis">
     
   
-  Keywords of the d calls
+  d calls
 
     
   </span>
@@ -793,7 +2667,7 @@
   <span class="md-ellipsis">
     
   
-  Keywords of the handle methods and layout hints
+  Handle methods and layout hints
 
     
   </span>
@@ -820,7 +2694,7 @@
   <span class="md-ellipsis">
     
   
-  Keywords of the fr functions
+  fr functions
 
     
   </span>
@@ -828,6 +2702,69 @@
   
 
       </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../keywords-connections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Connection calls
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../layout-numbers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Layout profile keywords
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
     </li>
   
 
@@ -866,15 +2803,74 @@
   
   
   
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Part files
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Part files
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../moving-to-0.24/" class="md-nav__link">
+      <a href="../../contracts/part-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Moving to 0.24
+  Part-file contract
 
     
   </span>
@@ -886,6 +2882,1254 @@
   
 
                 
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contracts/part-file-connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Part-file contract: connectors
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../part-names/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Function names
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Read side
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Read side
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reading-rows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rows, columns and printed texts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reading-records/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Records, lookups and ratings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Finding codes
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Finding codes
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Finding codes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings-validators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Validators
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build and library load
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Release and verify
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings-render/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Layout and render
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings-wires/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Wires and connections
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings-pdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings-kicad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  KiCad
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../findings-parts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Part files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Drawing rules
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Drawing rules
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Drawing rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g01-connected/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G01-CONNECTED
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/placement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PLACEMENT
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g02-symbol-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G02-SYMBOL-DATA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g03-circuit-tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G03-CIRCUIT-TREE
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g04-flow-down/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G04-FLOW-DOWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g05-pin-line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G05-PIN-LINE
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g06-wires/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G06-WIRES
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g07-bundles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G07-BUNDLES
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g08-power/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G08-POWER
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g09-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G09-PAGE
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/row-wrap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ROW-WRAP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g10-text/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G10-TEXT
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g11-names/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G11-NAMES
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g12-unit-scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G12-UNIT-SCOPE
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/g13-lists-and-views/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  G13-LISTS-AND-VIEWS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/terms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Terms
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Releases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Releases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.24
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0.23
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  0.23
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
                   
@@ -910,7 +4154,7 @@
   <span class="md-ellipsis">
     
   
-  Moving to 0.23
+  Upgrade to 0.23
 
     
   </span>
@@ -927,7 +4171,7 @@
   <span class="md-ellipsis">
     
   
-  Moving to 0.23
+  Upgrade to 0.23
 
     
   </span>
@@ -951,6 +4195,17 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#new-in-02372" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.72
+      </span>
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#new-in-02371" class="md-nav__link">
@@ -1349,7 +4604,7 @@
   <span class="md-ellipsis">
     
   
-  New in 0.23
+  What is new in 0.23
 
     
   </span>
@@ -1357,6 +4612,15 @@
   
 
       </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
     </li>
   
 
@@ -1376,7 +4640,7 @@
   <span class="md-ellipsis">
     
   
-  Moving to 0.22
+  Upgrade to 0.22
 
     
   </span>
@@ -1391,585 +4655,6 @@
               
                 
                   
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings-validators/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes: validators
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings-build/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes: build, release and library load
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings-release/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes: build, release and verify
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings-render/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes: layout and render
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings-wires/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes: wires and connections
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings-pdf/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes: PDF
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings-kicad/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes: KiCad
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../findings-parts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Finding codes: part files
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../examples/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Examples
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kicad/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  KiCad
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../drawing/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Drawing well
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../readability/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Reading the pages as numbers
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../overview/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  The system overview
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../ordering/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  How Fransys sorts
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../AGENTS/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  For coding agents
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Part files
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_3">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  Part files
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../contracts/part-file/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Part file contract
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../contracts/part-file-connectors/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Part file connectors
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Examples
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
   
   
   
@@ -1983,250 +4668,6 @@
     
   
   Roadmap
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
-        
-          
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Rules and terms
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  Rules and terms
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../rules/rules/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Drawing rules
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../rules/terms/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Terms
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  API
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_7">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  API
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../api/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Overview
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../api/fransys/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  fransys
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../api/derive/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  fransys_model.derive
 
     
   </span>
@@ -2286,6 +4727,17 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#new-in-02372" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New in 0.23.72
+      </span>
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#new-in-02371" class="md-nav__link">
@@ -2672,46 +5124,143 @@
           
             <div class="md-content" data-md-component="content">
               
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Fransys
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../moving-to-0.24/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Releases
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="././" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    0.23
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
 
+
+
                   
 
-  
-  
 
-
-<h1 id="moving-to-023">Moving to 0.23</h1>
+<h1 id="upgrade-to-023">Upgrade to 0.23<a class="headerlink" href="#upgrade-to-023" title="Permanent link">&para;</a></h1><p class="markdown-copy"><a href="../../guide/moving-to-0.23/index.md">Markdown copy of this page</a></p>
 <p>This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in <a href="../new-in-0.23/">new-in-0.23.md</a>.</p>
-<h2 id="new-in-02371">New in 0.23.71</h2>
+<h2 id="new-in-02372">New in 0.23.72<a class="headerlink" href="#new-in-02372" title="Permanent link">&para;</a></h2>
+<ul>
+<li>BREAKING: the <code>DrawnRow.term</code> value <code>"card"</code> is now <code>"box"</code>.</li>
+<li>A cable stub that ends only some of a line's conductors names each far pin again.</li>
+<li>A hidden or earthed PE terminal is no longer reported as a spare terminal or as a function not wired.</li>
+<li>The demo-skid example drives its valves with a valve part, not a lamp, and connects the motors' PE and the -Q1 supply.</li>
+</ul>
+<h2 id="new-in-02371">New in 0.23.71<a class="headerlink" href="#new-in-02371" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A re-routed trunk no longer leaves a wire end dangling, which a system build of released units reported as a false <code>DANGLING_WIRE_END</code>.</li>
 <li>The finding codes CORE_ON_PE_NOT_GNYE, GNYE_NOT_PE_DECLARED, GNYE_NOT_PE_UNDECLARED, PE_NOT_GNYE and PE_PORT_OFF_PE are removed.</li>
 </ul>
-<h2 id="new-in-02370">New in 0.23.70</h2>
+<h2 id="new-in-02370">New in 0.23.70<a class="headerlink" href="#new-in-02370" title="Permanent link">&para;</a></h2>
 <ul>
 <li>An earthed terminal (<code>fr.earth</code>) is never reported as a spare terminal, also when <code>hide_pe</code> hides it; an earth-only terminal draws one earth symbol.</li>
 </ul>
-<h2 id="new-in-02369">New in 0.23.69</h2>
+<h2 id="new-in-02369">New in 0.23.69<a class="headerlink" href="#new-in-02369" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A marker alone on an overflowing page is no longer given up while the page can still widen.</li>
 <li>The <code>MARKER_UNPLACED</code> message no longer says the marker was dropped, and prints its room in G.</li>
 <li>Two earthed connector pins in series inside a group draw every connection again (a PE pair).</li>
 </ul>
-<h2 id="new-in-02368">New in 0.23.68</h2>
+<h2 id="new-in-02368">New in 0.23.68<a class="headerlink" href="#new-in-02368" title="Permanent link">&para;</a></h2>
 <ul>
 <li>0.23.67 was not published; 0.23.68 carries its changes.</li>
 <li>The docs site has a Rules and terms tab: Drawing rules (every rule the drawings follow) and Terms, generated from their sources.</li>
 <li>A new guide page, <code>part-names.md</code>, names part functions in IEC words, by role then kind. Fransys checks no function name.</li>
 <li>WARNING <code>SIGNAL_MISMATCH</code> is removed: it was an electrical check, and the later ERC returns it. The PLC binding check stays.</li>
 </ul>
-<h2 id="new-in-02366">New in 0.23.66</h2>
+<h2 id="new-in-02366">New in 0.23.66<a class="headerlink" href="#new-in-02366" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>hide_pe</code> hides only PE conductors and unflagged PE terminals again; a PE pin pair wired to a PE strip under <code>fr.earth</code> draws again (the 0.23.65 regression).</li>
 <li>An interface terminal that only <code>fr.earth</code> joins is a spare (SPARE_TERMINALS INFO, not drawn). An earthed boundary strip in a unit built alone no longer raises a set ERROR.</li>
 </ul>
-<h2 id="new-in-02365">New in 0.23.65</h2>
+<h2 id="new-in-02365">New in 0.23.65<a class="headerlink" href="#new-in-02365" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A part-less external box with named pins, cabled to a unit, now draws its connection. The CONNECTION_NOT_DRAWN refusal of 0.23.64 (KI-1648) is gone.</li>
 <li>One rule decides when a PE-net pin gets an earth symbol. A pin whose drawn conductor ends anywhere but at a flagged rail terminal gets none.</li>
@@ -2719,7 +5268,7 @@
 <li>When routing leaves a join apart, the pair now stands as a reference. WIRE_AS_REFERENCE is reported only for a conductor the router lost, not for every reference.</li>
 <li><code>hide_pe</code> draws unflagged PE terminals (regression since 0.23.6x); fixed in 0.23.66.</li>
 </ul>
-<h2 id="new-in-02364">New in 0.23.64</h2>
+<h2 id="new-in-02364">New in 0.23.64<a class="headerlink" href="#new-in-02364" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: IEC terms replace three Fransys words: <code>gauge_mm2</code> is now <code>cross_section_mm2</code> in part files, <code>gauge=</code> is now <code>cross_section=</code>, and <code>PageKind.SHEET_INDEX</code> is now <code>PageKind.PAGE_INDEX</code>. <code>fr.elecdef</code> renames <code>Breaker</code> to <code>CircuitBreaker</code> and <code>Throw</code> to <code>ContactCircuit</code>. Listing version 17. See moving-to-0.24.md.</li>
 <li>BREAKING: <code>fr.poles</code> is gone; wire each pole with <code>Fn.pole(n)</code>, one series per contact. The connection verbs on the design (<code>d.series</code> and the others) are replaced by <code>fr.</code> calls by hand.</li>
@@ -2729,24 +5278,24 @@
 <li>The guide has a new page on drawings, and several guide examples are corrected.</li>
 <li>A connection point with more conductors than its part states is no longer refused; a design-rule check will cover it later.</li>
 </ul>
-<h2 id="new-in-02363">New in 0.23.63</h2>
+<h2 id="new-in-02363">New in 0.23.63<a class="headerlink" href="#new-in-02363" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: the IEV word renames (<code>tag=</code> becomes <code>designation=</code>, <code>place=</code> becomes <code>location=</code>, <code>d.function</code> becomes <code>d.group</code>, <code>.no</code>/<code>.nc</code> on a changeover become <code>.make</code>/<code>.brk</code>, jumper becomes bridge, part kinds <code>contact_make</code>, <code>contact_break</code>, <code>contact_changeover</code>). There is no alias. moving-to-0.24.md lists every rename. Listing version 16.</li>
 <li>Class codes containing A (QA, MA, ...) are now accepted.</li>
 <li>A two-pole breaker is one function with two poles, drawn from its single-pole symbol.</li>
 <li>A reference marker leads every wire fed to it, and wires route around a marker that stands in their way.</li>
 </ul>
-<h2 id="new-in-02362">New in 0.23.62</h2>
+<h2 id="new-in-02362">New in 0.23.62<a class="headerlink" href="#new-in-02362" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Outside devices built by others now print on the system document.</li>
 </ul>
-<h2 id="new-in-02361">New in 0.23.61</h2>
+<h2 id="new-in-02361">New in 0.23.61<a class="headerlink" href="#new-in-02361" title="Permanent link">&para;</a></h2>
 <ul>
 <li>One earth symbol per <code>d.earth</code>, and an unflagged PE terminal is drawn as a terminal with its wires.</li>
 <li>One reference marker per pin star, and fewer hidden marker texts.</li>
 <li>Author verbs live on <code>fr.</code>: <code>fr.series</code>, <code>fr.earth</code>, <code>fr.parallel</code>, <code>fr.mate</code>, <code>fr.pair</code> and <code>fr.layout.order</code>. See moving-to-0.24.md.</li>
 </ul>
-<h2 id="new-in-02360">New in 0.23.60</h2>
+<h2 id="new-in-02360">New in 0.23.60<a class="headerlink" href="#new-in-02360" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: power rows with no size now refuse: give the wire its size with <code>wire=</code>. The ERROR <code>WIRE_ROW_UNRESOLVED</code> names the wire. A wire takes its row from its nets in one order. The order is: a pin's stated row, PE, the power path's rail, the rail at rest, a DC channel, the control row, else <code>OTHER</code>. <code>PE</code> and <code>OTHER</code> are new rows. Schema 41 and listing_version 15 (R4581): rebuild stored releases with <code>fr.release</code>. Baselines saved at 14 still load.</li>
 <li>Ten PCB symbols join the library: LED, inductor, Zener diode, NPN and PNP transistor, N and P MOSFET, crystal, polarized capacitor and op-amp; a part reaches one with <code>symbol = "&lt;slug&gt;"</code>.</li>
@@ -2757,69 +5306,69 @@
 <li>The offline guide drops the moving-to pages for 0.6 to 0.20 and <code>moving-to-fransys.md</code>; read them on the docs site.</li>
 <li>Internal tooling and test changes.</li>
 </ul>
-<h2 id="new-in-02359">New in 0.23.59</h2>
+<h2 id="new-in-02359">New in 0.23.59<a class="headerlink" href="#new-in-02359" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: part files no longer take <code>resistance</code>, <code>nominal_power</code> or <code>nominal_current</code> in <code>[function.operating]</code> (no check read them); delete the three keys from your parts.</li>
-<li>Routing keeps the single-end part of a cross link, so every inked pin gets its wire.</li>
 <li>BREAKING: <code>place=</code> on <code>d.device</code>, <code>d.cable</code>, <code>d.terminal_strip</code>, <code>d.add</code>, <code>d.harness</code> and <code>d.rack</code> takes the <code>fr.Location</code> that <code>d.location</code> returns, not a name. Before <code>d.device("Q1", P.Q, place="HOLD")</code>; now <code>hold = d.location("HOLD", text)</code> and <code>d.device("Q1", P.Q, place=hold)</code>. <code>fr.design(place="HOLD")</code> still takes the name.</li>
 <li>BREAKING: the rating checks are gone until the later ERC. Findings: RATING_VOLTAGE_BELOW_CIRCUIT, RATING_CURRENT_KIND_UNSTATED, RATING_CURRENT_BELOW_BRANCH, RATING_STATES_OVER_BUDGET, RATING_BREAKING_BELOW_FAULT, RATING_BREAKING_NO_DATA, LOAD_ABOVE_LIMIT, LOADS_ABOVE_LIMIT, GAUGE_UNKNOWN. <code>fr.derive</code>: current_chains, load_limits, prospective_fault, function_rating, function_operating, part_rating, CurrentBound, CurrentChain, CurrentPosition, LimitRole, LoadLimit, ProspectiveFault. Setting <code>[ratings] max_solves</code>. Part <code>[rating]</code> data stays. Schema 40: rebuild stored releases (<code>fr.release</code>); <code>layout.ratings</code> and <code>[ratings]</code> are gone, and a schema-39 store is refused by version.</li>
+<li>Routing keeps the single-end part of a cross link, so every inked pin gets its wire.</li>
 <li>plc.csv and the PDF list print <code>channel_name</code> as the drawn pin marking; a spare named with <code>.plc(name=...)</code> prints its name (listing_version 14). A WAGO <code>Name</code> of <code>7</code> is now <code>N_7</code>.</li>
-<li>A part may state <code>conductors_per_clamp</code> (parts.md). No build refuses a point with more conductors; a design-rule check will.</li>
+<li>A part may state <code>conductors_per_clamp</code> (part-file-fields.md). No build refuses a point with more conductors; a design-rule check will.</li>
 <li>The <code>examples/demo-skid</code> valve group now feeds its sixteen relay contacts from a bridged terminal strip (X12), one per free point, where before breaker F8's pin 2 carried all sixteen wires.</li>
 <li>Make a fan of many wires a parallel call or a bridged strip, loop a third conductor through a terminal, and give each device its own <code>d.earth</code>.</li>
 </ul>
-<h2 id="new-in-02353">New in 0.23.53</h2>
+<h2 id="new-in-02353">New in 0.23.53<a class="headerlink" href="#new-in-02353" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: <code>fr.derive.pin_order</code> and <code>fr.derive.diagram_sheet_order_key</code> are removed. Read pins and sheets in the order a row gives them.</li>
 <li>Every list follows one order ladder: designation, printed text, authoring key. <code>ordering.md</code> names the home of each order.</li>
 <li>A stub stands off its wire, a raised text keeps its set and subject, and a marker stand opens one free side. Some drawings move.</li>
 </ul>
-<h2 id="new-in-02352">New in 0.23.52</h2>
+<h2 id="new-in-02352">New in 0.23.52<a class="headerlink" href="#new-in-02352" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: <code>fr.design(place=X)</code> and every <code>place=</code> take only a declared place. An undeclared name raises AuthorError naming the declared places; declare it first with <code>d.location("X")</code>. Before, an unknown name made a new place silently.</li>
 <li>BREAKING: a part may state <code>value</code>, printed under its designation (schema 39, listing_version 12). Baselines saved at 11 still load.</li>
 <li>BREAKING: a PE terminal part states <code>potential = "PE"</code> on its terminal function, and <code>pe=</code> refuses a part without it. A terminal port with <code>role = "pe"</code> is the new ERROR <code>PE_ROLE_ON_TERMINAL</code>.</li>
 </ul>
-<h2 id="new-in-02350">New in 0.23.50</h2>
+<h2 id="new-in-02350">New in 0.23.50<a class="headerlink" href="#new-in-02350" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: <code>d.detail.busbar(a, b)</code>, <code>d.detail</code> and <code>fr.Detail</code> are removed; use <code>d.series(a, b, wire=fr.BUSBAR)</code>, or <code>wire=fr.TRACE</code> for board copper (new <code>fr.BUSBAR</code>, <code>fr.TRACE</code>; series.md).</li>
 <li><code>UNUSED_CONTRADICTED</code> is gone: <code>UNUSED_POINT_WIRED</code> covers a wired function, point or port declared unused.</li>
 <li>New ERRORs <code>EXPORT_NAME_CHARACTER</code> and <code>NAME_KEY_TWICE</code>: a name the export would fold to another name, or holding <code>=</code> or <code>+</code>, is refused.</li>
 </ul>
-<h2 id="new-in-02349">New in 0.23.49</h2>
+<h2 id="new-in-02349">New in 0.23.49<a class="headerlink" href="#new-in-02349" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: <code>fr.SignalType</code> is removed; use <code>fr.elecdef.Signal</code>. <code>fr.DI</code>, <code>fr.DO</code>, <code>fr.AI</code> and <code>fr.AO</code> stay.</li>
 <li>BREAKING: saved signal values are upper case ("rtd" becomes "RTD"); a release folder saved before this does not load (schema 38).</li>
 <li>Only <code>fr.build</code> makes a <code>BuildResult</code>; building one or <code>dataclasses.replace</code> of its <code>model</code> or <code>findings</code> raises <code>TypeError</code>.</li>
 </ul>
-<h2 id="new-in-02348">New in 0.23.48</h2>
+<h2 id="new-in-02348">New in 0.23.48<a class="headerlink" href="#new-in-02348" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: a green-yellow core with no series, or parked off the PE net, is now <code>PE_CORE_WITHOUT_SERIES</code>, an ERROR; it is never printed spare. Migrate: run the cable's series to the device, and join its PE pin to protective earth with <code>d.earth</code>.</li>
 <li>BREAKING: a unit's set no longer prints on the system document, which shows a unit as its boundary only. A unit with no document of its own, and none above it, gives <code>UNPRINTED_SET</code>. A system build that places units released as packages, each printing its own unit PDF, marks each one: <code>d.add(board, "U1", from_release=True)</code>. Migrate: add <code>from_release=True</code> to every <code>d.add</code> of a unit your own release prints.</li>
 <li>A parts module generated by 0.23.47 is refused as stale on 0.23.48; regenerate it with <code>python -m fransys parts-module</code>.</li>
 </ul>
-<h2 id="new-in-02346">New in 0.23.46</h2>
+<h2 id="new-in-02346">New in 0.23.46<a class="headerlink" href="#new-in-02346" title="Permanent link">&para;</a></h2>
 <p>BREAKING (typing only): <code>fr.Device</code> and <code>fr.Fn</code> are generic, so the generated parts module's classes type-check with no <code>ty: ignore</code> inside Fransys. A part's device and function still annotate as the bare <code>fr.Device</code> and <code>fr.Fn</code>. The device of <code>d.device(tag, None, external=True, pins=...)</code> is no longer a bare <code>fr.Device</code>: annotate it <code>fr.Device[Any, fr.Pin]</code>.
 - BREAKING: <code>fr.release(result, into, unit=...)</code> of a unit that no document prints is refused with <code>RELEASE_UNIT_UNPRINTED</code>; add <code>fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, &lt;unit&gt;, cover=&lt;cover&gt;)</code> to the build. A stored model of schema 36 or older is refused (schema 37); rebuild stored releases with <code>fr.release</code>.
 - BREAKING: <code>d.device(joins=)</code> and <code>Fn.plc(priority=)</code> are removed. No replacement: no consumer used either. Remove the keyword from the call. PLC requests are now served in function-key, then id order; the part-file <code>joins</code> header key is unchanged.
 - A connected cable screen core is refused, and a pair's hint never names a screen core.
 - <code>BuildFailedError.findings</code> now holds each finding with its raw message; <code>str(exc)</code> prints each one once with its head and subjects. Read a finding's text from <code>str(exc)</code>, not from <code>exc.findings[i].message</code>.</p>
-<h2 id="new-in-02334">New in 0.23.34</h2>
+<h2 id="new-in-02334">New in 0.23.34<a class="headerlink" href="#new-in-02334" title="Permanent link">&para;</a></h2>
 <p>BREAKING: a document subject is a location, a unit (its release name, an instance, or its id) or <code>None</code>. A device handle, a harness and an item id are no longer accepted and raise <code>TypeError</code>; <code>DocumentRow</code> and <code>DocumentScope</code> lose <code>item</code>, <code>bom_item</code> and <code>boards</code>, and <code>has_schematic_subject</code> is gone.
 BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <code>SchemaVersionError</code>.</p>
-<h2 id="new-in-02321">New in 0.23.21</h2>
+<h2 id="new-in-02321">New in 0.23.21<a class="headerlink" href="#new-in-02321" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: a stored model of schema 35 or older is refused. Schema 36 adds the <code>[ratings]</code> house record. Schema 35 drops <code>layout.group_hint</code>. Schema 34 adds <code>drawn_with=</code> below. Schema 33 puts the diagram sheet count in the front page. Rebuild stored releases with <code>fr.release</code>.</li>
-<li>By-others sets print on the system drawing with no setting on your side: a by-others device wired to one unit no longer appears on that unit's PDF. The system document now holds a schematic section, and a reference into it reads <code>&lt;design title&gt; p&lt;n&gt;:&lt;cell&gt;</code>.</li>
 <li>BREAKING: a design that declares a SYSTEM document must set <code>d.project(...)</code>, because its heading and the where-texts into it print the project title. 0.23.20 built such a design without a project title; this release refuses it with <code>SYSTEM_DOCUMENT_NO_PROJECT</code>.</li>
+<li>By-others sets print on the system drawing with no setting on your side: a by-others device wired to one unit no longer appears on that unit's PDF. The system document now holds a schematic section, and a reference into it reads <code>&lt;design title&gt; p&lt;n&gt;:&lt;cell&gt;</code>.</li>
 <li>A design with by-others devices needs a SYSTEM document, or its by-others set raises <code>UNPRINTED_SET</code>.</li>
 </ul>
-<h2 id="new-in-02317">New in 0.23.17</h2>
+<h2 id="new-in-02317">New in 0.23.17<a class="headerlink" href="#new-in-02317" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: the schema 1 part-file migration is removed: <code>migrate-parts</code> and <code>fransys_parts.migrate</code> are gone. Rewrite part files to schema 2 with 0.23.16's <code>migrate-parts</code> before you upgrade.</li>
 <li>BREAKING: a stored model of schema 31 or older is refused; a box side now writes <code>source_row</code> as null (schema 32). Rebuild stored releases with <code>fr.release</code>.</li>
 </ul>
-<h2 id="new-in-02316">New in 0.23.16</h2>
+<h2 id="new-in-02316">New in 0.23.16<a class="headerlink" href="#new-in-02316" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: a protecting device whose conductive link joins pins with no side fails with <code>PART_POLE_WITHOUT_SIDE</code> (ERROR). State <code>side = "line"</code> or <code>side = "load"</code> on each pole pin; for an MCB, pins 1 and 3 are line, 2 and 4 load.</li>
 <li>BREAKING: a fused terminal part that names <code>symbol=</code> is refused. Its protective link chooses the symbol, so delete the line. A terminal with a protective link draws as a fused terminal.</li>
@@ -2827,35 +5376,35 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
 <li>BREAKING: a terminal alone in its run, or a gap wider than one pitch from its neighbour, prints its full designation.</li>
 <li>A board that shares a unit is refused with a fix text.</li>
 </ul>
-<h2 id="new-in-02312">New in 0.23.12</h2>
+<h2 id="new-in-02312">New in 0.23.12<a class="headerlink" href="#new-in-02312" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: <code>d.item</code> and <code>d.device</code> refuse a terminal part. The error names <code>d.terminal_strip</code>.</li>
 </ul>
-<h2 id="new-in-02311">New in 0.23.11</h2>
+<h2 id="new-in-02311">New in 0.23.11<a class="headerlink" href="#new-in-02311" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: a port names its physical connector pin with <code>connector = "j3.1"</code> in a part file. The stored model schema is 28; rebuild stored releases.</li>
 </ul>
-<h2 id="new-in-02310">New in 0.23.10</h2>
+<h2 id="new-in-02310">New in 0.23.10<a class="headerlink" href="#new-in-02310" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: a connector facet in a part file takes <code>poles</code>, where it took <code>pincount</code>. <code>pincount</code> is no longer a key and has no alias; repin your part files.</li>
 </ul>
-<h2 id="new-in-0234">New in 0.23.4</h2>
+<h2 id="new-in-0234">New in 0.23.4<a class="headerlink" href="#new-in-0234" title="Permanent link">&para;</a></h2>
 <ul>
 <li>BREAKING: <code>DrawnRow.height_g</code> and <code>width_g</code> are now <code>height</code> and <code>width</code>; see the section below. Findings print the true G distance, and the guide says to divide by 8 once for millimetres.</li>
 </ul>
-<h2 id="part-file-key-renamed">Part-file key renamed</h2>
+<h2 id="part-file-key-renamed">Part-file key renamed<a class="headerlink" href="#part-file-key-renamed" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A port of a role function names its physical connector pin with <code>connector = "j3.1"</code>; its list text is that pin (schema 28).</li>
 <li>A part function may state <code>box_side = "top"</code> or <code>"bottom"</code> to put its pins on that side of its box (schema 29).</li>
 <li><code>[function.connector]</code> states <code>poles = 4</code> where it stated <code>pincount = 4</code>. A part file that still says <code>pincount</code> is refused with <code>FIELD_UNKNOWN</code> (ERROR); there is no alias. <code>poles</code> below 1 is refused with <code>FIELD_TYPE</code>, in elecdef's words. <code>gender</code> keeps its spelling.</li>
 </ul>
-<h2 id="still-refused-for-now">Still refused, for now</h2>
+<h2 id="still-refused-for-now">Still refused, for now<a class="headerlink" href="#still-refused-for-now" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Mated connectors, PCB board documents and harness lines raise an ERROR. A board unit draws as an ordinary unit.</li>
 <li>A terminal with more than two pins raises an ERROR.</li>
 <li>A cable screen connection (<code>core(SH, ...)</code>, <code>spare(SH, at=...)</code>) raises <code>SCREEN_DISABLED</code>; the cable heading still prints "shielded".</li>
 </ul>
-<h2 id="known-issues-in-0230">Known issues in 0.23.0</h2>
+<h2 id="known-issues-in-0230">Known issues in 0.23.0<a class="headerlink" href="#known-issues-in-0230" title="Permanent link">&para;</a></h2>
 <ul>
 <li>KI-745: a side tag marker can be left unplaced (<code>MARKER_UNPLACED</code>) on a large page of many circuits. A fix is in progress and ships in the release after it lands.</li>
 <li>KI-749: <code>CONNECTION_NOT_DRAWN</code> or <code>MARKER_UNPLACED</code> on a page that also has <code>PAGE_OVERFLOW</code>. Fix the overflow first; the others follow it.</li>
@@ -2863,24 +5412,24 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
 <li>KI-759: a very large two-pole switch fan (24 or more chains per pole) can leave <code>CONNECTION_NOT_DRAWN</code> and <code>DANGLING_WIRE_END</code>.</li>
 <li>KI-746, KI-747: a tag or <code>WHERE</code> marker text can overlap a wire or a slot text (<code>OVERLAP</code>, looks only).</li>
 </ul>
-<h2 id="a-fused-terminal-part-names-no-symbol">A fused terminal part names no symbol</h2>
+<h2 id="a-fused-terminal-part-names-no-symbol">A fused terminal part names no symbol<a class="headerlink" href="#a-fused-terminal-part-names-no-symbol" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A fused terminal part no longer names <code>symbol=</code>. Its protective link chooses the symbol. Delete the line.</li>
 </ul>
-<h2 id="a-supply-net-behind-a-fuse-prints-the-fuse">A supply net behind a fuse prints the fuse</h2>
+<h2 id="a-supply-net-behind-a-fuse-prints-the-fuse">A supply net behind a fuse prints the fuse<a class="headerlink" href="#a-supply-net-behind-a-fuse-prints-the-fuse" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A supply net behind a fuse or breaker prints its supply name and the tag of the nearest protective device, such as <code>24V -F2</code>. The net at the supply keeps <code>24V</code>. Two nets that share a name with no unique protective device between them raise <code>RAIL_IDENTITY_SHARED</code>: put a fuse or breaker between them. Where a set holds one potential from two or more unbonded supplies, each power symbol prints the potential and its declaring unit's tag, such as <code>0V -U1</code>; <code>fransys.derive.rail_source_unit</code> names that unit.</li>
 </ul>
-<h2 id="drawnrowheight_g-and-width_g-are-now-height-and-width"><code>DrawnRow.height_g</code> and <code>width_g</code> are now <code>height</code> and <code>width</code></h2>
+<h2 id="drawnrowheight_g-and-width_g-are-now-height-and-width"><code>DrawnRow.height_g</code> and <code>width_g</code> are now <code>height</code> and <code>width</code><a class="headerlink" href="#drawnrowheight_g-and-width_g-are-now-height-and-width" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A <code>Drawing</code> is in layout units, one eighth of a G, and its rows were always in that unit, so the <code>_g</code> suffix was wrong. Rename <code>row.height_g</code> to <code>row.height</code> and <code>row.width_g</code> to <code>row.width</code>; the values are the same. An A3 page's <code>area.w</code> is 1312.</li>
 <li>A build with a layout ERROR now returns its pages and rows in <code>result.drawings</code>, so you can see why; <code>fr.write</code> still refuses it.</li>
 </ul>
-<h2 id="frderivecore_colour-is-now-frderiveconductor_colour"><code>fr.derive.core_colour</code> is now <code>fr.derive.conductor_colour</code></h2>
+<h2 id="frderivecore_colour-is-now-frderiveconductor_colour"><code>fr.derive.core_colour</code> is now <code>fr.derive.conductor_colour</code><a class="headerlink" href="#frderivecore_colour-is-now-frderiveconductor_colour" title="Permanent link">&para;</a></h2>
 <ul>
 <li>fr.derive.core_colour is now fr.derive.conductor_colour.</li>
 </ul>
-<h2 id="frreleasepin-is-gone"><code>fr.ReleasePin</code> is gone</h2>
+<h2 id="frreleasepin-is-gone"><code>fr.ReleasePin</code> is gone<a class="headerlink" href="#frreleasepin-is-gone" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>fr.ReleasePin</code> was a second name for the entries of <code>Release.nested</code>. Delete it from your imports; read <code>release.nested</code> entries by their fields <code>name</code>, <code>version</code>, <code>revision</code> and <code>listing_digest</code>.</li>
 </ul>
@@ -2900,8 +5449,6 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
 
                 
 
-<p class="markdown-copy"><a href="../../guide/moving-to-0.23/index.md">Markdown copy of this page</a></p>
-
 
               </article>
             </div>
@@ -2910,24 +5457,62 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
 <script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
         </div>
         
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
       </main>
       
         <footer class="md-footer">
   
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../moving-to-0.24/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Upgrade to 0.24">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Upgrade to 0.24
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../new-in-0.23/" class="md-footer__link md-footer__link--next" aria-label="Next: What is new in 0.23">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                What is new in 0.23
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  
-    <div class="md-copyright__highlight">
-      Fransys 0.23.71 documentation
-    </div>
-  
-  
-    Made with
-    <a href="https://zensical.org/" target="_blank" rel="noopener">
-      Zensical
-    </a>
-  
+  <div class="md-copyright__highlight">Fransys 0.23.72 documentation. Beta until 1.0.</div>
+  <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
+  Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>
       
     </div>
@@ -2947,10 +5532,11 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives <cod
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.sections","search.highlight","content.code.copy"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.tabs.sticky","navigation.sections","navigation.indexes","navigation.path","navigation.top","navigation.footer","toc.follow","search.highlight","content.code.copy"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
+      <script src="../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
       
     
   </body>

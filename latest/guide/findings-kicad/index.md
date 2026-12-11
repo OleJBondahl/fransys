@@ -1,6 +1,8 @@
-# Finding codes: KiCad
+# KiCad
 
 Codes the KiCad import emits. Who acts is explained in [`findings.md`](../findings/index.md).
+
+## Stage `kicad`
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |

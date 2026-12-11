@@ -1,6 +1,8 @@
-# Finding codes: part files
+# Part files
 
 Codes the part-file lint emits, at `fr.lint` and when `fr.design` or `fr.parts` loads a library. Who acts is explained in [`findings.md`](../findings/index.md).
+
+## Stage `library load`
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |

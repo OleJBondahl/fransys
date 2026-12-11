@@ -1,7 +1,9 @@
-# Detail calls
+# Use the detail calls
 
 Each call here is for a case no core call writes. Try the core call first (`authoring.md`): a
 series pairs poles and takes the next free terminal or core, and layout reads its structure.
+
+Needs: the core calls ([Authoring a design](../authoring/index.md), [Wiring a design](../series/index.md)).
 
 ## When a detail call is right
 
@@ -33,7 +35,7 @@ A net that holds a PLC channel's signal takes `DC_SIGNAL`. A pin whose part stat
 `WIRE_ROW_UNRESOLVED`, which names the net and the wire; give `wire=(colour, size)` on that series.
 A series of only cables, strips and loads needs no `wire=`.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BU
 
@@ -49,7 +51,7 @@ fr.series(x1[2], h1[2], h2[2], wire=(BU, 0.75))
 
 A part-less external strip offers only `.outer`. A field wire on it is a fixed terminal.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BK
 
@@ -65,7 +67,7 @@ fr.series(x8[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))
 `X1[3]` takes terminal 3 and `.inner` or `.outer` names its side. A series enters a strip at the
 right side by itself: a bare `x[i]` lands on the side facing the unit that holds the other end, and `x[i].outer` writes a field end. `.outer` and `.inner` decide which column of the terminal CSV a wire lands in. Name a side only when the plan fixes the field end; `fr.series(x1[3].outer, f1.element)` takes it too. Otherwise the series picks the side that faces another unit's pin or terminal; next to a device or function, it keeps the default side. A series may also start at a pin: `fr.series(k1.coil["A1"], a1.di_1)`.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BU
 
@@ -85,7 +87,7 @@ Declare it with `fr.earth(m1.motor["PE"])`. The pin draws its earth symbol with 
 
 A cable's green-yellow core is the core way (`series.md`, Earth pins). A single wire is a detail. The wire draws to an unflagged terminal with no earth symbol on it; flag the strip (`rail=True`) to draw the rail symbols.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import GNYE
 
@@ -102,7 +104,7 @@ fr.earth(m1.motor["PE"], pe[1])
 `W1.core(BN, a, b)` wires one core between two pins, named by its colour or its number. The core
 colours come from the cable part. Only the green-yellow core may land on a protective-earth pin.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BK, BN, GY
 
@@ -130,7 +132,7 @@ and a P1, P2 label over each pair's rows.
 `fn.pins` gives a function's pins as a tuple, in the order the connector list prints (`1, 2, 10, A1`).
 To land a cable's cores on two connectors pin by pin, loop over it. The pairing rule stays yours.
 
-```python
+```python title="design.py"
 import fransys as fr
 
 d = fr.design("demo_parts")
@@ -147,7 +149,7 @@ A star-delta starter wires the six winding ends of a motor. The demo parts have 
 a strip stands for its terminal box: `X2` terminals 1 to 6 are U1, V1, W1, U2, V2, W2. K1 feeds
 U1, V1, W1 through a series. K3 joins U1-W2, V1-U2 and W1-V2. K2 shorts U2, V2, W2.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BK
 
@@ -175,7 +177,7 @@ plate fixes which end is U2. The star bridge joins three load-side pins that no 
 for a swap lands, write the reverse contactor's crossing with a pin series: K2's line poles 2
 and 3 take L3 and L2.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BK
 
@@ -202,7 +204,7 @@ states, so two lamps share one terminal of a two-conductor part (`DEMO-TB-2.5-TW
 Every conductor is drawn whole.
 The drawing leaves out a bridge: each terminal draws its own wires, and the terminal table shows the bridge.
 
-```python
+```python title="design.py"
 from pathlib import Path
 from typing import NamedTuple
 
@@ -266,7 +268,7 @@ A net from a pin on one half of a box to a column hung on the other half draws a
 
 The profile keywords, and the rule that a unit sets its own, are in [`layout-numbers.md`](../layout-numbers/index.md#profile-keywords).
 
-```python
+```python title="design.py"
 import fransys as fr
 
 d = fr.design("demo_parts")
@@ -277,3 +279,8 @@ with d.group("LAMPS", "Lamps") as lamps:
 fr.layout.order(run, lamps)
 d.layout.profile(hide_unused_pins=True)
 ```
+
+## Related
+
+- [Wiring a design](../series/index.md): the core call to try first.
+- [Layout profile keywords](../layout-numbers/index.md): every profile number.

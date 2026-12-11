@@ -1,8 +1,10 @@
-# Documents
+# Add documents to a build
 
 A `Document` record is what turns an authored design into a printable deliverable. `fr.document`
 authors one such record as a `Draft`. Pass it to `fr.build(d, doc)` next to the design `d`;
 the model does the rest at layout and write time.
+
+Needs: a design ([Authoring a design](../authoring/index.md)).
 
 ## Presets, cover and notes text
 
@@ -40,7 +42,7 @@ devices. A page has one number: its place in its PDF, counted from 1 with the co
 the Pages page, the outline and the viewer print it. The title block prints it as `m of N`, with the
 PDF's page count.
 
-```python
+```python title="design.py"
 from pathlib import Path
 from typing import NamedTuple
 
@@ -138,7 +140,7 @@ A document's `subject` is a unit or a place where units stand. It is one of:
 Any other value, such as a device handle, an item `Id` or a bare design, is a `TypeError` at the call. The cabinet example above
 passes its release name. A unit added with `d.add(fn, "U1")` is named by its release name:
 
-```python
+```python title="design.py"
 class Io(NamedTuple):
     X1: fr.Device
 
@@ -164,7 +166,7 @@ The PDF is named after the unit and its release, `demo-io-board-v1.1.pdf`.
 
 What `d.add` returned names its instance, so a document can follow the instance rather than the release name:
 
-```python
+```python title="design.py"
 d3 = fr.design("demo_parts")
 placed = d3.add(board, "U1")
 placed_document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, placed, cover=cover)
@@ -242,3 +244,8 @@ of `DOCUMENT_NO_DRAWINGS` stay `ERROR`s whatever else the document holds.
 
 The fix is never to add pages or merge drawings by hand: name the unit's release as the
 document's subject, as the unit example on this page does.
+
+## Related
+
+- [Building a design](../build/index.md): the build that takes the document.
+- [Settings](../settings/index.md): paper and words.

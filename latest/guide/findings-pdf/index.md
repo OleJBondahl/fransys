@@ -1,6 +1,8 @@
-# Finding codes: PDF
+# PDF
 
 Codes the PDF output emits. Who acts is explained in [`findings.md`](../findings/index.md).
+
+## Stage `pdf`
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |

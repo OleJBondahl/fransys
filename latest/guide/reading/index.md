@@ -1,9 +1,11 @@
 # Reading a model
 
 `fransys.derive` is the read side of a model: every designation, table, row and rating a
-script might need already has a function here. Layout, render and every output call the
-same ones. Every function's docstring is its full reference. What follows is a short tour of the
-read surface: enough to know what is there and how to reach for it.
+script might need already has a function here. This page is a short tour of it.
+
+Needs: a built model ([Building a design](../build/index.md)).
+
+Layout, render and every output call the same functions, and each docstring is its full reference.
 
 Two facts hold across the whole surface:
 
@@ -206,7 +208,7 @@ The design is authored with `fr.design`; every read below runs on `result.model`
 A pin handle such as `housing[1]` has an `.id`; an item is found by its `tag` in
 `fr.derive.items(model)`.
 
-```python
+```python title="design.py"
 from typing import NamedTuple
 
 import fransys as fr
@@ -253,3 +255,8 @@ assert len(fr.derive.contents_rows(fr.derive.top_level_cables(model))) == 1
 assert fr.derive.printed_designation(model, ids["X11"]) == "-X11"
 
 ```
+
+## Related
+
+- [Rows, columns and printed texts](../reading-rows/index.md): the column and row functions.
+- [Records, lookups and ratings](../reading-records/index.md): the records and lookups.

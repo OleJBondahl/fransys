@@ -1,8 +1,12 @@
 # Building a design
 
-`fr.build`, `fr.check` and `fr.write` are the three pipeline functions. `build` takes the design
-(and any documents), merges them into a model and runs the passes, the validators, and layout
-when there is a document. `check` collects every finding about a built model, including some
+`fr.build`, `fr.check` and `fr.write` are the three pipeline functions. This page says what each
+does and where each can fail.
+
+Needs: a design ([Authoring a design](../authoring/index.md)) and, for drawings, a document ([Add documents to a build](../documents/index.md)).
+
+`build` takes the design (and any documents), merges them into a model and runs the passes, the
+validators, and layout when there is a document. `check` collects every finding about a built model, including some
 `build` never sees, and places the system overview (`overview.html`). `write` writes the model's exports to a directory. If any finding is an
 `ERROR` it raises `BuildFailedError`, writes no export, and removes the exports an earlier `write` left there.
 `settings=fr.settings(...)` sets the build's paper (settings.md).
@@ -24,7 +28,7 @@ freezes the result into a `Model`. Two structural problems can raise here.
 
 A consumer meets this with two instances of one unit release with different content.
 
-```python
+```python title="design.py"
 from typing import NamedTuple
 
 import fransys as fr
@@ -63,7 +67,7 @@ conflict instead of deduplicating. `e.origin_a` and `e.origin_b` name the call s
 `fr.build(d)` always carries the design's part library. Only `d.draft()` leaves it out; building
 that shows what a missing library does.
 
-```python
+```python title="design.py"
 d = fr.design("demo_parts")
 x1 = d.device("X1", "DEMO-CONN-2P")
 
@@ -93,7 +97,7 @@ validators, layout and the board check, plus the drawing and PDF checks when it 
 A cabinet with no device in it has nothing to draw. Its document holds the preset's pages, and
 its empty lists are reported:
 
-```python
+```python title="design.py"
 from pathlib import Path
 
 cabinet_cover = Path("cabinet.md")
@@ -110,7 +114,7 @@ that only the drawing and PDF checks find. The cabinet holds nothing, so the doc
 
 `write` runs the same check internally, so it raises on those errors:
 
-```python
+```python title="design.py"
 try:
     fr.write(result, Path("out"))
 except fr.BuildFailedError as e:
@@ -130,7 +134,7 @@ warnings and notes. Each `ERROR` and `WARNING` follows with its message, one `at
 subject (the authoring call's `file:line`), its fix, and its row's URL. The notes come last,
 counted per code on one line.
 
-```python
+```python title="design.py"
 text = fr.report(result)
 assert text.startswith("build: 1 error, 0 warnings, 4 notes\n")
 assert "  see: https://olejbondahl.github.io/fransys/" in text
@@ -153,7 +157,7 @@ The fix and the URL come from the code's row in [`findings.md`](../findings/inde
 
 Layout exists only to draw documents. A build with no `Document` draft skips layout; there is no flag.
 
-```python
+```python title="design.py"
 result = fr.build(d)  # no document this time
 codes = sorted(f.code for f in fr.check(result))
 assert codes == []
@@ -175,7 +179,7 @@ writing nothing. A kind is `bom`, `plc`, `wires`, `designations`, `overview`,
 `cables`, `cores`, `terminals` or `connectors` (subject `None`); `wago` with the rack's id; `pdf` or `ring_out` with the document's id. The key is a tuple: `("bom", None)` for a whole-set file, `("pdf", <document id>)`
 for a document.
 
-```python
+```python title="design.py"
 names = fr.export_names(result)
 assert names[("bom", None)] == "data/bom.csv"
 assert [key for key in names if key[0] == "pdf"] == []  # no document: no ("pdf", id) key
@@ -223,166 +227,16 @@ Every file `write` writes is UTF-8 without a byte order mark, with `\n` line end
 Any `ERROR` in `fr.check(result)` blocks every export into `out_dir`. A half-finished design
 still draws its schematic pages into `intermediates`, when given.
 
-## Releasing a frozen baseline
+## Frozen baselines
 
-`fr.release(result, into, *, unit=None)` writes one unit's (or the whole system's) frozen
-baseline. It has its document set, as `write` would for that unit, plus a canonical
-listing, a manifest of file hashes and package/tool versions, and the model itself. The target
-is `<into>/<unit release name>/<version>.<revision>/`, or `<into>/<project number>/<version>.<revision>/`
-for the system (`unit=None`). Every check runs first -- the same gate `write` uses,
-plus five checks of its own -- and any `ERROR` writes nothing.
-
-```python
-def board(revision, *, spare=None):
-    """One unit design: the release `demo-io-board`, X1 on its boundary, X3, an optional spare."""
-
-    @fr.unit(
-        "demo-io-board", revision=revision, interface_version=1, date="2026-09-27", text=f"Revision {revision}", by="OJB"
-    )
-    def io_board(d):
-        x1 = d.device("X1", "DEMO-CONN-2P", interface=True)
-        d.device("X3", "DEMO-CONN-2P")
-        if spare:
-            d.device(spare, "DEMO-CONN-2P")
-        return Io(x1)
-
-    release_design = fr.design("demo_parts")
-    release_design.add(io_board, "U1")
-    return release_design
-
-
-doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-io-board", cover=cabinet_cover)
-release_result = fr.build(board(1), doc)
-assert not [f for f in fr.check(release_result) if f.severity is fr.Severity.ERROR]
-
-target = fr.release(release_result, Path("releases"), unit="demo-io-board")
-assert target == Path("releases") / "demo-io-board" / "1.1"
-assert (target / "baseline" / "listing.json").exists()
-assert (target / "baseline" / "manifest.json").exists()
-
-# releasing the same, unchanged model again writes nothing new
-same_target = fr.release(release_result, Path("releases"), unit="demo-io-board")
-assert same_target == target
-```
-
-An unchanged release is a no-op. A released
-revision is frozen: releasing a unit again with different content raises `BuildFailedError` naming
-`REVISION_ALREADY_RELEASED` instead of overwriting it (see `findings-validators.md`). Commit the files in your own repo, beside the design script.
-
-A container rebuilt against an old child release uses the child's old source from git. Fransys loads no frozen child.
-A history entry that names a revision never released is `RELEASE_HISTORY_UNRELEASED`; `units.md` has the rule.
-
-## Getting the change list
-
-`fr.diff(result, into, *, unit=None, against=None)` gives the Markdown change list from a
-stored release to the model as it stands now, without writing anything: use it during a revision. `release()` writes the same text into `changes.md` (and the same rows
-into `data/changes.csv`) once a previous release exists; the first release of a unit gets neither
-file. A unit's change list is relative to the unit, so a place that holds all of its items, added or removed, shows no change.
-
-```python
-second_result = fr.build(board(2, spare="X2"), doc)
-assert not [f for f in fr.check(second_result) if f.severity is fr.Severity.ERROR]
-
-preview = fr.diff(second_result, Path("releases"), unit="demo-io-board")
-assert "Added `-X2`" in preview
-
-second_target = fr.release(second_result, Path("releases"), unit="demo-io-board")
-assert (second_target / "changes.md").read_text(encoding="utf-8") == preview
-assert (second_target / "data" / "changes.csv").exists()
-```
-
-`against=` names a released revision's folder (`"1.1"`) to diff against. The default is the model's
-own release if stored, else the previous one; `fr.diff` raises `FileNotFoundError` when neither exists. A renamed item shows as one `Renamed` line.
-
-## Checking a baseline stays true
-
-`fr.verify(result, baselines) -> tuple[Finding, ...]` reruns `release`'s `BASELINE_DIFFERS`
-comparison for every unit instance (and the system, when the model has a project) with a stored
-baseline. It writes nothing, and `fr.write` never calls it: run it in a test guarding a released revision.
-
-```python
-assert fr.verify(second_result, Path("releases")) == ()
-
-third_result = fr.build(board(2, spare="X9"))  # X2, mistagged X9
-third_errors = [f for f in fr.check(third_result) if f.severity is fr.Severity.ERROR]
-assert third_errors == [], third_errors
-
-findings = fr.verify(third_result, Path("releases"))
-assert [f.code for f in findings] == ["BASELINE_DIFFERS"]
-```
-
-`second_result` is unchanged, so `verify` gives nothing. `third_result` shares revision `2` but its
-spare connector's tag differs from `1.2`, so `verify` catches the drift. A unit with no baseline is not reported.
-
-When a child moved release, `BASELINE_DIFFERS` names it right after `units`, as in
-`demo-cabinet 1.1 differs from its released baseline in: units (demo-io-board revision 1.1 → 1.3)`.
-It names direct children only; a grandchild's move shows in its parent's finding.
-
-`verify` also re-hashes every release file under `baselines`, with no model needed.
-`RELEASE_FILE_CHANGED` means a listed file's bytes differ, an unlisted file is present or the manifest does not parse. `RELEASE_FILE_MISSING` means a listed file, or the manifest, is gone.
-A text file (`.csv`, `.json`, `.md`, `.xml`, `.html`, `.txt`) differing only by CRLF line ends passes,
-so a Windows checkout does.
-
-After an upgrade that moved a printing rule, `fr.verify` gives `BASELINE_RULES_MOVED_NOTE` (INFO) for each release cut by an older Fransys and `fr.release` refuses over one. Run `fr.rebaseline(result, Path("releases"))` once and commit the rewritten `listing.json` and `manifest.json`; the exports are untouched.
-
-```python
-found = fr.verify(second_result, Path("releases"))
-if any(f.code.startswith(("BASELINE_RULES_MOVED", "BASELINE_ROWS_UNCHECKED")) for f in found):
-    fr.rebaseline(second_result, Path("releases"))  # commit the rewritten baseline files
-assert fr.verify(second_result, Path("releases")) == ()
-```
-
-Rebaseline only on `BASELINE_RULES_MOVED_NOTE`.
-
-## Listing the releases
-
-`fr.releases(root) -> tuple[Release, ...]` reads every `<name>/<version>.<revision>/` folder under
-`root`, in name order, then integer version and revision. A
-`Release` has `name`, `version`, `revision`, `interface`, `listing_digest`, `packages`, `part_libraries`,
-`warnings`, `nested`, `files`, `path`. `nested` holds `(name, version, revision,
-`listing_digest`)` entries; `packages` and `part_libraries` hold `(name, version)`; `warnings` hold
-`(code, subjects, message)`; `files` holds `(path, sha256)`. No manifest: empty fields. A broken one raises `ValueError` naming the file; an older one has no `warnings`.
-
-```python
-listed = fr.releases(Path("releases"))
-assert [(r.name, r.version, r.revision) for r in listed] == [
-    ("demo-io-board", 1, 1),
-    ("demo-io-board", 1, 2),
-]
-assert listed[0].interface == "1"
-pins = {p.name: p.version for p in listed[0].packages}
-libraries = {p.name: p.version for p in listed[0].part_libraries}
-assert all(w.code and w.message for w in listed[0].warnings)  # w.subjects: printed texts
-
-# Which parents to bump: a release whose pin of a child is older than the child's latest release.
-latest = {r.name: (r.version, r.revision) for r in listed}
-stale = [
-    (r.name, f"{r.version}.{r.revision}", pin.name)
-    for r in listed
-    for pin in r.nested
-    if latest.get(pin.name) not in (None, (pin.version, pin.revision))
-]
-assert stale == []
-```
-
-The policy stays yours: tag names, who releases and which findings block.
-
-## Keeping designations fixed across revisions
-
-`fr.build(d, *documents, releases=None)` takes a keyword-only `releases`, the same root `fr.release`
-writes into. At `None` (the default), numbering is free. Given the releases root, `build` reads each unit's
-released numbering before assigning new tags. An item still in the same group keeps the number it was released with. A number
-freed by a removed or moved item is never handed to a different item within that unit's
-version. An authored tag that equals a pinned or reserved number is `DESIGNATION_DUPLICATE`
-(see `findings-build.md`). Releasing without
-`releases=` still catches a moved number, as `DESIGNATION_MOVED`.
+Releasing, the change list, verifying and pinned designations are in [release-baseline.md](../release-baseline/index.md).
 
 ## Point a finding past a helper
 
 A finding names the file and line of the call that authored the thing. Set `__tracebackhide__ = True`
 in a helper that builds a repeated circuit, and the finding names the helper's caller.
 
-```python
+```python title="design.py"
 import fransys as fr
 
 
@@ -401,3 +255,8 @@ assert fr.derive.item_designation(result.model, h1.id) == "H1"
 
 `Q1.id` and `Q1.coil.id` give the model id of a device and a function. Read them after the build, as
 `fr.derive.item_designation(result.model, Q1.id)` does. Never wire with ids.
+
+## Related
+
+- [Release and verify a frozen baseline](../release-baseline/index.md): freezing what a build wrote.
+- [Finding codes](../findings/index.md): every code a build can report.

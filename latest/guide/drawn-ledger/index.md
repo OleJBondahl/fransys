@@ -1,4 +1,4 @@
-# The required-drawn ledger
+# What a drawing must show
 
 `fr.derive.required_drawn` lists what a drawing of a model must show: both ends of each conductor, the pin each mated pin reaches, and each function that gets a symbol. Each row is drawn, carried by a named reason, or an error.
 
@@ -22,7 +22,7 @@ A port the model does not hold raises `SchemaError`. Pass the port ids of the sa
 
 With `[export] hide_pe` on, a PE conductor the sheets leave out is not required, not carried and not missing: the ledger expects none of it.
 
-```python
+```python title="design.py"
 import fransys as fr
 
 d = fr.design("demo_parts")
@@ -36,3 +36,7 @@ ends = [r for r in rows if isinstance(r, fr.derive.ConductorEnd)]
 assert ends
 assert len(ends) % 2 == 0  # two rows per conductor
 ```
+
+## Related
+
+- [Records, lookups and ratings](../reading-records/index.md): the records a row names.

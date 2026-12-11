@@ -1,15 +1,14 @@
-# Moving to 0.24
+# Upgrade to 0.24
 
-This page lists what a 0.24 release changed that needs a change on your side. Read the BREAKING lines first.
+0.24 is not released yet. These changes already ship in 0.23 releases from 0.23.61 on, and
+0.24.0 gathers them. Read the BREAKING lines first.
 
 ## Unreleased
 
-- Class codes containing A (QA, MA, ...) are now accepted.
 - BREAKING: the connection verbs move from the design to `fr`. `d.series`, `d.parallel`, `d.mate`, `d.earth`, `d.pair` and `d.layout.order` raise and name the `fr` call: write `fr.series(...)`, `fr.parallel(...)`, `fr.mate(...)`, `fr.earth(...)`, `fr.pair(...)` and `fr.layout.order(...)`. A verb reads its design from its handles, so it takes no design argument. A call whose handles come from two designs raises and names the design to reach through; a unit's interface strip counts as its container's. There is no alias. Rewrite each call by hand.
 - BREAKING: `fr.poles` is gone. Wire each pole with `Fn.pole(n)`, one series per contact: `fr.series(qa.element.pole(k), co.make, m1.motor.pole(k))`.
 - BREAKING: `fr.TRACE`, `ConductorKind.TRACE` and `ConductorKind.LEAD` are removed; `Scope.link(kind=)` takes only "mount" and "bus"; no replacement, no consumer used them. Board copper has no kind until PCB returns.
 - BREAKING: WARNING `SIGNAL_MISMATCH` is gone (an electrical check; a later ERC returns it).
-- The docs site has a Rules and terms tab: Drawing rules (every rule the drawings follow) and Terms, generated from their sources.
 - BREAKING: these names change. There is no alias: rename each one in your code.
 
 | Old | New |
@@ -34,3 +33,6 @@ The contact kind words change as the table says; a saved model holds the new wor
 A release folder's `baseline/model.json` keeps the old kind words; nothing reads that file back, so no folder needs a rebuild for this change.
 
 - BREAKING: IEC terms replace three Fransys words (IEC-RENAMES-1). Part files: `gauge_mm2` is now `cross_section_mm2`; the author keyword `gauge=` is now `cross_section=`. A part file with `gauge_mm2` is refused, naming the new key (no alias); rename the key in each cable part. `PageKind.SHEET_INDEX` is now `PageKind.PAGE_INDEX` and its heading is "Pages"; `fr.derive.sheet_index_rows` is `page_index_rows`. The cable and wire list heading is "Cross-section mm2" and the CSV column `cross_section_mm2`. The finding code `LANE_TURNED` is gone (never raised). The public `fr.elecdef` (elecdef 0.9.0) renames `Breaker` to `CircuitBreaker` and `Throw` to `ContactCircuit`. Stored listings of version 16 and older still read; a stored model of schema 41 is refused by version: rebuild the release with `fr.release`.
+
+- Class codes containing A (QA, MA, ...) are now accepted.
+- The docs site has a Rules and terms tab: Drawing rules (every rule the drawings follow) and Terms, generated from their sources.

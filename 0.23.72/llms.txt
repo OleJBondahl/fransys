@@ -1,0 +1,123 @@
+# Fransys 0.23.72
+
+> Fransys is a Python toolkit for authoring electrical cabinet and harness designs and producing their schematics, parts lists and manufacturing exports from one model.
+
+How to use this index:
+
+- Each link is a page's Markdown copy, its URL plus `index.md`: the page's text without the HTML.
+- The guide, the part-file contracts and the API pages are also in one file: https://olejbondahl.github.io/fransys/0.23.72/llms-full.txt.
+- This index is for version 0.23.72; https://olejbondahl.github.io/fransys/latest/llms.txt follows the newest release.
+- `python -m fransys help KEY` prints a public name or a finding code with its guide page.
+- A design imports only `fransys`.
+
+## Start
+
+- [Get started](https://olejbondahl.github.io/fransys/0.23.72/guide/get-started/index.md): Build a small motor starter from the demo parts, from an empty folder to a PDF of its schematic.
+- [Worked examples](https://olejbondahl.github.io/fransys/0.23.72/guide/examples/index.md): Worked examples of whole circuits, each shown the easy way and the efficient way.
+- [Use Fransys with a coding agent](https://olejbondahl.github.io/fransys/0.23.72/guide/AGENTS/index.md): The official Fransys documentation is the site, one version per release.
+
+## Guides
+
+- [Find the call for a task](https://olejbondahl.github.io/fransys/0.23.72/guide/index.md): Fransys is a Python toolkit for authoring electrical cabinet and harness designs and producing their schematics, parts lists and manufacturing exports from one model.
+- [Use a part library](https://olejbondahl.github.io/fransys/0.23.72/guide/parts/index.md): A part library is a Python data package: TOML files describing parts, and no code.
+- [Describe a part in a part file](https://olejbondahl.github.io/fransys/0.23.72/guide/part-file-fields/index.md): A part file states what a part is, one field at a time.
+- [Authoring a design](https://olejbondahl.github.io/fransys/0.23.72/guide/authoring/index.md): This page teaches how to write a design with `fr.design`: places, group blocks, devices, terminal strips, wires, cables, supplies and layout advice.
+- [Request a PLC channel](https://olejbondahl.github.io/fransys/0.23.72/guide/plc-channels/index.md): A design asks for a PLC signal on a function, and a series binds it to a channel.
+- [Wiring a design](https://olejbondahl.github.io/fransys/0.23.72/guide/series/index.md): This page teaches how to wire a design: `fr.series` along a current path, branches and changeovers, cables, wire colours and earth pins.
+- [Use the detail calls](https://olejbondahl.github.io/fransys/0.23.72/guide/detail/index.md): Each call here is for a case no core call writes.
+- [Write a unit](https://olejbondahl.github.io/fransys/0.23.72/guide/units/index.md): A unit is a released, independently built part of a design, such as a board or a cabinet.
+- [Add a board unit to a cabinet](https://olejbondahl.github.io/fransys/0.23.72/guide/board-units/index.md): A board with parts mounted on it is its own unit, nested in the cabinet unit.
+- [Add documents to a build](https://olejbondahl.github.io/fransys/0.23.72/guide/documents/index.md): A `Document` record is what turns an authored design into a printable deliverable.
+- [Building a design](https://olejbondahl.github.io/fransys/0.23.72/guide/build/index.md): `fr.build`, `fr.check` and `fr.write` are the three pipeline functions.
+- [Release and verify a frozen baseline](https://olejbondahl.github.io/fransys/0.23.72/guide/release-baseline/index.md): A release writes a frozen baseline into a folder you commit.
+- [Reading a model](https://olejbondahl.github.io/fransys/0.23.72/guide/reading/index.md): `fransys.derive` is the read side of a model: every designation, table, row and rating a script might need already has a function here.
+- [Read the pages as numbers](https://olejbondahl.github.io/fransys/0.23.72/guide/readability/index.md): `fr.readability(result)` returns a `DrawnReading`: one `DrawnPageReading` row for each page the build drew, in `.pages`.
+- [Import the netlist into KiCad](https://olejbondahl.github.io/fransys/0.23.72/guide/kicad/index.md): Fransys writes a KiCad netlist for each board in your model.
+- [Read the system overview file](https://olejbondahl.github.io/fransys/0.23.72/guide/overview/index.md): `overview.html` is one file that `fr.write(result, out_dir)` puts beside the PDFs.
+
+## Concepts
+
+- [How layout reads a design](https://olejbondahl.github.io/fransys/0.23.72/guide/drawing/index.md): Layout draws the structure you author and invents none.
+- [How lists are ordered](https://olejbondahl.github.io/fransys/0.23.72/guide/ordering/index.md): Every list a reader sees follows one order.
+- [What a drawing must show](https://olejbondahl.github.io/fransys/0.23.72/guide/drawn-ledger/index.md): `fr.derive.required_drawn` lists what a drawing of a model must show: both ends of each conductor, the pin each mated pin reaches, and each function that gets a symbol.
+
+## Reference
+
+- [API reference](https://olejbondahl.github.io/fransys/0.23.72/api/index.md): Every name `fransys` and `fransys.derive` export, listed with the guide page that covers it.
+- [Find the call for a task (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-index/index.md): The `fr` names that Find the call for a task covers.
+- [Use the detail calls (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-detail/index.md): The `fr` names that Use the detail calls covers.
+- [Write a unit (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-units/index.md): The `fr` names that Write a unit covers.
+- [Use a part library (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-parts/index.md): The `fr` names that Use a part library covers.
+- [Authoring a design (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-authoring/index.md): The `fr` names that Authoring a design covers.
+- [Wiring a design (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-series/index.md): The `fr` names that Wiring a design covers.
+- [Handle methods and layout hints (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-keywords-handles/index.md): The `fr` names that Handle methods and layout hints covers.
+- [Connection calls (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-keywords-connections/index.md): The `fr` names that Connection calls covers.
+- [Building a design (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-build/index.md): The `fr` names that Building a design covers.
+- [Settings (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-settings/index.md): The `fr` names that Settings covers.
+- [Add documents to a build (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-documents/index.md): The `fr` names that Add documents to a build covers.
+- [Release and verify a frozen baseline (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-release-baseline/index.md): The `fr` names that Release and verify a frozen baseline covers.
+- [Rows, columns and printed texts (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-reading-rows/index.md): The `fr` names that Rows, columns and printed texts covers.
+- [Records, lookups and ratings (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-reading-records/index.md): The `fr` names that Records, lookups and ratings covers.
+- [Names and types (fr)](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-keywords/index.md): The `fr` names that Names and types covers.
+- [fr functions](https://olejbondahl.github.io/fransys/0.23.72/api/fransys-keywords-output/index.md): The `fr` names that `fr` functions covers.
+- [Find the call for a task (fr.derive)](https://olejbondahl.github.io/fransys/0.23.72/api/derive-index/index.md): The `fr.derive` names that Find the call for a task covers.
+- [Building a design (fr.derive)](https://olejbondahl.github.io/fransys/0.23.72/api/derive-build/index.md): The `fr.derive` names that Building a design covers.
+- [Records, lookups and ratings (fr.derive)](https://olejbondahl.github.io/fransys/0.23.72/api/derive-reading-records/index.md): The `fr.derive` names that Records, lookups and ratings covers.
+- [What is new in 0.23 (fr.derive)](https://olejbondahl.github.io/fransys/0.23.72/api/derive-new-in-0.23/index.md): The `fr.derive` names that What is new in 0.23 covers.
+- [Upgrade to 0.22 (fr.derive)](https://olejbondahl.github.io/fransys/0.23.72/api/derive-moving-to-0.22/index.md): The `fr.derive` names that Upgrade to 0.22 covers.
+- [Other fr.derive names, functions: aspect_nodes – list_csv_header](https://olejbondahl.github.io/fransys/0.23.72/api/derive-other-functions-1/index.md): The `fr.derive` names that no guide page names on its own.
+- [Other fr.derive names, functions: list_pdf_columns – units](https://olejbondahl.github.io/fransys/0.23.72/api/derive-other-functions-2/index.md): The `fr.derive` names that no guide page names on its own.
+- [Other fr.derive names, functions: wire_rows – wire_rows](https://olejbondahl.github.io/fransys/0.23.72/api/derive-other-functions-3/index.md): The `fr.derive` names that no guide page names on its own.
+- [Other fr.derive names, classes: Aspect – UnitRelease](https://olejbondahl.github.io/fransys/0.23.72/api/derive-other-classes-1/index.md): The `fr.derive` names that no guide page names on its own.
+- [Other fr.derive names, classes: WireRow – WireRow](https://olejbondahl.github.io/fransys/0.23.72/api/derive-other-classes-2/index.md): The `fr.derive` names that no guide page names on its own.
+- [Other fr.derive names, constants](https://olejbondahl.github.io/fransys/0.23.72/api/derive-other-constants/index.md): The `fr.derive` names that no guide page names on its own.
+- [Names and types](https://olejbondahl.github.io/fransys/0.23.72/guide/keywords/index.md): This page lists the public names of the facade's handles and signal types, then the keyword arguments of the record constructors.
+- [d calls](https://olejbondahl.github.io/fransys/0.23.72/guide/keywords-design/index.md): This page has one table for each `d.*` call: each keyword, its default, its effect and an example.
+- [Handle methods and layout hints](https://olejbondahl.github.io/fransys/0.23.72/guide/keywords-handles/index.md): This page has one table for each handle method and each `d.layout.*` hint: each named keyword, its default, its effect and an example fragment.
+- [fr functions](https://olejbondahl.github.io/fransys/0.23.72/guide/keywords-output/index.md): This page has one table for each `fr.*` function: each named keyword, its default, its effect and an example call fragment.
+- [Connection calls](https://olejbondahl.github.io/fransys/0.23.72/guide/keywords-connections/index.md): One table for each connection call: each keyword, its default, its effect and an example.
+- [Layout profile keywords](https://olejbondahl.github.io/fransys/0.23.72/guide/layout-numbers/index.md): This page lists every keyword of `d.layout.profile`: what it does, its house value, its effect on the drawing, and when to change it.
+- [Settings](https://olejbondahl.github.io/fransys/0.23.72/guide/settings/index.md): This page holds the settings of one build: `fr.settings`, the consumer's TOML file, the paper per drawing type, and the `SettingsError` a wrong key raises.
+- [Part-file contract](https://olejbondahl.github.io/fransys/0.23.72/contracts/part-file/index.md): Parts are data, not code: TOML files in a data package that the loader reads and the lint checks.
+- [Part-file contract: connectors](https://olejbondahl.github.io/fransys/0.23.72/contracts/part-file-connectors/index.md): This page holds the `[function.connector]` table of the part-file contract.
+- [Function names](https://olejbondahl.github.io/fransys/0.23.72/guide/part-names/index.md): This page says how to name the functions of a part file.
+- [Rows, columns and printed texts](https://olejbondahl.github.io/fransys/0.23.72/guide/reading-rows/index.md): This page covers `fr.derive`, the facade's read-only layer.
+- [Records, lookups and ratings](https://olejbondahl.github.io/fransys/0.23.72/guide/reading-records/index.md): This page covers the records that describe a model's structure, the lookups that find them, and the ratings and currents that say what a circuit may carry.
+- [Finding codes](https://olejbondahl.github.io/fransys/0.23.72/guide/findings/index.md): Every code Fransys can emit, with severity, stage, who acts, meaning and fix, on eight pages by source.
+- [Validators](https://olejbondahl.github.io/fransys/0.23.72/guide/findings-validators/index.md): Codes the model checks emit.
+- [Build and library load](https://olejbondahl.github.io/fransys/0.23.72/guide/findings-build/index.md): Codes the build, `release` and the library load emit when no model check names them.
+- [Release and verify](https://olejbondahl.github.io/fransys/0.23.72/guide/findings-release/index.md): Codes the build, `release`, `verify` and the baseline check emit.
+- [Layout and render](https://olejbondahl.github.io/fransys/0.23.72/guide/findings-render/index.md): Codes the layout, placement and page checks of the drawing stage emit.
+- [Wires and connections](https://olejbondahl.github.io/fransys/0.23.72/guide/findings-wires/index.md): Codes about what the drawings draw of the model's connections: wires, junction dots, power symbols and rails.
+- [PDF](https://olejbondahl.github.io/fransys/0.23.72/guide/findings-pdf/index.md): Codes the PDF output emits.
+- [KiCad](https://olejbondahl.github.io/fransys/0.23.72/guide/findings-kicad/index.md): Codes the KiCad import emits.
+- [Part files](https://olejbondahl.github.io/fransys/0.23.72/guide/findings-parts/index.md): Codes the part-file lint emits, at `fr.lint` and when `fr.design` or `fr.parts` loads a library.
+- [Drawing rules](https://olejbondahl.github.io/fransys/0.23.72/rules/rules/index.md): Every drawing Fransys makes follows these rules.
+- [G01-CONNECTED](https://olejbondahl.github.io/fransys/0.23.72/rules/g01-connected/index.md): The drawing rule G01-CONNECTED and its detail rules.
+- [PLACEMENT](https://olejbondahl.github.io/fransys/0.23.72/rules/placement/index.md): The drawing rule PLACEMENT and its detail rules.
+- [G02-SYMBOL-DATA](https://olejbondahl.github.io/fransys/0.23.72/rules/g02-symbol-data/index.md): The drawing rule G02-SYMBOL-DATA and its detail rules.
+- [G03-CIRCUIT-TREE](https://olejbondahl.github.io/fransys/0.23.72/rules/g03-circuit-tree/index.md): The drawing rule G03-CIRCUIT-TREE and its detail rules.
+- [G04-FLOW-DOWN](https://olejbondahl.github.io/fransys/0.23.72/rules/g04-flow-down/index.md): The drawing rule G04-FLOW-DOWN and its detail rules.
+- [G05-PIN-LINE](https://olejbondahl.github.io/fransys/0.23.72/rules/g05-pin-line/index.md): The drawing rule G05-PIN-LINE and its detail rules.
+- [G06-WIRES](https://olejbondahl.github.io/fransys/0.23.72/rules/g06-wires/index.md): The drawing rule G06-WIRES and its detail rules.
+- [G07-BUNDLES](https://olejbondahl.github.io/fransys/0.23.72/rules/g07-bundles/index.md): The drawing rule G07-BUNDLES and its detail rules.
+- [G08-POWER](https://olejbondahl.github.io/fransys/0.23.72/rules/g08-power/index.md): The drawing rule G08-POWER and its detail rules.
+- [G09-PAGE](https://olejbondahl.github.io/fransys/0.23.72/rules/g09-page/index.md): The drawing rule G09-PAGE and its detail rules.
+- [ROW-WRAP](https://olejbondahl.github.io/fransys/0.23.72/rules/row-wrap/index.md): The drawing rule ROW-WRAP and its detail rules.
+- [G10-TEXT](https://olejbondahl.github.io/fransys/0.23.72/rules/g10-text/index.md): The drawing rule G10-TEXT and its detail rules.
+- [G11-NAMES](https://olejbondahl.github.io/fransys/0.23.72/rules/g11-names/index.md): The drawing rule G11-NAMES and its detail rules.
+- [G12-UNIT-SCOPE](https://olejbondahl.github.io/fransys/0.23.72/rules/g12-unit-scope/index.md): The drawing rule G12-UNIT-SCOPE and its detail rules.
+- [G13-LISTS-AND-VIEWS](https://olejbondahl.github.io/fransys/0.23.72/rules/g13-lists-and-views/index.md): The drawing rule G13-LISTS-AND-VIEWS and its detail rules.
+- [Terms](https://olejbondahl.github.io/fransys/0.23.72/rules/terms/index.md): Each term below is defined in our own words.
+
+## Examples
+
+- [Examples](https://olejbondahl.github.io/fransys/0.23.72/examples/index.md): Whole designs from the examples repository.
+
+## Optional
+
+- [Upgrade to 0.24](https://olejbondahl.github.io/fransys/0.23.72/guide/moving-to-0.24/index.md): 0.24 is not released yet.
+- [Upgrade to 0.23](https://olejbondahl.github.io/fransys/0.23.72/guide/moving-to-0.23/index.md): This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet.
+- [What is new in 0.23](https://olejbondahl.github.io/fransys/0.23.72/guide/new-in-0.23/index.md): This page lists what each 0.23 release added, newest first.
+- [Upgrade to 0.22](https://olejbondahl.github.io/fransys/0.23.72/guide/moving-to-0.22/index.md): This page lists each call that 0.22 adds, changes or removes, with the old spelling and the new one.
+- [Roadmap](https://olejbondahl.github.io/fransys/0.23.72/roadmap/index.md): Fransys is in beta.

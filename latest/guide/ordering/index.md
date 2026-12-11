@@ -1,4 +1,4 @@
-# How Fransys sorts
+# How lists are ordered
 
 Every list a reader sees follows one order. A rule that fixes an order (page flow, authored order, a numbering record, electrical rank) comes first. Where it leaves a place open, a sequence sorts by the ladder, rung by rung:
 
@@ -46,3 +46,7 @@ A script that needs an order reads the rows in the order a row gives them, so it
 | `throw_key` | a throw at its common, by marking |
 | `unit_designation_key` | a unit by its instance designation |
 | `units_in_order` | units as their drawing sets follow |
+
+## Related
+
+- [Rows, columns and printed texts](../reading-rows/index.md): the order keys a script can call.

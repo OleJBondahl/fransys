@@ -1,6 +1,6 @@
 # Examples
 
-Whole designs from the examples repository. Each tab embeds the example's PDFs; the zip holds all of its exports.
+Whole designs from the examples repository. Each tab shows every sheet of the example's PDFs; the zip holds all of its exports.
 
 === "precious-plastic-injection"
 
@@ -9,11 +9,82 @@ Whole designs from the examples repository. Each tab embeds the example's PDFs; 
 
     **PP-INJ-1-v1.1.pdf**
 
-    <div><object data="precious-plastic-injection/PP-INJ-1-v1.1.pdf" type="application/pdf" width="100%" height="900"><a href="precious-plastic-injection/PP-INJ-1-v1.1.pdf">Open PP-INJ-1-v1.1.pdf</a></object></div>
+    <figure class="sheet" markdown="span">
+      [![System — Precious Plastic injection, electric, page 1 of 8: Cover](precious-plastic-injection/PP-INJ-1-v1.1-1.png){ loading=lazy }](precious-plastic-injection/PP-INJ-1-v1.1.pdf#page=1){ target=_blank }
+      <figcaption markdown="span">System — Precious Plastic injection, electric, page 1 of 8: Cover. [Download PDF](precious-plastic-injection/PP-INJ-1-v1.1.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Precious Plastic injection, electric, page 2 of 8: Block diagram. Devices: -U1, -X2, -W1, -W2, -W3, -W4, -W5, -W6](precious-plastic-injection/PP-INJ-1-v1.1-2.png){ loading=lazy }](precious-plastic-injection/PP-INJ-1-v1.1.pdf#page=2){ target=_blank }
+      <figcaption markdown="span">System — Precious Plastic injection, electric, page 2 of 8: Block diagram. [Download PDF](precious-plastic-injection/PP-INJ-1-v1.1.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Precious Plastic injection, electric, page 3 of 8: Mains supply. Devices: -F1, -X0](precious-plastic-injection/PP-INJ-1-v1.1-3.png){ loading=lazy }](precious-plastic-injection/PP-INJ-1-v1.1.pdf#page=3){ target=_blank }
+      <figcaption markdown="span">System — Precious Plastic injection, electric, page 3 of 8: Mains supply. [Download PDF](precious-plastic-injection/PP-INJ-1-v1.1.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Precious Plastic injection, electric, page 4 of 8: 2x0.5 thermocouple lead. Devices: -U1, -W5, -W6](precious-plastic-injection/PP-INJ-1-v1.1-4.png){ loading=lazy }](precious-plastic-injection/PP-INJ-1-v1.1.pdf#page=4){ target=_blank }
+      <figcaption markdown="span">System — Precious Plastic injection, electric, page 4 of 8: 2x0.5 thermocouple lead. [Download PDF](precious-plastic-injection/PP-INJ-1-v1.1.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Precious Plastic injection, electric, page 5 of 8: 2x1.5 heater lead. Devices: -U1, -W1, -W2, -W3, -W4](precious-plastic-injection/PP-INJ-1-v1.1-5.png){ loading=lazy }](precious-plastic-injection/PP-INJ-1-v1.1.pdf#page=5){ target=_blank }
+      <figcaption markdown="span">System — Precious Plastic injection, electric, page 5 of 8: 2x1.5 heater lead. [Download PDF](precious-plastic-injection/PP-INJ-1-v1.1.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Precious Plastic injection, electric, page 6 of 8: Pages](precious-plastic-injection/PP-INJ-1-v1.1-6.png){ loading=lazy }](precious-plastic-injection/PP-INJ-1-v1.1.pdf#page=6){ target=_blank }
+      <figcaption markdown="span">System — Precious Plastic injection, electric, page 6 of 8: Pages. [Download PDF](precious-plastic-injection/PP-INJ-1-v1.1.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Precious Plastic injection, electric, page 7 of 8: Cable list. Devices: -W1, -U1, -W2, -W3, -W4, -W5, -W6](precious-plastic-injection/PP-INJ-1-v1.1-7.png){ loading=lazy }](precious-plastic-injection/PP-INJ-1-v1.1.pdf#page=7){ target=_blank }
+      <figcaption markdown="span">System — Precious Plastic injection, electric, page 7 of 8: Cable list. [Download PDF](precious-plastic-injection/PP-INJ-1-v1.1.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Precious Plastic injection, electric, page 8 of 8: BOM. Devices: -W5, -W6, -W1, -W2, -W3, -W4, -F1, -U1 and 6 more](precious-plastic-injection/PP-INJ-1-v1.1-8.png){ loading=lazy }](precious-plastic-injection/PP-INJ-1-v1.1.pdf#page=8){ target=_blank }
+      <figcaption markdown="span">System — Precious Plastic injection, electric, page 8 of 8: BOM. [Download PDF](precious-plastic-injection/PP-INJ-1-v1.1.pdf)</figcaption>
+    </figure>
 
     **injection-box-v1.2.pdf**
 
-    <div><object data="precious-plastic-injection/injection-box-v1.2.pdf" type="application/pdf" width="100%" height="900"><a href="precious-plastic-injection/injection-box-v1.2.pdf">Open injection-box-v1.2.pdf</a></object></div>
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Injection machine electric box, page 1 of 7: Cover](precious-plastic-injection/injection-box-v1.2-1.png){ loading=lazy }](precious-plastic-injection/injection-box-v1.2.pdf#page=1){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Injection machine electric box, page 1 of 7: Cover. [Download PDF](precious-plastic-injection/injection-box-v1.2.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Injection machine electric box, page 2 of 7: Power distribution, Mains supply. Devices: -X0, -F1, -U1](precious-plastic-injection/injection-box-v1.2-2.png){ loading=lazy }](precious-plastic-injection/injection-box-v1.2.pdf#page=2){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Injection machine electric box, page 2 of 7: Power distribution, Mains supply. [Download PDF](precious-plastic-injection/injection-box-v1.2.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Injection machine electric box, page 3 of 7: Power distribution to Zone 2, Nozzle, heating and measuring. Devices: -U1, -E1, -E2, -E3, -E4, -B1, -B2](precious-plastic-injection/injection-box-v1.2-3.png){ loading=lazy }](precious-plastic-injection/injection-box-v1.2.pdf#page=3){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Injection machine electric box, page 3 of 7: Power distribution to Zone 2, Nozzle, heating and measuring. [Download PDF](precious-plastic-injection/injection-box-v1.2.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Injection machine electric box, page 4 of 7: Power distribution, Zone 1, general, Zone 2, nozzle. Devices: -W2, -W1, -W5, -X2, -X3, -K1, -K2, -X1 and 3 more](precious-plastic-injection/injection-box-v1.2-4.png){ loading=lazy }](precious-plastic-injection/injection-box-v1.2.pdf#page=4){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Injection machine electric box, page 4 of 7: Power distribution, Zone 1, general, Zone 2, nozzle. [Download PDF](precious-plastic-injection/injection-box-v1.2.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Injection machine electric box, page 5 of 7: Pages](precious-plastic-injection/injection-box-v1.2-5.png){ loading=lazy }](precious-plastic-injection/injection-box-v1.2.pdf#page=5){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Injection machine electric box, page 5 of 7: Pages. [Download PDF](precious-plastic-injection/injection-box-v1.2.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Injection machine electric box, page 6 of 7: Terminal list. Devices: -X1, -X3, -X2, -K1, -K2, -A1, -A2, -S1](precious-plastic-injection/injection-box-v1.2-6.png){ loading=lazy }](precious-plastic-injection/injection-box-v1.2.pdf#page=6){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Injection machine electric box, page 6 of 7: Terminal list. [Download PDF](precious-plastic-injection/injection-box-v1.2.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Injection machine electric box, page 7 of 7: BOM. Devices: -S1, -X1, -X2, -X3, -A1, -A2, -K1, -K2](precious-plastic-injection/injection-box-v1.2-7.png){ loading=lazy }](precious-plastic-injection/injection-box-v1.2.pdf#page=7){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Injection machine electric box, page 7 of 7: BOM. [Download PDF](precious-plastic-injection/injection-box-v1.2.pdf)</figcaption>
+    </figure>
 
 
 === "pump-station"
@@ -79,9 +150,105 @@ Whole designs from the examples repository. Each tab embeds the example's PDFs; 
 
     **EX-1-v1.6.pdf**
 
-    <div><object data="pump-station/EX-1-v1.6.pdf" type="application/pdf" width="100%" height="900"><a href="pump-station/EX-1-v1.6.pdf">Open EX-1-v1.6.pdf</a></object></div>
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 1 of 10: Cover. Devices: -W3](pump-station/EX-1-v1.6-1.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=1){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 1 of 10: Cover. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 2 of 10: Block diagram. Devices: -U1, -C1, -X3, -X1, -W1, -W3, -W11, -W21](pump-station/EX-1-v1.6-2.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=2){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 2 of 10: Block diagram. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 3 of 10: WAGO PLC, Incoming supply. Devices: -U1, -W3, -X0, -K1](pump-station/EX-1-v1.6-3.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=3){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 3 of 10: WAGO PLC, Incoming supply. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 4 of 10: 1.6 2026-10-28. Devices: -U1, -W11, -W21](pump-station/EX-1-v1.6-4.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=4){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 4 of 10: 1.6 2026-10-28. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 5 of 10: 1.6 2026-10-28. Devices: -U1, -W1](pump-station/EX-1-v1.6-5.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=5){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 5 of 10: 1.6 2026-10-28. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 6 of 10: 1.6 2026-10-28. Devices: -U1, -W3](pump-station/EX-1-v1.6-6.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=6){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 6 of 10: 1.6 2026-10-28. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 7 of 10: Notes](pump-station/EX-1-v1.6-7.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=7){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 7 of 10: Notes. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 8 of 10: Pages](pump-station/EX-1-v1.6-8.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=8){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 8 of 10: Pages. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 9 of 10: Cable list. Devices: -W1, -U1, -W3, -W11, -W21](pump-station/EX-1-v1.6-9.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=9){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 9 of 10: Cable list. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![System — Two-pump station, page 10 of 10: BOM. Devices: -W11, -W21, -W1, -M1, -M2, -W3, -U1](pump-station/EX-1-v1.6-10.png){ loading=lazy }](pump-station/EX-1-v1.6.pdf#page=10){ target=_blank }
+      <figcaption markdown="span">System — Two-pump station, page 10 of 10: BOM. [Download PDF](pump-station/EX-1-v1.6.pdf)</figcaption>
+    </figure>
 
     **pump-cabinet-v1.13.pdf**
 
-    <div><object data="pump-station/pump-cabinet-v1.13.pdf" type="application/pdf" width="100%" height="900"><a href="pump-station/pump-cabinet-v1.13.pdf">Open pump-cabinet-v1.13.pdf</a></object></div>
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 1 of 10: Cover. Devices: -F1, -X2](pump-station/pump-cabinet-v1.13-1.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=1){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 1 of 10: Cover. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 2 of 10: Pump 1, Pump 2. Devices: -U1, -M1, -M2](pump-station/pump-cabinet-v1.13-2.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=2){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 2 of 10: Pump 1, Pump 2. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 3 of 10: Control supply, Pump 1, Pump 2, Incoming supply. Devices: -W1, -W11, -W21, -X1, -X4, -F1, -F11, -F21 and 9 more](pump-station/pump-cabinet-v1.13-3.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=3){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 3 of 10: Control supply, Pump 1, Pump 2, Incoming supply. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 4 of 10: Pump 1, Pump 2, WAGO PLC, Incoming supply. Devices: -W21, -W3, -W1, -X3, -Q21, -DI1, -DO1, -C1 and 9 more](pump-station/pump-cabinet-v1.13-4.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=4){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 4 of 10: Pump 1, Pump 2, WAGO PLC, Incoming supply. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 5 of 10: Notes](pump-station/pump-cabinet-v1.13-5.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=5){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 5 of 10: Notes. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 6 of 10: Pages](pump-station/pump-cabinet-v1.13-6.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=6){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 6 of 10: Pages. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 7 of 10: PLC list. Devices: -DI1, -B12, -Q11, -B22, -Q21, -DO1, -K1, -K2](pump-station/pump-cabinet-v1.13-7.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=7){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 7 of 10: PLC list. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 8 of 10: Terminal list. Devices: -X1, -Q1, -F1, -X2, -T1, -C1, -K1, -K2 and 10 more](pump-station/pump-cabinet-v1.13-8.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=8){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 8 of 10: Terminal list. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 9 of 10: Connector list. Devices: -C1](pump-station/pump-cabinet-v1.13-9.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=9){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 9 of 10: Connector list. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
+
+    <figure class="sheet" markdown="span">
+      [![Cabinet schematic — Pump cabinet, page 10 of 10: BOM. Devices: -X1, -X2, -X3, -X4, -Q1, -F11, -F21, -P1 and 13 more](pump-station/pump-cabinet-v1.13-10.png){ loading=lazy }](pump-station/pump-cabinet-v1.13.pdf#page=10){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 10 of 10: BOM. [Download PDF](pump-station/pump-cabinet-v1.13.pdf)</figcaption>
+    </figure>
 

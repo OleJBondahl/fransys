@@ -1,4 +1,4 @@
-# Part function names
+# Function names
 
 This page says how to name the functions of a part file. The demo parts move to these names in a coming release.
 
@@ -50,7 +50,7 @@ Each block is a part file cut down to what the names show. Its ports hold the te
 
 ### Contactor
 
-```toml
+```toml title="part.toml"
 [[function]]
 name = "coil"
 kind = "coil"
@@ -76,7 +76,7 @@ The part has an auxiliary contact of each form, so rule 2 adds the kind word. `m
 
 ### Overload relay
 
-```toml
+```toml title="part.toml"
 [[function]]
 name = "main"
 kind = "protection"
@@ -92,7 +92,7 @@ The relay has one auxiliary form, so it is `aux` and not `aux_brk`.
 
 ### Relay
 
-```toml
+```toml title="part.toml"
 [[function]]
 name = "coil"
 kind = "coil"
@@ -113,7 +113,7 @@ The contacts have no role, so each is named by its kind word and numbered (rules
 
 ### Push button and emergency stop
 
-```toml
+```toml title="part.toml"
 # push button: one make contact, no role
 [[function]]
 name = "make"
@@ -141,7 +141,7 @@ The two break contacts repeat, so they are numbered. The make contact is the sta
 
 ### Miniature circuit-breaker
 
-```toml
+```toml title="part.toml"
 [[function]]
 name = "main"
 kind = "protection"
@@ -152,7 +152,7 @@ Both poles are one `main`.
 
 ### Power supply
 
-```toml
+```toml title="part.toml"
 [[function]]
 name = "input"
 kind = "load"
@@ -171,7 +171,7 @@ ports = [{ name = "13", role = "generic" }, { name = "14", role = "generic" }]
 
 ### PLC card
 
-```toml
+```toml title="part.toml"
 [[function]]
 name = "power"
 kind = "load"

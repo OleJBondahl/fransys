@@ -1,0 +1,135 @@
+# G13-LISTS-AND-VIEWS
+
+The drawing rule G13-LISTS-AND-VIEWS and its detail rules.
+
+## G13-LISTS-AND-VIEWS
+
+**Applies to:** every list, export and secondary drawing
+
+A document's lists cover what its drawings draw, one table per device, flowing in two columns, never split, a PLC channel's pins on one page and in one column, no empty page; the cable page, block diagram, overview and readability report derive from the same model facts; export names and CSV form are settings.
+
+## WIRE-COLOUR
+
+**Applies to:** every conductor row
+
+The default table holds a colour for every row, PE and OTHER included (DC_SUPPLY RD, DC_GROUND BK, PE GNYE, L1 BN, L2 BK, L3 GY, N BU, control and signal rows WH) and no size; a stated size wins, else 0.5 mm2 unless the wire is on a power path, which is refused with the fix wire= (WM1); design and unit rows override. The house rows are the example project's override table; lists change, drawings do not.
+
+## LISTS
+
+**Applies to:** every list page and table
+
+Builder-facing rows; one table per device; share flow; a table never splits; a PLC channel's pins stay on one page and in one column (the split moves to the channel boundary); no empty page; the columns and their PDF and CSV headings are the [[lists.<name>.columns]] settings. A document's lists cover exactly what its drawings draw.
+
+## EXPORT-FILES
+
+**Applies to:** every file the write puts in the output folder
+
+The report set, the name signs, the data folder and suffixes and the CSV form (delimiter, encoding, quoting, newline) are the [export] settings; the defaults reproduce the shipped names and bytes; only a .csv takes the CSV encoding.
+
+## EXPORT-NAMES
+
+**Applies to:** every export file name the write composes
+
+Each path component of a composed export file name is fit on Windows: no union character, no trailing dot or space, no device name before the first dot; a name Windows refuses is EXPORT_NAME_CHARACTER.
+
+## CABLE-DRAWING
+
+**Applies to:** every cable on a cable page
+
+A cable box with heading and core rows; the unit end on top in core order; the far end's pins in the order their cores land on top, free pins after them in pin order; packed by part. A row link (a core whose two ends stand in one row) is drawn at the row, outside the box, and its text names its cable (`-W1:3 GY`); the block check compares that text with the model's. A cable block the placer cannot route has no page and is an ERROR naming the unit and cable.
+
+## BLOCK-DIAGRAM
+
+**Applies to:** every block diagram
+
+Units as boxes; one line per cable with its designation; tabs at landings; no location frames.
+
+## READABILITY
+
+**Applies to:** every page row of fr.readability
+
+A page row names the unit of its one drawing set (none at the top), counts the symbols of the reference-marker keys as its markers, and gives fill_percent, the share of the content box that the placed ink spans. A count the Drawing does not carry (page_cuts) is not in the row, and no field reports a constant 0.
+
+## OVERVIEW-MEMBERSHIP
+
+**Applies to:** every item on an overview page
+
+The pages an item is on are written per drawing set: a set replaces its own membership rows and leaves the rows of every other set, so a document of several sets keeps all their memberships.
+
+## DESIGN-DECIDES
+
+**Applies to:** every design call and part file
+
+One keyword with one spelling; the drawing reads the fact; parts as sold; a finding names the hint.
+
+## SETTINGS
+
+**Applies to:** every size, gap and weight the layout core reads
+
+One key each in fransys_layout/layout.toml; the facade passes the table; core code types no size, weight or default.
+
+## FAMILY-ENCODING
+
+**Applies to:** every stored value of a family-library class in a Model, a part file or a stored release
+
+A family enum is stored by member name; a frozen family dataclass by field and rebuilt through its constructor; At by its items and Ranges as a list; a union or base-class slot stores the class tag of its value and decode reads the tag; a frozenset is stored as a list in canonical order; SCHEMA_VERSION moves with any change of this encoding.
+
+## STORE-SCHEMA-VERSION
+
+**Applies to:** every stored model and release
+
+A store carries SCHEMA_VERSION; a change to a stored record kind or field bumps it; an older store is refused by version with the fix 'rebuild the release with fr.release'; no loader migrates.
+
+## CABLE-DRAWING-LOOK
+
+**Applies to:** every cable drawing
+
+C1: a colour is written only when the model holds one for the core or wire; none is invented. D2: the word "shielded" in the cable heading when the part says so; no shield geometry. G2: by-others shows on the external end's box (dashed, marked) and on the cable box if the cable is. H2: a blank end is bare wire ends with short stubs and no text, only where the end is blank (a nested unit document). I1: a wire label stands in the core row only, when set, with no separator. J1: one drawing per harness, the cables' solid boxes inside one dashed harness box; a lone-cable harness is a plain cable.
+
+## PLC-LIST-WIRING
+
+**Applies to:** every PLC list
+
+The PLC list is a wiring list: one row per pin, with the pin (-A2:5), the channel's own name, the signal, the signal name, its description (`description=` on `.plc`, empty for none; shown in the list only, never drawn) and the pin's far end (where the builder wires it). A two-pin channel takes two rows. The signal kind prints as a datasheet word (DI, DO, AI (V), AI (mA), AO (V), AO (mA)); a channel with no function prints "spare"; the CSV keeps the enum value.
+
+## WAGO-CDP-MODULES
+
+**Applies to:** the <Modules> of the Wago I/O-server XML of every rack
+
+The module and channel text follows the CDP reference file, with no setting: a module is `<order>_<channels><kind>_<letter>` (kind DI, AI, DO or AO from the signal's form and direction) or, when its channels mix kinds, the bare order number for the first of its mpn and `<order>_<letter>` for each later one; a channel is its bare signal name, else `<kind><Nr>`; an analogue channel has no Nr; a mixed module lists outputs first and Nr restarts per direction; routing, a spare's name and a channel left out (`configured=False`, Nr keeps its number) are written as set; the module Description is the part's catalogue wording, else its description. Two devices of one controller with one signal name are an ERROR (PLC_SIGNAL_NAME_TWICE).
+
+## PLC-CHANNEL-SCALING
+
+**Applies to:** every analogue PLC channel with a .scale call
+
+A channel's engineering range is an installation fact on the channel, never a part fact: unit, raw low and high, engineering low and high. It prints in the Wago rack XML only (unit attribute and scaling points), as in 0.21.2; the PLC list carries no range. The unit is optional (`None` writes no Unit; a blank one raises at the call), and a spare analogue channel takes a scale on its handle. An invalid range, a non-analogue channel or a second .scale is an ERROR.
+
+## CABLE-TABLE-ORDER
+
+**Applies to:** every cable table page
+
+Cable table pages group cables by part, part runs by part number, cables by designation; cables with no part number form one last run.
+
+## WIRE-CAPTION
+
+**Applies to:** every single wire of a harness block
+
+A harness block wire's caption is its two end designations, then colour and cross_section.
+
+## BOM-STRIP-ONCE
+
+**Applies to:** every terminal strip in a BOM line
+
+A BOM line's designations cell prints a terminal strip by its own designation, once per strip (`-X15`); the terminals' own numbers (`-X15:1`) are not listed. The quantity stays the terminal count.
+
+## TERMINAL-TABLE
+
+**Applies to:** terminals.csv, the PDF terminal table, every reader of `TerminalRow`
+
+A terminal row states the terminal's designation, group and index; on each side (internal, external) only the conductors landed on it and their far ends, in far-end order, open cores after; a bridge to a neighbouring terminal is no side entry and stands in `bridged_run` only, numbered per strip from 1 in row order; an unused terminal has empty sides. Every output prints the row as given.
+
+## DIAGRAM-CLEAR
+
+**Applies to:** every block diagram and system overview view
+
+On a block diagram or an overview view no two boxes, tabs or texts overlap; each line ends on its box or tab, crosses no other box, shares no track and passes through no label; a view the placer cannot fit is an ERROR, as G06 and G10, on a view.

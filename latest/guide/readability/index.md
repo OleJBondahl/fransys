@@ -1,6 +1,8 @@
-# Reading the pages as numbers
+# Read the pages as numbers
 
 `fr.readability(result)` returns a `DrawnReading`: one `DrawnPageReading` row for each page the build drew, in `.pages`. Both types are in `fr.derive`. The same model gives equal rows, so compare a page between revisions by its rows. It writes no file, `fr.write` does not emit it, and it lays nothing out again.
+
+Needs: a build with a document ([Add documents to a build](../documents/index.md)).
 
 A set with a layout ERROR returns its pages and rows so you can see why; `fr.write` refuses the build.
 
@@ -17,7 +19,7 @@ The findings these numbers back are in `drawing.md`.
 
 **Removed.** `page_cuts` is gone: a `Drawing` does not carry which markers cut a wire, so no honest count exists. Text height is not a reading: the text heights are the library's fixed heights. Counts a `Drawing` cannot give (printed numbers, lone cells, contact images, stars, loose symbols) are not in the row either.
 
-```python
+```python title="design.py"
 from pathlib import Path
 from typing import NamedTuple
 
@@ -65,11 +67,11 @@ assert all(page.wire_crossings >= 0 for page in report.pages)
 
 - `devices`: the ids of its items as text, each item once. `fr.derive.drawn_designations(result.model, row.devices)` gives their designations.
 - `height` and `width`: its size in the Drawing unit. The width is what the row needs packed left, the figure `WIDER_THAN_PAGE` tests. The symbols stand justified inside the page, so it can be less than their span.
-- `term`: what set its height. It is `"body"` (a cell), `"card"`, `"marker_room"` (a marker hung at a cell), `"stub"` (a trunk's room) or `"annex"` (a label).
+- `term`: what set its height. It is `"body"` (a cell), `"box"`, `"marker_room"` (a marker hung at a cell), `"stub"` (a trunk's room) or `"annex"` (a label).
 
 `PAGE_OVERFLOW` and `WIDER_THAN_PAGE` read these same figures. The widest row is `max(page.rows, key=lambda r: r.width)`.
 
-```python
+```python title="design.py"
 from pathlib import Path
 from typing import NamedTuple
 
@@ -102,6 +104,11 @@ result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cov
 page = next(iter(result.drawings.values()))
 widest = max(page.rows, key=lambda r: r.width)
 assert widest.width > 0
-assert widest.term in ("body", "card", "marker_room", "stub", "annex")
+assert widest.term in ("body", "box", "marker_room", "stub", "annex")
 assert {"U1-K1", "U1-H1"} <= set(fr.derive.drawn_designations(result.model, widest.devices))
 ```
+
+## Related
+
+- [How layout reads a design](../drawing/index.md): what makes a page readable.
+- [Reading a model](../reading/index.md): the rest of the read side.

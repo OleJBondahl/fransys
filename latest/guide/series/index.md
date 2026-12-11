@@ -2,6 +2,8 @@
 
 This page teaches how to wire a design: `fr.series` along a current path, branches and changeovers, cables, wire colours and earth pins. It follows `authoring.md`, which holds the places, devices and strips these calls join.
 
+Needs: devices, strips and supplies ([Authoring a design](../authoring/index.md)).
+
 ## Wiring and cables
 
 `fr.series` takes `wire=` in four shapes (Wire colours): a colour code and a cross-section in mm2,
@@ -26,7 +28,7 @@ member, in the order you list the members; designation order follows. No pin tak
 A branch across several elements is a second series, from the split to the join. Below, the second
 series wires S1:NC to K3, K3 to K4 and K4 to the coil K2:A1 in WH 0.5.
 
-```python
+```python title="design.py"
 # easy: a branch across several elements
 import fransys as fr
 from fransys.colours import BU, WH
@@ -43,7 +45,7 @@ fr.series(dc.plus, s1.brk, s2.make, k2.coil, dc.minus, wire=(BU, 0.75))
 fr.series(s1.brk, k3.aux, k4.aux, k2.coil, wire=(WH, 0.5))
 ```
 
-```python
+```python title="design.py"
 # efficient: a branch across several elements
 import fransys as fr
 from fransys.colours import BU, WH
@@ -65,7 +67,7 @@ Passing the whole changeover raises: a changeover is two throws, so use `K1.co_1
 Between two fixed terminals a throw is entered and the common leaves: `fr.series(x6[2], k1.co_1.make, x7[2])`.
 After a supply the common is wired to the supply's poles.
 
-```python
+```python title="design.py"
 import fransys as fr
 
 d = fr.design("demo_parts")
@@ -88,7 +90,7 @@ series, one per pole k: `fr.series(qa.element.pole(k), co.make, m1.motor.pole(k)
 
 The pair below feeds a coil from a supply through a bridged run.
 
-```python
+```python title="design.py"
 # easy: terminal strip and series
 import fransys as fr
 from fransys.colours import BU
@@ -104,7 +106,7 @@ fr.series(dc.plus, feed, k1.coil, dc.minus, wire=(BU, 0.75))
 fr.series(dc.plus, feed, k2.coil, dc.minus, wire=(BU, 0.75))
 ```
 
-```python
+```python title="design.py"
 # efficient: terminal strip and series
 import fransys as fr
 from fransys.colours import BU
@@ -176,7 +178,7 @@ A refusal starts with one of these texts. Each has one fix.
 path takes the next free core, coloured by the cable part, and needs no `wire=`.
 `parent=W5` puts the cable in harness `W5`, as on `d.device`.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BU
 
@@ -196,7 +198,7 @@ Use `fr.pair(x8[1:3], w1, b1.sig)` rather than `fr.series` when the ends state n
 It is a conductor that closes the net and has no wire-list row, colour or size.
 It takes the same elements as any series, so a contactor branch and a fuse can be one series. The same pin twice raises.
 
-```python
+```python title="design.py"
 import fransys as fr
 
 d = fr.design("demo_parts")
@@ -237,7 +239,7 @@ starts on no rail takes the rows the earlier series gave its net.
 
 A wire with no row when written is resolved at build end (`detail.md`, "A wire with no row").
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import BK, RD, WH
 
@@ -257,7 +259,7 @@ Call fr.earth before draft(); a later call raises.
 A device pin joined by `fr.earth` that ends no conductor draws the PE symbol. A device pin that no drawn conductor reaches and `fr.earth` does not list draws no symbol. A PE terminal draws as a terminal with its wires and no symbol, unless its strip is flagged (`rail=True`) or `fr.earth` joins it with no wire reaching it. Such a terminal or pin draws its earth symbol. A unit holding only such terminals gets its page. A wire to a PE terminal adds its list row. A series through a cable lands its GNYE core on the load's PE port and the strip's next free PE terminal, else open and earthed. With no PE end and more poles than non-earth cores, the series raises an error.
 It names the cable and both counts; pick a cable with that many non-earth cores. A load with no PE port leaves the far end open, the near end on the strip's PE terminal. Connect PE with `fr.earth`; the mechanical drawing or the electrician decides where the wire runs physically. A single wire to a PE terminal is `fr.series(pin, pe[1], wire=...)`: see `detail.md`.
 
-```python
+```python title="design.py"
 import fransys as fr
 from fransys.colours import GNYE
 
@@ -270,3 +272,8 @@ w1.core(GNYE, m1.motor["PE"], pe[1])
 fr.earth(m1.motor["PE"], pe[1])
 ```
 
+## Related
+
+- [Authoring a design](../authoring/index.md): places, devices and strips.
+- [Use the detail calls](../detail/index.md): the cases no core call writes.
+- [Connection calls](../keywords-connections/index.md): the keywords of each call.

@@ -1,4 +1,4 @@
-# Reading: rows, columns and printed texts
+# Rows, columns and printed texts
 
 This page covers `fr.derive`, the facade's read-only layer. It holds the column accessors of the list outputs and the row types they are built from. It also holds the row functions, and the texts and order keys every list shares. Use these to read a model yourself and get the same numbers, text and order the outputs print.
 

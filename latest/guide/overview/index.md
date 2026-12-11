@@ -1,6 +1,8 @@
-# The system overview
+# Read the system overview file
 
 `overview.html` is one file that `fr.write(result, out_dir)` puts beside the PDFs. It needs no network and no server: open it in a browser. This page says how to read it.
+
+Needs: the folder a write made ([Building a design](../build/index.md)).
 
 The page starts at the system: each cabinet unit is a box, each cable a line. Double-click a unit, or select it and press Enter, to open it; the crumbs above the drawing and "Up one level" go back. A unit opens as its function groups, as all devices with strips drawn through, as lanes when it has them, or as plain boxes: pick one under "View". A stub opens its far side in place.
 
@@ -11,3 +13,8 @@ The page starts at the system: each cabinet unit is a box, each cable a line. Do
 - **Theme** is light, dark or your system's. The address holds the whole view, so Back, Forward and a copied link return to it.
 
 With no document in the build there is no PDF, so the page has no links. The page holds no internal id, so a rename that changes no printed text changes no byte of it.
+
+## Related
+
+- [Building a design](../build/index.md): the write that makes the file.
+- [Write a unit](../units/index.md): the boxes the overview opens.

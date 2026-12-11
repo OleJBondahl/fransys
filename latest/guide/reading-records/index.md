@@ -1,9 +1,10 @@
-# Reading: records, lookups and ratings
+# Records, lookups and ratings
 
 This page covers the records that describe a model's structure, the lookups that find them,
-and the ratings and currents that say what a circuit may carry. Each record type has a
-table function that returns every record of that type, keyed by id. Every name here is
-reached as `fr.derive.NAME`.
+and the ratings and currents that say what a circuit may carry.
+
+Each record type has a table function that returns every record of that type, keyed by id. Every
+name here is reached as `fr.derive.NAME`.
 
 ## Records
 
@@ -41,3 +42,21 @@ Use `item_location` when a list needs an item's place and the place may be inher
 
 - `fr.elecdef.Rating` says what a function or a part is rated for: `voltage`, `current` (each a tuple of `fr.elecdef.Range`, one per current kind in its `at`), `power_loss` and the other elecdef fields. A field is empty or `None` when the datasheet gives no value. A protective device's breaking figures are not in the `Rating`: they are the elecdef `Fuse` or `CircuitBreaker` of its `BlockFacet`. `fr.derive.Operating` holds `voltage`, `max_current` and `fault_current` as `Range` tuples and `fault_time_constant` and `capacity` as `Quantity`; read a figure with `.to(fr.elecdef.Unit.V).value`. The model checks the types only; comparing a rating with the plant is a check's job.
 - `port_potential_current` takes a model and a port. It returns the current kind, `AC` or `DC`, of the supply behind the port's potential. It returns `None` when the port has no potential rank, and it always returns `None` for protective earth, which belongs to no supply.
+
+## Read a harness line's texts
+
+These functions read a harness line's texts from a model. Harness lines are refused for now, so they apply once the refusal lifts.
+
+A cable or harness draws as a harness line when its line carries two or more conductors, cores and single wires together. A cable on a
+harness answers for its harness. Read the conductors from `fr.derive.conductors`.
+
+`fransys.derive.harness_line_ends(model, subject)` returns one `HarnessLineEnd` per end of a harness or
+cable line. It holds `branch` (the n of `-W13.n`), `plug` or `ports`, and the function `plug` mates.
+Cable ends and single-wire ends merge into one order, plugs first by designation. Read the branch
+number from it; never number ends yourself.
+
+`fr.derive.line_designation(model, harness, branch)` prints `-W13` between two ends and `-W13.n` on a branch of
+three or more. A leaving line prints one stub, `-W3 → +EXT-M1 p2:4A`: the line designation, then each far device with where it is drawn in the same drawing set. A one-conductor cable keeps the per-core form.
+A schematic page prints no wire label but a harness line's designation (`-W13`), with one leg per wire
+where no plug stands. `line_designation` takes the `unit` of the document that
+prints it: on a unit's own document no text names that unit's tag.

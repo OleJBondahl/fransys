@@ -1,4 +1,4 @@
-# Layout numbers
+# Layout profile keywords
 
 This page lists every keyword of `d.layout.profile`: what it does, its house value, its effect on the drawing, and when to change it.
 A gap is in grid units `G`; eight `G` make one symbol module.

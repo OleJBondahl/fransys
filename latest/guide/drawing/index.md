@@ -1,4 +1,4 @@
-# Drawing well
+# How layout reads a design
 
 Layout draws the structure you author and invents none. This page says what layout reads, how to author a cabinet that draws readably, which numbers change its size, and which findings mean the design lacks structure.
 
@@ -22,7 +22,7 @@ Layout draws the structure you author and invents none. This page says what layo
 The `draw` helper below builds a cabinet and reads its findings. The block after it builds twelve relays on
 a bridged 24 V strip and a bridged 0 V strip fed from one declared supply on the strips' first terminals.
 
-```python
+```python title="design.py"
 from pathlib import Path
 from typing import NamedTuple
 
@@ -63,7 +63,7 @@ def draw(body, top=None):
     return [f.code for f in fr.check(result)], len(result.drawings)
 ```
 
-```python
+```python title="design.py"
 def supply(c):
     """The supply feeds a bridged 24 V strip and a bridged 0 V strip; each consumer takes a free point of each."""
     psu = c.device("G1", "DEMO-PSU-24")
@@ -106,7 +106,7 @@ Take each consumer's terminal inside the consumer's own block, since a terminal 
 Authored numbers live on the profile. A unit sets its own in its body, and a unit with none uses the house values. `layout-numbers.md` lists every profile keyword with its house value and effect.
 
 
-```python
+```python title="design.py"
 def circuits(c, hide):
     plus, minus = supply(c)
     for i in range(1, 34):
@@ -132,7 +132,7 @@ Each hint advises the layout and invents nothing. Every name below is a method o
 
 The block below applies each row to three relay blocks and reads the result.
 
-```python
+```python title="design.py"
 def drawn(body):
     """Build one cabinet; return the block names on each drawn page and the finding codes."""
     @fr.unit(
@@ -187,7 +187,7 @@ The profile sets the numbers, and the hints set the page order.
 - **Order hints that form a cycle** give the ERROR finding `ORDER_HINT_CYCLE`, which names the file and line of each hint in the cycle.
 - **A chain names a box-drawn function only at its head or its tail.** A PLC channel or a supply output stands there and anchors the path at its pin. In the middle the build raises `fr.AuthorError` that says where box-drawn functions may stand.
 
-```python
+```python title="design.py"
 def numbers(c):
     plus, minus = supply(c)
     for i in range(1, 34):
@@ -222,3 +222,8 @@ assert "ORDER_HINT_CYCLE" in draw(lambda c: blocks(c, cycle))[0]
 ## Readability findings
 
 The numbers that tell whether the printed pages can be read are in `fr.readability`: `readability.md`. The text heights are the library's fixed heights.
+
+## Related
+
+- [Layout profile keywords](../layout-numbers/index.md): the numbers named above.
+- [Layout and render findings](../findings-render/index.md): the readability findings.

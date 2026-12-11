@@ -1,6 +1,8 @@
-# Finding codes: wires and connections
+# Wires and connections
 
 Codes about what the drawings draw of the model's connections: wires, junction dots, power symbols and rails. Who acts is explained in [`findings.md`](../findings/index.md). Layout, placement and page codes are in [`findings-render.md`](../findings-render/index.md).
+
+## Stage `render`
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |

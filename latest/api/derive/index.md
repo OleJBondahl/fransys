@@ -876,7 +876,7 @@ def core_on_pe_not_gnye(colour: str, port_roles: Iterable[PinRole | None]) -> bo
 Whether a core of `colour` lands on a PE-role port without being GNYE.
 
 A screen (`SH`) is no conductor core and is exempt.
-The author refuses it at the call and the `CORE_ON_PE_NOT_GNYE` check finds it in a model.
+The author refuses it at the call.
 
 ### cores_past_product
 

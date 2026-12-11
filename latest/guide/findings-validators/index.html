@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.70/guide/findings-validators/">
+        <link rel="canonical" href="https://olejbondahl.github.io/fransys/0.23.71/guide/findings-validators/">
       
       
       
@@ -1971,14 +1971,6 @@
 <td>Number the cores from 1 to the product's core count. Write: W1.core(3, x1[1], x1[2])</td>
 </tr>
 <tr>
-<td><a id="core_on_pe_not_gnye"></a>CORE_ON_PE_NOT_GNYE</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A cable core that is not green-yellow (GNYE) lands on a port with role PE; a screen core (<code>SH</code>) is exempt.</td>
-<td>The PE core is GNYE (IEC 60204-1): land the GNYE core on the PE port, and another core elsewhere. Write: W1.core(GNYE, a, b)</td>
-</tr>
-<tr>
 <td><a id="document_unit_unresolved"></a>DOCUMENT_UNIT_UNRESOLVED</td>
 <td>ERROR</td>
 <td>validators</td>
@@ -2001,22 +1993,6 @@
 <td>consumer</td>
 <td>A two-port coil, load, contact, switch, protection or actuator is connected at one port and open at the other.</td>
 <td>Wire both ports of the function. Write: fr.series(a, b)</td>
-</tr>
-<tr>
-<td><a id="gnye_not_pe_declared"></a>GNYE_NOT_PE_DECLARED</td>
-<td>ERROR</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A green-yellow conductor is on a net that a declared net lists and that is not PE (IEC 60445 keeps green-yellow for PE).</td>
-<td>Use green-yellow only on the PE net, which <code>fr.earth</code> declares. Write: fr.earth(*pins)</td>
-</tr>
-<tr>
-<td><a id="gnye_not_pe_undeclared"></a>GNYE_NOT_PE_UNDECLARED</td>
-<td>WARNING</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A green-yellow conductor is on a net that is not PE and that no declared net lists (IEC 60445 keeps green-yellow for PE).</td>
-<td>Use green-yellow only on the PE net, which <code>fr.earth</code> declares. Write: fr.earth(*pins)</td>
 </tr>
 <tr>
 <td><a id="harness_holds_plc_module"></a>HARNESS_HOLDS_PLC_MODULE</td>
@@ -2137,22 +2113,6 @@
 <td>consumer</td>
 <td>A protective (green-yellow) core of a cable lands on no PE pin (no series, or parked off the PE net), so it would print spare.</td>
 <td>Give the cabinet a PE terminal, join the device's PE pin to protective earth with fr.earth, and run the cable's series to the device so the core lands on its PE pin. Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); fr.earth(m1.motor["PE"], pe[1]); fr.series(x1[1:4], w1, m1.motor)</td>
-</tr>
-<tr>
-<td><a id="pe_not_gnye"></a>PE_NOT_GNYE</td>
-<td>WARNING</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A single wire on a PE net is not green-yellow (an empty colour is not a finding).</td>
-<td>Colour a PE wire green-yellow. Write: fr.series(a, b, wire=(fr.colours.GNYE, 0.75))</td>
-</tr>
-<tr>
-<td><a id="pe_port_off_pe"></a>PE_PORT_OFF_PE</td>
-<td>WARNING</td>
-<td>validators</td>
-<td>consumer</td>
-<td>A port with role PE is on a net that is not PE.</td>
-<td>Put a port with role PE on the PE net. Write: fr.earth(*pins)</td>
 </tr>
 <tr>
 <td><a id="placement_duplicate"></a>PLACEMENT_DUPLICATE</td>
@@ -2391,7 +2351,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Fransys 0.23.70 documentation
+      Fransys 0.23.71 documentation
     </div>
   
   

@@ -1,7 +1,7 @@
 # Part-file contract
 
-Version 1. Parts are data, not code: TOML files in a data package that the loader reads and the
-lint checks.
+Parts are data, not code: TOML files in a data package that the loader reads and the lint checks.
+This is version 1.
 
 ## Purpose and audience
 

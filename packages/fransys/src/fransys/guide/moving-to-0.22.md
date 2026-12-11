@@ -1,4 +1,4 @@
-# Moving to 0.22
+# Upgrade to 0.22
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
@@ -17,7 +17,7 @@ The rating has no breaking fields: a breaking figure is in the function's `[func
 `fr.derive.Operating` keeps its name. `voltage_ac_v`, `voltage_dc_v`, `nominal_voltage_v`, `min_voltage_v` and `max_voltage_v` are one `voltage` tuple of `Range`
 (a nominal with a window is one `Range` with `nom`, `min` and `max`). `max_current_ac_a` and `max_current_dc_a` are `max_current`;
 `fault_current_ac_a` and `fault_current_dc_a` are `fault_current`. The rest drop the unit suffix and hold a `fr.elecdef.Quantity`,
-for example `fault_time_constant=fr.elecdef.Unit.MS(15)`. In a part file the keys are the same names; see `parts.md`.
+for example `fault_time_constant=fr.elecdef.Unit.MS(15)`. In a part file the keys are the same names; see `part-file-fields.md`.
 
 ## Current comes from elecdef
 

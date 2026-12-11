@@ -21,7 +21,7 @@ def use(d: fr.Design) -> None:
 
 def _recipe() -> str:
     text = files("fransys").joinpath("guide", "units.md").read_text(encoding="utf-8")
-    blocks = re.findall(r"```python\n(.*?)```", text, re.DOTALL)
+    blocks = re.findall(r"```python[^\n]*\n(.*?)```", text, re.DOTALL)
     return str("\n".join(b for b in blocks if "demo-supply-box" in b))
 
 

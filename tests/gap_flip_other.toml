@@ -105,8 +105,10 @@
 "tests/test_placement_route_counts.py::test_crossings_are_at_most_todays[t02_box_device_contact]" = "GAP-FLIP-219"
 "tests/test_placement_route_counts.py::test_crossings_are_at_most_todays[w03_plc_list_pin]" = "GAP-FLIP-219"  # KI-187
 "tests/test_placement_route_counts.py::test_the_pinned_instances_cross_nowhere[w03_plc_list_pin]" = "GAP-FLIP-219"  # KI-187
-# OPEN-RESPELL: respelling the ids moves the layout; the first moved id is untraced
+# OPEN-RESPELL (KI-015, R5150 trace): blocks_members._member takes min(acc.fans, key=natural_key): the id spelling picks the block's fan
 "tests/test_placement_solve_counts.py::test_the_solve_rule_holds[w05_turned_marker-IS.7]" = "GAP-FLIP-217"
+"tests/test_placement_solve_counts.py::test_the_solve_rule_holds[skid_v48_m6-IS.7]" = "GAP-FLIP-217"  # KI-015
+"tests/test_placement_solve_counts.py::test_the_solve_rule_holds[skid_v64_m6-IS.7]" = "GAP-FLIP-217"  # KI-015
 
 # test_placement_widen_counts: the crossed instances of test_placement_route_counts, widened (R272)
 # OPEN-CROSSING: the n9 riser (a box pin) and the n2 trunk cross once in every y order

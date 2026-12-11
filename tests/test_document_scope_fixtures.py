@@ -137,7 +137,7 @@ EXPECTED = {
             "cables": (),
             "harnesses": (),
             "bom_scope": "location/CAB",
-            "strips": ("U1/X3", "U1/X10", "U1/X11", "U1/X12"),
+            "strips": ("U1/X1", "U1/X3", "U1/X10", "U1/X11", "U1/X12"),
             "connector_items": [],
         },
         "location:U1/group/G1": {

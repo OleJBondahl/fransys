@@ -1,0 +1,22 @@
+schema = 2
+
+[part]
+mpn = "CP-INPUT-1"
+manufacturer = "Demo"
+description = "One input channel with three marked pins"
+category = "plc_module"
+class_code = "K"
+
+[[function]]
+name = "ch_1"
+kind = "plc_channel"
+box_side = "bottom"
+ports = [
+    { name = "1", role = "generic", marking = "+A1", side = "load" },
+    { name = "2", role = "generic", marking = "B1", side = "load" },
+    { name = "3", role = "generic", marking = "-C1", side = "load" },
+]
+
+[function.plc_channel]
+signal = "rtd"
+channel = 1

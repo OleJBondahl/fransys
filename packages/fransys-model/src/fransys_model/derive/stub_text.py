@@ -7,7 +7,7 @@ from fransys_model.derive.designation import (
 )
 from fransys_model.derive.document_sets import set_context
 from fransys_model.derive.facts.house_settings import stub_text_of
-from fransys_model.derive.line_fact import draws_as_line
+from fransys_model.derive.line_fact import ends_whole_line
 from fransys_model.derive.location_text import stub_far_end
 from fransys_model.layout import (
     DrawingSet,
@@ -61,29 +61,43 @@ def stub_text_at(
     ends: tuple[Id[Port], Id[Port], Id[Item] | None],
     *,
     north: bool,
+    whole: bool,
 ) -> str:
-    """The text of a lone off stub before it is placed: what `off_stub_text` prints for it.
+    """One conductor end's line of a stub: `ends` is `stub_far`'s `(near, far, carrier)`.
 
-    `ends` is `stub_far`'s `(near, far, carrier)`. The stub stands in no run and no line end is
-    drawn yet (layout sizes its box from this text).
+    `whole` says the stub ends every conductor of its carrier's line, so it names no port.
     """
     port, far, carrier = ends
     cable, head, tail = _cable_and_head(model, unit, carrier, far, port)
     form = stub_text_of(model)
-    if carrier is not None and draws_as_line(model, carrier):
+    if whole:
         return line_stub_line(form, cable, north=north, far=[(head, "")])
     return off_stub_line(form, cable, north=north, far=head, ports=(tail,))
+
+
+def stub_texts(
+    model: Model,
+    unit: Id[Unit] | None,
+    ends: Sequence[tuple[Id[Port], Id[Port], Id[Item] | None]],
+    *,
+    north: bool,
+) -> tuple[str, ...]:
+    """The lines one off stub ending `ends` prints, one each; layout sizes its box from them.
+
+    A stub ending every conductor of a line prints `-W14 → -M1`; one ending fewer names each far port.
+    """
+    carriers = [carrier for _, _, carrier in ends]
+    return tuple(stub_text_at(model, unit, end, north=north, whole=end[2] is not None and ends_whole_line(model, end[2], carriers)) for end in ends)
 
 
 def off_stub_text(model: Model, marker: LinkMarker) -> tuple[str, ...]:
     """What an off stub says, the lines for the conductors it ends, one each: `-W3 → +EXT-M1:U1 U2`: cable, arrow, far device and its ports.
 
-    A carrier that `draws_as_line` prints `-W14 → -M1`, no ports. Layout sizes the box from it,
-    render prints it; `←` faces `Side.N`, else `→`. Raises `ModelError` without `far`.
+    `stub_texts` of the marker's pairs; render prints it; `←` faces `Side.N`, else `→`. Raises `ModelError` without `far`.
     """
     if marker.star is not StarKind.OFF or not marker.pairs:
         msg = "off_stub_text needs an off stub (star OFF) with a far port"
         raise ModelError(msg)
     unit = set_context(layout_of(model, DrawingSet)[layout_of(model, Page)[marker.page].drawing_set])
     north = marker.facing is Side.N
-    return tuple(stub_text_at(model, unit, (pair.port, pair.far, pair.carrier), north=north) for pair in marker.pairs)
+    return stub_texts(model, unit, [(pair.port, pair.far, pair.carrier) for pair in marker.pairs], north=north)

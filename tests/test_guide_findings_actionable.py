@@ -7,21 +7,11 @@ is its `CodeInfo.severity`, the one home (decision 0410), so the table is genera
 from __future__ import annotations
 
 import re
-from importlib.resources import files
 
-FINDINGS_PAGES = tuple(sorted(p.name.removesuffix(".md") for p in files("fransys").joinpath("guide").iterdir() if p.name.startswith("findings-")))
+from gate_scan import guide_findings_rows
+
 _WHO = frozenset({"consumer", "part author", "Fransys", "note"})
 _BANNED = re.compile(r"nothing to fix|accept", re.IGNORECASE)
-
-
-def table_rows(markdown: str) -> list[list[str]]:
-    """One findings page's data rows: code, severity, stage, who acts, meaning, fix."""
-    lines = [x.strip() for x in markdown.splitlines() if x.strip().startswith("|")]
-    return [[c.strip() for c in line.strip("|").split("|")] for line in lines[2:]]
-
-
-def _guide_rows() -> list[list[str]]:
-    return [row for page in FINDINGS_PAGES for row in table_rows(files("fransys").joinpath("guide", f"{page}.md").read_text(encoding="utf-8"))]
 
 
 def a1_violations(rows: list[list[str]]) -> list[str]:
@@ -35,11 +25,11 @@ def a2_violations(rows: list[list[str]]) -> list[str]:
 
 
 def test_no_warning_remedy_says_nothing_to_fix_or_accept():
-    assert a1_violations(_guide_rows()) == []
+    assert a1_violations(guide_findings_rows()) == []
 
 
 def test_every_row_says_who_acts():
-    assert a2_violations(_guide_rows()) == []
+    assert a2_violations(guide_findings_rows()) == []
 
 
 _OLD_LABEL_UNPLACED = [

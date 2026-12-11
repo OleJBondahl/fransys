@@ -54,6 +54,11 @@
   background-color: #fff;
 }
 
+/* The theme keeps an empty widget slot with no `repo_url`. */
+.md-header__source {
+  display: none;
+}
+
 /* Phone header order: menu button, wordmark, name, then palette toggle and search (as the theme's own phone header). */
 .md-header__button.md-logo,
 .md-header__title {
@@ -62,7 +67,6 @@
 
 .md-header__option,
 .md-header__button[for="__search"],
-.md-header__source,
 .md-header .md-search {
   order: 2;
 }
@@ -71,4 +75,232 @@
 .md-header .md-search__button::after {
   color: #fff;
   background: rgba(0, 0, 0, 0.35);
+}
+
+/* The tabs sit on the same grey: white text in both schemes (the theme fades the inactive ones). */
+.md-header .md-tabs__link {
+  color: #fff;
+}
+
+.md-header .md-tabs__item--active {
+  border-bottom-color: #fff;
+}
+
+/* Fonts (DS7): vendored under the SIL Open Font License, texts beside the files. */
+/* Inter 4.1, github.com/rsms/inter/releases/tag/v4.1 */
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/Inter-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("assets/fonts/Inter-SemiBold.woff2") format("woff2");
+}
+
+/* JetBrains Mono 2.304, github.com/JetBrains/JetBrainsMono/releases/tag/v2.304 */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+}
+
+:root {
+  --md-text-font: "Inter";
+  --md-code-font: "JetBrains Mono";
+}
+
+/* Colour tokens, look A "Engineering clean" (DS7); every text pair meets WCAG AA. */
+[data-md-color-scheme="default"] {
+  --fr-accent: #1f5fbf;
+  --fr-text: #1b1f24;
+  --fr-muted: #57606a;
+  --fr-surface: #ffffff;
+  --fr-rule: #d8dee4;
+}
+
+[data-md-color-scheme="slate"] {
+  --fr-accent: #7fb0ff;
+  --fr-text: #e6edf3;
+  --fr-muted: #9da7b3;
+  --fr-surface: #161b22;
+  --fr-rule: #30363d;
+}
+
+[data-md-color-scheme][data-md-color-primary][data-md-color-accent] {
+  --md-default-fg-color: var(--fr-text);
+  --md-default-fg-color--light: var(--fr-muted);
+  --md-default-bg-color: var(--fr-surface);
+  --md-typeset-color: var(--fr-text);
+  --md-typeset-a-color: var(--fr-accent);
+  --md-accent-fg-color: var(--fr-accent);
+  --md-typeset-table-color: var(--fr-rule);
+}
+
+/* Type (DS7): 16 px body at every width, ratio 1.25 headings, 8 px spacing unit. */
+html {
+  font-size: 125%;
+}
+
+.md-typeset {
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+/* The measure binds prose only; tables and code take the full content width and scroll beyond it. */
+.md-typeset :is(p, li:not(:has(pre, table)), h1, h2, h3, h4, h5, h6) {
+  max-width: 75ch;
+}
+
+.md-typeset__table {
+  display: block;
+}
+
+.md-typeset__table table:not([class]) {
+  display: table;
+  width: 100%;
+}
+
+.md-typeset table:not([class]) :is(th, td) {
+  min-width: 0;
+  padding: 8px;
+}
+
+/* Header, tab and sidebar text are the body size. */
+.md-header__title,
+.md-tabs__link,
+.md-search__button,
+.md-nav,
+.md-nav__link .md-typeset {
+  font-size: 0.8rem;
+}
+
+.md-typeset h1 {
+  margin: 0 0 8px;
+  font-size: 2em;
+  font-weight: 600;
+}
+
+.md-typeset h2 {
+  margin-top: 0;
+  padding-top: 16px;
+  font-size: 1.6em;
+  font-weight: 600;
+}
+
+.md-typeset h3 {
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.md-typeset code,
+.md-typeset pre {
+  font-size: 0.875em;
+}
+
+.md-typeset pre > code {
+  font-size: 1em;
+}
+
+.markdown-copy {
+  margin: 0 0 24px;
+  font-size: 0.875em;
+}
+
+.md-typeset .markdown-copy a {
+  color: var(--fr-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--fr-accent);
+  outline-offset: 2px;
+}
+
+.md-header :focus-visible,
+.md-tabs :focus-visible {
+  outline-color: #7fb0ff;
+}
+
+/* Sheet figures (DS8): white paper in both schemes, a thin rule around the picture. */
+.md-typeset figure.sheet {
+  display: block;
+  width: 100%;
+  margin: 24px 0;
+}
+
+.md-typeset figure.sheet img {
+  display: block;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid var(--fr-rule);
+}
+
+/* A detail shows at its own width, so its tags read at 100%. */
+.md-typeset figure.sheet img.detail {
+  width: auto;
+  height: auto;
+}
+
+.md-typeset figure.sheet figcaption {
+  max-width: none;
+  margin-top: 8px;
+  color: var(--fr-muted);
+  font-size: 0.875em;
+  font-style: normal;
+}
+
+/* Landing page (DS6): the script above a detail of sheet 1, then four route cards. */
+.fr-hero {
+  display: grid;
+  gap: 24px;
+}
+
+.fr-hero > div {
+  min-width: 0;
+}
+
+/* The landing page has no tree to show: its column takes the whole grid. */
+.md-main__inner:has(.fr-hero) .md-sidebar {
+  display: none;
+}
+
+.fr-hero figure.sheet {
+  margin: 1em 0;
+}
+
+.md-typeset .fr-cards ul {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .fr-cards ul li {
+  margin: 0;
+}
+
+.md-typeset .fr-cards a {
+  display: block;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--fr-rule);
+  border-radius: 4px;
+  color: var(--fr-muted);
+  text-decoration: none;
+}
+
+.md-typeset .fr-cards a:hover {
+  border-color: var(--fr-accent);
+}
+
+.md-typeset .fr-cards strong {
+  display: block;
+  color: var(--fr-accent);
 }

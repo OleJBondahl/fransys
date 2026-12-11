@@ -20,7 +20,7 @@ WRAPS = {  # census 2026-10-25: the 7 builds of R847
     "distribution_board": 3,
     # PIN-CAP (R4288, R4289): same corpus change, one more ARROW wrap of f:U1-F1 (p4 rows 1-2), was 9.
     "distribution_board_large": 9,  # R4001: was 10; KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
-    "skid_v48_m6": 0,  # PIN-CAP-P1 (R4289): valve supply on a bridged strip; was 3 (TEXT-IN-LOOP 1 R1450: was 2)
+    "skid_v48_m6": 1,  # R5150: the incoming supply -X1 adds one same-page wrap (looks), was 0; PIN-CAP-P1 R4289: was 3
     "demo-skid": 0,  # PIN-CAP-P1 (R4289): was 1
 }
 SIZES = {"machine_panel": {"channels": 32}}

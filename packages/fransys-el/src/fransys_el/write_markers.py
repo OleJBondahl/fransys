@@ -11,23 +11,25 @@ from typing import TYPE_CHECKING
 
 from electrical_symbols import MARKER_FACING
 from fransys_layout.core import LONE_KINDS, stub_views
-from fransys_model.derive import stub_far
+from fransys_model.derive import stub_far, stub_texts
 from fransys_model.kernel import make_id
 from fransys_model.layout import LinkMarker, MarkerPair, MarkerSide, Side, StarKind
 
 from .placement_ids import pin_names, pin_ports, symbol_ids
 from .placement_kit import refuse
 from .placement_markers import ARROW, marker_boxes_value, tag_boxes_value
+from .placement_views import marker_boxes
 from .write_pages import STAMP
 from .write_stubs import far_port
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from electrical_symbols import Library
     from fransys_layout.core import Box, Marker, MarkerBoxes, Orientation, PinRef
     from fransys_model.kernel import Id, Model
     from fransys_model.layout import Page
-    from fransys_model.vocab import Item, Port
+    from fransys_model.vocab import Item, Port, Unit
 
     from .placement_kit import SymbolKit
     from .placement_markers import Boxes, StubLines, StubTable
@@ -86,7 +88,7 @@ def _ports(model: Model, kit: SymbolKit) -> dict[object, Id[Port]]:
 
 @dataclass(frozen=True)
 class _Ctx:
-    """What a marker record reads: the model, the pin ports, the pages, the box sizes, the stamp."""
+    """What a marker record reads: the model, the pin ports, the pages, the box sizes, the stamp, the set's unit and library."""
 
     model: Model
     ports: Mapping[object, Id[Port]]
@@ -95,6 +97,7 @@ class _Ctx:
     number: int
     fit: tuple[Boxes, StubLines, StubTable]
     tags: Mapping[int, MarkerBoxes]
+    printed: tuple[Id[Unit] | None, Library]
 
 
 def _ends(ctx: _Ctx, marker: Marker) -> tuple[tuple[Id[Port], Id[Port], Id[Item] | None], ...]:
@@ -116,6 +119,15 @@ def _stub_views(fit: tuple[Boxes, StubLines, StubTable], marker: Marker) -> Mapp
     return stub_views(fit[1], fit[2], marker.end, marker.also, marker.far)
 
 
+def _views(ctx: _Ctx, marker: Marker, kind: str, ends: Sequence[tuple[Id[Port], Id[Port], Id[Item] | None]]) -> Mapping[Orientation, Box]:
+    """The boxes a record is written with: a lone stub's are the lines it prints for `ends`, measured."""
+    if kind in LONE_KINDS:
+        unit, library = ctx.printed
+        return marker_boxes(library, "\n".join(stub_texts(ctx.model, unit, ends, north=False)))
+    boxes = ctx.tags[marker.lines] if marker.lines else ctx.fit[0].get((marker.end, kind)) or ctx.fit[0][None, kind]  # a tag has its line count's box
+    return boxes.drawn if kind == ARROW else _stub_views(ctx.fit, marker) or boxes.footprint
+
+
 def _record(
     ctx: _Ctx,
     group: Sequence[Marker],
@@ -126,12 +138,11 @@ def _record(
     """The record of `group[index]`: an off stub for a one-end kind, else a pair or star end."""
     marker, key = group[index], keys[index]
     ids = [make_id(LinkMarker, k) for k in keys]
-    boxes = ctx.tags[marker.lines] if marker.lines else ctx.fit[0].get((marker.end, kind)) or ctx.fit[0][None, kind]  # a tag has its line count's box
-    views = boxes.drawn if kind == ARROW else _stub_views(ctx.fit, marker) or boxes.footprint
-    box, page, port = views[marker.orient], ctx.pages[marker.page], ctx.ports[marker.end]
+    page, port = ctx.pages[marker.page], ctx.ports[marker.end]
     facing = _FACES[marker.orient]
     lone = kind in LONE_KINDS
     ends = _ends(ctx, marker) if lone else ((port, port, None),)  # `far` is read only for a lone stub (pairs)
+    box = _views(ctx, marker, kind, ends)[marker.orient]
     return LinkMarker(
         id=ids[index],
         key=key,
@@ -168,7 +179,7 @@ def link_markers(w: Written) -> tuple[LinkMarker, ...]:
     pins = pin_ports(model, kit)
     fit = marker_boxes_value(model, kit, (unit, library), {p for m in markers for p in (m.end, *m.also)}, [[m.end, *m.also] for m in markers])
     tags = tag_boxes_value(model, kit, (unit, library), max((m.lines for m in markers), default=0))[1]
-    ctx = _Ctx(model, _ports(model, kit), pins, pages, w.owner.number, fit, tags)
+    ctx = _Ctx(model, _ports(model, kit), pins, pages, w.owner.number, fit, tags, (unit, library))
     keys = marker_keys(markers, w.owner.number)
     found = []
     for (net, _, kind), positions in _groups(markers).items():

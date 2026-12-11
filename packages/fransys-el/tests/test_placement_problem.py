@@ -209,8 +209,8 @@ def test_a_strip_terminals_ladder_has_a_rung_a_label_height_out_at_each_corner_a
     options, sym = house().options, planted[1].symbols[0]
     label = Size(43, 16)
     assert label.h != options.wiring_grid
-    member = dataclasses.replace(sym, labels={"": label}, row_group="S")
-    plain = dataclasses.replace(sym, labels={"": label}, row_group=None)
+    member = dataclasses.replace(sym, labels={"": label}, row_group="S", far_rung=True)
+    plain = dataclasses.replace(sym, labels={"": label}, row_group=None, far_rung=False)
     (in_strip, _), (alone,) = label_annexes((member,), options, "", {"S": {"": label}}), label_annexes((plain,), options, "", {})
     for annex, kept, extra in ((in_strip, 12, 4), (alone, 12, 0)):
         for spots in annex.spots.values():
@@ -275,13 +275,13 @@ def _gap_to_body(spot: Spot, size: Size, body: tuple[int, int]) -> int:
     body=st.tuples(st.integers(4, 80), st.integers(4, 80)),
     knobs=st.tuples(st.sampled_from([2, 4, 8]), st.sampled_from([4, 8, 12])),
     order=st.permutations(["TL", "BL", "TR", "BR"]),
-    strip=st.booleans(),
+    far_rung=st.booleans(),
 )
-def test_every_spot_of_the_ladder_stands_within_one_label_gap_of_the_body(label, body, knobs, order, strip) -> None:
+def test_every_spot_of_the_ladder_stands_within_one_label_gap_of_the_body(label, body, knobs, order, far_rung) -> None:
     """R4182 (KI-1015): a tag stands within one `label_gap` of its body, a strip rung of R4008 within one label height more; no spot is further."""
     grid, gap = knobs
     options = dataclasses.replace(house().options, wiring_grid=grid, label_gap=gap, corner_order=tuple(order))
-    reach = max(gap, grid, label.h if strip else 0)
-    for spot in _ladder(label, options, body[1], strip=strip):
+    reach = max(gap, grid, label.h if far_rung else 0)
+    for spot in _ladder(label, options, body[1], far_rung=far_rung):
         size = turned_size(label) if spot.turned else label
         assert _gap_to_body(spot, size, body) <= reach, spot

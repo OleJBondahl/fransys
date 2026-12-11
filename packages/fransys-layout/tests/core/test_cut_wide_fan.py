@@ -91,7 +91,7 @@ def _cut_of_kind(kind: BlockKind) -> Cut:
 
 
 def test_a_whole_block_that_is_not_a_fan_is_never_cut_by_column() -> None:
-    cut = _cut_of_kind("card")
+    cut = _cut_of_kind("box")
     assert splits_block(cut, 0, 1)
     assert splits_block(cut, 1, 2)
 
@@ -105,7 +105,7 @@ def test_a_wide_whole_fan_may_be_cut_by_column() -> None:
 
 
 def test_only_the_wide_fan_has_a_row_that_ends_inside_it() -> None:
-    kinds = (_cut_of_kind("fan"), _cut_of_kind("card"))
+    kinds = (_cut_of_kind("fan"), _cut_of_kind("box"))
     fan, card = (rows(c, 0, row_sizes(c)) for c in kinds)
     assert 0 in {st.start for sts in fan for st in sts.values()}
     assert any(st.start > 0 for sts in fan for st in sts.values())
@@ -122,7 +122,7 @@ def test_a_wrapped_wide_fan_in_two_rows_is_not_a_block_not_placed() -> None:
 
 def _two_cards(arrows: Mapping[str | tuple[str, str], RowReserve]) -> Cut:
     """Two one-item card blocks whose row is 1190 G of footprints on a 1280 G page; `arrows` is what the round before measured."""
-    base = _cut_of_kind("card")
+    base = _cut_of_kind("box")
     card = replace(base.by_id["b"], width_est=100, keep_whole=False)
     blocks = {"b0": replace(card, id="b0", anchor="A"), "b1": replace(card, id="b1", anchor="B")}
     seq = [replace(base.seq[0], block="b0", at=60), replace(base.seq[1], block="b1", at=1130)]

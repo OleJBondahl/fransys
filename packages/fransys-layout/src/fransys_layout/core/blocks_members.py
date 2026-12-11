@@ -122,7 +122,7 @@ def _free_boxes(env: Env, box_of: Mapping[str, str]) -> list[Member]:
     """
     held = set(box_of.values()) | chain_boxes(env.flow)
     free = (s for s in env.flow.drawn if env.syms[s].box is not None and s not in held)
-    return [Member("card", s, None, ()) for s in sorted(free, key=natural_key)]
+    return [Member("box", s, None, ()) for s in sorted(free, key=natural_key)]
 
 
 def _member(acc: _Acc, env: Env) -> Member:
@@ -130,7 +130,7 @@ def _member(acc: _Acc, env: Env) -> Member:
         box = min(acc.boxes, key=natural_key)
         spec = env.syms[box].box
         cols = pin_order(acc.cols, env.columns, spec) if spec else sorted(acc.cols, key=natural_key)
-        return Member("card", box, None, tuple(cols))
+        return Member("box", box, None, tuple(cols))
     cols = tuple(sorted(acc.cols, key=natural_key))
     if acc.fans:
         return Member("fan", None, min(acc.fans, key=natural_key), cols)
@@ -166,7 +166,7 @@ def block_unit(m: Member, env: Env) -> str:
 def draft_block(m: Member, edges: CardEdges | None, env: Env) -> Block:
     """The block of a member with its estimates left at 0; blocks.py measures them."""
     fan = next((f for f in env.flow.fans if f.id == m.fan), None)
-    keep_whole = m.kind == "card" or (fan is not None and fan.lanes > 1) or any(len(env.columns[c].lanes) > 1 for c in m.cols)
+    keep_whole = m.anchor is not None or (fan is not None and fan.lanes > 1) or any(len(env.columns[c].lanes) > 1 for c in m.cols)
     return Block(
         block_id(m.kind, m.anchor or m.cols[0]),
         m.kind,
@@ -190,7 +190,7 @@ def height_est(block: Block, env: Env) -> int:
     A fan adds two trunk lanes' worth of grid.
     """
     o = env.options
-    if block.kind == "card" and block.anchor is not None:
+    if block.anchor is not None:
         edge_of = dict(block.pin_edges)
         tall: dict[str, int] = {}
         for c in block.columns:

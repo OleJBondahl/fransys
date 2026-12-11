@@ -1,12 +1,13 @@
 """The shared AST helper of the SURFACE-GATES test modules (spec SURFACE-COHERENCE, R1).
 
-`imports_of` lists every import a module makes, in every form, as `Import` rows. `src_modules`
-walks `packages/*/src`. A gate keeps its own rule; this file holds only the walk.
+`imports_of` lists every import a module makes, in every form, as `Import` rows. `src_modules` walks
+`packages/*/src`. A gate keeps its own rule; this file holds only the walk and the findings-page table reader.
 """
 
 from __future__ import annotations
 
 import ast
+import importlib.resources
 import importlib.util
 import os
 import re
@@ -21,6 +22,23 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES_ROOT = ROOT / "packages"
+
+
+def findings_table_rows(markdown: str) -> list[list[str]]:
+    """A findings page's data rows, each as its `|`-delimited cells, stripped.
+
+    Each stage table opens with a header row and a `---` separator row; both are dropped.
+    """
+    table_lines = [line.strip() for line in markdown.splitlines() if line.strip().startswith("|")]
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in table_lines]
+    return [row for row in rows if row[0] not in {"Code", "---"}]
+
+
+def guide_findings_rows() -> list[list[str]]:
+    """The data rows of every installed `findings-*.md` guide page."""
+    guide = importlib.resources.files("fransys").joinpath("guide")
+    names = sorted(p.name for p in guide.iterdir() if p.name.startswith("findings-"))
+    return [row for name in names for row in findings_table_rows(guide.joinpath(name).read_text(encoding="utf-8"))]
 
 
 def load_module(name: str, path: Path) -> ModuleType:

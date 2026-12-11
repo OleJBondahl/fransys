@@ -92,15 +92,37 @@ def slug(term: str) -> str:
 
 
 def _cell(text: str) -> str:
-    return " ".join(text.split()).replace("|", "\\|")
+    return _flat(text).replace("|", "\\|")
+
+
+def general_rules(rules: list[Row]) -> list[Row]:
+    """The rows with no `parent`: one page each, and the rows of the index."""
+    return [row for row in rules if "parent" not in row]
+
+
+def rule_file(row: Row) -> str:
+    """The file name of a general rule's page."""
+    return f"{row['id'].lower()}.md"
 
 
 def rules_page(rules: list[Row]) -> str:
-    """The Drawing rules page: id, where it applies, the rule as written. Internal fields are not shown."""
-    lines = ["# Drawing rules", "", "Every drawing Fransys makes follows these rules. Each row is one rule and where it applies.", ""]
+    """The Drawing rules index: each general rule, linked to its page. Internal fields are not shown."""
+    lines = ["# Drawing rules", "", "Every drawing Fransys makes follows these rules. Each rule links to its page with its detail rules.", ""]
     lines += ["| Rule | Applies to | What the drawing does |", "|---|---|---|"]
-    lines += [f"| {row['id']} | {_cell(row['applies_to'])} | {_cell(row['rule'])} |" for row in rules]
+    lines += [f"| [{row['id']}]({rule_file(row)}) | {_cell(row['applies_to'])} | {_cell(row['rule'])} |" for row in general_rules(rules)]
     return "\n".join(lines) + "\n"
+
+
+def rule_page(general: Row, rules: list[Row]) -> str:
+    """One general rule's page: an H2 for the rule and for each of its detail rows."""
+    lines = [f"# {general['id']}", "", f"The drawing rule {general['id']} and its detail rules.", ""]
+    for row in (general, *(row for row in rules if row.get("parent") == general["id"])):
+        lines += [f"## {row['id']}", "", f"**Applies to:** {_flat(row['applies_to'])}", "", _flat(row["rule"]), ""]
+    return "\n".join(lines)
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
 
 
 def _linked(text: str) -> str:

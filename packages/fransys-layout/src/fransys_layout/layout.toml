@@ -50,6 +50,19 @@ end_bias_weight = 3
 anchor_weight = 1000000
 boxpin_weight = 6
 
+# where a power pin prefers its chain end, per power kind: -1 the head, 1 the foot
+[layout.end_bias]
+SUPPLY = -1
+GROUND = 1
+PE = 1
+
+# values of the label ladder (rule TAG-CORNERS), per item kind (`derive.item_kind`) over the defaults
+[layout.label]
+far_rung = false
+
+[layout.label.group.terminal]
+far_rung = true  # tags one strip pitch apart overlap: one more rung at each corner, a label height out
+
 # The house numbers of the layout rules (HouseProfile): no unit's profile sets them.
 [profile]
 marker_padding = 2

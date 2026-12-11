@@ -27,6 +27,8 @@ import types
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast, override
 
+from fransys import _help_names  # noqa: PLC2701 -- DS10: the help resolver is the one page-ownership rule
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
@@ -219,38 +221,83 @@ def _md_group(node: ast.AST | None) -> str:
     return "Functions" if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) else "Constants"
 
 
-def api_md(module_path: str) -> str:
-    """One surface module's `__all__` as a markdown page: a title, then names under `## ` groups.
+def _owner(module_path: str, name: str, pages: list[tuple[str, list[str]]]) -> str | None:
+    """The guide page that covers `name`: `help`'s rule, a heading first, then a mention."""
+    keys = (f"fr.{name}",) if module_path == "fransys" else (f"fr.derive.{name}",)
+    for find in (_help_names._heading_page, _help_names._mention_page):  # noqa: SLF001 -- DS10, as the import
+        for key in keys:
+            if found := find(key, pages):
+                return found[0]
+    return None
 
-    `module_path` is a module with its own `__all__` (`fransys`, `fransys_model.derive`).
-    The groups are Functions, Classes, Constants (an empty one is omitted), names sorted within
-    each, so the page is byte-identical across calls (FS5).
-    """
-    names = lean_surface.surface_names((module_path,))[module_path]
+
+def owners(module_path: str) -> list[tuple[str | None, tuple[str, ...]]]:
+    """`module_path`'s names by the guide page that covers them, in index link order; unowned last (None)."""
+    pages = _help_names._guide_pages()  # noqa: SLF001 -- DS10, as the import
+    found: dict[str | None, list[str]] = {}
+    for name in lean_surface.surface_names((module_path,))[module_path]:
+        found.setdefault(_owner(module_path, name, pages), []).append(name)
+    order = [*(page for page, _ in pages), None]
+    return [(page, tuple(found[page])) for page in order if page in found]
+
+
+def _md_groups(module_path: str, names: Iterable[str]) -> dict[str, list[str]]:
+    """The markdown blocks of `names` under Functions, Classes, Constants (an empty one omitted), sorted."""
     resolved = {(entry.module, entry.name): entry for entry in lean_surface.resolve_surface_names((module_path,))}
     trees: dict[Path, ast.Module] = {}
     groups: dict[str, list[tuple[str, str]]] = {"Functions": [], "Classes": [], "Constants": []}
     for name in names:
         group, block = _entry_md(module_path, name, resolved.get((module_path, name)), trees)
         groups[group].append((name, block))
-    parts = [f"# `{module_path}`"]
-    for group, entries in groups.items():
-        if entries:
-            parts += [f"## {group}", *(block for _, block in sorted(entries))]
+    return {group: [block for _, block in sorted(entries)] for group, entries in groups.items() if entries}
+
+
+def _md_page(title: str, lead: str, groups: dict[str, list[str]]) -> str:
+    parts = [f"# {title}", *([lead] if lead else [])]
+    for group, blocks in groups.items():
+        parts += [f"## {group}", *blocks]
     return "\n\n".join(parts) + "\n"
 
 
+def _part_head(head: str, blocks: list[str]) -> str:
+    first, last = (block.partition("\n")[0].removeprefix("### ") for block in (blocks[0], blocks[-1]))
+    return f"{head}: {first} \u2013 {last}"
+
+
+def _md_parts(group: str, head: str, lead: str, blocks: list[str], limit: int) -> list[tuple[str, str, str]]:
+    """The page of one group; over `limit`, parts in name order, each titled by its first and last name (R5141)."""
+    parts = [blocks]
+    if len(_md_page(head, lead, {group: blocks})) // 4 > limit:
+        parts = [blocks[:1]]
+        for block in blocks[1:]:
+            grown = [*parts[-1], block]
+            if len(_md_page(_part_head(head, grown), lead, {group: grown})) // 4 > limit:
+                parts.append([block])
+            else:
+                parts[-1] = grown
+    stem = f"-{group.lower()}"
+    if len(parts) == 1:
+        return [(stem, head, _md_page(head, lead, {group: blocks}))]
+    titled = [(_part_head(head, part), part) for part in parts]
+    return [(f"{stem}-{n}", title, _md_page(title, lead, {group: part})) for n, (title, part) in enumerate(titled, 1)]
+
+
+def md_pages(module_path: str, names: Iterable[str], title: str, lead: str, limit: int) -> list[tuple[str, str, str]]:
+    """The page of `names` as `(suffix, title, markdown)`; over `limit` tokens (chars / 4) pages per group."""
+    groups = _md_groups(module_path, names)
+    text = _md_page(title, lead, groups)
+    if len(text) // 4 <= limit:
+        return [("", title, text)]
+    return [page for group, blocks in groups.items() for page in _md_parts(group, f"{title}, {group.lower()}", lead, blocks, limit)]
+
+
 _ARGV_COUNT = 2  # scripts/lean_api.py, PACKAGE
-_ARGV_COUNT_MD = 3  # scripts/lean_api.py, --md, MODULE
 
 
 def main() -> None:
-    """CLI entry point: `lean_api.py PACKAGE` (`just api PACKAGE`) or `lean_api.py --md MODULE`."""
-    if len(sys.argv) == _ARGV_COUNT_MD and sys.argv[1] == "--md":
-        sys.stdout.write(api_md(sys.argv[2]))
-        return
+    """CLI entry point: `lean_api.py PACKAGE` (`just api PACKAGE`)."""
     if len(sys.argv) != _ARGV_COUNT:
-        sys.stderr.write("usage: lean_api.py PACKAGE | lean_api.py --md MODULE\n")
+        sys.stderr.write("usage: lean_api.py PACKAGE\n")
         sys.exit(2)
     try:
         sys.stdout.write(api(sys.argv[1]))

@@ -48,7 +48,7 @@ def test_attached_column_takes_its_card_whatever_its_group() -> None:
     hints = Hints(group_order=("PLC", "R1", "R2"))
     lists = build(syms, cols, [fan("f1", "c1", "c2")], hints)
     blocks = flat(lists)
-    assert [(b.kind, b.columns) for b in blocks] == [("card", ("c1",)), ("fan", ("c2",))]
+    assert [(b.kind, b.columns) for b in blocks] == [("box", ("c1",)), ("fan", ("c2",))]
     assert (blocks[0].group, blocks[0].anchor) == ("PLC", "A1")
     assert blocks[1].fan == "f1"  # the fan keeps only its free columns
 
@@ -66,7 +66,7 @@ def test_a_fan_block_votes_over_its_own_columns_only() -> None:
     cols = [column("c1", "k1", pin=("A1", "p1")), column("c2", "k2")]
     hints = Hints(group_order=("PLC", "R1", "R2"))
     blocks = flat(build(syms, cols, [fan("f1", "c1", "c2")], hints))
-    assert [(b.kind, b.group) for b in blocks] == [("card", "PLC"), ("fan", "R2")]
+    assert [(b.kind, b.group) for b in blocks] == [("box", "PLC"), ("fan", "R2")]
 
 
 @pytest.mark.rule("PARALLEL-FIRST-PLUMB")
@@ -172,5 +172,5 @@ def test_a_card_whose_pins_hang_no_marker_forecasts_no_stack(n: int) -> None:
     assert stack_extra(syms[0], options, set()) > 0  # the table alone stacks: the defect's input
     assert stack_extra(syms[0], options, pins) == 0
     flow, problem = FlowGraph(tuple(cols), (), (), (), ()), problem_of(syms)
-    heights = [next(b for b in assign_blocks(flow, problem, o)[0].blocks if b.is_card).height_est for o in (options, core_options())]
+    heights = [next(b for b in assign_blocks(flow, problem, o)[0].blocks if b.holds_box).height_est for o in (options, core_options())]
     assert heights[0] == heights[1]

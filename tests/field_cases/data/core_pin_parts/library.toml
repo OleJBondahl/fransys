@@ -1,0 +1,4 @@
+schema = 2
+name = "core-pin-parts"
+version = "0.1.0"
+description = "Invented parts for the per-core stub pin field case."

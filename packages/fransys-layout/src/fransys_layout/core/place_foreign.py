@@ -50,7 +50,7 @@ def _foreign(env: PageEnv, x: Mapping[str, int], span: Span, rows: Iterable[int]
 def _card_keeps(env: PageEnv, x: Mapping[str, int], rows: Iterable[int], own: AbstractSet[str]) -> Iterator[Keep]:
     """The footprint keep of every card box of `rows` not in `own`: its folded footprint holds its marker hangings (KI-731)."""
     for r in rows:
-        for box in (env.blocks[b].anchor for b in env.plan.rows[r].blocks if env.blocks[b].is_card):
+        for box in (env.blocks[b].anchor for b in env.plan.rows[r].blocks if env.blocks[b].holds_box):
             if box and box not in own:
                 fp, (lead, tail) = env.syms[box].footprint, box_reach(env.syms[box])
                 left, right = x[box_node(box, LOW)], x[box_node(box, HIGH)]

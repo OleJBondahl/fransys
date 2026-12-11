@@ -1,4 +1,4 @@
-# How Fransys sorts
+# How lists are ordered
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
@@ -48,3 +48,7 @@ A script that needs an order reads the rows in the order a row gives them, so it
 | `throw_key` | a throw at its common, by marking |
 | `unit_designation_key` | a unit by its instance designation |
 | `units_in_order` | units as their drawing sets follow |
+
+## Related
+
+- [Rows, columns and printed texts](reading-rows.md): the order keys a script can call.

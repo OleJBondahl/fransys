@@ -11,7 +11,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-timeout==2.4.0",
-    "pytest-xdist==3.8.0",
+    "pytest-xdist==3.9.0",
     "ruff==0.17.4",
     "ty==1.0.0",
     "fonttools==4.68.0",
@@ -34,7 +34,7 @@ dev = [
 ]
 # experimental (like uv audit, decision 0052): in [tool.uv] default-groups so the landing gate runs the built-site tests
 site = [
-    "zensical==0.1.0",
+    "zensical==0.1.6",
 ]
 
 [tool.uv]

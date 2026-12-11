@@ -70,7 +70,7 @@ def boxpin_end(box: str, pin: str) -> End:
 def card_block(box: str, columns: tuple[str, ...], edges: tuple[tuple[str, str], ...], block_id: str = "") -> Block:
     return Block(
         block_id or f"b:{box}",
-        "card",
+        "box",
         "u",
         columns,
         box,

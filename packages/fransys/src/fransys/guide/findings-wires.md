@@ -1,8 +1,10 @@
-# Finding codes: wires and connections
+# Wires and connections
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
 Codes about what the drawings draw of the model's connections: wires, junction dots, power symbols and rails. Who acts is explained in [`findings.md`](findings.md). Layout, placement and page codes are in [`findings-render.md`](findings-render.md).
+
+## Stage `render`
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |

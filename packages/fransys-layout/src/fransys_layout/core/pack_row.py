@@ -55,7 +55,7 @@ def segments(cols: tuple[str, ...], blocks: tuple[Block, ...]) -> list[tuple[Blo
     out: list[tuple[Block | None, list[str]]] = []
     for b in blocks:
         here = [c for c in cols if block_of.get(c) is b]
-        if b.is_card:
+        if b.holds_box:
             out.append((b, here))
         elif here and out and out[-1][0] is None:
             out[-1][1].extend(here)

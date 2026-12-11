@@ -1,8 +1,17 @@
-# Finding codes: validators
+# Validators
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
-Codes the model checks emit. The build, release and library load codes are in [`findings-build.md`](findings-build.md). Who acts is explained in [`findings.md`](findings.md).
+Codes the model checks emit. Codes that no model check names are in [`findings-build.md`](findings-build.md). Who acts is explained in [`findings.md`](findings.md).
+
+## Stage `build`
+
+| Code | Severity | Stage | Who acts | Meaning | Fix |
+| --- | --- | --- | --- | --- | --- |
+| ORDER_GROUP_DRAWS_NOTHING | ERROR | build | consumer | A `fr.layout.order` hint names a group in which no function is drawn: its devices are drawn in another group (a series written there draws them there) or it holds none. The message names the group and where its members are drawn. | Order the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.order(run, lamps) |
+| PLC_CHANNEL_HAS_SETTINGS | ERROR | build | consumer | A device is wired to a PLC channel that carries its own settings (a name, routing, a scale or configured=False). | Wire the device to a channel without settings. Write: fr.series(K1.coil, A1.do_2) |
+
+## Stage `validators`
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -30,13 +39,11 @@ Codes the model checks emit. The build, release and library load codes are in [`
 | NET_POTENTIAL_CONFLICT | ERROR | validators | consumer | One physical net joins two declared nets that are rails of different supply potentials. | No call clears this: remove the series that joins the two nets, or correct its ends. |
 | NET_SHORTED | ERROR | validators | consumer | One physical net joins declared nets of different names. | No call clears this: remove the series that joins the two nets, or correct its ends. |
 | NET_UNREALISED | ERROR | validators | consumer | A declared net's ports fall into more than one physical net, and no single board holds them all. Not for the PE net. | Put every port of the declared net on one board, or wire them into one net. Write: fr.series(a, b) |
-| ORDER_GROUP_DRAWS_NOTHING | ERROR | build | consumer | A `fr.layout.order` hint names a group in which no function is drawn: its devices are drawn in another group (a series written there draws them there) or it holds none. The message names the group and where its members are drawn. | Order the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.order(run, lamps) |
 | PART_POLE_WITHOUT_SIDE | ERROR | validators | consumer | A protecting function's conductive link joins pins that state no side, so it is no pole (model-0447). | state side = line/load on its pins. Write: side = "line" |
 | PE_CORE_WITHOUT_SERIES | ERROR | validators | consumer | A protective (green-yellow) core of a cable lands on no PE pin (no series, or parked off the PE net), so it would print spare. | Give the cabinet a PE terminal, join the device's PE pin to protective earth with fr.earth, and run the cable's series to the device so the core lands on its PE pin. Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); fr.earth(m1.motor["PE"], pe[1]); fr.series(x1[1:4], w1, m1.motor) |
 | PLACEMENT_DUPLICATE | ERROR | validators | consumer | One item is placed more than once in the same aspect (function, location or product). | Place each item once in each aspect. Write: a1 = d.location("A1", "Field"), then d.device("X1", "DEMO-CONN-2P", location=a1) |
 | PLC_BINDING_SIGNAL_MISMATCH | ERROR | validators | consumer | A PLC binding's channel does not have the signal type the request asked for (or is not a declared channel at all). The message names the asked kind, the channel, its kind and both fixes. | Bind the request to a channel of the signal type it asked for. Write: K1.coil.plc(fr.DO, "pump-run") |
 | PLC_BINDING_WIRING_MISMATCH | ERROR | validators | consumer | A PLC binding disagrees with the wiring: the request or channel function is wired to a different channel or request than its binding. | Wire the request to the channel its binding names, or change the binding. Write: K1.coil.plc(fr.DO, "pump-run") |
-| PLC_CHANNEL_HAS_SETTINGS | ERROR | build | consumer | A device is wired to a PLC channel that carries its own settings (a name, routing, a scale or configured=False). | Wire the device to a channel without settings. Write: fr.series(K1.coil, A1.do_2) |
 | PLC_SIGNAL_NAME_TWICE | ERROR | validators | consumer | Two channels of one WAGO module are written under one CDP name (a repeated spare label, a label equal to a signal name), or two devices of one controller carry signal names that are one CDP name; CDP keeps letters, digits and underscores. | Rename one so the names differ in letters or digits. Write: K1.coil.plc(fr.DO, "pump-run") |
 | POTENTIAL_IN_TWO_SUPPLIES | ERROR | validators | consumer | One potential name is a rail of two differently named supplies. | Declare each rail name in one supply only. Write: d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24")) |
 | POTENTIAL_WITHOUT_SUPPLY | WARNING | validators | consumer | A net potential no supply declares: its pins get no rank and no power symbol. | Declare every net potential with a supply. Write: d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24")) |

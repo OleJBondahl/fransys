@@ -14,7 +14,7 @@ forbid_after = "stays 0 (forbid); no deferral"
 # Covered by: GATES-TESTS rules 1, 8 - after TIE-KEY.
 
 [r02-grid-snap]
-stock = 4
+stock = 3
 mark = "count"
 home = "the one grid snap function"
 forbid_after = "KI-059, settings in core: KI-057 (CR-022)"
@@ -26,7 +26,7 @@ home = "fransys_layout/core/sides.py"
 forbid_after = "KI-059, twin of the side table: KI-064"
 
 [r04-kind-compare]
-stock = 24
+stock = 20
 mark = "count"
 home = "the named facts in fransys_model/derive (item_kind and siblings); replaces the rejected PLR2004 setting (C3)"
 forbid_after = "KI-063, the named facts replace the compares"
@@ -62,7 +62,7 @@ home = "fransys_layout/symbols and electrical_symbols"
 forbid_after = "KI-059, the flip literals move to symdef orientation data"
 
 [r11-power-literal]
-stock = 9  # WM-P3a: WiringRow.PE = "PE" (R4581)
+stock = 6  # WM-P3a: WiringRow.PE = "PE" (R4581)
 mark = "count"
 home = "vocab/enums.py power_literals"
 forbid_after = "KI-062, power_literals fold in vocab"

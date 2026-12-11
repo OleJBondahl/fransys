@@ -68,24 +68,24 @@ def _rows(result: CutResult, block: str) -> list[tuple[int, tuple[str, ...]]]:
 def test_a_card_stands_after_the_fan_block_with_most_trunks_ending_at_it() -> None:
     prob = two_fans(1, 2, a_first=True)
     result = cut_of(prob)
-    assert result.spec.findings == ()  # BLOCK_NOT_PLACED would name card:K
-    assert _seated(prob) == ["fan:c:A1", "fan:c:B1", "card:K"]
-    assert len(_rows(result, "card:K")) == 1
+    assert result.spec.findings == ()  # BLOCK_NOT_PLACED would name box:K
+    assert _seated(prob) == ["fan:c:A1", "fan:c:B1", "box:K"]
+    assert len(_rows(result, "box:K")) == 1
 
 
 def test_the_majority_beats_block_order_and_natural_key() -> None:
     """The majority block wins whether it is later (A) or earlier (B) in block order."""
     ids = _seated(two_fans(2, 1, a_first=False))
-    assert ids == ["fan:c:B1", "fan:c:A1", "card:K"]
+    assert ids == ["fan:c:B1", "fan:c:A1", "box:K"]
     ids = _seated(two_fans(1, 2, a_first=False))
-    assert ids == ["fan:c:B1", "card:K", "fan:c:A1"]
+    assert ids == ["fan:c:B1", "box:K", "fan:c:A1"]
 
 
 def test_equal_trunk_counts_go_to_the_smaller_natural_key_not_the_first_in_order() -> None:
     """The list stands [B, A] but A ranks first by natural key, so the card follows A."""
     prob = two_fans(1, 1, a_first=False)
-    assert _seated(prob) == ["fan:c:B1", "fan:c:A1", "card:K"]
-    assert len(_rows(cut_of(prob), "card:K")) == 1
+    assert _seated(prob) == ["fan:c:B1", "fan:c:A1", "box:K"]
+    assert len(_rows(cut_of(prob), "box:K")) == 1
 
 
 def foot_shape() -> PlacementProblem:
@@ -96,8 +96,8 @@ def foot_shape() -> PlacementProblem:
 
 def test_a_card_with_no_trunk_and_no_hop_gets_a_row_of_its_own_at_the_end() -> None:
     result = cut_of(foot_shape())
-    assert _rows(result, "card:B") == [(1, ("card:B",))]
-    assert [r.blocks for r in result.spec.pages[0].rows][-1] == ("card:B",)
+    assert _rows(result, "box:B") == [(1, ("box:B",))]
+    assert [r.blocks for r in result.spec.pages[0].rows][-1] == ("box:B",)
     assert [f.code for f in result.spec.findings] == []
 
 
@@ -105,7 +105,7 @@ def test_a_refused_chain_box_is_seated_and_drawn_not_dropped() -> None:
     """R348: a refused chain (pins do not face) degrades to a drawing: every box has a row."""
     result = cut_of(chain_shape())
     placed = {b for p in result.spec.pages for r in p.rows for b in r.blocks}
-    assert placed == {f"card:A{i}" for i in (1, 2, 3)}
+    assert placed == {f"box:A{i}" for i in (1, 2, 3)}
     assert "CHAIN_NOT_DRAWN" not in {f.code for f in result.spec.findings}
 
 
@@ -134,7 +134,7 @@ def test_the_guard_names_a_block_in_no_row() -> None:
         _page_w(prob),
         OPTIONS,
     )
-    assert [(f.code, f.subject) for f in found] == [("BLOCK_NOT_PLACED", "card:K")]
+    assert [(f.code, f.subject) for f in found] == [("BLOCK_NOT_PLACED", "box:K")]
     assert "stage 4" in found[0].text
 
 
@@ -144,7 +144,7 @@ def test_the_guard_flags_a_whole_block_in_two_rows() -> None:
     page = result.spec.pages[0]
     twice = replace(page, rows=(*page.rows, page.rows[-1]))
     found = unplaced(result.blocks, (twice,), _page_w(prob), OPTIONS)
-    assert [(f.code, f.subject) for f in found] == [("BLOCK_NOT_PLACED", "card:K")]
+    assert [(f.code, f.subject) for f in found] == [("BLOCK_NOT_PLACED", "box:K")]
 
 
 def test_a_split_fan_is_no_finding() -> None:
@@ -175,7 +175,7 @@ def _star() -> PlacementProblem:
 @pytest.mark.rule("BARE-CARD-2")
 def test_cards_wired_to_one_bare_card_follow_it_in_its_pin_order() -> None:
     """BARE-CARD-2 (layout-0580): a bare peer hosts; its leaves stand in its pin order, not in tag order."""
-    assert _seated(_star()) == ["card:H", "card:L2", "card:L1"]
+    assert _seated(_star()) == ["box:H", "box:L2", "box:L1"]
 
 
 @pytest.mark.rule("BARE-CARD-2")
@@ -183,11 +183,11 @@ def test_a_card_in_a_chain_keeps_the_tag_order() -> None:
     """R2099: a chain end whose peer has a second peer that is not a leaf is not hung on it."""
     boxes = [box_sym(f"A{i}", "PLC", 2) for i in (1, 2, 3, 4)]
     wires = [net("n1", "A1.p1", "A2.p1"), net("n2", "A2.p2", "A3.p1"), net("n3", "A3.p2", "A4.p1")]
-    assert _seated(problem(boxes, wires)) == ["card:A1", "card:A2", "card:A3", "card:A4"]
+    assert _seated(problem(boxes, wires)) == ["box:A1", "box:A2", "box:A3", "box:A4"]
 
 
 def test_a_lone_pair_is_hosted_by_the_card_with_the_smaller_block_id() -> None:
-    assert _seated(_pair()) == ["card:P1", "card:P2"]
+    assert _seated(_pair()) == ["box:P1", "box:P2"]
 
 
 def _pair() -> PlacementProblem:

@@ -15,13 +15,11 @@ from electrical_symbols import LIBRARY
 from fransys_layout.core import CoreError
 from fransys_layout.core.place_y import YCycleError
 from fransys_layout.core.topology_cycles import CycleCutError
-from fransys_layout.core.topology_split import BundleError
 from fransys_model.kernel import Severity
 
 _RAISED = [
     CoreError("plain"),
     CycleCutError("cut"),
-    BundleError("bundle"),
     YCycleError("ycycle"),
 ]
 

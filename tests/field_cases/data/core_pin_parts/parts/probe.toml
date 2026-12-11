@@ -1,0 +1,18 @@
+schema = 2
+
+[part]
+mpn = "CP-PROBE-1"
+manufacturer = "Demo"
+description = "Three-wire probe"
+category = "generic"
+class_code = "B"
+
+[[function]]
+name = "sig"
+kind = "sensor"
+box_side = "top"
+ports = [
+    { name = "1", role = "generic", side = "line" },
+    { name = "2", role = "generic", side = "line" },
+    { name = "3", role = "generic", side = "line" },
+]

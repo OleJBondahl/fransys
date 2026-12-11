@@ -71,6 +71,11 @@ def _section(text: str, name: str | None) -> list[str]:
     return lines[start + 1 : end]
 
 
+def script_of(page: str) -> str:
+    """The python block of a guide page's `script` snippet section, as a file's text."""
+    return "\n".join(_section(page, "script")[1:-1]) + "\n"
+
+
 def _target(link: str, page: str, pages: set[str], files: set[str]) -> str | None:
     """The site file the link of staged `page` names, or None for an outside link."""
     path, _ = urldefrag(link)

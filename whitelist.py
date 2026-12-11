@@ -295,3 +295,5 @@ _.over_tips  # OTHER fransys-el/src/fransys_el/drawn_shorts.py:77
 _.packages  # OTHER fransys/src/fransys/_release_reader.py:203
 _.warnings  # OTHER fransys/src/fransys/_release_reader.py:205
 _.files  # OTHER fransys/src/fransys/_release_reader.py:207
+# VALUES-LAYERED: `Sym.far_rung`, the builder's resolved `[layout.label]` value, read by the annex builder in el
+_.far_rung  # OTHER fransys-el/src/fransys_el/placement_annexes.py:75

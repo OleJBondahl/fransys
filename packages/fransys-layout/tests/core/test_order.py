@@ -334,7 +334,7 @@ def test_a_card_keeps_its_pin_order() -> None:
     order among those."""
     pins = {"c1": "5", "c2": "7", "c3": "3", "c4": "9", "c5": "8"}
     fl = flow([fan("f", ["c1", "c2"])], columns=[box_column(c, p) for c, p in pins.items()])  # f pulls c1 and c2 together
-    card = block(["c5", "c4", "c3", "c2", "c1"], kind="card", pin_edges=(("7", "N"), ("3", "N"), ("5", "N")))
+    card = block(["c5", "c4", "c3", "c2", "c1"], kind="box", pin_edges=(("7", "N"), ("3", "N"), ("5", "N")))
     assert ordered(card, fl) == ["c2", "c3", "c1", "c4", "c5"]
     (out,) = order.order_blocks((BlockList("u", (card,)),), fl, OPTIONS)
     assert out.blocks[0].columns == ("c2", "c3", "c1", "c4", "c5")
@@ -391,7 +391,7 @@ def test_order_blocks_keeps_findings_and_every_block_field() -> None:
         "fan",
         "u7",
         ("c3", "c1", "c2"),
-        "=A1",
+        None,
         "f1",
         "g9",
         321,
@@ -403,7 +403,7 @@ def test_order_blocks_keeps_findings_and_every_block_field() -> None:
         fixed_order=False,
     )
     fixed = replace(odd, id="b2", fixed_order=True)
-    card = replace(odd, id="b3", kind="card", columns=("c2", "c1"), pin_edges=(("2", "S"), ("1", "N")))
+    card = replace(odd, id="b3", kind="box", anchor="=A1", columns=("c2", "c1"), pin_edges=(("2", "S"), ("1", "N")))
     fl = flow([fan("f1", ["c1", "c3"])], columns=[box_column("c1", "1"), box_column("c2", "2")])
     findings = (Finding("NO_CELL", "text", 2, "g9"),)
     lists = (BlockList("u7", (odd, fixed, card), findings), BlockList("u8", ()))

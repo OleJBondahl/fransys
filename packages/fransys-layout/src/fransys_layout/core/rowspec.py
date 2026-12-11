@@ -54,7 +54,7 @@ def one_row(
     spec = _window(cols, blocks, flow, problem, options)
     pitches: dict[tuple[str, str, str], int] = {}
     for block in blocks:
-        if block.is_card:
+        if block.holds_box:
             whole = spec if tuple(block.columns) == tuple(cols) else _window(block.columns, [block], flow, problem, options)
             pitches |= pin_pitches(replace(whole, blocks=(block,)))
     return replace(spec, pin_pitch=pitches)

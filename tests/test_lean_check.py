@@ -18,21 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 lean_check = load_script("fransys_lean_check", "lean_check.py")
 lean_ceilings = lean_check.lean_ceilings
+REAL_FILE = lean_ceilings.load_ceilings(ROOT / "ceilings.toml")
+REAL_LIMITS = REAL_FILE.limits
 
 
 # --- Part A: build_ceilings, the merge (never a rewrite) -----------------------------------
-
-
-def test_build_ceilings_from_scratch_uses_the_hand_authored_starting_values():
-    """`existing=None` writes `STARTING_LIMITS`/`STARTING_EXEMPT` verbatim, sections via
-    `first_run`.
-    """
-    measured = {"statements": {"pkg/a.py::f": 20}, "nested_defs": {"pkg/b.py::g": 2}}
-    file = lean_check.build_ceilings(None, measured)
-
-    assert file.limits == lean_check.STARTING_LIMITS
-    assert file.exempt == lean_check.STARTING_EXEMPT
-    assert file.sections == measured
 
 
 def test_build_ceilings_merge_never_touches_limits_or_exempt():
@@ -73,11 +63,11 @@ def test_build_ceilings_merge_is_idempotent_and_preserves_hand_added_exempt():
 
 
 def test_build_ceilings_exempt_site_never_appears_in_a_fresh_baseline():
-    """A site named in `STARTING_EXEMPT` never gets a ceilings entry from `first_run`."""
-    exempt_site = next(iter(lean_check.STARTING_EXEMPT))
+    """A site named in `ceilings.toml`'s `[exempt]` never gets a ceilings entry from `first_run`."""
+    exempt_site = next(iter(REAL_FILE.exempt))
     measured = {"module_code_lines": {exempt_site: 999, "pkg/other.py": 310}}
 
-    file = lean_check.build_ceilings(None, measured)
+    file = lean_check.build_ceilings(REAL_FILE, measured)
 
     assert exempt_site not in file.sections["module_code_lines"]
     assert file.sections["module_code_lines"] == {"pkg/other.py": 310}
@@ -174,7 +164,7 @@ def test_a_bad_ruff_exit_code_raises_instead_of_returning_empty_sections(monkeyp
     monkeypatch.setattr(lean_check.lean_code_gates.subprocess, "run", lambda *_args, **_kwargs: _FakeCompleted())
 
     with pytest.raises(RuntimeError, match="exited 2"):
-        lean_check.lean_code_gates.measure_ruff_sections(ROOT)
+        lean_check.lean_code_gates.measure_ruff_sections(ROOT, REAL_LIMITS)
 
 
 # --- limits/checker drift guard --------------------------------------------------------------
@@ -182,17 +172,17 @@ def test_a_bad_ruff_exit_code_raises_instead_of_returning_empty_sections(monkeyp
 
 @pytest.mark.daily
 @pytest.mark.internal_source  # reads internal/ source (R4160)
-def test_assert_limits_match_checkers_passes_for_the_real_starting_limits():
-    """The hand-authored `STARTING_LIMITS` agree with every checker's own hardcoded default."""
-    lean_check._assert_limits_match_checkers(lean_check.STARTING_LIMITS)
-    assert lean_check.lean_docstrings.measure_docstring_lines(ROOT, lean_check.lean_docstrings.surface_site_keys(root=ROOT)) == {}
+def test_docstring_cap_read_from_ceilings_finds_no_real_over_cap_docstring():
+    """Every non-surface docstring of the real tree is within `ceilings.toml`'s `docstring_lines`."""
+    surface = lean_check.lean_docstrings.surface_site_keys(root=ROOT)
+    assert lean_check.lean_docstrings.measure_docstring_lines(ROOT, surface, REAL_LIMITS["docstring_lines"]) == {}
 
 
-def test_assert_limits_match_checkers_rejects_drift():
-    """A `[limits]` value that disagrees with a checker's own constant raises, loudly."""
-    drifted = {**lean_check.STARTING_LIMITS, "statements": 999}
-    with pytest.raises(ValueError, match="statements"):
-        lean_check._assert_limits_match_checkers(drifted)
+def test_measure_all_fails_loudly_on_a_limit_missing_from_ceilings(tmp_path):
+    """A `[limits]` key that ceilings.toml does not carry raises before any write, never a default."""
+    limits = {key: value for key, value in REAL_LIMITS.items() if key != "module_code_lines"}
+    with pytest.raises(KeyError, match="module_code_lines"):
+        lean_check.measure_all(tmp_path, limits)
 
 
 # --- enforce: numeric_violations over the real measurers' output, cmd_enforce's exit/text ----
@@ -212,11 +202,11 @@ def _fn_with(statements: int) -> str:
 
 def _numeric(root: Path, keys: dict[str, dict[str, int]] | None = None):
     sections = {
-        **lean_check.lean_code_gates.measure_ruff_sections(root),
+        **lean_check.lean_code_gates.measure_ruff_sections(root, REAL_LIMITS),
         "nested_defs": lean_check.lean_code_shape.measure_nested_defs(root),
         "module_code_lines": lean_check.lean_code_shape.measure_module_code_lines(root, limit=300),
     }
-    file = lean_ceilings.CeilingsFile(limits=dict(lean_check.STARTING_LIMITS), sections=keys or {}, exempt={})
+    file = lean_ceilings.CeilingsFile(limits=dict(REAL_LIMITS), sections=keys or {}, exempt={})
     return lean_check.numeric_violations(sections, file)
 
 
@@ -269,7 +259,7 @@ def test_cmd_enforce_exit_code_and_text(tmp_path: Path, monkeypatch, capsys):
     ceilings_path.write_text(
         lean_ceilings.render_ceilings(
             lean_ceilings.CeilingsFile(
-                limits=dict(lean_check.STARTING_LIMITS),
+                limits=dict(REAL_LIMITS),
                 sections={"statements": {"a.py::f": 16}},
                 exempt={},
             )
@@ -302,7 +292,7 @@ def _lower(tmp_path: Path, monkeypatch, capsys, ceilings: dict[Any, Any], measur
     """Run `cmd_lower` on `tmp_path` with `measure_all` stubbed; return (exit, lines, file text)."""
     path = tmp_path / "ceilings.toml"
     path.write_text(
-        lean_ceilings.render_ceilings(lean_ceilings.CeilingsFile(limits=dict(lean_check.STARTING_LIMITS), sections=ceilings, exempt={})),
+        lean_ceilings.render_ceilings(lean_ceilings.CeilingsFile(limits=dict(REAL_LIMITS), sections=ceilings, exempt={})),
         encoding="utf-8",
     )
     monkeypatch.setattr(lean_check, "cmd_hard", lambda _root, _path: 0)
@@ -352,7 +342,7 @@ def test_lower_never_raises_a_value_and_enforce_still_fails(tmp_path, monkeypatc
     measured = {"statements": {"a.py::f": 17}}
     code, lines, after = _lower(tmp_path, monkeypatch, capsys, ceilings, measured)
     path = tmp_path / "ceilings.toml"
-    before = lean_ceilings.render_ceilings(lean_ceilings.CeilingsFile(limits=dict(lean_check.STARTING_LIMITS), sections=ceilings, exempt={}))
+    before = lean_ceilings.render_ceilings(lean_ceilings.CeilingsFile(limits=dict(REAL_LIMITS), sections=ceilings, exempt={}))
     assert (code, lines, after) == (0, ["no ceiling lowered"], before)
     assert lean_check.cmd_enforce(tmp_path, path) == 1
 
@@ -385,7 +375,7 @@ def _measured_surface(tmp_path: Path, extra_lines: int) -> dict[str, dict[str, i
 
 def test_surface_docstring_of_16_lines_without_a_ceiling_fails_enforce(tmp_path):
     """A 16-line surface docstring is unlisted over 15 and fails; a 15-line one passes."""
-    empty = lean_ceilings.CeilingsFile(limits=dict(lean_check.STARTING_LIMITS), sections={}, exempt={})
+    empty = lean_ceilings.CeilingsFile(limits=dict(REAL_LIMITS), sections={}, exempt={})
     found = lean_check.numeric_violations(_measured_surface(tmp_path, 13), empty)
     assert [(s, v.site, v.measured, v.limit, v.listed) for s, v in found] == [("surface_docstring_lines", "surf.py::f", 16, 15, False)]
     assert lean_check.numeric_violations(_measured_surface(tmp_path, 12), empty) == []
@@ -396,7 +386,7 @@ def test_first_run_writes_a_ceiling_for_an_over_limit_surface_docstring(tmp_path
     one more docstring line fails again.
     """
     measured = _measured_surface(tmp_path, 13)
-    file = lean_check.build_ceilings(None, measured)
+    file = lean_check.build_ceilings(REAL_FILE, measured)
     assert file.sections["surface_docstring_lines"] == {"surf.py::f": 16}
     assert lean_check.numeric_violations(measured, file) == []
     grown = _measured_surface(tmp_path, 14)
@@ -419,8 +409,6 @@ def test_committed_ceilings_round_trip_byte_for_byte():
 def test_lower_write_path_keeps_the_docstring_lines_note(tmp_path, monkeypatch, capsys):
     """`cmd_lower` lowering one ceiling still writes the `docstring_lines` note."""
     ceilings = {"statements": {"a.py::f": 20}}
-    limits = {**lean_check.STARTING_LIMITS, "docstring_lines": 5}
-    monkeypatch.setattr(lean_check, "STARTING_LIMITS", limits)
     _, _, after = _lower(tmp_path, monkeypatch, capsys, ceilings, {"statements": {"a.py::f": 18}})
     assert _DOCSTRING_NOTE in after.splitlines()
     assert '"a.py::f" = 18' in after

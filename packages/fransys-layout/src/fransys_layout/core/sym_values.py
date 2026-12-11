@@ -59,6 +59,8 @@ class Sym:
     narrow: Sym | None = None
     """The layer's second, narrower drawing of this symbol: the core lays it when the first does not fit its row (R2250)."""
     row_group: str | None = None
+    far_rung: bool = False
+    """The builder's resolved `[layout.label]` value: the annex of this symbol has the far rung."""
     band: int | None = None
     item: str | None = None
     child_of: str | None = None

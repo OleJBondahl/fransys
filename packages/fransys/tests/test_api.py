@@ -97,7 +97,7 @@ _EXPECTED_ALL = [
     "write",
 ]
 
-_FENCE = re.compile(r"```python\n(.*?)```", re.DOTALL)
+_FENCE = re.compile(r"```python[^\n]*\n(.*?)```", re.DOTALL)
 
 
 def _names_match(expected: list[str], actual: list[str]) -> bool:

@@ -6,6 +6,7 @@ Loaded like `test_lean_surface_types.py` loads `scripts/lean_surface_types.py`
 
 from __future__ import annotations
 
+import importlib
 import re
 
 import fransys
@@ -127,26 +128,72 @@ def test_a_function_prints_a_real_signature():
     )
 
 
+def _one_page(module_path: str) -> str:
+    """The whole surface of `module_path` as one markdown page."""
+    names = importlib.import_module(module_path).__all__
+    return str(lean_api.md_pages(module_path, names, f"`{module_path}`", "", 10**9)[0][2])
+
+
 @pytest.mark.parametrize("module_path", ["fransys", "fransys_model.derive"])
 def test_md_page_lists_every_name_of_all_exactly_once(module_path):
     """The markdown page has one `###` heading per `__all__` name, no more."""
-    import importlib
-
     module = importlib.import_module(module_path)
-    headings = re.findall(r"^### (\w+)$", lean_api.api_md(module_path), re.MULTILINE)
+    headings = re.findall(r"^### (\w+)$", _one_page(module_path), re.MULTILINE)
     assert sorted(headings) == sorted(module.__all__)
     assert len(headings) == len(set(headings))
 
 
+@pytest.mark.parametrize("module_path", ["fransys", "fransys.derive"])
+def test_the_owner_pages_hold_every_name_once(module_path):
+    """DS10: the pages of one surface hold each `__all__` name exactly once."""
+    held = [name for _, names in lean_api.owners(module_path) for name in names]
+    assert sorted(held) == sorted(importlib.import_module(module_path).__all__)
+
+
+def test_a_fransys_name_is_owned_by_the_page_help_names():
+    """The owning page of a `fr` name is the one `python -m fransys help` prints."""
+    from fransys import _help_names
+
+    pages = [("a.md", ["the `mates` field"]), ("b.md", ["`fr.derive.mates` lists them"])]
+    assert lean_api._owner("fransys.derive", "mates", pages) == "b.md"  # R5139: a bare word files nothing
+    for page, names in lean_api.owners("fransys"):
+        assert {getattr(_help_names.resolve(name), "page", None) for name in names} == {page}
+
+
+def test_a_page_over_the_limit_splits_by_kind():
+    """Under the limit one page; over it, one page per kind, named by the kind."""
+    names = fransys.__all__
+    whole = lean_api.md_pages("fransys", names, "T", "Lead.", 10**9)
+    split = lean_api.md_pages("fransys", names, "T", "Lead.", len(whole[0][2]) // 4 - 1)
+    assert [suffix for suffix, _, _ in whole] == [""]
+    assert [suffix for suffix, _, _ in split] == ["-functions", "-classes", "-constants"]
+    assert split[0][2].startswith("# T, functions\n\nLead.\n\n## Functions")
+
+
+def test_a_group_over_the_limit_splits_into_titled_parts_in_name_order():
+    """R5141: each part is under the limit and titled by its first and last name; names stay sorted."""
+    pages = lean_api.md_pages("fransys", fransys.__all__, "T", "Lead.", 1000)
+    functions = [(title, text) for suffix, title, text in pages if suffix.startswith("-functions-")]
+    assert len(functions) > 1
+    seen = []
+    for title, text in functions:
+        held = re.findall(r"^### (\w+)$", text, re.MULTILINE)
+        assert title == f"T, functions: {held[0]} \u2013 {held[-1]}"
+        assert len(text) // 4 <= 1000 or len(held) == 1
+        seen += held
+    assert seen == sorted(seen)
+    assert len(seen) == len(set(seen))
+
+
 def test_md_entry_has_signature_in_code_block():
     """A function's entry is its heading, then its `def` line in a python code block."""
-    page = lean_api.api_md("fransys")
+    page = _one_page("fransys")
     assert re.search(r"### write\n\n```python\ndef write\(.*\)", page)
 
 
 def test_md_page_groups_names_by_kind_each_group_sorted():
     """Three `## ` groups in order; every `__all__` name once; names sorted within a group."""
-    page = lean_api.api_md("fransys")
+    page = _one_page("fransys")
     assert re.findall(r"^## (.+)$", page, re.MULTILINE) == ["Functions", "Classes", "Constants"]
     _, functions, classes, constants = re.split(r"^## .+$", page, flags=re.MULTILINE)
     seen = []
@@ -162,7 +209,7 @@ def test_md_page_groups_names_by_kind_each_group_sorted():
 @pytest.mark.parametrize("module_path", ["fransys", "fransys_model.derive"])
 def test_no_signature_shows_a_private_module_path(module_path):
     """A surface signature prints `Design`, never `_args.Design`: both the md page and the text."""
-    page = lean_api.api_md(module_path)
+    page = _one_page(module_path)
     signatures = re.findall(r"^def .*$", page, re.MULTILINE)
     assert signatures, "the page has function signatures to check"
     assert not [line for line in signatures if re.search(r"\b_\w+\.\w", line)]
@@ -170,5 +217,5 @@ def test_no_signature_shows_a_private_module_path(module_path):
 
 def test_build_signature_prints_design_in_text_and_md():
     """`build`'s `_args.Design` annotation prints as the surface name `Design`."""
-    assert "def build(*drafts: Draft | Design, " in lean_api.api_md("fransys")
+    assert "def build(*drafts: Draft | Design, " in _one_page("fransys")
     assert "(*drafts: Draft | Design, " in lean_api.api("fransys")

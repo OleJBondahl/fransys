@@ -40,7 +40,7 @@ def order_blocks(blocks: tuple[BlockList, ...], flow: FlowGraph, options: Option
 
 def order_columns(block: Block, flow: FlowGraph, options: Options) -> Block:
     """A card keeps its pin order and a chain-fixed block its columns; the rest is searched."""
-    if block.kind == "card":
+    if block.holds_box:
         cols = _pin_order(block, flow)
     elif block.fixed_order:
         cols = list(block.columns)

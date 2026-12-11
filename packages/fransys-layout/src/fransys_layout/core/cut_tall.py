@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, cast
 from .cut_costs import with_wires
 from .cut_dp import wide_room
 from .errors import CoreError
-from .flow_values import Attach, Block, Column, End, Lane, block_id
+from .flow_values import Attach, Block, Column, End, Lane, block_id, facing, one_net
 from .geometry import lane_extent, marker_drawn_at, page_room, stack_lane, tag_lines_of, tagged
 from .row_extent import grid_up
 from .topology import build_column
@@ -169,12 +169,10 @@ def _wires(c: Column, lane: int, cut: int, env: Tall) -> tuple[Tag, ...]:
     above, below = c.lanes[lane].cells[cut - 1], c.lanes[lane].cells[cut]
     if c.is_chain:
         return tuple((n, _pin_on(env, n, above.sym), _pin_on(env, n, below.sym)) for n in c.hops[cut - 1])
-    pin_a, pin_b = PinRef(above.sym, above.bottom_pin or ""), PinRef(below.sym, below.top_pin or "")
-    net = env.net_of.get(pin_a)
-    if net is None or net != env.net_of.get(pin_b):
+    if not ((pins := facing(above, below)) and one_net(pins, env.net_of)):
         msg = f"cells {above.sym} and {below.sym} of lane {lane} in column {c.id} share no net: no tag can carry a cut between them"
         raise CoreError(msg)
-    return ((net, pin_a, pin_b),)
+    return ((env.net_of[pins[0]], *pins),)
 
 
 def _pin_on(env: Tall, net: str, sym: str) -> PinRef:
@@ -363,8 +361,8 @@ def _rewrite_block(b: Block, folds: Mapping[str, Fold], env: Tall) -> tuple[Bloc
     if not any(c in folds for c in b.columns):
         return b, [], []
     pieces = [p for c in b.columns if c in folds for p in folds[c].pieces]
-    loose = [p for p in pieces if b.is_card and not any(e.lane is not None for e in (*p.heads, *p.feet))]
-    later = [p for c in b.columns if c in folds and None in folds[c].lane_of[0] for p in folds[c].pieces[1:] if b.is_card and p not in loose]
+    loose = [p for p in pieces if b.holds_box and not any(e.lane is not None for e in (*p.heads, *p.feet))]
+    later = [p for c in b.columns if c in folds and None in folds[c].lane_of[0] for p in folds[c].pieces[1:] if b.holds_box and p not in loose]
     gone = {p.id for p in (*loose, *later)}
     cols = tuple(i for c in b.columns for i in ((p.id for p in folds[c].pieces) if c in folds else (c,)) if i not in gone)
     heights = ([p.height for p in folds[c].pieces] if c in folds else [env.height[c]] for c in b.columns)

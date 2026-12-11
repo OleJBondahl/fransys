@@ -1,10 +1,10 @@
-# Fransys
+# Find the call for a task
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
 Fransys is a Python toolkit for authoring electrical cabinet and harness designs and
 producing their schematics, parts lists and manufacturing exports from one model. This page
-lists every consumer task with its one spelling, then the install and the shape of a script.
+lists every consumer task with its one spelling. The Get started page has the install and a first script.
 
 Fransys is in Beta: the API may change between minor versions until 1.0.0, and each release's guide says what changed.
 Paste the block in [AGENTS.md](AGENTS.md) into your project's `AGENTS.md` or `CLAUDE.md`, so a coding agent finds the docs and `python -m fransys help KEY`.
@@ -42,7 +42,7 @@ and give layout the structure it draws. The detail calls in the table are for th
    right side.
 7. Bridge with `bridged=` on the strip or the run. Request a PLC signal on its function,
    `K1.coil.plc(fr.DO, name)`, and pass the PLC module whole to the series: it takes its lowest
-   free channel (authoring.md, how channels are numbered).
+   free channel (plc-channels.md, how channels are numbered).
 8. A circuit that repeats is a Python function around these calls, fed by a table (examples.md).
 9. Add `d.layout.*` advice last, only where the structure leaves the drawing a choice.
 
@@ -82,7 +82,7 @@ from `fransys.colours`.
 | bridge adjacent plain terminals | `d.terminal_strip("X4", P.X, 6, bridged=(2, 6))` | authoring.md, Bridges |
 | a pinout the plan fixes, a swap or a bridge between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
 | add a cable | `d.cable("W1", P.X, length_m=)` in a `fr.series`, which takes the next free core | series.md, Cables |
-| a signal pair through a cable, pin for pin | `fr.pair(a, cable, b)` | keywords-design.md, d.pair |
+| a signal pair through a cable, pin for pin | `fr.pair(a, cable, b)` | keywords-connections.md, fr.pair |
 | choose one core of a cable | `W1.core(BN, a, b)` | detail.md, W1.core |
 | name a wire colour | `from fransys.colours import BU`, then `wire=(BU, 0.75)` | series.md, Wire colours |
 | colour wires by what they carry | `fr.design(..., wiring=)` or `wire={row: ...}` | series.md, Wire colours |
@@ -94,10 +94,10 @@ from `fransys.colours`.
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
 | list a function's pins in order | `fn.pins` | detail.md, W1.core |
 | plug a connector | `fr.mate(a, b)` between two drawings; inside one drawing refused for now (`MATES_DISABLED`): draw a cable or wires | authoring.md, plug a connector |
-| add a harness | refused for now (`MATES_DISABLED`): use a cable | harnesses.md |
-| group PLC modules in a rack | `d.rack` | authoring.md |
-| request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | authoring.md, request a PLC channel |
-| wire a path to a PLC channel | `fr.series(dc.plus, s1.make, a1)`; fixed: `a1.di_7` | authoring.md, how channels are numbered |
+| add a harness | refused for now (`MATES_DISABLED`): use a cable | authoring.md |
+| group PLC modules in a rack | `d.rack` | plc-channels.md |
+| request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | plc-channels.md, request a PLC channel |
+| wire a path to a PLC channel | `fr.series(dc.plus, s1.make, a1)`; fixed: `a1.di_7` | plc-channels.md, how channels are numbered |
 | title block, revision | `d.project(...)`, `d.revision(...)` | authoring.md, title block, revision |
 | advise the drawing | `order`, `sheet`, `profile` | detail.md, Layout profile |
 | define a unit | `@fr.unit(name, revision=, interface_version=, ...)`, which returns `fr.UnitDef` | units.md, define a unit |
@@ -112,81 +112,31 @@ from `fransys.colours`.
 | a readable report of them | `fr.report(result)` | build.md, `fr.report` |
 | write exports | `fr.write(result, out_dir)` | build.md |
 | the name of each export | `fr.export_names(result, unit=None)` | build.md, Export file names |
-| release a baseline | `fr.release(result, into)` | build.md, Releasing |
-| list changes since a release | `fr.diff(result, baselines)` | build.md, Getting the change list |
-| test a baseline stays true | `fr.verify(result, baselines)` | build.md, Checking a baseline |
-| re-cut baselines after a printing rule moved | `fr.rebaseline(result, Path("releases"))` | build.md, Checking a baseline stays true |
-| list the releases on disk | `fr.releases(root)` | build.md, Listing the releases |
+| release a baseline | `fr.release(result, into)` | release-baseline.md, Releasing |
+| list changes since a release | `fr.diff(result, baselines)` | release-baseline.md, Getting the change list |
+| test a baseline stays true | `fr.verify(result, baselines)` | release-baseline.md, Checking a baseline |
+| re-cut baselines after a printing rule moved | `fr.rebaseline(result, Path("releases"))` | release-baseline.md, Checking a baseline stays true |
+| list the releases on disk | `fr.releases(root)` | release-baseline.md, Listing the releases |
 | read a built model | `fr.derive.<function>(model, ...)` | reading.md |
 | an easy and an efficient level | same calls, a function or a loop around them | examples.md, easy and efficient |
 | A full cabinet from strips, rails, PLC and cables | `@fr.unit` and `d.add`, with `fr.series` for each path | examples.md, One full cabinet |
-
-<!-- --8<-- [start:install] -->
-## Install
-
-Fransys is not on PyPI yet. Pin it as a git dependency, at a release tag:
-
-```toml
-[project]
-dependencies = [
-    "fransys @ git+https://github.com/OleJBondahl/fransys@vX.Y.Z#subdirectory=packages/fransys",
-]
-```
-
-Replace `vX.Y.Z` with the release you pin.
-<!-- --8<-- [end:install] -->
-
-## The shape of a build script
-
-A script starts a design from an installed part library (`fr.design`). It authors it with
-`d.device` and wiring, adds a cabinet as a unit (`@fr.unit`, `d.add`), and passes the design to
-`fr.build`. That merges and freezes a model and lays out the schematic when a document keeps a SCHEMATIC page. `fr.check` collects every finding about the built model;
-`fr.write` writes the exports to a directory, raising instead of writing anything if `check`
-found an `ERROR`. A design with no document has nothing to draw, so `build` still succeeds and
-`write` still produces the parts-list exports.
-
-```python
-from pathlib import Path
-from typing import NamedTuple
-
-import fransys as fr
-
-
-class Cabinet(NamedTuple):
-    pass
-
-
-@fr.unit("pump-cabinet", revision=1, interface_version=1, date="2026-01-01", text="First", by="AB")
-def cabinet(c):
-    c.terminal_strip("X1", "DEMO-TB-2.5", 1)
-    return Cabinet()
-
-
-d = fr.design("demo_parts")
-d.add(cabinet, "U1")
-
-result = fr.build(d)  # no document: no layout
-print(fr.report(result))  # the summary, each error and warning with its fix, then the notes
-findings = fr.check(result)
-assert not [f for f in findings if f.severity is fr.Severity.ERROR]
-fr.write(result, Path("out"))
-```
-
-`fr.report(result)` prints what the build found, so a script shows its warnings on every run.
 
 ## The rest of this guide
 
 ### Writing a project
 
-- `parts.md`: loading and linting a part library, the typed parts module, and a part's rating.
+- `parts.md`: loading and linting a part library, the typed parts module and crimp contacts.
+- `part-file-fields.md`: the fields a part file states, one section each, and what it cannot state.
 - `part-names.md`: how to name a part's functions: by role, then by kind, with one worked part file per shape.
-- `authoring.md`: places, functions, devices, strips, bridges, supplies and channels.
+- `authoring.md`: places, functions, devices, strips, bridges and supplies.
+- `plc-channels.md`: requesting a PLC channel, the Wago rack XML and how channels are numbered.
 - `series.md`: series, branches, changeovers, cables, wire colours and earth pins.
 - `units.md`: a unit's boundary, its revisions, and nesting one unit inside another.
-- `harnesses.md`: adding a harness, and how its cables and plugs print.
+- `board-units.md`: a board with parts mounted on it, as a unit in a cabinet.
 - `documents.md`: presets, covers, subjects, and one PDF per drawing.
-- `build.md`: `build`, `check`, `write`, `release`, `verify`, and where each can fail.
-- `examples.md`: worked examples, and a pointer to a full build script.
+- `build.md`: `build`, `check`, `write`, and where each can fail.
+- `release-baseline.md`: releasing a frozen baseline, the change list, verifying and listing releases.
+- `examples.md`: worked examples of whole circuits.
 - `examples/demo-skid/skid.py`, outside the guide: a whole skid cabinet on demo parts, as a worked design of high-level calls (its README says how to build it).
 
 ### Detail and edge cases
@@ -212,7 +162,7 @@ fr.write(result, Path("out"))
 ### Reference
 
 - `keywords.md`: the signal types, handles, `Severity` and the keywords of the record constructors.
-- `keywords-design.md`, `keywords-handles.md` and `keywords-output.md`: one table for each public call, with each keyword's default, effect and an example.
+- `keywords-design.md`, `keywords-handles.md`, `keywords-output.md` and `keywords-connections.md`: one table for each public call, with each keyword's default, effect and an example.
 - `kicad.md`: importing a board netlist into KiCad, with the settings to use.
 
 ### Moving from an older release
@@ -221,3 +171,7 @@ fr.write(result, Path("out"))
 - `moving-to-0.23.md`: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.
 - `new-in-0.23.md`: what each 0.23 release added, newest first, with no change needed on your side.
 - `moving-to-0.22.md`: the elecdef `Rating`, the new `Operating` fields and `Current` from `fr.elecdef`.
+
+### Getting started
+
+- `get-started.md`: the install, a first script, and its first sheet.

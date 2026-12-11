@@ -1,4 +1,4 @@
-# Keywords of the d calls
+# `d` calls
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
@@ -16,7 +16,7 @@ The `fr.*` functions are in `keywords-output.md`, the handle methods and layout 
 | [`part`](parts.md#the-typed-parts-module) | required | A part class or an MPN string. `None` makes an `external=True` box of `pins=`, with no BOM line. | `d.device("Q1", "DEMO-MCB-3P")` |
 | [`pins`](authoring.md#name-a-place-and-a-group-block) | `None` | Names the pins of a part-less box (`part=None`); each is an attribute too, `ext.U` as `ext["U"]`. | `d.device("A1", None, pins=("1", "2"), external=True)` |
 | [`location`](authoring.md#name-a-place-and-a-group-block) | `...` | Where the device stands. | `d.device("Q1", P.Q, location=hold)` |
-| [`parent`](parts.md#an-accessory-in-its-holder) | `None` | The device, strip or cable that holds this one; an accessory prints its holder's designation. | `d.device("J1", P.HSG, parent=k1)` |
+| [`parent`](part-file-fields.md#an-accessory-in-its-holder) | `None` | The device, strip or cable that holds this one; an accessory prints its holder's designation. | `d.device("J1", P.HSG, parent=k1)` |
 | `name` | `None` | The key a released number holds to. Needed when `designation=None`. | `d.device(None, P.Q, name="main-breaker")` |
 | [`interface`](units.md#the-interface) | `False` | Marks functions as the unit's boundary: `True` all, a tuple those. | `d.device("X1", P.CONN, interface=True)` |
 | [`unused`](units.md#the-interface) | `False` | Marks functions as unused, so no unused-pin finding is raised: `True` all, a tuple those. | `d.device("X1", P.CONN, unused=("x2",))` |
@@ -26,7 +26,7 @@ The `fr.*` functions are in `keywords-output.md`, the handle methods and layout 
 | `installed` | `True` | `False` keeps the device in drawings but drops it from the BOM. | `d.device("Q9", P.Q, installed=False)` |
 | [`external`](authoring.md#name-a-place-and-a-group-block) | `False` | `True` marks the device as supplied by others: no BOM line, and drawings mark it dashed "(by others)". | `d.device("M1", P.MOTOR, external=True)` |
 | [`drawn_with`](documents.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.device("M9", None, external=True, pins=("U", "V", "W"), location=igg, drawn_with=skid)` |
-| [`contacts`](harnesses.md#add-crimp-contacts) | `None` | Fits a contact part in every pin of a housing, or a pin-to-part mapping for mixed contacts. | `d.device("P1", P.HSG, parent=w1, contacts="DEMO-CRIMP-M")` |
+| [`contacts`](parts.md#add-crimp-contacts) | `None` | Fits a contact part in every pin of a housing, or a pin-to-part mapping for mixed contacts. | `d.device("P1", P.HSG, parent=w1, contacts="DEMO-CRIMP-M")` |
 
 ## `d.terminal_strip`
 
@@ -98,10 +98,6 @@ listed twice are refused; see `units.md`, which holds the worked example.
 | [`voltage`](authoring.md#ac-or-dc-supply-and-rails) | `None` | The voltage, required when no `source` or its part states none. | `voltage=24` |
 | [`names`](authoring.md#ac-or-dc-supply-and-rails) | `None` | Renames the potentials, in the order plus, minus, mid. | `names=("P24", "M24")` |
 
-## `fr.earth`
-
-`fr.earth(*pins)` takes the pins to join to protective earth, one `PE` net. A terminal lands on its inner side. It writes no conductor: a device pin with none draws one earth symbol; a terminal point needs its series wire. Example: `fr.earth(x1[3], q1["PE"])`.
-
 ## `d.group`
 
 | keyword | default | effect | example |
@@ -141,39 +137,9 @@ A harness is refused today with the ERROR `MATES_DISABLED` until it returns; the
 | `external` | `False` | `True` flags the rack as by others. | `d.rack("U1", external=True)` |
 | [`drawn_with`](documents.md#which-document-prints-a-set) | `None` | Prints this by-others item, and every item under a by-others root, on that unit's document; needs `external=True`. The unit is what `d.add` returned. | `d.rack("U1", external=True, drawn_with=skid)` |
 
-## `fr.mate`
+## Connection calls
 
-Refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
-
-| keyword | default | effect | example |
-|---|---|---|---|
-| [`a`](authoring.md#plug-a-connector) | required | The connector to plug in: a one-function device, or that function. | `fr.mate(j1, j2)` |
-| [`b`](authoring.md#plug-a-connector) | required | The connector `a` plugs into. | `fr.mate(j1, j2)` |
-
-## `fr.series`
-
-`fr.series(*elements, ...)` takes the elements to wire end to end, each one's load to the next one's line. A pin or a tuple of one device's pins starts or ends it.
-
-| keyword | default | effect | example |
-|---|---|---|---|
-| [`wire`](series.md#colour-by-what-a-wire-carries) | `None` | The wire of every pole: a size, a table of rows that replaces only those rows, one `(colour, size)`, or a tuple of them in pole order; `fr.BUSBAR` joins by a link and makes no wire. `None` uses the rows' defaults; a row with no size is `WIRE_ROW_UNRESOLVED`. A series through a cable whose part has a core table needs no `wire=`. | `fr.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))`; `fr.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))` |
-| [`net`](series.md#wire-along-a-current-path) | `None` | The name of the net the wired pins belong to. Every series in one scope that names it adds its pins to that one net; two scopes that each name it have two nets. `None` leaves the net unnamed. | `fr.series(a, b, wire=(BU, 0.5), net="SDA")` |
-
-## `fr.pair`
-
-`fr.pair(a, cable, b)` joins two ends through a cable pin for pin: core `i` runs from `a`'s pin `i` to `b`'s pin `i`, with no line or load direction.
-
-| keyword | default | effect | example |
-|---|---|---|---|
-| [`a`](detail.md#when-a-detail-call-is-right) | required | The first end: terminals (`x8[1:3]`; field side), a function (`b1.sig`, pins in connector order), or pins (`b1.sig[1]`), as `fr.series` reads them. | `x8[1:3]` |
-| [`cable`](detail.md#when-a-detail-call-is-right) | required | The cable between the ends. | `w3` |
-| [`b`](detail.md#when-a-detail-call-is-right) | required | The second end, with as many pins as `a`; a strip or a device raises. Both ends need the same number of pins, or the call raises. | `b1.sig` |
-
-Example: `fr.pair(x8[1:3], w3, b1.sig)`.
-
-## `fr.parallel`
-
-`fr.parallel(*members)` takes the members to group, so a series puts each between the previous load and the next line. It connects nothing alone. A series wires it as a loop: the feed to the first member, then member to member, in the order you list them; designation order follows. Example: `fr.series(dc.plus, fr.parallel(h1.lamp, h2.lamp), dc.minus)`.
+The `fr.*` calls that connect things are in [keywords-connections.md](keywords-connections.md).
 
 ## `d.project`
 

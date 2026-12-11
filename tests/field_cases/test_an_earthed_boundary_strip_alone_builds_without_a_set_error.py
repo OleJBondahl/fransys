@@ -1,6 +1,6 @@
 """Field case: SET_WITHOUT_PAGE ERROR on a unit of only interface terminal strips, a PE terminal earthed by `fr.earth`.
 The bug: the earthed terminals were spares, so the unit had no page and no earth symbol (consumer cases 1 to 3, EARTH-NEVER-SPARE).
-Fixed by R5044: a terminal or pin `fr.earth` joins is never a spare and draws its earth symbol; R5046: a hidden wired PE terminal is no spare."""
+Fixed by R5044 (an earthed pin is never spare), R5046 and R5158 (a hidden or earthed PE terminal is neither spare nor unwired)."""
 
 from typing import Any, NamedTuple
 lazy from pathlib import Path
@@ -105,15 +105,17 @@ def test_a_pe_terminal_under_earth_draws_its_symbol_beside_wired_devices(shape: 
 
 
 @pytest.mark.rule("G08-POWER")
-def test_a_wired_pe_terminal_hidden_by_hide_pe_is_no_spare(tmp_path: Path) -> None:
+def test_a_wired_or_earthed_pe_terminal_under_hide_pe_gets_no_finding(tmp_path: Path) -> None:
     toml = tmp_path / "fransys.toml"
     toml.write_text("[export]\nhide_pe = true\n")
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    pe = d.terminal_strip("PE", "DEMO-TB-PE-2.5", 1)
+    pe = d.terminal_strip("PE", "DEMO-TB-PE-2.5", 4)
     m1 = d.device("M1", "DEMO-MOTOR-4KW")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
     w1.core(GNYE, pe[1].outer, m1.motor.PE)
-    fr.earth(pe[1].outer)
+    fr.series(pe[1].inner, pe[2].inner, wire=(GNYE, 1.5))
+    fr.earth(pe[1], pe[3])
     result = fr.build(d, unit_document(cab), settings=fr.settings(toml))
-    assert not [f for f in result.findings if f.code == "SPARE_TERMINALS"]
+    found = [f.message for f in result.findings if "M1" not in f.message and "W1" not in f.message]  # every code that can name PE
+    assert found == ["item -PE has no part: its functions are not checked", "1 spare terminals are in the terminal list, not drawn: strips PE"]

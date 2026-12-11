@@ -1,0 +1,59 @@
+# The docs site nav, its one home (docs-site design DS3): tabs, then sidebar groups, then pages.
+# An item is a page path (labelled by the page's H1) or a group of pages; groups do not nest.
+# `internal/scripts/build_site.py` writes the nav from it, and `tests/test_guide_examples.py` takes
+# its guide pages from it. The home page `index.md` is behind the logo, not a tab.
+
+[[tab]]
+title = "Start"
+items = ["guide/get-started.md", "guide/examples.md", "guide/AGENTS.md"]
+
+[[tab]]
+title = "Guides"
+items = [
+  "guide/index.md",
+  { group = "Parts", pages = ["guide/parts.md", "guide/part-file-fields.md"] },
+  { group = "Write a design", pages = ["guide/authoring.md", "guide/plc-channels.md", "guide/series.md", "guide/detail.md", "guide/units.md", "guide/board-units.md", "guide/documents.md"] },
+  { group = "Build and release", pages = ["guide/build.md", "guide/release-baseline.md"] },
+  { group = "Read a model", pages = ["guide/reading.md", "guide/readability.md"] },
+  { group = "Outputs", pages = ["guide/kicad.md", "guide/overview.md"] },
+]
+
+[[tab]]
+title = "Concepts"
+items = ["guide/drawing.md", "guide/ordering.md", "guide/drawn-ledger.md"]
+
+[[tab]]
+title = "Reference"
+items = [
+  { group = "API", pages = ["api/index.md"] },
+  { group = "Keywords", pages = ["guide/keywords.md", "guide/keywords-design.md", "guide/keywords-handles.md", "guide/keywords-output.md", "guide/keywords-connections.md", "guide/layout-numbers.md"] },
+  "guide/settings.md",
+  { group = "Part files", pages = ["contracts/part-file.md", "contracts/part-file-connectors.md", "guide/part-names.md"] },
+  { group = "Read side", pages = ["guide/reading-rows.md", "guide/reading-records.md"] },
+  { group = "Finding codes", pages = [
+    "guide/findings.md",
+    "guide/findings-validators.md",
+    "guide/findings-build.md",
+    "guide/findings-release.md",
+    "guide/findings-render.md",
+    "guide/findings-wires.md",
+    "guide/findings-pdf.md",
+    "guide/findings-kicad.md",
+    "guide/findings-parts.md",
+  ] },
+  { group = "Drawing rules", pages = ["rules/rules.md"] },
+  "rules/terms.md",
+]
+
+[[tab]]
+title = "Examples"
+items = ["examples/index.md"]
+
+[[tab]]
+title = "Releases"
+items = [
+  "guide/moving-to-0.24.md",
+  { group = "0.23", pages = ["guide/moving-to-0.23.md", "guide/new-in-0.23.md"] },
+  "guide/moving-to-0.22.md",
+  "roadmap.md",
+]

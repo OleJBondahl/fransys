@@ -1,8 +1,9 @@
 # Demo skid
 
-A cabinet design of a small plant skid, drawn from `examples/demo-parts` only: a 3-pole mains
-breaker feeding a terminal strip, three fan starters, a PLC, and sixteen valve relays behind one
-breaker whose contacts read back into a digital input module. Every part, name and value is invented.
+A cabinet design of a small plant skid, drawn from `examples/demo-parts` only: a 400 V supply on
+incoming terminals, a 3-pole mains breaker feeding a terminal strip, three fan starters with
+earthed motors, a PLC, and sixteen valve relays behind one breaker whose contacts read back into a
+digital input module. Every part, name and value is invented.
 
 `skid.py` has one unit, `skid`, and `design()`, which adds the unit as `U1` to a cabinet design and returns it with its cabinet document, so every tag prints under `U1`. It is
 written as a consumer writes: `import fransys as fr`, `fr.series` for the current paths, and

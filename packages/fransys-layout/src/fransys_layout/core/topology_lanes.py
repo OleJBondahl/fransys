@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from fransys_model.kernel import natural_key
 
-from .flow_values import Cell
+from .flow_values import Cell, facing
 from .geometry import lane_extent, pin_xy
 from .topology_chains import Node, cells_of, group_columns
 from .topology_fans import LaneDraft
@@ -46,7 +46,7 @@ def lanes_of(
         (PinRef(elems[a.elem].sym, a.bottom or ""), PinRef(elems[b.elem].sym, b.top or ""))
         for path, cells in zip(paths, made, strict=True)
         for (a, b), (ca, cb) in zip(pairwise(path), pairwise(cells), strict=False)
-        if not (ca.bottom_pin and cb.top_pin)
+        if not facing(ca, cb)
     ]
 
     for group in group_columns(paths, elems):

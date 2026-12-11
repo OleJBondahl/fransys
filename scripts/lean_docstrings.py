@@ -55,7 +55,6 @@ lean_ceilings = _load("fransys_lean_ceilings", "lean_ceilings.py")
 ci_gates = _load("fransys_ci_gates", "ci_gates.py")
 
 DEFAULT_SURFACE_DOCSTRING_LINES_LIMIT = 15
-DEFAULT_DOCSTRING_LINES_LIMIT = 5
 FIELD_CASE_MODULE_DOCSTRING_LINES = 3  # a field-case module docstring (decision 0087, R677)
 
 _DEF_TYPES = (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
@@ -248,12 +247,12 @@ def _walk(root: Path) -> Iterable[tuple[Path, str, ast.Module, bool]]:
             yield path, path.relative_to(root).as_posix(), lean_surface.module_tree(path), is_test
 
 
-def _cap(rel: str, qualname: str) -> int:
-    """The line cap of one docstring: 3 for a field-case module docstring, else 5."""
-    return FIELD_CASE_MODULE_DOCSTRING_LINES if qualname == "<module>" and rel.startswith("tests/field_cases/") else DEFAULT_DOCSTRING_LINES_LIMIT
+def _cap(rel: str, qualname: str, limit: int) -> int:
+    """The line cap of one docstring: 3 for a field-case module docstring, else `limit`."""
+    return FIELD_CASE_MODULE_DOCSTRING_LINES if qualname == "<module>" and rel.startswith("tests/field_cases/") else limit
 
 
-def measure_docstring_lines(root: Path, surface: frozenset[str]) -> dict[str, int]:
+def measure_docstring_lines(root: Path, surface: frozenset[str], limit: int) -> dict[str, int]:
     """Every non-surface docstring under `packages/*/src` and the test trees over its cap (`_cap`).
 
     Keyed `f"{path}::{qualname}"`, matching `lean_ceilings`'s per-function site shape. `surface`
@@ -269,18 +268,18 @@ def measure_docstring_lines(root: Path, surface: frozenset[str]) -> dict[str, in
             if site in surface:
                 continue
             lines = lean_surface.docstring_line_count(docstring)
-            if lines > _cap(rel, qualname):
+            if lines > _cap(rel, qualname, limit):
                 measured[site] = lines
     return measured
 
 
-def banned_section_sites(root: Path, surface: frozenset[str]) -> tuple[str, ...]:
+def banned_section_sites(root: Path, surface: frozenset[str], limit: int) -> tuple[str, ...]:
     """Every non-surface docstring at or under the length cap that still has a banned section.
 
     Report-only input (LC3's own text flags this as needing confirmation before it is wired as
-    a gate): a docstring already over `DEFAULT_DOCSTRING_LINES_LIMIT` and carrying a banned
-    section is covered by `measure_docstring_lines`'s own ceiling already, so this returns only
-    the genuinely new case -- short (`<= DEFAULT_DOCSTRING_LINES_LIMIT` lines) and still banned.
+    a gate): a docstring already over `limit` and carrying a banned section is covered by
+    `measure_docstring_lines`'s own ceiling already, so this returns only the genuinely new
+    case -- short (`<= limit` lines) and still banned.
     """
     sites: list[str] = []
     for _path, rel, tree, is_test in _walk(root):
@@ -289,7 +288,7 @@ def banned_section_sites(root: Path, surface: frozenset[str]) -> tuple[str, ...]
             if site in surface:
                 continue
             lines = lean_surface.docstring_line_count(docstring)
-            if lines > _cap(rel, qualname):
+            if lines > _cap(rel, qualname, limit):
                 continue
             text_lines = cast("str", docstring.value).splitlines()
             if any(_BANNED_SECTION_RE.match(line.strip()) for line in text_lines):

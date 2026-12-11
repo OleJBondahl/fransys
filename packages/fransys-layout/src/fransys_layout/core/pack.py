@@ -61,7 +61,7 @@ def attachments(cols: tuple[Column, ...], blocks: Mapping[str, Block]) -> Attach
 
     Only a column a card block lists: a spilled column (CARD_OVERFULL) places as a free column.
     """
-    holder = {c: b.anchor for b in blocks.values() if b.is_card for c in b.columns}
+    holder = {c: b.anchor for b in blocks.values() if b.holds_box for c in b.columns}
     out: Attached = {}
     for c in cols:
         first = next(_boxpin_ends(c, holder), None)
@@ -83,7 +83,7 @@ def lane_pins(cols: tuple[Column, ...], blocks: Mapping[str, Block]) -> LanePins
     A two-lane column stands on both card pins, so the pin pitch is the lane offset. A further
     pin at an offset the column already stands on is left to the card's pitch (R391).
     """
-    holder = {c: b.anchor for b in blocks.values() if b.is_card for c in b.columns}
+    holder = {c: b.anchor for b in blocks.values() if b.holds_box for c in b.columns}
     out: LanePins = {}
     for c in cols:
         ends = list(_boxpin_ends(c, holder))

@@ -24,6 +24,7 @@ sys.modules[_spec.name] = lean_code_gates
 _spec.loader.exec_module(lean_code_gates)
 
 lean_ceilings = lean_code_gates.lean_ceilings
+LIMITS = lean_ceilings.load_ceilings(ROOT / "ceilings.toml").limits
 
 
 def _write(path: Path, content: str) -> None:
@@ -60,7 +61,7 @@ def test_measure_ruff_sections_maps_qualnames_without_collision(tmp_path: Path) 
         + 'class Foo:\n    """Fixture class."""\n\n'
         + _statement_function("method", 17, indent="    ", params="self"),
     )
-    sections = lean_code_gates.measure_ruff_sections(tmp_path)
+    sections = lean_code_gates.measure_ruff_sections(tmp_path, LIMITS)
     measured = sections["statements"]
 
     assert measured == {
@@ -77,7 +78,7 @@ def test_measure_ruff_sections_wired_through_check(tmp_path: Path) -> None:
     module = tmp_path / "packages" / "fakepkg" / "src" / "mod.py"
     _write(module, '"""Fixture module."""\n\n\n' + _statement_function("over_limit", 16))
 
-    measured = lean_code_gates.measure_ruff_sections(tmp_path)["statements"]
+    measured = lean_code_gates.measure_ruff_sections(tmp_path, LIMITS)["statements"]
     assert measured == {"packages/fakepkg/src/mod.py::over_limit": 16}
 
     violations = lean_ceilings.check(measured, ceilings={}, limit=15)
@@ -100,10 +101,19 @@ def test_measure_ruff_sections_ignores_the_projects_per_file_ignores(tmp_path: P
     _write(src / "stmts.py", '"""Fixture."""\n\n\n' + _statement_function("long_one", 16))
     _write(src / "cx.py", '"""Fixture."""\n\n\n' + _complexity_function("branchy", 8))
 
-    sections = lean_code_gates.measure_ruff_sections(tmp_path)
+    sections = lean_code_gates.measure_ruff_sections(tmp_path, LIMITS)
 
     assert sections["statements"] == {"packages/fakepkg/src/stmts.py::long_one": 16}
     assert sections["complexity"] == {"packages/fakepkg/src/cx.py::branchy": 9}
+
+
+def test_measure_ruff_sections_follows_the_limits_it_is_given(tmp_path: Path) -> None:
+    """The thresholds are the caller's `ceilings.toml` values: complexity 9 is over 8, not over 9."""
+    shutil.copy(ROOT / "pyproject.toml", tmp_path / "pyproject.toml")
+    _write(tmp_path / "packages" / "fakepkg" / "src" / "cx.py", '"""Fixture."""\n\n\n' + _complexity_function("branchy", 8))
+
+    assert lean_code_gates.measure_ruff_sections(tmp_path, LIMITS)["complexity"] == {"packages/fakepkg/src/cx.py::branchy": 9}
+    assert lean_code_gates.measure_ruff_sections(tmp_path, {**LIMITS, "complexity": 9})["complexity"] == {}
 
 
 def test_measure_ruff_sections_fails_when_the_call_fails_without_findings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -118,7 +128,7 @@ def test_measure_ruff_sections_fails_when_the_call_fails_without_findings(tmp_pa
     monkeypatch.setattr(lean_code_gates.subprocess, "run", lambda *_a, **_k: failed)
 
     with pytest.raises(RuntimeError, match="no parsed finding"):
-        lean_code_gates.measure_ruff_sections(tmp_path)
+        lean_code_gates.measure_ruff_sections(tmp_path, LIMITS)
 
 
 # --- Check 2: the noqa/ty:ignore reason rule ------------------------------------------------

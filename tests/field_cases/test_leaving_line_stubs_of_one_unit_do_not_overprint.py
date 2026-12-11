@@ -43,7 +43,7 @@ def _stubs(built: fr.BuildResult) -> list[tuple[Any, Box]]:
         (page, _box(m, height))
         for page, drawing in drawn_pages(built.model).items()
         for m in markers_in(drawing)
-        if ref_texts(m)[0].endswith("-CSC-DI")
+        if ref_texts(m)[0].split(":")[0].endswith("-CSC-DI")
     ]
 
 

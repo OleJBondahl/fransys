@@ -31,10 +31,12 @@ LEFT_OUT = {
     "marker_facing",
 }
 # The general `[layout]` keys the el conventions take: text values (R338 phase 2).
-GENERAL = {"step", "pad"}
+GENERAL = {"step", "pad", "end_bias", "label"}
 LAYOUT_VALUES = {
     "step": 8,
     "pad": 2,
+    "end_bias": {"SUPPLY": -1, "GROUND": 1, "PE": 1},
+    "label": {"far_rung": False, "group": {"terminal": {"far_rung": True}}},
     "margin": [16, 16],
     "wire_min": 8,
     "box_gap": 8,

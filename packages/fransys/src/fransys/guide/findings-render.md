@@ -1,10 +1,12 @@
-# Finding codes: layout and render
+# Layout and render
 
 > Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
 
 Codes the layout, placement and page checks of the drawing stage emit. The wire and connection codes are in [`findings-wires.md`](findings-wires.md). Who acts is explained in [`findings.md`](findings.md).
 
 A drawing set whose layout failed and drew nothing complete (PLACEMENT_PROBLEM, or an ERROR that stops its drawing) is not checked; every complete set is, and fr.write still refuses.
+
+## Stage `render`
 
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -55,7 +57,12 @@ A drawing set whose layout failed and drew nothing complete (PLACEMENT_PROBLEM, 
 | TITLE_BLOCK_NO_ROOM | WARNING | render | consumer | The sheet format's title-block band is under the required 20mm, or its title block is under the required 97.5mm wide. | Use a sheet format with a taller title-block band or a wider title block. Write: [paper] default = "A2" in the settings file, passed as fr.build(settings=fr.settings(path)) |
 | TITLE_BLOCK_STACK_OVERLAP | ERROR | render | consumer | The profile's text height needs a taller title-block band than the sheet format has, so a title-block label overlaps its value. | Use a sheet format whose title-block band is at least the named height, or the house text height. Write: [paper] default = "A2" in the settings file, passed as fr.build(settings=fr.settings(path)) |
 | TITLE_BLOCK_TEXT_OVERFLOW | WARNING | render | consumer | A one-line title-block field (title, number, customer, revision, date, author, page title, scope or sheet counter) does not fit its cell. | Shorten the field the message names. Write: d.project(title=<shorter text>, number=<number>, customer=<shorter text>, revision=<n>, author=<shorter text>) for the title, number, customer, revision or author, or d.group(<name>, <shorter text>) for a page title: the text of a block the page draws. |
-| UNKNOWN_SYMBOL_KEY | ERROR | el | consumer | A function's chosen symbol key is not in the installed symbol library; it is drawn as a generic box. | Fix the symbol key of <subject> in its rule, choice or part data, or install a library version that has it. Write: symbol = '<symbol>' in the part file. |
 | UNPRINTED_SET | ERROR | render | consumer | A drawing set has pages but no document prints it, so its items are not in any export. | Add a document for the set's unit or location, passing its handle as the subject, or nest the unit in one that has one. A unit whose own release prints it is placed with d.add(<unit>, <tag>, from_release=True). A by-others set prints on the SYSTEM document: add one, fr.document(fr.DocumentPreset.SYSTEM, ...) with d.project(...). Write: fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover) |
 | WHERE_TEXT_FAR | WARNING | render | Fransys | A where-text stands farther from the text before it than one line pitch, the distance the stack guarantees. | No call clears this: a Fransys layout limit, tracked in KI-1516. |
 | WIDER_THAN_PAGE | ERROR | render | consumer | A row of columns is wider than the page even at its closest spacing. The message names the drawing set, the page, the row and the devices standing in it, and the overflow in G. | Split the device over two units, or choose paper A2. Write: [paper] default = "A2" in the settings file, passed as fr.build(settings=fr.settings(path)). |
+
+## Stage `el`
+
+| Code | Severity | Stage | Who acts | Meaning | Fix |
+| --- | --- | --- | --- | --- | --- |
+| UNKNOWN_SYMBOL_KEY | ERROR | el | consumer | A function's chosen symbol key is not in the installed symbol library; it is drawn as a generic box. | Fix the symbol key of <subject> in its rule, choice or part data, or install a library version that has it. Write: symbol = '<symbol>' in the part file. |

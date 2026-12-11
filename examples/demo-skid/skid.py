@@ -33,8 +33,12 @@ def supply(d: fr.Design, terminals: int) -> tuple[Handle, Handle]:
 def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Handle]]:
     """Groups G1 and G2: the mains breaker, its strip, and one fan starter per strip row."""
     with d.group("G1", "Mains"):
+        x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
+        d.ac_supply("400V", 230, x1[1], x1[2], x1[3])
         q0 = d.device("Q1", "DEMO-MCB-3P")
         x3 = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN", 3 * STARTERS)
+        for pole in (1, 2, 3):
+            fr.series(x1[pole], q0.element[str(2 * pole - 1)], wire=POWER)
     made = []
     breakers = [n for n in range(3, 4 + STARTERS) if n != VALVE_BREAKER][:STARTERS]
     first_overload = max(13, breakers[-1] + 1)  # the overloads follow the breakers at any size
@@ -53,6 +57,7 @@ def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Han
                     fr.series(x3[3 * s + pole - 3].inner, x3[3 * s + pole].inner, wire=POWER)
                     # a series from a strip leaves inner; the fuse is fed from the outer side
                     fr.series(x3[3 * s + pole].outer, f.element[str(2 * pole - 1)], wire=POWER)
+            fr.earth(mo.motor["PE"])
             fr.series(live, q.aux, h.lamp, rail, wire=CONTROL)
             fr.series(q.coil, rail, wire=CONTROL)
             made.append((q, ol))
@@ -68,10 +73,10 @@ def valves(d: fr.Design, live: Handle, rail: Handle, chans: list[Handle]) -> lis
         fr.series(f8.element, feed, wire=CONTROL)
         relays = [d.device(f"K{i + 4}", "DEMO-RLY-2CO-24") for i in range(VALVES)]
     with d.group("G5", "Valves"):
-        lamps = [d.device(f"Y{i + 4}", "DEMO-LAMP-24") for i in range(VALVES)]
-    for i, (k, y) in enumerate(zip(relays, lamps, strict=True)):
+        solenoids = [d.device(f"Y{i + 4}", "DEMO-VALVE-24") for i in range(VALVES)]
+    for i, (k, y) in enumerate(zip(relays, solenoids, strict=True)):
         fr.series(chans[STARTERS + i], k.coil, rail, wire=CONTROL)
-        fr.series(feed, k.co_1.make, y.lamp, rail, wire=CONTROL)
+        fr.series(feed, k.co_1.make, y.coil, rail, wire=CONTROL)
     return relays
 
 

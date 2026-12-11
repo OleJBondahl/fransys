@@ -1,0 +1,14 @@
+schema = 2
+
+[part]
+mpn = "CP-CABLE-4"
+manufacturer = "Demo"
+description = "Four-core cable"
+category = "cable"
+class_code = "W"
+
+[cable_product]
+core_count = 4
+core_colours = ["BK1", "BK2", "BK3", "BK4"]
+cross_section_mm2 = "0.5"
+shielded = false

@@ -392,7 +392,7 @@ def overfull(height: int) -> CutResult:
 def spilled_of(result: CutResult) -> tuple[list[str], list[str]]:
     """The columns of the card of A1 and the columns that left it, as the blocks stage made them."""
     (unit,) = result.blocks
-    card = [c for b in unit.blocks if b.kind == "card" for c in b.columns]
+    card = [c for b in unit.blocks if b.kind == "box" for c in b.columns]
     return card, [c for b in unit.blocks if b.kind == "column" for c in b.columns]
 
 

@@ -200,7 +200,7 @@ def _row_graph(g: Graph, r: int, env: PageEnv, rooms: Mapping[Step, int], free: 
         if col in env.attach:
             _attach_y(g, env.pcs[col], env, rooms, (above, col in slack or any(b.trunk for b in env.columns[col].box_pins)))
     for b in row.blocks:
-        if env.blocks[b].is_card:
+        if env.blocks[b].holds_box:
             box = env.blocks[b].anchor or ""
             _held(g, r, env, box_y_node(box), held(env.syms[box].footprint, env.options))
 

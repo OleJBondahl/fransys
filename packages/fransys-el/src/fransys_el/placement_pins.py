@@ -34,9 +34,6 @@ __all__ = ["box_of", "narrows", "nodes_of", "pins_of", "shape_of", "symbol_of"]
 
 EDGE = ("N", "S")
 
-#: Where a power pin prefers its chain end: supply to the head, ground and PE to the foot.
-END_BIAS = {"SUPPLY": -1, "GROUND": 1, "PE": 1}
-
 #: A rail whose potential no supply ranks draws below every ranked one.
 UNRANKED = 1000
 
@@ -116,7 +113,7 @@ def _bias(env: Env, port: Id[Port] | None, power: Mapping[Id[Port], PowerKind]) 
     if port is None or port not in power:
         return 0, 0
     rank = port_potential_rank(env.model, port)
-    return END_BIAS[power[port].name], UNRANKED if rank is None else rank
+    return env.conventions.end_bias[power[port].name], UNRANKED if rank is None else rank
 
 
 def box_of(env: Env, pick: Pick, pins: tuple[Pin, ...], *, turn: bool = False) -> BoxSpec | None:

@@ -18,7 +18,6 @@ from fransys_model.kernel import render_id
 from .drawn_identity import net_text
 from .placement_markers import ARROW
 from .placement_views import marker_boxes
-from .ref_tints import REF_TINTS
 
 if TYPE_CHECKING:
     from electrical_symbols import Library
@@ -29,7 +28,7 @@ if TYPE_CHECKING:
 __all__ = ["drawn_marker"]
 
 
-def drawn_marker(model: Model, record: LinkMarker, library: Library) -> DrawnSymbol:
+def drawn_marker(model: Model, record: LinkMarker, library: Library, tints: tuple[str, ...]) -> DrawnSymbol:
     """The marker symbol of `record`'s kind, turned to its facing, with its derive text."""
     slot = reference_slot(model, record)
     side = cast("Side", record.facing).name  # a link marker always stores its facing
@@ -53,7 +52,7 @@ def drawn_marker(model: Model, record: LinkMarker, library: Library) -> DrawnSym
         orient=orient,
         slots=((MARKER_SLOT, text),),
         stretch=stretch,
-        tint=None if slot is None else REF_TINTS[slot],
+        tint=None if slot is None else tints[slot],
         outline=Box(record.x + body.x, record.y + body.y, body.w, body.h),
         ports=(record.port.value,),
         net=net_text(model, record.port),

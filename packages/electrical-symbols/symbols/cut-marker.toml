@@ -6,14 +6,14 @@ status = "unverified"
 reference = { standard = "IEC 60617", number = "cut-marker" }
 
 elements = [
-  { polyline = [[0, 0], [1, -1], [6, -1], [6, 1], [1, 1]], closed = true },
+  { polyline = [[0, 0], [1, -1], [1.75, -1], [1.75, 1], [1, 1]], closed = true },
 ]
 
-stretch = [{ axis = "x", at = 3.5 }, { axis = "y", at = 0 }]
+stretch = [{ axis = "x", at = 1.375 }, { axis = "y", at = 0 }]
 
 lint_allow = [
-  { rule = "slot-overlap-body", reason = "the reference text box does not rotate and is wider than the flag is tall; the marker is drawn unrotated and the text stays inside the outline" },
+  { rule = "slot-overlap-body", reason = "the reference text sits inside the flag outline; the marker is drawn unrotated and the outline stretches on x to hold the text" },
 ]
 
 [slots]
-partner = { at = [1.25, 0], side = "E", box = [4.5, 1] }
+partner = { at = [1.25, 0], side = "E", box = [0.25, 1] }

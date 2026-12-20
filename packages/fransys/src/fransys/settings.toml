@@ -25,6 +25,8 @@ frame_rows = 8
 
 [look]
 ref_tints = ["#ffc0aa", "#85e7cd", "#e4c0ff", "#efcc83", "#80e1fe", "#ffbad4", "#bbdf99", "#bbd1ff"]
+ink = "black"  # cable blocks print this on white
+muted = "grey"  # a not-installed thing is drawn in this colour
 
 [pdf]
 list_share_pct = 40  # a list page's column, percent of the content width (pdf-0026, L1)
@@ -32,6 +34,14 @@ list_gutter_pct = 20  # the gap between its two columns, same unit
 page_margin_mm = 5  # the padding of a non-drawing page inside the content box
 cable_run_header_mm = 11  # a cable run page's extra top margin: the part line and a 4 mm gap below it (pdf-0021)
 bridge_column_mm = 15  # the terminal list's Bridge column width
+cable_block_gap_mm = 4  # between cable blocks in a run page column
+cable_header_ascent_mm = 4  # a run page header's gap above the content box
+cover_gap_mm = 5  # the cover table's gap below the text once the two no longer fit one page
+
+[reports]
+ring_out_widths = [5, 8, 24, 24, 14, 9, 7, 10, 12, 26, 26]  # the ring-out sheet's column widths, in characters
+ring_out_ok_fill = "#C6EFCE"  # the Status cell of an OK join
+ring_out_wrong_fill = "#FFC7CE"  # the Status cell of a Wrong join
 
 # Stroke widths in mm and dash patterns in mm: library data a consumer may replace key by key. Every
 # dash number is a float, so the merge reads a list of numbers (symdef prints them, SYMDEF-DATA).
@@ -47,8 +57,7 @@ long = [4.0, 1.0]
 
 [reference]
 page_prefix = "p"  # opens a page in a reference, "p3"
-cell_sep = ":"  # between the page and the cell, "p3:A1"
-width_sample = "/99.99"  # a width stand-in for the contact-table and cross-reference column
+cell_sep = ":"  # between the page and the cell, "p3:1A"
 
 [frame]
 row_labels = "letters"  # the frame rows A, B, C
@@ -64,9 +73,6 @@ port_join = " "  # between port tails
 [wire_label]
 separator = " "  # between the two ends of a wire label
 show_ends = true  # print both ends
-
-[harness]
-branch_sep = "."  # a branch of a harness line, "-W13.n"
 
 [title_block]
 fields = ["title", "number", "revision", "revision_date", "customer", "author", "page_title", "scope", "page"]
@@ -139,6 +145,11 @@ field = "bridged_run"
 pdf = "head_bridged_run"
 csv = "csv_bridged_run"
 
+[[lists.terminal.columns]]
+field = "feed_through"
+pdf = "csv_feed_through"  # not in `pdf_columns`: no heading word of its own
+csv = "csv_feed_through"
+
 
 [[lists.plc.columns]]
 field = "pin"
@@ -170,6 +181,9 @@ field = "wired_to"
 pdf = "head_wired_to"
 csv = "csv_wired_to"
 
+
+[lists.bom]
+supplier = ""  # the supplier whose own part number the `supplier_part_number` column prints; "" prints none
 
 [[lists.bom.columns]]
 field = "mpn"
@@ -245,7 +259,7 @@ csv = "csv_description"
 
 
 [lists.connectors]
-pdf_columns = ["marking", "net", "mate_port_designation", "ends"]
+pdf_columns = ["marking", "net", "ends"]
 
 [[lists.connectors.columns]]
 field = "designation"
@@ -268,11 +282,6 @@ pdf = "head_gender"
 csv = "csv_gender"
 
 [[lists.connectors.columns]]
-field = "mate_designation"
-pdf = "head_mate_designation"
-csv = "csv_mate_designation"
-
-[[lists.connectors.columns]]
 field = "marking"
 pdf = "pin"
 csv = "csv_marking"
@@ -281,11 +290,6 @@ csv = "csv_marking"
 field = "net"
 pdf = "head_net"
 csv = "csv_net"
-
-[[lists.connectors.columns]]
-field = "mate_port_designation"
-pdf = "mate"
-csv = "csv_mate_port_designation"
 
 [[lists.connectors.columns]]
 field = "ends"
@@ -418,7 +422,6 @@ side_a = "Side A"
 side_b = "Side B"
 wire_from = "from"
 pin = "Pin"
-mate = "Mate"
 designation = "Designation"
 mpn = "MPN"
 description = "Description"
@@ -462,7 +465,7 @@ connector_list = "Connector list"
 wire_label_list = "Wire label list"
 designation_list = "Designation list"
 cable_list = "Cable list"
-bom = "BOM"
+parts_list = "Parts list"
 cabinet_schematic = "Cabinet schematic"
 system = "System"
 continued = "(cont.)"
@@ -505,6 +508,7 @@ csv_internal_ends = "side_a"
 csv_external_ends = "side_b"
 head_bridged_run = "Bridged run"
 csv_bridged_run = "bridged_run"
+csv_feed_through = "feed_through"
 csv_pin = "pin"
 head_channel_name = "Channel name"
 csv_channel_name = "channel_name"
@@ -527,6 +531,8 @@ head_count = "Count"
 csv_count = "count"
 head_designations = "Designations"
 csv_designations = "designations"
+head_supplier_part_number = "Supplier part number"
+csv_supplier_part_number = "supplier_part_number"
 head_from = "From"
 head_to = "To"
 csv_to = "to"
@@ -544,12 +550,9 @@ head_pincount = "Pincount"
 csv_pincount = "pincount"
 head_gender = "Gender"
 csv_gender = "gender"
-head_mate_designation = "Mate designation"
-csv_mate_designation = "mate_designation"
 csv_marking = "marking"
 head_net = "Net"
 csv_net = "net"
-csv_mate_port_designation = "mate_port_designation"
 csv_ends = "ends"
 head_core_count = "Core count"
 csv_core_count = "core_count"
@@ -572,3 +575,19 @@ head_end_b = "End b"
 csv_end_b = "end_b"
 head_note = "Note"
 csv_note = "note"
+
+# The overview page. The palette is Paul Tol's vibrant scheme (personal.sron.nl/~pault, BSD-3-Clause): a
+# hue is darkened for the light theme or lightened for the dark one until it passes 3:1 against the
+# theme's background (WCAG 1.4.11; `packages/fransys-overview/tests/test_palette.py` computes it).
+[overview]
+palette_background = ["#FFFFFF", "#262B33"]  # light, dark
+palette_hues = [["blue", "#0077BB", "#057ABC"], ["orange", "#E47231", "#EE7733"], ["teal", "#009988", "#009988"], ["magenta", "#EE3377", "#EE3377"], ["cyan", "#2B9DC8", "#33BBEE"], ["yellow", "#9F9235", "#CCBB44"]]  # name, light, dark
+palette_alert = ["red", "#CC3311", "#D04324"]
+palette_neutral = ["grey", "#929292", "#BBBBBB"]
+# The page's own colours: bg, fg, muted, panel, border, accent, line.
+light_css = ["#ffffff", "#1c2b39", "#5b6b7a", "#f4f6f8", "#c3ccd5", "#d9480f", "#4b5966"]
+dark_css = ["#262b33", "#e6ebf0", "#a3afbb", "#2e343d", "#46505c", "#ff9a5c", "#b4bfca"]
+font_px = 14
+search_width_px = 220
+tree_width_px = 230
+detail_width_px = 280

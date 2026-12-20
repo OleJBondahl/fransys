@@ -5,28 +5,33 @@ Each code has a clean drawing that raises nothing and a drawing with one planted
 
 from dataclasses import replace
 from typing import Any
-from unittest.mock import patch
 
+import fransys as fr
 import pytest
 import symdef
+from _drawn_built import netlist, swept
+from _factory import salted
 from conventions_fixtures import house
+from fransys.colours import BU
 from fransys_el import build, lay_out_drawn
 from fransys_el.drawing_invariants import drawing_invariant_findings, page_overlaps
 from fransys_el.drawn_identity import ink_of, inked
-from fransys_el.drawn_netlist import Netlist, _part, drawn_netlist
+from fransys_el.drawn_netlist import _part, drawn_netlist
 from ring_cases import bank_model, box_kit
 
 from electrical_symbols import LIBRARY, drawn_symbol
 from fransys_layout.core import Box, CoreError, Size
 from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText, DrawnWire
-from fransys_model.kernel import Id, Severity, UnionFind, id_namespace
+from fransys_layout.symbols import label_sizes
+from fransys_model.kernel import Id, Severity
 
 PAGE = Id(kind="page", value="page-1")
 
 
 def _portless_part(drawing: Drawing):
     """A page part of planted symbols ("k-a" is no library key): they have no ports. A real build never runs under this."""
-    with patch("fransys_el.drawn_netlist.port_points", return_value=()):
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("fransys_el.drawn_netlist.port_points", lambda *_a, **_k: ())
         return _part(drawing, {}, LIBRARY)
 
 
@@ -40,7 +45,7 @@ def _drawing(*symbols: DrawnSymbol, texts: tuple[DrawnText, ...] = ()) -> dict[I
 
 def _findings(drawings) -> tuple[Any, ...]:
     """The page invariants over drawings with no ports: a Netlist built from their geometry."""
-    return drawing_invariant_findings(Netlist({page: _portless_part(drawing) for page, drawing in drawings.items()}, UnionFind(), {}, {}, {}, {}))
+    return swept(drawing_invariant_findings, netlist({page: _portless_part(drawing) for page, drawing in drawings.items()}))
 
 
 def _codes(drawings) -> list[str]:
@@ -153,7 +158,7 @@ def test_a_real_build_passes_its_cut_ends_so_a_page_cut_net_is_not_lost(salt, re
     if salt == "-":
         found, drawn, *_ = request.getfixturevalue("bank40")
     else:
-        with id_namespace(salt):
+        with salted(salt):
             found, drawn, *_ = _laid_bank(40)
     assert len(drawn) > 1
     assert [f for f in found if f.code in {"CONNECTION_NOT_DRAWN", "MARKER_UNPLACED"}] == []  # R1506: widen hands every pass's losses to the cut
@@ -179,8 +184,8 @@ def _marker_codes(*wires: tuple[Any, ...], dots: tuple[Any, ...] = (), body: boo
     wired = tuple(DrawnWire(f"w{i}", pts, "signal") for i, pts in enumerate(wires))
     drawing = Drawing(Size(100, 100), tuple(symbols), wired, (), (), "v")
     part = replace(_portless_part(drawing), ports={"P": (10, 12)})
-    net = Netlist({PAGE: part}, UnionFind(), {}, {}, {}, {})
-    return [f.code for f in drawing_invariant_findings(net)]
+    net = netlist({PAGE: part})
+    return [f.code for f in swept(drawing_invariant_findings, net)]
 
 
 def test_a_wire_ending_inside_a_marker_box_raises_wire_over_marker_alone():
@@ -220,7 +225,7 @@ def test_a_wire_through_a_body_that_is_no_marker_is_still_overlap():
     assert _marker_codes(((5, 25), (5, 45)), body=True) == ["OVERLAP"]
 
 
-def _head_codes(*wires: tuple[Any, ...], key: str = "contact-head") -> list[str]:
+def _body_codes(*wires: tuple[Any, ...], key: str = "coil") -> list[str]:
     """The finding codes of a page with a box at (20, 20, 20, 10) of `key` and `wires`."""
     box = Box(20, 20, 20, 10)
     wired = tuple(DrawnWire(f"w{i}", pts, "signal") for i, pts in enumerate(wires))
@@ -228,25 +233,25 @@ def _head_codes(*wires: tuple[Any, ...], key: str = "contact-head") -> list[str]
     return _codes({PAGE: drawing})
 
 
-@pytest.mark.rule("TAG-CORNERS")
-def test_a_wire_sharing_interior_with_a_table_head_raises_overlap_ending_inside_or_across():
-    assert _head_codes(((0, 25), (30, 25))) == ["OVERLAP"]
-    assert _head_codes(((0, 25), (60, 25))) == ["OVERLAP"]
+@pytest.mark.rule("LABEL-LADDER")
+def test_a_wire_sharing_interior_with_a_body_raises_overlap_ending_inside_or_across():
+    assert _body_codes(((0, 25), (30, 25))) == ["OVERLAP"]
+    assert _body_codes(((0, 25), (60, 25))) == ["OVERLAP"]
 
 
-@pytest.mark.rule("TAG-CORNERS")
-def test_a_wire_running_along_a_table_heads_edge_raises_overlap_one_per_wire_and_a_corner_touch_is_clear():
+@pytest.mark.rule("LABEL-LADDER")
+def test_a_wire_running_along_a_bodys_edge_raises_overlap_one_per_wire_and_a_corner_touch_is_clear():
     """R1828, layout-0556: an edge run counts as `core.through` says (R1135, R1164); a zero-length corner touch stays clear (R976, R977)."""
-    assert _head_codes(((0, 20), (60, 20))) == ["OVERLAP"]
-    assert _head_codes(((0, 20), (60, 20)), ((40, 0), (40, 60))) == ["OVERLAP", "OVERLAP"]
-    assert _head_codes(((0, 30), (20, 30)), ((40, 30), (60, 30))) == []
+    assert _body_codes(((0, 20), (60, 20))) == ["OVERLAP"]
+    assert _body_codes(((0, 20), (60, 20)), ((40, 0), (40, 60))) == ["OVERLAP", "OVERLAP"]
+    assert _body_codes(((0, 30), (20, 30)), ((40, 30), (60, 30))) == []
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_diagonal_wire_through_a_body_a_marker_or_a_text_raises_its_finding():
     """R1828: a diagonal segment is the true segment, not a horizontal at its first y."""
-    assert _head_codes(((0, 0), (60, 60))) == ["OVERLAP", "WIRE_NOT_ORTHOGONAL"]
-    assert _head_codes(((0, 40), (20, 30))) == ["WIRE_NOT_ORTHOGONAL"]  # ends at the corner, no length inside
+    assert _body_codes(((0, 0), (60, 60))) == ["OVERLAP", "WIRE_NOT_ORTHOGONAL"]
+    assert _body_codes(((0, 40), (20, 30))) == ["WIRE_NOT_ORTHOGONAL"]  # ends at the corner, no length inside
     assert _marker_codes(((0, 0), (30, 30))) == ["WIRE_OVER_MARKER", "WIRE_NOT_ORTHOGONAL"]
     text = DrawnText("T1", Box(20, 20, 20, 10), "designation", "NW")
     drawing = Drawing(Size(100, 100), (), (DrawnWire("w", ((0, 0), (60, 60)), "signal"),), (text,), (), "v")
@@ -254,7 +259,7 @@ def test_a_diagonal_wire_through_a_body_a_marker_or_a_text_raises_its_finding():
 
 
 def test_a_wire_ending_inside_an_ordinary_body_not_at_its_pin_raises_overlap():
-    assert _head_codes(((0, 25), (30, 25)), key="k-a") == ["OVERLAP"]
+    assert _body_codes(((0, 25), (30, 25)), key="k-a") == ["OVERLAP"]
 
 
 def _dot_page(dot_at: tuple[int, int], pin_at: tuple[int, int]) -> list[str]:
@@ -290,7 +295,7 @@ def test_a_wire_from_its_own_pin_across_its_own_body_raises_overlap_and_one_leav
     def codes(*points: tuple[int, int]) -> list[str]:
         drawing = Drawing(Size(100, 100), (body,), (DrawnWire("w", points, "signal"),), (), (), "v")
         part = replace(_portless_part(drawing), ports={"P": (30, 20)})
-        return [f.code for f in drawing_invariant_findings(Netlist({PAGE: part}, UnionFind(), {}, {}, {}, {}))]
+        return [f.code for f in swept(drawing_invariant_findings, netlist({PAGE: part}))]
 
     assert codes((30, 20), (30, 0)) == []
     assert codes((30, 20), (30, 60)) == ["OVERLAP"]
@@ -339,12 +344,7 @@ def test_the_page_checks_read_the_ink_symdef_measures_not_the_box_the_writer_sta
     twin = replace(mid, id="b", x=50 + ink.w // 2, outline=Box(80, 80, 2, 2))
 
     def codes(*symbols: DrawnSymbol) -> list[str]:
-        return [
-            f.code
-            for f in drawing_invariant_findings(
-                Netlist({PAGE: _part(inked(_drawing(*symbols)[PAGE], LIBRARY), {}, LIBRARY)}, UnionFind(), {}, {}, {}, {})
-            )
-        ]
+        return [f.code for f in swept(drawing_invariant_findings, netlist({PAGE: _part(inked(_drawing(*symbols)[PAGE], LIBRARY), {}, LIBRARY)}))]
 
     assert codes(edge) == ["OUT_OF_PAGE"]
     assert codes(mid, twin) == ["OVERLAP"]
@@ -395,8 +395,42 @@ def test_an_overlap_message_names_each_text_string_and_owner_the_wire_id_and_a_p
     drawing = Drawing(Size(100, 100), (), (wire,), (struck,), (), "v")
     assert page_overlaps(drawing)[0] == ['wire w9 (net n-5) / text "T2" (designation) at (20, 20)']
     through = Drawing(Size(100, 100), (body,), (replace(wire, points=((0, 5), (30, 5))),), (), (), "v")
-    (member,) = (f.message for f in drawing_invariant_findings(Netlist({PAGE: _portless_part(through)}, UnionFind(), {}, {}, {}, {})))
+    (member,) = (f.message for f in swept(drawing_invariant_findings, netlist({PAGE: _portless_part(through)})))
     assert "wire w9 (net n-5) / k-a at (1, 1)" in member
     owner = replace(_symbol("a", Box(1, 1, 10, 10)), slots=(("marking.x", "PE1"),), slot_ink=(("marking.x", Box(20, 20, 6, 2)),))
     (slot_member,) = page_overlaps(_drawing(owner, _symbol("b", Box(22, 19, 10, 10)))[PAGE])[0]
     assert slot_member == 'text "PE1" (SLOT, owner a) at (20, 20) / k-b at (22, 19)'
+
+
+@pytest.mark.rule("KEEP-OUT")
+def test_a_placed_marker_carries_the_ink_symdef_measures_of_its_text_so_a_wire_across_it_raises_wire_over_marker_alone():
+    """MARKER-OFF-WIRE (R3752): a marker's slot ink is its measured text box; a wire on it is WIRE_OVER_MARKER's."""
+    _, _, drawn = lay_out_drawn(model := bank_model(40), kit := box_kit(model), build(model, kit, house(), LIBRARY)[0], house(), LIBRARY)
+    markers = [s for d in drawn.values() for s in d.symbols if s.slots and s.net]
+    assert markers
+    assert all(s.slot_ink and s.slot_ink[0][0] == s.slots[0][0] for s in markers)
+    marker = markers[0]
+    box = marker.slot_ink[0][1]
+    wire = DrawnWire(id="w", points=((box.x - 5, box.y + box.h // 2), (box.x + box.w + 5, box.y + box.h // 2)), style="wire", net="n")
+    drawing = Drawing(Size(10_000, 10_000), (marker,), (wire,), (), (), "v")
+    assert page_overlaps(drawing)[0] == []
+    part = replace(_portless_part(drawing), ports={})
+    codes = [f.code for f in swept(drawing_invariant_findings, netlist({PAGE: part}))]
+    assert codes == ["WIRE_OVER_MARKER"]
+
+
+@pytest.mark.rule("TEXT-BOX-MEASURED")
+def test_a_tags_drawn_box_is_the_block_placement_sized_for_its_lines(tmp_path):
+    """Placement reserves `label_sizes` of the tag (`-R1` over `10k`); the TAG box checks read is that block, not one line of the joined string."""
+    d = fr.design("demo_parts", location="C1")
+    cab = d.location("C1", "Cabinet")
+    resistor, relay = d.device("R1", "DEMO-RES-10K"), d.device("K1", "DEMO-RLY-2CO-24")
+    fr.series(resistor.resistor["1"], relay.coil["A1"], wire=(BU, 0.5))
+    fr.series(resistor.resistor["2"], relay.coil["A2"], wire=(BU, 0.5))
+    (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
+    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
+    tags = [t for drawing in result.drawings.values() for t in drawing.texts if t.kind == "TAG"]
+    assert any("\n" in t.text for t in tags)
+    for t in tags:
+        size = label_sizes(LIBRARY, t.text, house().text_height)
+        assert (t.box.w, t.box.h) == ((size.h, size.w) if t.turned else (size.w, size.h)), t.text

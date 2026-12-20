@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Protocol, cast, get_args, get_t
 
 import elecdef
 import refdef
-from elecdef import connector, pins, plc, supply, terminal, vocab
+from elecdef import connector, plc, supply, terminal_block, terminals, vocab
 
 from .errors import ValueTypeError
 from .ids import Id
@@ -19,11 +19,14 @@ from .registry import (
     register_value_alias,
     register_value_class,
 )
+from .schema import cached_field_info
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from _typeshed import DataclassInstance
+
+    from .schema import FieldInfo
 
 
 class ValueRecord(Protocol):
@@ -51,7 +54,7 @@ MAX_EXPONENT = 1000
 # The family libraries' value classes (decision model-0370). Every class and enum named in a
 # door's `__all__` is registered here, once: enums are stored by member name, as `Unit` has tuple
 # values, and the tag is the door and the name, so `elecdef.Issue` and `refdef.Issue` differ.
-_FAMILY_DOORS = (elecdef, vocab, connector, pins, terminal, plc, supply, refdef)
+_FAMILY_DOORS = (elecdef, vocab, connector, terminals, terminal_block, plc, supply, refdef)
 
 
 def register_enum[E: Enum](cls: type[E]) -> type[E]:
@@ -81,10 +84,11 @@ for _door in _FAMILY_DOORS:
         _register(getattr(_door, _name), f"{_door.__name__}.{_name}")
 
 
-def check_value(value: object, *, path: tuple[str, ...] = ()) -> None:
+def check_value(value: object, specs: dict[type, FieldInfo], *, path: tuple[str, ...] = ()) -> None:
     """Raise `ValueTypeError` for anything outside the closed set in design/kernel-records.md 5.1.
 
     `path` names where `value` sits in the containing structure; a `@record` may not be nested.
+    `specs` is the caller's one `{class: FieldInfo}` memo, so each `@value` class resolves once.
     """
     kind = type(value)
     if kind is int:
@@ -96,18 +100,18 @@ def check_value(value: object, *, path: tuple[str, ...] = ()) -> None:
     elif isinstance(value, Enum):
         _check_enum(value, path)
     else:
-        _check_container(value, path)
+        _check_container(value, specs, path)
 
 
-def _check_container(value: object, path: tuple[str, ...]) -> None:
+def _check_container(value: object, specs: dict[type, FieldInfo], path: tuple[str, ...]) -> None:
     kind = type(value)
     if kind in (tuple, frozenset):  # a frozenset has no order: its index only names the item
         for index, item in enumerate(cast("tuple[object, ...]", value)):
-            check_value(item, path=(*path, str(index)))
+            check_value(item, specs, path=(*path, str(index)))
     elif kind is frozendict:
-        _check_frozendict(cast("frozendict[Any, Any]", value), path)
+        _check_frozendict(cast("frozendict[Any, Any]", value), specs, path)
     elif is_value_class(kind):
-        _check_value_record(cast("DataclassInstance", value), path)
+        _check_value_record(cast("DataclassInstance", value), specs, path)
     else:
         raise _reject(path, f"{kind.__name__} is not an allowed value type")
 
@@ -136,17 +140,17 @@ def _check_enum(member: Enum, path: tuple[str, ...]) -> None:
             _check_int(member.value, path)
 
 
-def _check_frozendict(mapping: frozendict[Any, Any], path: tuple[str, ...]) -> None:
+def _check_frozendict(mapping: frozendict[Any, Any], specs: dict[type, FieldInfo], path: tuple[str, ...]) -> None:
     for key, item in mapping.items():
         if type(key) is not str:
             raise _reject(path, f"a frozendict key is a {type(key).__name__}, not a str")
-        check_value(item, path=(*path, key))
+        check_value(item, specs, path=(*path, key))
 
 
-def _check_value_record(instance: DataclassInstance, path: tuple[str, ...]) -> None:
+def _check_value_record(instance: DataclassInstance, specs: dict[type, FieldInfo], path: tuple[str, ...]) -> None:
     # `@value` makes the class frozen and slotted, so only its fields can hold something bad.
-    for field in dataclasses.fields(instance):
-        check_value(getattr(instance, field.name), path=(*path, field.name))
+    for field in cached_field_info(type(instance), specs).fields:
+        check_value(getattr(instance, field.name), specs, path=(*path, field.name))
 
 
 def _reject(path: tuple[str, ...], why: str) -> ValueTypeError:

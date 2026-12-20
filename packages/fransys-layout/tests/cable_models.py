@@ -15,7 +15,7 @@ from library_records import freeze
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_cables
-from fransys_model.derive.passes.numbering import number as number_pass
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.kernel import merge
 
 _PROJECT: dict[str, Any] = {
@@ -39,7 +39,7 @@ def design(project: dict[str, Any] = _PROJECT):
 
 def lay(parts, draft_of) -> tuple[Any, Any]:
     """`(frozen, cable layout)` of `draft_of`'s design, numbered."""
-    frozen, _ = number_pass(freeze(merge(parts, draft_of.draft())))
+    frozen, _ = assign(freeze(merge(parts, draft_of.draft())))
     return frozen, lay_out_cables(frozen, LIBRARY)[0]
 
 

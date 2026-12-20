@@ -22,8 +22,8 @@ def _build() -> fr.BuildResult:
     cab = d.location("CAB", "Cabinet")
     with d.group("G", "Group"):
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(_LAMPS)]
-        live = d.terminal_strip("X1", "DEMO-TB-2.5", _LAMPS).run("L", _LAMPS, bridged=True, rail=True)
-        zero = d.terminal_strip("X2", "DEMO-TB-2.5", _LAMPS).run("L", _LAMPS, bridged=True, rail=True)
+        live = d.terminal_strip("X1", "DEMO-TB-2.5", _LAMPS).run("L", _LAMPS, bridged=True, rail=fr.L_PLUS)
+        zero = d.terminal_strip("X2", "DEMO-TB-2.5", _LAMPS).run("L", _LAMPS, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         for number, lamp in enumerate(lamps, start=1):
             fr.series(lamp.lamp["1"], live[number].outer, wire=(BU, 0.5))

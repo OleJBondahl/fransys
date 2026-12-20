@@ -25,7 +25,7 @@ from fransys_model.layout import (
     front_pages_records,
     layout_of,
 )
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import (
     AspectNode,
     Conductor,
@@ -42,16 +42,16 @@ from fransys_model.vocab import (
     PcbFacet,
     Placement,
     PlcChannelFacet,
-    Port,
-    PortBoundary,
     Project,
     Revision,
+    Terminal,
+    TerminalBoundary,
     TerminalFacet,
     Unit,
     UnitRelease,
     WireFacet,
 )
-from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet, CoreFacet
+from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
@@ -94,20 +94,7 @@ def location(label: str, description: str) -> AspectNode:
         key=key,
         aspect=Aspect.LOCATION,
         parent=None,
-        label=label,
-        description=description,
-    )
-
-
-def function_node(label: str, description: str) -> AspectNode:
-    """A `FUNCTION` aspect node, standing in for a page's own `=` group."""
-    key = ("function_node", label)
-    return AspectNode(
-        id=make_id(AspectNode, key),
-        key=key,
-        aspect=Aspect.FUNCTION,
-        parent=None,
-        label=label,
+        label=level_of(Aspect.LOCATION, label),
         description=description,
     )
 
@@ -142,7 +129,7 @@ def item(
         part=part,
         parent=parent,
         position=None,
-        tag=key_part.upper(),
+        tag=level_of(Aspect.PRODUCT, key_part.upper().replace("-", "")),
         description=description,
         unit=unit,
     )
@@ -360,7 +347,7 @@ def terminal(key_part: str, *, strip: Id[Item], group: str, index: int) -> tuple
     return child, facet
 
 
-def bridged_terminal(key_part: str, *, strip: Id[Item], group: str, index: int) -> tuple[Item, TerminalFacet, Function, Port]:
+def bridged_terminal(key_part: str, *, strip: Id[Item], group: str, index: int) -> tuple[Item, TerminalFacet, Function, Terminal]:
     """A terminal `group:index` with one real `internal` port, child of `strip`.
 
     `terminal()` above builds an unused terminal with no function at all; a `jumper`
@@ -377,37 +364,37 @@ def bridged_terminal(key_part: str, *, strip: Id[Item], group: str, index: int) 
         kind=FunctionKind.TERMINAL,
     )
     port_key = (*function_key, "internal")
-    internal = Port(
-        id=make_id(Port, port_key),
+    internal = Terminal(
+        id=make_id(Terminal, port_key),
         key=port_key,
         function=fn.id,
         template=None,
         name="internal",
-        boundary=PortBoundary.INTERNAL,
+        boundary=TerminalBoundary.INTERNAL,
     )
     return child, facet, fn, internal
 
 
-def external_port(key_part: str) -> Port:
+def external_port(key_part: str) -> Terminal:
     """The `external` port of the terminal `bridged_terminal(key_part, ...)` built (item 4).
 
     Same `Function`, role `EXTERNAL`: the terminal's other side, so a conductor can land on it.
     """
     function_key = ("function", key_part)
     port_key = (*function_key, "external")
-    return Port(
-        id=make_id(Port, port_key),
+    return Terminal(
+        id=make_id(Terminal, port_key),
         key=port_key,
         function=make_id(Function, function_key),
         template=None,
         name="external",
-        boundary=PortBoundary.EXTERNAL,
+        boundary=TerminalBoundary.EXTERNAL,
     )
 
 
 def plc_channel(
     key_part: str, *, module: Id[Item], name: str, signal: Signal, channel: int
-) -> tuple[Part, FunctionTemplate, Function, PlcChannelFacet, Port]:
+) -> tuple[Part, FunctionTemplate, Function, PlcChannelFacet, Terminal]:
     """An unbound PLC channel `name` of `module` with its one pin `1`, and its invented `Part`."""
     module_part = part(f"{key_part}-part", description="Invented PLC module")
     template_key = ("plc_channel_template", key_part)
@@ -436,13 +423,13 @@ def plc_channel(
         channel=channel,
     )
     pin_key = (*function_key, "1")
-    pin = Port(
-        id=make_id(Port, pin_key),
+    pin = Terminal(
+        id=make_id(Terminal, pin_key),
         key=pin_key,
         function=fn.id,
         template=None,
         name="1",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
     return module_part, template, fn, facet, pin
 
@@ -461,7 +448,7 @@ def connector(  # noqa: PLR0913 -- one keyword per invented fact, as `document()
     markings: tuple[str, ...],
     gender: Gender = Gender.MALE,
     style: str = "header",
-) -> tuple[Part, FunctionTemplate, Function, ConnectorFacet, tuple[Port, ...]]:
+) -> tuple[Part, FunctionTemplate, Function, ConnectorFacet, tuple[Terminal, ...]]:
     """A connector function `name` of `item`, one port per marking, with its own `Part`."""
     connector_part = part(f"{key_part}-part", description="Invented connector")
     template_key = ("connector_template", key_part)
@@ -490,13 +477,13 @@ def connector(  # noqa: PLR0913 -- one keyword per invented fact, as `document()
         connector=Connector(poles=len(markings), gender=gender),
     )
     ports = tuple(
-        Port(
-            id=make_id(Port, (*function_key, marking)),
+        Terminal(
+            id=make_id(Terminal, (*function_key, marking)),
             key=(*function_key, marking),
             function=fn.id,
             template=None,
             name=marking,
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         )
         for marking in markings
     )
@@ -506,8 +493,8 @@ def connector(  # noqa: PLR0913 -- one keyword per invented fact, as `document()
 def conductor(
     key_part: str,
     *,
-    a: Id[Port],
-    b: Id[Port],
+    a: Id[Terminal],
+    b: Id[Terminal],
     kind: ConductorKind = ConductorKind.WIRE,
     carrier: Id[Item] | None = None,
 ) -> Conductor:
@@ -515,12 +502,6 @@ def conductor(
     item for a `CORE` conductor (CONTENTS "Ends"), `None` for a loose wire or jumper."""
     key = ("conductor", key_part)
     return Conductor(id=make_id(Conductor, key), key=key, a=a, b=b, kind=kind, carrier=carrier)
-
-
-def core_facet(key_part: str, *, subject: Id[Conductor], index: int) -> CoreFacet:
-    """A `core` facet on `subject`, marking a `CORE` conductor as a cable's own core."""
-    key = ("core_facet", key_part)
-    return CoreFacet(id=make_id(CoreFacet, key), key=key, subject=subject, index=index)
 
 
 def wire_facet(key_part: str, *, subject: Id[Conductor], label: str | None) -> WireFacet:
@@ -537,7 +518,7 @@ def wire_facet(key_part: str, *, subject: Id[Conductor], label: str | None) -> W
     )
 
 
-def pin(key_part: str, designation: str, *, unit: Id[Unit] | None = None) -> tuple[Item, Function, Port]:
+def pin(key_part: str, designation: str, *, unit: Id[Unit] | None = None) -> tuple[Item, Function, Terminal]:
     """A numbered item with one function `f` and one port `1` (WIRE_LABEL_LIST ends)."""
     item_key = ("item", key_part)
     subject = Item(
@@ -546,7 +527,7 @@ def pin(key_part: str, designation: str, *, unit: Id[Unit] | None = None) -> tup
         part=None,
         parent=None,
         position=None,
-        tag=designation,
+        tag=level_of(Aspect.PRODUCT, designation),
         description="Invented",
         unit=unit,
     )
@@ -560,13 +541,13 @@ def pin(key_part: str, designation: str, *, unit: Id[Unit] | None = None) -> tup
         kind=FunctionKind.GENERIC,
     )
     port_key = (*function_key, "1")
-    a_port = Port(
-        id=make_id(Port, port_key),
+    a_port = Terminal(
+        id=make_id(Terminal, port_key),
         key=port_key,
         function=fn.id,
         template=None,
         name="1",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
     return subject, fn, a_port
 
@@ -592,7 +573,16 @@ def model(*records):
 LIST_SHARE = 40  # the facade's `[pdf]` values, typed here for tests that call `source` directly
 LIST_GUTTER = 20
 FLOW = {"share_pct": LIST_SHARE, "gutter_pct": LIST_GUTTER}
-PDF = {"list_share_pct": LIST_SHARE, "list_gutter_pct": LIST_GUTTER, "page_margin_mm": 5, "cable_run_header_mm": 11, "bridge_column_mm": 15}
+PDF = {
+    "list_share_pct": LIST_SHARE,
+    "list_gutter_pct": LIST_GUTTER,
+    "page_margin_mm": 5,
+    "cable_run_header_mm": 11,
+    "bridge_column_mm": 15,
+    "cable_block_gap_mm": 4,
+    "cable_header_ascent_mm": 4,
+    "cover_gap_mm": 5,
+}
 
 
 def page_links(model):

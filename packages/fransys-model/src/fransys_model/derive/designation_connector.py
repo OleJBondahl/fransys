@@ -8,9 +8,9 @@ from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.instance_tag import dashed
 from fransys_model.kernel import DIGEST_CACHE_SIZE, SchemaError, digest_cached
 from fransys_model.vocab.facets.connector import ConnectorFacet
-from fransys_model.vocab.tables import facets_of, functions, port_templates, ports
+from fransys_model.vocab.tables import facets_of, functions, port_templates, terminals
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Function, Port
+lazy from fransys_model.vocab.core import Function, Terminal
 
 
 def facet_on[F](model: Model, subject: Id[Any], facet_type: type[F]) -> F | None:
@@ -25,7 +25,7 @@ def facet_on[F](model: Model, subject: Id[Any], facet_type: type[F]) -> F | None
 def connector_label(marking: str | None, name: str) -> str | None:
     """The label a connector function prints, `None` for none: the one home of that rule.
 
-    `marking` is the `connector` facet's (or the part file's) `marking`, read like `Port.marking`:
+    `marking` is the `connector` facet's (or the part file's) `marking`, read like `Terminal.marking`:
     `None` means the function's own `name` is the label (`None` again for an empty name), and
     `""` means no label (a shell or an earth stud, whose pins print under the item). A function
     that is no connector has no label either: the caller does not ask. `_connector_label` here
@@ -107,7 +107,7 @@ def connector_segment(model: Model, function: Id[Function]) -> str:
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def _named(model: Model) -> dict[Id[Port], tuple[Id[Function], str]]:
+def _named(model: Model) -> dict[Id[Terminal], tuple[Id[Function], str]]:
     """Each port whose template names a connector pin, with that connector's function on its item and the pin.
 
     Read like `facts/joins.py`: by the item and the template. A connector the item lacks yields none.
@@ -116,7 +116,7 @@ def _named(model: Model) -> dict[Id[Port], tuple[Id[Function], str]]:
     templates = port_templates(model)
     function_of = {(f.item, f.template): f.id for f in all_functions.values() if f.template is not None}
     found = {}
-    for port in ports(model).values():
+    for port in terminals(model).values():
         template = None if port.template is None else templates.get(port.template)
         if template is None or template.connector is None or template.connector_pin is None:
             continue
@@ -126,23 +126,23 @@ def _named(model: Model) -> dict[Id[Port], tuple[Id[Function], str]]:
     return found
 
 
-def port_connector(model: Model, port: Id[Port]) -> tuple[Id[Function], str | None]:
+def port_connector(model: Model, port: Id[Terminal]) -> tuple[Id[Function], str | None]:
     """The connector function `port` is a pin of, and the pin it names there (`None` when it names none).
 
     A port that names a connector (`connector = "j3.1"`, decision model-0448) sits at that function's
     pin; any other port sits on its own function. The one input of every printed prefix and count.
     """
     named = _named(model).get(port)
-    return (ports(model)[port].function, None) if named is None else named
+    return (terminals(model)[port].function, None) if named is None else named
 
 
-def pin_port(model: Model, function: Id[Function], pin: str) -> Id[Port] | None:
+def pin_port(model: Model, function: Id[Function], pin: str) -> Id[Terminal] | None:
     """`function`'s own port called `pin`: the header port a port naming that pin is counted under."""
     held = build_indexes(model).ports_by_function.get(function, ())
-    return next((port for port in held if ports(model)[port].name == pin), None)
+    return next((port for port in held if terminals(model)[port].name == pin), None)
 
 
-def connector_ports(model: Model, connector: Id[Function]) -> tuple[Id[Port], ...]:
+def connector_ports(model: Model, connector: Id[Function]) -> tuple[Id[Terminal], ...]:
     """The ports at `connector`: its own, then each port that names a pin it has no port for."""
     own = build_indexes(model).ports_by_function.get(connector, ())
     named = (port for port, (function, pin) in _named(model).items() if function == connector and pin_port(model, connector, pin) is None)

@@ -11,7 +11,7 @@ from placement_fixtures import kit_for, leads, planted_model
 from fransys_layout.core import PinRef
 from fransys_model.derive.order import function_order_text
 from fransys_model.kernel import render_id
-from fransys_model.vocab import functions, ports
+from fransys_model.vocab import functions, terminals
 
 
 def _function_named(model, name):
@@ -38,7 +38,7 @@ def test_missing_port_is_refused_by_name() -> None:
     omitted = min(pick.ports)
     trimmed = dataclasses.replace(pick, ports=frozendict({p: n for p, n in pick.ports.items() if p != omitted}))
     bad = frozendict({**kit, coil: trimmed})
-    with pytest.raises(ProblemError, match=re.escape(ports(model)[omitted].name)):
+    with pytest.raises(ProblemError, match=re.escape(terminals(model)[omitted].name)):
         pin_names(model, bad, symbol_ids(model, bad))
 
 
@@ -48,7 +48,7 @@ def test_stray_port_is_refused() -> None:
     kit = kit_for(model)
     coil = _function_named(model, "coil")
     pick = kit[coil]
-    stray = next(p for p, record in ports(model).items() if record.function != coil)
+    stray = next(p for p, record in terminals(model).items() if record.function != coil)
     extra = dataclasses.replace(pick, ports=frozendict({**pick.ports, stray: "X"}))
     bad = frozendict({**kit, coil: extra})
     with pytest.raises(ProblemError, match="does not have"):
@@ -62,7 +62,7 @@ def test_pin_names_map_each_port_to_its_symbol_and_port_name() -> None:
     ids = symbol_ids(model, kit)
     pins = pin_names(model, kit, ids)
     coil = _function_named(model, "coil")
-    a1 = next(p for p, r in ports(model).items() if r.function == coil and r.name == "A1")
+    a1 = next(p for p, r in terminals(model).items() if r.function == coil and r.name == "A1")
     assert pins[a1] == PinRef(ids[coil], "in")
     expected = {p: PinRef(ids[lead], n) for lead, pick in kit.items() for p, n in pick.ports.items()}
     assert dict(pins) == expected

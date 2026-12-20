@@ -27,12 +27,12 @@ from fransys_model.derive import (
     template_throws,
 )
 from fransys_model.derive.facts.part_pins import pair_unlinked
-from fransys_model.elecdef import ConductorMark, LinkKind, OutputKind, PinRole, Side, Signal
+from fransys_model.elecdef import ConductorMark, LinkKind, OutputKind, Side, Signal, TerminalRole
 from fransys_model.kernel import Id, ModelError
 from fransys_model.vocab import ProtectionType
-from fransys_model.vocab.enums import FunctionKind, PortBoundary
+from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
 from fransys_model.vocab.facets import PlcChannelFacet, SignalFacet
-from fransys_model.vocab.templates import FunctionTemplate, InternalLink, PortTemplate
+from fransys_model.vocab.templates import FunctionTemplate, InternalLink, TerminalTemplate
 lazy from fransys_model.derive.rows_poles import Pole
 
 _COUNTER = itertools.count(1)
@@ -42,24 +42,24 @@ _FUNCTION = Id(kind="function_template", value="1" * 32)
 def _pin(
     name: str,
     *,
-    role: PortBoundary | PinRole = PortBoundary.GENERIC,
+    role: TerminalBoundary | TerminalRole = TerminalBoundary.GENERIC,
     side: Side | None = None,
     mark: ConductorMark | None = None,
-) -> PortTemplate:
-    return PortTemplate(
+) -> TerminalTemplate:
+    return TerminalTemplate(
         id=Id(kind="port_template", value=f"{next(_COUNTER):032d}"),
         key=("t", "fn", "port", name),
         function=_FUNCTION,
         name=name,
-        boundary=role if isinstance(role, PortBoundary) else PortBoundary.GENERIC,
-        pin_role=role if isinstance(role, PinRole) else None,
+        boundary=role if isinstance(role, TerminalBoundary) else TerminalBoundary.GENERIC,
+        pin_role=role if isinstance(role, TerminalRole) else None,
         marking=name,
         side=side,
         conductor_mark=mark,
     )
 
 
-def _link(a: PortTemplate, b: PortTemplate, kind: LinkKind = LinkKind.SWITCHED) -> InternalLink:
+def _link(a: TerminalTemplate, b: TerminalTemplate, kind: LinkKind = LinkKind.SWITCHED) -> InternalLink:
     return InternalLink(
         id=Id(kind="internal_link", value=f"{next(_COUNTER):032d}"),
         key=("t", "fn", "link", a.name, b.name),
@@ -93,7 +93,7 @@ def test_three_pins_and_no_pole_link_pair_the_first_two_and_keep_the_third() -> 
 
 def test_the_fallback_leaves_an_earth_pin_out() -> None:
     """A PE pin is no pole pin: pins 1, 2 and a PE pin give one pole."""
-    pins = [_pin("1"), _pin("2"), _pin("PE", role=PinRole.PE)]
+    pins = [_pin("1"), _pin("2"), _pin("PE", role=TerminalRole.PE)]
     assert _names(poles_of_template(FunctionKind.GENERIC, pins, [])) == [("1", "2")]
 
 
@@ -109,14 +109,14 @@ def test_a_two_pole_breaker_gives_its_links_in_marking_order() -> None:
 
 def test_a_changeover_is_one_pole_by_count_and_two_links_by_poles() -> None:
     """`11-12` and `11-14` share `11`: two switched links, one connected pole."""
-    c, b, m = (_pin(n, role=r) for n, r in [("11", PinRole.COMMON), ("12", PinRole.BREAK), ("14", PinRole.MAKE)])
+    c, b, m = (_pin(n, role=r) for n, r in [("11", TerminalRole.COMMON), ("12", TerminalRole.BREAK), ("14", TerminalRole.MAKE)])
     links = [_link(c, b), _link(c, m)]
     poles = poles_of_template(FunctionKind.CONTACT_CHANGEOVER, [c, b, m], links)
     assert len(poles) == 2
     assert pole_count(poles) == 1
 
 
-def _throw_names(*ends: tuple[str, PinRole], linked: list[tuple[int, int]]) -> list[tuple[str, str, bool]]:
+def _throw_names(*ends: tuple[str, TerminalRole], linked: list[tuple[int, int]]) -> list[tuple[str, str, bool]]:
     """The throws of pins named by `ends` joined by the switched `linked` index pairs, as (common, throw, rest)."""
     made = [_pin(name, role=role) for name, role in ends]
     names = {t.id: t.name for t in made}
@@ -125,12 +125,12 @@ def _throw_names(*ends: tuple[str, PinRole], linked: list[tuple[int, int]]) -> l
 
 
 # R1077: a changeover's COMMON closes to its BREAK at rest and to its MAKE when operated.
-CHANGEOVER = (("11", PinRole.COMMON), ("12", PinRole.BREAK), ("14", PinRole.MAKE))
+CHANGEOVER = (("11", TerminalRole.COMMON), ("12", TerminalRole.BREAK), ("14", TerminalRole.MAKE))
 THROW_CASES = {
     "three pins": (CHANGEOVER, [(0, 1), (0, 2)], [("11", "12", True), ("11", "14", False)]),
     "link ends reversed": (CHANGEOVER, [(2, 0), (1, 0)], [("11", "12", True), ("11", "14", False)]),
     "marking order, not link order": (
-        (*CHANGEOVER, ("21", PinRole.COMMON), ("22", PinRole.BREAK)),
+        (*CHANGEOVER, ("21", TerminalRole.COMMON), ("22", TerminalRole.BREAK)),
         [(3, 4), (0, 2), (0, 1)],
         [("11", "12", True), ("11", "14", False), ("21", "22", True)],
     ),
@@ -153,7 +153,7 @@ def test_a_protective_link_makes_no_throw() -> None:
 
 def test_two_pins_of_a_switched_link_with_one_marking_are_refused() -> None:
     """A silent drop would hide a pin: the function and the marking are named."""
-    made = [_pin("11", role=PinRole.COMMON), _pin("12", role=PinRole.BREAK), _pin("12", role=PinRole.MAKE)]
+    made = [_pin("11", role=TerminalRole.COMMON), _pin("12", role=TerminalRole.BREAK), _pin("12", role=TerminalRole.MAKE)]
     with pytest.raises(ModelError, match="'12'"):
         template_throws({t.id: t for t in made}, [_link(made[0], made[1]), _link(made[0], made[2])])
 
@@ -210,7 +210,7 @@ def test_contact_kind_of_names_the_plain_contacts() -> None:
 
 def test_the_throw_words_name_the_throws_and_the_changeover() -> None:
     """BREAK is `nc`, MAKE is `no`, COMMON stands for the changeover's `co`."""
-    assert THROW_WORDS == {PinRole.BREAK: "nc", PinRole.MAKE: "no", PinRole.COMMON: "co"}
+    assert THROW_WORDS == {TerminalRole.BREAK: "nc", TerminalRole.MAKE: "no", TerminalRole.COMMON: "co"}
 
 
 def test_function_signal_reads_the_channel_or_signal_facet_or_none() -> None:

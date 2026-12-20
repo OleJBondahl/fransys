@@ -26,8 +26,8 @@ def _records(tmp_path, part: str, pins: tuple[str, str]) -> list[PowerSymbol]:
         for box, terminal in zip(boxes, terminals, strict=True):
             wire(box[pin], terminal.outer)
         d.bridge(*terminals)
-        d.rail(*terminals)
-        d.net(rail, *(t.outer for t in terminals), cls="power", potential=rail)
+        d.rail(*terminals, mark=fr.L_PLUS if rail == "24V" else fr.M, name=rail)
+        d.node(rail, *(t.outer for t in terminals), cls="power", potential=rail)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)

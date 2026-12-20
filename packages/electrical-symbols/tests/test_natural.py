@@ -17,12 +17,10 @@ STRETCHABLE = [
     "harness-frame",
     "group-frame",
 ]
-ROWS = {"pin-cell": "y", "pin-cell-wide": "y", "mating-cell": "y", "cable-column": "x", "contact-row": "y"}
+ROWS = {"pin-cell": "y", "pin-cell-wide": "y", "cable-column": "x"}
 SS5 = [
     *ROWS,
     "cable-head",
-    "connector-head",
-    "contact-head",
     "diagram-box",
     "diagram-box-by-others",
     "card",
@@ -72,13 +70,6 @@ def test_a_stretch_to_the_natural_extent_is_a_no_op(key):
         assert done.slots == symbol.slots
 
 
-@pytest.mark.parametrize("key", STRETCHABLE)
-def test_cuts_are_the_stretch_lines_in_grid_units(key):
-    cuts = {s.axis: g(s.at) for s in LIBRARY.get(key).stretch}
-    found = natural(key)
-    assert (found.cut_x, found.cut_y) == (cuts.get("x"), cuts.get("y"))
-
-
 @pytest.mark.parametrize(("key", "axis"), ROWS.items())
 def test_a_table_is_n_steps_long(key, axis):
     found = natural(key)
@@ -89,7 +80,7 @@ def test_a_table_is_n_steps_long(key, axis):
 
 
 def test_a_symbol_that_is_not_a_row_has_no_step_and_no_cut():
-    assert natural("make-contact") == Natural(natural("make-contact").body, natural("make-contact").keepout, 0, None, None, None)
+    assert natural("make-contact") == Natural(natural("make-contact").body, natural("make-contact").keepout, 0, None)
 
 
 def test_unknown_key_raises():

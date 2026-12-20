@@ -11,13 +11,15 @@ lazy from collections.abc import Callable
 import fransys as fr
 import pytest
 from _factory import built as built_once
+from _factory import salted
 from fransys.colours import BU
 from plant import Plant
 
 from fransys_model.derive.bundles import Bundle, bundle_of, bundles
-from fransys_model.vocab.tables import conductors, functions, items, ports
+from fransys_model.refdef import level_of
+from fransys_model.vocab.tables import conductors, functions, items, terminals
 lazy from fransys_model.kernel import Id
-lazy from fransys_model.vocab import Function, Port
+lazy from fransys_model.vocab import Function, Terminal
 
 _MCB = "DEMO-MCB-3P"
 _MOTOR = "DEMO-MOTOR-4KW"
@@ -25,9 +27,9 @@ _WIRE = (BU, 2.5)
 _PHASES = (("2", "U"), ("4", "V"), ("6", "W"))
 
 
-def _port(model: fr.Model, tag: str, name: str) -> Id[Port]:
+def _port(model: fr.Model, tag: str, name: str) -> Id[Terminal]:
     """The port `name` of the item whose last key part is `tag`."""
-    (found,) = [p.id for p in ports(model).values() if p.name == name and items(model)[functions(model)[p.function].item].key[-1] == tag]
+    (found,) = [p.id for p in terminals(model).values() if p.name == name and items(model)[functions(model)[p.function].item].key[-1] == tag]
     return found
 
 
@@ -49,7 +51,7 @@ def feed() -> fr.Model:
     return built_once(_feed()).model
 
 
-def _lane(model: fr.Model, tag: str, name: str) -> tuple[Id[Port], int]:
+def _lane(model: fr.Model, tag: str, name: str) -> tuple[Id[Terminal], int]:
     found = bundle_of(model, _port(model, tag, name))
     assert found is not None, f"{tag}:{name} is in no bundle"
     return found[:2]
@@ -224,10 +226,9 @@ def _crossed_poles() -> dict[tuple[str, str], int]:
 
 def test_a_crossed_bundle_takes_its_poles_from_the_same_end_at_every_salt() -> None:
     """Catches a source end picked by id hash: the poles would swap ends between salts."""
-    from fransys_model.kernel import id_namespace
 
     def under(salt: str) -> dict[tuple[str, str], int]:
-        with id_namespace(salt):
+        with salted(salt):
             return _crossed_poles()
 
     runs = [under(salt) for salt in "abcde"]
@@ -238,10 +239,9 @@ def test_a_crossed_bundle_takes_its_poles_from_the_same_end_at_every_salt() -> N
 def test_functions_stand_in_designation_name_order_at_every_salt() -> None:
     """Catches a function order read from the Id hash: it would differ between salts (model-0396)."""
     from fransys_model.derive.order import function_order_text, functions_in_order
-    from fransys_model.kernel import id_namespace
 
     def under(salt: str) -> list[tuple[str, str]]:
-        with id_namespace(salt):
+        with salted(salt):
             d = fr.design("demo_parts")
             d.device("K1", "DEMO-RLY-2CO-24")
             d.device("K2", "DEMO-RLY-2CO-24")
@@ -260,10 +260,9 @@ def _keys_at_every_salt(
     make: Callable[[], tuple[list[tuple[str, ...]], list[tuple[str, ...]]]],
 ) -> list[tuple[list[tuple[str, ...]], list[tuple[str, ...]]]]:
     """`make()` under each id salt: (authoring keys in the order under test, authoring keys in Id order)."""
-    from fransys_model.kernel import id_namespace
 
     def under(salt: str) -> tuple[list[tuple[str, ...]], list[tuple[str, ...]]]:
-        with id_namespace(salt):
+        with salted(salt):
             return make()
 
     return [under(salt) for salt in "abcde"]
@@ -318,7 +317,12 @@ def test_locations_of_one_label_stand_in_authoring_key_order_at_every_salt() -> 
 
     def make() -> tuple[list[tuple[str, ...]], list[tuple[str, ...]]]:
         draft = Draft()
-        nodes = [AspectNode(id=make_id(AspectNode, (k,)), key=(k,), aspect=Aspect.LOCATION, parent=None, label="C1", description="") for k in _TIED]
+        nodes = [
+            AspectNode(
+                id=make_id(AspectNode, (k,)), key=(k,), aspect=Aspect.LOCATION, parent=None, label=level_of(Aspect.LOCATION, "C1"), description=""
+            )
+            for k in _TIED
+        ]
         draft.extend(nodes, origin=Origin(file="test", line=1, note="fixture"))
         model = freeze(draft)
         return [aspect_nodes(model)[n].key for n in locations_in_order(model, aspect_nodes(model))], [n.key for n in aspect_nodes(model).values()]
@@ -364,3 +368,15 @@ def test_a_relay_lists_its_coil_before_its_contacts_though_the_names_sort_the_ot
     names = [functions(model)[cast("Id[Function]", f)].name for f in functions_in_order(model, functions(model))]
     assert sorted(names) == ["co_1", "co_2", "coil"]
     assert names == ["coil", "co_1", "co_2"]
+
+
+def test_bundles_list_in_authoring_key_order_at_every_salt() -> None:
+    """Catches a bundle list sorted by Id hash: the bundles would swap places between salts."""
+
+    def under(salt: str) -> list[tuple[str, ...]]:
+        with salted(salt):
+            model = built_once(_feed()).model
+            return [terminals(model)[b.id].key for b in bundles(model)]
+
+    runs = [under(salt) for salt in "abcde"]
+    assert all(len(run) == 2 and run == sorted(run) for run in runs)

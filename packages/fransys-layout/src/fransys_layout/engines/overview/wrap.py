@@ -14,7 +14,6 @@ from fransys_layout.engines.overview.lanes.frame_values import edge_x
 from fransys_layout.engines.overview.lanes.labels import label_at
 from fransys_layout.engines.overview.sizes import tab_reach
 from fransys_layout.engines.overview.wrap_route import clear, fold_points
-from fransys_layout.geometry import WIRING_GRID as G
 from fransys_layout.geometry import Point
 lazy from fransys_layout.engines.overview.sheet_values import (
     DiagramBox,
@@ -100,12 +99,12 @@ def _bounds(sheet: PlacedSheet, band: Mapping[Ident, int], kinds: Sequence[int],
     return [(min(x), min(y), max(x), max(y)) for x, y in zip(xs, ys, strict=True)]
 
 
-def _offsets(bounds: Sequence[Bounds], folds: Mapping[int, int], left: int) -> list[tuple[int, int]]:
-    """Each band's move: to start at `left`, under the one before with room for its folds."""
+def _offsets(bounds: Sequence[Bounds], folds: Mapping[int, int], left: int, pitch: int) -> list[tuple[int, int]]:
+    """Each band's move: to start at `left`, under the one before with room for its folds `pitch` apart."""
     moves = []
     bottom = 0
     for k, (band_left, top, _, band_bottom) in enumerate(bounds):
-        dy = 0 if k == 0 else bottom + (folds[k - 1] + 2) * G - top
+        dy = 0 if k == 0 else bottom + (folds[k - 1] + 2) * pitch - top
         moves.append((left - band_left, dy))
         bottom = band_bottom + dy
     return moves
@@ -127,13 +126,14 @@ def _moved_line(ln: DiagramLine, move: tuple[int, int]) -> DiagramLine:
 
 @dataclass(frozen=True)
 class _Plan:
-    """Where each box goes: its band, each band's bounds and move, the folds per boundary."""
+    """Where each box goes: its band, each band's bounds and move, the folds per boundary, their pitch."""
 
     band: Mapping[Ident, int]
     bounds: list[Bounds]
     moves: list[tuple[int, int]]
     folds: Counter[int]
     left: int
+    pitch: int
 
 
 def _oriented(ln: DiagramLine, band: Mapping[Ident, int]) -> tuple[Point, ...]:
@@ -151,26 +151,29 @@ def _tracks(sheet: PlacedSheet, kinds: Sequence[int], band: Mapping[Ident, int])
     return at
 
 
-def _folded(ln: DiagramLine, k: int, track: int, plan: _Plan, text_height: int) -> DiagramLine:
-    """`ln` as its fold route round the end of band `k` and the start of band `k + 1`."""
+def _folded(ln: DiagramLine, k: int, track: int, plan: _Plan, text: tuple[int, int]) -> DiagramLine:
+    """`ln` as its fold route round the end of band `k` and the start of band `k + 1`.
+
+    `text` is the label's height and lead.
+    """
     pts = _oriented(ln, plan.band)
     count = plan.folds[k]
     _, _, right, bottom = plan.bounds[k]
     points = fold_points(
         _shift(pts[0], plan.moves[k]),
         _shift(pts[-1], plan.moves[k + 1]),
-        right=right + plan.moves[k][0] + (track + 1) * G,
-        left=plan.left - (count - track) * G,
-        track=bottom + plan.moves[k][1] + (track + 1) * G,
+        right=right + plan.moves[k][0] + (track + 1) * plan.pitch,
+        left=plan.left - (count - track) * plan.pitch,
+        track=bottom + plan.moves[k][1] + (track + 1) * plan.pitch,
     )
-    x, y = label_at(points, text_height)
+    x, y = label_at(points, text[0], lead=text[1])
     return replace(ln, points=points, text_x=x, text_y=y)
 
 
-def _plan(sheet: PlacedSheet, width: int, tracks: int) -> tuple[_Plan, list[int]] | None:
+def _plan(sheet: PlacedSheet, width: int, tracks: int, pitch: int) -> tuple[_Plan, list[int]] | None:
     """The bands of `sheet` for folds of at most `tracks` lines a boundary, or None if none fit."""
-    left = extent(sheet)[0] + (tracks + 1) * G
-    band_of = _cut(sheet.boxes, width - 2 * (tracks + 1) * G)
+    left = extent(sheet)[0] + (tracks + 1) * pitch
+    band_of = _cut(sheet.boxes, width - 2 * (tracks + 1) * pitch)
     if band_of is None:
         return None
     band = {b.box: band_of[b.x] for b in sheet.boxes}
@@ -181,30 +184,33 @@ def _plan(sheet: PlacedSheet, width: int, tracks: int) -> tuple[_Plan, list[int]
     if max(folds.values(), default=0) > tracks:
         return None
     bounds = _bounds(sheet, band, kinds, max(band.values()) + 1)
-    return _Plan(band, bounds, _offsets(bounds, folds, left), folds, left), kinds
+    return _Plan(band, bounds, _offsets(bounds, folds, left, pitch), folds, left, pitch), kinds
 
 
-def _wrap_with(sheet: PlacedSheet, plan: _Plan, kinds: Sequence[int], text_height: int) -> PlacedSheet:
+def _wrap_with(sheet: PlacedSheet, plan: _Plan, kinds: Sequence[int], text: tuple[int, int]) -> PlacedSheet:
     """`sheet` moved by `plan`, its bridging lines folded."""
     at = _tracks(sheet, kinds, plan.band)
     boxes = tuple(_moved_box(b, plan.moves[plan.band[b.box]]) for b in sheet.boxes)
     lines = tuple(
-        _moved_line(ln, plan.moves[plan.band[ln.a]]) if kd == INNER else _folded(ln, kd, at[i], plan, text_height)
+        _moved_line(ln, plan.moves[plan.band[ln.a]]) if kd == INNER else _folded(ln, kd, at[i], plan, text)
         for i, (ln, kd) in enumerate(zip(sheet.lines, kinds, strict=True))
     )
     return replace(sheet, boxes=boxes, lines=lines)
 
 
-def wrapped(sheet: PlacedSheet, width: int, text_height: int) -> PlacedSheet:
-    """`sheet` as it is when no wider than `width`, else wrapped into rows of that width."""
+def wrapped(sheet: PlacedSheet, width: int, text_height: int, *, pitch: int, lead: int) -> PlacedSheet:
+    """`sheet` as it is when no wider than `width`, else wrapped into rows of that width.
+
+    Folds run `pitch` apart; a folded line's label stands `lead` off its run.
+    """
     left, _, right, _ = extent(sheet)
     if right - left <= width:
         return sheet
     for tracks in range(1, MAX_TRACKS + 1):
-        found = _plan(sheet, width, tracks)
+        found = _plan(sheet, width, tracks, pitch)
         if found is None:
             continue
-        made = _wrap_with(sheet, *found, text_height)
+        made = _wrap_with(sheet, *found, (text_height, lead))
         new_left, _, new_right, _ = extent(made)
         folded = [ln.points for ln, kd in zip(made.lines, found[1], strict=True) if kd != INNER]
         if new_right - new_left <= width and clear(folded, made.boxes, [ln.points for ln in made.lines]):

@@ -216,7 +216,9 @@ def test_two_contacts_with_a_wider_column_gap_are_placed(tmp_path: Path, monkeyp
         return Io()
 
     options = lay_out_core.options
-    monkeypatch.setattr(lay_out_core, "options", lambda conventions, library: replace(options(conventions, library), column_gap_min=40))
+    monkeypatch.setattr(
+        lay_out_core, "options", lambda conventions, library, titles=None: replace(options(conventions, library, titles), column_gap_min=40)
+    )
     d = fr.design("demo_parts")
     d.add(build, "U1")
     (tmp_path / "cover.md").write_text("# cover\n", encoding="utf-8")
@@ -245,7 +247,6 @@ links = [{{ a = "B1", b = "{first}", kind = "switched" }}, {{ a = "B1", b = "{se
 """
 
 
-@pytest.mark.rule("COMMON-TWO-MAKE")
 @pytest.mark.parametrize("makes", [("B2", "B3"), ("B3", "B2"), ("B10", "B9")], ids=["in-order", "file-reversed", "natural-not-text"])
 def test_a_common_with_two_makes_binds_no_and_no2_in_marking_order(tmp_path, makes) -> None:
     """The two-make symbol's `no` carries the first make in natural marking order, `no2` the second, whatever the part file lists first."""

@@ -1,5 +1,5 @@
-"""Field case: 18 chained two-port fuses in one series, read on the overview's All devices view.
-The bugs (legacy finding C1): the 18 devices stood in one 1880 G row, so labels printed about 4 px high and the panel named no box.
+"""Field case: 12 fuses in one parallel bank, read on the overview's All devices view.
+The bugs (legacy finding C1): the devices stood in one 1880 G row, so labels printed about 4 px high and the panel named no box.
 Fixed by overview-0008, a row wider than the view wraps in chain order; the panel lists boxes by designation from the page data."""
 
 import json
@@ -13,7 +13,7 @@ from _model_build_cover import system_document, unit_document
 from fransys.colours import RD
 from fransys_overview._js_panels import JS_PANELS
 
-_CHAIN = 18
+_CHAIN = 12
 _SHAPE = (1050, 920)  # `PACK_SHAPE`: the canvas the page fits at true size, in G
 
 
@@ -29,9 +29,9 @@ def _rs(u: fr.Design) -> _Io:
         fuses = [u.device(f"G{n}", "DEMO-FUSE-DC-160") for n in range(1, _CHAIN + 1)]
     with u.group("B2", "Other"):
         lamp = u.device("H1", "DEMO-LAMP-24")
-    fr.series(*[f.element for f in fuses], wire=(RD, 1.0))
-    fr.series(feed[1].inner, fuses[0].element["1"], wire=(RD, 1.0))
-    fr.series(fuses[-1].element["2"], back[1].inner, wire=(RD, 1.0))
+    fr.series(
+        feed[1].inner, fr.parallel(*[f.element for f in fuses]), back[1].inner, wire=(RD, 1.0)
+    )  # a fuse bank: every fuse a branch off the 24 V feed
     fr.series(back[1].inner, lamp["1"], wire=(RD, 1.0))
     fr.series(strip.run("C", 1)[1].inner, lamp["2"], wire=(RD, 1.0))
     return _Io()
@@ -116,6 +116,5 @@ def test_the_panel_list_reads_as_the_drawing_wrapped_row_then_x_then_y(block_vie
     """Breaks if the strip drawn under -G2 is listed after -G10 instead of after -G2."""
     names = [block_view["boxes"][i]["lines"][0] for i in block_view["order"]]
     assert names == [
-        "-G1", "-G2", "-X1", "-G3", "-G4", "-G5", "-G6", "-G7", "-G8", "-G9", "-G10",
-        "-G11", "-G12", "-G13", "-G14", "-G15", "-G16", "-G17", "-G18", "=B2",
+        "-G1", "-G2", "-X1", "-G3", "-G4", "-G5", "-G6", "-G7", "-G8", "-G9", "-G10", "-G11", "-G12", "=B2",
     ]  # fmt: skip

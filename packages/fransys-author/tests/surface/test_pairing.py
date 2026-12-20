@@ -11,7 +11,7 @@ from series_parts import L1, L2, L3, breaker, series_library
 
 from fransys_model.elecdef import ConductorMark
 from fransys_model.kernel import make_id
-from fransys_model.vocab import FunctionKind, PartCategory, PortBoundary, PortTemplate
+from fransys_model.vocab import FunctionKind, PartCategory, TerminalBoundary, TerminalTemplate
 
 if TYPE_CHECKING:
     from fransys_author.surface import Design
@@ -138,11 +138,19 @@ def test_link_less_marked_pins_come_in_marking_order_not_mark_order(lib: Draft) 
     load = _function(lib, part, "load", FunctionKind.LOAD)
     for name, marking, mark in (("P1", "10", L1), ("P2", "9", L2), ("P3", "11", L3)):
         key = (*load.key, "port", name)
-        port = PortTemplate(
-            id=make_id(PortTemplate, key), key=key, function=load.id, name=name,
-            boundary=PortBoundary.GENERIC, marking=marking, conductor_mark=mark,
+        port = TerminalTemplate(
+            id=make_id(TerminalTemplate, key), key=key, function=load.id, name=name,
+            boundary=TerminalBoundary.GENERIC, marking=marking, conductor_mark=mark,
         )  # fmt: skip
         lib.add(port, origin=_ORIGIN)
     d = design(lib, location="C1")
     facts, fn = _fn(d, "M1", "TEST-MARKED", "load")
     assert [line.name for line, _ in poles(facts, fn)] == ["P2", "P1", "P3"]
+
+
+def test_a_partly_marked_element_raises_and_names_its_pins(lib: Draft) -> None:
+    facts, motor = _fn(d := design(lib, location="C1"), "M1", "TEST-MOTOR-3P", "load")
+    q1 = ends_of(facts, _fn(d, "Q1", "TEST-MCB-3P", "main")[1]).load
+    part = [End(e.port, m if i else None) for i, (e, m) in enumerate(zip(q1, ConductorMark, strict=False))]
+    with pytest.raises(AuthorError, match=rf"the source has pins with no conductor mark \({q1[0].port.name}\).*name the pins"):
+        pair(part, ends_of(facts, motor).line)

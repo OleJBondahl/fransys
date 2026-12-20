@@ -19,14 +19,13 @@ from fransys_model.derive import (
     port_name,
 )
 from fransys_model.kernel import Model, make_id
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.aspects import AspectNode
-from fransys_model.vocab.core import Function, Item, Port, Unit
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.core import Function, Item, Terminal, Unit
+from fransys_model.vocab.tables import terminals
 
 CABINET = make_id(Unit, ("cabinet",))
 PANEL = make_id(Unit, ("panel",))
-RAIL = make_id(Unit, ("rail",))
 CAB_ITEM = make_id(Item, ("cab_item",))
 PANEL_ITEM = make_id(Item, ("panel_item",))
 RAIL_ITEM = make_id(Item, ("rail_item",))
@@ -36,9 +35,9 @@ CAB_FN = make_id(Function, ("cab_item", "cab_fn"))
 RAIL_FN = make_id(Function, ("rail_item", "rail_fn"))
 PUMP_FN = make_id(Function, ("pump", "pump_fn"))
 MISSING_FN = make_id(Function, ("nowhere", "missing_fn"))
-CAB_P1 = make_id(Port, ("cab_item", "cab_fn", "p1"))
-CAB_P2 = make_id(Port, ("cab_item", "cab_fn", "2"))
-RAIL_P1 = make_id(Port, ("rail_item", "rail_fn", "p1"))
+CAB_P1 = make_id(Terminal, ("cab_item", "cab_fn", "p1"))
+CAB_P2 = make_id(Terminal, ("cab_item", "cab_fn", "2"))
+RAIL_P1 = make_id(Terminal, ("rail_item", "rail_fn", "p1"))
 LOCATION = make_id(AspectNode, ("p1",))
 
 
@@ -66,7 +65,7 @@ def model() -> Model:
             key=("p1",),
             aspect=Aspect.LOCATION,
             parent=None,
-            label="P1",
+            label=level_of(Aspect.LOCATION, "P1"),
             description="Place",
         )
     )
@@ -104,7 +103,7 @@ def test_item_functions_leaves_out_an_item_without_functions(model: Model) -> No
 
 def test_function_ports_are_the_ports_of_the_function_in_table_order(model: Model) -> None:
     """The cabinet function has its two ports, in the order the ports table gives them."""
-    table = ports(model)
+    table = terminals(model)
     in_table_order = tuple(port for port in table if table[port].function == CAB_FN)
     assert function_ports(model, CAB_FN) == in_table_order
     assert sorted(function_ports(model, CAB_FN)) == sorted((CAB_P1, CAB_P2))
@@ -127,7 +126,7 @@ def test_port_function_is_the_function_the_port_was_planted_on(model: Model) -> 
     """Each planted port names its function; a port the model lacks has none."""
     assert port_function(model, CAB_P1) == CAB_FN
     assert port_function(model, RAIL_P1) == RAIL_FN
-    assert port_function(model, make_id(Port, ("cab_item", "cab_fn", "nowhere"))) is None
+    assert port_function(model, make_id(Terminal, ("cab_item", "cab_fn", "nowhere"))) is None
 
 
 def test_node_label_is_the_aspect_node_label(model: Model) -> None:

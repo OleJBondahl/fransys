@@ -8,6 +8,8 @@ import pytest
 from plant import Plant
 from query_builders import make_terminal
 
+from fransys_model.derive import bom_lines
+from fransys_model.derive.designation_list import designation_list
 from fransys_model.derive.order import (
     blocks_in_print_order,
     drawn_on_page,
@@ -18,10 +20,13 @@ from fransys_model.derive.order import (
     plc_racks,
     throw_key,
 )
+from fransys_model.derive.order_groups import authoring_rung
+from fransys_model.derive.wire_ends import ordered_wire_ends
 from fransys_model.kernel import Id, Model, make_id
 from fransys_model.layout import DrawingSet, Orientation, Page, PageRole, PowerSymbol
+from fransys_model.vocab.core import Item
 from fransys_model.vocab.enums import PartCategory
-from fransys_model.vocab.tables import conductors, functions, items, nets, ports
+from fransys_model.vocab.tables import conductors, functions, items, nodes, terminals
 
 
 def _model() -> tuple[Model, dict[str, Any]]:
@@ -82,7 +87,7 @@ def test_pin_rungs_order_markings_naturally_then_by_authoring_key() -> None:
 def test_every_record_has_a_key_and_no_key_holds_an_id_value() -> None:
     """Catches a rung that reads `subject.value`: no flattened key part may equal any record's Id text."""
     model, _ = _model()
-    subjects: list[Id[Any]] = [*items(model), *ports(model), *functions(model), *nets(model), *conductors(model)]
+    subjects: list[Id[Any]] = [*items(model), *terminals(model), *functions(model), *nodes(model), *conductors(model)]
     ids = {s.value for s in subjects}
     for subject in subjects:
         leaves = _flat(ladder_key(model, subject))
@@ -186,3 +191,52 @@ def test_a_page_draws_top_down_left_to_right_then_by_port_designation(*, swapped
     plant.add(drawing_set, page, *made)
     k2, k10 = (made[1], made[0]) if swapped else (made[0], made[1])
     assert drawn_on_page(plant.model(), PowerSymbol, page) == (made[4], made[3], made[2], k2, k10)
+
+
+def test_the_authoring_key_is_unique_within_a_kind() -> None:
+    """OL7: L3 is the last tie, so two records of a kind never share an authoring rung; catches `authoring_rung` dropping a key part."""
+    model, _ = _model()
+    assert len(items(model)) > 1
+    for table in (items(model), functions(model), terminals(model), nodes(model), conductors(model)):
+        rungs = [authoring_rung(record.key) for record in table.values()]
+        assert len(set(rungs)) == len(rungs)
+
+
+def test_authoring_rung_keeps_keys_that_differ_only_in_padding_or_case_apart() -> None:
+    keys = [("K", "1"), ("K", "01"), ("k", "1"), ("K1",), ("K", "1", "a")]
+    assert len({authoring_rung(key) for key in keys}) == len(keys)
+
+
+def test_rows_that_tie_on_every_printed_part_run_by_authoring_key_not_by_id() -> None:
+    """OL-3: two items print one designation; the one whose key is first comes first although its Id is last."""
+    first, second = next((a, b) for a in "abcdefgh" for b in "abcdefgh" if a < b and make_id(Item, (b,)) < make_id(Item, (a,)))
+    plant = Plant()
+    plant.item(second, designation="K1")
+    plant.item(first, designation="K1")
+    rows = designation_list(plant.model())
+    assert [row.item for row in rows] == [make_id(Item, (first,)), make_id(Item, (second,))]
+
+
+def test_a_wires_ends_run_by_designation_with_no_terminal_first() -> None:
+    """OL-7: the lower designation first, in either authored order; a strip terminal is no longer ahead of a device."""
+    model, found = _model()
+    terminal = found["t2"].internal
+    assert ordered_wire_ends(model, terminal, found["a1"]) == (found["a1"], terminal)
+    assert ordered_wire_ends(model, found["a1"], terminal) == (found["a1"], terminal)
+
+
+def test_bom_lines_run_by_first_designation_before_mpn() -> None:
+    """OL-7: the line of -K1 comes first although its MPN sorts after the line of -K2."""
+    plant = Plant()
+    plant.item("k1", part=plant.part("A", mpn="Z-9"), designation="K1")
+    plant.item("k2", part=plant.part("B", mpn="A-1"), designation="K2")
+    assert [line.mpn for line in bom_lines(plant.model())] == ["Z-9", "A-1"]
+
+
+def test_terminal_ends_of_two_strips_run_by_strip_before_index() -> None:
+    """OL-7: the port of terminal 10 of -X1 comes before the port of terminal 1 of -X2."""
+    plant = Plant()
+    plant.item("x1", designation="X1")
+    plant.item("x2", designation="X2")
+    late, early = make_terminal(plant, "x1", "a", group="", index=10), make_terminal(plant, "x2", "b", group="", index=1)
+    assert ordered_wire_ends(plant.model(), early.internal, late.internal) == (late.internal, early.internal)

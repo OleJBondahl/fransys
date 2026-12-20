@@ -1,7 +1,7 @@
 """Separation of two placed columns by overlapping y, with hard and soft boxes (layout-0271).
 
 A cell's hard box is its body grown by its keep-out; its soft box is its footprint. Hard may
-overlap nothing, soft may overlap soft. `Options.tag_stagger` False makes soft count as hard.
+overlap nothing, soft may overlap soft.
 """
 
 from __future__ import annotations
@@ -29,11 +29,9 @@ class PlacedCell(NamedTuple):
     soft: Box
 
 
-def hard_soft(sym: Sym, cell: Cell, *, tag_stagger: bool) -> tuple[Box, Box]:
+def hard_soft(sym: Sym, cell: Cell) -> tuple[Box, Box]:
     """The hard and soft boxes of a cell at its orientation, relative to its origin."""
     fp = cell_footprint(sym, cell)
-    if not tag_stagger:
-        return fp, fp
     view = view_of(sym, cell.orient)
     hard = union(view.body, view.keepout)
     return hard, union(fp, hard)
@@ -46,7 +44,7 @@ def placed_cells(pc: PlacedColumn, syms: Mapping[str, Sym], options: Options) ->
         ys, _ = stack_lane(syms, cells, options)
         for cell, y in zip(cells, ys, strict=True):
             sym = syms[cell.sym]
-            hard, soft = hard_soft(sym, cell, tag_stagger=options.tag_stagger)
+            hard, soft = hard_soft(sym, cell)
             dx = offset - cell_anchor(sym, cell)[0]
             out.append(PlacedCell(y + soft.y, y + soft.y + soft.h, shift(hard, dx, y), shift(soft, dx, y)))
     return out

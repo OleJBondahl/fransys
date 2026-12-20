@@ -8,7 +8,7 @@ from typing import Any, cast
 import pytest
 from _gap_flip import EXCEPTIONS, GAP_PREFIX, field_raises, gaps, mark_gaps, other_gaps
 
-ROW = re.compile(r"GAP-(?:FLIP-(?:\d+|DRAWING-SUBJECT)|OTHER-(?:CYCLE|SALT-GROUP|SALT-FAN))")
+ROW = re.compile(r"GAP-(?:FLIP-\d+|OTHER-(?:CYCLE|SALT-GROUP|SALT-FAN))")
 HERE = Path(__file__).parent
 
 
@@ -123,3 +123,31 @@ def test_every_other_gap_xfail_names_assertion_error() -> None:
     items = [_Item(t) for t in other_gaps()]
     mark_gaps(cast("Any", items))
     assert {i.marks[0].kwargs["raises"] for i in items} == {AssertionError}
+
+
+KNOWN_ISSUES = HERE.parents[1] / "docs" / "KNOWN-ISSUES.toml"
+
+
+def rows_without_piece(rows: set[str], register: dict[str, Any]) -> list[str]:
+    """The gap rows no open known issue with a piece answers for (R4230); `just board lost` holds the piece to a board row."""
+    issues = {i["id"]: i for i in register["issue"]}
+    owned = {
+        a["key"] for a in register["sites"]["anchor"] if a["ki"] in issues and issues[a["ki"]]["status"] == "open" and issues[a["ki"]].get("piece")
+    }
+    return sorted(rows - owned)
+
+
+@pytest.mark.private_input  # reads docs/KNOWN-ISSUES.toml, never exported
+def test_every_gap_row_has_an_open_known_issue_with_a_piece() -> None:
+    register = tomllib.loads(KNOWN_ISSUES.read_text(encoding="utf-8"))
+    assert rows_without_piece({*gaps().values(), *other_gaps().values()}, register) == []
+
+
+def test_a_gap_row_whose_known_issue_has_no_piece_is_found() -> None:
+    issue = {"id": "KI-1", "status": "open", "piece": "P"}
+    site = {"file": "f", "key": "GAP-FLIP-1", "ki": "KI-1"}
+    register = {"issue": [issue], "sites": {"anchor": [site]}}
+    assert rows_without_piece({"GAP-FLIP-1"}, register) == []
+    assert rows_without_piece({"GAP-FLIP-1", "GAP-FLIP-2"}, register) == ["GAP-FLIP-2"]
+    assert rows_without_piece({"GAP-FLIP-1"}, register | {"issue": [issue | {"piece": ""}]}) == ["GAP-FLIP-1"]
+    assert rows_without_piece({"GAP-FLIP-1"}, register | {"issue": [issue | {"status": "closed"}]}) == ["GAP-FLIP-1"]

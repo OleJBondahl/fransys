@@ -6,6 +6,7 @@ nests the rows; it computes no name. Reached as `derive.overview_tree`.
 
 from typing import Any
 
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.vocab.enums import ItemKind
 from fransys_model.vocab.tables import items, units
 lazy from fransys_model.kernel import Id, Model
@@ -42,7 +43,7 @@ def own_drawing_line(model: Model, unit: Id[Unit]) -> str:
 
 def _item_label(model: Model, node: OverviewNode) -> str:
     """The row text of an item: its designation in its own unit, else its description."""
-    unit = items(model)[node.item].unit
+    unit = item_unit(model, node.item)
     if node.designation is not None and designation_refusal(model, node.item, unit=unit) is None:
         return printed_designation(model, node.item, unit=unit)
     return node.designation if node.designation is not None else node.description
@@ -51,9 +52,10 @@ def _item_label(model: Model, node: OverviewNode) -> str:
 def _holder(model: Model, item: Id[Item]) -> _Key | None:
     """What the row of `item` hangs on: its parent item in the same unit, else its unit."""
     record = items(model)[item]
-    if record.parent is not None and items(model)[record.parent].unit == record.unit:
+    unit = item_unit(model, item)
+    if record.parent is not None and item_unit(model, record.parent) == unit:
         return ("item", record.parent)
-    return None if record.unit is None else ("unit", record.unit)
+    return None if unit is None else ("unit", unit)
 
 
 class _Tree:

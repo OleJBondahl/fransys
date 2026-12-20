@@ -1,11 +1,17 @@
 """The equivalence helper: two scripts, one model digest, and the first differing records."""
 
 from collections.abc import Callable
+from decimal import Decimal
 from itertools import islice
 
 import pytest
 
-from fransys_model.kernel import Draft, Record, freeze, merge
+from fransys_model.derive import resolve_wire_rows, wire_marking
+from fransys_model.kernel import Draft, Model, Origin, Record, evolve, freeze, make_id, merge
+from fransys_model.layout import WiringForm
+from fransys_model.vocab.facets.wire import WireFacet
+from fransys_model.vocab.facets.wire_row_hint import WiringTable
+from fransys_model.vocab.tables import facets_of, table_of
 
 Script = Callable[[Draft], Draft]
 _SHOWN = 8
@@ -24,14 +30,32 @@ def first_differences(a: Draft, b: Draft) -> list[str]:
     return list(islice(lines, _SHOWN))
 
 
-def assert_same_model(library: Draft, first: Script, *others: Script) -> str:
-    """Build each script over `library`, freeze, and assert one model digest; return it."""
+def _frozen(library: Draft, draft: Draft) -> Model:
+    form = WiringForm(id=make_id(WiringForm, ("wiring",)), key=("wiring",), control_size_mm2=Decimal("0.5"))
+    model = evolve(freeze(merge(library, draft)), put=(form,), origin=Origin(file=__file__, line=0, note="the control size"))
+    return resolve_wire_rows(model)[0]
+
+
+def _tables(model: Model) -> dict[str, object]:
+    """The frozen model's tables but the design's `WiringTable`, which only a surface `design()` writes (R5676)."""
+    return {kind: table for kind, table in model.tables.items() if kind != "wiring_table"}
+
+
+def _markings(model: Model, *, differing: bool) -> dict[object, tuple[str | None, ...]]:
+    """What each wire prints, which the left-out wiring table decides; "differing" only when both models have a table (R5739)."""
+    modes = ("all", "differing") if differing else ("all",)
+    return {wire: tuple(wire_marking(model, wire, mode) for mode in modes) for wire in (f.subject for f in facets_of(model, WireFacet).values())}
+
+
+def assert_same_model(library: Draft, first: Script, *others: Script) -> None:
+    """Build each script over `library`, freeze, and assert one model."""
     base = first(library)
-    digest = freeze(merge(library, base)).digest
+    model = _frozen(library, base)
+    tables = _tables(model)
     for number, script in enumerate(others, start=2):
         draft = script(library)
-        other = freeze(merge(library, draft)).digest
-        if other != digest:
+        other = _frozen(library, draft)
+        both = bool(table_of(model, WiringTable)) and bool(table_of(other, WiringTable))
+        if _tables(other) != tables or _markings(other, differing=both) != _markings(model, differing=both):
             shown = "\n".join(first_differences(base, draft))
             pytest.fail(f"script {number} builds another model than script 1:\n{shown}")
-    return digest

@@ -6,7 +6,7 @@ lazy from collections.abc import Iterable
 
 from fransys_author.errors import AuthorAttributeError, AuthorError
 from fransys_author.surface._pairing import End, Ends, SeriesElement
-lazy from fransys_author.handles import Port
+lazy from fransys_author.handles import Terminal
 lazy from fransys_model.elecdef import ConductorMark
 lazy from fransys_model.vocab import WiringRow
 
@@ -22,7 +22,7 @@ class SupplyRail(SeriesElement):
     """
 
     name: str
-    pin: Port
+    pin: Terminal
     potential: str
     mark: ConductorMark
     phase: int | None

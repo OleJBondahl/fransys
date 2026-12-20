@@ -1,5 +1,14 @@
 {
-  "anchors": [],
+  "anchors": [
+    {
+      "at": [
+        0.5,
+        0
+      ],
+      "dir": "E",
+      "id": "link"
+    }
+  ],
   "body_box": [
     [
       -3.5,
@@ -90,6 +99,12 @@
       "style": "dashed",
       "weight": "normal"
     }
+  ],
+  "follower": [
+    0,
+    1,
+    2,
+    3
   ],
   "keepout_box": [
     [

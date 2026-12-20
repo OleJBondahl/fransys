@@ -8,7 +8,7 @@ from __future__ import annotations
 import itertools
 import random
 from dataclasses import replace
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar, override
 
 import pytest
 from options_fixtures import core_options
@@ -37,11 +37,6 @@ from .order_fixtures import (
     refuse_exact,
     shuffled,
 )
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from fransys_layout.core.order_search import Before, Span
 
 # ---- the cost ------------------------------------------------------------------------------------
 
@@ -245,9 +240,10 @@ class Counted(order_search.Search):
 
     made: ClassVar[list[order_search.Search]] = []
 
-    def __init__(self, cols: Sequence[str], spans: Sequence[Span], before: Before, bound: int, budget: int) -> None:
-        super().__init__(cols, spans, before, bound, budget)
+    @override
+    def run(self) -> list[str] | None:
         Counted.made.append(self)
+        return super().run()
 
 
 def test_a_search_cut_short_returns_the_sweeps_order_deterministically() -> None:
@@ -336,7 +332,7 @@ def test_a_card_keeps_its_pin_order() -> None:
     fl = flow([fan("f", ["c1", "c2"])], columns=[box_column(c, p) for c, p in pins.items()])  # f pulls c1 and c2 together
     card = block(["c5", "c4", "c3", "c2", "c1"], kind="box", pin_edges=(("7", "N"), ("3", "N"), ("5", "N")))
     assert ordered(card, fl) == ["c2", "c3", "c1", "c4", "c5"]
-    (out,) = order.order_blocks((BlockList("u", (card,)),), fl, OPTIONS)
+    (out,) = order.order_blocks((BlockList("u", (card,)),), fl, OPTIONS, (), ())
     assert out.blocks[0].columns == ("c2", "c3", "c1", "c4", "c5")
 
 
@@ -379,7 +375,7 @@ def test_a_fixed_order_block_keeps_its_columns_and_reads_no_pin_order() -> None:
     fixed = block(cols, "f1", fixed_order=True)
     assert ordered(fixed, fl) == cols
     assert ordered(replace(fixed, fixed_order=False), fl) != cols  # the same block, not fixed, is searched
-    (out,) = order.order_blocks((BlockList("u", (fixed,)),), fl, OPTIONS)
+    (out,) = order.order_blocks((BlockList("u", (fixed,)),), fl, OPTIONS, (), ())
     assert out.blocks[0] == fixed
 
 
@@ -394,7 +390,6 @@ def test_order_blocks_keeps_findings_and_every_block_field() -> None:
         None,
         "f1",
         "g9",
-        321,
         654,
         keep_whole=True,
         forced_break_before=True,
@@ -407,7 +402,7 @@ def test_order_blocks_keeps_findings_and_every_block_field() -> None:
     fl = flow([fan("f1", ["c1", "c3"])], columns=[box_column("c1", "1"), box_column("c2", "2")])
     findings = (Finding("NO_CELL", "text", 2, "g9"),)
     lists = (BlockList("u7", (odd, fixed, card), findings), BlockList("u8", ()))
-    out = order.order_blocks(lists, fl, OPTIONS)
+    out = order.order_blocks(lists, fl, OPTIONS, (), ())
     assert [(bl.unit, bl.findings) for bl in out] == [("u7", findings), ("u8", ())]
     assert [b.id for b in out[0].blocks] == ["b1", "b2", "b3"]
     for before, after in zip(lists[0].blocks, out[0].blocks, strict=True):

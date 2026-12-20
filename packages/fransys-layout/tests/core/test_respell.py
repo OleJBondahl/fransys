@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core import Facts, Hints, PinRef, PlacementProblem, Size, order_blocks
+from fransys_layout.core import Facts, Hints, PinRef, PlacementProblem, Size
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.order import order_columns
 from fransys_layout.core.place import place_pages
@@ -38,7 +38,7 @@ from .cut_respell import (
 )
 from .order_fixtures import OPTIONS as ORDER_OPTIONS
 from .order_fixtures import block, box_column, comb, flow
-from .pipeline_fixtures import blocks_of, cut_of, flow_of, placed_from, routed_from
+from .pipeline_fixtures import cut_of, flow_of, ordered_of, placed_from, routed_from
 from .place_fixtures import bundle_fan, two_edge_card
 from .route_fixtures import jog_stair, link_env
 from .test_widen import PLAIN, three_columns
@@ -48,7 +48,7 @@ from .text_fixtures import PLANTS
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-    from fransys_layout.core import AnnexBox, Placement
+    from fransys_layout.core import AnnexBox, Placements
     from fransys_layout.core.flow_values import Attach, Block, Column, CutResult, End, Fan, FlowGraph, Lane
     from fransys_layout.core.outputs import Marker, Routes
     from fransys_layout.core.sym_values import Sym
@@ -98,7 +98,7 @@ CASES = {
 
 def stages(prob: PlacementProblem):
     flow = flow_of(prob, OPTIONS)
-    return order_blocks(blocks_of(prob, OPTIONS), flow, OPTIONS), flow
+    return ordered_of(prob, OPTIONS), flow
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -312,13 +312,13 @@ class Row(NamedTuple):
     anchor: str | None
     cols: tuple[str, ...]
     fan: str | None
-    sizes: tuple[int, int, bool, bool]
+    sizes: tuple[int, bool, bool]
     pin_edges: tuple[tuple[str, str], ...]
     fixed: bool
 
 
 def summary(b: Block) -> Row:
-    sizes = (b.width_est, b.height_est, b.keep_whole, b.forced_break_before)
+    sizes = (b.height_est, b.keep_whole, b.forced_break_before)
     return Row(b.kind, b.unit, b.group, b.anchor, b.columns, b.fan, sizes, b.pin_edges, b.fixed_order)
 
 
@@ -363,9 +363,8 @@ CASES_align: dict[str, Callable[[], PlacementProblem]] = {
 }
 
 
-def _mates(prob: PlacementProblem, maps: dict[str, str]) -> Facts:
+def _far(prob: PlacementProblem, maps: dict[str, str]) -> Facts:
     return Facts(
-        mates=tuple((PinRef(maps[a.sym], a.pin), PinRef(maps[b.sym], b.pin)) for a, b in prob.facts.mates),
         far_ends=tuple((PinRef(maps[a.sym], a.pin), PinRef(maps[b.sym], b.pin)) for a, b in prob.facts.far_ends),
     )
 
@@ -377,7 +376,7 @@ def test_banded_placement_does_not_depend_on_how_ids_are_spelled(case: str, form
     cut = cut_of(prob, ALIGN_OPTIONS)
     want = canon_placement(place_pages(cut, prob, ALIGN_OPTIONS), back_of({}))
     maps = make_maps(id_sets(prob, cut.flow, cut.blocks), form)
-    spelled = replace(respell_problem(prob, maps), facts=_mates(prob, maps))
+    spelled = replace(respell_problem(prob, maps), facts=_far(prob, maps))
     got = place_pages(respell_cut(cut, maps), spelled, ALIGN_OPTIONS)
     assert canon_placement(got, back_of(maps)) == want
     assert any(p.placed for p in got.pages)
@@ -387,12 +386,11 @@ def test_banded_placement_does_not_depend_on_how_ids_are_spelled(case: str, form
 def test_banded_placement_does_not_depend_on_the_order_of_the_input(case: str) -> None:
     prob = CASES_align[case]()
     want = canon_placement(place_pages(cut_of(prob, ALIGN_OPTIONS), prob, ALIGN_OPTIONS), back_of({}))
-    mates = tuple((b, a) for a, b in reversed(prob.facts.mates))
     flipped = replace(
         prob,
         symbols=tuple(reversed(prob.symbols)),
         nets=tuple(reversed(prob.nets)),
-        facts=Facts(mates=mates, far_ends=()),
+        facts=Facts(far_ends=()),
     )
     got = place_pages(cut_of(flipped, ALIGN_OPTIONS), flipped, ALIGN_OPTIONS)
     assert canon_placement(got, back_of({})) == want
@@ -401,27 +399,27 @@ def test_banded_placement_does_not_depend_on_the_order_of_the_input(case: str) -
 # --- stage: place
 
 
-def _wide_trunk(pl: Placement) -> bool:
+def _wide_trunk(pl: Placements) -> bool:
     return any(t.lanes > 1 for p in pl.pages for t in p.trunks)
 
 
-def _two_edges(pl: Placement) -> bool:
+def _two_edges(pl: Placements) -> bool:
     """The card's pins stand on its top edge and on its bottom edge."""
     box = next(s for p in pl.pages for s in p.placed if s.sym == "A1")
     ys = {q.y for q in box.pin_xy}
     return box.body.y in ys and box.body.y + box.body.h in ys
 
 
-def _two_rows(pl: Placement) -> bool:
+def _two_rows(pl: Placements) -> bool:
     return any(len(p.rows) >= 2 for p in pl.pages)
 
 
-def _two_pages(pl: Placement) -> bool:
+def _two_pages(pl: Placements) -> bool:
     return len(pl.pages) >= 2
 
 
 # each case: its builder and the feature that makes it non-vacuous
-CASES_place: dict[str, tuple[Callable[[], PlacementProblem], Callable[[Placement], bool]]] = {
+CASES_place: dict[str, tuple[Callable[[], PlacementProblem], Callable[[Placements], bool]]] = {
     "two_edge_card": (lambda: two_edge_card(16, 96), _two_edges),
     "card_that_wraps": (card_that_wraps, _two_rows),
     "two_page_fan": (two_page_fan, _two_pages),
@@ -491,7 +489,7 @@ CASES_route: dict[str, Case] = {
 }
 
 
-def moved(pl: Placement, shifts: dict[str, tuple[int, int]]) -> Placement:
+def moved(pl: Placements, shifts: dict[str, tuple[int, int]]) -> Placements:
     """The placement with some symbols moved (body, footprint and pins), as a router input."""
 
     def shift(p: Any) -> Any:
@@ -669,15 +667,15 @@ def _block_move() -> PlacementProblem:
     return replace(three_columns(), area=Size(96, 128))
 
 
-def _grew(_before: Placement, after: Placement) -> bool:
+def _grew(_before: Placements, after: Placements) -> bool:
     return [g.tracks for g in after.pages[0].gaps] == [1, 2]
 
 
-def _moved(before: Placement, after: Placement) -> bool:
+def _moved(before: Placements, after: Placements) -> bool:
     return (len(before.pages), len(after.pages)) == (1, 2)
 
 
-CASES_widen: dict[str, tuple[Callable[[], PlacementProblem], Callable[[Placement, Placement], bool]]] = {
+CASES_widen: dict[str, tuple[Callable[[], PlacementProblem], Callable[[Placements, Placements], bool]]] = {
     "gap_growth": (three_columns, _grew),
     "block_move": (_block_move, _moved),
 }

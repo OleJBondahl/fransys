@@ -8,6 +8,8 @@ from . import codes_drawn, codes_structure, codes_wiring, codes_wiring_more
 
 ORDER_GROUP_DRAWS_NOTHING: Final[str] = "ORDER_GROUP_DRAWS_NOTHING"
 ORDER_HINT_CYCLE: Final[str] = "ORDER_HINT_CYCLE"
+KEEP_TOGETHER_GROUP_DRAWS_NOTHING: Final[str] = "KEEP_TOGETHER_GROUP_DRAWS_NOTHING"
+PAGE_BREAK_GROUP_DRAWS_NOTHING: Final[str] = "PAGE_BREAK_GROUP_DRAWS_NOTHING"
 
 _OWN: tuple[CodeInfo, ...] = (
     CodeInfo(
@@ -110,7 +112,7 @@ _OWN: tuple[CodeInfo, ...] = (
         page="findings-build",
     ),
     CodeInfo(
-        code="PORT_DESIGNATION_DUPLICATE",
+        code="TERMINAL_DESIGNATION_DUPLICATE",
         severity=Severity.ERROR,
         stage="build",
         who="consumer",
@@ -155,6 +157,32 @@ _OWN: tuple[CodeInfo, ...] = (
             "(a series written there draws them there) or it holds none. The message names the group and where its members are drawn."
         ),
         fix=("Order the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.order(run, lamps)"),
+        page="findings-validators",
+    ),
+    CodeInfo(
+        code=PAGE_BREAK_GROUP_DRAWS_NOTHING,
+        severity=Severity.ERROR,
+        stage="build",
+        who="consumer",
+        cause=(
+            "A `fr.layout.break_before` hint names a group in which no function is drawn: its devices are drawn in another group "
+            "(a series written there draws them there) or it holds none. The message names the group and where its members are drawn."
+        ),
+        fix=("Break before the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.break_before(lamps)"),
+        page="findings-validators",
+    ),
+    CodeInfo(
+        code=KEEP_TOGETHER_GROUP_DRAWS_NOTHING,
+        severity=Severity.ERROR,
+        stage="build",
+        who="consumer",
+        cause=(
+            "A `fr.layout.keep_together` hint names a group in which no function is drawn: its devices are drawn in another group "
+            "(a series written there draws them there) or it holds none. The message names the group and where its members are drawn."
+        ),
+        fix=(
+            "Keep together the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.keep_together(lamps)"
+        ),
         page="findings-validators",
     ),
     CodeInfo(

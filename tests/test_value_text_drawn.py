@@ -27,7 +27,7 @@ def _page_svg() -> str:
     ((page, drawing),) = result.drawings.items()
     sheet = sheet_format_of(result.model, layout_of(result.model, Page)[page].sheet_format)
     mm = (sheet.width_mm, sheet.height_mm, sheet.content_x_mm, sheet.content_y_mm)
-    return svg(drawing, electrical_symbols.LIBRARY, style(electrical_symbols.LIBRARY), sheet_mm=mm)
+    return svg(drawing, electrical_symbols.LIBRARY, style(electrical_symbols.LIBRARY, muted="grey"), sheet_mm=mm)
 
 
 @pytest.mark.rule("VALUE-TEXT")

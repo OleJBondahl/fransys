@@ -65,7 +65,7 @@ def _instance_text(model: Model, unit: Id[ModelUnit] | None, subject: Id[ModelUn
 
 
 def _subject_text(model: Model, unit: Id[ModelUnit] | None, subject: Id[Any]) -> str:
-    """`subject` as a designation relative to `unit`; a unit is `_instance_text`, a `Net` its key.
+    """`subject` as a designation relative to `unit`; a unit is `_instance_text`, a `Node` its key.
 
     No `SchemaError` guard: HARNESS_WITHOUT_TAG (model-0107) makes the refusing shape an ERROR,
     and `_manifest` runs only after release's ERROR gate.
@@ -127,7 +127,7 @@ def _manifest(
 ) -> str:
     """`baseline/manifest.json`'s canonical JSON text; the listing digest is read off the bytes.
 
-    `baseline_files` holds the other baseline files (`listing.json`, `model.json`, and for a unit
+    `baseline_files` holds the other baseline files (`listing.json`, and for a unit
     `numbering.json`, `changes.md`, `changes.csv`); their paths and hashes join `files`.
     """
     rows = manifest_rows(model, unit)

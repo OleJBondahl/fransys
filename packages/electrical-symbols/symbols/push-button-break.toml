@@ -4,6 +4,7 @@ kind = "symbol"
 status = "unverified"
 reference = { standard = "IEC 60617", number = "push-button-break" }
 pole_pitch = 8
+follower = "contact"
 
 parts = [
   { as = "contact",  use = "break-contact" },
@@ -11,6 +12,7 @@ parts = [
 ]
 
 ports = { in = "contact.in", out = "contact.out" }
+anchors = [{ id = "link", at = [0.5, 0], dir = "E" }]
 
 # break-contact's link anchor faces E, so the push actuator cannot attach on the left (D48):
 # the symbol places it with `at` and draws the dashed link itself, as emergency-stop does.

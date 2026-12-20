@@ -5,10 +5,12 @@ See design/derive-queries-structure.md.
 
 from typing import TYPE_CHECKING
 
+from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.facts.junctions import junction_at, junction_pins
 from fransys_model.derive.facts.units import unit_items
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Model, digest_cached
-from fransys_model.vocab.tables import conductors, functions, items, mates, parts
+from fransys_model.vocab.tables import conductors, items, parts
 
 from .designation import port_marking, printed_designation
 from .designation_label import designation_holder, own_designation_or_none
@@ -63,6 +65,7 @@ def _nodes(model: Model) -> tuple[OverviewNode, ...]:
             installed=item.installed,
         )
         for item in items(model).values()
+        if item.id not in junction_pins(model)  # a junction is no box: its wires end at its pin's item (R5986)
     ]
     return tuple(
         sorted(
@@ -71,8 +74,7 @@ def _nodes(model: Model) -> tuple[OverviewNode, ...]:
                 node.designation is None,
                 natural_key(node.designation or ""),
                 node.description,  # a harness and its cable print one designation
-                node.mpn or "",
-                node.item,
+                mpn_text(node.mpn),  # last: ties keep the model's fixed order (stable sort)
             ),
         )
     )
@@ -95,22 +97,13 @@ def _links(model: Model) -> tuple[OverviewLink, ...]:
     wires: dict[_Group, list[Conductor]] = {}
     for conductor in conductors(model).values():
         first, second = sorted(
-            (item_of_port(model, conductor.a), item_of_port(model, conductor.b)),
+            (item_of_port(model, junction_at(model, conductor.a)), item_of_port(model, junction_at(model, conductor.b))),
             key=lambda item: ends[item],
         )
         if first == second:
             continue
         kind = OverviewLinkKind.WIRE if conductor.carrier is None else OverviewLinkKind.CABLE
         wires.setdefault((first, second, kind, conductor.carrier), []).append(conductor)
-    joined: dict[_Group, int] = {}
-    for mate in mates(model).values():
-        first, second = sorted(
-            (functions(model)[mate.a].item, functions(model)[mate.b].item),
-            key=lambda item: ends[item],
-        )
-        if first != second:
-            key = (first, second, OverviewLinkKind.MATE, None)
-            joined[key] = joined.get(key, 0) + 1
     links = [
         OverviewLink(
             a=a,
@@ -122,7 +115,7 @@ def _links(model: Model) -> tuple[OverviewLink, ...]:
             conductors=tuple(conductor.id for conductor in found),
         )
         for (a, b, kind, via), found in wires.items()
-    ] + [OverviewLink(a=a, b=b, kind=kind, via=None, via_designation=None, count=count, conductors=()) for (a, b, kind, _), count in joined.items()]
+    ]
     return tuple(
         sorted(
             links,
@@ -149,6 +142,7 @@ def _signals(model: Model) -> tuple[OverviewSignal, ...]:
                     marking=port_marking(model, port),
                 )
                 for port in net.ports
+                if junction_at(model, port) == port
             ),
             key=lambda one: (ends[one.item], ladder_key(model, one.port)),
         )
@@ -173,8 +167,7 @@ def overview_graph(model: Model) -> OverviewGraph:
     link's `via_designation`) is `None` there, so a half-finished design still draws. Other
     designations are `printed_designation` (`"-K1"`, `"-X1:L1:1"`). Nodes sort by `(designation with
     None last, id)`. A link joins two items by one kind and one `via`: `wire` for a conductor with
-    no carrier, `cable` for the conductors of one cable item, `mate` for `Mate`s between functions
-    of the two items (`count` is the number of mates, `conductors` empty). `a` is the smaller id;
+    no carrier, `cable` for the conductors of one cable item. `a` is the smaller id;
     links sort by `(a, b, kind value, via)`, no `via` first. A signal is a physical net
     (`physical_nets`) that reaches at least two items, its ports sorted by `(item id, pin order,
     port id)`; signals sort by their first port.
@@ -198,7 +191,6 @@ def links_of(model: Model, item: Id[Item]) -> tuple[OverviewLink, ...]:
     return tuple(links[at] for at in _links_at(model).get(item, ()))
 
 
-@Memo
 def unit_links(model: Model, unit: Id[Unit]) -> tuple[OverviewLink, ...]:
     """The links of `overview_graph` that end at an item of `unit` or of a unit inside it."""
     at = _links_at(model)

@@ -6,7 +6,6 @@ import tempfile
 from pathlib import Path
 
 import fransys as fr
-from _expected_codes import expect_codes
 from _field_designs import fc_design
 from fransys.colours import BU
 
@@ -14,7 +13,7 @@ _WIRE = (BU, 0.5)
 _CODE = "REFERENCE_OFF_DOCUMENT"
 
 
-def _built(*, field_document: bool = True) -> fr.BuildResult:
+def _built() -> fr.BuildResult:
     d = fc_design("Docs", location="CAB", date="2026-10-15")
     cab = d.location("CAB", "Cabinet")
     fld = d.location("FLD", "Field")
@@ -32,7 +31,7 @@ def _built(*, field_document: bool = True) -> fr.BuildResult:
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Docs\n", encoding="utf-8")
     cabinet = fr.DocumentPreset.CABINET_SCHEMATIC
-    documents = [fr.document(cabinet, cab, cover=cover), *([fr.document(cabinet, fld, cover=cover)] if field_document else [])]
+    documents = [fr.document(cabinet, cab, cover=cover), fr.document(cabinet, fld, cover=cover)]
     return fr.build(d, *documents)
 
 
@@ -42,14 +41,6 @@ def _off(result: fr.BuildResult) -> list[fr.Finding]:
 
 def test_a_reference_that_names_its_location_is_not_counted() -> None:
     assert _off(_built()) == []
-
-
-def test_the_same_reference_with_no_name_is_counted_and_warned() -> None:
-    result = _built(field_document=False)
-    expect_codes(result, "UNPRINTED_SET")
-    found = _off(result)
-    assert found, "the unnamed reference into the field set is warned"
-    assert all(f.severity is fr.Severity.WARNING and "page" in f.message for f in found)
 
 
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).

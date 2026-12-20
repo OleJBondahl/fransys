@@ -17,7 +17,7 @@ from fransys_layout import lay_out_cables
 from fransys_layout.geometry import WIRING_GRID
 from fransys_model.derive import unit_release
 from fransys_model.derive.cable_drawing import block_cables
-from fransys_model.derive.passes.numbering import number as number_pass
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.kernel import merge
 from fransys_model.vocab.tables import units as units_table
 
@@ -50,7 +50,7 @@ def _built():
     terminals = [strip.terminal("DEMO-TB-2.5", group=inner_grp) for _ in range(2)]
     cable = inner.cable("DEMO-CBL-4G1.5", name="w", at=cab)
     cable.core(1, terminals[1].inner, p9["2"])
-    model, _ = number_pass(freeze(merge(parts, d.draft())))
+    model, _ = assign(freeze(merge(parts, d.draft())))
     layout = lay_out_cables(model, LIBRARY)[0]
     return model, layout, _unit(model, "inner"), _unit(model, "outer"), strip.id, p9.id, cable.id
 
@@ -92,7 +92,7 @@ def test_blank_end_draws_only_a_one_grid_stub_and_no_box():
     p9_ports = {cell.port for cell in ends[p9].cells}
     a_at_p9 = core.end_a in p9_ports
     stub = wire.run_a if a_at_p9 else wire.run_b
-    assert sorted(p.y for p in stub) == [box.y + box.height, box.y + box.height + WIRING_GRID]
+    assert sorted(p.y for p in stub) == [box.y + box.h, box.y + box.h + WIRING_GRID]
 
 
 def test_no_end_is_blank_in_the_absolute_reading():

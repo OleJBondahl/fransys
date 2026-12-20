@@ -31,6 +31,26 @@ class OrderHint:
             raise SchemaError(msg, kind="layout.order_hint", record_id=holder_of(self))
 
 
+@record(kind="layout.page_break")
+class PageBreak:
+    """Start a page at the first block of `group`; the cut places the rest (PAGE-BREAK-HINT)."""
+
+    id: Id[PageBreak]
+    key: AuthoringKey
+    group: Id[AspectNode]
+    ext: frozendict[str, Value] = frozendict()
+
+
+@record(kind="layout.keep_together")
+class KeepTogether:
+    """Keep the blocks of `group` on one page; the cut breaks elsewhere (LAYOUT-KEEP-TOGETHER)."""
+
+    id: Id[KeepTogether]
+    key: AuthoringKey
+    group: Id[AspectNode]
+    ext: frozendict[str, Value] = frozendict()
+
+
 @record(kind="layout.symbol_choice")
 class SymbolChoice:
     """Which library symbol draws a function, a function template, a part or a kind.

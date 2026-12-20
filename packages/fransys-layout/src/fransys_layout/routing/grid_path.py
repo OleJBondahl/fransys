@@ -11,16 +11,10 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from fransys_layout.geometry import (
-    FACING_STEP,
-    WIRING_GRID,
-    Box,
-    Direction,
-    Point,
-    contains_point,
-)
+from fransys_layout.geometry import FACING_STEP, WIRING_GRID, Direction, Point, contains_point
+lazy from fransys_layout.core.values import Box
 
-from .space import Cell, End, Obstacle, obstacle_index, run_of, runs_along, step_admitted
+from .space import Cell, End, obstacle_index, run_of, runs_along, step_admitted
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -39,7 +33,7 @@ class Field:
     """What one edge's search sees: where it may go, what is in the way, what it pays."""
 
     region: Box
-    obstacles: tuple[Obstacle, ...]
+    obstacles: tuple[Box, ...]
     free: frozenset[Cell]
     busy: frozenset[Cell]
     turn_penalty: int
@@ -70,7 +64,7 @@ class _Search:
     first: _State
     last: _State
     heading: Direction
-    obstacles: CellIndex[Obstacle]
+    obstacles: CellIndex[Box]
     ends: frozenset[Cell]
     admitted: dict[tuple[Cell, Cell], bool] = dataclasses.field(default_factory=dict)
     # decision layout-0156: the cost of the cheapest path; a state costlier than it is not tried

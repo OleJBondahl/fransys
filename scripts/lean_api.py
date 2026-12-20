@@ -207,7 +207,7 @@ def _entry_md(
         node = lean_surface.find_def(tree, entry.qualname)
         signature = _signature_text(node, _surface_of(module_path))
         code = f"def {name}{signature}" if signature else f"class {name}"
-    parts = [f"### {name}", f"```python\n{code}\n```"]
+    parts = [f"### {name}", f'```python title="Signature"\n{code}\n```']
     docstring = None if node is None else lean_surface.literal_docstring(node)
     if docstring is not None:
         parts.append(inspect.cleandoc(docstring.value))

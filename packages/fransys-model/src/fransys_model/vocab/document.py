@@ -15,7 +15,7 @@ class Document:
 
     Example: `Document(preset=CABINET_SCHEMATIC, location=<the +C1 node>, cover="# ...",
     notes=None)`. The subject is exactly one of `location`, `unit` (a unit's own id) and `unit_name` (a `UnitRelease` name, plain
-    text resolved by `derive.document_unit`); the `SYSTEM` preset has none. No page number,
+    text resolved by `derive.document_unit`); the `SYSTEM` preset has no location and a unit only for a unit's own diagram and cables. No page number,
     coordinate or layout reference is held; `layout.drawing_set` is found by location.
     `cover` is required; `notes` is `None` when dropped. The facade stores the Markdown text, so the PDF is a function of the model. `logo`
     is `None` or SVG text for the title block's logo cell, read like `cover` by `fr.document`.
@@ -38,15 +38,15 @@ class Document:
     def __post_init__(self) -> None:
         """Refuse a subject not exactly one of `location`, `unit`, `unit_name`.
 
-        The `SYSTEM` preset is the one exception: it must have none of the three chosen.
+        The `SYSTEM` preset is the one exception: it has no location, and a unit or a unit release name
+        is optional (a unit's own block diagram and cable list).
         """
         holder: Id[Any] | None = self.id if type(self.id) is Id else None
         chosen = sum(subject is not None for subject in (self.location, self.unit, self.unit_name))
-        wanted = 0 if self.preset is DocumentPreset.SYSTEM else 1
-        if chosen != wanted:
-            msg = (
-                f"a document is about exactly one of a location, a unit and a unit release name, not {chosen}"
-                if wanted == 1
-                else f"the system document has no subject, not {chosen}"
-            )
+        if self.preset is not DocumentPreset.SYSTEM:
+            if chosen != 1:
+                msg = f"a document is about exactly one of a location, a unit and a unit release name, not {chosen}"
+                raise SchemaError(msg, kind="document", record_id=holder)
+        elif self.location is not None or chosen > 1:
+            msg = f"the system document has no location and at most a unit or a unit release name, not {chosen} subjects"
             raise SchemaError(msg, kind="document", record_id=holder)

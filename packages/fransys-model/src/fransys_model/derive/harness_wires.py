@@ -13,7 +13,7 @@ lazy from .rows import WireRow
 def harness_wires(model: Model, harness: Id[Item]) -> tuple[WireRow, ...]:
     """One `WireRow` per wire whose ends sit on the plugs of `harness`.
 
-    The rows are the wire list's own: ends, colour, cross-section and printed label.
+    The rows are the connection table's own: ends, colour, cross-section and printed label.
     A wire on no harness, or on two, is left out.
 
     Args:

@@ -27,7 +27,7 @@ def _built() -> Model:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("A", "Outputs"):
-        card = d.device("KE1", None, pins=PINS, external=True)
+        card = d.device("KE1", None, terminals=PINS, external=True)
     with d.group("S", "Supply"):
         source = d.device("A1", "DEMO-CTRL-8")
     with d.group("R", "Relay"):

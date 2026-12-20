@@ -86,17 +86,9 @@ def _lexicon(model: Model, grouped: set[Id[LinkMarker]], pages: Mapping[Id[Page]
     return found
 
 
-def _at_port(part: PagePart, port: str, at: XY, *, mated: bool) -> bool:
-    """True when `at` is a node of the page and, for a mated pin, the pin's own mating point."""
-    return at in part.nodes and (not mated or part.mating.get(port) == at)
-
-
-def _held(part: PagePart, port: str, at: list[XY], *, mated: bool) -> tuple[list[XY], str]:
+def _held(part: PagePart, at: list[XY]) -> tuple[list[XY], str]:
     """The points a stub is read at, and the fault text for when there are none."""
-    why = (
-        "not drawn at its port" if not at else "on no wire of its net" if not any(one in part.nodes for one in at) else "not at its pin's mating port"
-    )
-    return [one for one in at if _at_port(part, port, one, mated=mated)], why
+    return [one for one in at if one in part.nodes], "not drawn at its port" if not at else "on no wire of its net"
 
 
 def _read_stubs(
@@ -104,9 +96,8 @@ def _read_stubs(
     drawn: Mapping[tuple[Id[Page], str, str], list[XY]],
     pages: Mapping[Id[Page], PagePart],
     grouped: set[Id[LinkMarker]],
-    mates: frozenset[tuple[str, str]],
 ) -> References:
-    """The stubs read back: a stub is read where its whole text is drawn at its port; a mate stub only at its pin's mating point.
+    """The stubs read back: a stub is read where its whole text is drawn at its port.
 
     One text naming two far sets at one port, or a text drawn nowhere it is read, is a fault.
     """
@@ -116,7 +107,7 @@ def _read_stubs(
     listed: dict[_Node, set[str]] = defaultdict(set)
     for (page, port, text), records in _lexicon(model, grouped, pages).items():
         first = records[0]
-        held, why = _held(pages[page], port, drawn.get((page, port, text), []), mated=any((port, x.far.value) in mates for x in first.pairs))
+        held, why = _held(pages[page], drawn.get((page, port, text), []))
         if len({tuple(x.far for x in one.pairs) for one in records}) > 1:
             faults.append((page, first.id, f"stub text {text!r} names different far ports at one port"))
         elif not held:
@@ -150,13 +141,11 @@ def _read_markers(
     return References(tuple(faults), read, nodes, listed)
 
 
-def join_references(
-    model: Model, pages: Mapping[Id[Page], PagePart], library: Library, union: UnionFind[_Node], mates: frozenset[tuple[str, str]]
-) -> References:
+def join_references(model: Model, pages: Mapping[Id[Page], PagePart], library: Library, union: UnionFind[_Node]) -> References:
     """Join the nodes of the markers of each reference group that are read back, and read the stubs; the faults of those that are not."""
     drawn = _drawn(pages)
     marked = _read_markers(model, pages, drawn, library)
-    stubs = _read_stubs(model, drawn, pages, {m for ends in reference_targets(model).values() for m, *_ in ends}, mates)
+    stubs = _read_stubs(model, drawn, pages, {m for ends in reference_targets(model).values() for m, *_ in ends})
     for joined in marked.groups.values():
         for node in joined[1:]:
             union.union(joined[0], node)

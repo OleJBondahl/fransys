@@ -1,3 +1,3 @@
 """The package version, written by scripts/write_version.py. Do not edit."""
 
-LIBRARY_VERSION = "0.23.72"
+LIBRARY_VERSION = "0.24.1"

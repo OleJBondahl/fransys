@@ -10,7 +10,7 @@ from _model_build_cover import unit_document
 from fransys.colours import BN, BU
 
 from fransys_model.layout import LinkMarker, layout_of
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 
 def _built() -> Any:
@@ -29,8 +29,8 @@ def _built() -> Any:
         fr.series(psu.output["-"], group[f"{n}-"], wire=(BU, 1.5))
     rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
     d.dc_supply("S", plus=m1.out["+"], minus=m1.out["-"], voltage=24)
-    fr.series(m1.out["+"], rail.run("P", 2, bridged=True, rail=True)[1].outer, wire=(BN, 1.5))
-    fr.series(m1.out["-"], rail.run("M", 2, bridged=True, rail=True)[1].outer, wire=(BU, 1.5))
+    fr.series(m1.out["+"], rail.run("P", 2, bridged=True, rail=fr.L_PLUS)[1].outer, wire=(BN, 1.5))
+    fr.series(m1.out["-"], rail.run("M", 2, bridged=True, rail=fr.M)[1].outer, wire=(BU, 1.5))
     doc = unit_document(cab)
     return fr.build(d, doc).model
 
@@ -53,7 +53,7 @@ def test_supplies_fed_from_terminals_stand_over_the_module_pin_over_pin() -> Non
     psus = {n: _box(model, f"G{n}") for n in (1, 2)}
     boxes = [module, *(box for _, box in psus.values())]
     box_items = {f.item for f in functions(model).values() if f.id.value in {b.owner for b in boxes}}
-    fn_of = {pid: functions(model)[p.function] for pid, p in ports(model).items()}
+    fn_of = {pid: functions(model)[p.function] for pid, p in terminals(model).items()}
     wires = [m for m in layout_of(model, LinkMarker).values() if fn_of[m.port].item in box_items and fn_of[m.port].key[-1] != "out"]
     assert not wires, "a wire between a supply and the module is a link marker"
     for n, (_, psu) in psus.items():
@@ -61,6 +61,6 @@ def test_supplies_fed_from_terminals_stand_over_the_module_pin_over_pin() -> Non
             assert pin_x(psu, f"output.{out}") == pin_x(module, f"in_{n}.{n}{out}")
     strip = {i for i, one in items(model).items() if one.key[0] == "X1" and len(one.key) == 4}
     held = {f.id.value for f in functions(model).values() if f.item in strip}
-    terminals = _held_by(model, held)
-    assert len(terminals) == 4
-    assert {p for p, _ in (*terminals, (module_page, module), *psus.values())} == {module_page}
+    held_pins = _held_by(model, held)
+    assert len(held_pins) == 4
+    assert {p for p, _ in (*held_pins, (module_page, module), *psus.values())} == {module_page}

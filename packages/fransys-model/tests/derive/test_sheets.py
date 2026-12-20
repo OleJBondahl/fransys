@@ -9,8 +9,8 @@ from plant import Plant
 
 from fransys_model.derive import (
     DiagramSheet,
-    page_destination,
     page_index_rows,
+    page_reference_text,
     page_title_forms,
     pdf_page,
     sheet_title_text,
@@ -64,7 +64,7 @@ def test_diagram_sheets_come_first_then_pages_and_each_prints_its_form() -> None
     numbers = [pdf_page(model, s) for s in found]
     assert numbers[2:] == [2, 3, 4]  # the cover is 1, the pages follow it in order
     assert pdf_page(model, diagrams[2]) == 2  # the absolute diagram sheet is the SYSTEM document's, after its cover
-    assert [page_destination(model, s) for s in found] == [f"p{n}" for n in numbers]
+    assert [page_reference_text(model, s) for s in found] == [f"p{n}" for n in numbers]
     assert sheet_title_text(model, found[4], "Pump 1") == "4: Pump 1"
     assert sheet_title_text(model, found[4], "") == "4"
 

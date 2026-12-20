@@ -233,7 +233,8 @@ def _far_marker_x(model) -> int:
 def test_a_wide_marker_text_widens_the_room_of_its_marker(monkeypatch):
     """The far marker stands one measured reach in: the fitted flag's, not a fixed number."""
     model = chain(20)
-    assert _far_marker_x(model) == BARE_MARKER
-    wide = "p123:12AB"
+    short, wide = "p2:3C", "p123:12AB"
+    monkeypatch.setattr(fit, "diagram_marker_text", lambda *_: short)
+    assert _far_marker_x(model) == marker_reach(LIBRARY, short) > BARE_MARKER
     monkeypatch.setattr(fit, "diagram_marker_text", lambda *_: wide)
-    assert _far_marker_x(model) == marker_reach(LIBRARY, wide) > BARE_MARKER
+    assert _far_marker_x(model) == marker_reach(LIBRARY, wide) > marker_reach(LIBRARY, short)

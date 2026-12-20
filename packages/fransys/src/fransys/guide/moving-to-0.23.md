@@ -1,6 +1,6 @@
 # Upgrade to 0.23
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet. Each 0.23 release has its own section below, newest first. Read the BREAKING lines first: they need a change in your part files, calls or stored releases. What each release only added is in [new-in-0.23.md](new-in-0.23.md).
 
@@ -40,7 +40,7 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 
 ## New in 0.23.65
 
-- A part-less external box with named pins, cabled to a unit, now draws its connection. The CONNECTION_NOT_DRAWN refusal of 0.23.64 (KI-1648) is gone.
+- A part-less external box with named pins, cabled to a unit, now draws its connection. The CONNECTION_NOT_DRAWN refusal of 0.23.64 is gone.
 - One rule decides when a PE-net pin gets an earth symbol. A pin whose drawn conductor ends anywhere but at a flagged rail terminal gets none.
 - A row wrap follows the drawn ink. A net stubbed to a reference is no longer wrapped across rows when ink already joins its ends.
 - When routing leaves a join apart, the pair now stands as a reference. WIRE_AS_REFERENCE is reported only for a conductor the router lost, not for every reference.
@@ -75,7 +75,7 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 
 ## New in 0.23.60
 
-- BREAKING: power rows with no size now refuse: give the wire its size with `wire=`. The ERROR `WIRE_ROW_UNRESOLVED` names the wire. A wire takes its row from its nets in one order. The order is: a pin's stated row, PE, the power path's rail, the rail at rest, a DC channel, the control row, else `OTHER`. `PE` and `OTHER` are new rows. Schema 41 and listing_version 15 (R4581): rebuild stored releases with `fr.release`. Baselines saved at 14 still load.
+- BREAKING: power rows with no size now refuse: give the wire its size with `wire=`. The ERROR `WIRE_ROW_UNRESOLVED` names the wire. A wire takes its row from its nets in one order. The order is: a pin's stated row, PE, the power path's rail, the rail at rest, a DC channel, the control row, else `OTHER`. `PE` and `OTHER` are new rows. Schema 41 and listing_version 15: rebuild stored releases with `fr.release`. Baselines saved at 14 still load.
 - Ten PCB symbols join the library: LED, inductor, Zener diode, NPN and PNP transistor, N and P MOSFET, crystal, polarized capacitor and op-amp; a part reaches one with `symbol = "<slug>"`.
 - Wires colour by potential across a bridged strip: the powered set closes over strip bridges, and the control wire size is a fransys setting.
 - A switch whose pole box two lanes share reaches a free pole's terminal inside its own column, without a cross link.
@@ -91,7 +91,7 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 - BREAKING: the rating checks are gone until the later ERC. Findings: RATING_VOLTAGE_BELOW_CIRCUIT, RATING_CURRENT_KIND_UNSTATED, RATING_CURRENT_BELOW_BRANCH, RATING_STATES_OVER_BUDGET, RATING_BREAKING_BELOW_FAULT, RATING_BREAKING_NO_DATA, LOAD_ABOVE_LIMIT, LOADS_ABOVE_LIMIT, GAUGE_UNKNOWN. `fr.derive`: current_chains, load_limits, prospective_fault, function_rating, function_operating, part_rating, CurrentBound, CurrentChain, CurrentPosition, LimitRole, LoadLimit, ProspectiveFault. Setting `[ratings] max_solves`. Part `[rating]` data stays. Schema 40: rebuild stored releases (`fr.release`); `layout.ratings` and `[ratings]` are gone, and a schema-39 store is refused by version.
 - Routing keeps the single-end part of a cross link, so every inked pin gets its wire.
 - plc.csv and the PDF list print `channel_name` as the drawn pin marking; a spare named with `.plc(name=...)` prints its name (listing_version 14). A WAGO `Name` of `7` is now `N_7`.
-- A part may state `conductors_per_clamp` (part-file-fields.md). No build refuses a point with more conductors; a design-rule check will.
+- No build refuses a point with more conductors; a design-rule check will.
 - The `examples/demo-skid` valve group now feeds its sixteen relay contacts from a bridged terminal strip (X12), one per free point, where before breaker F8's pin 2 carried all sixteen wires.
 - Make a fan of many wires a parallel call or a bridged strip, loop a third conductor through a terminal, and give each device its own `d.earth`.
 
@@ -127,7 +127,7 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 
 ## New in 0.23.46
 
-BREAKING (typing only): `fr.Device` and `fr.Fn` are generic, so the generated parts module's classes type-check with no `ty: ignore` inside Fransys. A part's device and function still annotate as the bare `fr.Device` and `fr.Fn`. The device of `d.device(tag, None, external=True, pins=...)` is no longer a bare `fr.Device`: annotate it `fr.Device[Any, fr.Pin]`.
+BREAKING (typing only): `fr.Device` and `fr.Fn` are generic, so the generated parts module's classes type-check with no `ty: ignore` inside Fransys. A part's device and function still annotate as the bare `fr.Device` and `fr.Fn`. The device of `d.device(tag, None, external=True, pins=...)` is no longer a bare `fr.Device`: annotate it `fr.Device[Any, fr.Terminal]`.
 - BREAKING: `fr.release(result, into, unit=...)` of a unit that no document prints is refused with `RELEASE_UNIT_UNPRINTED`; add `fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, <unit>, cover=<cover>)` to the build. A stored model of schema 36 or older is refused (schema 37); rebuild stored releases with `fr.release`.
 - BREAKING: `d.device(joins=)` and `Fn.plc(priority=)` are removed. No replacement: no consumer used either. Remove the keyword from the call. PLC requests are now served in function-key, then id order; the part-file `joins` header key is unchanged.
 - A connected cable screen core is refused, and a pair's hint never names a screen core.
@@ -188,11 +188,7 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives `Sch
 
 ## Known issues in 0.23.0
 
-- KI-745: a side tag marker can be left unplaced (`MARKER_UNPLACED`) on a large page of many circuits. A fix is in progress and ships in the release after it lands.
-- KI-749: `CONNECTION_NOT_DRAWN` or `MARKER_UNPLACED` on a page that also has `PAGE_OVERFLOW`. Fix the overflow first; the others follow it.
-- KI-757: a wide marker on a page that does not overflow can leave `CONNECTION_NOT_DRAWN`.
-- KI-759: a very large two-pole switch fan (24 or more chains per pole) can leave `CONNECTION_NOT_DRAWN` and `DANGLING_WIRE_END`.
-- KI-746, KI-747: a tag or `WHERE` marker text can overlap a wire or a slot text (`OVERLAP`, looks only).
+- A tag or `WHERE` marker text can overlap a wire or a slot text (`OVERLAP`, looks only).
 
 ## A fused terminal part names no symbol
 
@@ -200,7 +196,7 @@ BREAKING: stored releases are rebuilt (schema 36); reading an old one gives `Sch
 
 ## A supply net behind a fuse prints the fuse
 
-- A supply net behind a fuse or breaker prints its supply name and the tag of the nearest protective device, such as `24V -F2`. The net at the supply keeps `24V`. Two nets that share a name with no unique protective device between them raise `RAIL_IDENTITY_SHARED`: put a fuse or breaker between them. Where a set holds one potential from two or more unbonded supplies, each power symbol prints the potential and its declaring unit's tag, such as `0V -U1`; `fransys.derive.rail_source_unit` names that unit.
+- A supply net behind a fuse or breaker prints its supply name and the tag of the nearest protective device, such as `24V -F2`. The net at the supply keeps `24V`. Two nets that share a name with no unique protective device between them raise `RAIL_IDENTITY_SHARED`: put a fuse or breaker between them. Where a set holds one potential from two or more unbonded supplies, each power symbol prints the potential and its declaring unit's tag, such as `0V -U1`.
 
 ## `DrawnRow.height_g` and `width_g` are now `height` and `width`
 

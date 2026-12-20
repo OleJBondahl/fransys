@@ -29,7 +29,7 @@ from fransys_model.vocab import (
     SupplyFacet,
 )
 
-from . import _connection, _ratings, _toml
+from . import _part_links, _ratings, _toml
 from ._errors import PartLibraryError
 from ._function_build import _build_function, _PartContext
 from .lint import lint
@@ -112,7 +112,7 @@ def load_path(root: Path) -> Draft:
     parts_dir = root / "parts"
     part_files = sorted(parts_dir.glob("*.toml")) if parts_dir.is_dir() else ()
     for file_path in part_files:
-        _build_part_file(draft, _toml.parse(file_path, relative_to=root), library_id)
+        _build_part_file(draft, _toml.parse(file_path, relative_to=root), library_id, library_data["name"])
     return draft
 
 
@@ -120,20 +120,21 @@ def _origin(parsed: _toml.ParsedFile, key: _toml.TablePath) -> Origin:
     return Origin(file=parsed.path, line=parsed.origins.get(key, 1), note="")
 
 
-def _build_part_file(draft: Draft, parsed: _toml.ParsedFile, library_id: Id[PartLibrary]) -> None:
+def _build_part_file(draft: Draft, parsed: _toml.ParsedFile, library_id: Id[PartLibrary], library_name: str) -> None:
     # `load_path` only reaches here after `lint` found no ERROR, so `.data` parsed clean.
     data = parsed.data
     if data is None:
         return
     part_data = data["part"]
-    part_key = ("part", part_data["manufacturer"], part_data["mpn"])
+    # a part with no MPN is keyed by its library and file stem; `mpn` and `manufacturer` are both set or both omitted (lint)
+    part_key = ("part", part_data["manufacturer"], part_data["mpn"]) if "mpn" in part_data else ("part", library_name, Path(parsed.path).stem)
     part = _PartContext(key=part_key, id=make_id(Part, part_key))
     draft.add(
         Part(
             id=part.id,
             key=part_key,
-            mpn=part_data["mpn"],
-            manufacturer=part_data["manufacturer"],
+            mpn=part_data.get("mpn"),
+            manufacturer=part_data.get("manufacturer"),
             description=part_data["description"],
             category=PartCategory(part_data["category"]),
             class_code=part_data["class_code"],
@@ -146,12 +147,12 @@ def _build_part_file(draft: Draft, parsed: _toml.ParsedFile, library_id: Id[Part
     )
     for index, entry in enumerate(data.get("function", ())):
         _build_function(draft, entry, index, part, parsed)
+    _part_links.build(draft, data, part_key, parsed)
     _build_supplies(draft, data, part, parsed)
     _build_facets(draft, data, part, parsed)
     if "rating" in data:
         _ratings.add_part_rating(draft, data["rating"], part.id, part_key, _origin(parsed, ("rating",)))
     _ratings.add_part_block(draft, data, part_key, parsed.path, parsed.origins)
-    _connection.add_part_connection(draft, data, part_key, parsed.path, parsed.origins)
 
 
 def _build_supplies(draft: Draft, data: _toml.Table, part: _PartContext, parsed: _toml.ParsedFile) -> None:

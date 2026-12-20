@@ -12,11 +12,12 @@ no cut can fill is kept thin and reported, and no other page gives its fill up.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from fractions import Fraction
+from itertools import groupby
 from typing import TYPE_CHECKING
 
 from .arrow_reserve import lead_reserve, legs_x, reserve, reserve_x, reserve_y
 from .cut_costs import cut_cost
+from .cut_ends import rows_of
 from .cut_measured import row_key
 from .values import Finding
 
@@ -30,9 +31,29 @@ if TYPE_CHECKING:
     from .values import Options
 
 
-def _q(weight: float) -> Fraction:
-    """A weight as the exact fraction it is, so costs sum exactly: equal splits tie with no tolerance (R1685)."""
-    return Fraction(weight)
+@dataclass(frozen=True, slots=True)
+class Prices:
+    """Every cost of one Cut as an exact integer: the cost times `scale`, so equal splits tie with no tolerance (R1685).
+
+    A float is a dyadic fraction, so one scale (the widest denominator times the page area squared, which
+    the fill term's square needs) makes each weight and each cut cost an integer, once per Cut.
+    """
+
+    row: int
+    page: int
+    fill: int
+    row_cut: tuple[int, ...]
+    page_cut: tuple[int, ...]
+
+
+def prices(cut: Cut) -> Prices:
+    """The Cut's weights and boundary costs as integers over one scale."""
+    options = cut.options
+    cuts = [(cut_cost(b, options, page=False), cut_cost(b, options, page=True)) for b in cut.bounds]
+    ratios = [x.as_integer_ratio() for x in (options.w_row, options.w_p, options.w_f, *(c for pair in cuts for c in pair))]
+    scale = max(d for _, d in ratios) * (cut.page_w * cut.page_h) ** 2
+    row, page, fill, *flat = (n * scale // d for n, d in ratios)
+    return Prices(row, page, fill, tuple(flat[0::2]), tuple(flat[1::2]))
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,13 +70,23 @@ class Cut:
     """Measured.arrows: a card's anchor to the arrow width its row kept free in the round before."""
     rows: Mapping[RowKey, tuple[int, int]] = field(default_factory=dict)
     """Measured.rows: a window to the (need width, band height) placement gave it: `row_size` reads it before any estimate."""
+    widths: Mapping[str, int] = field(default_factory=dict)
+    """`block_widths`: a fan or column block's id to its row width, which `wraps` reads."""
+    kept: frozenset[str] = frozenset()
+    """`Hints.keep_together`: the together keys that are groups, whose split over pages is KEEP_TOGETHER_SPLIT, not OUTLINE_SPLIT."""
+    prices: Prices = field(init=False, repr=False, compare=False)
+    loose: tuple[bool, ...] = field(init=False, repr=False, compare=False)  # `loose_runs`
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "prices", prices(self))
+        object.__setattr__(self, "loose", loose_runs(self))
 
 
 @dataclass(frozen=True, slots=True)
 class RowState:
     """Rows covering a prefix of a page: cost so far, height used, area filled, last row start."""
 
-    cost: Fraction
+    cost: int
     height: int
     area: int
     start: int
@@ -70,22 +101,34 @@ def wide_room(page_w: int, options: Options) -> int:
     return page_w - 2 * reserve(1, options)
 
 
-def wraps(block: Block, page_w: int, options: Options) -> bool:
-    """True for a keep-whole fan or column block wider alone than `wide_room`: it wraps at a column (layout-0309, layout-0464)."""
-    return (block.fan is not None or block.kind == "column") and block.width_est > wide_room(page_w, options)
+def wraps(block: Block, width: int, page_w: int, options: Options) -> bool:
+    """True for a fan or column block of `width` (`block_widths`) wider alone than `wide_room`: it wraps at a column (layout-0309, layout-0464)."""
+    return (block.fan is not None or block.kind == "column") and width > wide_room(page_w, options)
 
 
 def wide_fan(cut: Cut, block: str) -> bool:
     """`wraps` for the block of this id in the cut."""
-    return wraps(cut.by_id[block], cut.page_w, cut.options)
+    return wraps(cut.by_id[block], cut.widths.get(block, 0), cut.page_w, cut.options)
+
+
+def loose_runs(cut: Cut) -> tuple[bool, ...]:
+    """Per item: in a wide fan, or in a run of one together set wider than `wide_room` or taller than the page (K1-BOX-SPLIT-ROW)."""
+    seq, out = cut.seq, [wide_fan(cut, it.block) for it in cut.seq]
+    for key, run in groupby(range(len(seq)), lambda q: None if seq[q].whole else seq[q].together_key):
+        at = list(run)
+        if key is not None and len(at) > 1:
+            w, h = row_size(cut, at[0], at[-1])
+            if w > wide_room(cut.page_w, cut.options) or h > cut.page_h:
+                out[at[0] : at[-1] + 1] = [True] * len(at)
+    return tuple(out)
 
 
 def splits_block(cut: Cut, i: int, j: int) -> bool:
-    """True when items i..j cut through a whole block at either end; a wide fan may be cut."""
+    """True when items i..j cut through a run of one `Item.together` key at either end; a loose run may be cut."""
     seq = cut.seq
-    left = i > 0 and seq[i - 1].whole and seq[i - 1].block == seq[i].block
-    right = j + 1 < len(seq) and seq[j].whole and seq[j + 1].block == seq[j].block
-    return (left or right) and not wide_fan(cut, seq[i].block)
+    left = i > 0 and seq[i].together is not None and seq[i - 1].together == seq[i].together
+    right = j + 1 < len(seq) and seq[j].together is not None and seq[j + 1].together == seq[j].together
+    return (left or right) and not cut.loose[i]
 
 
 def row_size(cut: Cut, i: int, j: int) -> tuple[int, int]:
@@ -93,20 +136,36 @@ def row_size(cut: Cut, i: int, j: int) -> tuple[int, int]:
     seq = cut.seq
     if cut.rows and (placed := cut.rows.get(row_key(seq[i : j + 1]))):
         return placed
-    spans: list[tuple[int, int]] = []
+    spans: list[tuple[int, int, int]] = []
     seen: set[str] = set()
     for item in seq[i : j + 1]:
         if not item.whole:
-            spans.append((item.rise, item.rise + item.height + reserve_y(cut.arrows, cut.by_id[item.block].anchor or item.block, item.column)))
+            spans.append(
+                (item.row, item.rise, item.rise + item.height + reserve_y(cut.arrows, cut.by_id[item.block].anchor or item.block, item.column))
+            )
         elif item.block not in seen:
             seen.add(item.block)
             b = cut.by_id[item.block]
-            spans.append((b.rise, b.rise + b.height_est + (cut.arrows[b.anchor].y if b.anchor is not None and b.anchor in cut.arrows else 0)))
-    height = max(b for _, b in spans) - min(a for a, _ in spans) if spans else 0
+            spans.append(
+                (
+                    b.row,
+                    b.rise,
+                    b.rise
+                    + (_piece_height(cut, b, seq[i : j + 1]) if wide_fan(cut, item.block) else b.height_est)
+                    + (cut.arrows[b.anchor].y if b.anchor is not None and b.anchor in cut.arrows else 0),
+                )
+            )
+    height = max((max(b for r, _, b in spans if r == row) - min(a for r, a, _ in spans if r == row) for row in {r for r, _, _ in spans}), default=0)
     lead = lead_reserve(reserve(cut.bounds[i - 1].arrows if i > 0 else 0, cut.options), cut.options)
     tail = lead_reserve(reserve(cut.bounds[j].arrows if j < len(cut.bounds) else 0, cut.options), cut.options)
     taps = max(0, _cards_x(cut, i, j) - lead - tail, _legs_x(cut, i, j))  # card taps the cut ends do not count; legs do
     return seq[j].at - seq[i].at + seq[i].lead + seq[j].tail + lead + tail + taps, height
+
+
+def _piece_height(cut: Cut, block: Block, window: Sequence[Item]) -> int:
+    """A wrapped fan's row is as tall as its tallest column in the row, plus what the block holds beyond its columns."""
+    every = [it.height for it in cut.seq if it.block == block.id]
+    return max(it.height for it in window if it.block == block.id) + max(0, block.height_est - max(every))
 
 
 def _cards_x(cut: Cut, i: int, j: int) -> int:
@@ -123,10 +182,10 @@ def _legs_x(cut: Cut, i: int, j: int) -> int:
 
 
 def _unbreakable(cut: Cut, i: int, j: int) -> bool:
-    """One item, or the items of one whole block: a row however wide (layout-0280)."""
+    """One item, or the items of one `Item.together` key the cut may not break: a row however wide (layout-0280)."""
     first = cut.seq[i]
-    same = first.whole and all(it.block == first.block for it in cut.seq[i : j + 1])
-    return i == j or (same and not wide_fan(cut, first.block))
+    same = first.together is not None and all(it.together == first.together for it in cut.seq[i : j + 1])
+    return i == j or (same and not cut.loose[i])
 
 
 def row_sizes(cut: Cut) -> list[list[tuple[int, int]]]:
@@ -146,7 +205,7 @@ def row_sizes(cut: Cut) -> list[list[tuple[int, int]]]:
 def rows(cut: Cut, i: int, sizes: Sequence[Sequence[tuple[int, int]]]) -> list[dict[int, RowState]]:
     """For page start i: the best row states for every end j, keyed by height used; `sizes` is `row_sizes`."""
     states: list[dict[int, RowState]] = [{} for _ in cut.seq]
-    base = RowState(Fraction(0), 0, 0, i, None)
+    base = RowState(0, 0, 0, i, None)
     for j in range(i, len(cut.seq)):
         found: list[RowState] = []
         for s, fit in zip(range(j, i - 1, -1), sizes[j], strict=False):
@@ -182,9 +241,9 @@ def _extend(cut: Cut, row: tuple[RowState, int, int], fit: tuple[int, int]) -> R
     total = prev.height + height + (options.row_gap if prev.height else 0)
     if total > cut.page_h and (prev.height or not _unbreakable(cut, s, j)):
         return None
-    cost = prev.cost + _q(options.w_row)
+    cost = prev.cost + cut.prices.row
     if prev.height:
-        cost += _q(cut_cost(cut.bounds[s - 1], options, page=False))
+        cost += cut.prices.row_cut[s - 1]
     return RowState(cost, total, prev.area + width * height, s, prev if prev.height else None)
 
 
@@ -198,13 +257,13 @@ def _best_state(states: Mapping[int, RowState], cut: Cut, *, last: bool) -> tupl
     chosen: tuple[Cost, RowState] | None = None
     for st in states.values():
         thin = int(fill(st, cut) < cut.options.min_fill and not last)
-        cost = st.cost + _q(cut.options.w_f) * (1 - Fraction(st.area, cut.page_w * cut.page_h)) ** 2
+        cost = st.cost + cut.prices.fill * (cut.page_w * cut.page_h - st.area) ** 2 // (cut.page_w * cut.page_h) ** 2
         if chosen is None or (thin, cost) < chosen[0]:
             chosen = ((thin, cost), replace(st, cost=cost))
     return chosen
 
 
-Cost = tuple[int, Fraction]
+Cost = tuple[int, int]
 """A cut's cost: its thin pages, then its weights; compared in this order, so thin pages are never traded for cost."""
 Best = list[tuple[Cost, int, RowState | None]]
 
@@ -212,7 +271,7 @@ Best = list[tuple[Cost, int, RowState | None]]
 def _relax(best: Best, i: int, states: Sequence[Mapping[int, RowState]], cut: Cut) -> None:
     n = len(cut.seq)
     forced = {b for b in range(n - 1) if cut.seq[b + 1].forced_break_before}
-    cost_in = _q(cut_cost(cut.bounds[i - 1], cut.options, page=True)) if i > 0 else Fraction(0)
+    cost_in = cut.prices.page_cut[i - 1] if i > 0 else 0
     for k in range(i, n):
         if k - 1 in forced and k > i:
             break
@@ -220,7 +279,7 @@ def _relax(best: Best, i: int, states: Sequence[Mapping[int, RowState]], cut: Cu
         if found is None:
             continue
         (thin, state_cost), state = found
-        total = (best[i][0][0] + thin, best[i][0][1] + state_cost + _q(cut.options.w_p) + cost_in)
+        total = (best[i][0][0] + thin, best[i][0][1] + state_cost + cut.prices.page + cost_in)
         if total <= best[k + 1][0]:  # a tie goes to the later start, so the earlier page takes more rows: 2|1 over 1|2 (R1685)
             best[k + 1] = (total, i, state)
 
@@ -231,8 +290,8 @@ def pages(cut: Cut) -> Plan | None:
     None when no page fits a state at all.
     """
     n = len(cut.seq)
-    best: Best = [((n + 1, Fraction(0)), -1, None)] * (n + 1)
-    best[0] = ((0, Fraction(0)), -1, None)
+    best: Best = [((n + 1, 0), -1, None)] * (n + 1)
+    best[0] = ((0, 0), -1, None)
     sizes = row_sizes(cut)
     for i in range(n):
         if best[i][0][0] <= n:
@@ -260,10 +319,46 @@ def _thin_page(cut: Cut, unit: str, i: int, share: float, page: int) -> Finding:
 
 
 def page_findings(cut: Cut, plan: Plan, first: int, unit: str) -> tuple[Finding, ...]:
-    """FILL_UNDER_MIN for a thin page kept; PAGE_OVERFLOW is the placement verdict's (widen.overflows)."""
+    """FILL_UNDER_MIN for a thin page kept, OUTLINE_SPLIT for a together set on two rows; PAGE_OVERFLOW is widen.overflows'."""
     out: list[Finding] = []
+    row = rows_of(plan)
     for p, (i, k, state) in enumerate(plan):
         last = k == len(cut.seq) - 1 or cut.seq[k + 1].forced_break_before
         if not last and fill(state, cut) < cut.options.min_fill:
             out.append(_thin_page(cut, unit, i, fill(state, cut), first + p))
-    return tuple(out)
+        out += _split_sets(cut, range(i, k + 1), row, first + p)
+    return (*out, *_split_groups(cut, plan, first))
+
+
+def _split_sets(cut: Cut, span: range, row: Mapping[int, int], number: int) -> list[Finding]:
+    """OUTLINE_SPLIT once for each together set whose items stand in more than one row of the page, with its cause."""
+    rows: dict[str, set[int]] = {}
+    for q in span:
+        if (group := cut.seq[q].together_key) is not None and group not in cut.kept:
+            rows.setdefault(group, set()).add(row[q])
+    wide = {cut.seq[q].together_key for q in span if cut.loose[q]}
+    cause = {True: "no row holds them", False: "other symbols stand between them in the block order"}
+    return [
+        Finding("OUTLINE_SPLIT", f"unit {g}: its members stand in {len(r)} rows, one frame each: {cause[g in wide]}", number, g)
+        for g, r in rows.items()
+        if len(r) > 1
+    ]
+
+
+def _split_groups(cut: Cut, plan: Plan, first: int) -> list[Finding]:
+    """KEEP_TOGETHER_SPLIT once for each kept group whose items stand on more than one page, naming the pages."""
+    pages_of: dict[str, list[int]] = {}
+    for p, (i, k, _) in enumerate(plan):
+        for g in {cut.seq[q].together_key for q in range(i, k + 1)}:
+            if g in cut.kept:
+                pages_of.setdefault(g, []).append(first + p)
+    return [
+        Finding(
+            "KEEP_TOGETHER_SPLIT",
+            f"group ={g} is kept together but stands on pages {', '.join(map(str, sorted(n)))}: it stays in one row only when one row holds it",
+            min(n),
+            g,
+        )
+        for g, n in sorted(pages_of.items())
+        if len(n) > 1
+    ]

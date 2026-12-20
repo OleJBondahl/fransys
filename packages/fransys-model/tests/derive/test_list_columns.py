@@ -1,13 +1,18 @@
 """The list columns and their headings are the settings tables: today's literals, one home."""
 
+from dataclasses import replace
 lazy from pathlib import Path
 
 import fransys as fr
 import pytest
 from _factory import built
+from derive_helpers import house_record, with_house
+from plant import Plant
 
 from fransys_model import derive
-from fransys_model.kernel import SchemaError
+from fransys_model.kernel import Origin, SchemaError, evolve, make_id
+from fransys_model.layout import Lists
+from fransys_model.vocab.facets import SupplyFacet
 
 # Per list, each column in order: (field, today's PDF heading, today's CSV header). The PDF
 # connector table prints the pin fields only; the contents table has no CSV.
@@ -19,6 +24,7 @@ COLUMNS = {
         ("internal_ends", "Side A", "side_a"),
         ("external_ends", "Side B", "side_b"),
         ("bridged_run", "Bridged run", "bridged_run"),
+        ("feed_through", "feed_through", "feed_through"),  # not in the PDF: no heading word of its own (R5188)
     ),
     "plc": (
         ("pin", "Pin", "pin"),
@@ -53,10 +59,8 @@ COLUMNS = {
         ("style", "Style", "style"),
         ("pincount", "Pincount", "pincount"),
         ("gender", "Gender", "gender"),
-        ("mate_designation", "Mate designation", "mate_designation"),
         ("marking", "Pin", "marking"),
         ("net", "Net", "net"),
-        ("mate_port_designation", "Mate", "mate_port_designation"),
         ("ends", "Ends", "ends"),
     ),
     "cables": (
@@ -101,7 +105,7 @@ PDF_COLUMNS = {
         "from_label",
         "to_label",
     ),
-    "connectors": ("marking", "net", "mate_port_designation", "ends"),
+    "connectors": ("marking", "net", "ends"),
 }
 CASES = [(name, *column) for name, columns in COLUMNS.items() for column in columns]
 
@@ -166,3 +170,35 @@ def test_a_consumer_settings_file_reorders_a_list(tmp_path: Path) -> None:
     assert derive.list_columns(model, "bom") == ("description", "mpn")
     assert derive.list_pdf_heading(model, "bom", "mpn") == "MPN"
     assert derive.list_columns(model, "plc") == tuple(c[0] for c in COLUMNS["plc"])
+
+
+def _supplier_numbers(supplier: str | None) -> dict[str, str]:
+    """The `supplier_part_number` per mpn of two parts, one supplied by two suppliers, with the BOM supplier set to `supplier`."""
+    plant = Plant()
+    has, bare = plant.part("S"), plant.part("B")
+    for key, subject, name, number in (("a", has, "Demo Supply", "DS-1"), ("b", has, "Other", "OT-9")):
+        plant.add(SupplyFacet(id=make_id(SupplyFacet, (key,)), key=(key,), subject=subject, supplier=name, supplier_part_number=number, note=""))
+    plant.item("s1", part=has, designation="K1")
+    plant.item("b1", part=bare, designation="K2")
+    lists = house_record(Lists)
+    chosen = lists if supplier is None else replace(lists, suppliers=frozendict({"bom": supplier}))
+    model = evolve(with_house(plant.model()), put=(chosen,), remove=(lists.id,), origin=Origin(file="t", line=0, note="t"))
+    return {line.mpn: line.supplier_part_number for line in derive.bom_lines(model)}
+
+
+def test_a_bom_line_carries_the_chosen_suppliers_own_part_number() -> None:
+    assert _supplier_numbers("Demo Supply") == {"EXAMPLE-S": "DS-1", "EXAMPLE-B": ""}
+    assert _supplier_numbers("Other") == {"EXAMPLE-S": "OT-9", "EXAMPLE-B": ""}
+    assert _supplier_numbers("Nobody") == {"EXAMPLE-S": "", "EXAMPLE-B": ""}
+    assert _supplier_numbers(None) == {"EXAMPLE-S": "", "EXAMPLE-B": ""}
+
+
+def test_a_project_prints_the_supplier_part_number_column_with_the_default_heading_words(tmp_path: Path) -> None:
+    path = tmp_path / "fransys.toml"
+    path.write_text(
+        '[[lists.bom.columns]]\nfield = "supplier_part_number"\npdf = "head_supplier_part_number"\ncsv = "csv_supplier_part_number"\n',
+        encoding="utf-8",
+    )
+    model = _model(path)
+    assert derive.list_pdf_heading(model, "bom", "supplier_part_number") == "Supplier part number"
+    assert derive.list_csv_header(model, "bom", "supplier_part_number") == "supplier_part_number"

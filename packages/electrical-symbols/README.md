@@ -26,7 +26,7 @@ standards follow the same pattern.
 
 ## The design
 
-The toolkit's packaged design guide (`symdef`'s `docs/SYMBOL_INTERFACE.html`, read
+The toolkit's packaged design guide (`symdef`'s `SYMBOL_INTERFACE.html`, read
 through `importlib.resources`, root decision 0015 -- the one copy, shipped in its wheel) is the
 binding, final spec and file format. Open it in a browser from the toolkit's own repository.
 Symbols are definitions with role-named ports (`in`, `out`,
@@ -49,6 +49,7 @@ copied from the standard.
 | `bridge-tick` | Bridge mark tick | element |
 | `cable-column` | Cable column (core) | element |
 | `cable-head` | Cable head (heading of a cable box) | element |
+| `call-point-manual` | Manual call point | symbol |
 | `capacitor` | Capacitor, general symbol | symbol |
 | `card` | Card (module with channels) | symbol |
 | `change-over-contact` | Change-over break before make contact | symbol |
@@ -56,24 +57,22 @@ copied from the standard.
 | `circuit-breaker` | Circuit breaker | symbol |
 | `coil` | Coil, general symbol | symbol |
 | `connection-point` | Connection point | symbol |
-| `connector-head` | Connector head (heading of a connector box) | element |
 | `connector-fixed` | Connector, fixed portion of an assembly | symbol |
 | `contact` | Connector contact, no stated gender | symbol |
 | `contact-female` | Connector contact, female (socket) | symbol |
-| `contact-head` | Contact head (contact table) | element |
-| `contact-head-headed` | Contact head, headed (contact table) | element |
 | `contact-male` | Connector contact, male (plug) | symbol |
-| `contact-row` | Contact row (contact table) | element |
 | `converter-dc-dc` | DC/DC converter | symbol |
 | `current-transformer` | Current transformer, general symbol | symbol |
 | `cut-marker` | Cut marker (partner page reference) | element |
 | `diagram-box` | Diagram box (block diagram) | symbol |
 | `diagram-box-by-others` | Diagram box, by others (block diagram) | symbol |
+| `detector-loop-point` | Loop point detector | symbol |
 | `diode` | Semiconductor diode, general symbol | symbol |
 | `earth` | Earth, general symbol | symbol |
 | `emergency-stop` | Emergency stop, mushroom push-button with latching break contact | symbol |
 | `fuse` | Fuse | symbol |
 | `generic-box-frame` | Generic box frame | symbol |
+| `generic-box-pole` | Generic box pole | symbol |
 | `ground` | Ground, reference (0 V) symbol | symbol |
 | `group-frame` | Group frame | element |
 | `harness-frame` | Harness frame | element |
@@ -103,7 +102,6 @@ copied from the standard.
 | `marker-arrow` | Marker arrow (reference marker, horizontal text) | element |
 | `marker-arrow-turned` | Marker arrow (reference marker, text along the wire) | element |
 | `marker-box` | Marker box (shared reference marker) | element |
-| `mating-cell` | Mating cell (table row) | element |
 | `residual-current-core` | Residual current sensing core | qualifier |
 | `resistor` | Resistor, general symbol | symbol |
 | `selector-break` | Switch, manually operated, turning, with stay-put, break contact | symbol |
@@ -120,11 +118,14 @@ copied from the standard.
 | `title-block-logo` | Title block logo cell | element |
 | `title-block-notice` | Title block with notice | element |
 | `title-block-notice-line` | Title block notice line | element |
+| `thermistor` | Thermistor, general symbol (NTC, PTC and Pt100 by the value text) | symbol |
 | `transformer` | Transformer with two windings, general symbol | symbol |
 | `transformer-box` | Transformer with two windings, boxed | symbol |
+| `transmitter-3-wire` | Transmitter, 3-wire | symbol |
 | `two-make-contact` | Two make contacts on a common | symbol |
 | `unit-outline` | Unit outline | element |
 | `unit-outline-by-others` | Unit outline, by others | element |
+| `wire-marking` | Wire marking | element |
 | `capacitor-polarised` | Capacitor, polarized | symbol |
 | `crystal` | Piezoelectric crystal unit | symbol |
 | `inductor` | Inductor, general symbol | symbol |

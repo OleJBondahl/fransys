@@ -2,17 +2,17 @@
 
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import ConductorMark, LinkKind, PinRole, Side
+from fransys_model.elecdef import ConductorMark, LinkKind, Side, TerminalRole
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record
 
-from .enums import Energy, FunctionKind, OperatedBy, PartCategory, PortBoundary, ProtectionType
+from .enums import Energy, FunctionKind, OperatedBy, PartCategory, ProtectionType, TerminalBoundary
 from .wiring_rows import WiringRow
 
 if TYPE_CHECKING:
-    from .connectivity import Conductor, Mate, Net, RailGroup
+    from .connectivity import Conductor, Mate, Node, RailGroup
 
 
-def _holder(found: Net | Conductor | Mate | RailGroup | InternalLink | FunctionTemplate) -> Id[Any] | None:
+def _holder(found: Node | Conductor | Mate | RailGroup | InternalLink | FunctionTemplate) -> Id[Any] | None:
     """The id of the record that refuses, for its error; `None` if it is not even an `Id`."""
     return found.id if type(found.id) is Id else None
 
@@ -61,12 +61,13 @@ class Part:
     `None` means not stated. `catalogue_description` is the maker's catalogue wording, apart from
     `description` (which is BOM text); `None` means the part has none and the Wago export uses
     `description` (WAGO-CDP, designer R1821).
+    `mpn` and `manufacturer` are both `None` for a part with no MPN, keyed by its library and file stem.
     """
 
     id: Id[Part]
     key: AuthoringKey
-    mpn: str
-    manufacturer: str
+    mpn: str | None
+    manufacturer: str | None
     description: str
     category: PartCategory
     class_code: str
@@ -111,34 +112,34 @@ class FunctionTemplate:
 
 
 @record(kind="port_template")
-class PortTemplate:
+class TerminalTemplate:
     """A pin of a `FunctionTemplate` (design/vocabulary.md 6, 7).
 
-    Example: the relay's `coil` template declares `PortTemplate`s `A1` and `A2`
+    Example: the relay's `coil` template declares `TerminalTemplate`s `A1` and `A2`
     (design/examples.md 11). Guarded by `part_conformance`. `marking` is the part's
     own pin marking
     (decision model-0053; F2): `None` means "print the port's name", `""` means "print
     nothing", any other string is printed as given. `side` (elecdef `Side.A`: line, `Side.B`: load) and `conductor_mark` are the
     pin's facts (decision model-0126; F9): which side of a switching device it is on, and its
     IEC 60445 conductor designation. `source_row` (model-0260) is the wiring row a pin sources,
-    for a drive's output or a PSU's secondary; its `Port` carries a copy. `None` means not
+    for a drive's output or a PSU's secondary; its `Terminal` carries a copy. `None` means not
     stated. `pin_role` is the pin's elecdef role (PE, COMMON, BREAK, MAKE ...), `None` if not stated.
     `joins` (decision parts-0017; HA4) is a header pin's function port, on the same part: the two
     are one pin with no conductor between, and net closure joins them. `connector` and `connector_pin`
     (model-0448) name the connector pin a port sits at; unlike `joins` they close no net.
     """
 
-    id: Id[PortTemplate]
+    id: Id[TerminalTemplate]
     key: AuthoringKey
     function: Id[FunctionTemplate]
     name: str
-    boundary: PortBoundary
+    boundary: TerminalBoundary
     marking: str | None = None
-    pin_role: PinRole | None = None
+    pin_role: TerminalRole | None = None
     side: Side | None = None
     conductor_mark: ConductorMark | None = None
     source_row: WiringRow | None = None
-    joins: Id[PortTemplate] | None = None
+    joins: Id[TerminalTemplate] | None = None
     connector: Id[FunctionTemplate] | None = None
     connector_pin: str | None = None
     ext: frozendict[str, Value] = frozendict()
@@ -146,7 +147,7 @@ class PortTemplate:
 
 @record(kind="internal_link")
 class InternalLink:
-    """Connectivity inside a part, between two `PortTemplate`s (vocabulary.md and connectivity.md).
+    """Connectivity inside a part, between two `TerminalTemplate`s (vocabulary.md and connectivity.md).
 
     Example: the relay's `co_1` template links `11`-`14` and `12`-`14` as `SWITCHED`
     (examples.md 11); a fuse part links its two end ports as `CONDUCTIVE`, joining net
@@ -155,8 +156,8 @@ class InternalLink:
 
     id: Id[InternalLink]
     key: AuthoringKey
-    a: Id[PortTemplate]
-    b: Id[PortTemplate]
+    a: Id[TerminalTemplate]
+    b: Id[TerminalTemplate]
     kind: LinkKind
     closed_at_rest: bool | None = None
     ext: frozendict[str, Value] = frozendict()

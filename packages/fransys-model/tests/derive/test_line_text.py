@@ -1,4 +1,4 @@
-"""Tests for the harness-line texts: `line_designation` and `line_stub_line`."""
+"""Tests for the harness-line text `line_stub_line`."""
 
 from derive_helpers import house_record
 

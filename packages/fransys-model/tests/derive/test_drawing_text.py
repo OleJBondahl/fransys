@@ -44,9 +44,8 @@ from fransys_model.layout import (
     Side,
     StarKind,
 )
-from fransys_model.vocab.connectivity import Conductor
-from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, PortBoundary
+from fransys_model.vocab.core import Function, Item, Terminal
+from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -55,12 +54,8 @@ PRODUCED_BY = "test-engine 0.0.0"
 
 # The house-conventions sheet, in grid units, used by every test: content_width_mm=400,
 # module_mm=2.5 -> 400 * 8 // 2.5 = 1280 grid units of content width, 8 frame columns.
-CONTENT_WIDTH_GRID = 1280
-FRAME_COLUMNS = 8
 # The row twin: content_height_mm=257, module_mm=2.5 -> 257 * 8 // 2.5 = 822 grid units of
 # content height, 6 frame rows.
-CONTENT_HEIGHT_GRID = 822
-FRAME_ROWS = 6
 
 
 def _function(new_id: Callable[[str], Id[Any]], *, item: Id[Item], kind: FunctionKind = FunctionKind.COIL) -> Function:
@@ -74,22 +69,17 @@ def _port(
     function: Id[Function],
     name: str = "1",
     marking: str | None = None,
-) -> Port:
+) -> Terminal:
     id_ = new_id("port")
-    return Port(
+    return Terminal(
         id=id_,
         key=_key(id_),
         function=function,
         template=None,
         name=name,
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
         marking=marking,
     )
-
-
-def _conductor(new_id: Callable[[str], Id[Any]], *, a: Id[Port], b: Id[Port]) -> Conductor:
-    id_ = new_id("conductor")
-    return Conductor(id=id_, key=_key(id_), a=a, b=b, kind=ConductorKind.WIRE, carrier=None)
 
 
 # --------------------------------------------------------------------------------------
@@ -178,9 +168,6 @@ def test_marker_text_keeps_two_different_lines(origin: Origin) -> None:
 
 # `partner_position_text`
 # --------------------------------------------------------------------------------------
-
-_NODE_IDS = _ids()
-_PATH_CAB: tuple[tuple[Id[Any], str], ...] = ((_NODE_IDS("aspect_node"), "C1"),)
 
 
 def test_a_position_without_a_cell_names_the_page_alone() -> None:

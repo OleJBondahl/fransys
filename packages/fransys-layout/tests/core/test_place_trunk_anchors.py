@@ -1,4 +1,4 @@
-"""POWER-NET: a trunk leaves the room an anchored item on a card's pin row reaches (R510)."""
+"""G08-POWER: a trunk leaves the room an anchored item on a card's pin row reaches (R510)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from fransys_layout.core.node_names import box_y_node
 from fransys_layout.core.place_trunk import box_at, trunk_node
 from fransys_layout.core.place_x import place_x
 from fransys_layout.core.place_y import place_y
+from fransys_layout.core.row_extent import grid_out
 from fransys_layout.core.solve import solve
 from fransys_layout.core.values import Anchor, Box, PinRef, Pose
 
@@ -51,17 +52,17 @@ def _gap(prob: PlacementProblem, hung: str | None = None) -> int:
     return y[box_y_node("A1")] - y[trunk_node(fan.id, at[1])]
 
 
-@pytest.mark.rule("POWER-NET")
+@pytest.mark.rule("G08-POWER")
 def test_a_trunk_leaves_a_card_rows_anchored_item_room() -> None:
     assert _gap(_card_leg(anchored=True)) >= REACH
 
 
-@pytest.mark.rule("POWER-NET")
+@pytest.mark.rule("G08-POWER")
 def test_a_card_row_with_no_anchored_item_keeps_its_gap() -> None:
     assert _gap(_card_leg(anchored=False)) < REACH
 
 
-@pytest.mark.rule("POWER-NET")
+@pytest.mark.rule("G08-POWER")
 def test_a_trunk_that_ends_before_the_anchored_item_keeps_its_gap() -> None:
     """The trunk stops at p1, so the item on p2 stands beyond its end and asks no room."""
     assert _gap(_card_leg(anchored=True, held=("A1.p1",))) < REACH
@@ -100,7 +101,8 @@ def test_a_frame_members_placed_footprint_is_its_bare_join_grown_by_the_frame_ro
         p = next(p for pg in layout.placement.pages for p in pg.placed if p.sym == "k1")
         got[tag] = Box(p.footprint.x - p.body.x, p.footprint.y - p.body.y, p.footprint.w, p.footprint.h)
     b, top = got["bare"], room.label.y + room.label.h
-    assert got["framed"] == Box(b.x - room.margin, b.y - top, b.w + 2 * room.margin, b.h + top + room.margin)
+    grown = Box(b.x - room.margin, b.y - top, b.w + 2 * room.margin, b.h + top + room.margin)
+    assert got["framed"] == grid_out(grown, _opts(outline=room).wiring_grid)
 
 
 @pytest.mark.parametrize("north", [0, 1])

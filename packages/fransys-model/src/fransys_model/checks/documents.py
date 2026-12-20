@@ -2,14 +2,13 @@
 
 from typing import TYPE_CHECKING, Any, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.export_set import export_set
 from fransys_model.derive.facts.export_signs import export_name_unfit, file_name_unfit
 from fransys_model.derive.facts.system_document import is_system_document
 from fransys_model.derive.facts.unit_names import unit_name_unresolved, units_named
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.tables import documents, projects, unit_releases
-lazy from fransys_model.kernel import Finding
+lazy from fransys_model.kernel import Finding, findings_sorted
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
@@ -34,7 +33,7 @@ def check_documents(model: Model) -> tuple[Finding, ...]:
             continue
         message = unit_name_unresolved(model, document.unit_name)
         found.append(finding(DOCUMENT_UNIT_UNRESOLVED, (document.id,), message))
-    return ordered([*found, *_system_without_project(model)])
+    return findings_sorted([*found, *_system_without_project(model)])
 
 
 def _system_without_project(model: Model) -> list[Finding]:
@@ -52,12 +51,12 @@ def check_export_names(model: Model) -> tuple[Finding, ...]:
     unseen: `EXPORT_NAME_CHARACTER` (`ERROR`), subject the record.
     """
     named = [
-        *((r.id, "project number", r.number, 'd.project(title=..., number="P-1001", ...)') for r in projects(model).values()),
-        *((r.id, "release name", r.name, '@fr.unit("pump-skid", revision=1, ...)') for r in unit_releases(model).values()),
-        *((r.id, "document cover stem", r.key[1], 'fr.document(preset, subject, cover=Path("cover.md"))') for r in documents(model).values()),
+        *((r.id, "project number", r.number) for r in projects(model).values()),
+        *((r.id, "release name", r.name) for r in unit_releases(model).values()),
+        *((r.id, "document cover stem", r.key[1]) for r in documents(model).values()),
     ]
     found = [_unfit(model, *entry) for entry in named]
-    return ordered([*(item for item in found if item is not None), *_composed_unfit(model)])
+    return findings_sorted([*(item for item in found if item is not None), *_composed_unfit(model)])
 
 
 def _composed_unfit(model: Model) -> list[Finding]:
@@ -71,11 +70,12 @@ def _composed_unfit(model: Model) -> list[Finding]:
     return list(seen.values())
 
 
-def _unfit(model: Model, record: Id[Any], what: str, text: str, write: str) -> Finding | None:
+def _unfit(model: Model, record: Id[Any], what: str, text: str) -> Finding | None:
     char = export_name_unfit(model, text)
     if char is None:
         return None
     message = (
-        f"{what} {text!r} holds {char!r}, which the export file name would turn into the reference sign. Rename it without {char!r}. Write: {write}"
+        f"{what} {text!r} holds {char!r}, which the export file name would turn into the reference sign. "
+        f'Rename it without {char!r}, or set a ref_sign the name does not hold. Write: [export] ref_sign = "-"'
     )
     return finding(EXPORT_NAME_CHARACTER, (record,), message)

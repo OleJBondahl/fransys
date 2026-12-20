@@ -13,7 +13,7 @@ import pytest
 from options_fixtures import core_options
 from turn_fixtures import marker_views
 
-from fransys_layout.core import Box, Facts, PinRef, PlacementProblem, Size
+from fransys_layout.core import Box, Facts, PinRef, PlacementProblem, Size, grid_up
 from fransys_layout.core import arrow_reserve as ar
 from fransys_layout.core.arrow_reserve import (
     end_widths,
@@ -25,7 +25,7 @@ from fransys_layout.core.arrow_reserve import (
     reserve,
 )
 from fransys_layout.core.band import arrow_box, arrow_hang, trunk_room
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.cut_end_rooms import arrow_ends, arrow_poles, arrow_room, cut_ends
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import Attach, Fan
@@ -75,7 +75,7 @@ def _bundle(column: str | None) -> tuple[Fan, Ref]:
     """A two-pole fan on `column` and the one stub that stands for both of its poles on page 1 (BUNDLE-PAIRS)."""
     pins = (PinRef("a", "p"), PinRef("a", "q"))
     legs = tuple(Attach(column, 0, 0, p, pole, net=f"n{pole}") for pole, p in enumerate(pins))
-    stub = Ref("n0", RefKind.STUB, (RefEnd(1, None, pins[0], None, StandClass.TRUNK_END, pins[1:]),))
+    stub = Ref("n0", RefKind.STUB, (RefEnd(1, None, pins[0], None, StandClass.TRUNK_END, pins[1:]),), 0)
     return Fan("f", ("n0", "n1"), (), legs, None, 2, "below"), stub
 
 
@@ -111,7 +111,7 @@ def test_a_single_lane_copy_at_the_trunk_end_is_a_right_cut_end() -> None:
 
 def _arrow(page: int, row: int) -> Ref:
     """An arrow of f:n1 leaving the right end of (page, row) and entering the next row's left."""
-    return Ref("f:n1", RefKind.ARROW, (RefEnd(page, None, None, row), RefEnd(page, None, None, row + 1)))
+    return Ref("f:n1", RefKind.ARROW, (RefEnd(page, None, None, row), RefEnd(page, None, None, row + 1)), 0)
 
 
 def test_the_reserve_is_the_marker_width_for_an_arrow_and_zero_without() -> None:
@@ -126,7 +126,7 @@ def test_the_reserve_is_the_marker_width_for_an_arrow_and_zero_without() -> None
 def test_the_poles_of_an_arrows_ends_are_those_of_the_attachments_at_its_pins() -> None:
     legs = (Attach(None, 0, 0, PinRef("a", "p"), 0, net="n"), Attach(None, 0, 0, PinRef("b", "p"), 1, net="n"))
     fan = Fan("f:n1", ("n", "m"), (), legs, None, 2, "below")
-    ref = Ref("f:n1", RefKind.ARROW, (RefEnd(1, None, PinRef("a", "p"), 0), RefEnd(1, None, PinRef("b", "p"), 1)))
+    ref = Ref("f:n1", RefKind.ARROW, (RefEnd(1, None, PinRef("a", "p"), 0), RefEnd(1, None, PinRef("b", "p"), 1)), 0)
     assert arrow_poles(fan, (ref,), _plan(2), 0) == (frozenset(), frozenset({0}))
     assert arrow_poles(fan, (ref,), _plan(2), 1) == (frozenset({1}), frozenset())
     assert arrow_poles(replace(fan, lanes=1), (ref,), _plan(2), 1) == (frozenset({0}), frozenset())
@@ -186,8 +186,8 @@ def _leg_plant():
     drivers = tuple(Attach("c", 0, 0, p, i, net=f"n{i}") for i, p in enumerate(pins))
     fan = Fan("f", ("n0", "n1", "n2"), drivers, (), "H", 3, "S")
     trunk = Trunk("f", 1, 100, 40, 500, 3, 0, ((40, 508), (80, 308), (120, 208)))
-    refs = [Ref(f"n{i}", RefKind.STUB, (RefEnd(1, "c", pins[i], 0, StandClass.LEG),)) for i in (0, 1)]
-    refs.append(Ref("n2", RefKind.STUB, (RefEnd(2, "c", pins[2], 0, StandClass.LEG),)))  # another page: no leg here
+    refs = [Ref(f"n{i}", RefKind.STUB, (RefEnd(1, "c", pins[i], 0, StandClass.LEG),), 0) for i in (0, 1)]
+    refs.append(Ref("n2", RefKind.STUB, (RefEnd(2, "c", pins[2], 0, StandClass.LEG),), 0))  # another page: no leg here
     return fan, trunk, pins, refs
 
 
@@ -276,7 +276,7 @@ def test_a_leg_steps_out_from_its_slot_until_its_marker_box_hits_no_footprint() 
     near = Box(x + MARKER_BOX.h // 2 - 2, 100 + OPTIONS.wiring_grid, 20, 60)  # starts two short of the marker box's far edge
     assert _must(trunk, 0, legs, OPTIONS, ([near], (), ARROWED, (), None))[1][0] > x
     wide = Box(470, 100 + OPTIONS.wiring_grid, 200, 60)
-    assert _must(trunk, 0, legs, OPTIONS, ([wide], (), ARROWED, (), None))[1][0] - 8 == 670  # out to the footprint's far edge
+    assert _must(trunk, 0, legs, OPTIONS, ([wide], (), ARROWED, (), None))[1][0] - 8 == 676  # the first grid step past the footprint's far edge (670)
 
 
 def test_a_leg_clears_the_legs_already_placed_and_the_page_edge_else_has_no_place() -> None:
@@ -486,7 +486,7 @@ def test_a_row_reserves_the_y_of_its_tallest_stub_box_at_the_trunk_end() -> None
     fan, _, pins, refs = _leg_plant()
     fars = [PinRef("x", "1"), PinRef("y", "1")]
     ends = [RefEnd(1, "c", p, 0, StandClass.TRUNK_END, far=(f,)) for p, f in zip(pins, fars, strict=False)]
-    refs = [Ref(f"n{i}", RefKind.STUB, (e,)) for i, e in enumerate(ends)]
+    refs = [Ref(f"n{i}", RefKind.STUB, (e,), 0) for i, e in enumerate(ends)]
     table = {(2, 1): {"R0": Box(0, -8, 71, 111)}, (2, 2): {"R0": Box(0, -8, 71, 222)}}
     lines = {(pins[0], fars[0]): (2,), (pins[1], fars[1]): (2, 2)}
     options = replace(OPTIONS, stub_lines=lines, stub_table=table)
@@ -500,10 +500,10 @@ def test_a_trunk_end_stub_keeps_its_measured_box_free_at_the_right_of_its_row_no
 
     fan, _, pins, _ = _leg_plant()
     far = PinRef("x", "1")
-    stub = Ref("n0", RefKind.STUB, (RefEnd(1, "c", pins[0], 0, StandClass.TRUNK_END, far=(far,)),))
+    stub = Ref("n0", RefKind.STUB, (RefEnd(1, "c", pins[0], 0, StandClass.TRUNK_END, far=(far,)),), 0)
     options = replace(OPTIONS, stub_lines={(pins[0], far): (2,)}, stub_table={(2, 1): {"R0": Box(0, -8, W + 70, 16), "R180": Box(0, -8, W + 70, 16)}})
     plan = _plan(2, ("c",))
-    assert end_widths([stub], plan, [fan], 0, options) == (0, W + 70)
+    assert end_widths([stub], plan, [fan], 0, options) == (0, grid_up(W + 70, options.wiring_grid))  # the reach, on the grid
     assert end_widths([stub], plan, [fan], 1, options) == (0, 0)
 
 
@@ -530,7 +530,7 @@ def test_a_row_reserves_the_arrow_room_under_its_lane_and_the_cuts_row_height_re
 
     legs = (Attach(None, 0, 0, PinRef("a", "p"), 0, net="n"), Attach(None, 0, 0, PinRef("b", "p"), 1, net="n"))
     fan = Fan("f:n1", ("n", "m"), (), legs, None, 2, "below")
-    ref = Ref("f:n1", RefKind.ARROW, (RefEnd(1, None, PinRef("a", "p"), 0), RefEnd(1, None, PinRef("b", "p"), 1)))
+    ref = Ref("f:n1", RefKind.ARROW, (RefEnd(1, None, PinRef("a", "p"), 0), RefEnd(1, None, PinRef("b", "p"), 1)), 0)
     options = replace(OPTIONS, arrow_sides=("E", "W"))
     ((pin, kind),) = (c.key for c in ar.cut_ends((ref,), _plan(2), (fan,), 0) if c.key[0] is not None)
     assert pin is not None
@@ -545,7 +545,7 @@ def test_the_held_room_of_a_trunk_holds_the_arrow_room_of_its_row() -> None:
 
     env = _env()
     pin = PinRef("L", "n0")
-    ref = Ref("f:n1", RefKind.ARROW, (RefEnd(env.plan.page, None, pin, 0), RefEnd(env.plan.page, None, pin, 1)))
+    ref = Ref("f:n1", RefKind.ARROW, (RefEnd(env.plan.page, None, pin, 0), RefEnd(env.plan.page, None, pin, 1)), 0)
     env = replace(env, refs=(ref,), options=replace(env.options, arrow_sides=("E", "W")))
     fan = next(f for f in env.flow.fans if f.id == "f:n1")
     grid = env.options.wiring_grid
@@ -587,7 +587,7 @@ def test_a_tag_stood_at_a_pin_of_the_row_is_held_clear_under_its_trunk_and_other
 
     env = _env()
     pin = PinRef("L", "n0")
-    tag = Ref("f:n1", RefKind.TAG, (RefEnd(env.plan.page, "c", pin, 0), RefEnd(env.plan.page + 1, "c", pin, 0)))
+    tag = Ref("f:n1", RefKind.TAG, (RefEnd(env.plan.page, "c", pin, 0), RefEnd(env.plan.page + 1, "c", pin, 0)), 0)
     env = replace(env, refs=(tag,))
     fan = next(f for f in env.flow.fans if f.id == "f:n1")
     grid = env.options.wiring_grid
@@ -603,7 +603,7 @@ def test_a_tag_at_another_fans_pin_is_counted_only_where_its_fans_are_passed() -
     env = _env()
     own, other = env.flow.fans[0], env.flow.fans[1]
     pin = next(a.pin for a in (*other.drivers, *other.legs) if a.pin not in {b.pin for b in (*own.drivers, *own.legs)})
-    tag = Ref(other.id, RefKind.TAG, (RefEnd(env.plan.page, "c", pin, 0), RefEnd(env.plan.page + 1, "c", pin, 0)))
+    tag = Ref(other.id, RefKind.TAG, (RefEnd(env.plan.page, "c", pin, 0), RefEnd(env.plan.page + 1, "c", pin, 0)), 0)
     row = next(r for r in range(len(env.plan.rows)) if arrow_room((tag,), env.plan, [other], [other], (r, env.options)))
     assert arrow_room((tag,), env.plan, [own], [own], (row, env.options)) == 0
     assert arrow_room((tag,), env.plan, [own], env.flow.fans, (row, env.options)) > 0
@@ -612,7 +612,7 @@ def test_a_tag_at_another_fans_pin_is_counted_only_where_its_fans_are_passed() -
 def test_a_legs_run_along_a_body_outline_is_refused_and_a_corner_touch_is_free() -> None:
     """KI-1282 (R3120): the run and the drop judge a body as `through_keeps` does: an outline run hits, a point touch does not."""
 
-    room = ([Keep("", Box(100, 0, 40, 40), "body", "s")], frozenset(), None)
+    room = ([Keep("", Box(100, 0, 40, 40), KeepKind.BODY, "s")], frozenset(), None)
     start = (0, 40)  # the run lies on the body's bottom edge line y 40
     assert _clear(60, Box(60, 60, 10, 10), start, room)  # stops short of the body
     assert _clear(100, Box(100, 60, 10, 10), start, room)  # run and drop touch the body's corner (100, 40) only
@@ -627,3 +627,16 @@ def test_a_one_lane_leg_that_stands_inside_the_trunk_span_starts_at_its_own_stan
     line = _must(trunk, 0, ((0, PinRef("a", "out")),), OPTIONS, ((), (), ARROWED, (), None))
     assert trunk.x0 <= line[1][0] < trunk.x1
     assert line[0] == (line[1][0], 100)
+
+
+def test_a_blocked_leg_moves_one_grid_step_so_its_stand_stays_on_the_wiring_grid() -> None:
+    """LEG-STEP-ON-GRID: the stand search steps by the wiring grid, not by one unit."""
+
+    grid = OPTIONS.wiring_grid
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    legs = ((0, PinRef("a", "out")),)
+    free = _must(trunk, 0, legs, OPTIONS, ((), (), ARROWED, (), None))[1][0]
+    wide = Box(470, 100 + grid, 203, 60)  # its far edge is off the grid
+    moved = _must(trunk, 0, legs, OPTIONS, ([wide], (), ARROWED, (), None))[1][0]
+    assert moved > free
+    assert (moved - free) % grid == 0

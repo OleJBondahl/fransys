@@ -5,8 +5,6 @@ from fransys_model.derive.rows import HarnessCable, HarnessEnd
 from fransys_model.kernel import make_id
 from fransys_model.vocab.core import Item
 
-_CABLE_ID = make_id(Item, ("cable",))
-
 
 def _end(designation: str) -> HarnessEnd:
     """A minimal `HarnessEnd`, only `designation` load-bearing for this pure reshaping test."""
@@ -26,7 +24,7 @@ def _cable(*end_designations: str, key: str = "cable") -> HarnessCable:
     """A `HarnessCable` with the given ends, in order; the other seven fields are fixed values."""
     return HarnessCable(
         cable=make_id(Item, (key,)),
-        designation="-W1",
+        designation="W1",
         mpn="MPN-1",
         description="Invented cable",
         core_count=4,

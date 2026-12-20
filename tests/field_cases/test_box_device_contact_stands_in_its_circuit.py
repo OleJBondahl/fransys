@@ -1,6 +1,6 @@
 """Field case: a box device's contact stands in the circuit it switches, apart from its box.
 The bug: the one contact function with a default symbol broke the box's merge, so the module drew as three boxes plus the contact.
-Fixed by layout-0123 (owner 2026-10-06 A2), the module stays one box with a contact image that shows the box's position."""
+Fixed by layout-0123 (owner 2026-10-06 A2), the module stays one box and the contact stands in its circuit."""
 
 from typing import TYPE_CHECKING, Any
 
@@ -25,8 +25,8 @@ def _built(*, rails: bool = True) -> Model:
     """The plant, built once per variant; `rails=False` declares no supply (OUT to terminals)."""
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2).run("L", 2, bridged=True, rail=rails)
-    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=rails)
+    live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2).run("L", 2, bridged=True, rail=fr.L_PLUS if rails else None)
+    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.M if rails else None)
     with d.group("G", "Group"):
         psus = [d.device(f"T{n}", "DEMO-PSU-24") for n in (1, 2)]
         m1 = d.device("M1", "DEMO-RED-2IN")
@@ -57,21 +57,9 @@ def _contact(model):
 
 def _drawn(model, tag: str, symbol: str | None = None) -> list[Any]:
     """The drawn symbols of item `tag`'s functions, optionally of one library symbol."""
-    tag_of = {i.id: i.tag for i in items(model).values()}
+    tag_of = {i.id: i.tag and i.tag.text for i in items(model).values()}
     wanted = {f.id.value for f in functions(model).values() if tag_of[f.item] == tag}
     return [s for s in symbol_subjects(model) if s.owner in wanted and symbol in (None, s.key)]
-
-
-def _image(model) -> list[Any]:
-    """The contact images drawn under the module M1 (a contact table of M1's functions)."""
-    return _drawn(model, "M1", "contact-head")
-
-
-def _the_image(model) -> Any:
-    """The one contact image of M1; the fact it asserts is that the module's contact image is drawn at all."""
-    images = _image(model)
-    assert len(images) == 1, f"expected one contact-head image under M1, found {len(images)}: the box device's contact image is not drawn"
-    return images[0]
 
 
 def test_the_module_is_one_box_with_its_inputs_north_and_output_south() -> None:
@@ -101,37 +89,11 @@ def test_the_contact_prints_its_item_tag_over_the_boxs_cell() -> None:
     assert [t for page, drawing in drawn_pages(model).items() if page == here.page for t in drawing.texts if t.text == "-M1"]
 
 
-def test_the_image_under_the_module_lists_13_14_with_the_contacts_position() -> None:
-    """The module's contact image lists 13-14 under NO with a place, and nothing under NC."""
-    model = _built()
-    image = _the_image(model)
-    no, nc = image.texts[1:]
-    assert [row for row in no if row.startswith("13-14 ")]
-    assert not [row for row in no if "N/A" in row]
-    assert not [row for row in nc if row.startswith("13-14")]
-
-
 def test_the_box_stands_on_a_function_drawn_in_it_not_on_one_drawn_apart() -> None:
     """The box's placement is no contact's: with the lowest id drawn apart, the next one stands."""
     model = _built()
     (box,) = _drawn(model, "M1", BOX)
     assert box.owner != _contact(model).value
-
-
-def test_the_image_stands_clear_of_the_ink_below_the_module() -> None:
-    """layout-0134: the image meets no drawn marker, stub or power symbol of its page."""
-    model = _built()
-    image = _the_image(model)
-    msg = f"not readable on the core: the markers on page {image.page}"
-    raise AssertionError(msg)
-
-
-def test_the_image_of_a_module_wired_to_terminals_crosses_no_wire() -> None:
-    """layout-0123 F1: with OUT wired down to strip terminals, the image starts right of OUT-."""
-    model = _built(rails=False)
-    image = _the_image(model)
-    msg = f"not readable on the core: the routes on page {image.page}"
-    raise AssertionError(msg)
 
 
 def test_a_box_with_a_contact_is_not_a_coil() -> None:

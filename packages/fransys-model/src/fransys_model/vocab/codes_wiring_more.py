@@ -17,15 +17,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="DRAWN_WITH_UNIT_UNWIRED",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A by-others item is drawn with a unit, but no wire joins it, or an item under its root, to that unit.",
-        fix=('Wire the item to the unit, or remove drawn_with. Write: d.device("M9", None, external=True, pins=("U", "V", "W"))'),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="SUPPLY_DIFFERS",
         severity=Severity.ERROR,
         stage="validators",
@@ -99,8 +90,8 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "refuses (a character such as a colon or a question mark, a trailing dot or a device name such as CON)."
         ),
         fix=(
-            'Rename it without "=", "+", a colon, a question mark or a device name. '
-            'Write: d.project(title="Demo plant", number="P-1001", customer="Demo Co", revision=1, author="OJB")'
+            'Rename it without "=", "+", a colon, a question mark or a device name, or set a ref_sign the name does not hold. '
+            'Write: [export] ref_sign = "-"'
         ),
         page="findings-build",
     ),

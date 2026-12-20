@@ -69,10 +69,10 @@ def _flips_and_score(model: Any) -> tuple[int, Any, list[str]]:
     seen: set[str] = set()
     real = pack.flip_column
 
-    def spy(column: Any, *, flip: bool, row: int) -> Any:
+    def spy(column: Any, *, flip: bool, turn: Any, row: int) -> Any:
         if flip:
             seen.add(column.id)
-        return real(column, flip=flip, row=row)
+        return real(column, flip=flip, turn=turn, row=row)
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(pack, "flip_column", spy)
@@ -84,7 +84,7 @@ def _flips_and_score(model: Any) -> tuple[int, Any, list[str]]:
     ("name", "model", "crossings", "pages"),
     [
         ("bank8", lambda: bank_model(8), 0, 1),
-        # TAG-CORNERS: the tag of terminal 1 stands first; the wire round it has no room: one reference (looks)
+        # LABEL-LADDER: the tag of terminal 1 stands first; the wire round it has no room: one reference (looks)
         ("channels8", lambda: channels_model(8), 0, 1),
         ("bank16", lambda: bank_model(16), 24, 1),  # R745: ROW-SPREAD 21 -> 24, Covered by: RT3-FOLLOW
     ],
@@ -119,11 +119,12 @@ def test_the_demo_skid_solves_with_the_motor_bundle_pins_on_one_side() -> None:
     assert score_of(layout).X == 0
 
 
-@pytest.mark.rule("ROUTE-FALLBACK-REFERENCE")
+@pytest.mark.rule("REFERENCE-PAIR")
 def test_the_bank_of_40_draws_the_pair_k9_k25_with_no_unplaced_marker() -> None:
     """R1294, A3: the pair `-U1-K9.out` to `-U1-K25.out` that once had no path leaves no unplaced marker; a lost one would be a reference pair."""
     _, ((_, _, layout),) = caught_solves(lambda: bank_model(40))
     assert not [f for f in layout.findings if f.code == "MARKER_UNPLACED"]
+    assert not [f for f in layout.findings if f.code == "WIRE_MEETS_NODE"]  # KI-521, R2722
 
 
 def test_the_bank_of_52_plans_rows_that_hold_the_arrow_room_so_no_marker_is_unplaced() -> None:

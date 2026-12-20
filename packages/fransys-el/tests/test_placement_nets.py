@@ -4,6 +4,7 @@ import re
 from dataclasses import replace
 
 import pytest
+from _factory import salted
 from conventions_fixtures import house
 from fransys_el import placement_nets, skipped_findings
 from fransys_el.placement_env import Env, make_env
@@ -15,7 +16,8 @@ from placement_fixtures import kit_for, planted_model, sid
 from electrical_symbols import LIBRARY
 from fransys_layout.core import Bundle, Net, PinRef, Sym
 from fransys_model.derive import physical_nets, port_is_unused
-from fransys_model.kernel import Severity, id_namespace, natural_key
+from fransys_model.derive.order import port_designation_key
+from fransys_model.kernel import Severity, natural_key
 
 
 @pytest.fixture(scope="module")
@@ -84,13 +86,12 @@ def test_every_net_has_two_or_more_pins(demo: tuple[Env, tuple[Sym, ...]]) -> No
     assert all(len(n.pins) >= 2 for n in nets)
 
 
-def test_nets_are_ordered_by_first_pin(planted: tuple[Env, tuple[Sym, ...]]) -> None:
-    """The nets come in the natural order of their first pin."""
+def test_nets_are_ordered_by_the_designation_of_their_lead_port(planted: tuple[Env, tuple[Sym, ...]]) -> None:
+    """The nets come in the designation order of their lead port (R3651), unlike the old order of their first pin."""
     env, syms = planted
     nets = nets_of(env, syms)[0]
-    keys = [(natural_key(n.pins[0].sym), natural_key(n.pins[0].pin)) for n in nets]
-    assert keys == sorted(keys)
-    assert len(nets) > 1
+    by_designation = sorted(nets, key=lambda n: port_designation_key(env.model, net_ports(env.model)[n.id]))
+    assert list(nets) == by_designation != sorted(nets, key=lambda n: (natural_key(n.pins[0].sym), natural_key(n.pins[0].pin)))
 
 
 def test_a_two_end_net_with_an_undrawn_end_is_one_skipped_and_one_error(
@@ -103,13 +104,13 @@ def test_a_two_end_net_with_an_undrawn_end_is_one_skipped_and_one_error(
     _, skipped = nets_of(cut, syms)
     assert [(s.what, s.id) for s in skipped] == [("net", net_key(env.model, two.ports))]
     found = skipped_findings(env.model, skipped)
-    assert [(f.code, f.severity) for f in found] == [("NET_NOT_DRAWN", Severity.ERROR)]
+    assert [(f.code, f.severity) for f in found] == [("NODE_NOT_DRAWN", Severity.ERROR)]
     assert nets_of(env, syms)[1] == ()
 
 
 def _spelled(salt: str) -> tuple[list[str], list[str | None]]:
     """The net ids and bundle ids of the planted model built under `salt`, 32-hex Id texts removed."""
-    with id_namespace(salt):
+    with salted(salt):
         model = planted_model(strip=False, unit=False)
         env = make_env(model, kit_for(model), house(), LIBRARY)
         nets = nets_of(env, syms_of(env))[0]

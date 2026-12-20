@@ -4,50 +4,50 @@ from __future__ import annotations
 
 import pytest
 
-from fransys_layout.core.clearance import Keep, clear, closed_cells, fan_own, own_end, reach, through, through_keeps
+from fransys_layout.core.clearance import Keep, KeepKind, Own, fan_own, own_end, reach, room, through
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.values import Box, PinRef
 
 
 def _keep(box: Box, owner: str = "S1", node: str = "") -> Keep:
-    return Keep(node=node, box=box, kind="sym", owner=owner)
+    return Keep(node=node, box=box, kind=KeepKind.FOOTPRINT, owner=owner)
 
 
 @pytest.mark.parametrize(("hit", "miss"), [(Box(10, 0, 5, 5), Box(11, 0, 5, 5)), (Box(0, 10, 5, 5), Box(0, 11, 5, 5))])
 def test_touch_is_a_hit_on_an_edge_and_not_past_it(hit: Box, miss: Box) -> None:
-    assert clear(Box(0, 0, 10, 10), [_keep(hit)], {}) == (_keep(hit),)
-    assert clear(Box(0, 0, 10, 10), [_keep(miss)], {}) == ()
+    assert room(Box(0, 0, 10, 10), [_keep(hit)]) == (_keep(hit),)
+    assert room(Box(0, 0, 10, 10), [_keep(miss)]) == ()
 
 
 def test_own_skips_by_owner() -> None:
     keep = _keep(Box(10, 0, 5, 5), owner="A1")
-    assert clear(Box(0, 0, 10, 10), [keep], {}, own={"A1"}) == ()
-    assert clear(Box(0, 0, 10, 10), [keep], {}, own={"B2"}) == (keep,)
+    assert room(Box(0, 0, 10, 10), [keep], own=Own({"A1"})) == ()
+    assert room(Box(0, 0, 10, 10), [keep], own=Own({"B2"})) == (keep,)
 
 
 def test_zero_width_probe_inside_a_keep_hits() -> None:
     keep = _keep(Box(0, 0, 10, 10))
-    assert clear(Box(3, 2, 0, 0), [keep], {}) == (keep,)
+    assert room(Box(3, 2, 0, 0), [keep]) == (keep,)
 
 
 def test_zero_height_probe_on_a_keep_top_edge_hits() -> None:
     keep = _keep(Box(0, 10, 10, 5))
-    assert clear(Box(2, 10, 4, 0), [keep], {}) == (keep,)
-    assert clear(Box(2, 9, 4, 0), [keep], {}) == ()
+    assert room(Box(2, 10, 4, 0), [keep]) == (keep,)
+    assert room(Box(2, 9, 4, 0), [keep]) == ()
 
 
 def test_keep_with_node_adds_node_y() -> None:
     keep = _keep(Box(0, 2, 10, 5), node="row")
     y = {"row": 20}
-    assert clear(Box(0, 25, 1, 1), [keep], y) == (keep,)
-    assert clear(Box(0, 28, 1, 1), [keep], y) == ()
+    assert room(Box(0, 25, 1, 1), [keep], y=y) == (keep,)
+    assert room(Box(0, 28, 1, 1), [keep], y=y) == ()
 
 
 def test_result_keeps_input_order() -> None:
     first = _keep(Box(0, 0, 10, 10), owner="A")
     second = _keep(Box(2, 2, 3, 3), owner="B")
     third = _keep(Box(5, 5, 3, 3), owner="C")
-    result = clear(Box(0, 0, 10, 10), [third, first, second], {})
+    result = room(Box(0, 0, 10, 10), [third, first, second])
     assert result == (third, first, second)
 
 
@@ -73,14 +73,6 @@ def test_fan_own_adds_the_cells_of_given_columns() -> None:
     assert fan_own(fan, [["C1", "C2"], ["D1"]]) == frozenset({"A1", "C1", "C2", "D1"})
 
 
-def test_closed_cells_include_the_far_edge_and_scale_with_the_pitch() -> None:
-    """layout-0395, R535: the one home of the closed-edge cell range."""
-    xs, ys = closed_cells(Box(16, 8, 16, 8), 8)
-    assert (list(xs), list(ys)) == ([2, 3, 4], [1, 2])
-    xs, ys = closed_cells(Box(3, 5, 0, 0))
-    assert (list(xs), list(ys)) == ([3], [5])
-
-
 def _wire_exempt(port: tuple[int, int], points: tuple[tuple[int, int], ...]) -> bool:
     return own_end(port, points[0]) or own_end(port, points[-1])
 
@@ -99,17 +91,17 @@ def test_own_end_does_not_exempt_a_foreign_point() -> None:
 
 
 def _body() -> tuple[Keep, ...]:
-    return (Keep("", Box(0, 0, 16, 16), "body", "T"),)
+    return (Keep("", Box(0, 0, 16, 16), KeepKind.BODY, "T"),)
 
 
 def test_a_run_meets_a_body_only_at_its_own_end_pin() -> None:
     body, pins = _body(), {"T": ((8, 0), (8, 16), (16, 16))}
-    assert through_keeps(Box(8, 0, 0, 0), body, ((8, 0),), frozenset(), pins) == ()  # a point on its own pin
-    assert through_keeps(Box(8, 0, 0, 16), body, ((8, 0), (8, 40)), frozenset({"T"}), pins) == body  # the interior
-    assert through_keeps(Box(0, 16, 16, 0), body, ((0, 16),), frozenset(), pins) == body  # an edge run over the foreign pin (8, 16)
-    assert through_keeps(Box(0, 16, 16, 0), body, ((16, 16),), frozenset(), {"T": ((16, 16),)}) == ()  # an edge run into its own pin
-    assert through_keeps(Box(0, 16, 16, 0), body, ((0, 16),), frozenset(), {"T": ((8, 0),)}) == body  # the end is no pin of the body
-    assert through_keeps(Box(16, 16, 8, 0), body, ((24, 16),), frozenset(), {"T": ((8, 0),)}) == ()  # a point on a foreign corner is looks (R1164)
+    assert room(Box(8, 0, 0, 0), body, own=Own(wire=(((8, 0),), pins))) == ()  # a point on its own pin
+    assert room(Box(8, 0, 0, 16), body, own=Own(frozenset({"T"}), wire=(((8, 0), (8, 40)), pins))) == body  # the interior
+    assert room(Box(0, 16, 16, 0), body, own=Own(wire=(((0, 16),), pins))) == body  # an edge run over the foreign pin (8, 16)
+    assert room(Box(0, 16, 16, 0), body, own=Own(wire=(((16, 16),), {"T": ((16, 16),)}))) == ()  # an edge run into its own pin
+    assert room(Box(0, 16, 16, 0), body, own=Own(wire=(((0, 16),), {"T": ((8, 0),)}))) == body  # the end is no pin of the body
+    assert room(Box(16, 16, 8, 0), body, own=Own(wire=(((24, 16),), {"T": ((8, 0),)}))) == ()  # a point on a foreign corner is looks (R1164)
 
 
 def test_through_reads_a_diagonal_as_the_true_segment() -> None:
@@ -139,4 +131,29 @@ def test_through_reads_a_diagonal_as_the_true_segment() -> None:
 )
 def test_open_edge_hits_the_interior_and_a_thin_keep_at_its_true_extent(probe: Box, keep_box: Box, hit: int) -> None:
     keep = _keep(keep_box)
-    assert clear(probe, [keep], {}, edge="open") == (keep,) * hit
+    assert room(probe, [keep], edge="open") == (keep,) * hit
+
+
+def test_own_never_skips_a_kind_in_kept() -> None:
+    anchor = Keep("", Box(10, 0, 5, 5), KeepKind.ANCHOR, "A1")
+    assert room(Box(0, 0, 10, 10), [anchor], own=Own({"A1"})) == ()
+    assert room(Box(0, 0, 10, 10), [anchor], own=Own({"A1"}, {KeepKind.ANCHOR})) == (anchor,)
+
+
+def test_a_wire_with_an_end_at_the_origin_is_the_markers_own() -> None:
+    wire = Keep("", Box(10, 0, 5, 0), KeepKind.WIRE, "n", None, None, ((10, 0), (15, 0)))
+    assert room(Box(0, 0, 10, 10), [wire]) == (wire,)
+    assert room(Box(0, 0, 10, 10), [wire], own=Own(end=(10, 0))) == ()
+    assert room(Box(0, 0, 10, 10), [wire], own=Own(end=(11, 0))) == (wire,)
+
+
+def test_tags_edge_clears_a_touching_marker_box_only() -> None:
+    marker, footprint = (Keep("", Box(10, 0, 5, 5), kind, "S1") for kind in (KeepKind.MARKER, KeepKind.FOOTPRINT))
+    assert room(Box(0, 0, 10, 10), [marker, footprint], "tags") == (footprint,)
+    assert room(Box(0, 0, 10, 10), [marker, footprint]) == (marker, footprint)
+
+
+def test_a_wire_run_never_skips_a_body_by_owner_but_a_footprint_it_does() -> None:
+    body, foot = (Keep("", Box(0, 0, 16, 32), kind, "T") for kind in (KeepKind.BODY, KeepKind.FOOTPRINT))
+    own = Own({"T"}, wire=(((8, 0), (8, 40)), {}))
+    assert room(Box(8, 0, 0, 16), [body, foot], own=own) == (body,)

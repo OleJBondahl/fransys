@@ -10,7 +10,7 @@ from library_records import freeze
 from fransys_model.derive import function_templates, internal_links, port_templates
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import make_id
-from fransys_model.vocab import Item, aspect_nodes, conductors, items, nets, parts
+from fransys_model.vocab import Item, aspect_nodes, conductors, items, nodes, parts
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
@@ -44,7 +44,7 @@ def test_extra_relay_adds_k9() -> None:
 
 def test_second_location_adds_the_location_c2() -> None:
     def labels(model: Model) -> set[str]:
-        return {node.label for node in aspect_nodes(model).values()}
+        return {node.label.text for node in aspect_nodes(model).values()}
 
     assert "C2" not in labels(_model())
     assert {"C1", "C2"} <= labels(_model(second_location=True))
@@ -70,7 +70,6 @@ def test_no_layout_kind_but_symbol_choices() -> None:
         "layout.drawing_library",
         "layout.export",
         "layout.frame_form",
-        "layout.harness_text",
         "layout.house_profile",
         "layout.lists",
         "layout.paper",
@@ -90,7 +89,7 @@ def test_no_layout_kind_but_symbol_choices() -> None:
 def test_exactly_one_net_has_no_conductor_on_its_ports() -> None:
     model = _model()
     wired = {end for conductor in conductors(model).values() for end in (conductor.a, conductor.b)}
-    bare = [net for net in nets(model).values() if not wired & set(net.ports)]
+    bare = [net for net in nodes(model).values() if not wired & set(net.ports)]
     assert len(bare) == 1
     assert len(bare[0].ports) == 2
 

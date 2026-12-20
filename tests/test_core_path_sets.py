@@ -34,7 +34,7 @@ def test_each_location_is_one_drawing_set_in_label_order(tmp_path) -> None:
     sets = sorted(layout_of(model, DrawingSet).values(), key=lambda s: s.number)
     places = [s.location for s in sets if s.location is not None]
     assert len(places) == len(sets)
-    labels = [aspect_nodes(model)[place].label for place in places]
+    labels = [aspect_nodes(model)[place].label.text for place in places]
     assert (labels, [s.number for s in sets]) == (["C1", "C2"], [1, 2])
     assert locations_in_order(model, places) == tuple(places)
 

@@ -33,6 +33,7 @@ from fransys_model.layout import (
     PageRole,
     SheetFormat,
 )
+from fransys_model.refdef import level_of
 from fransys_model.vocab import (
     Aspect,
     AspectNode,
@@ -73,7 +74,7 @@ def _model(*, module_mm: str = "2.5"):
         key=("location", "c1"),
         aspect=Aspect.LOCATION,
         parent=None,
-        label="C1",
+        label=level_of(Aspect.LOCATION, "C1"),
         description="Demo cabinet",
     )
     project = Project(

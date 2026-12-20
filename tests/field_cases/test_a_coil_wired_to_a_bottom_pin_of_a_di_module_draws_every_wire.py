@@ -1,5 +1,5 @@
 """Field case: a relay coil wired to a bottom-edge pin of a DI module, with a two-pin switch pair on pins 9 and 10.
-KI-902 (LANE_WIRE_DROPPED) is fixed by FUSE-TERMINAL; that revealed the old DRAWING_SHORTS_NETS of KI-947 (-G1:- and -KE1:15),
+KI-902 (LANE_WIRE_DROPPED) is fixed by FUSE-TERMINAL; that revealed the old DRAWING_SHORTS_NODES of KI-947 (-G1:- and -KE1:15),
 fixed by the guard's hand-off keeping only pins of the wire's own net (SHORT-G1-KE1)."""
 
 import fransys as fr

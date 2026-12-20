@@ -6,7 +6,7 @@ from query_builders import make_part
 
 from fransys_model.elecdef import Connector, Gender
 from fransys_model.kernel import Id, make_id
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.core import Function, Item, Terminal
 from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.facets.connector import ConnectorFacet
 from fransys_model.vocab.templates import FunctionTemplate
@@ -23,7 +23,7 @@ def make_connector(  # noqa: PLR0913 -- one keyword per facet field the tests va
     gender: Gender | None = Gender.MALE,
     kind: FunctionKind = FunctionKind.CONNECTOR,
     marking: str | None = None,
-) -> tuple[Id[Function], dict[str, Id[Port]]]:
+) -> tuple[Id[Function], dict[str, Id[Terminal]]]:
     """The function `key` = (item key, function name), with a port per marking.
 
     The item must be added by the caller. The function has a template that carries a

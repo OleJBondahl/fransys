@@ -11,7 +11,7 @@ import fransys as fr
 import fransys_parts
 import pytest
 from _dd_core_c import beside, in_own_set, markers_of, stands
-from _factory import built
+from _factory import built, folded
 from _model_build_cover import layout_trigger_document, unit_document
 from fransys.colours import BU
 from fransys_author.design import Design
@@ -29,11 +29,11 @@ _PROJECT: dict[str, Any] = {
 _APART = (("X1", 1), ("X3", 2), ("X3", 3))  # the hub is beside -X3:1 in the top-level set only
 
 
-def _build(spec: tuple[tuple[str, int], ...], *, fill: int):
+def _build_fresh(spec: tuple[tuple[str, int], ...], *, fill: int):
     """A cabinet unit `+C1` with one boundary terminal per `spec` entry, the first wired to each
     other on the inner side (one PE net). Each terminal's outer side is wired to a relay coil of
     its group; `fill` relays stand in each group in all, so a group of 3 fills a page of its own.
-    Returns the model and the terminals' printed tags, in `spec` order."""
+    Returns the model, the terminals' printed tags in `spec` order, and the finding codes."""
     parts = fransys_parts.load("demo_parts")
     d = Design(parts)
     d.project(**_PROJECT)
@@ -68,7 +68,10 @@ def _build(spec: tuple[tuple[str, int], ...], *, fill: int):
     for name, _ in spec:
         seen[name] = seen.get(name, 0) + 1
         tags.append(f"-{name}:{seen[name]}")
-    return result.model, tags
+    return result.model, tags, [f.code for f in result.findings]
+
+
+_build = folded(_build_fresh)  # the star tests read one build
 
 
 def _stands(model, tag: str) -> dict[Any, Any]:
@@ -99,7 +102,7 @@ def test_a_port_apart_from_the_reference_in_the_unit_set_gets_a_branch_there(fil
     reference marker."""
     # UNDO: stages/references/nets.py, `branch_pages`: the return statement to
     #     `return []` (no set takes a branch): FAILED on `len(branches)` (other-page)
-    model, (hub, near, _far) = _build(_APART, fill=fill)
+    model, (hub, near, _far), _ = _build(_APART, fill=fill)
     assert _beside(model, hub, near, own=False)  # side by side in the top-level set
     assert not _beside(model, hub, near, own=True)  # and apart in the unit's own set
     assert _own_page(model, hub) != _own_page(model, near)
@@ -116,7 +119,7 @@ def test_the_reference_in_the_unit_set_lists_the_branch_of_the_port_apart_from_i
     branch marker that names them (the box may share lines of other nets at that pin, so
     only the lines of this net's own number are counted)."""
     # UNDO: `branch_pages` returns `[]` (other-page)
-    model, (hub, near, far) = _build(_APART, fill=fill)
+    model, (hub, near, far), _ = _build(_APART, fill=fill)
     own = _own_page(model, hub)
     refs = [(p, m) for p, m in _star_markers(model, hub, "ref") if p in {own, _own_page(model, far)}]
     assert refs
@@ -134,7 +137,7 @@ def test_in_the_top_level_set_the_pair_stands_beside_and_takes_no_branch(fill: i
     placement of the reference, never the top-level pin)."""
     # UNDO: stages/references/nets.py, `branch_pages`: the return
     #     statement to `return []`: FAILED on `(branch,) = ...` (other-page)
-    model, (hub, near, far) = _build(_APART, fill=fill)
+    model, (hub, near, far), _ = _build(_APART, fill=fill)
     row = {_stands(model, tag)[False] for tag in (hub, near, far)}
     assert len({(page, symbol.y) for page, symbol in row}) == 1  # one row of one top-level page
     assert _beside(model, hub, near, own=False)
@@ -168,12 +171,12 @@ def test_a_coil_wired_to_itself_keeps_a_wire_to_both_pins(monkeypatch: pytest.Mo
     # UNDO: core/topology_elements.py _folds: drop `and (elem.form == "free" or pair in joined)` so every pole folds: FAILED on CND (3 and 1)
     from test_dd_boundary_terminal_crash import _build as crash_build
 
-    star = _codes(monkeypatch, _build, _APART, fill=3)
+    star = _build(_APART, fill=3)[2]
     crash = _codes(monkeypatch, crash_build, (("K1", "A1"), ("K1", "A2")))
     assert "INK_WITHOUT_CONDUCTOR" not in star  # a self-wired leg is a join, not a trunk drop (KI-974)
     for codes in (star, crash):
         assert "CONNECTION_NOT_DRAWN" not in codes
-        assert "DRAWING_SHORTS_NETS" not in codes
+        assert "DRAWING_SHORTS_NODES" not in codes
 
 
 def test_a_contact_chain_wired_to_itself_draws_every_conductor() -> None:

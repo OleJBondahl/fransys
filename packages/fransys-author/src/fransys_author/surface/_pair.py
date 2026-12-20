@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, cast
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port, Terminal
+from fransys_author.handles import Terminal, TerminalBlock
 from fransys_author.surface._cable import Cable
 from fransys_author.surface._fixed import FixedTerminals, fixed
 from fransys_author.surface._handles import Fn
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 _HOW = (
     "name its pins: `x8[1:3]` or `x8[1]` for terminals, `b1.sig` for a function, "
-    "`b1.sig[1]` for a pin, `(b1.sig[1], b1.sig[2])` or `b1.sig.pins[:2]` for a tuple of pins"
+    "`b1.sig[1]` for a pin, `(b1.sig[1], b1.sig[2])` or `b1.sig.terminals[:2]` for a tuple of pins"
 )
 
 
@@ -23,17 +23,17 @@ def _held(end: object) -> FixedTerminals | None:
     """`end` as fixed terminals (`x8[1:3]`, one terminal, a tuple of terminals), else `None`."""
     if isinstance(end, FixedTerminals):
         return end
-    if isinstance(end, Terminal) or (isinstance(end, tuple) and end and all(isinstance(t, Terminal) for t in end)):
+    if isinstance(end, TerminalBlock) or (isinstance(end, tuple) and end and all(isinstance(t, TerminalBlock) for t in end)):
         return fixed(end)
     return None
 
 
-def _pins(design: Ledger, end: object) -> tuple[Port, ...]:
-    """The pins `end` offers in order: a function's `Fn.pins`, a terminal's field side."""
+def _pins(design: Ledger, end: object) -> tuple[Terminal, ...]:
+    """The pins `end` offers in order: a function's `Fn.terminals`, a terminal's field side."""
     if isinstance(end, Fn):
-        return end.pins
-    if isinstance(end, Port) or is_pin_tuple(end):
-        pins = cast("tuple[Port, ...]", end if isinstance(end, tuple) else (end,))
+        return end.terminals
+    if isinstance(end, Terminal) or is_pin_tuple(end):
+        pins = cast("tuple[Terminal, ...]", end if isinstance(end, tuple) else (end,))
         return tuple(e.port for e in pin_tuple(pins)._series_ends(design, None).load)
     if (held := _held(end)) is not None:
         return tuple(e.port for e in held._series_ends(design, None).load)
@@ -41,7 +41,7 @@ def _pins(design: Ledger, end: object) -> tuple[Port, ...]:
     raise AuthorError(msg)
 
 
-def _ends(pins: tuple[Port, ...], owner: object, *, load: bool) -> Ends:
+def _ends(pins: tuple[Terminal, ...], owner: object, *, load: bool) -> Ends:
     """`pins` as one side's ends: a protective pin is the side's `Ends.pe`, the rest pair pin for pin."""
     kept, pe = split_pe(pins, label_of(owner))
     ends = tuple(End(p, None) for p in kept)

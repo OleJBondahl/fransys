@@ -18,7 +18,7 @@ def _design(build):
 def _pole_to_breaker(d, s1) -> None:
     f2 = d.device("F2", "DEMO-MCB-C6")
     fr.series(s1.main.pole(2), f2.element, wire=(BK, 0.75))
-    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
+    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=fr.M)
     rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
     d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
     fr.series(f2["2"], zero[1].outer, wire=(BU, 0.75))
@@ -72,7 +72,7 @@ def test_pole_one_of_a_one_pole_function_is_the_function() -> None:
     def build(d, s1) -> None:
         f2 = d.device("F2", "DEMO-MCB-C6")
         fr.series(s1.main.pole(1), f2.element.pole(1), wire=(BK, 0.75))
-        zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
+        zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=fr.M)
         rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
         d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
         fr.series(f2["2"], zero[1].outer, wire=(BU, 0.75))

@@ -8,7 +8,8 @@ from fransys_kicad import netlist
 from fransys_model.derive import board_netlist
 from fransys_model.derive.designation_label import own_designation_or_none
 from fransys_model.kernel import SchemaError
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.refdef import Aspect, level_of
+from fransys_model.vocab.tables import functions, items, terminals
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "board.net"
 GOLDEN_DNP = Path(__file__).resolve().parent / "golden" / "board_r2_dnp.net"
@@ -41,7 +42,7 @@ def _stamps(root):
 
 def _pin_of(model, port):
     """The reference and pin `port` is expected to read as, straight from the tables."""
-    record = ports(model)[port]
+    record = terminals(model)[port]
     item = items(model)[functions(model)[record.function].item]
     return own_designation_or_none(model, item), record.name
 
@@ -136,7 +137,7 @@ def test_tstamp_belongs_to_the_item_not_its_designation(demo_board, sexpr, edit)
     board = demo_board.board.item
     before = _stamps(sexpr(netlist(model, board)))
     r1 = items(model)[demo_board.resistor_1.item]
-    renumbered = edit(model, dataclasses.replace(r1, tag="R7"))
+    renumbered = edit(model, dataclasses.replace(r1, tag=level_of(Aspect.PRODUCT, "R7")))
     after = _stamps(sexpr(netlist(renumbered, board)))
     assert after == {"J1": before["J1"], "R2": before["R2"], "R7": before["R1"]}
 

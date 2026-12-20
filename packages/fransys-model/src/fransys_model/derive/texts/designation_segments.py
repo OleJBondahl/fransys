@@ -11,6 +11,7 @@ from fransys_model.derive.designation_label import (
     own_label,
     reference_leaves,
 )
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import designating_ancestors, enclosing_boards
 from fransys_model.derive.instance_tag import (
     below,
@@ -18,14 +19,13 @@ from fransys_model.derive.instance_tag import (
     stands_for_instance,
     unit_root,
 )
-from fransys_model.derive.lone_cable import printing_item
 from fransys_model.derive.rows_designation import Segment
 from fransys_model.derive.texts.context import PrintContext
 from fransys_model.derive.texts.designation_scope import kept_nodes, require_reading
 from fransys_model.derive.unit_nodes import chain_up
 from fransys_model.refdef import Aspect
 from fransys_model.vocab.designation_scheme import DESIGNATION_SCHEME
-from fransys_model.vocab.tables import aspect_nodes, items
+from fransys_model.vocab.tables import aspect_nodes
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Item
@@ -44,7 +44,7 @@ def plain_segments(model: Model, item: Id[Item], ctx: PrintContext, *, held_swit
     Raises the `SchemaError` an unlabelled ancestor or item gives; the refusal is this raise.
     """
     through = board_through(model, item, ctx)
-    ancestors = designating_ancestors(model, item := printing_item(model, item))  # model-0148
+    ancestors = designating_ancestors(model, item)
     # `enclosing_boards` does not tolerate an unknown item (unlike `designating_ancestors`);
     # skip it when there are no ancestors to classify, so an absent `item` still raises
     # through `own_label` below, not a `KeyError` here.
@@ -58,17 +58,16 @@ def plain_segments(model: Model, item: Id[Item], ctx: PrintContext, *, held_swit
 
 def _instance_segments(model: Model, item: Id[Item], ctx: PrintContext, *, held_switches: bool) -> tuple[Segment, ...] | None:
     """The instance tags then the item read in its own unit (`-U3-J1`), else `None`."""
-    record = items(model).get(item)
-    if ctx.board is not None or record is None or record.unit is None:
+    if ctx.board is not None or (unit := item_unit(model, item)) is None:
         return None
-    tags = instance_tags(model, record.unit, ctx.reading)
+    tags = instance_tags(model, unit, ctx.reading)
     if not tags:
         return None
     sign = DESIGNATION_SCHEME.sign(Aspect.PRODUCT)
     segments = tuple(Segment(sign=sign, label=tag) for tag in tags)
     if stands_for_instance(model, item):
         return segments
-    own = PrintContext(reading=record.unit)
+    own = PrintContext(reading=unit)
     return (*segments, *designation_segments(model, item, own, held_switches=held_switches))
 
 
@@ -97,7 +96,7 @@ def node_segments(model: Model, leaf: Id[AspectNode] | None, ctx: PrintContext) 
     aspect = nodes[leaf].aspect
     sign = DESIGNATION_SCHEME.sign(aspect)
     chain = tuple(chain_up(nodes, leaf))[::-1]
-    return tuple(Segment(sign=sign, label=nodes[node].label) for node in kept_nodes(model, chain, aspect, ctx))
+    return tuple(Segment(sign=sign, label=nodes[node].label.text) for node in kept_nodes(model, chain, aspect, ctx))
 
 
 def aspect_segments(model: Model, item: Id[Item], ctx: PrintContext) -> tuple[Segment, ...]:

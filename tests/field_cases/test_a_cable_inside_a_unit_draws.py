@@ -11,9 +11,6 @@ from _field_designs import fc_design
 from _field_shared import relay_cab
 from _model_build_cover import cabinet_document
 
-from fransys_model.derive import harness_line_ends
-from fransys_model.vocab.tables import items
-
 
 @folded
 def _built() -> fr.BuildResult:
@@ -33,12 +30,6 @@ def test_the_unit_with_a_cable_builds_and_has_no_error() -> None:
     """The build raises nothing and `check` finds no ERROR."""
     errors = [f.code for f in fr.check(_built()) if f.severity.name == "ERROR"]
     assert errors == []
-
-
-def test_the_cables_line_ends_are_found_inside_the_unit() -> None:
-    """The unit's cable has two line ends, the two relays."""
-    (cable,) = [i.id for i in items(_built().model).values() if i.unit is not None and i.tag == "W1"]
-    assert len(harness_line_ends(_built().model, cable)) == 2
 
 
 def test_the_unit_pages_write(tmp_path: Path) -> None:

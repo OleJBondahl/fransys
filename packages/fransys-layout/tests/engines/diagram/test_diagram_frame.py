@@ -18,18 +18,19 @@ from fransys_layout.engines.overview.lanes.plan_channel import plan_channel
 from fransys_layout.engines.overview.scene import scene_of
 from fransys_layout.engines.overview.sheet_values import BoxFacts, DiagramFacts, LineFacts
 from fransys_layout.engines.overview.sizes import (
-    TRACK_PITCH,
     attach_pitch,
     label_room,
     marker_reach,
     tab_reach,
 )
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Direction
+from fransys_layout.geometry import WIRING_GRID, Direction
 from fransys_layout.lint import lint_diagram
 from fransys_model.kernel import Id
 lazy from fransys_layout.engines.overview.lanes.frame_values import Frame
 
 TH = 8
+TRACK_PITCH = 2 * WIRING_GRID  # the house `overview_track_pitch` 2
+PAGE_PAD = 2 * WIRING_GRID  # the house `page_pad` 2
 BARE_MARKER = marker_reach(LIBRARY)
 
 
@@ -144,7 +145,7 @@ def test_the_channel_widens_by_a_track_pitch_per_track():
         for line in range(leaves):
             (_, _, left), (_, _, right) = frame.ends_of(line)
             cores.append((line, left.y, right.y))
-        plan = plan_channel(cores)
+        plan = plan_channel(cores, pitch=TRACK_PITCH)
         assert plan is not None
         assert ch.count == plan.count >= 1  # kills: K ignored
         label = label_room(20)
@@ -296,3 +297,30 @@ def test_a_column_one_box_taller_than_the_sheet_continues_on_the_next_sheet() ->
     assert [[m.at_sheet for m in s.markers] for s in placed.sheets] == [[2], [1]]
     codes = {f.code for s in placed.sheets for f in lint_diagram(scene_of(facts, s))}
     assert "DIAGRAM_LINE_THROUGH_BOX" not in codes
+
+
+def test_the_row_gap_and_track_pitch_come_from_the_facts() -> None:
+    """The gap between a column's boxes and the pitch between a channel's tracks are the facts' own.
+
+    Probe: `row_gap` or `track_pitch` replaced by a constant in the placer.
+    """
+    facts = _star(3)
+    wide = _build(dataclasses.replace(facts, row_gap=facts.row_gap + WIRING_GRID, track_pitch=facts.track_pitch + WIRING_GRID))
+    base = _build(facts)
+
+    def column(frame):
+        last = max(c.x for s in frame.sheets for c in s.columns)
+        return sorted(b.y for b in _boxes(frame).values() if b.x == last)
+
+    assert column(wide)[1] - column(wide)[0] == column(base)[1] - column(base)[0] + WIRING_GRID
+    assert wide.sheets[0].channels[0].pitch == base.sheets[0].channels[0].pitch + WIRING_GRID
+
+
+def test_the_page_pad_comes_from_the_facts() -> None:
+    """The first column stands one page pad from the frame line, the facts' own.
+
+    Probe: `page_pad` replaced by a constant in the placer.
+    """
+    facts = _star(3)
+    wide = _build(dataclasses.replace(facts, page_pad=facts.page_pad + WIRING_GRID))
+    assert wide.sheets[0].columns[0].x == PAGE_PAD + WIRING_GRID

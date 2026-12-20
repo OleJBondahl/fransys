@@ -6,7 +6,7 @@ L3 is the authoring key, natural part by part. No rung reads an `Id`.
 """
 
 from typing import Any
-lazy from collections.abc import Callable
+lazy from collections.abc import Callable, Iterable
 
 from fransys_model.derive.designation import item_designation, port_marking
 from fransys_model.derive.designation_label import terminal_of
@@ -17,14 +17,14 @@ from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.lookups import terminal_strip
 from fransys_model.derive.order_groups import authoring_rung
 from fransys_model.kernel import DIGEST_CACHE_SIZE, AuthoringKey, Id, Model, NaturalKey, SchemaError, digest_cached, natural_key
-from fransys_model.vocab.tables import conductors, functions, items, nets, ports
-lazy from fransys_model.vocab.connectivity import Conductor, Net
-lazy from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.tables import conductors, functions, items, nodes, terminals
+lazy from fransys_model.vocab.connectivity import Conductor, Node, RailGroup
+lazy from fransys_model.vocab.core import Function, Item, Terminal
 
-__all__ = ["LadderKey", "designation_key", "ladder_key", "pin_rungs"]
+__all__ = ["LadderKey", "designation_key", "ladder_key", "pin_rungs", "rail_groups_in_order"]
 
 type LadderKey = tuple[int, NaturalKey, tuple[Any, ...], tuple[Any, ...]]
-type _Subject = Id[Item] | Id[Port] | Id[Function] | Id[Net] | Id[Conductor]
+type _Subject = Id[Item] | Id[Terminal] | Id[Function] | Id[Node] | Id[Conductor]
 
 _NONE = natural_key("")
 
@@ -55,10 +55,11 @@ def _item_rungs(model: Model, item: Id[Item]) -> LadderKey:
     return (*_held(model, item), (), authoring_rung(record.key))
 
 
-def _port_rungs(model: Model, port: Id[Port]) -> LadderKey:
-    record = ports(model)[port]
+def _port_rungs(model: Model, port: Id[Terminal]) -> LadderKey:
+    record = terminals(model)[port]
     l2, l3 = pin_rungs(port_marking(model, port), record.key)
-    return (*_held(model, item_of_port(model, port)), l2, l3)
+    l0, l1, terminal_rung, _ = _item_rungs(model, item_of_port(model, port))
+    return (l0, l1, (*terminal_rung, *l2), l3)
 
 
 def _function_rungs(model: Model, function: Id[Function]) -> LadderKey:
@@ -68,9 +69,9 @@ def _function_rungs(model: Model, function: Id[Function]) -> LadderKey:
     return (*_held(model, record.item), (min(markings, default=natural_key(record.name)),), authoring_rung(record.key))
 
 
-def _net_rungs(model: Model, net: Id[Net]) -> LadderKey:
+def _net_rungs(model: Model, net: Id[Node]) -> LadderKey:
     """Every net prints a name, so no net is undesignated: its L2 is that name, named and unnamed interleaved (D1)."""
-    record = nets(model)[net]
+    record = nodes(model)[net]
     text = record.name or net_potential(model, net) or "/".join(record.key)
     return 0, _NONE, (natural_key(text),), authoring_rung(record.key)
 
@@ -92,6 +93,11 @@ _RUNGS: dict[str, Callable[[Model, Any], LadderKey]] = {
 def _ladder_keys(_model: Model) -> dict[Any, LadderKey]:
     """The ladder keys read so far, filled by `ladder_key` with pure results of this model."""
     return {}
+
+
+def rail_groups_in_order(model: Model, groups: Iterable[RailGroup]) -> list[RailGroup]:
+    """The declared rail groups by their first terminal's ladder key."""
+    return sorted(groups, key=lambda group: ladder_key(model, group.terminals[0]))
 
 
 def ladder_key(model: Model, subject: _Subject) -> LadderKey:

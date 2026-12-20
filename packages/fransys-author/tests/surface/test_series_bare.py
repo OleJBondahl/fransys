@@ -10,7 +10,7 @@ from fransys_author.surface import design
 from series_parts import series_library
 
 from fransys_model.kernel import Draft, make_id
-from fransys_model.vocab import Conductor, FunctionKind, PartCategory, PortBoundary, PortTemplate
+from fransys_model.vocab import Conductor, FunctionKind, PartCategory, TerminalBoundary, TerminalTemplate
 
 WIRE = ("BK", 0.75)
 # (mpn, [(name, marking)] in the part file's order)
@@ -36,12 +36,12 @@ def lib() -> Draft:
         for name, marking in pins:
             key = (*fn.key, "port", name)
             draft.add(
-                PortTemplate(
-                    id=make_id(PortTemplate, key),
+                TerminalTemplate(
+                    id=make_id(TerminalTemplate, key),
                     key=key,
                     function=fn.id,
                     name=name,
-                    boundary=PortBoundary.GENERIC,
+                    boundary=TerminalBoundary.GENERIC,
                     marking=marking,
                 ),
                 origin=_ORIGIN,
@@ -66,7 +66,7 @@ def test_two_four_pin_connectors_pair_one_to_one_in_pin_order(lib: Draft) -> Non
 
 def test_two_four_pin_connectors_pair_one_to_one_in_pin_order_through_a_four_core_cable(lib: Draft) -> None:
     d = design(lib, location="C1")
-    j1, j2 = d.device("J1", "TEST-CONN-4"), d.device("J2", "TEST-CONN-4")
+    j1, j2 = d.device("X4", "TEST-CONN-4"), d.device("X5", "TEST-CONN-4")
     fr.series(j1.x, d.cable("W5", "TEST-CBL-4N"), j2.x, wire=WIRE)
     assert _wires(d) == _pairs(j1.x, j2.x, [(n, n) for n in "1234"])
 
@@ -105,7 +105,7 @@ def test_equal_pin_names_in_different_orders_name_both_orders(lib: Draft) -> Non
 def test_a_sideless_function_in_the_middle_raises(lib: Draft) -> None:
     d = design(lib, location="C1")
     j1, j2, j3 = (d.device(f"X{i}", "TEST-CONN-3") for i in (1, 2, 3))
-    with pytest.raises(AuthorError, match=r"X2\.x has no line/load pole pair.*x2\.x\.pins"):
+    with pytest.raises(AuthorError, match=r"X2\.x has no line/load pole pair.*x2\.x\.terminals"):
         fr.series(j1.x, j2.x, j3.x, wire=WIRE)
 
 
@@ -114,5 +114,5 @@ def test_a_sideless_end_against_a_supply_raises(lib: Draft) -> None:
     psu = d.device("G1", "TEST-PSU-24V")
     dc = d.dc_supply("24VDC", psu.out)
     j1 = d.device("X2", "TEST-CONN-NAMED")
-    with pytest.raises(AuthorError, match=r"X2\.x has no line/load pole pair.*x2\.x\.pins"):
+    with pytest.raises(AuthorError, match=r"X2\.x has no line/load pole pair.*x2\.x\.terminals"):
         fr.series(dc.plus, j1.x, wire=WIRE)

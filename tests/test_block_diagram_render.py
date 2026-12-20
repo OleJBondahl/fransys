@@ -43,7 +43,7 @@ def _dashed(svg: str) -> int:
 
 def _only(laid) -> str:
     model, diagrams = laid
-    (svg,) = fransys_render.diagram_sheets(model, LIBRARY, diagrams).values()
+    (svg,) = fransys_render.diagram_sheets(model, LIBRARY, diagrams, ink="black").values()
     return svg
 
 
@@ -75,7 +75,9 @@ def test_the_diagram_sits_at_the_content_box_offset():
 
 def test_the_output_is_deterministic():
     model, diagrams = _station_model()
-    assert fransys_render.diagram_sheets(model, LIBRARY, diagrams) == fransys_render.diagram_sheets(model, LIBRARY, diagrams)
+    assert fransys_render.diagram_sheets(model, LIBRARY, diagrams, ink="black") == fransys_render.diagram_sheets(
+        model, LIBRARY, diagrams, ink="black"
+    )
 
 
 def test_a_box_is_drawn_from_its_placed_value():
@@ -90,7 +92,7 @@ def test_a_box_is_drawn_from_its_placed_value():
 
 def test_a_cut_chain_marks_both_sheets_naming_the_other():
     model, diagrams = _laid(chain(20))
-    sheets = list(fransys_render.diagram_sheets(model, LIBRARY, diagrams).values())
+    sheets = list(fransys_render.diagram_sheets(model, LIBRARY, diagrams, ink="black").values())
     assert len(sheets) == 2
     first = [t for t in _texts(sheets[0]) if t.startswith("p")]
     second = [t for t in _texts(sheets[1]) if t.startswith("p")]
@@ -115,7 +117,7 @@ def test_render_pads_equal_the_layout_engines(ours, theirs):
 def test_a_cut_marker_is_drawn_as_wide_as_the_es_symbol_measures():
     """The flag's drawn width is the es cut-marker's fitted ink, the width layout reserved for it."""
     model, diagrams = _laid(chain(20))
-    first = next(iter(fransys_render.diagram_sheets(model, LIBRARY, diagrams).values()))
+    first = next(iter(fransys_render.diagram_sheets(model, LIBRARY, diagrams, ink="black").values()))
     (flag,) = (p for p in ET.fromstring(first).iter(SVG + "polygon") if p.get("points", "").startswith("0,0 2.5,"))  # noqa: S314 -- own output
     xs = [float(pair.split(",")[0]) for pair in flag.get("points", "").split()]
     text = next(t for t in _texts(first) if t.startswith("p2:"))

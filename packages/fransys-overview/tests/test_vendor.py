@@ -10,6 +10,7 @@ from fransys_overview._vendor_cytoscape import (
     CYTOSCAPE_SHA256,
     CYTOSCAPE_VERSION,
 )
+from overview_look import LOOK
 
 from fransys_layout import OverviewLayout
 
@@ -47,7 +48,7 @@ def test_the_licence_ships_in_the_package():
 
 
 def test_the_page_carries_the_librarys_licence_banner(demo_cabinet):
-    page = html(demo_cabinet, OverviewLayout(views=()), text_height=8)
+    page = html(demo_cabinet, OverviewLayout(views=()), look=LOOK)
     start = page.index("/**")
     banner = page[start : page.index("*/", start)]
     stripped = "\n".join(line.removeprefix(" * ").removeprefix(" *").rstrip() for line in banner.splitlines()[1:])

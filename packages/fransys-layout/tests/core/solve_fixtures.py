@@ -17,7 +17,7 @@ from .cycle_fixtures import ring_problem
 
 if TYPE_CHECKING:
     from fransys_layout.core.flow_values import CutResult
-    from fransys_layout.core.outputs import Placement
+    from fransys_layout.core.outputs import Placements
 
 
 def ring_beside_a_tall_chain() -> PlacementProblem:
@@ -31,7 +31,7 @@ def ring_beside_a_tall_chain() -> PlacementProblem:
     return replace(ring, symbols=ring.symbols + syms, nets=ring.nets + tuple(chain(ids)))
 
 
-def tag_on_the_wire() -> tuple[PlacementProblem, CutResult, Placement, Options]:
+def tag_on_the_wire() -> tuple[PlacementProblem, CutResult, Placements, Options]:
     """The plant above with one more planned tag, standing on the top pin of k00.
 
     Routed with no obstacle, n3 runs along the top of the page through that tag's box.
@@ -42,7 +42,7 @@ def tag_on_the_wire() -> tuple[PlacementProblem, CutResult, Placement, Options]:
     )
     cut = pipeline_fixtures.cut_of(prob, opts)
     ends = (RefEnd(1, None, PinRef("k00", "n")), RefEnd(1, None, PinRef("k02", "s")))
-    plan = (*cut.spec.reference_plan, Ref("x9", RefKind.TAG, ends))
+    plan = (*cut.spec.reference_plan, Ref("x9", RefKind.TAG, ends, 0))
     cut = replace(cut, spec=PageSpec(cut.spec.pages, plan, cut.spec.findings, drawn=cut.spec.drawn, carried=cut.spec.carried, leads=cut.spec.leads))
     return prob, cut, pipeline_fixtures.placed_from(cut, prob, opts), opts
 

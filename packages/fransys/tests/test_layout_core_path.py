@@ -7,6 +7,7 @@ from _expected_codes import expect_codes
 from _factory import built
 from _model_build_cover import cabinet_document
 from demo_designs import cabinet_design
+from fransys._codes import BY_CODE
 from fransys._layout_core import lay_out_on_core
 from fransys_author.design import Design
 from fransys_el import ProblemError, lay_out_core
@@ -55,7 +56,7 @@ def test_a_problem_error_keeps_its_detail_and_the_known_limit_fix(
     expect_codes(result, "PLACEMENT_PROBLEM")
     (finding,) = lay_out_on_core(result.model, LIBRARY)[1]
     assert "pick a symbol" in finding.message
-    assert finding.fix.startswith("No call clears this:")
+    assert finding.fix == BY_CODE[finding.code].fix
 
 
 def test_the_core_path_solves_the_top_level(monkeypatch: pytest.MonkeyPatch) -> None:

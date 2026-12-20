@@ -91,7 +91,7 @@ def net_ends(
     seen: set[str] = set()
     out: list[NetEnd] = []
     on_net = {r for r in net.pins if r.sym in syms}
-    for ref in sorted(on_net, key=lambda r: (natural_key(r.sym), natural_key(r.pin))):
+    for ref in sorted(on_net, key=lambda r: (natural_key(r.sym), _undrawn(r, elem_of_pin, far_ends, on_net), natural_key(r.pin))):
         if syms[ref.sym].box is not None:
             out.append(NetEnd(net.id, None, ref, "boxpin"))
             continue
@@ -111,6 +111,14 @@ def _folds(elem: Elem, on_net: AbstractSet[PinRef]) -> bool:
     if elem.form != "free" or elem.n_pin is None or elem.s_pin is None:
         return False
     return {PinRef(elem.sym, elem.n_pin), PinRef(elem.sym, elem.s_pin)} <= on_net
+
+
+def _undrawn(ref: PinRef, elem_of_pin: Mapping[PinRef, Elem], far_ends: Mapping[PinRef, frozenset[PinRef]], on_net: AbstractSet[PinRef]) -> bool:
+    """A folded element's pin that sorts after its sibling because only the sibling's conductor reaches another symbol on the net (R5571)."""
+    if (elem := elem_of_pin.get(ref)) is None or not _folds(elem, on_net):
+        return False
+    reaches = {p for p in on_net if p.sym == ref.sym and any(f.sym != ref.sym for f in far_ends.get(p, frozenset()) & on_net)}
+    return len(reaches) == 1 and ref not in reaches
 
 
 def _lone(elem: Elem, ref: PinRef, far_ends: Mapping[PinRef, frozenset[PinRef]], on_net: AbstractSet[PinRef]) -> bool:

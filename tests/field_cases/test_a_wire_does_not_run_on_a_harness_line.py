@@ -1,6 +1,6 @@
 """Field case: a wire ran along a harness line that is not its own, and a fan split stood on it.
 The bug: the cable's fan-out split stood on the lamp's wire, so the page drew both as one conductor and joined two nets.
-Fixed by layout-0246, a fan-out's split stands on no wire, so its line runs along none (DRAWING_SHORTS_NETS)."""
+Fixed by layout-0246, a fan-out's split stands on no wire, so its line runs along none (DRAWING_SHORTS_NODES)."""
 
 import tomllib
 from pathlib import Path
@@ -17,7 +17,7 @@ def built() -> fr.BuildResult:
 
 
 def test_no_wire_is_drawn_joined_to_a_harness_line(built: fr.BuildResult) -> None:
-    assert "DRAWING_SHORTS_NETS" not in [f.code for f in fr.check(built)]
+    assert "DRAWING_SHORTS_NODES" not in [f.code for f in fr.check(built)]
 
 
 def test_a_cable_of_two_wired_cores_draws_one_trunk(built: fr.BuildResult) -> None:

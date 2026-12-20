@@ -4,13 +4,13 @@ from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 
-from fransys_model.vocab.tables import conductors, functions, ports
+from fransys_model.vocab.tables import conductors, functions, terminals
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
 
 def pin_name(key: tuple[str, ...]) -> tuple[str, str]:
@@ -29,8 +29,8 @@ def cores(model: Model, cable: str) -> dict[str, frozenset[str]]:
     """Core number -> the two ends as `X8:1` or `B1:2`."""
     fns = functions(model)
 
-    def end(port_id: Id[Port]) -> str:
-        port = ports(model)[port_id]
+    def end(port_id: Id[Terminal]) -> str:
+        port = terminals(model)[port_id]
         key = fns[port.function].key
         return f"{key[0]}:{key[2] if key[1] == 'terminal' else port.name}"
 

@@ -1,4 +1,4 @@
-"""The wire list: one row per wire no harness carries, by its printed ends.
+"""The connection table: one row per wire no harness carries, by its printed ends.
 
 See design/derive-queries.md; a query leaves out what it cannot render (decision 0021).
 """
@@ -16,6 +16,7 @@ from .designation import unit_list_context
 from .drawing_text import wire_text
 from .memo import Memo
 from .order import natural_key
+from .order_ladder import ladder_key
 from .report_scope import _conductor_belongs, _require_unit
 from .rows import WireRow
 from .texts.context import PrintContext
@@ -67,4 +68,4 @@ def _all_wire_rows(model: Model, unit: Id[Unit] | None, context: Id[AspectNode] 
         for conductor in conductors(model).values()
         if conductor.id in wire_of and conductor.kind is ConductorKind.WIRE and (unit is None or _conductor_belongs(model, conductor, unit))
     ]
-    return tuple(sorted(rows, key=lambda row: (natural_key(row.from_), natural_key(row.to), row.conductor)))
+    return tuple(sorted(rows, key=lambda row: (natural_key(row.from_), natural_key(row.to), ladder_key(model, row.conductor))))

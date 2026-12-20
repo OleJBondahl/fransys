@@ -21,10 +21,11 @@ class PrintContext:
     """The unit whose reading a text is printed in and the location its ends print against.
 
     `reading` drops that unit's own tag; `location` the location prefix at and above it; `board`
-    that board's label and all above it. `scope` picks the node rule (EL-9).
+    that board's label and all above it. `scope` picks the node rule (EL-9). `design` reads `reading` as a unit design: every end outside it is blank.
     """
 
     reading: Id[Unit] | None = None
     location: Id[AspectNode] | None = None
     board: Id[Item] | None = None
     scope: Scope = Scope.WHOLE
+    design: bool = False

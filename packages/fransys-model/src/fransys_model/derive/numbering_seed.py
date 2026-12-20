@@ -31,8 +31,10 @@ def _item_rows(model: Model, unit: Id[Unit]) -> dict[AuthoringKey, tuple[Item, P
     """Each non-terminal item of `unit` by key, printed or not (seeding runs before numbering)."""
     terminals = terminal_items(model)
     found = {}
-    for item in items(model).values():
-        if item.unit != unit or item.id in terminals:
+    all_items = items(model)
+    for item_id in unit_index(model).own_items.get(unit, ()):
+        item = all_items[item_id]
+        if item_id in terminals:
             continue
         position = _at(item_position(model, item.id))
         found[position.key] = (item, position)

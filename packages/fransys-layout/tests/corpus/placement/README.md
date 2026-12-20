@@ -1,6 +1,6 @@
 # Placement instances (Q1, Q22)
 
-Each `.txt` file is one invented demo circuit, regenerated from today's engine at c32a93e4d by `internal/placement_corpus/dump.py` (internal-0006). The dump adds the conductor and part-join facts. `t01_precharge` is retired: its builder was deleted. Every `.score.json` is the scorer's count of its file. In `s01`, `t02` and `w08` a function drawn as several copies is named `SID@k`, k from 1. The PNG pages are not kept here. The format needs no repo.
+Each `.txt` file is one invented demo circuit, regenerated from today's engine at 28e318ca3d by `internal/placement_corpus/dump.py` (internal-0006). The dump adds the conductor and part-join facts. `t01_precharge` is retired: its builder was deleted. Every `.score.json` is the scorer's count of its file. In `s01`, `t02` and `w08` a function drawn as several copies is named `SID@k`, k from 1. The PNG pages are not kept here. The format needs no repo.
 
 ## Which files
 

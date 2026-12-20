@@ -17,8 +17,8 @@ from fransys_model.vocab import (
     Part,
     PartCategory,
     PartLibrary,
-    PortBoundary,
-    PortTemplate,
+    TerminalBoundary,
+    TerminalTemplate,
 )
 
 _ORIGIN = Origin(file="<parts fixture>", line=1, note="test catalogue")
@@ -62,14 +62,14 @@ def _function(draft: Draft, part: Part, name: str, kind: FunctionKind) -> Functi
     return function
 
 
-def _port(draft: Draft, function: FunctionTemplate, name: str, role: PortBoundary = PortBoundary.GENERIC) -> PortTemplate:
+def _port(draft: Draft, function: FunctionTemplate, name: str, role: TerminalBoundary = TerminalBoundary.GENERIC) -> TerminalTemplate:
     key = (*function.key, "port", name)
-    port = PortTemplate(id=make_id(PortTemplate, key), key=key, function=function.id, name=name, boundary=role)
+    port = TerminalTemplate(id=make_id(TerminalTemplate, key), key=key, function=function.id, name=name, boundary=role)
     draft.add(port, origin=_ORIGIN)
     return port
 
 
-def _link(draft: Draft, function: FunctionTemplate, a: PortTemplate, b: PortTemplate, kind: LinkKind) -> None:
+def _link(draft: Draft, function: FunctionTemplate, a: TerminalTemplate, b: TerminalTemplate, kind: LinkKind) -> None:
     key = (*function.key, "link", a.name, b.name)
     draft.add(
         InternalLink(id=make_id(InternalLink, key), key=key, a=a.id, b=b.id, kind=kind),
@@ -125,8 +125,8 @@ def build_test_catalogue() -> Draft:
         letter="X",
     )
     tfn = _function(draft, terminal, "terminal", FunctionKind.TERMINAL)
-    inner = _port(draft, tfn, "internal", PortBoundary.INTERNAL)
-    outer = _port(draft, tfn, "external", PortBoundary.EXTERNAL)
+    inner = _port(draft, tfn, "internal", TerminalBoundary.INTERNAL)
+    outer = _port(draft, tfn, "external", TerminalBoundary.EXTERNAL)
     _link(draft, tfn, inner, outer, LinkKind.CONDUCTIVE)
 
     # a "terminal" with no external port: exercises Terminal.outer's own not-found case.
@@ -142,7 +142,7 @@ def build_test_catalogue() -> Draft:
         draft,
         _function(draft, one_sided, "terminal", FunctionKind.TERMINAL),
         "internal",
-        PortBoundary.INTERNAL,
+        TerminalBoundary.INTERNAL,
     )
 
     cable = _part(

@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, override
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port, Terminal
+from fransys_author.handles import Terminal, TerminalBlock
 from fransys_author.surface._pairing import End, Ends, SeriesElement
 from fransys_author.surface._unit_strip import is_unit_strip
 
@@ -15,13 +15,13 @@ _MARK = "terminal"
 _MARK_AND_NUMBER = 2  # a mark and a number
 
 
-def take(design: Ledger, terminal: Terminal) -> None:
+def take(design: Ledger, terminal: TerminalBlock) -> None:
     """Mark a terminal a container named by number: a whole-strip take skips it."""
     if is_unit_strip(terminal, design):
         object.__setattr__(terminal, "_fixed", True)  # frozen, init=False field
 
 
-def side_ends(design: Ledger, port: Port) -> Ends | None:
+def side_ends(design: Ledger, port: Terminal) -> Ends | None:
     """The ends of a series element that is one terminal's `.inner` or `.outer`, else `None`.
 
     The side is pinned: the port stands as both the line and the load end.
@@ -41,12 +41,12 @@ class FixedTerminals(SeriesElement):
 
     _enters_from_field = True  # a series that comes from a cable enters at the outer side
 
-    def __init__(self, terminals: tuple[Terminal, ...], label: str) -> None:
+    def __init__(self, terminals: tuple[TerminalBlock, ...], label: str) -> None:
         """Hold `terminals`; `x1[a:b]` and a series' tuple make these."""
         self._terminals, self._label = terminals, label
 
     @property
-    def outer(self) -> tuple[Port, ...]:
+    def outer(self) -> tuple[Terminal, ...]:
         """The field-side port of each terminal, in order: a series element pinned to that side.
 
         Does not change the terminals taken: it is the slice's `.outer`, as one terminal has.
@@ -54,7 +54,7 @@ class FixedTerminals(SeriesElement):
         return tuple(t.outer for t in self._terminals)
 
     @property
-    def inner(self) -> tuple[Port, ...]:
+    def inner(self) -> tuple[Terminal, ...]:
         """The internal-side port of each terminal, in order: a series element pinned to that side.
 
         Does not change the terminals taken: it is the slice's `.inner`, as one terminal has.
@@ -115,7 +115,7 @@ def span(strip: TerminalStrip, picked: slice) -> FixedTerminals:
     return FixedTerminals(terminals, f"{strip._tag}[{taken.start}:{taken.stop}]")
 
 
-def _where(terminal: Terminal) -> tuple[tuple[str, ...], int] | None:
+def _where(terminal: TerminalBlock) -> tuple[tuple[str, ...], int] | None:
     """The strip key and number of a terminal made without a run label, else `None`."""
     key = terminal.key
     if len(key) < _MARK_AND_NUMBER or key[-2] != _MARK or not key[-1].isdigit():
@@ -123,7 +123,7 @@ def _where(terminal: Terminal) -> tuple[tuple[str, ...], int] | None:
     return key[:-2], int(key[-1])
 
 
-def _in_order(terminals: tuple[Terminal, ...]) -> str | None:
+def _in_order(terminals: tuple[TerminalBlock, ...]) -> str | None:
     """`strip[a:b]` when `terminals` run in order on one strip, else `None`."""
     places = [place for place in map(_where, terminals) if place is not None]
     if len(places) != len(terminals) or len({strip for strip, _ in places}) != 1:
@@ -134,7 +134,7 @@ def _in_order(terminals: tuple[Terminal, ...]) -> str | None:
     return f"{places[0][0][-1].lower()}[{numbers[0]}:{numbers[-1] + 1}]"
 
 
-def _refuse_repeat(held: tuple[Terminal, ...]) -> None:
+def _refuse_repeat(held: tuple[TerminalBlock, ...]) -> None:
     """Raise when one terminal stands twice in a tuple: it would take two poles."""
     ids = [t.id for t in held]
     if twice := next((t for t in held if ids.count(t.id) > 1), None):
@@ -143,13 +143,13 @@ def _refuse_repeat(held: tuple[Terminal, ...]) -> None:
         raise AuthorError(msg)
 
 
-def fixed(element: Terminal | tuple[object, ...]) -> FixedTerminals:
+def fixed(element: TerminalBlock | tuple[object, ...]) -> FixedTerminals:
     """A terminal or a tuple of terminals as a series element; a tuple in order raises."""
-    items = (element,) if isinstance(element, Terminal) else element
-    held = tuple(t for t in items if isinstance(t, Terminal))
+    items = (element,) if isinstance(element, TerminalBlock) else element
+    held = tuple(t for t in items if isinstance(t, TerminalBlock))
     if len(held) != len(items):
-        other = next(t for t in items if not isinstance(t, Terminal))
-        kind = "a mix of pins and terminals" if isinstance(other, Port) else type(other).__name__
+        other = next(t for t in items if not isinstance(t, TerminalBlock))
+        kind = "a mix of pins and terminals" if isinstance(other, Terminal) else type(other).__name__
         msg = f"a tuple in a series holds fixed terminals (x1[3], x2[3]) or the pins of one device (k1.coil.A1, k1.coil.A2), not {kind}"
         raise AuthorError(msg)
     _refuse_repeat(held)
@@ -164,10 +164,10 @@ def fixed_count(element: object) -> int | None:
 
     A series of fixed terminals alone takes its width from the first of these.
     """
-    if isinstance(element, Port):
+    if isinstance(element, Terminal):
         return None if element._terminal is None else 1
     if isinstance(element, tuple):
         return len(element)
-    if isinstance(element, Terminal):
+    if isinstance(element, TerminalBlock):
         return 1
     return len(element._terminals) if isinstance(element, FixedTerminals) else None

@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 42,
+  "schema_version": 45,
   "tables": {
     "aspect_node": [
       {
@@ -11,7 +11,12 @@
         "key": [
           "c1"
         ],
-        "label": "C1",
+        "label": {
+          "aspect": "LOCATION",
+          "code": "C",
+          "label": "",
+          "number": 1
+        },
         "parent": null
       }
     ],
@@ -1964,7 +1969,6 @@
     "item": [
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:0c9fdf68a1315f5bb4f2bd591f70c39e",
@@ -1981,7 +1985,6 @@
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:1fe4110a5e2950a48a6981aa2718447a",
@@ -1998,7 +2001,6 @@
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:315aecc497ac5323b10ac5faa1bd8fed",
@@ -2015,7 +2017,6 @@
       },
       {
         "description": "Invented SIM-PT100-2W",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:3163bfa1f0265644a6cf5c20314b0c60",
@@ -2026,12 +2027,16 @@
         "parent": null,
         "part": "part:029149cbbb435378bce9a933eabaa1dc",
         "position": null,
-        "tag": "B2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "B",
+          "label": "",
+          "number": 2
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-DI8-024",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:37a303768cf8581c8714a34e887e0309",
@@ -2043,12 +2048,16 @@
         "parent": "item:a73c21270504563bbb908dccd20ee803",
         "part": "part:f137420f50a159e6af7ee836202fa081",
         "position": 2,
-        "tag": "A1-2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "A",
+          "label": "",
+          "number": 12
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-CONTACTOR-9A-1CO",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:55f6816a82305a89bafe71a54158277e",
@@ -2059,12 +2068,16 @@
         "parent": null,
         "part": "part:27a801184c00518498e8eea8273c8be8",
         "position": null,
-        "tag": "K2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "K",
+          "label": "",
+          "number": 2
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-PSU-24VDC-5A",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:5eb4af116e325af8ab5afe5f181c915f",
@@ -2075,12 +2088,16 @@
         "parent": null,
         "part": "part:a27fba4e24f35cad88cfc1b127920985",
         "position": null,
-        "tag": "G1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "G",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:652ba60e7cf15157a14cdea1fd509b27",
@@ -2097,7 +2114,6 @@
       },
       {
         "description": "Invented SIM-CONTACTOR-9A-1NO",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:8a385e691a525001866928fb478b9041",
@@ -2108,12 +2124,16 @@
         "parent": null,
         "part": "part:fd178508c077500997825f95628e6b17",
         "position": null,
-        "tag": "K1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "K",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented container",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:8d7a621c976752a2bfb2485af6b45868",
@@ -2124,12 +2144,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "X1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "X",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-PT-4-20MA",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:96260ab4d3b85721a46d1f1542671586",
@@ -2140,12 +2164,16 @@
         "parent": null,
         "part": "part:73f3dda59830598392f71ee6230bd367",
         "position": null,
-        "tag": "B1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "B",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:97a67505c40451178c459ddf35a13e41",
@@ -2162,7 +2190,6 @@
       },
       {
         "description": "Invented container",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:9e9e33b41a5250df945a9e69e10e7c1b",
@@ -2173,12 +2200,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "X2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "X",
+          "label": "",
+          "number": 2
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-RACK-8",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:a73c21270504563bbb908dccd20ee803",
@@ -2189,12 +2220,16 @@
         "parent": null,
         "part": "part:1bbb4588cad65580a2d76f313627a315",
         "position": null,
-        "tag": "A1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "A",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-FUSE-2A",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:abe26321bd6f594280d07353604e0219",
@@ -2205,12 +2240,16 @@
         "parent": null,
         "part": "part:4eac0e02a29b5be5bf9e3c7868e0a990",
         "position": null,
-        "tag": "F1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "F",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-CONTACTOR-9A-1NO",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:af3e8c8837ee5ba589e538430381988f",
@@ -2221,12 +2260,16 @@
         "parent": null,
         "part": "part:fd178508c077500997825f95628e6b17",
         "position": null,
-        "tag": "K3",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "K",
+          "label": "",
+          "number": 3
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:b127f575292d591ba6e9c39bdb704793",
@@ -2243,7 +2286,6 @@
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:b2324a45696458d39e31dd2126a36997",
@@ -2260,7 +2302,6 @@
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:b3d2f3e714295a3ea7208e2e8ad6867a",
@@ -2277,7 +2318,6 @@
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:bcd7fae55c865654ab2bb673c7f8e865",
@@ -2294,7 +2334,6 @@
       },
       {
         "description": "Invented SIM-PB-NO",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:ce6e69708a6b5207a70a4d265249c4b0",
@@ -2305,12 +2344,16 @@
         "parent": null,
         "part": "part:e32a8e59a07056f5859e46f7d9c72914",
         "position": null,
-        "tag": "S1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "S",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-CABLE-2X0.75-SH",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:cf096609a20e5659ad3c788e993c9723",
@@ -2321,12 +2364,16 @@
         "parent": null,
         "part": "part:f120984627bb5b048731b89a589d79e0",
         "position": null,
-        "tag": "W1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "W",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-RTD4-PT100",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:e0536cb76d2d50eea01ad69520a9b95e",
@@ -2338,12 +2385,16 @@
         "parent": "item:a73c21270504563bbb908dccd20ee803",
         "part": "part:f0cf9c1dd5d75c9292419541be7bfce5",
         "position": 3,
-        "tag": "A1-3",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "A",
+          "label": "",
+          "number": 13
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-CABLE-2X0.75-SH",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:e0e03322af9d504383a70b7d93ffe4c3",
@@ -2354,12 +2405,16 @@
         "parent": null,
         "part": "part:f120984627bb5b048731b89a589d79e0",
         "position": null,
-        "tag": "W2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "W",
+          "label": "",
+          "number": 2
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:e273dfa993d355b4850da7981dc7529b",
@@ -2376,7 +2431,6 @@
       },
       {
         "description": "Invented SIM-TERMINAL-2.5MM",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:e6a8b7e667fe541087f6beb6885ef331",
@@ -2393,7 +2447,6 @@
       },
       {
         "description": "Invented SIM-AI4-020",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:fd3ed35e3ca2514a9322ef019f35c59a",
@@ -2405,7 +2458,12 @@
         "parent": "item:a73c21270504563bbb908dccd20ee803",
         "part": "part:ca7ae2c72d7f5053b37456c85c5cb8f9",
         "position": 1,
-        "tag": "A1-1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "A",
+          "label": "",
+          "number": 11
+        },
         "unit": null
       }
     ],

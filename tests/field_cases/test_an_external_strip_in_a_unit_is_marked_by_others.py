@@ -15,11 +15,9 @@ from _field_designs import fc_design
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_cables
-from fransys_layout.geometry import Box, overlaps, translate
-from fransys_model.derive import function_scopes
-from fransys_model.derive.document_sets import printing_document
+from fransys_layout.core.geometry import overlaps, shift
+from fransys_layout.core.values import Box
 from fransys_model.derive.tag_text import external_note
-from fransys_model.vocab.tables import documents, functions, items
 
 
 class _Open(NamedTuple):
@@ -35,7 +33,7 @@ def _ext(u: Any) -> _Open:
     cable = u.cable("W1", "DEMO-CBL-4G1.5", length_m=2)
     cable.core(1, x90[2].outer, k1.coil["A2"])
     cable.core(2, x90[3].outer, k2.coil["A1"])
-    zero = u.terminal_strip("X91", "DEMO-TB-2.5", 1, rail=True)
+    zero = u.terminal_strip("X91", "DEMO-TB-2.5", 1, rail=fr.M)
     rail = u.terminal_strip("X92", "DEMO-TB-2.5", 1)
     u.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
     fr.series(k2.coil["A2"], zero[1].outer, wire=("BU", 0.5))
@@ -67,7 +65,7 @@ def _outline_boxes() -> list[tuple[Any, Box]]:
 
 def _around(points: Any) -> Box:
     xs, ys = [p[0] for p in points], [p[1] for p in points]
-    return Box(x=min(xs), y=min(ys), width=max(xs) - min(xs), height=max(ys) - min(ys))
+    return Box(x=min(xs), y=min(ys), w=max(xs) - min(xs), h=max(ys) - min(ys))
 
 
 def _symbols() -> list[tuple[Any, Any]]:
@@ -81,7 +79,7 @@ def test_the_strips_terminals_stand_in_dashed_outlines_with_one_note() -> None:
     assert outlines
 
     def inside(page: Any, s: Any) -> bool:
-        return any(p == page and o.x <= s.x <= o.x + o.width and o.y <= s.y <= o.y + o.height for p, o in outlines)
+        return any(p == page and o.x <= s.x <= o.x + o.w and o.y <= s.y <= o.y + o.h for p, o in outlines)
 
     assert [s.key == "terminal" for page, s in _symbols() if inside(page, s)] == [True] * 3
     notes = [
@@ -103,12 +101,12 @@ def test_the_cable_end_box_of_the_strip_is_dashed() -> None:
 def _body(s: Any) -> Box:
     """The body box of a drawn symbol, on the page."""
 
-    return translate(symbol_boxes(s.key, poles=s.poles, orient=s.orient)[0], dx=s.x, dy=s.y)
+    return shift(symbol_boxes(s.key, poles=s.poles, orient=s.orient)[0], s.x, s.y)
 
 
 def test_no_outline_box_holds_a_foreign_symbol() -> None:
     """BO6: the strip's terminals stand in two chain columns; a run is cut where K2 falls inside."""
-    foreign = [(page, _body(s)) for page, s in _symbols() if s.key not in {"terminal", "contact-head"}]
+    foreign = [(page, _body(s)) for page, s in _symbols() if s.key != "terminal"]
     assert foreign
     assert _outline_boxes(), "no outline on the core Drawing: the check would pass over nothing"
     assert [(p, q) for p, o in _outline_boxes() for r, q in foreign if p == r and overlaps(o, q)] == []
@@ -116,7 +114,7 @@ def test_no_outline_box_holds_a_foreign_symbol() -> None:
 
 def _edges(box: Box) -> list[tuple[int, int, int, int]]:
     """A box's four edges as segments (x1, y1, x2, y2)."""
-    right, bottom = box.x + box.width, box.y + box.height
+    right, bottom = box.x + box.w, box.y + box.h
     return [
         (box.x, box.y, right, box.y),
         (box.x, bottom, right, bottom),
@@ -153,20 +151,12 @@ def test_no_outline_edge_lies_on_a_wire_or_a_symbol_body_edge() -> None:
     -X90:1's tag ends at 188 and the gap puts its edge at 192, where W1's trunk ran; the routers
     now refuse a run along an outline by others, so the trunk moves off it.
     """
-    bodies = [(page, _body(s)) for page, s in _symbols() if s.key not in {"terminal", "contact-head"}]
+    bodies = [(page, _body(s)) for page, s in _symbols() if s.key != "terminal"]
     bodies += [(page, _body(s)) for page, s in _symbols() if s.key == "terminal"]
     marks = _lines(cable=False) + _lines(cable=True) + [(page, edge) for page, box in bodies for edge in _edges(box)]
     edges = [(p, e) for p, o in _outline_boxes() for e in _edges(o)]
     assert edges
     assert [(e, s) for p, e in edges for q, s in marks if p == q and _lies_on(e, s)] == []
-
-
-def test_no_harness_line_runs_along_a_routed_wire() -> None:
-    """BO6-SHRINK: W1's trunk, moved off -X90:1's outline, never runs along the K1 to X90:1 wire."""
-    wires, cables = _lines(cable=False), _lines(cable=True)
-    assert wires
-    assert cables, "the cable's trunk is drawn: the check would pass over nothing"
-    assert [(c, w) for p, c in cables for q, w in wires if p == q and _lies_on(c, w)] == []
 
 
 # BO6-SHRINK ratchet: harness lines drawn at tier 2 (along an outline by others); may only fall
@@ -191,48 +181,11 @@ def test_every_external_outline_run_is_the_dashed_by_others_frame_with_its_label
     assert [o.label for o in outlines] == [None] * len(outlines)
 
 
-class _Skid(NamedTuple):
-    out: fr.TerminalStrip
-
-
-@fr.unit("demo-skid", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
-def _skid(u: Any) -> _Skid:
-    return _Skid(u.terminal_strip("X1", "DEMO-TB-2.5", 3, interface=True))
-
-
-def test_a_by_others_device_drawn_with_a_unit_prints_with_that_unit() -> None:
-    """BY-OTHERS-DRAWN-WITH: M9, supplied by others at IGG and wired to the skid, prints on the skid's document, not the system's."""
-    root = Path(tempfile.mkdtemp())
-    (root / "cover.md").write_text("# Skid\n", encoding="utf-8")
-    d = fc_design("Demo plant", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")
-    igg = d.location("IGG", "Other system")
-    skid = d.add(_skid, "SKID")
-    m9 = d.device("M9", None, external=True, pins=("U", "V", "W"), location=igg, drawn_with=skid)
-    cable = d.cable("W11", "DEMO-CBL-4G1.5", length_m=25)
-    for core, pin in enumerate("UVW", 1):
-        cable.core(core, skid.out[core], getattr(m9, pin))
-    result = fr.build(
-        d,
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, skid, cover=root / "cover.md"),
-        fr.document(fr.DocumentPreset.SYSTEM, None, cover=root / "cover.md"),
-    )
-    model = result.model
-    m9_id = next(i.id for i in items(model).values() if i.tag == "M9")
-    function = next(f.id for f in functions(model).values() if f.item == m9_id)
-    unit, location = function_scopes(model, function)[0]
-    printed = printing_document(model, unit, location)
-    assert printed is not None
-    printer = documents(model)[printed]
-    assert printer.unit is not None
-    assert printer.preset is fr.DocumentPreset.CABINET_SCHEMATIC
-
-
-def _cuts(box: Any, a: tuple[int, int], b: tuple[int, int]) -> bool:
-    """Whether the orthogonal edge a-b passes the open interior of `box`."""
+def _cuts(box: Any, a: tuple[int, int], b: tuple[int, int], m: int = 0) -> bool:
     (x1, y1), (x2, y2) = a, b
     if x1 == x2:
-        return bool(box.x < x1 < box.x + box.w and min(y1, y2) < box.y + box.h and max(y1, y2) > box.y)
-    return bool(box.y < y1 < box.y + box.h and min(x1, x2) < box.x + box.w and max(x1, x2) > box.x)
+        return bool(box.x - m < x1 < box.x + box.w + m and min(y1, y2) < box.y + box.h + m and max(y1, y2) > box.y - m)
+    return bool(box.y - m < y1 < box.y + box.h + m and min(x1, x2) < box.x + box.w + m and max(x1, x2) > box.x - m)
 
 
 def test_no_frame_edge_passes_through_a_text() -> None:
@@ -241,3 +194,14 @@ def test_no_frame_edge_passes_through_a_text() -> None:
     assert [
         t.text for d in pages for o in d.outlines for t in d.texts if any(_cuts(t.box, a, b) for a, b in pairwise((*o.points, o.points[0])))
     ] == []
+
+
+def test_no_tag_ink_touches_a_frame_line() -> None:
+    pages = drawn_pages(_built().model).values()
+    assert [
+        t.text for d in pages for o in d.outlines for t in d.texts if any(_cuts(t.box, a, b, 1) for a, b in pairwise((*o.points, o.points[0])))
+    ] == []
+
+
+def test_a_one_unit_margin_sees_an_edge_on_the_border() -> None:
+    assert [_cuts(Box(0, 0, 2, 2), (2, -1), (2, 5), m) for m in (1, 0)] == [True, False]

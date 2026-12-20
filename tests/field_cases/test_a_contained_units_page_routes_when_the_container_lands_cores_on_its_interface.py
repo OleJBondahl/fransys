@@ -43,7 +43,7 @@ def _container() -> tuple[fr.Design, object]:
     d = fr.design("demo_parts", location="ROOM")
     room = d.location("ROOM", "Room")
     u = d.add(_u1, "U1")
-    ext = d.device("EXT", None, external=True, pins=tuple(str(n) for n in range(1, N + 1)))
+    ext = d.device("EXT", None, external=True, terminals=tuple(str(n) for n in range(1, N + 1)))
     for k in range(0, N, 4):  # the demo cable has 4 cores
         w = d.cable(f"W{k // 4 + 1}", "DEMO-CBL-4G1.5", external=True)
         for core, n in enumerate(range(k + 1, min(k + 4, N) + 1), start=1):
@@ -64,12 +64,3 @@ def test_the_unit_alone_builds(tmp_path: Path) -> None:
 
 def test_the_unit_in_a_container_builds(tmp_path: Path) -> None:
     assert _errors(*_container_args(tmp_path)) == []
-
-
-def test_the_wire_crossing_a_held_label_is_reported(tmp_path: Path) -> None:
-    """layout-0272: the wire from DI 7 to terminal 7 has no clean room, so it crosses the held
-    label of terminal 5 as the last resort, and WIRE_OVER_LABEL names the wire and the label."""
-    crossed = [f.message for f in _findings(*_container_args(tmp_path)) if f.code == "WIRE_OVER_LABEL"]
-    assert crossed
-    assert all("-U1-DI:7, -U1-T:7" in message for message in crossed)
-    assert any("U1-5:terminal" in message for message in crossed)

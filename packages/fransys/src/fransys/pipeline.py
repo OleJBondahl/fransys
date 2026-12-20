@@ -8,7 +8,7 @@ lazy from collections.abc import Mapping
 
 import fransys_pdf
 import fransys_render
-from fransys_el import block_wire_findings
+from fransys_el import block_wire_findings, cable_text_findings
 from fransys_kicad import check as kicad_check
 from fransys_parts import library_root
 from fransys_parts import lint as parts_lint
@@ -17,14 +17,16 @@ from fransys_parts import load as parts_load
 from fransys_layout import CableLayout, DiagramLayout, lay_out_cables, lay_out_overview
 from fransys_model.derive import (
     ALL_VALIDATORS,
+    Reserved,
     allocate_plc,
+    assign,
     check_order_hint_cycle,
     check_order_hint_draws_nothing,
     check_references_off_document,
     check_unprinted_sets,
     document_sheets_of,
     has_documents,
-    number,
+    numbering_findings,
     refuses,
     release_identity,
     resolve_wire_rows,
@@ -204,7 +206,7 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
 
     Runs PLC allocation, numbering, every validator and layout, collecting each pass's findings.
     The schematic lays out only when no `ERROR` was found and a `Document` keeps a SCHEMATIC
-    page; a symbol with no port for a model port becomes one `SYMBOL_PORT_MISSING` `ERROR`. `releases` seeds
+    page; a symbol with no port for a model port becomes one `SYMBOL_TERMINAL_MISSING` `ERROR`. `releases` seeds
     numbering pins from that release root; `None` numbers freely. `settings` is `fr.settings(...)`;
     `None` takes our defaults. Raises `FreezeError` on a structural problem in the merged draft.
 
@@ -215,9 +217,10 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
     chosen = fr_settings() if settings is None else settings
     library = library_of(chosen)
     model = timer.run("merge and freeze", _frozen, drafts, chosen, library)
+    model, reserved, sources = timer.run("numbering", _assigned, model, releases)
     model, row_findings = timer.run("wire rows", resolve_wire_rows, model)
     model, plc_findings = timer.run("PLC allocation", allocate_plc, model)
-    model, number_findings = timer.run("numbering", _numbered, model, releases)
+    number_findings = timer.run("numbering findings", _numbering_findings, model, reserved, sources)
     found = timer.run(
         "validators",
         _validated,
@@ -263,14 +266,16 @@ def _frozen(drafts: tuple[Draft | _args.Design, ...], settings: Settings, librar
     return with_drawing_library(with_house(freeze(merged), settings), library)
 
 
-def _numbered(model: Model, releases: Path | None) -> tuple[Model, tuple[Finding, ...]]:
-    """`model` numbered with pins seeded from `releases`, and the numbering findings."""
+def _assigned(model: Model, releases: Path | None) -> tuple[Model, Reserved, dict[Id[ModelUnit], NumberingPins]]:
+    """`model` with pins seeded from `releases` and designations assigned; the reserved texts and pin sources travel on."""
     sources = {} if releases is None else _unit_sources(model, releases)
-    model, findings = number(_seed_designation_pins(model, sources))
-    return model, (
-        *findings,
-        *_revision_pins.new_findings(model, sources),
-    )
+    model, reserved = assign(_seed_designation_pins(model, sources))
+    return model, reserved, sources
+
+
+def _numbering_findings(model: Model, reserved: Reserved, sources: dict[Id[ModelUnit], NumberingPins]) -> tuple[Finding, ...]:
+    """The numbering findings of the assigned `model`, and the new-revision pin findings."""
+    return (*numbering_findings(model, reserved), *_revision_pins.new_findings(model, sources))
 
 
 def _validated(model: Model, earlier: tuple[Finding, ...]) -> tuple[Finding, ...]:
@@ -345,11 +350,11 @@ def _draw_svgs(drawn: _Drawn) -> dict[str, str]:
     A cable block is keyed by `cable_block_key`, a schematic page by its page id.
     Built once per write/check, reused by `_check`, `_write_intermediates`, `_exports`.
     """
-    model = drawn.model
+    model, ink = drawn.model, cast("str", fr_settings().look["ink"])
     return {
         **drawn.page_svgs,
-        **fransys_render.cable_blocks(model, _cables(_Read(model, drawn.library))[0], drawn.library),
-        **fransys_render.diagram_sheets(model, drawn.library, drawn.diagrams),
+        **fransys_render.cable_blocks(model, _cables(_Read(model, drawn.library))[0], drawn.library, ink=ink),
+        **fransys_render.diagram_sheets(model, drawn.library, drawn.diagrams, ink=ink),
     }
 
 
@@ -430,7 +435,7 @@ def _raw_findings(result: BuildResult, svgs: dict[str, str]) -> tuple[Finding, .
         )
         raw.extend(fransys_render.sheet_check(model, document_sheets_of(model, sheets)))
         cables, unplaced = _cables(_Read(model, result.library))
-        raw.extend((*unplaced, *block_wire_findings(model, cables)))
+        raw.extend((*unplaced, *block_wire_findings(model, cables), *cable_text_findings(model, cables)))
         if needs_schematic_layout(model):
             raw.extend(check_references_off_document(model))
     return tuple(raw)

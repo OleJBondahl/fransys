@@ -8,7 +8,7 @@ import fransys as fr
 from _drawn_facts import Placed, pin_turn, symbol_subjects, wire_nets
 from _drawn_pages import drawn_pages
 from _factory import folded
-from _field_shared import Point, join
+from _field_shared import Point, assert_joined
 from _model_build_cover import cabinet_document
 from fransys.colours import BK, BU
 
@@ -62,7 +62,7 @@ def test_each_overload_output_is_drawn_to_its_strip_terminal() -> None:
     """KI-874: F1 2, 4 and 6 are drawn joined to X1 L1:1, L2:1 and L3:1."""
     f1 = _pole("thermal-overload", "F1")
     for k in (1, 2, 3):
-        join(_built(), _turned_pin(f1, f"{k}.out"), _turned_pin(_pole("terminal", f"L{k}:1"), "n"))
+        assert_joined(_built(), _turned_pin(f1, f"{k}.out"), _turned_pin(_pole("terminal", f"L{k}:1"), "n"))
 
 
 def test_no_drawn_piece_joins_two_model_nets() -> None:
@@ -96,7 +96,7 @@ def test_a_series_through_the_overload_draws_each_wire_to_the_pin_the_model_conn
     drawn = symbol_subjects(result.model)
     q, f = (next(p for p in drawn if p.symbol == key and p.tag == tag) for key, tag in (("make-contact", "Q1"), ("thermal-overload", "F1")))
     for k in (1, 2, 3):
-        join(result, _turned_pin(q, f"{k}.out"), _turned_pin(f, f"{k}.in"))
+        assert_joined(result, _turned_pin(q, f"{k}.out"), _turned_pin(f, f"{k}.in"))
 
 
 def test_the_guide_motor_starter_in_a_cabinet_builds_without_an_error() -> None:

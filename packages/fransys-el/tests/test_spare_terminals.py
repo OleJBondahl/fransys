@@ -1,4 +1,4 @@
-"""SPARE-TERMINALS (R356): a terminal none of whose nets has a second end is listed, not drawn."""
+"""LEFT-OUT-LISTED (R356): a terminal none of whose nets has a second end is listed, not drawn."""
 
 from conventions_fixtures import house
 from fransys_el import build, skipped_findings, symbol_kit

@@ -15,7 +15,6 @@ from .house_lists import Lists
 from .house_text import (
     FrameForm,
     FrontPages,
-    HarnessText,
     HouseProfile,
     ReferenceText,
     RevisionForm,
@@ -35,7 +34,6 @@ _FORMS = {
     "frame": FrameForm,
     "stub": StubText,
     "wire_label": WireLabelText,
-    "harness": HarnessText,
     "profile": HouseProfile,
     "title_block": TitleBlockForm,
     "revision_table": RevisionTableForm,
@@ -46,10 +44,13 @@ _LAST = {"export": ExportForm, "designation": DesignationForm}
 HOUSE_TABLES = (*_FORMS, "words", "lists", *_LAST)
 
 
-def _field(key: str, value: object) -> object:
-    """A `*_mm` length or `*_mm2` size is an exact decimal; a list is a tuple."""
+def _field(name: str, key: str, value: object) -> object:
+    """A `*_mm` length or `*_mm2` size is an exact decimal, a number of 0 or more; a list is a tuple."""
     if key.endswith(("_mm", "_mm2")):
-        return Decimal(str(float(cast("float", value))))
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            msg = f"[{name}] `{key}` is {value!r}; write a number of 0 or more, such as `{key} = 1.5`"
+            raise SchemaError(msg, kind="layout.house")
+        return Decimal(str(float(value)))
     return tuple(value) if isinstance(value, (list, tuple)) else value
 
 
@@ -74,12 +75,13 @@ def _lists(tables: Mapping[str, Mapping[str, Any]]) -> Lists:
         pdf_words=frozendict({name: _column(name, t, "pdf") for name, t in tables.items()}),
         csv_words=frozendict({name: _column(name, t, "csv") for name, t in tables.items()}),
         pdf_columns=frozendict({name: tuple(t["pdf_columns"]) for name, t in tables.items() if "pdf_columns" in t}),
+        suppliers=frozendict({name: str(t["supplier"]) for name, t in tables.items() if "supplier" in t}),
     )
 
 
 def _record(cls: type[Any], name: str, table: Mapping[str, Any]) -> Record:
     key = ("build", name)
-    return cls(id=make_id(cls, key), key=key, **{k: _field(k, v) for k, v in table.items()})
+    return cls(id=make_id(cls, key), key=key, **{k: _field(name, k, v) for k, v in table.items()})
 
 
 def house_records(tables: Mapping[str, Mapping[str, object]]) -> tuple[Record, ...]:

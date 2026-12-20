@@ -13,7 +13,7 @@ from fransys_author.design import Design
 
 from fransys_model.derive import item_designation, port_designation
 from fransys_model.kernel import Severity
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 _PROJECT: dict[str, Any] = {
     "title": "Clamps and sockets",
@@ -22,7 +22,7 @@ _PROJECT: dict[str, Any] = {
     "revision": 1,
     "author": "OJB",
 }
-_CODE = "PORT_DESIGNATION_DUPLICATE"
+_CODE = "TERMINAL_DESIGNATION_DUPLICATE"
 
 
 @folded
@@ -43,7 +43,7 @@ def _build():
 
 
 def test_the_item_builds_with_no_port_designation_duplicate_and_no_error() -> None:
-    """The four pins `1` print four different texts: no `PORT_DESIGNATION_DUPLICATE`, no ERROR."""
+    """The four pins `1` print four different texts: no `TERMINAL_DESIGNATION_DUPLICATE`, no ERROR."""
     # UNDO: fransys_model/derive/designation.py: `connector_segments` final `return
     #   tuple(...)` -> `return ("",) * len(given)` (the lint and the model share the rule, so the
     #   library load raises `PartLibraryError` on the four `1` pins before any build)
@@ -56,5 +56,5 @@ def test_the_four_pins_1_of_the_item_print_the_four_texts_the_lint_reasons_about
     """`clamps` prints under the item, each socket behind its label."""
     model = _build().model
     a1 = next(i for i in items(model).values() if item_designation(model, i.id) == "A1")
-    pins_1 = [port_designation(model, p.id) for p in ports(model).values() if p.name == "1" and functions(model)[p.function].item == a1.id]
+    pins_1 = [port_designation(model, p.id) for p in terminals(model).values() if p.name == "1" and functions(model)[p.function].item == a1.id]
     assert sorted(pins_1) == ["-A1-X1:1", "-A1-X2:1", "-A1-X4:1", "-A1:1"]

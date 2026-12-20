@@ -54,7 +54,7 @@ def _build():
     wire(coil["K1"], bridge.inner)
     wire(coil["K2"], bridge.inner)
     wire(coil["K5"], bridge.outer)
-    d.net("SHARED", *coil.values())
+    d.node("SHARED", *coil.values())
     return built(parts, d.draft(), layout_trigger_document(), cabinet_document(cabinet))
 
 

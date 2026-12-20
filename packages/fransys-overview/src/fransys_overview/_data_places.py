@@ -34,15 +34,10 @@ def _member(tables: _Tables, member: Id[Any]) -> list[Any]:
     return [["item", tables.item_ix[member]], node.designation or node.description]
 
 
-def place_label(model: Model, node: Id[Any]) -> str:
-    """The class key of a place under "Colour by location": the node's label, as an item's is."""
-    return node_label(model, node)
-
-
 def unit_place_label(model: Model, unit: Id[Any]) -> str | None:
     """The label of the location node `unit` is placed at (`derive.unit_location`), else `None`."""
     node = unit_location(model, unit)
-    return None if node is None else place_label(model, node)
+    return None if node is None else node_label(model, node)
 
 
 def place_title(model: Model, box: ViewBox) -> str | None:

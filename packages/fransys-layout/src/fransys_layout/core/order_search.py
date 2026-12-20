@@ -133,3 +133,9 @@ def exact_search(
     order, cost = seed
     found = Search(natural, spans, before, cost + 1, budget).run()
     return order if found is None else found
+
+
+def order_cost(order: Sequence[str], spans: Sequence[Span]) -> int:
+    """The cost of `order`: what `Search.step` charges as the columns are put down in turn."""
+    search = Search(order, spans, {c: frozenset() for c in order}, 0, 0)
+    return sum(search.step(i, i) for i in range(len(order)))

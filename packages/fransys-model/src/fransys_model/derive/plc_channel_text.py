@@ -6,22 +6,24 @@ from fransys_model.derive.designation import port_designation
 from fransys_model.derive.facts.roles import function_channels
 from fransys_model.derive.indexes import Indexes, build_indexes
 from fransys_model.derive.order import natural_key
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Function, Port, Unit
+lazy from fransys_model.vocab.core import Function, Terminal, Unit
 
 __all__ = ["channel_label", "channel_pin_designations", "channel_requester", "plc_channel_text"]
 
 
-def channel_pin_designations(model: Model, idx: Indexes, function: Id[Function], unit: Id[Unit] | None = None) -> tuple[tuple[Id[Port], str], ...]:
+def channel_pin_designations(
+    model: Model, idx: Indexes, function: Id[Function], unit: Id[Unit] | None = None
+) -> tuple[tuple[Id[Terminal], str], ...]:
     """Each pin of `function` with its printed designation, in the PLC list's pin order."""
-    pins = sorted(idx.ports_by_function.get(function, ()), key=lambda p: natural_key(ports(model)[p].name))
+    pins = sorted(idx.ports_by_function.get(function, ()), key=lambda p: natural_key(terminals(model)[p].name))
     return tuple((port, port_designation(model, port, unit=unit)) for port in pins)
 
 
 def channel_label(model: Model, idx: Indexes, function: Id[Function]) -> str:
     """The raw name of the channel's first pin in natural order: the text the drawing prints for it, the channel's name (R4418)."""
-    return ports(model)[channel_pin_designations(model, idx, function)[0][0]].name
+    return terminals(model)[channel_pin_designations(model, idx, function)[0][0]].name
 
 
 def channel_requester(devices: Mapping[Id[Function], Id[Function]], function: Id[Function]) -> Id[Function]:

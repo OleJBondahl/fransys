@@ -10,18 +10,17 @@ lazy from collections.abc import Callable, Iterable, Iterator, Sequence
 from fransys_model.derive.facts.contacts import link_state
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.joins import port_joins
-from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.facts.units import enclosing_boards, is_sole_unit_root
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached, value
-from fransys_model.vocab.core import Function, Port
+from fransys_model.vocab.core import Function, Terminal
 from fransys_model.vocab.tables import (
     HasTables,
     conductors,
     functions,
     internal_links,
-    nets,
-    ports,
+    nodes,
     supply_of_potential,
+    terminals,
 )
 lazy from fransys_model.vocab.core import Item
 lazy from fransys_model.vocab.roles_types import LinkRole
@@ -32,7 +31,7 @@ from .net_facts import net_potential
 from .roles import link_role
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.templates import PortTemplate
+    from fransys_model.vocab.templates import TerminalTemplate
 
 # The links each closure joins, read from the link's role: the physical net joins `joins_net`; a
 # rail also passes a `switched` link (every contact closed) and a `protective` one (closed in
@@ -64,7 +63,7 @@ _ALWAYS: Final[Condition] = frozenset()
 class PhysicalNet:
     """One physical net: a maximal set of ports joined by real connectivity.
 
-    Distinct from `vocab.connectivity.Net`, which is declared intent. `ports` is sorted
+    Distinct from `vocab.connectivity.Node`, which is declared intent. `ports` is sorted
     by id, so two closures over the same physical wiring compare equal regardless of
     which port the union-find happened to visit first.
 
@@ -72,7 +71,7 @@ class PhysicalNet:
         ports: The net's ports, sorted by id.
     """
 
-    ports: tuple[Id[Port], ...]
+    ports: tuple[Id[Terminal], ...]
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -80,7 +79,7 @@ class _Closure:
     """The nets, sorted, and each port's net, for the one digest."""
 
     nets: tuple[PhysicalNet, ...]
-    by_port: frozendict[Id[Port], PhysicalNet]
+    by_port: frozendict[Id[Terminal], PhysicalNet]
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -94,7 +93,7 @@ class LinkGroup:
     link: InternalLink
     item: Id[Item]
     function: Id[Function]
-    ports: tuple[Id[Port], ...]
+    ports: tuple[Id[Terminal], ...]
 
 
 def link_groups(model: HasTables, select: Callable[[LinkRole], bool] = any_link) -> Iterator[LinkGroup]:
@@ -104,9 +103,9 @@ def link_groups(model: HasTables, select: Callable[[LinkRole], bool] = any_link)
     Each group is one port of the first template plus the item's ports of the second.
     """
     item_of = {function.id: function.item for function in functions(model).values()}
-    by_item_template: dict[tuple[Id[Item], Id[PortTemplate]], list[Id[Port]]] = {}
-    by_template: dict[Id[PortTemplate], list[Port]] = {}
-    for port in ports(model).values():
+    by_item_template: dict[tuple[Id[Item], Id[TerminalTemplate]], list[Id[Terminal]]] = {}
+    by_template: dict[Id[TerminalTemplate], list[Terminal]] = {}
+    for port in terminals(model).values():
         if port.template is not None:
             by_item_template.setdefault((item_of[port.function], port.template), []).append(port.id)
             by_template.setdefault(port.template, []).append(port)
@@ -119,13 +118,7 @@ def link_groups(model: HasTables, select: Callable[[LinkRole], bool] = any_link)
             yield LinkGroup(link, item, first.function, (first.id, *others))
 
 
-def mate_joins(model: HasTables) -> Iterator[Sequence[Id[Port]]]:
-    """Yield each header join's two ports, then each mate's `mate_pairs` ports."""
-    yield from port_joins(model)
-    yield from ((a, b) for _, a, b in mate_pairs(model))
-
-
-def board_of_ports(model: HasTables, net_ports: Iterable[Id[Port]]) -> Id[Item] | None:
+def board_of_ports(model: HasTables, net_ports: Iterable[Id[Terminal]]) -> Id[Item] | None:
     """The innermost board that is the whole content of its own unit and holds every port's item; `None` when none does.
 
     The one board intersection: a declared net on it is its traces, and a net across it needs no conductor.
@@ -137,24 +130,24 @@ def board_of_ports(model: HasTables, net_ports: Iterable[Id[Port]]) -> Id[Item] 
     return common[-1] if common else None
 
 
-def board_nets(model: HasTables) -> tuple[tuple[Id[Port], ...], ...]:
+def board_nets(model: HasTables) -> tuple[tuple[Id[Terminal], ...], ...]:
     """The declared nets on a board that is the whole of its unit: each is the board's traces and needs no conductor."""
-    return tuple(n.ports for n in nets(model).values() if board_of_ports(model, n.ports) is not None)
+    return tuple(n.ports for n in nodes(model).values() if board_of_ports(model, n.ports) is not None)
 
 
-def required_groups(model: HasTables) -> tuple[tuple[Id[Port], ...], ...]:
+def required_groups(model: HasTables) -> tuple[tuple[Id[Terminal], ...], ...]:
     """The port groups the model joins: each conductor's two ends, each conductive link's ports and each mate join.
 
     The one list of what the physical nets are closed over; the drawing reads `drawn_groups`.
     """
-    groups: list[tuple[Id[Port], ...]] = [(c.a, c.b) for c in conductors(model).values()]
+    groups: list[tuple[Id[Terminal], ...]] = [(c.a, c.b) for c in conductors(model).values()]
     groups += [g.ports for g in link_groups(model, _physical)]
-    groups += [tuple(m) for m in mate_joins(model)]
+    groups += [tuple(m) for m in port_joins(model)]
     groups += board_nets(model)
     return tuple(groups)
 
 
-def _nets_from(groups: Iterable[Sequence[Id[Port]]]) -> tuple[PhysicalNet, ...]:
+def _nets_from(groups: Iterable[Sequence[Id[Terminal]]]) -> tuple[PhysicalNet, ...]:
     """The nets of `groups`: each net's ports sorted, the nets sorted by their `ports`."""
     return tuple(
         sorted(
@@ -164,9 +157,9 @@ def _nets_from(groups: Iterable[Sequence[Id[Port]]]) -> tuple[PhysicalNet, ...]:
     )
 
 
-def joined_nets(model: HasTables, groups: Iterable[Sequence[Id[Port]]]) -> tuple[PhysicalNet, ...]:
+def joined_nets(model: HasTables, groups: Iterable[Sequence[Id[Terminal]]]) -> tuple[PhysicalNet, ...]:
     """Every port of `model` unioned through `groups`: the one builder of the physical and the drawn nets."""
-    return _nets_from(components(ports(model), groups))
+    return _nets_from(components(terminals(model), groups))
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -179,7 +172,7 @@ def physical_nets(model: HasTables) -> tuple[PhysicalNet, ...]:
     """Union-find `model`'s ports into physical nets.
 
     Ports join through `Conductor`s, `conductive` `InternalLink`s (per item, through each port's
-    `PortTemplate`) and `Mate`s (equal port names). `switched` links never join, so a relay's coil
+    `TerminalTemplate`) and `Mate`s (equal port names). `switched` links never join, so a relay's coil
     and contact stay separate nets. A port with no connectivity or no template is its own singleton
     `PhysicalNet`. Sorted by each net's `ports`, so record order never matters; cached on
     `model.digest`.
@@ -193,7 +186,7 @@ def physical_nets(model: HasTables) -> tuple[PhysicalNet, ...]:
     return _closure(model).nets
 
 
-def net_of(model: Model, port: Id[Port]) -> PhysicalNet | None:
+def net_of(model: Model, port: Id[Terminal]) -> PhysicalNet | None:
     """The `PhysicalNet` containing `port`, or `None` if `port` is not a port of `model`.
 
     Args:
@@ -206,23 +199,25 @@ def net_of(model: Model, port: Id[Port]) -> PhysicalNet | None:
     return _closure(model).by_port.get(port)
 
 
-def _join_all(edges: dict[Id[Port], set[Id[Port]]], members: Sequence[Id[Port]]) -> None:
-    for member in members:
-        edges.setdefault(member, set()).update(members)
+def _joins(model: Model) -> Iterator[tuple[Sequence[Id[Terminal]], LinkGroup | None]]:
+    """The port groups the rail closure joins, each with its link group (`None` for a conductor or mate)."""
+    for conductor in conductors(model).values():
+        yield (conductor.a, conductor.b), None
+    for group in link_groups(model, _rail):
+        yield group.ports, group
+    for pair in port_joins(model):
+        yield pair, None
 
 
-def _adjacency(model: Model) -> dict[Id[Port], set[Id[Port]]]:
+def _adjacency(model: Model) -> dict[Id[Terminal], set[Id[Terminal]]]:
     """Each port's neighbours through the rail closure's conductors, mates and links.
 
     Every group is made a clique, so a blocked port never cuts the rest of its group off as a hub.
     """
-    edges: dict[Id[Port], set[Id[Port]]] = {}
-    for conductor in conductors(model).values():
-        _join_all(edges, (conductor.a, conductor.b))
-    for group in link_groups(model, _rail):
-        _join_all(edges, group.ports)
-    for pair in mate_joins(model):
-        _join_all(edges, pair)
+    edges: dict[Id[Terminal], set[Id[Terminal]]] = {}
+    for members, _ in _joins(model):
+        for member in members:
+            edges.setdefault(member, set()).update(members)
     return edges
 
 
@@ -235,31 +230,24 @@ def _condition(model: Model, group: LinkGroup) -> Condition:
     return _ALWAYS if state == "both" else frozenset({(group.item, state)})
 
 
-def _join_labelled(edges: dict[Id[Port], dict[Id[Port], set[Condition]]], members: Sequence[Id[Port]], condition: Condition = _ALWAYS) -> None:
-    for member in members:
-        joined = edges.setdefault(member, {})
-        for other in members:
-            if other != member:
-                joined.setdefault(other, set()).add(condition)
-
-
-def _conditional_adjacency(model: Model) -> dict[Id[Port], dict[Id[Port], set[Condition]]]:
+def _conditional_adjacency(model: Model) -> dict[Id[Terminal], dict[Id[Terminal], set[Condition]]]:
     """`_adjacency` with each edge labelled by the conditions of the groups that make it.
 
     A link's clique carries the link's `_condition`, conductors and mates the empty one.
     Two ports tied by two groups have both labels.
     """
-    edges: dict[Id[Port], dict[Id[Port], set[Condition]]] = {}
-    for conductor in conductors(model).values():
-        _join_labelled(edges, (conductor.a, conductor.b))
-    for group in link_groups(model, _rail):
-        _join_labelled(edges, group.ports, _condition(model, group))
-    for pair in mate_joins(model):
-        _join_labelled(edges, pair)
+    edges: dict[Id[Terminal], dict[Id[Terminal], set[Condition]]] = {}
+    for members, group in _joins(model):
+        condition = _ALWAYS if group is None else _condition(model, group)
+        for member in members:
+            joined = edges.setdefault(member, {})
+            for other in members:
+                if other != member:
+                    joined.setdefault(other, set()).add(condition)
     return edges
 
 
-def _blocks(own: frozenset[Id[Port]], declared: frozenset[Id[Port]], port: Id[Port]) -> bool:
+def _blocks(own: frozenset[Id[Terminal]], declared: frozenset[Id[Terminal]], port: Id[Terminal]) -> bool:
     """Whether a rail whose own ports are `own` may not enter `port`.
 
     The one place of the rule: only a net that carries another supplied rail blocks.
@@ -268,11 +256,11 @@ def _blocks(own: frozenset[Id[Port]], declared: frozenset[Id[Port]], port: Id[Po
     return port in declared and port not in own
 
 
-def _rail_sources(model: Model) -> dict[str, set[Id[Port]]]:
+def _rail_sources(model: Model) -> dict[str, set[Id[Terminal]]]:
     """A rail's own ports: the physical nets of the nets that carry it (model-0140)."""
-    known = ports(model)
-    sources: dict[str, set[Id[Port]]] = {}
-    for net in nets(model).values():
+    known = terminals(model)
+    sources: dict[str, set[Id[Terminal]]] = {}
+    for net in nodes(model).values():
         potential = net_potential(model, net.id)
         if potential is not None and supply_of_potential(model, potential) is not None:
             own = sources.setdefault(potential, set())
@@ -282,7 +270,9 @@ def _rail_sources(model: Model) -> dict[str, set[Id[Port]]]:
     return sources
 
 
-def rail_reach(adjacent: dict[Id[Port], set[Id[Port]]], declared: frozenset[Id[Port]], own: frozenset[Id[Port]]) -> frozenset[Id[Port]]:
+def rail_reach(
+    adjacent: dict[Id[Terminal], set[Id[Terminal]]], declared: frozenset[Id[Terminal]], own: frozenset[Id[Terminal]]
+) -> frozenset[Id[Terminal]]:
     """The ports a rail whose own ports are `own` reaches through `adjacent`, never entering another rail's `declared` ports."""
     reached, todo = set(own), list(own)
     while todo:
@@ -294,21 +284,21 @@ def rail_reach(adjacent: dict[Id[Port], set[Id[Port]]], declared: frozenset[Id[P
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def _rails(model: Model) -> frozendict[Id[Port], frozenset[str]]:
+def _rails(model: Model) -> frozendict[Id[Terminal], frozenset[str]]:
     sources = _rail_sources(model)
     declared = frozenset(port for start in sources.values() for port in start)
     adjacent = _adjacency(model)
-    carried: dict[Id[Port], set[str]] = {}
+    carried: dict[Id[Terminal], set[str]] = {}
     for rail, start in sources.items():
         for port in rail_reach(adjacent, declared, frozenset(start)):
             carried.setdefault(port, set()).add(rail)
     return frozendict({port: frozenset(rails) for port, rails in carried.items()})
 
 
-def port_rails(model: Model, port: Id[Port]) -> frozenset[str]:
+def port_rails(model: Model, port: Id[Terminal]) -> frozenset[str]:
     """The rails `port` carries: the empty set for a port that carries none or is not in `model`.
 
-    A rail is a potential some `SupplySystem` declares and a declared `Net` carries. Each spreads
+    A rail is a potential some `SupplySystem` declares and a declared `Node` carries. Each spreads
     from its nets' ports through conductors, mates, `conductive` and `switched` links (contacts
     counted closed) but never enters a net carrying another rail. A changeover's common reached
     from two rails carries both. Only structure is read, never a port name. Which rails stand at
@@ -331,8 +321,8 @@ class _RailStates:
     `by_function` lists, sorted, only the ports that carry a rail.
     """
 
-    at_port: frozendict[Id[Port], frozendict[str, frozenset[Condition]]]
-    by_function: frozendict[Id[Function], tuple[Id[Port], ...]]
+    at_port: frozendict[Id[Terminal], frozendict[str, frozenset[Condition]]]
+    by_function: frozendict[Id[Function], tuple[Id[Terminal], ...]]
 
 
 def _consistent(condition: Condition) -> bool:
@@ -341,16 +331,16 @@ def _consistent(condition: Condition) -> bool:
 
 
 def _spread(
-    own: frozenset[Id[Port]],
-    declared: frozenset[Id[Port]],
-    edges: dict[Id[Port], dict[Id[Port], set[Condition]]],
-) -> dict[Id[Port], list[Condition]]:
+    own: frozenset[Id[Terminal]],
+    declared: frozenset[Id[Terminal]],
+    edges: dict[Id[Terminal], dict[Id[Terminal], set[Condition]]],
+) -> dict[Id[Terminal], list[Condition]]:
     """The minimal conditions under which a rail whose own ports are `own` reaches each port.
 
     Same reach and blocking as `_rails`; a path naming one item in two states is dropped.
     Per port only the minimal conditions are kept, an antichain under subset.
     """
-    held: dict[Id[Port], list[Condition]] = {port: [_ALWAYS] for port in own}
+    held: dict[Id[Terminal], list[Condition]] = {port: [_ALWAYS] for port in own}
     todo = [(port, _ALWAYS) for port in own]
     while todo:
         port, condition = todo.pop()
@@ -372,12 +362,12 @@ def _rail_states(model: Model) -> _RailStates:
     sources = _rail_sources(model)
     declared = frozenset(port for start in sources.values() for port in start)
     edges = _conditional_adjacency(model)
-    at_port: dict[Id[Port], dict[str, frozenset[Condition]]] = {}
+    at_port: dict[Id[Terminal], dict[str, frozenset[Condition]]] = {}
     for rail, start in sources.items():
         for port, conditions in _spread(frozenset(start), declared, edges).items():
             at_port.setdefault(port, {})[rail] = frozenset(conditions)
-    known = ports(model)
-    by_function: dict[Id[Function], list[Id[Port]]] = {}
+    known = terminals(model)
+    by_function: dict[Id[Function], list[Id[Terminal]]] = {}
     for port in sorted(at_port):
         by_function.setdefault(known[port].function, []).append(port)
     return _RailStates(
@@ -420,7 +410,7 @@ def rail_pairs(model: Model, function: Id[Function]) -> frozenset[tuple[str, str
     return frozenset(found)
 
 
-def rest_rails(model: Model, port: Id[Port]) -> frozenset[str]:
+def rest_rails(model: Model, port: Id[Terminal]) -> frozenset[str]:
     """The rails `port` carries with every contact at rest: some minimal condition of the rail has no operated item.
 
     Sibling of `port_rails`, which counts every contact closed. A rail that needs no state
@@ -430,7 +420,7 @@ def rest_rails(model: Model, port: Id[Port]) -> frozenset[str]:
     return frozenset(rail for rail, found in states.items() if any(all(state == "rest" for _, state in c) for c in found))
 
 
-def port_groups(groups: Iterable[Sequence[Id[Port]]]) -> tuple[PhysicalNet, ...]:
+def port_groups(groups: Iterable[Sequence[Id[Terminal]]]) -> tuple[PhysicalNet, ...]:
     """Union-find over caller-given `groups`: each group's own ports become one connected set.
 
     A caller-scoped sibling of `physical_nets`: the caller decides what is connected, no more.

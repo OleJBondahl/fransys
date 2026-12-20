@@ -1,6 +1,6 @@
 # Layout profile keywords
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 This page lists every keyword of `d.layout.profile`: what it does, its house value, its effect on the drawing, and when to change it.
 A gap is in grid units `G`; eight `G` make one symbol module.
@@ -15,7 +15,7 @@ A document's sheet is set for the whole build with `fr.settings(paper=...)` and 
 
 | keyword | house value | what it does | effect on the drawing | when to change it |
 |---|---|---|---|---|
-| `hide_unused_pins` | `False` | Hide a box-drawn pin with no conductor, and a function with none, on drawings only. | Drawings are shorter; every list still shows every pin. A box in a chain draws only its wired pins (LONG-CHAIN D2). | An interface with many unused pins. |
+| `hide_unused_pins` | `False` | Hide a box-drawn pin with no conductor, and a function with none, on drawings only; the finding FUNCTION_NOT_WIRED stays (the option hides, it never silences; declare real spares with `unused=`). | Drawings are shorter; every list still shows every pin. A box in a chain draws only its wired pins (LONG-CHAIN D2). | An interface with many unused pins. |
 
 ## Grid pitch and printed sizes
 

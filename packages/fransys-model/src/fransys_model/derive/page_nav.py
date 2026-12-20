@@ -11,23 +11,22 @@ lazy from collections.abc import Iterable, Mapping, Sequence
 from fransys_model.layout import FrameCell, LinkMarker, Page, layout_of, sheet_format_of
 from fransys_model.vocab.tables import documents
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab import Function, Port
+lazy from fransys_model.vocab import Function, Terminal
 lazy from fransys_model.vocab.document import Document
 
 from .document_pages import drawn_pages
 from .facts.roles import function_role
-from .far_pins import far_pins
 from .marker_text import marker_cell, marker_line_targets
 from .memo import Memo
 from .order import drawn_on_page
-from .order_placements import function_placements
-from .page_destination import cell_destination, page_destination, sheet_title_text
+from .order_placements import function_placements, stand_pins
+from .page_destination import cell_destination, sheet_title_text
 from .page_headings import diagram_title
+from .page_reference_text import page_reference_text
 from .page_titles import page_title
-from .placement_reads import function_ports, port_function
+from .placement_reads import port_function
 from .rows_nav import OutlineSheet, PageAnchor, ReferenceLink
 from .rows_sheet import DiagramSheet
-from .stands import drawn_stands, rail_drawn_by
 
 __all__ = ["OutlineSheet", "PageAnchor", "ReferenceLink", "outline_sheets", "page_anchors", "reference_links", "same_pdf", "stand_places"]
 
@@ -36,16 +35,13 @@ type Boxes = Mapping[Id[LinkMarker], tuple[int, int, int, int]]
 type Place = tuple[Id[Page], FrameCell]
 
 
-def stand_places(model: Model, function: Id[Function]) -> tuple[tuple[Id[Port], Place], ...]:
+def stand_places(model: Model, function: Id[Function]) -> tuple[tuple[Id[Terminal], Place], ...]:
     """Each stand pin, with its device's place, that a rail terminal's own conductors reach: the power symbol its replica stands for (R2993).
 
     A rail terminal drawn as a replica names where its symbol stands; the boundary wire's far end is no stand, so it gives none.
     """
-    ports = function_ports(model, function)
-    if not rail_drawn_by(model).keys() & set(ports):
-        return ()
-    rows, stood = function_placements(model), drawn_stands(model)
-    return tuple((far, place) for _, far in far_pins(model, ports) if far in stood for place in rows.get(port_function(model, far), ()))
+    rows = function_placements(model)
+    return tuple((far, place) for far in stand_pins(model, function) for place in rows.get(port_function(model, far), ()))
 
 
 def _printed(model: Model) -> dict[Id[Document], frozenset[Id[Page]]]:
@@ -147,7 +143,7 @@ def outline_sheets(model: Model, sheets: Iterable[Id[Page] | DiagramSheet]) -> t
             title, entries = page_title(model, sheet), ()
         out.append(
             OutlineSheet(
-                destination=page_destination(model, sheet),
+                destination=page_reference_text(model, sheet),
                 title=sheet_title_text(model, sheet, title),
                 entries=entries,
             )

@@ -11,15 +11,15 @@ from _model_build_cover import unit_document
 from fransys.colours import BU
 
 from fransys_model.layout import PowerSymbol, layout_of
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 
 def _plant(d, order: tuple[str, str]) -> None:
     with d.group("G", "Group"):
         psus = {tag: d.device(tag, "DEMO-PSU-24") for tag in order}
         module = d.device("U1", "DEMO-RED-2IN")
-    live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
-    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
+    live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.L_PLUS)
+    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.M)
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     fr.series(module.out["+"], live[1].outer, wire=(BU, 0.5))
     fr.series(module.out["-"], zero[1].outer, wire=(BU, 0.5))
@@ -78,9 +78,11 @@ def _check(order: tuple[str, str]) -> None:
     for i, a in enumerate(boxes):
         for b in boxes[i + 1 :]:
             assert not _overlap(a, b), "two boxes overlap"
-    (module_item,) = (one.id for one in items(model).values() if one.tag == "U1")
+    (module_item,) = (one.id for one in items(model).values() if one.tag is not None and one.tag.text == "U1")
     outs = {
-        pid for pid, p in ports(model).items() if functions(model)[p.function].item == module_item and functions(model)[p.function].key[-1] == "out"
+        pid
+        for pid, p in terminals(model).items()
+        if functions(model)[p.function].item == module_item and functions(model)[p.function].key[-1] == "out"
     }
     drawn = {s.port for s in layout_of(model, PowerSymbol).values()}
     assert len(outs) == 2

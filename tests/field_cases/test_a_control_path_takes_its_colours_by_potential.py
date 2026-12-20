@@ -32,7 +32,7 @@ def _check(rows: list[Any], a: str, b: str, colour) -> None:
 def test_a_path_through_a_run_two_contacts_and_a_coil_changes_colour_by_potential() -> None:
     d = _house_design()
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
-    run = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 2, bridged=True, rail=True)
+    run = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 2, bridged=True, rail=fr.L_PLUS)
     x2 = d.terminal_strip("X2", "DEMO-TB-2.5")
     s1, s2 = d.device("S1", "DEMO-CTR-BLOCK-1NO1NC"), d.device("S2", "DEMO-CTR-BLOCK-1NO1NC")
     k1 = d.device("K1", "DEMO-RLY-2CO-24")

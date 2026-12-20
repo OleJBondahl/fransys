@@ -16,10 +16,6 @@ exception (DESIGN 4, decision layout-0037) is keyed to the qualified module path
 `fransys_model.derive.drawing_text`, so every stage imports it directly.
 """
 
-from fransys_model.derive.contact_image import (
-    CONTACTS_HEADED,
-    contact_marks,
-)
 from fransys_model.derive.designation import connector_designation, port_designation, port_marking
 from fransys_model.derive.document_sets import set_context
 from fransys_model.derive.document_subject import release_name
@@ -126,10 +122,8 @@ def page_title_groups(model: Model, page: Page) -> tuple[PageGroup, ...]:
 
 
 __all__ = [
-    "CONTACTS_HEADED",
     "REF_SLOTS",
     "connector_designation",
-    "contact_marks",
     "content_extent",
     "external_frame_title",
     "external_note",

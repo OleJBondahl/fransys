@@ -35,13 +35,18 @@ class _Wire:
     text: str | None = None
 
 
+def block_reading(block: PlacedBlock) -> tuple[Id[Any], Id[Any] | None]:
+    """The unit this block was laid out for (not item_unit)."""
+    return block.subject, block.unit
+
+
 def _rows(model: Model, block: PlacedBlock) -> dict[Id[Any], _Wire]:
     """The derive rows of the block by conductor: each core of each cable, then each single wire.
 
     A blank end draws no pin, so its port is left out of both sides. A port the model gives a drawn end stays in the
     row, so a pin cell the block lost leaves the row end undrawn.
     """
-    subject, unit = block.subject, block.unit
+    subject, unit = block_reading(block)
     seen = {pin.port for end in block.ends if not end.blank for pin in drawn_pins(model, subject, end.item, unit)}
     links = set(row_links(model, subject, unit))
     texts = core_texts(model, subject, unit)
@@ -78,7 +83,7 @@ def _cables_touched(block: PlacedBlock, wire: PlacedWire) -> set[Id[Any]]:
         placed.cable
         for placed in block.boxes
         for p in points
-        if placed.box.x <= p.x <= placed.box.x + placed.box.width and p.y in (placed.box.y, placed.box.y + placed.box.height)
+        if placed.box.x <= p.x <= placed.box.x + placed.box.w and p.y in (placed.box.y, placed.box.y + placed.box.h)
     }
 
 

@@ -6,7 +6,7 @@ from plant import Plant
 from fransys_model.derive.facts.boundary_pins import unit_boundary_pins
 from fransys_model.derive.facts.units import boundary
 from fransys_model.kernel import Id, make_id
-from fransys_model.vocab.core import Function, Port, Unit
+from fransys_model.vocab.core import Function, Terminal, Unit
 
 
 def _plant() -> tuple[Plant, Id[Unit], Id[Unit]]:
@@ -25,8 +25,8 @@ def _plant() -> tuple[Plant, Id[Unit], Id[Unit]]:
     return plant, cabinet, board
 
 
-def _port(name: str) -> Id[Port]:
-    return make_id(Port, ("x1", "X1", name))
+def _port(name: str) -> Id[Terminal]:
+    return make_id(Terminal, ("x1", "X1", name))
 
 
 def test_a_nested_unit_lists_its_boundary_pins_in_pin_order() -> None:

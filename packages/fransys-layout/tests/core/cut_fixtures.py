@@ -46,6 +46,7 @@ def elem(sym_id: str, width: int = 16, height: int = 32, group: str | None = Non
         pins,
         (("n",), ("s",)),
         views=views_of(box, box, box, pins, ("R0", "R180")),
+        rank=0,
     )
 
 
@@ -66,6 +67,7 @@ def free(sym_id: str) -> Sym:
         pins,
         (("e", "n", "s", "w"),),
         views=views_of(box, box, box, pins, ("R0", "R180")),
+        rank=0,
     )
 
 
@@ -81,6 +83,7 @@ def side(sym_id: str, width: int, height: int, group: str | None = None) -> Sym:
         pins,
         (("e",),),
         views=views_of(box, box, box, pins, ("R0",)),
+        rank=0,
     )
 
 
@@ -98,6 +101,7 @@ def box_sym(count: int, north: int = 0) -> Sym:
         tuple((p.id,) for p in pins),
         views=views_of(body, body, body, pins, ("R0",)),
         box=spec,
+        rank=0,
     )
 
 

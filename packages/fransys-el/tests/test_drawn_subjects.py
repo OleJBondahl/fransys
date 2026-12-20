@@ -6,18 +6,17 @@ import fransys as fr
 from _factory import built as built_once
 from _model_build_cover import unit_document
 from fransys.colours import BU
-from fransys_el import symbol_kit
+from fransys_el import drawn_subjects, symbol_kit
 from fransys_el.drawn_ids import core_symbol_id
-from fransys_el.drawn_subjects import drawn_subjects
 from fransys_el.placement_ids import symbol_ids
 
 from electrical_symbols import LIBRARY
 from fransys_model.derive import function_item, item_designation, port_function
-from fransys_model.vocab.tables import functions, ports
+from fransys_model.vocab.tables import functions, terminals
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
 
 def _built():
@@ -52,7 +51,7 @@ def test_a_power_symbol_is_absent() -> None:
     cab = d.location("CAB", "Cabinet")
     with d.group("G", "Group"):
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
-        rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 2, bridged=True, rail=True)
+        rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 2, bridged=True, rail=fr.L_PLUS)
         d.dc_supply("S", plus=rail[1], minus=zero[1], voltage=24)
         lamp = d.device("P1", "DEMO-LAMP-24")
     fr.series(rail[1].outer, lamp.lamp["1"], wire=(BU, 0.5))
@@ -86,9 +85,9 @@ def test_a_pin_view_gives_the_function_of_its_port() -> None:
     built = built_once(d, unit_document(ext))
     kit = symbol_kit(built.model, LIBRARY)
     subjects = drawn_subjects(built.model, kit)
-    pins = [k for k in symbol_ids(built.model, kit) if k in ports(built.model)]
+    pins = [k for k in symbol_ids(built.model, kit) if k in terminals(built.model)]
     assert pins
     assert set(subjects.values()) <= set(functions(built.model))
     lead = symbol_ids(built.model, kit)
     for k in pins:
-        assert subjects[core_symbol_id(lead[k])] == port_function(built.model, cast("Id[Port]", k))
+        assert subjects[core_symbol_id(lead[k])] == port_function(built.model, cast("Id[Terminal]", k))

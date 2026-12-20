@@ -12,11 +12,10 @@ from fransys_layout.engines.overview.compose import place_diagram
 from fransys_layout.engines.overview.lanes.labels import label_lines
 from fransys_layout.engines.overview.pack import pack_rows
 from fransys_layout.engines.overview.sheet_values import PlacedDiagram, PlacedSheet
+from fransys_layout.engines.overview.sizes import TEXT_LEAD
 from fransys_layout.engines.overview.wrap import extent, wrapped
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Point
+from fransys_layout.geometry import WIRING_GRID, Point
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts
-
-PIECE_GAP = 2 * PAGE_PAD  # clear space between two packed pieces
 
 
 def _split(facts: DiagramFacts) -> list[tuple[DiagramFacts, list[int]]]:
@@ -59,13 +58,13 @@ def _moved(sheet: PlacedSheet, dx: int, dy: int) -> PlacedSheet:
     return PlacedSheet(number=1, boxes=boxes, lines=lines, markers=())
 
 
-def _slots(sheets: Sequence[PlacedSheet], shape: tuple[int, int]) -> list[tuple[int, int]]:
+def _slots(sheets: Sequence[PlacedSheet], shape: tuple[int, int], pad: int) -> list[tuple[int, int]]:
     """The `(dx, dy)` that moves each sheet to its packed place, from its grid-snapped corner."""
     corners = [extent(s) for s in sheets]
     origin = [(left - left % WIRING_GRID, top - top % WIRING_GRID) for left, top, _, _ in corners]
     sizes = [(r - ox, b - oy) for (_, _, r, b), (ox, oy) in zip(corners, origin, strict=True)]
-    at = pack_rows(sizes, shape=shape, gap=PIECE_GAP)
-    return [(PAGE_PAD + x - ox, PAGE_PAD + y - oy) for (x, y), (ox, oy) in zip(at, origin, strict=True)]
+    at = pack_rows(sizes, shape=shape, gap=2 * pad)  # two pads of clear space between pieces
+    return [(pad + x - ox, pad + y - oy) for (x, y), (ox, oy) in zip(at, origin, strict=True)]
 
 
 def _merged(moved: Sequence[PlacedSheet], indexes: Sequence[Sequence[int]]) -> PlacedSheet:
@@ -81,11 +80,11 @@ def _merged(moved: Sequence[PlacedSheet], indexes: Sequence[Sequence[int]]) -> P
 
 def _wrapped(sheet: PlacedSheet, part: DiagramFacts, width: int) -> PlacedSheet:
     """`sheet` wrapped to `width`; a wrapped sheet's labels are placed again, clear of the folds."""
-    made = wrapped(sheet, width, part.text_height)
+    made = wrapped(sheet, width, part.text_height, pitch=WIRING_GRID, lead=TEXT_LEAD)
     if made is sheet:
         return sheet
     here = [(ln, placed.points) for ln, placed in zip(part.lines, made.lines, strict=True)]
-    return replace(made, lines=label_lines(here, made.boxes, part.text_height))
+    return replace(made, lines=label_lines(here, made.boxes, part.text_height, lead=TEXT_LEAD))
 
 
 def place_packed(facts: DiagramFacts, shape: tuple[int, int]) -> PlacedDiagram | None:
@@ -98,9 +97,9 @@ def place_packed(facts: DiagramFacts, shape: tuple[int, int]) -> PlacedDiagram |
     placed = [place_diagram(part) for part, _ in parts]
     if any(p is None or len(p.sheets) != 1 for p in placed):
         return None
-    width = shape[0] - 2 * PAGE_PAD
+    width = shape[0] - 2 * facts.page_pad
     sheets = [_wrapped(p.sheets[0], part, width) for (part, _), p in zip(parts, placed, strict=True) if p is not None]
     if len(parts) == 1:
         return PlacedDiagram(unit=facts.scope, sheets=(sheets[0],))
-    moved = [_moved(s, dx, dy) for s, (dx, dy) in zip(sheets, _slots(sheets, shape), strict=True)]
+    moved = [_moved(s, dx, dy) for s, (dx, dy) in zip(sheets, _slots(sheets, shape, facts.page_pad), strict=True)]
     return PlacedDiagram(unit=facts.scope, sheets=(_merged(moved, [idx for _, idx in parts]),))

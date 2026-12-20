@@ -12,6 +12,7 @@ from fransys_model.derive.baseline import change_subjects, diff
 from fransys_model.derive.baseline_listing import listing
 from fransys_model.kernel import make_id
 from fransys_model.layout import BoxKey, OverviewMode, OverviewRef, OverviewRefKind
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.core import Item
 from fransys_model.vocab.project import Project
 
@@ -27,7 +28,9 @@ def _models(plant):
         revision=1,
         author="A",
     )
-    plant.records = [dataclasses.replace(r, tag=r.tag or "S1") if isinstance(r, Item) else r for r in [*plant.records, project]]
+    plant.records = [
+        dataclasses.replace(r, tag=r.tag or level_of(Aspect.PRODUCT, "S1")) if isinstance(r, Item) else r for r in [*plant.records, project]
+    ]
     kept = list(plant.records)
     plant.item("zz9", "ZZ9", mpn="SIM-RELAY-24V")
     old = plant.freeze()

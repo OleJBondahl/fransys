@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 
 type Grid = int | Decimal
 
-_INK = "black"  # cable blocks print black on white
 _DASH = "long"  # the dash a by-others box and its cells are drawn with (`[dash]` of the library)
 
 
@@ -32,6 +31,7 @@ class Pen:
     text_height_mm: Decimal
     pad_g: int
     font_g: int
+    ink: str  # the `[look] ink` colour the block prints in
 
     @property
     def font_mm(self) -> Decimal:
@@ -56,7 +56,7 @@ class Pen:
             self._box(box),
             library=self.library,
             weight=Weight.NORMAL,
-            stroke=_INK,
+            stroke=self.ink,
             fill="none",
             dash=_DASH if dashed else None,
             classes=f"symbol {css}",
@@ -71,7 +71,7 @@ class Pen:
             self._box(box),
             library=self.library,
             weight=Weight.NORMAL,
-            stroke=_INK,
+            stroke=self.ink,
             dash=_DASH if dashed else None,
             classes=f"symbol {css}",
         )
@@ -83,7 +83,7 @@ class Pen:
             (self.at(b[0]), self.at(b[1])),
             library=self.library,
             weight=Weight.NORMAL,
-            stroke=_INK,
+            stroke=self.ink,
             dash=_DASH if dashed else None,
             classes=f"symbol {css}",
         )

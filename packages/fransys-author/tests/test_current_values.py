@@ -6,7 +6,7 @@ from fransys_author.design import Design
 
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import Draft, Origin, make_id
-from fransys_model.vocab import FunctionTemplate, InternalLink, PortBoundary, PortTemplate
+from fransys_model.vocab import FunctionTemplate, InternalLink, TerminalBoundary, TerminalTemplate
 
 _ORIGIN = Origin(file="<catalogue-guards fixture>", line=1, note="test catalogue")
 
@@ -31,24 +31,24 @@ def test_the_feedthrough_terminal_s_internal_link_is_indexed_in_the_catalogue(de
 def test_an_internal_link_whose_port_owns_no_function_template_raises_loudly():
     """Ruling 2026-09-27, S-A: `_catalogue.build_catalogue`'s InternalLink-indexing
     loop indexes `port_template_function` and `function_template_part` directly, with no
-    guard. A part file can never produce this state (parts lint's `LINK_PORT_UNKNOWN` rejects
+    guard. A part file can never produce this state (parts lint's `LINK_TERMINAL_UNKNOWN` rejects
     a link naming a port its own function does not own), so it is hand-built here: two port
     """
     draft = Draft()
     phantom_function = make_id(FunctionTemplate, ("phantom", "function"))
-    port_a = PortTemplate(
-        id=make_id(PortTemplate, ("phantom", "a")),
+    port_a = TerminalTemplate(
+        id=make_id(TerminalTemplate, ("phantom", "a")),
         key=("phantom", "a"),
         function=phantom_function,
         name="a",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
-    port_b = PortTemplate(
-        id=make_id(PortTemplate, ("phantom", "b")),
+    port_b = TerminalTemplate(
+        id=make_id(TerminalTemplate, ("phantom", "b")),
         key=("phantom", "b"),
         function=phantom_function,
         name="b",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
     draft.add(port_a, origin=_ORIGIN)
     draft.add(port_b, origin=_ORIGIN)

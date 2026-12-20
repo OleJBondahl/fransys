@@ -84,7 +84,7 @@ def _touches(a, b, rect):
 
 
 def _closed(box):
-    return box.x, box.x + box.width, box.y, box.y + box.height
+    return box.x, box.x + box.w, box.y, box.y + box.h
 
 
 def test_looped_core_picture_draws_it_at_the_row_outside_the_box():
@@ -233,18 +233,18 @@ def test_a_bottom_link_raises_the_lower_band_by_its_text_room():
     base = place_block(block_facts([(0, 0)]))
     assert block is not None
     assert base is not None
-    plan = plan_channel([(1, 24, 24), (2, 56, 88)], {2})
+    plan = plan_channel([(1, 24, 24), (2, 56, 88)], {2}, pitch=G)
     assert plan is not None
     row = next(e for e in block.ends if not e.top)
     (box,) = (b.box for b in block.boxes)
-    assert row.y - (box.y + box.height) == rise(plan, 1, TEXT_HEIGHT) + G
-    gap = next(e for e in base.ends if not e.top).y - (base.boxes[0].box.y + base.boxes[0].box.height)
-    assert row.y - (box.y + box.height) == gap + TEXT_HEIGHT  # the empty band already held a track
+    assert row.y - (box.y + box.h) == rise(plan, 1, TEXT_HEIGHT) + G
+    gap = next(e for e in base.ends if not e.top).y - (base.boxes[0].box.y + base.boxes[0].box.h)
+    assert row.y - (box.y + box.h) == gap + TEXT_HEIGHT  # the empty band already held a track
     (link,) = _link_wires(block, facts)
     track = link.run_a[1].y
     assert track == row.y - G
     assert _rect(link, 40)[3] <= track  # the text is above the track
-    assert _rect(link, 40)[2] >= box.y + box.height  # and below the box
+    assert _rect(link, 40)[2] >= box.y + box.h  # and below the box
 
 
 def test_a_link_text_wider_than_the_block_widens_it():
@@ -271,4 +271,4 @@ def test_a_link_text_does_not_grow_the_cable_box():
     base, linked = place_block(plain), place_block(wide)
     assert base is not None
     assert linked is not None
-    assert linked.boxes[0].box.height == base.boxes[0].box.height
+    assert linked.boxes[0].box.h == base.boxes[0].box.h

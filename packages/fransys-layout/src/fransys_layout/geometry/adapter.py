@@ -11,17 +11,24 @@ import symdef
 from symdef import Direction
 
 from electrical_symbols import LIBRARY, PORT_PITCH_G, drawn_symbol
-from fransys_layout.symbols import fitted_marker, symdef_orientation
+from fransys_layout.symbols import fitted_marker, library_symbol, repeated, symdef_orientation
 from fransys_layout.symbols import text_width_g as _grid_text_width
 
 if TYPE_CHECKING:
     from fransys_layout.core.values import XY
     from fransys_layout.drawing import DrawnSymbol
 
-__all__ = ("PORT_PITCH_G", "Direction", "port_points", "text_width_g")
+__all__ = ("PORT_PITCH_G", "Direction", "built_symbol", "port_points", "text_width_g")
 
 # a text's width on the grid in the library font: the symbols layer's one measure with the font bound
 text_width_g = partial(_grid_text_width, LIBRARY.font)
+
+
+def built_symbol(symbol: DrawnSymbol, library: symdef.Library) -> symdef.Symbol:
+    """The library symbol a drawn record draws: its texts, offsets, sides and turn applied, its poles repeated."""
+    if symbol.texts:
+        return drawn_symbol(symbol.key, symbol.texts, library=library, offsets=dict(symbol.offsets), sides=dict(symbol.sides), turn=symbol.turn)
+    return library_symbol(library, symbol.key, symbol.poles)
 
 
 def _turned(symbol: DrawnSymbol, library: symdef.Library) -> symdef.Symbol:
@@ -37,7 +44,7 @@ def _turned(symbol: DrawnSymbol, library: symdef.Library) -> symdef.Symbol:
         sides=dict(symbol.sides),
         turn=symbol.turn,
     )
-    built = symdef.repeat(made, symbol.poles, port_format=library.port_format) if symbol.poles > 1 else made
+    built = repeated(made, symbol.poles, library)
     for slot, text in symbol.slots if symbol.stretch else ():
         built = fitted_marker(built, slot, text, library)
     return symdef.orient(symdef.leads(built, symbol.leads), symdef_orientation(symbol.orient))

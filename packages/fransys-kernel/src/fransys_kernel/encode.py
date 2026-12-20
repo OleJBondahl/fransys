@@ -8,18 +8,18 @@ mapping and a plain string.
 """
 
 import json
-import types
-from decimal import Decimal
-from enum import Enum
-from typing import TYPE_CHECKING, Any, cast, get_args, get_origin
+from typing import TYPE_CHECKING, Any, cast
+lazy from decimal import Decimal
 
 from .errors import ValueTypeError
 from .ids import render_id
-from .registry import is_enum_by_name, is_value_class, optional_arm, slot_tag
-from .schema import FieldInfo, cached_field_info, id_type
+from .registry import is_enum_by_name, slot_tag
+from .schema import FieldInfo, Shape, cached_field_info, class_shape, id_type
 lazy from .model import Model
 
 if TYPE_CHECKING:
+    from enum import Enum
+
     from .ids import Id
     from .record_protocol import Record
 
@@ -58,8 +58,7 @@ def record_data(record: Record) -> frozendict[str, Any]:
 
 
 def _record_data(record: Record, specs: dict[type, FieldInfo]) -> frozendict[str, Any]:
-    info = cached_field_info(type(record), specs)
-    return frozendict({name: _encode_value(getattr(record, name), info.annotations[name], specs) for name in info.names})
+    return _encode_fields(record, type(record), specs)
 
 
 def value_data[T](value: T) -> JsonValue:
@@ -69,43 +68,46 @@ def value_data[T](value: T) -> JsonValue:
     `Rating`. The value is a `@value`, a family-library value or a plain leaf; its class is not
     written, so the reader names it.
     """
-    return cast("JsonValue", _encode_value(value, type(value), {}))
+    return cast("JsonValue", _encode_value(value, class_shape(type(value)), {}))
 
 
-def _encode_value(value: object, annotation: object, specs: dict[type, FieldInfo]) -> object:
-    """Render `value` as its annotation says a reader will expect it."""
-    if tag := slot_tag(annotation, value):  # the slot names several classes: say which one
-        return frozendict({CLASS_TAG: tag, CLASS_VALUE: _encode_value(value, type(value), specs)})
-    origin = get_origin(annotation)
-    if origin is types.UnionType:
-        return None if value is None else _encode_value(value, optional_arm(annotation), specs)
-    if origin in (tuple, frozenset):
-        inner = get_args(annotation)[0]
-        items = [_encode_value(i, inner, specs) for i in cast("tuple[Any, ...]", value)]
-        if origin is frozenset:  # canonical order: by JSON text
-            items.sort(key=lambda item: write_json(cast("JsonValue", item), compact=True))
+def _encode_value(value: object, shape: Shape, specs: dict[type, FieldInfo]) -> object:
+    """Render `value` as its shape says a reader will expect it."""
+    if shape.slot and (tag := slot_tag(shape.arg, value)):  # the slot names several classes: say which one
+        return frozendict({CLASS_TAG: tag, CLASS_VALUE: _encode_value(value, class_shape(type(value)), specs)})
+    item = cast("Shape", shape.item)
+    if shape.form == "union":
+        return None if value is None else _encode_value(value, item, specs)
+    if shape.form == "seq":
+        items = [_encode_value(i, item, specs) for i in cast("tuple[Any, ...]", value)]
+        if shape.arg is frozenset:  # canonical order: by JSON text
+            items.sort(key=lambda text: write_json(cast("JsonValue", text), compact=True))
         return tuple(items)
-    if origin is frozendict:
+    if shape.form == "map":
         pairs = cast("frozendict[str, object]", value)
-        item_annotation = get_args(annotation)[1]
-        return frozendict({key: _encode_value(pairs[key], item_annotation, specs) for key in sorted(pairs)})
-    if origin is id_type():
+        return frozendict({key: _encode_value(pairs[key], item, specs) for key in sorted(pairs)})
+    if shape.form == "id":
         return render_id(cast("Id[Any]", value))
-    return _encode_plain(value, annotation, specs)
+    return _encode_plain(value, shape, specs)
 
 
-def _encode_plain(value: object, annotation: object, specs: dict[type, FieldInfo]) -> object:
-    """Render a value whose annotation is a class or a scalar, not a generic."""
-    if isinstance(annotation, type) and is_value_class(annotation):
-        info = cached_field_info(annotation, specs)
-        return frozendict({name: _encode_value(getattr(value, name), info.annotations[name], specs) for name in info.names})
-    if annotation is Decimal:
+def _encode_plain(value: object, shape: Shape, specs: dict[type, FieldInfo]) -> object:
+    """Render a value whose shape is a class or a scalar, not a generic."""
+    if shape.form == "value":
+        return _encode_fields(value, cast("type", shape.arg), specs)
+    if shape.form == "decimal":
         return decimal_text(cast("Decimal", value))
-    if isinstance(annotation, type) and issubclass(annotation, Enum):
+    if shape.form == "enum":
         member = cast("Enum", value)
-        return member.name if is_enum_by_name(annotation) else member.value
+        return member.name if is_enum_by_name(cast("type[Enum]", shape.arg)) else member.value
     # a leaf (str, int, bool, None) falls through: `_encode_undeclared` returns it as it is
     return _encode_undeclared(value)
+
+
+def _encode_fields(value: object, cls: type, specs: dict[type, FieldInfo]) -> frozendict[str, Any]:
+    """Render the fields of `value`, an instance of `cls`, keys sorted."""
+    info = cached_field_info(cls, specs)
+    return frozendict({name: _encode_value(getattr(value, name), info.shapes[name], specs) for name in info.names})
 
 
 def _encode_undeclared(value: object) -> object:

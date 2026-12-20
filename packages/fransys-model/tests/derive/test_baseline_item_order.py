@@ -47,3 +47,9 @@ def test_a_real_item_difference_still_differs() -> None:
     fresh = _listing(_keyed("x1/bar a"), _keyed("x1/bar b"))
     stored = _listing(_keyed("x1/bar b", mpn="OTHER"), _keyed("x1/bar a"))
     assert differing_sections(stored, fresh) == ("items",)
+
+
+def test_designations_order_naturally() -> None:
+    """Breaks if the sort is on the plain text: `-K10` would then precede `-K2`."""
+    rows = [(dataclasses.replace(_row(), designation=d), d) for d in ("-K10", "-K2", "-K1")]
+    assert [d for _, d in sorted(rows, key=item_order)] == ["-K1", "-K2", "-K10"]

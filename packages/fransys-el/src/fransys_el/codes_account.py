@@ -5,7 +5,7 @@ from fransys_model.kernel import CodeInfo, Severity
 FINDING_CODES: tuple[CodeInfo, ...] = (
     CodeInfo(
         code="CONNECTION_NOT_ACCOUNTED",
-        severity=Severity.WARNING,
+        severity=Severity.ERROR,
         stage="render",
         who="Fransys",
         cause=("No wire or marker accounts for a conductor end, or a wire and a stub both do, or two stubs do (CORE-ACCOUNT); the message names it."),

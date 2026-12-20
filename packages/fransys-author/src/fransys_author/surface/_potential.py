@@ -4,16 +4,16 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, NamedTuple
 
 from fransys_author.surface._pairing import SeriesBridge, label_of, pair
-lazy from fransys_author.handles import Port
+lazy from fransys_author.handles import Terminal
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from fransys_author.surface._pairing import Ends
     from fransys_model.kernel import Id
-    from fransys_model.vocab import Port as ModelPort
+    from fransys_model.vocab import Terminal as ModelTerminal
 
-type PortId = Id[ModelPort]
+type PortId = Id[ModelTerminal]
 
 
 class Hop(NamedTuple):
@@ -21,7 +21,7 @@ class Hop(NamedTuple):
 
     a: int
     b: int
-    pairs: list[tuple[Port, Port]]
+    pairs: list[tuple[Terminal, Terminal]]
     made: bool
     width: int  # the poles of one conductor group: pair `n` is pole `n % width`, and a loop is one net per pole
 

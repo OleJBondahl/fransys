@@ -5,7 +5,6 @@ edges to track count+1+k of the channel right of its column (k its index in `sam
 cut's zone; those tracks are reserved clear of boxes, so no `grid_path` search is needed.
 """
 
-from fransys_layout.engines.overview.sizes import TRACK_PITCH
 from fransys_layout.geometry import Point
 from fransys_model.kernel import value
 lazy from fransys_layout.engines.overview.lanes.frame_values import (
@@ -70,7 +69,7 @@ def _same_x(frame: Frame, sheet: FrameSheet, box: FrameBox, line: int) -> int:
             own = ch.same_tracks[ch.same.index(line)]
             return ch.track_x(own if ch.same_first else ch.count + own)
     cut = next(c for c in frame.cuts if c.left == column.index and line in c.same)
-    room = cut.tab_l + cut.label + cut.same_tracks[cut.same.index(line)] * TRACK_PITCH
+    room = cut.tab_l + cut.label + cut.same_tracks[cut.same.index(line)] * cut.pitch
     return column.x + column.width + room
 
 

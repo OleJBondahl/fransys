@@ -51,11 +51,11 @@ def far_ends(env: RouteEnv, wires: list[Wire]) -> dict[tuple[str, str], int]:
 
 
 def placement_of(env: RouteEnv):
-    from fransys_layout.core import Placement
+    from fransys_layout.core import Placements
     from fransys_layout.core.outputs import PagePlacement
 
     page = PagePlacement(env.page, tuple(env.placed.values()), env.gaps, env.trunks, (), env.bands)
-    return Placement((page,))
+    return Placements((page,))
 
 
 def test_the_bundle_drops_meet_the_line_of_their_own_pole() -> None:

@@ -25,7 +25,7 @@ def _build() -> fr.BuildResult:
     fr.series(h1.lamp["2"], h2.lamp["2"], wire=wire)
     fr.series(h1.lamp["2"], h3.lamp["2"], wire=wire)
     fr.series(k1.coil["A2"], h2.lamp["1"], wire=wire)
-    fr.series(h3.lamp["1"], d.device("G1", None, external=True, pins=("P",)).P, wire=wire)
+    fr.series(h3.lamp["1"], d.device("G1", None, external=True, terminals=("P",)).P, wire=wire)
     fr.series(j1.x1["2"], j2.x1["2"], wire=wire)
     return fr.build(d, unit_document(cabinet))
 

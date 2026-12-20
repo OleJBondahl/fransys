@@ -1,7 +1,7 @@
-"""The 24V net of the 16-input panel reaches every device end in the card's set (R418, layout-0378, layout-0634).
+"""A cut net's wires reach every device end of the whole net (R418, layout-0378, layout-0634).
 
-The card's own supply pin hung from the trunk its inputs drive, one y node above and below the
-trunk. The whole net left its fan, was cut as one tag pair, and F21, K1, S1, S5, S6 and DI1 got
+Two witnesses: the 24V net of the 16-input panel, whose supply pin hung from the trunk its inputs
+drive, and every arrow-cut net of the distribution board with two or more device ends (CUT-JOIN-WITNESS).
 """
 
 from __future__ import annotations
@@ -37,4 +37,21 @@ def test_every_device_end_of_the_card_supply_net_is_wired() -> None:
             seen |= here
             unwired |= here - _reached(layout, net.id)
     assert seen == DEVICE_ENDS
+    assert unwired == set()
+
+
+@pytest.mark.private_input  # reads internal/ (R462)
+def test_every_device_end_of_an_arrow_cut_net_is_wired_on_the_distribution_board() -> None:
+    from placement_corpus.run import observed
+
+    cut_nets = 0
+    unwired: set[tuple[str, str]] = set()
+    for problem, _, layout in observed("distribution_board").caught("solves"):  # corpus build: standard/distribution_board
+        cut_pins = {(e.pin.sym, e.pin.pin) for r in layout.references if r.kind.value == "arrow" for e in r.ends}
+        for net in problem.nets:
+            ends = {(p.sym.split()[0], p.pin) for p in net.pins}
+            if len({sym for sym, _ in ends}) >= 2 and any((p.sym, p.pin) in cut_pins for p in net.pins):
+                cut_nets += 1
+                unwired |= ends - _reached(layout, net.id)
+    assert cut_nets >= 2
     assert unwired == set()

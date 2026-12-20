@@ -2,7 +2,7 @@
 
 from fransys_model.kernel import CodeInfo, Severity
 
-from . import codes_account, codes_block, codes_marker, codes_netlist, codes_set
+from . import codes_account, codes_block, codes_keep, codes_marker, codes_netlist, codes_set, codes_symbol
 
 _CORE: tuple[CodeInfo, ...] = (
     CodeInfo(
@@ -14,7 +14,7 @@ _CORE: tuple[CodeInfo, ...] = (
             "A reference marker has no place inside the page: every level of its stagger leaves "
             "the content box, so layout draws no marker there; the message names its pin and page."
         ),
-        fix="No call clears this: send the smallest model that shows it.",
+        fix="No call clears this: send this finding as a field case; Fransys found no room for this reference on page N.",
         page="findings-render",
     ),
     CodeInfo(
@@ -24,7 +24,7 @@ _CORE: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=(
             "A net joins a pin on one half of a generic box to a column of parts hung on its other half, "
-            "so it is drawn as a tag pair, not a wire round the box (CROSS-HALF-TAGS)."
+            "so it is drawn as a tag pair, not a wire round the box."
         ),
         fix=("Wire the parts to the box pins in one path. Write: fr.series(<subject>, <other>)"),
         page="findings-render",
@@ -85,7 +85,20 @@ _CORE: tuple[CodeInfo, ...] = (
             "A nested unit stands on its parent's page, but its frame does not fit the page or would hold "
             "another unit's symbol; the unit is drawn with no frame."
         ),
-        fix="No call clears this: a Fransys layout limit, tracked in KI-1517.",
+        fix="No call clears this: a Fransys layout limit.",
+        page="findings-render",
+    ),
+    CodeInfo(
+        code="OUTLINE_SPLIT",
+        severity=Severity.WARNING,
+        stage="render",
+        who="consumer",
+        cause="A framed unit's members stand in more than one row of a page, so it draws one frame per row; the message says why.",
+        fix=(
+            "Where no row holds them, choose paper A2 or give <subject> fewer pins on one drawing; where other symbols "
+            'stand between them, no call clears this. Write: [paper] default = "A2" in the settings file, '
+            "passed as fr.build(settings=fr.settings(path))"
+        ),
         page="findings-render",
     ),
     CodeInfo(
@@ -98,20 +111,8 @@ _CORE: tuple[CodeInfo, ...] = (
             "cannot stand level because the stacks in their columns contradict it; "
             "layout dropped the alignment."
         ),
-        fix="No call clears this: a Fransys layout limit, tracked in KI-127 and KI-711.",
+        fix="No call clears this: a Fransys layout limit.",
         page="findings-render",
-    ),
-    CodeInfo(
-        code="WIRE_THROUGH_BODY",
-        severity=Severity.ERROR,
-        stage="render",
-        who="consumer",
-        cause=(
-            "A trunk is drawn through the drawn body of a symbol, or along its outline (a touch at a point or in its margin is not this error); "
-            "the message names the net and the symbol."
-        ),
-        fix=("No call clears this: send the smallest model that shows it. A wire never passes a symbol's body, so the model shows a drawing fault."),
-        page="findings-wires",
     ),
     CodeInfo(
         code="CARD_OVERFULL",
@@ -132,7 +133,8 @@ _CORE: tuple[CodeInfo, ...] = (
             "The message names the drawing set, the page, the row and the devices standing in it, and the overflow in G."
         ),
         fix=(
-            "Split <block> into smaller function blocks, or use a taller sheet. "
+            "Split <block> into smaller function blocks, or use a taller sheet; "
+            "hide the unwired pins of box-drawn devices with u.layout.profile(hide_unused_pins=True). "
             'Write: [paper] default = "A2" in the settings file, '
             "passed as fr.build(settings=fr.settings(path))"
         ),
@@ -153,7 +155,7 @@ _CORE: tuple[CodeInfo, ...] = (
         stage="render",
         who="Fransys",
         cause="A trunk is cut by a page and its head stands on the page with fewer of its legs.",
-        fix="No call clears this: a Fransys layout limit, tracked in KI-1008 and KI-1264.",
+        fix="No call clears this: a Fransys layout limit.",
         page="findings-render",
     ),
     CodeInfo(
@@ -165,7 +167,7 @@ _CORE: tuple[CodeInfo, ...] = (
             "A symbol is drawn but stands in no cell of any column, or in more cells than it has "
             "elements, so layout places it by no rule; the message names it."
         ),
-        fix="No call clears this: a Fransys layout limit, tracked in KI-1515.",
+        fix="No call clears this: a Fransys layout limit.",
         page="findings-render",
     ),
     CodeInfo(
@@ -181,7 +183,7 @@ _CORE: tuple[CodeInfo, ...] = (
         page="findings-wires",
     ),
     CodeInfo(
-        code="WIRE_MEETS_NET",
+        code="WIRE_MEETS_NODE",
         severity=Severity.ERROR,
         stage="render",
         who="Fransys",
@@ -189,7 +191,7 @@ _CORE: tuple[CodeInfo, ...] = (
             "A fixed wire (a lane wire, join, trunk or drop) meets another net's wire and no "
             "detour exists, so it is drawn as placed; the message names the wire and its ends."
         ),
-        fix="No call clears this: a Fransys layout limit, tracked in KI-521.",
+        fix="No call clears this: a Fransys layout limit.",
         page="findings-wires",
     ),
     CodeInfo(
@@ -218,22 +220,9 @@ _CORE: tuple[CodeInfo, ...] = (
         severity=Severity.INFO,
         stage="render",
         who="note",
-        cause="The named symbols are wired as a bridge, which no series or parallel holds.",
+        cause="The named symbols are wired as a non-series-parallel region, which no series or parallel holds.",
         fix="Nothing is wrong: the symbols stay drawn, and their wires are routed or drawn as references."
         " CONNECTION_NOT_DRAWN names a wire only if it is left undrawn.",
-        page="findings-render",
-    ),
-    CodeInfo(
-        code="CHAIN_REFUSED",
-        severity=Severity.INFO,
-        stage="render",
-        who="note",
-        cause=(
-            "Boxes wired box to box do not make a chain that draws as one column: a ring, a box "
-            "joined to three boxes, a box also wired by a trunk, or pins that do not face. The "
-            "message names the boxes and the hop that failed; the boxes are drawn unchained."
-        ),
-        fix="Nothing is wrong; the boxes are drawn unchained (rule CHAIN-COLUMN).",
         page="findings-render",
     ),
     CodeInfo(
@@ -246,7 +235,8 @@ _CORE: tuple[CodeInfo, ...] = (
             "The message names the drawing set, the page, the row and the devices standing in it, and the overflow in G."
         ),
         fix=(
-            "Split the device over two units, or choose paper A2. "
+            "Hide the unwired pins of box-drawn devices with u.layout.profile(hide_unused_pins=True), "
+            "split the device over two units, or choose paper A2. "
             'Write: [paper] default = "A2" in the settings file, '
             "passed as fr.build(settings=fr.settings(path))."
         ),
@@ -261,35 +251,16 @@ _CORE: tuple[CodeInfo, ...] = (
             "The placement core cannot take the design, or a set of it; the set draws no page. "
             "The message names the thing and what the core expected."
         ),
-        fix="No call clears this: send the smallest model that shows it.",
-        page="findings-render",
-    ),
-    CodeInfo(
-        code="SYMBOL_PORT_MISSING",
-        severity=Severity.ERROR,
-        stage="render",
-        who="consumer",
-        cause=("A model port matches no port on its drawn symbol by any of the three binding rules."),
-        fix=("Fix the part's port names, or map them with symbol_port keys. Write: symbol_port = 'in' on the port in the part file."),
-        page="findings-render",
-    ),
-    CodeInfo(
-        code="UNKNOWN_SYMBOL_KEY",
-        severity=Severity.ERROR,
-        stage="el",
-        who="consumer",
-        cause=("A function's chosen symbol key is not in the installed symbol library; it is drawn as a generic box."),
-        fix=(
-            "Fix the symbol key of <subject> in its rule, choice or part data, or install a "
-            "library version that has it. Write: symbol = '<symbol>' in the part file."
-        ),
+        fix='A card under a board part needs d.rack. Write: rack = d.rack("R1"), parent=rack. Otherwise send the smallest model that shows it.',
         page="findings-render",
     ),
 )
 FINDING_CODES: tuple[CodeInfo, ...] = (
     *_CORE,
+    *codes_symbol.FINDING_CODES,
     *codes_netlist.FINDING_CODES,
     *codes_block.FINDING_CODES,
+    *codes_keep.FINDING_CODES,
     *codes_marker.FINDING_CODES,
     *codes_set.FINDING_CODES,
     *codes_account.FINDING_CODES,

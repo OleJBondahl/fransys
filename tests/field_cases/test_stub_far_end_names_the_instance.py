@@ -8,11 +8,11 @@ import fransys as fr
 from test_black_box_prints_no_instance_tag import _board
 
 from fransys_model.derive.drawing_text import stub_far_end
-from fransys_model.vocab.tables import functions, ports
+from fransys_model.vocab.tables import functions, terminals
 
 
 def _port(model: fr.Model, device: fr.Device, name: str) -> Any:
-    return next(i for i, p in ports(model).items() if functions(model)[p.function].item == device.id and p.name == name)
+    return next(i for i, p in terminals(model).items() if functions(model)[p.function].item == device.id and p.name == name)
 
 
 def test_each_far_end_carries_its_instance_tag() -> None:

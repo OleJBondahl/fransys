@@ -1,4 +1,4 @@
-"""Field case: a box with a coil on a pin of each half, the two coils wired to each other (CROSS-HALF-TAGS).
+"""Field case: a box with a coil on a pin of each half, the two coils wired to each other (REFERENCE-PAIR).
 The bug: the coils stand in one column hung on the S half, so the N pin's wire ran round the box and the engineer got no hint.
 Fixed by layout-0440 and el-0081: the net is a tag pair, one WARNING."""
 
@@ -20,7 +20,7 @@ def _built(*, halves: bool) -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("PLC", "Controller"):
-        box = d.device("A1", None, pins=PINS, external=True)
+        box = d.device("A1", None, terminals=PINS, external=True)
     with d.group("B", "Relays"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
@@ -46,7 +46,7 @@ def _markers(result: fr.BuildResult) -> list[Any]:
     return [s for drawing in result.drawings.values() for s in drawing.symbols if s.key.startswith("marker")]
 
 
-@pytest.mark.rule("CROSS-HALF-TAGS")
+@pytest.mark.rule("REFERENCE-PAIR")
 def test_the_net_across_the_halves_is_two_tags_and_no_wire_round_the_box() -> None:
     result = _built(halves=True)
     assert _wires(result)
@@ -54,7 +54,7 @@ def test_the_net_across_the_halves_is_two_tags_and_no_wire_round_the_box() -> No
     assert len(_markers(result)) == 2
 
 
-@pytest.mark.rule("CROSS-HALF-TAGS")
+@pytest.mark.rule("REFERENCE-PAIR")
 def test_the_net_across_the_halves_warns_once_and_names_pins_below() -> None:
     found = [f for f in _built(halves=True).findings if f.code == "TAG_ACROSS_BODY"]
     assert len(found) == 1
@@ -72,14 +72,14 @@ def _with_terminal() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("PLC", "Controller"):
-        box = d.device("A1", None, pins=PINS, external=True)
+        box = d.device("A1", None, terminals=PINS, external=True)
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)
     fr.series(box["P1"], x1[1], wire=(BU, 0.5))
     fr.series(box["P4"], x1[1], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
 
-@pytest.mark.rule("CROSS-HALF-TAGS")
+@pytest.mark.rule("REFERENCE-PAIR")
 def test_a_net_with_a_terminal_across_the_halves_is_never_a_tag_pair() -> None:
     """TERMINAL-COPIES: a terminal copies per page, never a reference."""
     result = _with_terminal()
@@ -95,7 +95,7 @@ def _overfull_and_crossed() -> fr.BuildResult:
     cab = d.location("CAB", "Cabinet")
     pins = tuple(f"P{i}" for i in range(1, 41))
     with d.group("PLC", "Controller"):
-        box = d.device("A1", None, pins=pins, external=True)
+        box = d.device("A1", None, terminals=pins, external=True)
     with d.group("B", "Relays"):
         coils = [d.device(f"K{i}", "DEMO-RLY-2CO-24").coil for i in range(1, 41)]
         for pin, coil in zip(pins, coils, strict=True):
@@ -106,7 +106,7 @@ def _overfull_and_crossed() -> fr.BuildResult:
     return fr.build(d, unit_document(cab))
 
 
-@pytest.mark.rule("CROSS-HALF-TAGS")
+@pytest.mark.rule("REFERENCE-PAIR")
 def test_a_box_both_overfull_and_crossed_gets_both_findings() -> None:
     """The tag pair finding is the core's own at the decision, so CARD_OVERFULL on the box does not hide it."""
     codes = {f.code for f in _overfull_and_crossed().findings}

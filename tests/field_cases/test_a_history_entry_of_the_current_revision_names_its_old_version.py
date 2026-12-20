@@ -7,6 +7,8 @@ from typing import Any, NamedTuple
 import fransys as fr
 import pytest
 
+from fransys_model.vocab.tables import items
+
 
 class _Io(NamedTuple):
     X1: Any
@@ -54,4 +56,6 @@ def test_the_same_history_with_the_old_version_named_builds() -> None:
         by="AB",
         history=old,
     )(_board.build)
-    fr.design("demo_parts").add(board, "U1")
+    d = fr.design("demo_parts")
+    d.add(board, "U1")
+    assert [getattr(i.tag, "text", None) for i in items(fr.build(d).model).values()] == ["X1"]

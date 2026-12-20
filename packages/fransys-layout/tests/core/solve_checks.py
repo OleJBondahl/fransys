@@ -178,7 +178,6 @@ def _respelled(prob: PlacementProblem, maps: dict[str, str]) -> PlacementProblem
         facts,
         keep_whole=tuple(frozenset(map(name, k)) for k in facts.keep_whole),
         units=tuple(replace(u, boundary=tuple(map(pin, u.boundary))) for u in facts.units),
-        mates=tuple((pin(a), pin(b)) for a, b in facts.mates),
         far_ends=tuple((pin(a), pin(b)) for a, b in facts.far_ends),
         groups=tuple(tuple(map(pin, g)) for g in facts.groups),
     )

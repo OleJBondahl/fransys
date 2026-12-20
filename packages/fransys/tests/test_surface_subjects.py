@@ -44,7 +44,7 @@ def _records(document) -> list[Any]:
 def test_device_and_function_ids_are_read_by_derive_after_a_build() -> None:
     d, p1, _ = _cabinet()
     model = built(d).model
-    assert fr.derive.items(model)[p1.id].tag == "P1"
+    assert getattr(fr.derive.items(model)[p1.id].tag, "text", None) == "P1"
     assert fr.derive.functions(model)[p1.x1.id].item == p1.id
 
 

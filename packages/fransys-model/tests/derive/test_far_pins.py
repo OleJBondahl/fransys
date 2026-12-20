@@ -12,12 +12,12 @@ from fransys_model.derive.designation_connector import connector_ports
 from fransys_model.derive.location_text import far_end
 from fransys_model.kernel import make_id
 from fransys_model.vocab.core import Function
-from fransys_model.vocab.enums import FunctionKind, PortBoundary
-from fransys_model.vocab.templates import FunctionTemplate, PortTemplate
+from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
+from fransys_model.vocab.templates import FunctionTemplate, TerminalTemplate
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
 
 def _three_pins():
@@ -77,7 +77,7 @@ def test_far_ends_print_in_designation_order_whatever_their_id_order() -> None:
     assert list(only) == sorted(only)
 
 
-def _marked_item() -> tuple[Model, dict[str, Id[Port]]]:
+def _marked_item() -> tuple[Model, dict[str, Id[Terminal]]]:
     plant = Plant()
     function = plant.function(plant.item("q", designation="Q1"), "element")
     ports = {
@@ -97,7 +97,7 @@ def test_a_list_end_prints_the_marking_and_the_name_where_the_marking_is_empty_o
     assert port_marking(model, ports["line"]) == port_marking(model, ports["load"]) == "N"
 
 
-def _named_pins(*named: tuple[str, str, str], head_markings: tuple[str, ...] = ("1",)) -> tuple[Model, dict[str, Id[Port]]]:
+def _named_pins(*named: tuple[str, str, str], head_markings: tuple[str, ...] = ("1",)) -> tuple[Model, dict[str, Id[Terminal]]]:
     """Item U1 with connectors J1 and J2 (each holding header ports `head_markings`) and a role function `q`.
 
     Each `(port, connector, pin)` of `named` is a port of `q` whose template names that pin of that connector.
@@ -111,12 +111,12 @@ def _named_pins(*named: tuple[str, str, str], head_markings: tuple[str, ...] = (
     )
     plant.add(template)
     for name, connector, pin in named:
-        port_template = PortTemplate(
-            id=make_id(PortTemplate, ("q", name)),
+        port_template = TerminalTemplate(
+            id=make_id(TerminalTemplate, ("q", name)),
             key=("q", name),
             function=template.id,
             name=name,
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
             connector=make_id(FunctionTemplate, ("u", connector, "template")),
             connector_pin=pin,
         )
@@ -171,7 +171,7 @@ def test_a_port_set_joins_only_what_its_own_conductors_join() -> None:
 
 
 def test_a_far_end_splits_at_the_printed_marking_not_the_port_name() -> None:
-    """R3073: head and tail follow the printer's marking (`-Q1:P01`), not `Port.name`."""
+    """R3073: head and tail follow the printer's marking (`-Q1:P01`), not `Terminal.name`."""
     model, ports = _marked_item()
     assert far_end(model, ports["plain"]) == ("-Q1", ":P01")
     assert far_end(model, ports["line"]) == ("-Q1", ":N1")

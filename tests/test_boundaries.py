@@ -51,6 +51,7 @@ THIRD_PARTY: dict[str, frozenset[str]] = {
     "fransys_kicad": frozenset(),
     "fransys_wago": frozenset(),
     "fransys_overview": frozenset(),
+    "fransys_generic": frozenset(),
     "fransys": frozenset({"typst"}),
 }
 
@@ -92,6 +93,11 @@ def test_package_imports_no_third_party_beyond_its_exceptions(package_dir: Path)
     assert found == set()
 
 
+def test_the_generic_part_library_imports_nothing_and_only_the_facade_imports_it():
+    assert ALLOWED["fransys_generic"] == frozenset()
+    assert sorted(name for name, allowed in ALLOWED.items() if "fransys_generic" in allowed) == ["fransys"]
+
+
 def test_the_table_is_read_from_the_importlinter_contracts(tmp_path: Path):
     contract = '[[tool.importlinter.contracts]]\nid = "table-{}"\nsource_modules = ["{}"]\nforbidden_modules = {}\n'
     config = "[tool.importlinter]\n" + contract.format("a", "a", '["c"]') + contract.format("b", "b", '["a", "c"]') + contract.format("c", "c", "[]")
@@ -122,7 +128,7 @@ def test_inputs_import_no_layout_name_beyond_the_frozen_list():
 
 
 def test_the_frozen_layout_list_check_can_fail():
-    assert len(LAYOUT_FOR_INPUTS) == 5
+    assert len(LAYOUT_FOR_INPUTS) == 7
     ok = "from fransys_model.layout import Side, OrderHint\n"
     assert extra_layout_names(ok) == []
     bad = "x = 1\nfrom fransys_model.layout import Side, Page\n"
@@ -215,11 +221,6 @@ def test_the_symdef_surface_check_can_fail():
 SURFACE_MODULES = frozenset[str](lean_surface.surface_modules())
 SURFACE_NAMES = cast("dict[str, tuple[str, ...]]", lean_surface.surface_names())
 
-# Layout's own imports of `fransys_model` are still its pre-redesign deep paths (step 5 is
-# mid-rewrite); this ONE dated line exempts that one pair until its follow-up rewrites them to
-# its surface modules and removes it. Nothing else is exempt (2026-09-27).
-SURFACE_EXEMPT: frozenset[tuple[str, str]] = frozenset({("fransys_layout", "fransys_model")})
-
 
 def _surface_import_targets(node: ast.Import | ast.ImportFrom, package: str) -> list[tuple[str, str]]:
     """`(bound_name, full_dotted_target)` for every name `node` pulls from another first-party
@@ -253,8 +254,6 @@ def surface_violations(package: str, source: str) -> set[str]:
         if not isinstance(node, ast.Import | ast.ImportFrom):
             continue
         for bound, target in _surface_import_targets(node, package):
-            if (package, target.split(".")[0]) in SURFACE_EXEMPT:
-                continue
             if target in SURFACE_MODULES:
                 module_aliases[bound] = target
                 continue
@@ -754,6 +753,7 @@ ROW_EXEMPT: frozenset[tuple[str, str]] = frozenset(
         ("fransys-pdf/src/fransys_pdf/_markdown.py", "Paragraph"),
         ("fransys-pdf/src/fransys_pdf/_markdown.py", "BulletList"),
         ("fransys-pdf/src/fransys_pdf/_markdown.py", "NumberedList"),
+        ("fransys-pdf/src/fransys_pdf/_markdown.py", "Table"),
         ("fransys-pdf/src/fransys_pdf/_markdown.py", "Unsupported"),
         # A helper value of the bridge drawing of the page frame, not a model row.
         ("fransys-pdf/src/fransys_pdf/_bridge.py", "_BridgeMark"),
@@ -801,3 +801,50 @@ def test_the_row_type_gate_can_fail():
     )
     assert row_types(source) == {"A", "B", "C"}
     assert row_types("class P(Protocol): ...\n") == set()
+
+
+SALT_NAMES = frozenset({"id_namespace", "_NAMESPACE"})  # the id namespace's two doors; a test salts through `_factory.salted` or `built(salt=)` (R8)
+SALT_HOMES = (ROOT / "tests" / "_factory.py", ROOT / "packages" / "fransys-kernel" / "tests")
+
+
+def salt_door_uses(source: str) -> list[tuple[int, str]]:
+    """Every import, name or attribute in SOURCE that is one of the id namespace's doors."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        name = node.name if isinstance(node, ast.alias) else node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", None)
+        if name in SALT_NAMES:
+            found.append((getattr(node, "lineno", 0), name))
+    return sorted(found)
+
+
+def _test_files() -> list[Path]:
+    roots = [ROOT / "tests", ROOT / "internal" / "tests", *PACKAGES_ROOT.glob("*/tests")]
+    return sorted({ROOT / "conftest.py", *(p for r in roots for p in r.rglob("*.py"))})
+
+
+@pytest.mark.private_input  # reads internal/ (R462)
+@pytest.mark.internal_source  # reads internal/ source (R4160)
+def test_a_test_salts_only_through_the_factory():
+    factory, kernel_tests = SALT_HOMES
+    found = [
+        f"{path.relative_to(ROOT)}:{line} {name}"
+        for path in _test_files()
+        if path != factory and kernel_tests not in path.parents
+        for line, name in salt_door_uses(path.read_text(encoding="utf-8"))
+    ]
+    assert found == [], "salt through `_factory.salted(salt)` or `built(salt=)`, not the id namespace itself (R8, TSR-ID-NS)"
+
+
+@pytest.mark.parametrize(
+    ("source", "name"),
+    [
+        ('with id_namespace("a"):\n    pass\n', "id_namespace"),
+        ("from fransys_model.kernel import id_namespace\n", "id_namespace"),
+        ('import fransys_model.kernel as k\nwith k.id_namespace("a"):\n    pass\n', "id_namespace"),
+        ('from fransys_kernel.ids import _NAMESPACE\n_NAMESPACE.set("a")\n', "_NAMESPACE"),
+        ('_NAMESPACE.set("a")\n', "_NAMESPACE"),
+    ],
+)
+def test_the_salt_door_gate_can_fail(source: str, name: str):
+    assert name in {n for _, n in salt_door_uses(source)}
+    assert salt_door_uses('with salted("a"):\n    pass\nbuilt(salt="a")\n') == []

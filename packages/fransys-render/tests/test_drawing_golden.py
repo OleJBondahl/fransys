@@ -10,7 +10,7 @@ from electrical_symbols import LIBRARY
 from fransys_layout.core import Size, from_plain, to_plain
 from fransys_layout.drawing import Drawing, DrawnRow, DrawnSymbol, DrawnWire, RowTerm
 
-STYLE = style(LIBRARY)
+STYLE = style(LIBRARY, muted="grey")
 _GOLDEN = Path(__file__).parent / "golden" / "drawings" / "planted_page.json"
 PLANTED = Drawing(
     area=Size(800, 400),

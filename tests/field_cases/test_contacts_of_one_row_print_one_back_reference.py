@@ -86,7 +86,7 @@ def test_a_fold_of_one_row_draws_every_connection(relays: int) -> None:
     }  # the placed need keeps the arrow reserves (R2012)
 
 
-@pytest.mark.rule("ROW-WRAP")
+@pytest.mark.rule("REFERENCE-PAIR")
 @pytest.mark.parametrize("relays", [11, 12, 13, 20])
 def test_a_fold_wider_than_the_page_wraps_at_a_lane(relays: int) -> None:
     """The coils fold into one column wider than the page; it wraps at a lane, every coil stays drawn (layout-0464)."""

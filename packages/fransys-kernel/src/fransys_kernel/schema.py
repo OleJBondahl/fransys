@@ -11,11 +11,12 @@ from annotationlib import Format, ForwardRef, get_annotations
 from decimal import Decimal
 from enum import Enum
 from types import NoneType
-from typing import Any, TypeAliasType, cast, get_args, get_origin
+from typing import Any, TypeAliasType, TypeVar, cast, get_args, get_origin
 
 from .errors import SchemaError
 from .registry import (
     is_value_class,
+    optional_arm,
     records_named,
     registered_authoring_key,
     registered_id_class,
@@ -52,25 +53,75 @@ def annotations_of(cls: type) -> dict[str, Any]:
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
+class Shape:
+    """One annotation parsed once, so a walk reads a value without `get_origin` per value.
+
+    `form` is union, seq, map, id, value, exact, decimal, enum or other; `arg` and `item` hold its type and element shape.
+    `slot` marks an annotation a `@value` of another class may fill: `arg` is then what `slot_tag` reads.
+    """
+
+    form: str
+    arg: object
+    item: Shape | None = None
+    slot: bool = False
+
+
+def shape_of(annotation: object) -> Shape:
+    """Parse `annotation` into its `Shape`; `AuthoringKey` is `tuple[str, ...]`."""
+    if annotation is key_and_value_aliases()[0]:
+        annotation = annotation.__value__
+    origin = get_origin(annotation)
+    args = get_args(annotation)
+    if origin is types.UnionType:
+        return Shape("union", annotation, shape_of(optional_arm(annotation)), slot=any(_slot(arm) for arm in args))
+    if origin in (tuple, frozenset):
+        return Shape("seq", origin, shape_of(args[0]))
+    if origin is frozendict:
+        return Shape("map", origin, shape_of(args[1]))
+    if origin is id_type():
+        return Shape("id", args[0])
+    return Shape(_leaf_form(annotation), NoneType if annotation is None else annotation, slot=_slot(annotation))
+
+
+def class_shape(cls: type) -> Shape:
+    """The `Shape` of a value read by its own class, as a slot of several classes does: no generic, no slot."""
+    return Shape(_leaf_form(cls), cls)
+
+
+def _slot(annotation: object) -> bool:
+    return isinstance(annotation, TypeVar) or (isinstance(annotation, type) and annotation not in _LEAVES and not issubclass(annotation, Enum))
+
+
+def _leaf_form(annotation: object) -> str:
+    if isinstance(annotation, type) and is_value_class(annotation):
+        return "value"
+    if annotation is Decimal:
+        return "decimal"
+    if annotation is None or annotation in (str, int, bool):
+        return "exact"
+    return "enum" if isinstance(annotation, type) and issubclass(annotation, Enum) else "other"
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
 class FieldInfo:
-    """One class's fields, resolved once: declaration order, sorted names, and annotations.
+    """One class's fields, resolved once: declaration order, sorted names, and field shapes.
 
     `fields` keeps declaration order for a walk checking fields as declared; `names` is sorted for
-    a writer keying alphabetically. `annotations` sits beside both: a class's shape is derived once.
+    a writer keying alphabetically. `shapes` holds each field's parsed annotation, so a walk never re-reads it.
     """
 
     fields: tuple[dataclasses.Field[Any], ...]
     names: tuple[str, ...]
-    annotations: dict[str, Any]
+    shapes: dict[str, Shape]
 
 
 def field_info(cls: type) -> FieldInfo:
-    """Return `cls`'s `FieldInfo`: `fields_of(cls)` and `annotations_of(cls)`, resolved once."""
+    """Return `cls`'s `FieldInfo`: `fields_of(cls)` and `shape_of` of each annotation, resolved once."""
     fields = fields_of(cls)
     return FieldInfo(
         fields=fields,
         names=tuple(sorted(field.name for field in fields)),
-        annotations=annotations_of(cls),
+        shapes={name: shape_of(annotation) for name, annotation in annotations_of(cls).items()},
     )
 
 

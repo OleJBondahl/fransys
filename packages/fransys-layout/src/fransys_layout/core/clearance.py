@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from enum import StrEnum
 from fractions import Fraction
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, NamedTuple
+
+_ABSOLUTE = MappingProxyType({})
+type Run = tuple[tuple[tuple[int, int], ...], Mapping[str, Sequence[tuple[int, int]]]]  # a wire's end points and each body owner's pin points
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -12,6 +18,27 @@ if TYPE_CHECKING:
     from .flow_values import Fan
     from .outputs import Placed
     from .values import Box
+
+
+class KeepKind(StrEnum):
+    """What a `Keep` is, and so what a probe may do to it: the one list of kinds the deciders of room read (RF5).
+
+    `HANGING` only selects a page's hung boxes in `anchors.page_keeps`; each is kept as the kind `hangings.KEEP_KIND` gives it.
+    """
+
+    WIRE = "wire"
+    BODY = "body"
+    MARKER = "marker"
+    TEXT = "text"
+    ANCHOR = "anchor"
+    FOOTPRINT = "footprint"
+    KEEPOUT = "keepout"
+    FOOT = "foot"
+    OUTLINE = "outline"
+    PIN = "pin"
+    LEAD = "lead"
+    DOT = "dot"
+    HANGING = "hanging"
 
 
 class Keep(NamedTuple):
@@ -23,7 +50,7 @@ class Keep(NamedTuple):
 
     node: str
     box: Box
-    kind: str
+    kind: KeepKind
     owner: str
     net: str | None = None
     port: tuple[int, int] | None = None
@@ -39,14 +66,6 @@ def own_end(port: tuple[int, int], point: tuple[int, int]) -> bool:
     return point == port
 
 
-def closed_cells(box: Box, step: int = 1) -> tuple[range, range]:
-    """The x and y cells a box covers on a `step` grid, far edges included (R535, layout-0395)."""
-    return (
-        range(box.x // step, (box.x + box.w) // step + 1),
-        range(box.y // step, (box.y + box.h) // step + 1),
-    )
-
-
 def _shrunk(lo: int, size: int, *, open_: bool) -> tuple[int, int]:
     """One axis of a keep; "open" takes one off each side, but a thin keep keeps its true extent (layout-0523)."""
     return (lo + 1, size - 2) if open_ and size > 1 else (lo, size)
@@ -59,41 +78,48 @@ def _hits(probe: Box, k: Keep, top: int, *, open_: bool) -> bool:
     return x <= probe.x + probe.w and probe.x <= x + w and y <= probe.y + probe.h and probe.y <= y + h
 
 
-def hits(
+class Own(NamedTuple):
+    """What the caller of `room` owns, so that it is no obstacle to the probe (RF5).
+
+    `syms` are the owners skipped, but not a kind in `kept`; a wire with an end at `end` is the marker's own (own_end);
+    `wire` = (its end points, each body owner's pin points) makes the probe a wire run, which meets a body as `through` says.
+    """
+
+    syms: AbstractSet[str] = frozenset()
+    kept: AbstractSet[KeepKind] = frozenset()
+    end: tuple[int, int] | None = None
+    wire: Run | None = None
+
+
+NOBODY = Own()
+
+
+def _admits(k: Keep, probe: Box, own: Own) -> bool:
+    """Whether the keep is an obstacle to the caller: not its own by owner, a body met as `through` says when the probe is a wire run."""
+    if own.wire is not None and k.kind is KeepKind.BODY:
+        return through((probe.x, probe.y), (probe.x + probe.w, probe.y + probe.h), k.box, own.wire[0], own.wire[1].get(k.owner, ()))
+    return (k.owner not in own.syms or k.kind in own.kept) and not (own.end is not None and any(own_end(own.end, e) for e in k.ends))
+
+
+def room(
     probe: Box,
     keeps: Sequence[Keep],
-    y: Mapping[str, int],
-    *,
     edge: Literal["closed", "open", "tags"] = "closed",
-    own: AbstractSet[str] = frozenset(),
-) -> Iterator[Keep]:
-    """The keeps the probe hits, in input order, one at a time; keeps owned by `own` are skipped.
+    own: Own = NOBODY,
+    *,
+    y: Mapping[str, int] = _ABSOLUTE,
+) -> tuple[Keep, ...]:
+    """The keeps the probe hits, in input order: the one test of a box against what stands on the page (RF5).
 
     "open" lets touching edges clear (a thin keep keeps its extent); "tags" does so for a marker box only (layout-0591).
+    `y` is each node's y, for a keep that hangs on one; `own` says which keeps are the caller's.
     """
-    return (
+    return tuple(
         k
         for k in keeps
-        if k.owner not in own
-        and _hits(probe, k, k.box.y + (y[k.node] if k.node else 0), open_=edge == "open" or (edge == "tags" and k.kind == "marker"))
+        if _hits(probe, k, k.box.y + (y[k.node] if k.node else 0), open_=edge == "open" or (edge == "tags" and k.kind is KeepKind.MARKER))
+        and _admits(k, probe, own)
     )
-
-
-def clear(
-    probe: Box,
-    keeps: Sequence[Keep],
-    y: Mapping[str, int],
-    *,
-    edge: Literal["closed", "open", "tags"] = "closed",
-    own: AbstractSet[str] = frozenset(),
-) -> tuple[Keep, ...]:
-    """The keeps the probe hits, in input order (`hits`, all of them)."""
-    return tuple(hits(probe, keeps, y, edge=edge, own=own))
-
-
-def blocked(box: Box, keeps: Sequence[Keep], own: frozenset[str], origin: tuple[int, int]) -> tuple[Keep, ...]:
-    """The keeps `box` hits, but not a wire with an end at the marker's origin: that wire is the marker's own (own_end)."""
-    return tuple(k for k in clear(box, keeps, {}, own=own, edge="tags") if not any(own_end(origin, e) for e in k.ends))
 
 
 def _clip(lo: Fraction, hi: Fraction, p: int, q: int) -> tuple[Fraction, Fraction] | None:
@@ -126,20 +152,13 @@ def through(a: tuple[int, int], b: tuple[int, int], box: Box, ends: tuple[tuple[
     return not (edge and (hit := [p for p in pins if x0 <= p[0] <= x1 and y0 <= p[1] <= y1]) and all(p in ends for p in hit))
 
 
-def through_keeps(
-    probe: Box, keeps: Sequence[Keep], ends: tuple[tuple[int, int], ...], own: frozenset[str], pins: Mapping[str, Sequence[tuple[int, int]]]
-) -> tuple[Keep, ...]:
-    """The keeps a wire run (`probe`, with the wire's `ends`) passes; `pins` maps a body's owner to its pin points.
-
-    Own footprints are skipped, never a body (R533); a body is met as `through` says.
-    """
-    a, b = (probe.x, probe.y), (probe.x + probe.w, probe.y + probe.h)
-    return tuple(
-        k for k in clear(probe, keeps, {}) if (k.owner not in own if k.kind != "body" else through(a, b, k.box, ends, pins.get(k.owner, ())))
-    )
+def through_interior(a: tuple[int, int], b: tuple[int, int], box: Box) -> bool:
+    """True when the run a-b has positive length in the open interior `room(edge="open")` reads (`_shrunk`): an edge run is clear (layout-0472)."""
+    (x, w), (y, h) = _shrunk(box.x, box.w, open_=True), _shrunk(box.y, box.h, open_=True)
+    return _meets(a, b, replace(box, x=x, y=y, w=w, h=h))
 
 
-def reach(pin_y: int, keeps: Iterable[Keep], side: str, gap: int, kind: str | None = None) -> int:
+def reach(pin_y: int, keeps: Iterable[Keep], side: str, gap: int, kind: KeepKind | None = None) -> int:
     """Distance from a pin to the far edge of the farthest keep on `side`, plus gap; 0 for none.
 
     `kind` limits the keeps read to those of that kind (R510 reads the anchors only).
@@ -157,7 +176,7 @@ def fan_own(fan: Fan, columns: Iterable[Iterable[str]] = ()) -> frozenset[str]:
 def footprint_keeps(cells: Iterable[tuple[str, str]], box: Box) -> Iterator[Keep]:
     """One footprint keep of `box` for each (y node, owner symbol) of `cells` (layout-0395)."""
     for node, owner in cells:
-        yield Keep(node, box, "footprint", owner)
+        yield Keep(node, box, KeepKind.FOOTPRINT, owner)
 
 
 def pin_points(placed: Mapping[str, Placed]) -> dict[str, tuple[tuple[int, int], ...]]:

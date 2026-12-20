@@ -93,7 +93,6 @@ def _baseline_paths(target):
     baseline_dir = target / "baseline"
     return (
         baseline_dir / "listing.json",
-        baseline_dir / "model.json",
         baseline_dir / "manifest.json",
     )
 
@@ -116,12 +115,12 @@ def test_release_refuses_a_unit_of_the_wrong_type_and_writes_nothing(released, t
     assert list(into.iterdir()) == []
 
 
-def test_release_writes_the_document_set_and_the_three_baseline_files(released):
+def test_release_writes_the_document_set_and_the_baseline_files_without_a_model(released):
     _result, _into, board_target, cabinet_target, _board_scope, _cabinet_scope = released
     for target in (board_target, cabinet_target):
-        listing_path, model_path, manifest_path = _baseline_paths(target)
+        listing_path, manifest_path = _baseline_paths(target)
         assert listing_path.exists()
-        assert model_path.exists()
+        assert not (target / "baseline" / "model.json").exists()
         assert manifest_path.exists()
         assert list(target.glob("*.pdf")), f"{target} has no PDF"
 
@@ -285,7 +284,7 @@ def test_releasing_the_system_twice_unchanged_is_a_no_op(tmp_path_factory):
 
 
 def test_an_unrealised_net_is_an_error_that_blocks_the_release(tmp_path_factory):
-    """A declared net whose ports are never wired is a NET_UNREALISED ERROR: the release raises and writes nothing."""
+    """A declared net whose ports are never wired is a NODE_UNREALISED ERROR: the release raises and writes nothing."""
     parts = fr.parts("demo_parts")
     design = Design(parts)
     design.project(title="Baseline system", number="P-NET-WARN", customer="Demo", revision=1, author="OJB")
@@ -294,17 +293,17 @@ def test_an_unrealised_net_is_an_error_that_blocks_the_release(tmp_path_factory)
     grp = design.group("SYS", "System")
     p1 = design.item("DEMO-CONN-2P", designation="P1", at=loc, group=grp)
     p2 = design.item("DEMO-CONN-2P", designation="P2", at=loc, group=grp)
-    design.net("unreal", p1["1"], p2["1"])  # never wired: two separate physical nets
+    design.node("unreal", p1["1"], p2["1"])  # never wired: two separate physical nets
 
     result = built(parts, design.draft())
-    # R703.1: NET_UNREALISED is an ERROR now (deliberately raised from WARNING), so it blocks the release.
-    expect_codes(result, "NET_UNREALISED")
-    findings = [f for f in fr.check(result) if f.code == "NET_UNREALISED"]
+    # R703.1: NODE_UNREALISED is an ERROR now (deliberately raised from WARNING), so it blocks the release.
+    expect_codes(result, "NODE_UNREALISED")
+    findings = [f for f in fr.check(result) if f.code == "NODE_UNREALISED"]
     assert [f.severity for f in findings] == [fr.Severity.ERROR], findings
 
     into = tmp_path_factory.mktemp("net_error")
     refused = _refused(lambda: fr.release(result, into))
-    assert {f.code for f in refused} == {"NET_UNREALISED"}
+    assert {f.code for f in refused} == {"NODE_UNREALISED"}
     assert not any(into.rglob("*")), "the refused release must write nothing"
 
 
@@ -621,7 +620,7 @@ def test_the_worked_examples_free_numbering_moves_coil_a_and_gives_designation_m
 ):
     """The fixed-designations spec's own worked example: releasing `relay-board` `1.1` with
     `coil-a`/`coil-b` free-numbers them `coil-a` -> `K1`, `coil-b` -> `K2` (alphabetical `(key,
-    id)` order, `passes.numbering.number`'s own rule). Revision `1.2` drops `coil-b` and adds
+    id)` order, `passes.numbering.assign`'s own rule). Revision `1.2` drops `coil-b` and adds
     `aux` (whose key sorts first): free numbering now gives `aux` -> `K1`, `coil-a` -> `K2` --
     """
     parts = fr.parts("demo_parts")

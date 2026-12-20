@@ -6,7 +6,7 @@ from plant import Plant
 
 from fransys_model.derive import location_fold, location_place_title
 from fransys_model.kernel import Id, Model, make_id
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.aspects import AspectNode, Placement
 from fransys_model.vocab.core import Item
 from fransys_model.vocab.facets.cable import CableProductFacet, CoreFacet
@@ -16,7 +16,7 @@ def _model(places: int) -> Model:
     """Items A1, A2 and B1; `places` location nodes +P0, +P1 hold A1 and A2, then B1."""
     plant = Plant()
     for key in ("a1", "a2", "b1", "c1"):
-        plant.item(key, designation=key.upper())
+        plant.item(key, designation=key.upper().replace("-", ""))
     nodes = []
     for at in range(places):
         node = AspectNode(
@@ -24,7 +24,7 @@ def _model(places: int) -> Model:
             key=(f"p{at}",),
             aspect=Aspect.LOCATION,
             parent=None,
-            label=f"P{at}",
+            label=level_of(Aspect.LOCATION, f"P{at}"),
             description="Place",
         )
         nodes.append(node)
@@ -70,7 +70,7 @@ def _cabled_plant(*, across: bool) -> tuple[Model, dict[str, Id[Item]]]:
             key=(f"p{at}",),
             aspect=Aspect.LOCATION,
             parent=None,
-            label=f"P{at}",
+            label=level_of(Aspect.LOCATION, f"P{at}"),
             description="Place",
         )
         nodes[at] = node

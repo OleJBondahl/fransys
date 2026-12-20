@@ -38,7 +38,7 @@ def spec_of(syms: list[Sym], flow: FlowGraph, edges: CardEdges, area: Size = ARE
     keep = [c.id for c in flow.columns if c.id not in edges.spilled or c.id == extra]
     box = syms[0].box
     assert box is not None
-    kept = tuple(pin_order(keep, {c.id: c for c in flow.columns}, box))
+    kept = tuple(pin_order(keep, {c.id: c for c in flow.columns}, box.order))
     block = card_block("A1", kept, edges.pin_edges)
     return one_row(
         kept,
@@ -138,7 +138,7 @@ def test_a_twenty_channel_card_at_16_g_pitch_fits() -> None:
     assert width_of(syms, flow, got) <= PAGE
 
 
-@pytest.mark.rule("CROSS-HALF-TAGS")
+@pytest.mark.rule("REFERENCE-PAIR")
 @pytest.mark.parametrize(
     ("north", "pair", "gone", "stays"),
     [

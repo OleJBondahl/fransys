@@ -34,7 +34,7 @@ def _placed_tags() -> tuple[list[Any], list[Any]]:
     conventions = house()
     problem, _ = build(model, kit, conventions, LIBRARY)
     layout = solve(problem, drawn_options(model, kit, problem, conventions))
-    tag = {f.id: items(model)[f.item].tag for f in functions(model).values()}
+    tag = {f.id: getattr(items(model)[f.item].tag, "text", None) for f in functions(model).values()}
     tag_of = {symbol_key(model, f): tag[f] for f in leads(kit)}
     placed = [p for page in layout.placement.pages for p in page.placed]
     by_id = sorted(leads(kit), key=lambda f: natural_key(render_id(f)))

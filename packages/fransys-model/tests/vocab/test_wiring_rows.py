@@ -12,7 +12,7 @@ from plant import Plant
 from fransys_model.derive import rail_row
 from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import dumps, from_data, loads, make_id, to_data
-from fransys_model.vocab import Port, Rail, RowSpec, SupplySystem, WireRowHint, WiringRow, facets_of, supply_rail_row
+from fransys_model.vocab import Rail, RowSpec, SupplySystem, Terminal, WireRowHint, WiringRow, facets_of, supply_rail_row
 from fransys_model.vocab.wiring_rows import control_of
 
 _M = ConductorMark
@@ -108,12 +108,12 @@ def test_a_hint_freezes_beside_its_conductor_and_survives_the_data_round_trip() 
 
 
 def test_a_port_carries_the_source_row_its_template_states() -> None:
-    """Fails if `instantiate` stops copying `PortTemplate.source_row` to the `Port`."""
+    """Fails if `instantiate` stops copying `TerminalTemplate.source_row` to the `Terminal`."""
     bundle = relay_part_bundle()
     stated = dataclasses.replace(bundle.port_templates[0], source_row=WiringRow.AC_L2)
     bundle = dataclasses.replace(bundle, port_templates=(stated, *bundle.port_templates[1:]))
     records = instantiate(bundle, ("items", "k1"))
-    sourced = {p.name: p.source_row for p in records if isinstance(p, Port)}
+    sourced = {p.name: p.source_row for p in records if isinstance(p, Terminal)}
     assert sourced[stated.name] is WiringRow.AC_L2
     assert {v for k, v in sourced.items() if k != stated.name} == {None}
 
@@ -127,7 +127,7 @@ def test_every_row_name_is_its_value(row: WiringRow) -> None:
 def test_a_stored_text_holds_source_row_as_null_and_writes_back_byte_identical() -> None:
     """Fails if a `None` `source_row` is left out: canonical JSON writes every value (R2299)."""
     stored = (Path(__file__).resolve().parent.parent / "golden" / "cabinet.json").read_text(encoding="utf-8")
-    assert '"schema_version": 42' in stored
+    assert '"schema_version": 45' in stored
     assert '"source_row": null' in stored
     assert dumps(loads(stored)) == stored
 
@@ -140,7 +140,7 @@ def test_a_port_with_a_source_row_writes_the_key_and_reads_it_back() -> None:
     text = dumps(plant.model())
     assert text.count('"source_row": "AC_L2"') == 1
     loaded = loads(text).tables["port"][port]
-    assert isinstance(loaded, Port)
+    assert isinstance(loaded, Terminal)
     assert loaded.source_row is WiringRow.AC_L2
     assert dumps(loads(text)) == text
 

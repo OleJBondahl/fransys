@@ -7,11 +7,7 @@ above `vocab`; the text key itself is the kernel's `natural_key` (NUMBER-SORT K7
 
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
-from fransys_model.derive.designation import (
-    function_designation,
-    item_designation,
-    port_designation,
-)
+from fransys_model.derive.designation import item_designation, port_designation
 from fransys_model.derive.designation_label import terminal_of
 from fransys_model.derive.document_sets import set_context
 from fransys_model.derive.facts.children import child_items
@@ -35,15 +31,15 @@ from fransys_model.kernel import (
     digest_cached,
     natural_key,
 )
-from fransys_model.layout import DrawingSet, FrameCell, OrderHint, Page, layout_of, page_slice
+from fransys_model.layout import DrawingSet, FrameCell, KeepTogether, OrderHint, Page, PageBreak, layout_of, page_slice
 from fransys_model.vocab.enums import SubjectKind
-from fransys_model.vocab.tables import aspect_nodes, conductors, functions, items, ports
+from fransys_model.vocab.tables import aspect_nodes, conductors, functions, items, terminals
 from fransys_model.vocab.tables import units as units_table
-lazy from fransys_model.derive.rows_drawn import ConductorEnd, MateEnd
+lazy from fransys_model.derive.rows_drawn import ConductorEnd
 lazy from fransys_model.derive.rows_series_parallel import SeriesRowPart
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Function, Item, Port, Unit
+lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -123,16 +119,16 @@ def _function_key(model: Model, function: Id[Function]) -> NaturalKey:
     return natural_key(function_order_text(model, function))
 
 
-def _function_rank(model: Model, key: Id[Function] | Id[Port]) -> tuple[NaturalKey, NaturalKey, tuple[Any, ...]]:
+def _function_rank(model: Model, key: Id[Function] | Id[Terminal]) -> tuple[NaturalKey, NaturalKey, tuple[Any, ...]]:
     tie = ladder_key(model, key)[3]
     as_function = cast("Id[Function]", key)
     if has_function(model, as_function):
         return _function_key(model, as_function), natural_key(""), tie
-    port = cast("Id[Port]", key)
+    port = cast("Id[Terminal]", key)
     return _function_key(model, cast("Id[Function]", port_function(model, port))), natural_key(port_name(model, port)), tie
 
 
-def functions_in_order(model: Model, keys: Iterable[Id[Function] | Id[Port]]) -> tuple[Id[Function] | Id[Port], ...]:
+def functions_in_order(model: Model, keys: Iterable[Id[Function] | Id[Terminal]]) -> tuple[Id[Function] | Id[Terminal], ...]:
     """Function keys (or a pin view's port) in `function_order_text` order, a port by its name; the authoring key ends a full tie."""
     return tuple(sorted(keys, key=lambda key: _function_rank(model, key)))
 
@@ -154,7 +150,7 @@ def blocks_in_print_order(model: Model, pairs: Iterable[_Block], *, cabled: set[
 
 def location_key(model: Model, node: Id[AspectNode]) -> tuple[NaturalKey, str]:
     """A `+` location's drawing-set order: its label in natural order, then the label (PAGE-02)."""
-    label = aspect_nodes(model)[node].label
+    label = aspect_nodes(model)[node].label.text
     return natural_key(label), label
 
 
@@ -173,25 +169,25 @@ def units_in_order(model: Model, units: Iterable[Id[Unit]]) -> tuple[Id[Unit], .
     return tuple(sorted(units, key=lambda unit: (unit_designation_key(model, unit), units_table(model)[unit].key)))
 
 
-def throw_key(model: Model, port: Id[Port]) -> NaturalKey:
+def throw_key(model: Model, port: Id[Terminal]) -> NaturalKey:
     """A throw's place at its common: its marking in natural order (`B2` before `B10`); one function's port names are distinct."""
     return natural_key(port_name(model, port))
 
 
-def port_designation_key(model: Model, port: Id[Port], *, unit: Id[Unit] | None = None) -> NaturalKey:
+def port_designation_key(model: Model, port: Id[Terminal], *, unit: Id[Unit] | None = None) -> NaturalKey:
     """`natural_key` of `port`'s printed designation: the one spelling of "ports by designation"."""
     return natural_key(port_designation(model, port, unit=unit))
 
 
-def port_groups_in_order(model: Model, groups: Iterable[Iterable[Id[Port]]]) -> tuple[tuple[Id[Port], ...], ...]:
-    """Port groups in authored order: each group's ports, then the groups, by the ports' authoring keys; no Id orders them."""
-    inner = (tuple(sorted(g, key=lambda p: ports(model)[p].key)) for g in groups)
-    return tuple(sorted(inner, key=lambda g: tuple(ports(model)[p].key for p in g)))
+def port_groups_in_order(model: Model, groups: Iterable[Iterable[Id[Terminal]]]) -> tuple[tuple[Id[Terminal], ...], ...]:
+    """Terminal groups in authored order: each group's ports, then the groups, by the ports' authoring keys; no Id orders them."""
+    inner = (tuple(sorted(g, key=lambda p: terminals(model)[p].key)) for g in groups)
+    return tuple(sorted(inner, key=lambda g: tuple(terminals(model)[p].key for p in g)))
 
 
-def first_terminal_port(model: Model, terminal_ports: Iterable[Id[Port]]) -> Id[Port]:
+def first_terminal_port(model: Model, terminal_ports: Iterable[Id[Terminal]]) -> Id[Terminal]:
     """The port a terminal function's tag names: the internal side first, then the port name."""
-    return min(terminal_ports, key=lambda port: (not is_internal_port(model, port), ports(model)[port].name))
+    return min(terminal_ports, key=lambda port: (not is_internal_port(model, port), terminals(model)[port].name))
 
 
 def in_designation_order(model: Model, listed: Iterable[Id[Item]]) -> tuple[Id[Item], ...]:
@@ -204,14 +200,14 @@ def terminals_in_order(model: Model, facets: Mapping[Id[Item], TerminalFacet]) -
     return tuple(sorted(facets, key=lambda t: (natural_key(facets[t].group), facets[t].index, items(model)[t].key)))
 
 
-def bom_sort_key(model: Model, item: Id[Item]) -> tuple[int, NaturalKey, str, int]:
+def bom_sort_key(model: Model, item: Id[Item]) -> tuple[NaturalKey, str, int]:
     """Sort key for one item within a `bom_lines` line's `designations`.
 
-    A terminal with a parent sorts `(0, its strip's item_designation, its own group, its own
+    A terminal with a parent sorts `(its strip's item_designation, its own group, its own
     index)`: by strip, then group, then index. `group`/`index` come straight off the
     `TerminalFacet`, never re-parsed from rendered text, so `"L1:10"` sorts after `"L1:2"`. Any
-    other item sorts
-    `(1, natural_key(its own item_designation), "", 0)`: digit runs by value (`-K2`, `-K10`).
+    other item sorts `(natural_key(its own item_designation), "", 0)`: digit runs by value
+    (`-K2`, `-K10`).
 
     Raises:
         SchemaError: as `item_designation`.
@@ -219,8 +215,8 @@ def bom_sort_key(model: Model, item: Id[Item]) -> tuple[int, NaturalKey, str, in
     record = items(model).get(item)
     t = terminal_of(model, item)
     if record is not None and record.parent is not None and t is not None:
-        return (0, designation_key(model, record.parent), t.group, t.index)
-    return (1, designation_key(model, item), "", 0)
+        return (designation_key(model, record.parent), t.group, t.index)
+    return (designation_key(model, item), "", 0)
 
 
 def plc_racks(model: Model) -> frozenset[Id[Item]]:
@@ -238,7 +234,7 @@ def plc_module_key(module: Item) -> ModuleKey:
     The tag is the module's own designation without any block prefix, so renaming a function
     block never moves it (model-0259). The authoring key only breaks a tie.
     """
-    return position_rank(module), natural_key(module.tag or ""), module.key
+    return position_rank(module), natural_key("" if module.tag is None else module.tag.text), module.key
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -310,16 +306,11 @@ def series_part_key(part: SeriesRowPart) -> NaturalKey:
 def _local_designation(model: Model, record: object, unit: Id[Unit] | None) -> NaturalKey:
     """`natural_key` of the designation `record` prints in `unit`'s own document, else of `""`.
 
-    A record names a `port`, a `function` or a `harness`; one that names none, or an item that
-    prints none, keys as the empty text.
+    A record that names no `port`, or an item that prints none, keys as the empty text.
     """
     try:
         if (port := getattr(record, "port", None)) is not None:
             return port_designation_key(model, port, unit=unit)
-        if (function := getattr(record, "function", None)) is not None:
-            return natural_key(function_designation(model, function, unit=unit))
-        if (harness := getattr(record, "harness", None)) is not None:
-            return natural_key(item_designation(model, harness, unit=unit))
     except SchemaError:  # an item that prints no designation: the numbering finding names it
         pass
     return natural_key("")
@@ -373,19 +364,17 @@ def placement_key(model: Model, page: Id[Page], cell: FrameCell) -> tuple[int, i
     return layout_of(model, DrawingSet)[placed.drawing_set].number, placed.number, cell.column, cell.row
 
 
-def stub_far_order(model: Model, ends: Iterable[ConductorEnd | MateEnd]) -> list[ConductorEnd | MateEnd]:
+def stub_far_order(model: Model, ends: Iterable[ConductorEnd]) -> list[ConductorEnd]:
     """A stub's ends in print order: a conductor end before a mate end (S3), the far and near ports' printed designations, then the key (R1581).
 
     The first end is the one a pin names its line and carrier by: `cut_lines` and `far_port` read it.
     """
-    return sorted(
-        ends, key=lambda e: (isinstance(e, MateEnd), port_designation_key(model, e.far), port_designation_key(model, e.port), _end_key(model, e))
-    )
+    return sorted(ends, key=lambda e: (port_designation_key(model, e.far), port_designation_key(model, e.port), _end_key(model, e)))
 
 
-def _end_key(model: Model, end: ConductorEnd | MateEnd) -> tuple[str, ...]:
+def _end_key(model: Model, end: ConductorEnd) -> tuple[str, ...]:
     """A conductor end's own key, a mate end's mate id."""
-    return (end.mate.value,) if isinstance(end, MateEnd) else conductors(model)[end.conductor].key
+    return conductors(model)[end.conductor].key
 
 
 def cores_in_lane_order(model: Model, index: Mapping[Id[Conductor], int], found: Iterable[Id[Conductor]]) -> list[Id[Conductor]]:
@@ -393,8 +382,8 @@ def cores_in_lane_order(model: Model, index: Mapping[Id[Conductor], int], found:
     return sorted(found, key=lambda c: (index.get(c, 0), ladder_key(model, c)))
 
 
-def order_hint_key(hint: OrderHint) -> AuthoringKey:
-    """An order hint's place in a list: its authoring key (model-0366)."""
+def order_hint_key(hint: OrderHint | PageBreak | KeepTogether) -> AuthoringKey:
+    """An order hint's or page break's place in a list: its authoring key (model-0366)."""
     return hint.key
 
 

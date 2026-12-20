@@ -255,7 +255,6 @@ def test_the_marker_names_the_pin_it_stands_at():
 
 def test_the_options_carry_geometry_for_the_placement_strings_and_no_colours():
     o = core_options()
-    assert o.box_columns is True
     assert not o.marker_boxes  # layout-0305: symdef data, passed in, never typed in the core
     assert "colours" not in {f.name for f in dataclasses.fields(Options)}
 
@@ -303,17 +302,17 @@ def test_every_orientation_has_a_json_form_that_reads_back(orient):
 
 
 def test_options_without_conventions_raises():
-    with pytest.raises(TypeError, match="tag_stagger"):
+    with pytest.raises(TypeError, match="label_gap"):
         Options()  # ty: ignore[missing-argument]  # the missing value must fail loudly
 
 
-@pytest.mark.parametrize("name", ["tag_stagger", "driver_first", "arrow_sides", "marker_facing"])
+@pytest.mark.parametrize("name", ["driver_first", "arrow_sides", "marker_facing", "marker_moved"])
 def test_options_without_a_convention_raises(name):
     given: dict[str, Any] = {
-        "tag_stagger": True,
         "driver_first": True,
         "arrow_sides": ("E", "W"),
         "marker_facing": {"E": "R0"},
+        "marker_moved": frozenset(),
     }
     del given[name]
     with pytest.raises(TypeError, match=name):

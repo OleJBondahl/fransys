@@ -18,7 +18,7 @@ _FRAME = 12.8  # the frame's right edge, from the page's right, in points
 _TOP = 20  # a table's top rule lies below this margin; the frame's top ticks do not
 _EPS = 0.3  # a glyph box may touch a rule by this much
 _STRIP = "X_STRIP_LONG_NAME_FEEDBACK_VALVES_OPEN_LIMIT_SWITCH"
-_DEVICE = "KVALVE-FEEDBACK-OPEN-LIMIT-SWITCH-EXTRA-LONG-TOKEN"
+_DEVICE = "KVALVEFEEDBACKOPENLIMITSWITCHEXTRALONGTOKEN"
 
 Box = tuple[float, float, float, float]
 
@@ -29,7 +29,7 @@ def _pdf(root: Path) -> Path:
     cabinet = d.location("C1", "Cabinet")
     strip = d.terminal_strip(_STRIP, "DEMO-TB-2.5", 6, location=cabinet)
     for number in range(1, 4):
-        relay = d.device(f"{_DEVICE}-{number}", "DEMO-RLY-2CO-24", location=cabinet)
+        relay = d.device(f"{_DEVICE}{number}", "DEMO-RLY-2CO-24", location=cabinet)
         fr.series(relay["A1"], strip[number].outer, wire=(BU, 0.5))
         fr.series(relay["A2"], strip[number + 3].outer, wire=(BU, 0.5))
     document = cabinet_document(cabinet)
@@ -89,7 +89,7 @@ def test_a_long_label_stays_inside_the_table_and_its_rules(tmp_path: Path) -> No
     """No glyph of the list lies past the table's right rule or on a column rule."""
     width, glyphs, rules = _list_page(_pdf(tmp_path))
     assert rules
-    assert "LIMIT-SWITCH" in "".join(char for _, char in glyphs)
+    assert "LIMITSWITCH" in "".join(char for _, char in glyphs)
     assert "".join(_stray(glyphs, rules, width)) == ""
 
 

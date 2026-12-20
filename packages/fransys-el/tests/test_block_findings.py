@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import cable_models as cm
 import pytest
-from fransys_el import block_wire_findings
+from fransys_el import block_wire_findings, cable_text_findings
 
 from fransys_layout import CableLayout
 from fransys_model.derive.cable_drawing import block_cables
@@ -117,3 +117,21 @@ def test_a_link_row_with_no_cable_raises(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr("fransys_el.block_findings.row_links", lambda *_: (core.conductor,))
     with pytest.raises(ModelError, match="has no cable"):
         block_wire_findings(built.frozen, built.layout)
+
+
+@pytest.mark.parametrize("name", sorted(cm.MODELS))
+def test_a_block_printing_its_derive_texts_has_no_printed_text_finding(name: str) -> None:
+    built = cm.MODELS[name]()
+    assert cable_text_findings(built.frozen, built.layout) == ()
+
+
+def test_a_changed_cable_heading_and_core_text_are_each_a_printed_text_finding() -> None:
+    built = cm.flat()
+    key, block = _first(built)
+    wires = (replace(block.wires[0], text="WRONG"), *block.wires[1:])
+    boxes = (replace(block.boxes[0], heading="-W9, 1 mm"), *block.boxes[1:])
+    layout = CableLayout(blocks=frozendict({**built.layout.blocks, key: replace(block, wires=wires, boxes=boxes)}))
+    found = cable_text_findings(built.frozen, layout)
+    assert [f.code for f in found] == ["PRINTED_TEXT_WRONG", "PRINTED_TEXT_WRONG"]
+    assert "cable heading '-W9, 1 mm'" in found[0].message
+    assert "core text 'WRONG'" in found[1].message

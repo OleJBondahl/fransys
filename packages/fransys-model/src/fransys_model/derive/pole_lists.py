@@ -16,12 +16,12 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from fransys_model.kernel import Id
-    from fransys_model.vocab.templates import PortTemplate
+    from fransys_model.vocab.templates import TerminalTemplate
 
 __all__ = ["function_poles", "poles_of"]
 
 
-def poles_of(model: Model, own: Iterable[Id[PortTemplate]]) -> tuple[Pole, ...]:
+def poles_of(model: Model, own: Iterable[Id[TerminalTemplate]]) -> tuple[Pole, ...]:
     """The poles of a function whose port templates are `own`, in pole order."""
     templates = [port_templates(model)[t] for t in own]
     if not templates:

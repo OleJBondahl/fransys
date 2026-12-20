@@ -5,10 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .cut_ledger import copy_nets
-
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from .cut_pack import Pack
     from .flow_values import Block, BlockList, Column, Fan, FlowGraph, Seat
@@ -35,6 +33,13 @@ class Item:
     tail: int
     seat: Seat
     rise: int = 0
+    row: int = 0  # the measured row the rise was read in
+    together_key: str | None = None  # the together set that holds one of its symbols (`column_items`)
+
+    @property
+    def together(self) -> str | None:
+        """The key the cut keeps in one row: the block of a whole block's item, else its together set."""
+        return self.block if self.whole else self.together_key
 
     @property
     def bare(self) -> bool:
@@ -56,7 +61,6 @@ class Boundary:
     pairs: int
     fans: tuple[str, ...]
     nets: tuple[str, ...]
-    copies: int = 0
 
 
 def with_wires(height: int, options: Options) -> int:
@@ -69,15 +73,18 @@ def item_height(column: Column, options: Options) -> int:
     return with_wires(column.height, options)
 
 
-def column_items(unit: BlockList, flow: FlowGraph, options: Options, packed: Mapping[str, Pack]) -> tuple[Item, ...]:
-    """The unit's items over a given pack: stage 4's, or the pack stage 7 widened."""
+def column_items(
+    unit: BlockList, flow: FlowGraph, options: Options, packed: Mapping[str, Pack], together: Sequence[tuple[str, frozenset[str]]] = ()
+) -> tuple[Item, ...]:
+    """The unit's items over a given pack: stage 4's, or the pack stage 7 widened; `together` names the symbol sets kept in one row."""
     columns = {c.id: c for c in flow.columns}
     out: list[Item] = []
     for b in unit.blocks:
         if b.seat != "none" and not b.columns:
-            out.append(_bare_item(b, packed))
+            out.append(_bare_item(b, packed, _group({b.anchor}, together)))
         for i, col in enumerate(b.columns):
             height = item_height(columns[col], options)
+            syms = {c.sym for lane in columns[col].lanes for c in lane.cells}
             out.append(
                 Item(
                     b.id,
@@ -87,12 +94,17 @@ def column_items(unit: BlockList, flow: FlowGraph, options: Options, packed: Map
                     b.forced_break_before and i == 0,
                     *packed[col],
                     seat="none",
+                    together_key=_group(syms, together),
                 )
             )
     return tuple(out)
 
 
-def _bare_item(b: Block, packed: Mapping[str, Pack]) -> Item:
+def _group(syms: Iterable[str | None], together: Sequence[tuple[str, frozenset[str]]]) -> str | None:
+    return next((name for name, members in together if not members.isdisjoint(syms)), None)
+
+
+def _bare_item(b: Block, packed: Mapping[str, Pack], group: str | None) -> Item:
     """A seated column-less card is one whole item named by its box (layout-0288)."""
     box = b.anchor or ""
     return Item(
@@ -103,6 +115,7 @@ def _bare_item(b: Block, packed: Mapping[str, Pack]) -> Item:
         forced_break_before=b.forced_break_before,
         **packed[box]._asdict(),
         seat=b.seat,
+        together_key=group,
     )
 
 
@@ -133,15 +146,14 @@ class _Tally:
     """Per boundary: counts and names of what a cut there crosses."""
 
     def __init__(self, size: int) -> None:
-        self.counts = {k: [0] * size for k in ("arrows", "tags", "pairs", "copies")}
+        self.counts = {k: [0] * size for k in ("arrows", "tags", "pairs")}
         self.fans: list[list[str]] = [[] for _ in range(size)]
         self.nets: list[list[str]] = [[] for _ in range(size)]
 
-    def add(self, span: tuple[int, int] | None, name: str, *, pair: bool, copy: bool) -> None:
+    def add(self, span: tuple[int, int] | None, name: str, *, pair: bool) -> None:
         for b in range(*(span or (0, 0))):
             self.counts["tags" if pair else "arrows"][b] += 1
             self.counts["pairs"][b] += int(pair)
-            self.counts["copies"][b] += int(copy)
             (self.nets if pair else self.fans)[b].append(name)
 
 
@@ -154,17 +166,16 @@ def boundaries(
     seq: Sequence[Item],
     flow: FlowGraph,
     blocks: Mapping[str, Block],
-    copyable: frozenset[str] = frozenset(),
 ) -> tuple[Boundary, ...]:
     """What a cut after each position crosses; a two-pin net is a tag, any other trunk an arrow."""
     pos = positions(seq, blocks)
     tally = _Tally(len(seq))
     for fan in flow.fans:
         name = ref_name(fan)
-        tally.add(_span(fan_columns(fan), pos), name, pair=is_pair(fan), copy=bool(copy_nets(fan, copyable)))
+        tally.add(_span(fan_columns(fan), pos), name, pair=is_pair(fan))
     for link in flow.cross_links:
         ends = [a.column or a.pin.sym for a in link.ends]
-        tally.add(_span(ends, pos), link.net, pair=True, copy=False)
+        tally.add(_span(ends, pos), link.net, pair=True)
     c = tally.counts
     return tuple(
         Boundary(
@@ -173,7 +184,6 @@ def boundaries(
             c["pairs"][b],
             tuple(tally.fans[b]),
             tuple(tally.nets[b]),
-            c["copies"][b],
         )
         for b in range(len(seq) - 1)
     )
@@ -181,6 +191,5 @@ def boundaries(
 
 def cut_cost(b: Boundary, options: Options, *, page: bool) -> float:
     """Q cost of a cut; a page cut through a two-pin net is a P2 pair and costs a violation."""
-    arrows = b.arrows - (b.copies if page else 0)
-    q = options.w_ref * (options.w_arrow * arrows + options.w_tag * b.tags)
+    q = options.w_ref * (options.w_arrow * b.arrows + options.w_tag * b.tags)
     return q + (options.w_violation * b.pairs if page else 0.0)

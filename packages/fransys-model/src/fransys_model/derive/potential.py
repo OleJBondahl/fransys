@@ -7,9 +7,9 @@ from fransys_model.derive.facts.net_facts import is_earth_net, net_potential
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.elecdef import Current
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
-from fransys_model.vocab.tables import nets, supply_systems
+from fransys_model.vocab.tables import nodes, supply_systems
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Port
+lazy from fransys_model.vocab.core import Terminal
 lazy from fransys_model.vocab.supply_system import Rail
 
 _PE_KEY = (5, Decimal(0))
@@ -33,7 +33,7 @@ def _ranked(model: Model) -> frozendict[str, tuple[int, Current | None]]:
     for supply in supply_systems(model).values():
         for potential, rail in supply.rails.items():
             found.setdefault(potential, (_order_key(supply.current, rail), supply.current))
-    for net in nets(model):
+    for net in nodes(model):
         if is_earth_net(model, net) and (potential := net_potential(model, net)) is not None:
             found[potential] = (_PE_KEY, None)
     order = sorted(found, key=lambda potential: (found[potential][0], potential))
@@ -41,10 +41,10 @@ def _ranked(model: Model) -> frozendict[str, tuple[int, Current | None]]:
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def _earthed(model: Model) -> frozendict[Id[Port], str]:
+def _earthed(model: Model) -> frozendict[Id[Terminal], str]:
     """Each port on the physical net of a PE net, with that net's potential (earth is no rail)."""
-    found: dict[Id[Port], str] = {}
-    for net, declared in nets(model).items():
+    found: dict[Id[Terminal], str] = {}
+    for net, declared in nodes(model).items():
         potential = net_potential(model, net)
         if is_earth_net(model, net) and potential is not None:
             for port in declared.ports:
@@ -53,7 +53,7 @@ def _earthed(model: Model) -> frozendict[Id[Port], str]:
     return frozendict(found)
 
 
-def _carried(model: Model, port: Id[Port]) -> str | None:
+def _carried(model: Model, port: Id[Terminal]) -> str | None:
     """The ranked potential `port` carries: its own net's, else the closure's, else earth's."""
     ranked = _ranked(model)
     own = {net_potential(model, net) for net in build_indexes(model).nets_by_port.get(port, ())}
@@ -65,7 +65,7 @@ def _carried(model: Model, port: Id[Port]) -> str | None:
     return None
 
 
-def port_potential_rank(model: Model, port: Id[Port]) -> int | None:
+def port_potential_rank(model: Model, port: Id[Terminal]) -> int | None:
     """The rank of the potential `port` carries in service: smaller is drawn higher up, else `None`.
 
     The order comes from the supply's declared facts, never from a rail's name: AC rails with a
@@ -82,7 +82,7 @@ def port_potential_rank(model: Model, port: Id[Port]) -> int | None:
     return None if potential is None else _ranked(model)[potential][0]
 
 
-def port_potential_current(model: Model, port: Id[Port]) -> Current | None:
+def port_potential_current(model: Model, port: Id[Terminal]) -> Current | None:
     """The current, AC or DC, of the supply behind `port_potential_rank`'s potential.
 
     `None` when the port has no rank, and for protective earth, which belongs to no supply.

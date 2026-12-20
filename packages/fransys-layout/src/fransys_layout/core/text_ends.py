@@ -10,13 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import NaturalKey
-
 from .arrow_reserve import arrow_rows, leg_fit, leg_rows
 from .band import abut as band_abut
-from .band import lane_line, lane_span
-from .clearance import Keep, footprint_keeps
-from .cut_drawn import cut_stands, mating_stands
+from .band import lane_line, lane_span, split_stand
+from .clearance import Keep, KeepKind, footprint_keeps
+from .cut_drawn import cut_splits, cut_stands
 from .cut_end_rooms import laned_stub, pole_of
 from .errors import CoreError
 from .geometry import sized, tag_lines_of, tagged
@@ -32,10 +30,9 @@ if TYPE_CHECKING:
 
     from .arrow_reserve import ArrowEnds
     from .flow_values import CutResult, Fan
-    from .outputs import Placed, Placement, Trunk
+    from .outputs import Placed, Placements, Trunk
     from .values import XY, Options, Orientation, PlacementProblem, Ref, RefEnd, Side, Size
 
-Key = NaturalKey
 PinAt = tuple[int, int, int, "Orientation"]
 
 
@@ -64,7 +61,9 @@ class MarkEnv:
     bands: Mapping[int, tuple[tuple[int, int], ...]] = field(default_factory=dict)  # by page, the solved row bands
     ranks: Mapping[str, int] = field(default_factory=dict)  # a symbol -> its rank; no id text decides an order (RANK-INVARIANCE)
     columns: Mapping[str, tuple[int, ...]] = field(default_factory=dict)  # a column or hub id -> the ranks of its symbols, in cell order
-    mating: Mapping[PinRef, PinRef] = field(default_factory=dict)  # a mated pin -> the mating port its stub stands at
+    splits: Mapping[PinRef, bool] = field(
+        default_factory=dict
+    )  # a mixed pin with no free side, off every fan -> true where its wire turns at the dot
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,14 +75,13 @@ class Stand:
     side: Side  # the side the marker's box lies on: the turn `Options.marker_facing` gives it
     band: tuple[int, int] | None = None  # the row band a pin's marker box stays in (R1333)
     span: int = 0  # the G from the arrow's lane to the last lane below it at its end: the flag stretches over it (BUNDLE-ARROW)
-    mating: bool = False  # the stub stands at its pin's mating port: it stays there, off the wire side
     blocked: bool = (
         False  # True: the lane end stands where a wire it cannot cross stops it (Trunk.blocked); a marker placed there is MARKER_STOOD_BLOCKED
     )
     stood: bool = True  # False: the lane end found no stand at placement (Trunk.stood); the marker is MARKER_UNPLACED (layout-0507)
 
 
-def mark_env(cut: CutResult, placement: Placement, problem: PlacementProblem, options: Options) -> MarkEnv:
+def mark_env(cut: CutResult, placement: Placements, problem: PlacementProblem, options: Options) -> MarkEnv:
     """The lookups of one run; a pin, trunk or column is found by its id."""
     pins, trunks = {}, {}
     for pg in placement.pages:
@@ -117,7 +115,7 @@ def mark_env(cut: CutResult, placement: Placement, problem: PlacementProblem, op
         fans,
         cut.spec.leads,
         {(r.sym, r.pin): n.id for n in problem.nets for r in n.pins},
-        cut_stands(problem, cut),
+        (stands := cut_stands(problem, cut)),
         rows,
         {pg.page: pg.placed for pg in placement.pages},
         arrowed,
@@ -125,20 +123,20 @@ def mark_env(cut: CutResult, placement: Placement, problem: PlacementProblem, op
         bands={pg.page: pg.bands for pg in placement.pages},
         ranks=ranks,
         columns=columns,
-        mating=mating_stands(problem),
+        splits=cut_splits(stands, cut),
     )
 
 
 def pin_keeps(env: MarkEnv) -> dict[int, list[Keep]]:
     """By page, a point Keep per pin and a segment Keep per lead, owned by its net, and each footprint, owned by its symbol (R845, R920)."""
-    out = {pg: [*(Keep("", p.footprint, "footprint", p.sym) for p in ps), *body_keeps(ps)] for pg, ps in env.placed.items()}
+    out = {pg: [*(Keep("", p.footprint, KeepKind.FOOTPRINT, p.sym) for p in ps), *body_keeps(ps)] for pg, ps in env.placed.items()}
     for (sym, pin), (page, x, y, orient) in env.pins.items():
         if (net := env.pin_net.get((sym, pin))) is None:
             continue
         if PinRef(sym, pin) in env.leads:
             (x1, y1) = step_out(env.sides[(sym, pin, orient)], x, y, env.options.wiring_grid)
             out.setdefault(page, []).append(
-                Keep("", Box(min(x, x1), min(y, y1), abs(x1 - x), abs(y1 - y)), "wire", net, None, None, ((x, y), (x1, y1)))
+                Keep("", Box(min(x, x1), min(y, y1), abs(x1 - x), abs(y1 - y)), KeepKind.WIRE, net, None, None, ((x, y), (x1, y1)))
             )
         else:
             out.setdefault(page, []).extend(footprint_keeps([("", net)], Box(x, y, 0, 0)))
@@ -168,10 +166,11 @@ def stood_at(env: MarkEnv, pin: PinRef) -> PinRef:
     return (env.stands[pin][placed[3]] if placed is not None and pin in env.stands else None) or pin
 
 
-def _stood_for(env: MarkEnv, pin: PinRef, ref: Ref) -> tuple[PinRef, bool]:
-    """The pin `ref`'s marker at `pin` stands at, and whether that is the mating port: a stub at a pin in `env.mating`."""
-    at_mate = pin in env.mating and kind_of(ref) is RefKind.STUB
-    return (env.mating[pin], True) if at_mate else (stood_at(env, pin), False)
+def _past_dot(env: MarkEnv, xy: PinRef, pin: PinRef, kind: RefKind, side: Side) -> tuple[int, int]:
+    """How far a stub at a split pin stands out past the dot of its wire, else (0, 0) (REF-AT-SPLIT)."""
+    if xy != pin or kind is not RefKind.STUB or pin not in env.splits:
+        return 0, 0
+    return split_stand(env.options, side, (pin, "stub"), turns=env.splits[pin])[1]
 
 
 def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
@@ -179,8 +178,7 @@ def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
 
     A mixed pin on a free-sided symbol stands at the pin `env.stands` names for its orientation: the end stays `pin`.
     """
-    # KI-1098: at mated plug pins the tag box and the stub box print over each other (TEXT-KEEPS)
-    xy, at_mate = _stood_for(env, pin, ref)
+    xy = stood_at(env, pin)
     if (xy.sym, xy.pin) not in env.pins:
         msg = f"marks: {who(ref)} has no placed pin {xy.sym}.{xy.pin}"
         raise CoreError(msg)
@@ -190,10 +188,11 @@ def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
         raise CoreError(msg)
     side = env.sides[(xy.sym, xy.pin, orient)]
     x, y = step_out(side, x, y, env.options.wiring_grid if xy in env.leads else 0)
-    stand = abut(env.options, side, x, y, (pin, str(kind_of(ref))))
+    dx, dy = _past_dot(env, xy, pin, kind_of(ref), side)
+    stand = abut(env.options, side, x + dx, y + dy, (pin, str(kind_of(ref))))
     feet = next((p.footprint for p in env.placed.get(page, ()) if p.sym == xy.sym), None)
     band = None if feet is None else next((b for b in env.bands.get(page, ()) if b[0] <= feet.y < b[1]), None)
-    return replace(stand, band=band, mating=at_mate)
+    return replace(stand, band=band)
 
 
 def _trunk_of(env: MarkEnv, fan: str, end: RefEnd, ref: Ref) -> tuple[Trunk, ...]:
@@ -301,5 +300,5 @@ def end_stand(env: MarkEnv, ref: Ref, end: RefEnd, index: int) -> Stand:
             return arrow_stand(env, ref, end, index)
         case RefKind.TAG:  # a tag end stands at the pin stage 4 named for it
             return pin_stand(env, _named(ref, end), end.page, ref)
-        case RefKind.COPY | RefKind.STUB | RefKind.STAR:
+        case RefKind.COPY | RefKind.STUB:
             return pinned_stand(env, ref, end)

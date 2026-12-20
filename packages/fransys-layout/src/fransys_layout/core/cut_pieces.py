@@ -12,24 +12,31 @@ from typing import TYPE_CHECKING
 from fransys_model.kernel import UnionFind
 
 from .errors import CoreError
-from .flow_values import facing, one_net
+from .flow_values import lane_pair, one_net
 from .values import PinRef, RefKind
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Hashable, Iterable, Mapping, Sequence
 
     from .flow_values import Attach, Cell, Fan, FlowGraph
+    from .sym_values import Sym
     from .values import Ref
 
-__all__ = ("fan_pins", "hole_pin", "join", "joined", "key", "pairs", "split", "through", "trunked")
+__all__ = ("fan_pins", "hole_pin", "join", "joined", "key", "pairs", "split", "through", "tied", "trunked")
 
 type Pair = tuple[PinRef, PinRef]
 _PAIR = 2
 
 
-def fan_pins(fans: Iterable[Fan]) -> dict[PinRef, set[PinRef]]:
-    """The pins of the fan each fan pin stands on."""
-    return {a.pin: {b.pin for b in (*f.drivers, *f.legs)} for f in fans for a in (*f.drivers, *f.legs)}
+def tied(symbols: Iterable[Sym]) -> list[tuple[PinRef, ...]]:
+    """The pins each symbol ties into one node (its ports tied through its body), the one home of the node list."""
+    return [tuple(PinRef(s.id, p) for p in node) for s in symbols for node in s.nodes if len(node) > 1]
+
+
+def fan_pins(fans: Iterable[Fan], nodes: Iterable[Sequence[PinRef]]) -> dict[PinRef, set[PinRef]]:
+    """The pins of the fan each fan pin stands on: a pin of the fan, or one tied to it in a node (`tied`)."""
+    mates = {p: n for n in nodes for p in n}
+    return {a.pin: {m for b in (*f.drivers, *f.legs) for m in (b.pin, *mates.get(b.pin, ()))} for f in fans for a in (*f.drivers, *f.legs)}
 
 
 def key(pin: PinRef) -> str:
@@ -46,7 +53,7 @@ def joined(pairs_: Iterable[Pair]) -> UnionFind[str]:
 
 
 def _components(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind[str], *, linked: bool) -> list[list[PinRef]]:
-    """The placed pins of `group` in one drawn piece; a model link or mate group also joins its pins by a row of a page (CL1, R676).
+    """The placed pins of `group` in one drawn piece; a model link group also joins its pins by a row of a page (CL1, R676).
 
     A symbol's body joins nothing: each side of a terminal is its own conductor.
     """
@@ -105,7 +112,7 @@ def through(cells: Sequence[Cell], net_of: Mapping[PinRef, str]) -> list[Pair]:
 
 def _laned(cells: Sequence[Cell], net_of: Mapping[PinRef, str]) -> list[list[PinRef]]:
     """The pin pairs a lane joins on its page: through a cell, and the lane wire between two consecutive cells."""
-    between = [pair for a, b in pairwise(cells) if (pair := facing(a, b)) and one_net(pair, net_of)]
+    between = [pair for a, b in pairwise(cells) if not isinstance(pair := lane_pair(a, b, net_of), str)]
     return [list(pair) for pair in (*through(cells, net_of), *between)]
 
 

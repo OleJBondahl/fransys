@@ -69,28 +69,26 @@ def test_a_tall_chain_folds_into_two_columns_with_a_tag_per_net():
 _TALL = cut_of(tall_chain())
 
 
-def _refused(prob: PlacementProblem, reason: str) -> None:
-    """Today's flow (no chain column) and one CHAIN_REFUSED naming the boxes and the reason."""
+def _refused(prob: PlacementProblem) -> None:
+    """Today's flow: no chain column, and no finding."""
     flow = flow_of(prob)
     assert not any(c.is_chain for c in flow.columns)
-    (found,) = [f for f in flow.findings if f.code == "CHAIN_REFUSED"]
-    assert reason in found.text
-    assert all(b.id in found.text for b in prob.symbols if b.box is not None)
+    assert not flow.findings
 
 
 def test_a_wiring_that_is_no_column_is_refused() -> None:
     """A ring, a box joined to three boxes, a trunk to a third box (h1k2 reaches B3) and pins that all face south are refused."""
     boxes = [link_box(f"R{i}", 1) for i in (1, 2, 3)]
     nets = [net("a", "R1.o1", "R2.i1"), net("b", "R2.o1", "R3.i1"), net("c", "R3.o1", "R1.i1")]
-    _refused(problem(boxes, nets), "ring")
+    _refused(problem(boxes, nets))
     boxes = [link_box("B1", 1, first=True), link_box("B2", 2)]
     boxes += [link_box("B3", 1, last=True), link_box("B4", 1, last=True)]
     nets = [net("a", "B1.o1", "B2.i1"), net("b", "B2.o1", "B3.i1"), net("c", "B2.o2", "B4.i1")]
-    _refused(problem(boxes, nets), "three or more boxes")
+    _refused(problem(boxes, nets))
     prob = facing_chain(3)
     nets = tuple(net("h1k2", "B1.o2", "B2.i2", "B3.i2") if n.id == "h1k2" else n for n in prob.nets)
-    _refused(replace(prob, nets=nets), "also wired by net h1k2")
-    _refused(chain_shape(), "do not face")
+    _refused(replace(prob, nets=nets))
+    _refused(chain_shape())
 
 
 @pytest.mark.rule("CHAIN-COLUMN")
@@ -105,25 +103,18 @@ def test_a_path_whose_later_hop_does_not_face_either_way_is_refused() -> None:
     """The first hop faces forward; the second (B2.o1 to B3.o1) faces neither way."""
     boxes = [link_box("B1", 1, first=True), link_box("B2", 1), link_box("B3", 1)]
     nets = [net("a", "B1.o1", "B2.i1"), net("b", "B2.o1", "B3.o1")]
-    _refused(problem(boxes, nets), "do not face")
+    _refused(problem(boxes, nets))
 
 
 def test_a_far_walk_that_faces_at_its_first_hop_only_does_not_replace_the_natural_walk() -> None:
     """B1 and B2 face neither way; B3 to B2 faces and B2 to B1 does not. Neither walk faces at every hop.
 
-    The natural walk fails at its first hop, so the refusal names B1 and B2. A check that looks at the
-    first hop only would take the far walk and name B2 and B1 instead.
+    The natural walk fails at its first hop. A check that looks at the first hop only would take the
+    far walk and chain the boxes.
     """
     boxes = [link_box("B1", 1, first=True), link_box("B2", 1), link_box("B3", 1)]
     nets = [net("a", "B1.o1", "B2.o1"), net("b", "B3.o1", "B2.i1")]
-    _refused(problem(boxes, nets), "the pins of B1 and B2 do not face")
-
-
-def test_a_refused_chain_is_drawn_unchained_with_a_page() -> None:
-    """R348: a refusal is a finding (CHAIN_REFUSED, from stage 1), never a missing layout."""
-    result = cut_of(chain_shape())
-    assert {f.code for f in result.spec.findings} == set()
-    assert len(result.spec.pages) == 1
+    _refused(problem(boxes, nets))
 
 
 def test_a_chain_names_its_first_box_by_natural_key_not_by_text() -> None:
@@ -132,19 +123,6 @@ def test_a_chain_names_its_first_box_by_natural_key_not_by_text() -> None:
     nets = [net("a", "B2.o1", "B9.i1"), net("b", "B9.o1", "B10.i1"), net("c", "B10.o1", "B11.i1")]
     cells = flow_of(problem(boxes, nets)).columns[0].lanes[0].cells
     assert [c.sym for c in cells] == ["B2", "B9", "B10", "B11"]
-
-
-def test_the_box_columns_option_off_leaves_every_box_to_a_card() -> None:
-    flow = flow_of(
-        facing_chain(3),
-        replace(
-            core_options(),
-            box_columns=False,
-        ),
-    )
-    assert not any(c.is_chain for c in flow.columns)
-    assert len(flow.fans) == 4
-    assert [f.code for f in flow.findings] == []
 
 
 def _chain_beside_a_card() -> PlacementProblem:
@@ -168,7 +146,6 @@ def test_a_chain_box_reaches_a_row_inside_its_block_and_no_bare_seat_is_made() -
     result = cut_of(_chain_beside_a_card())
     rows = [r for p in result.spec.pages for r in p.rows]
     assert any(r.columns == ("c:B1",) or "c:B1" in r.columns for r in rows)
-    assert "CHAIN_REFUSED" not in {f.code for f in result.spec.findings}
     assert all(b.seat == "none" for bl in result.blocks for b in bl.blocks)
 
 
@@ -217,7 +194,7 @@ def test_a_chain_of_boxes_takes_the_order_of_its_series() -> None:
 @pytest.mark.rule("SERIES-PARALLEL")
 def test_a_parallel_of_boxes_whose_hop_does_not_face_is_refused() -> None:
     """B3 hangs under B2 in the wiring, so it cannot stand beside B1 above B2 (B4: per hop)."""
-    _refused(_with_series(facing_chain(3), Parallel(("B1", "B3")), "B2"), "do not face")
+    _refused(_with_series(facing_chain(3), Parallel(("B1", "B3")), "B2"))
 
 
 def _below_a_box(tail: int = 0) -> PlacementProblem:
@@ -231,15 +208,15 @@ def _below_a_box(tail: int = 0) -> PlacementProblem:
 @pytest.mark.rule("SERIES-PARALLEL")
 @pytest.mark.parametrize("tail", [0, 24])
 def test_a_parallel_of_boxes_below_a_box_stands_beside_its_span_and_every_net_is_drawn(tail: int) -> None:
-    """R2399, R5: B3 stands level with B2, no CHAIN_REFUSED; its head net b is a cross-link the router draws, also in a tree the cut folds."""
+    """R2399, R5: B3 stands level with B2; its head net b is a cross-link the router draws, also in a tree the cut folds."""
     prob = _below_a_box(tail)
     assert len(flow_of(prob).columns[0].lanes) == 2
     _, routes, findings = widened_of(prob, replace(core_options(), marker_boxes=MARKERS, **TAGS))
-    assert not {f.code for f in findings} & {"CONNECTION_NOT_DRAWN", "WIRE_AS_REFERENCE", "CHAIN_REFUSED"}
+    assert not {f.code for f in findings} & {"CONNECTION_NOT_DRAWN", "WIRE_AS_REFERENCE"}
     assert {"a", "b", "c", "d"} <= {w.net for p in routes.pages for w in p.wires}, "b, the head net, is a wire of its own"
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
 def test_a_parallel_of_boxes_with_no_wire_to_its_neighbour_is_refused() -> None:
     """B1 and B3 share no wire, so B3 cannot stand in parallel with B2 under B1."""
-    _refused(_with_series(facing_chain(3), "B1", Parallel(("B2", "B3"))), "share no wire")
+    _refused(_with_series(facing_chain(3), "B1", Parallel(("B2", "B3"))))

@@ -1,0 +1,54 @@
+schema = 2
+
+[part]
+description = "PLC digital output module, 8 channels"
+category = "plc_module"
+class_code = "K"
+
+[[function]]
+name = "do_1"
+kind = "plc_channel"
+ports = [{ name = "1", role = "generic" }]
+plc_channel = { signal = "do", channel = 1 }
+
+[[function]]
+name = "do_2"
+kind = "plc_channel"
+ports = [{ name = "2", role = "generic" }]
+plc_channel = { signal = "do", channel = 2 }
+
+[[function]]
+name = "do_3"
+kind = "plc_channel"
+ports = [{ name = "3", role = "generic" }]
+plc_channel = { signal = "do", channel = 3 }
+
+[[function]]
+name = "do_4"
+kind = "plc_channel"
+ports = [{ name = "4", role = "generic" }]
+plc_channel = { signal = "do", channel = 4 }
+
+[[function]]
+name = "do_5"
+kind = "plc_channel"
+ports = [{ name = "5", role = "generic" }]
+plc_channel = { signal = "do", channel = 5 }
+
+[[function]]
+name = "do_6"
+kind = "plc_channel"
+ports = [{ name = "6", role = "generic" }]
+plc_channel = { signal = "do", channel = 6 }
+
+[[function]]
+name = "do_7"
+kind = "plc_channel"
+ports = [{ name = "7", role = "generic" }]
+plc_channel = { signal = "do", channel = 7 }
+
+[[function]]
+name = "do_8"
+kind = "plc_channel"
+ports = [{ name = "8", role = "generic" }]
+plc_channel = { signal = "do", channel = 8 }

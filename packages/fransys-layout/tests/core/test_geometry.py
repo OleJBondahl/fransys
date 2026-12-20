@@ -12,6 +12,7 @@ from fransys_layout.core.geometry import (
     cell_footprint,
     column_extent,
     lane_extent,
+    marker_reach,
     pin_xy,
     stack_lane,
     stair_room,
@@ -43,6 +44,7 @@ def make_sym(
         pins=pins,
         nodes=(),
         views=views_of(body, keepout, footprint, pins, R0_TO_R270, row_footprint=row_footprint),
+        rank=0,
     )
 
 
@@ -124,3 +126,16 @@ def test_overlaps_needs_shared_interior_and_not_a_touched_edge() -> None:
     """Drawn boxes overlap when their interiors meet; two boxes that only share an edge do not."""
     assert overlaps(Box(0, 0, 2, 2), Box(1, 1, 2, 2))
     assert not overlaps(Box(0, 0, 2, 2), Box(2, 0, 2, 2))
+
+
+def test_a_markers_reach_is_rounded_to_the_grid_and_its_outline_stays_as_drawn() -> None:
+    drawn: dict[Orientation, Box] = {"R0": Box(-6, -18, 12, 18)}
+    boxes = marker_reach(drawn, 8)
+    assert boxes.footprint == {"R0": Box(-8, -24, 16, 24)}
+    assert boxes.drawn == drawn
+
+
+def test_overlaps_counts_a_zero_width_box_strictly_inside_another() -> None:
+    """A zero-width box strictly inside another overlaps it; one on its edge does not."""
+    assert overlaps(Box(1, 0, 0, 2), Box(0, 0, 2, 2))
+    assert not overlaps(Box(2, 0, 0, 2), Box(0, 0, 2, 2))

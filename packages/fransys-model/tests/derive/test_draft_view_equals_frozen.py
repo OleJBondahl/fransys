@@ -6,7 +6,6 @@ The facts that take a tables view are `unit_boundary_pins`, `boundary`, `unit_it
 
 from types import SimpleNamespace
 
-import pytest
 from plant import Plant
 
 from fransys_model.derive.facts.boundary_pins import unit_boundary_pins
@@ -30,20 +29,17 @@ def _draft() -> Draft:
 
 
 def _plant() -> tuple[Draft, tuple[object, ...]]:
-    """A cabinet holding a board: X1 passes up, one wire stays inside, one leaves, one mate."""
+    """A cabinet holding a board: X1 passes up, one wire stays inside, one leaves."""
     plant = Plant()
     cabinet = plant.unit("cabinet", name="cabinet")
     board = plant.unit("board", name="board", parent=cabinet)
     x1, x2, x3 = (plant.item(k, unit=u) for k, u in (("x1", board), ("x2", board), ("x3", cabinet)))
     f1, f2, f3 = (plant.function(i, n) for i, n in ((x1, "X1"), (x2, "X2"), (x3, "X3")))
     p1, p2, p3 = plant.port(f1, "1"), plant.port(f2, "1"), plant.port(f3, "1")
-    plant.port(f1, "10")
-    plant.port(f3, "10")  # joined to X1.10 by the mate alone
     plant.wire(p1, p2, key="inside")
     plant.wire(p2, p3, key="leaves")
     plant.boundary(board, f1, key="board-x1")
     plant.boundary(cabinet, f1, key="cabinet-x1")
-    plant.mate(f1, f3)
     draft = Draft()
     draft.extend(plant.records, origin=_ORIGIN)
     return draft, (p1, p2, p3)
@@ -94,9 +90,8 @@ def test_the_unit_reach_facts_agree_on_view_and_model_and_name_the_crossing() ->
     assert len(nested_boundary_functions(view, cabinet)) == 1
 
 
-@pytest.mark.parametrize("dropped", ["conductor", "mate"])
-def test_a_view_missing_the_wires_or_the_mate_differs_from_the_frozen_model(dropped: str) -> None:
-    """The equality can fail: a view without the wires (the mate stays) or without the mate (which alone joins X1.10 to X3.10) has other nets."""
+def test_a_view_missing_the_wires_differs_from_the_frozen_model() -> None:
+    """The equality can fail: a view without the wires has other nets."""
     draft = _draft()
-    tables = {kind: table for kind, table in draft.tables().items() if kind != dropped}
+    tables = {kind: table for kind, table in draft.tables().items() if kind != "conductor"}
     assert physical_nets(SimpleNamespace(tables=tables)) != physical_nets(freeze(draft))

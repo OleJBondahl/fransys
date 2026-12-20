@@ -1,4 +1,4 @@
-"""Hand-built placement problems and readers of a Placement, for the stage 5 tests.
+"""Hand-built placement problems and readers of a Placements, for the stage 5 tests.
 
 Each builder returns a PlacementProblem over the cut area; placed_of runs it through stages 1 to 5.
 """
@@ -11,7 +11,7 @@ from typing import Any
 from options_fixtures import core_options
 from turn_fixtures import marker_views, plain_boxes, refit
 
-from fransys_layout.core import Box, Bundle, Facts, PinRef, Placement, PlacementProblem
+from fransys_layout.core import Box, Bundle, Facts, PinRef, PlacementProblem, Placements
 from fransys_layout.core.place_lanes import Stand
 lazy from fransys_layout.core.clearance import Keep
 lazy from fransys_layout.core.outputs import PagePlacement
@@ -63,7 +63,7 @@ def wide_row() -> PlacementProblem:
     )
 
 
-def all_pins(placement: Placement) -> dict[tuple[str, str], tuple[int, int]]:
+def all_pins(placement: Placements) -> dict[tuple[str, str], tuple[int, int]]:
     """Every placed pin over all pages, as (symbol, pin) -> (x, y)."""
     return {(p.sym, q.pin): (q.x, q.y) for page in placement.pages for p in page.placed for q in p.pin_xy}
 

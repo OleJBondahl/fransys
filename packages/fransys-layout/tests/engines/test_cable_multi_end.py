@@ -101,7 +101,7 @@ def _check(block):
     _, box, _, wires = block
     runs = _runs(wires)
     assert_no_shared_stretch([w.run_b[::-1] for w in wires])
-    assert_outside_the_box(runs, (box.x, box.y, box.width, box.height))
+    assert_outside_the_box(runs, (box.x, box.y, box.w, box.h))
     assert_on_the_grid(runs)
 
 
@@ -143,7 +143,7 @@ def test_swap_in_a_unit_core_texts_follow_the_top_row():
     by_x = sorted(wires, key=lambda w: w.text_x)
     assert [texts[w.conductor].split()[0] for w in by_x] == ["1", "2", "3", "4"]
     assert box.x <= by_x[0].text_x
-    assert by_x[-1].text_x <= box.x + box.width
+    assert by_x[-1].text_x <= box.x + box.w
     _check(_block(s.layout, s.cable, in_unit=True))
 
 

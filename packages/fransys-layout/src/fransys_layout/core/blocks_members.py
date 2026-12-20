@@ -36,6 +36,7 @@ class Env:
     options: Options
     syms: Mapping[str, Sym]
     columns: Mapping[str, Column]
+    fans: Mapping[str, Fan]
     col_group: Mapping[str, str | None]
     rank: Mapping[str, int]
 
@@ -60,7 +61,8 @@ class _Acc:
 def make_env(flow: FlowGraph, problem: PlacementProblem, options: Options) -> Env:
     syms = {s.id: s for s in problem.symbols}
     rank = {g: i for i, g in enumerate(problem.hints.group_order)}
-    return Env(flow, problem, options, syms, {c.id: c for c in flow.columns}, {c.id: column_group(c, syms, rank) for c in flow.columns}, rank)
+    fans = {f.id: f for f in flow.fans}
+    return Env(flow, problem, options, syms, {c.id: c for c in flow.columns}, fans, {c.id: column_group(c, syms, rank) for c in flow.columns}, rank)
 
 
 def column_group(column: Column, syms: Mapping[str, Sym], rank: Mapping[str, int]) -> str | None:
@@ -129,7 +131,7 @@ def _member(acc: _Acc, env: Env) -> Member:
     if acc.boxes:
         box = min(acc.boxes, key=natural_key)
         spec = env.syms[box].box
-        cols = pin_order(acc.cols, env.columns, spec) if spec else sorted(acc.cols, key=natural_key)
+        cols = pin_order(acc.cols, env.columns, spec.order) if spec else sorted(acc.cols, key=natural_key)
         return Member("box", box, None, tuple(cols))
     cols = tuple(sorted(acc.cols, key=natural_key))
     if acc.fans:
@@ -141,7 +143,7 @@ def block_group(m: Member, env: Env) -> str | None:
     """A card takes its box's group; a fan driven by a box pin its driver's, else the majority of its own legs (L2); a column its own."""
     if m.anchor is not None:
         return env.syms[m.anchor].group
-    fan = next((f for f in env.flow.fans if f.id == m.fan), None)
+    fan = env.fans.get(m.fan or "")
     if fan is not None:
         if driver := next((env.syms[d.pin.sym].group for d in fan.drivers if d.column is None), None):
             return driver
@@ -164,8 +166,8 @@ def block_unit(m: Member, env: Env) -> str:
 
 
 def draft_block(m: Member, edges: CardEdges | None, env: Env) -> Block:
-    """The block of a member with its estimates left at 0; blocks.py measures them."""
-    fan = next((f for f in env.flow.fans if f.id == m.fan), None)
+    """The block of a member with its estimate left at 0; blocks.py measures them."""
+    fan = env.fans.get(m.fan or "")
     keep_whole = m.anchor is not None or (fan is not None and fan.lanes > 1) or any(len(env.columns[c].lanes) > 1 for c in m.cols)
     return Block(
         block_id(m.kind, m.anchor or m.cols[0]),
@@ -175,7 +177,6 @@ def draft_block(m: Member, edges: CardEdges | None, env: Env) -> Block:
         m.anchor,
         m.fan,
         block_group(m, env),
-        0,
         0,
         keep_whole=keep_whole,
         forced_break_before=False,
@@ -198,6 +199,6 @@ def height_est(block: Block, env: Env) -> int:
             tall[edge] = max(tall.get(edge, 0), lowered(env.columns[c].height, [env.columns[c]], o))
         wired = {box_pin(env.columns[c]) for c in block.columns}
         return env.syms[block.anchor].body.h + sum(h + o.wire_min for h in tall.values()) + stack_extra(env.syms[block.anchor], o, wired)
-    fan = next((f for f in env.flow.fans if f.id == block.fan), None)
+    fan = env.fans.get(block.fan or "")
     tallest = max(lowered(env.columns[c].height, [env.columns[c]], o) for c in block.columns)
     return tallest + (sum(trunk_room(fan.lanes, o.wiring_grid)) if fan else 0)

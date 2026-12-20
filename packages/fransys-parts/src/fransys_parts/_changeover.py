@@ -18,7 +18,7 @@ _CHANGEOVER_PAIRS: tuple[set[str], ...] = tuple({_COMMON, t} for t in _THROWS)
 
 
 def check(entry: _toml.Table, path: str, line: int) -> list[Finding]:
-    """`CHANGEOVER_ROLE`, `CHANGEOVER_LINK` and `CHANGEOVER_SYMBOL_PORT` of one function entry."""
+    """`CHANGEOVER_ROLE`, `CHANGEOVER_LINK` and `CHANGEOVER_SYMBOL_TERMINAL` of one function entry."""
     return [
         *_check_changeover_roles(entry, path, line),
         *_check_changeover_links(entry, path, line),
@@ -47,7 +47,7 @@ def _check_changeover_roles(entry: _toml.Table, path: str, line: int) -> list[Fi
 
 
 def _check_changeover_symbol_port(entry: _toml.Table, path: str, line: int) -> list[Finding]:
-    """`CHANGEOVER_SYMBOL_PORT`: a `symbol_port` on a `contact_changeover` port (parts-0007).
+    """`CHANGEOVER_SYMBOL_TERMINAL`: a `symbol_port` on a `contact_changeover` port (parts-0007).
 
     The drawing binds a changeover by its throw roles; a `symbol_port` would be a second fact.
     """
@@ -56,7 +56,7 @@ def _check_changeover_symbol_port(entry: _toml.Table, path: str, line: int) -> l
         return []
     return [
         _toml.finding(
-            "CHANGEOVER_SYMBOL_PORT",
+            "CHANGEOVER_SYMBOL_TERMINAL",
             path,
             line,
             f"port {port.get('name')!r} of a contact_changeover function has symbol_port {port['symbol_port']!r}: the drawing binds it by its role",

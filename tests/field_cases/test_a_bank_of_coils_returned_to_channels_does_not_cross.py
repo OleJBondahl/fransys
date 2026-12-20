@@ -23,7 +23,7 @@ def _built() -> Any:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("PLC", "Controller"):
-        plc = d.device("A1", None, pins=PINS, external=True)
+        plc = d.device("A1", None, terminals=PINS, external=True)
     with d.group("G1", "Supply"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 4)
     with d.group("B", "Relay bank"):

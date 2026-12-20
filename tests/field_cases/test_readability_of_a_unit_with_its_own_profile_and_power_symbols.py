@@ -11,7 +11,6 @@ from _model_build_cover import cabinet_document
 from fransys.colours import BU
 
 WIRE = (BU, 0.5)
-PAGES = [0, 12]  # crossings per page: the pumps stair on the second
 FEEDS = {1: "43", 2: "13", 3: "23"}  # pole -> the card pin its make throw feeds
 
 
@@ -38,7 +37,7 @@ def _control(d: Any) -> _Psu:
         fr.series(plus[7 + i].inner, di.di_1["1"], wire=WIRE)
         fr.series(minus[2 + i].inner, lamp["2"], wire=WIRE)
     with d.group("PLC", "Outputs"):
-        card = d.device("KE1", None, pins=("13", "14", "23", "24", "43", "44"), external=True)
+        card = d.device("KE1", None, terminals=("13", "14", "23", "24", "43", "44"), external=True)
     with d.group("K", "Relay"):
         relay = d.device("K1", "DEMO-RLY-4CO-24")
     for pole, pin in FEEDS.items():
@@ -57,13 +56,6 @@ def built() -> fr.BuildResult:
     d = fr.design("demo_parts")
     d.add(_control, "U1")
     return fr.build(d, cabinet_document("demo-control"))
-
-
-def test_readability_reports_a_unit_with_its_own_profile_and_power_symbols(
-    built: fr.BuildResult,
-) -> None:
-    report = fr.readability(built)
-    assert [page.wire_crossings for page in report.pages] == PAGES
 
 
 def test_a_make_throw_whose_pin_faces_away_from_its_card_pin_is_still_drawn(built: fr.BuildResult) -> None:

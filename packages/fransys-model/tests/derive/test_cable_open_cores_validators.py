@@ -13,10 +13,10 @@ from fransys_model.checks.cables import (
 )
 from fransys_model.checks.connectivity import FUNCTION_HALF_CONNECTED, check_connectivity
 from fransys_model.derive.facts.cables import open_core_is_spare
-from fransys_model.elecdef import PinRole
+from fransys_model.elecdef import TerminalRole
 from fransys_model.kernel import Id, Severity, make_id
-from fransys_model.vocab.core import Item, Port
-from fransys_model.vocab.enums import FunctionKind, PartCategory, PortBoundary
+from fransys_model.vocab.core import Item, Terminal
+from fransys_model.vocab.enums import FunctionKind, PartCategory, TerminalBoundary
 from fransys_model.vocab.facets.cable import (
     CableFacet,
     CableProductFacet,
@@ -26,7 +26,7 @@ from fransys_model.vocab.facets.cable import (
 )
 
 
-def _plant(pairs: tuple[CorePair, ...] = ()) -> tuple[Plant, Id[Port]]:
+def _plant(pairs: tuple[CorePair, ...] = ()) -> tuple[Plant, Id[Terminal]]:
     """A cable of three cores; core 1 is wired, so two are left. Also a pin for a parked spare."""
     plant = Plant()
     part = make_part(plant, "cab", "MPN-cab", category=PartCategory.CABLE)
@@ -48,7 +48,7 @@ def _plant(pairs: tuple[CorePair, ...] = ()) -> tuple[Plant, Id[Port]]:
     return plant, make_pin(plant, "park", "P")
 
 
-def _open(plant: Plant, index: int, at: Id[Port] | None) -> None:
+def _open(plant: Plant, index: int, at: Id[Terminal] | None) -> None:
     cable = make_id(Item, ("w1",))
     key = ("w1", "open", str(index))
     plant.add(OpenCoreFacet(id=make_id(OpenCoreFacet, key), key=key, subject=cable, index=index, at=at))
@@ -114,19 +114,19 @@ def test_a_core_inside_its_product_gives_no_index_finding() -> None:
     assert [f for f in check_cables(plant.model()) if f.code == CORE_INDEX_PAST_PRODUCT] == []
 
 
-def _pe_port_plant(*, wired: bool) -> tuple[Plant, Id[Port]]:
+def _pe_port_plant(*, wired: bool) -> tuple[Plant, Id[Terminal]]:
     """A PE-role port; wired to a loose pin when asked, and no declared net lists either."""
     plant, _ = _plant()
     function = plant.function(plant.item("m1"), "motor")
     key = ("m1", "motor", "PE")
-    port = Port(
-        id=make_id(Port, key),
+    port = Terminal(
+        id=make_id(Terminal, key),
         key=key,
         function=function,
         template=None,
         name="PE",
-        boundary=PortBoundary.GENERIC,
-        pin_role=PinRole.PE,
+        boundary=TerminalBoundary.GENERIC,
+        pin_role=TerminalRole.PE,
     )
     plant.add(port)
     port = port.id

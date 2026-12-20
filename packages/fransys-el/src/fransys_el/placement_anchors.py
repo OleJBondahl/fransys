@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from electrical_symbols import Library
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Function, Port
+    from fransys_model.vocab import Function, Terminal
 
     from .placement_kit import SymbolKit
 
@@ -47,12 +47,12 @@ _APPROACHES = (
 _AROUND = tuple(Direction)  # clockwise from N, so two on is the opposite
 
 
-def stood(model: Model, kit: SymbolKit) -> Iterator[tuple[str, str, Id[Port], str]]:
+def stood(model: Model, kit: SymbolKit) -> Iterator[tuple[str, str, Id[Terminal], str]]:
     """(symbol id, pin name, port, `PowerKind` value) of each pick port on a power net."""
     power = drawn_stands(model)
     for function in cast("tuple[Id[Function], ...]", functions_in_order(model, kit)):
         pick = kit[function]
-        for port in cast("tuple[Id[Port], ...]", functions_in_order(model, pick.ports)):
+        for port in cast("tuple[Id[Terminal], ...]", functions_in_order(model, pick.ports)):
             if port in power:  # the pins of one symbol in model port-name order, so the fit never depends on the Id salt
                 yield symbol_key(model, function), pick.ports[port], port, power[port].value
 
@@ -91,7 +91,7 @@ def _pose(
     return refuse(f"symbol {key}", msg)
 
 
-def _keeps(model: Model, key: str, port: Id[Port], library: Library, height: int) -> dict[Orientation, Box]:
+def _keeps(model: Model, key: str, port: Id[Terminal], library: Library, height: int) -> dict[Orientation, Box]:
     """The keep-out of `key` at each turn, the text of `port` measured into its slot (TEXT-BOX-MEASURED); `height` is the text height in G."""
     text = port_power_text(model, port)
     symbol = library_symbol(library, key)

@@ -15,7 +15,7 @@ def test_a_wires_caption_is_its_two_end_designations_then_colour_and_cross_secti
     harness = plant.item("h", designation="W1")
     ports = []
     for key in ("a", "b"):
-        item = plant.item(key, designation=key.upper(), parent=harness)
+        item = plant.item(key, designation=key.upper().replace("-", ""), parent=harness)
         ports.append(plant.port(plant.function(item, "f"), "1"))
     wire = plant.wire(ports[0], ports[1], key="w1")
     # an unmarked harness, the accepted form: a cable child makes it one (a marked harness is refused)

@@ -1,6 +1,6 @@
 # Release and verify
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 Codes the build, `release`, `verify` and the baseline check emit. Who acts is explained in [`findings.md`](findings.md).
 
@@ -21,7 +21,7 @@ Codes the build, `release`, `verify` and the baseline check emit. Who acts is ex
 | --- | --- | --- | --- | --- | --- |
 | EXPORT_NAME_CLASH | ERROR | build | consumer | Two different subjects (documents, items) would write to the same file name in `out_dir`. | Give <subject> or <other> a distinct name, location or fragment; a placement of a release is named by what `d.add` returned, which adds its tag to the PDF name. Write: fr.unit(<distinct name>, revision=<n>, interface_version=<n>, date=<date>, text=<text>, by=<by>) |
 | SETTING_NEW_ENGINE_ONLY | INFO | build | consumer | A settings file sets a `[font]` key. It applies to drawings from the new engine; the old engine, which draws every schematic today, keeps the built-in font until MODEL-TEXT, so this finding goes then. | Keep the key for the new engine's drawings, or remove it from the settings file. Write: fr.settings() |
-| SHEET_FORMAT_NOT_SUPPORTED | ERROR | build | consumer | A sheet record, or a unit's layout profile, uses a paper that is not A3 or A2 landscape. The supported formats are closed: a portrait sheet (height above width) and a sheet of any other size are refused. | Use a sheet of A3 or A2 landscape: take the default A3, or name A3 or A2 in the settings. Write: fr.settings(paper=...) |
+| SHEET_FORMAT_NOT_SUPPORTED | ERROR | build | consumer | A sheet record uses a paper that is not A3 or A2 landscape. The supported formats are closed: a portrait sheet (height above width) and a sheet of any other size are refused. | Use a sheet of A3 or A2 landscape: take the default A3, or name A3 or A2 in the settings. Write: fr.settings(paper=...) |
 
 ## Stage `release`
 

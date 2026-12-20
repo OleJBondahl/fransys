@@ -10,6 +10,7 @@ from fransys_model.layout import (
     PageRole,
     SheetFormat,
 )
+from fransys_model.refdef import level_of
 from fransys_model.vocab import Aspect, FunctionKind
 from fransys_model.vocab.aspects import AspectNode
 from fransys_model.vocab.core import Function, Item
@@ -35,7 +36,7 @@ def group_node() -> AspectNode:
         key=("examples", "function", "pump1"),
         aspect=Aspect.FUNCTION,
         parent=None,
-        label="PUMP1",
+        label=level_of(Aspect.FUNCTION, "PUMP1"),
         description="Invented pump 1",
     )
 
@@ -48,7 +49,7 @@ def drawn_function() -> tuple[Item, Function]:
         part=None,
         parent=None,
         position=None,
-        tag="K1",
+        tag=level_of(Aspect.PRODUCT, "K1"),
         description="Invented contactor",
     )
     function = Function(

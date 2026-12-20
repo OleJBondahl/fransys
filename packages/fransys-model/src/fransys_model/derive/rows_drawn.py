@@ -6,10 +6,10 @@ A row is a conductor end or a function symbol. Each is drawn, `Carried` by a rea
 from enum import Enum
 
 from fransys_model.kernel import Id, SchemaError, register_enum, value
-from fransys_model.vocab.connectivity import Conductor, Mate
-from fransys_model.vocab.core import Function, Port
+from fransys_model.vocab.connectivity import Conductor
+from fransys_model.vocab.core import Function, Terminal
 
-__all__ = ["Carried", "CarriedReason", "ConductorEnd", "FunctionSymbol", "MateEnd", "Required"]
+__all__ = ["Carried", "CarriedReason", "ConductorEnd", "FunctionSymbol", "Required"]
 
 
 @value
@@ -17,20 +17,8 @@ class ConductorEnd:
     """One end of a conductor: it leaves `port` and reaches `far`, the conductor's other end."""
 
     conductor: Id[Conductor]
-    port: Id[Port]
-    far: Id[Port]
-
-
-@value
-class MateEnd:
-    """One end of a mate pair: it leaves `port` and reaches `far`, the pin the mate joins it to.
-
-    A mate is no conductor, so it is no `ConductorEnd`; `far_pins.reach` gives both kinds.
-    """
-
-    mate: Id[Mate]
-    port: Id[Port]
-    far: Id[Port]
+    port: Id[Terminal]
+    far: Id[Terminal]
 
 
 @value
@@ -40,7 +28,7 @@ class FunctionSymbol:
     function: Id[Function]
 
 
-type Required = ConductorEnd | MateEnd | FunctionSymbol
+type Required = ConductorEnd | FunctionSymbol
 
 
 @register_enum

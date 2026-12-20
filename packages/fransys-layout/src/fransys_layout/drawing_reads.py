@@ -9,7 +9,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 lazy from collections.abc import Sequence
 
-lazy from .core.clearance import through
+lazy from .core.clearance import through_interior
 lazy from .core.geometry import overlaps
 lazy from .core.values import XY, Box
 
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 __all__ = (
     "SlotText",
     "fill_percent",
+    "needless_bends",
     "page_texts",
     "struck_texts",
     "text_overlaps",
@@ -70,6 +71,18 @@ def wire_bends(wires: Sequence[DrawnWire]) -> int:
     return found
 
 
+def needless_bends(points: Sequence[XY]) -> int:
+    """Bends beyond the fewest the end directions need: 0 same line and sense, 1 perpendicular, else 2 (points hold no pin facing)."""
+    segs = _segments(points)
+    if not segs[1:]:
+        return 0
+    ((ax, ay), (bx, by)), ((cx, cy), (dx, dy)) = segs[0], segs[-1]
+    first, last = (bx - ax, by - ay), (dx - cx, dy - cy)
+    cross, dot = first[0] * last[1] - first[1] * last[0], first[0] * last[0] + first[1] * last[1]
+    fewest = 0 if cross == 0 and dot > 0 and first[0] * (dy - ay) == first[1] * (dx - ax) else 1 if dot == 0 else 2
+    return max(0, sum(_turns(a, b, c) for (a, b), (_, c) in pairwise(segs)) - fewest)
+
+
 def wire_length(wires: Sequence[DrawnWire]) -> int:
     """The summed length of all segments in G (abs dx plus abs dy)."""
     return sum(abs(b[0] - a[0]) + abs(b[1] - a[1]) for w in wires for a, b in _segments(w.points))
@@ -81,8 +94,8 @@ def text_overlaps(texts: Sequence[DrawnText | SlotText]) -> list[tuple[DrawnText
 
 
 def struck_texts(wires: Sequence[DrawnWire], texts: Sequence[DrawnText | SlotText]) -> list[tuple[DrawnWire, DrawnText | SlotText]]:
-    """Each text with the first wire that passes through it or runs along it with a segment, orthogonal or not (`core.through`)."""
-    first = [(next((w for w in wires if any(through(a, b, t.box, (), ()) for a, b in _segments(w.points))), None), t) for t in texts]
+    """Each text with the first wire that passes through its interior, orthogonal or not; an edge run is clear (`through_interior`, layout-0472)."""
+    first = [(next((w for w in wires if any(through_interior(a, b, t.box) for a, b in _segments(w.points))), None), t) for t in texts]
     return [(w, t) for w, t in first if w is not None]
 
 

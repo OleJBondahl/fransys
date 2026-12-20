@@ -1,7 +1,7 @@
 """The row shapes of `derive.item_box_views`: its input candidate and its item-view output."""
 
 from fransys_model.kernel import Id, value
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.core import Function, Item, Terminal
 
 
 @value
@@ -20,7 +20,7 @@ class BoxCandidate:
     plc_channel: bool
     pin: bool
     boxed: bool
-    ports: tuple[Id[Port], ...]
+    ports: tuple[Id[Terminal], ...]
     symbol: str
     symbol_ports: tuple[str, ...]
 
@@ -30,7 +30,7 @@ class BoxPort:
     """A port of an item view: its printed box name and its rank in the box."""
 
     function: Id[Function]
-    port: Id[Port]
+    port: Id[Terminal]
     name: str
     rank: int
 

@@ -12,17 +12,17 @@ from fransys.colours import BU
 
 from electrical_symbols import GENERIC_BOX_KEY
 from fransys_model.layout import Page, PowerSymbol, layout_of
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 
 def _built():
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.group("G0", "PLC group"):
+    with d.group("G2", "PLC group"):
         module = d.device("K1", "DEMO-PLC-DO-2")
     with d.group("G1", "Relay group"):
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
-        rail = d.terminal_strip("X2", "DEMO-TB-2.5", 4).run("R", 4, bridged=True, rail=True)
+        rail = d.terminal_strip("X2", "DEMO-TB-2.5", 4).run("R", 4, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)
         for number in (2, 3):
             relay = d.device(f"K{number}", "DEMO-RLY-2CO-24")
@@ -38,7 +38,7 @@ def _built():
 
 def _one(model, tag: str, name: str, symbol: str | None = None) -> tuple[Any, ...]:
     """The page and the only drawn symbol of function `name` of item `tag` (of `symbol`)."""
-    tag_of = {i.id: i.tag for i in items(model).values()}
+    tag_of = {i.id: i.tag and i.tag.text for i in items(model).values()}
     wanted = {f.id.value for f in functions(model).values() if f.name == name and tag_of[f.item] == tag}
     (found,) = (s for s in symbol_subjects(model) if s.owner in wanted and symbol in (None, s.key))
     return found.page, found
@@ -79,19 +79,8 @@ def test_each_coil_stands_under_its_own_channel_of_the_module_box() -> None:
 def test_each_moved_coil_draws_the_rail_ground() -> None:
     model = _built()
     grounds = {s.port for s in layout_of(model, PowerSymbol).values() if s.symbol == "ground"}
-    port_of = {(ports(model)[p].function, ports(model)[p].name): p for p in ports(model)}
+    port_of = {(terminals(model)[p].function, terminals(model)[p].name): p for p in terminals(model)}
     for number in (2, 3):
         _, coil = _one(model, f"K{number}", "coil", "operating-device")
         fid = next(f.id for f in functions(model).values() if f.id.value == coil.owner)
         assert port_of[fid, "A2"] in grounds
-
-
-def _gap(model, fact: str):
-    """A fact the page Drawing lacks (strict xfail, GAP-FLIP-DRAWING-SUBJECT)."""
-    msg = f"GAP-FLIP-DRAWING-SUBJECT: no {fact} for {model.digest}"
-    raise AssertionError(msg)
-
-
-def test_each_moved_coils_contact_reference_names_the_coils_page() -> None:
-    model = _built()
-    _gap(model, "cross-reference partner pages")

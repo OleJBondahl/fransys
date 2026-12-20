@@ -6,7 +6,8 @@ lazy from decimal import Decimal
 from fransys_author.errors import AuthorError
 from fransys_author.surface._wire import _colour, _cross_section
 from fransys_model.elecdef import Colour
-from fransys_model.vocab import WiringRow
+from fransys_model.kernel import make_id
+from fransys_model.vocab import RowSpec, WiringRow, WiringTable
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -57,3 +58,9 @@ def table(rows: Mapping[WiringRow, RowValue] | None, under: Mapping[WiringRow, S
     found = dict(under)
     found.update({row: _spec(row, value) for row, value in (rows or {}).items()})
     return found
+
+
+def wiring_table(rows: Mapping[WiringRow, Spec]) -> WiringTable:
+    """The design's table `rows` as its one model record, which `derive.wire_marking` reads (R5676)."""
+    specs = frozendict({row.value: RowSpec(colour=colour, cross_section_mm2=size) for row, (colour, size) in rows.items()})
+    return WiringTable(id=make_id(WiringTable, ("wiring_table",)), key=("wiring_table",), rows=specs)

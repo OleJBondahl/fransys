@@ -13,6 +13,7 @@ import fransys_parts
 from _factory import folded
 from fransys_overview import html
 from fransys_overview._app import APP_JS
+from overview_look import LOOK
 from test_units_worked_example import _system_design
 
 from electrical_symbols import LIBRARY
@@ -33,7 +34,7 @@ def _laid() -> tuple[Any, str, Any]:
     design, _field1, _field2 = _system_design(parts)
     model = fr.build(parts, design.draft()).model
     laid = lay_out_overview(model, LIBRARY)[0]
-    return model, html(model, laid, text_height=8), laid
+    return model, html(model, laid, look=LOOK), laid
 
 
 def _data() -> dict[str, Any]:

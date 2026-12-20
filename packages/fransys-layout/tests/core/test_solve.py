@@ -12,6 +12,7 @@ import fransys_layout.core.route_loop as loop_stage
 from fransys_layout.core.route import route_pages
 from fransys_layout.core.solve import solve
 from fransys_layout.core.text_markers import placed_marks
+from fransys_layout.core.values import PinRef
 from fransys_layout.core.widen import route_round
 lazy from fransys_layout.core import PlacementProblem, Size
 
@@ -120,3 +121,20 @@ def test_a_symbol_in_a_row_wider_than_the_page_is_laid_narrow_once_and_the_solve
     layout = solve(two, opts)
     assert layout.narrow == {s.id for s in two.symbols}
     assert solve(two, opts) == layout
+
+
+def test_a_pin_is_wired_only_where_a_wire_or_a_marker_reaches_it(planted: PlacementProblem) -> None:
+    """V1: a net's pin that no wire piece and no marker reaches draws no lead."""
+    layout = solved_of(planted)
+    reached = {p for r in layout.routes.pages for piece in r.pieces for p in piece} | {m.end for m in layout.annotations.markers}
+    nets = {r: n for n_ in planted.nets for r in n_.pins for n in [n_.id]}
+    ends = {(r.page, w.net, xy) for r in layout.routes.pages for w in r.wires for xy in (w.points[0], w.points[-1])}
+    reached |= {
+        PinRef(p.sym, q.pin)
+        for pg in layout.placement.pages
+        for p in pg.placed
+        for q in p.pin_xy
+        if (pg.page, nets.get(PinRef(p.sym, q.pin)), (q.x, q.y)) in ends
+    }
+    anchored = {a.pin for a in planted.anchors}
+    assert {p for p, _ in layout.wired} <= reached | anchored

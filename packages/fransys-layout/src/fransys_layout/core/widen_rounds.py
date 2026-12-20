@@ -12,7 +12,7 @@ from .outputs import Demand
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from .outputs import Placement, Refused, Routes
+    from .outputs import Placements, Refused, Routes
     from .values import Options, PinRef, PlacementProblem
 
 
@@ -87,7 +87,7 @@ def asked_of(demands: Iterable[Demand], given: Mapping[tuple[str, str], Demand])
     return asked, {**given, **want}
 
 
-def digits_of(placement: Placement, problem: PlacementProblem, risen: int) -> tuple[PlacementProblem, int, bool]:
+def digits_of(placement: Placements, problem: PlacementProblem, risen: int) -> tuple[PlacementProblem, int, bool]:
     """`problem` with the annexes for the digits of the page count, once they pass the `risen` reserved; digits only rise (R1883)."""
     rise = len(problem.wider[: len(str(len(placement.pages))) - 1])  # capped at the sets `wider` holds
     return (replace(problem, annexes=problem.wider[rise - 1]), rise, True) if rise > risen else (problem, risen, False)

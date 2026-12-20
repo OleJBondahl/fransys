@@ -4,7 +4,7 @@ import fransys as fr
 import pytest
 from _factory import built as built_once
 from _model_build_cover import cabinet_document
-from conventions_fixtures import SHEET
+from conventions_fixtures import SHEET, TINTS
 from fransys.colours import BU
 from fransys_el import build, house_conventions, symbol_kit
 
@@ -24,7 +24,7 @@ def test_chains_in_one_bundle_wired_to_box_pins_on_n_and_s_turn_each_by_its_own_
     monkeypatch.setattr(topology_orient, "_group_flips", lambda *a: signs.append(flips(*a)) or signs[-1])
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.group("G0", "PLC inputs"):
+    with d.group("G1", "PLC inputs"):
         module = d.device("K1", "DEMO-PLC-DI-16")
     source = d.device("A1", "DEMO-CTRL-8")
     for group, channels in {"A": (1, 4), "B": (2, 5), "C": (3, 6)}.items():
@@ -45,7 +45,10 @@ def test_chains_in_one_bundle_wired_to_box_pins_on_n_and_s_turn_each_by_its_own_
     assert set(signs) == {True, False}
     built = built_once(d, fresh=True)
     problem, _ = build(
-        built.model, symbol_kit(built.model, LIBRARY), house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET), LIBRARY
+        built.model,
+        symbol_kit(built.model, LIBRARY),
+        house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS),
+        LIBRARY,
     )
     anchored = {s.parts[0] for s in problem.facts.series if s.anchor}
     assert {str(a).split(" ")[0] for a in anchored} == {

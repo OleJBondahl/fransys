@@ -18,7 +18,7 @@ def _shape(d):
     psu = d.device("T1", "DEMO-PSU-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply("24V", psu)
-    rail = d.terminal_strip("X3", "DEMO-TB-2.5").run("24V", 2, bridged=True, rail=True)
+    rail = d.terminal_strip("X3", "DEMO-TB-2.5").run("24V", 2, bridged=True, rail=fr.L_PLUS)
     fr.series(psu.output["+"], rail[1], wire=("RD", 0.75))
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 15, interface=True)
     r17 = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run("17", 3, bridged=True)
@@ -35,7 +35,7 @@ def _shape(d):
             h = d.device(f"Q{i}", "DEMO-LAMP-24")
         fr.series(prev, h.lamp[1], wire=("BK", 0.75))
         prev = h.lamp[1]
-        fr.series(h.lamp[2], d.device(f"G{i}", None, external=True, pins=("P",)).P, wire=("BK", 0.75))
+        fr.series(h.lamp[2], d.device(f"G{i}", None, external=True, terminals=("P",)).P, wire=("BK", 0.75))
     return _Io(x1)
 
 

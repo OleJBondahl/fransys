@@ -11,11 +11,11 @@ from typing import Any
 from plant import Plant
 from rating_plant import point
 
-from fransys_model.elecdef import Current, Fuse, LinkKind, PinRole, Signal
+from fransys_model.elecdef import Current, Fuse, LinkKind, Signal, TerminalRole
 from fransys_model.kernel import Id, Model, make_id
-from fransys_model.vocab.connectivity import Net
-from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary, ProtectionType
+from fransys_model.vocab.connectivity import Node
+from fransys_model.vocab.core import Function, Item, Terminal
+from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PartCategory, ProtectionType, TerminalBoundary
 from fransys_model.vocab.facets.cable import CableProductFacet
 from fransys_model.vocab.facets.plc import PlcChannelFacet
 from fransys_model.vocab.facets.rating import BlockFacet
@@ -38,18 +38,18 @@ def function_of(model: Model, name: str) -> Function:
     return found[0]
 
 
-def _port(plant: Plant, function: Id[Function], name: str, role: PortBoundary | PinRole) -> Id[Port]:
+def _port(plant: Plant, function: Id[Function], name: str, role: TerminalBoundary | TerminalRole) -> Id[Terminal]:
     """A port of `function` with `role`; `Plant.port` only makes generic ones."""
     function_key = next(r.key for r in plant.records if r.id == function)
     key = (*function_key, name)
-    port = Port(
-        id=make_id(Port, key),
+    port = Terminal(
+        id=make_id(Terminal, key),
         key=key,
         function=function,
         template=None,
         name=name,
-        boundary=role if isinstance(role, PortBoundary) else PortBoundary.GENERIC,
-        pin_role=role if isinstance(role, PinRole) else None,
+        boundary=role if isinstance(role, TerminalBoundary) else TerminalBoundary.GENERIC,
+        pin_role=role if isinstance(role, TerminalRole) else None,
     )
     plant.add(port)
     return port.id
@@ -90,8 +90,8 @@ def _strip(plant: Plant, ids: dict[str, Id[Any]]) -> Id[Item]:
             )
         )
         function = plant.function(item, key, kind=FunctionKind.TERMINAL)
-        _port(plant, function, "internal", PortBoundary.INTERNAL)
-        _port(plant, function, "external", PortBoundary.EXTERNAL)
+        _port(plant, function, "internal", TerminalBoundary.INTERNAL)
+        _port(plant, function, "external", TerminalBoundary.EXTERNAL)
         ids[key] = function
         ids[f"item:{key}"] = item
     return strip
@@ -101,9 +101,9 @@ def _contact_co(plant: Plant, ids: dict[str, Id[Any]]) -> None:
     """A changeover contact whose ports carry `COMMON`, `BREAK` and `MAKE`."""
     function = _device(plant, ids, "co", FunctionKind.CONTACT_CHANGEOVER, ports=())
     for name, role in (
-        ("common", PinRole.COMMON),
-        ("break", PinRole.BREAK),
-        ("make", PinRole.MAKE),
+        ("common", TerminalRole.COMMON),
+        ("break", TerminalRole.BREAK),
+        ("make", TerminalRole.MAKE),
     ):
         ids[f"port:co:{name}"] = _port(plant, function, name, role)
 
@@ -197,7 +197,7 @@ def _cable(plant: Plant, ids: dict[str, Id[Any]]) -> Id[Item]:
 
 
 def _conductors_and_nets(plant: Plant, ids: dict[str, Id[Any]], cable: Id[Item]) -> None:
-    """One `Conductor` per `ConductorKind` (cores carried by `cable`) and one `Net` per class."""
+    """One `Conductor` per `ConductorKind` (cores carried by `cable`) and one `Node` per class."""
     wiring = _device(plant, ids, "wiring", FunctionKind.GENERIC, ports=())
     for kind in every_kind_member(ConductorKind):
         a = plant.port(wiring, f"{kind.value}_a")
@@ -209,8 +209,8 @@ def _conductors_and_nets(plant: Plant, ids: dict[str, Id[Any]], cable: Id[Item])
             ids[key] = plant.wire(a, b, key=key, kind=kind)
     for net_class in every_kind_member(NetClass):
         key = f"net_{net_class.value}"
-        net = Net(
-            id=make_id(Net, (key,)),
+        net = Node(
+            id=make_id(Node, (key,)),
             key=(key,),
             name=None,
             net_class=net_class,

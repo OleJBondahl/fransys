@@ -11,7 +11,7 @@ from fransys_model.kernel import Model, SchemaError
 
 from .facts.house_settings import lists_of, word
 
-__all__ = ["list_columns", "list_csv_header", "list_pdf_columns", "list_pdf_heading", "unit_list_columns"]
+__all__ = ["list_columns", "list_csv_header", "list_pdf_columns", "list_pdf_heading"]
 
 
 def _of[T](table: Mapping[str, T], name: str) -> T:
@@ -24,18 +24,6 @@ def _of[T](table: Mapping[str, T], name: str) -> T:
 def list_columns(model: Model, name: str) -> tuple[str, ...]:
     """The row fields the list `name` prints, in order (`[[lists.<name>.columns]] field`)."""
     return _of(lists_of(model).columns, name)
-
-
-def unit_list_columns(model: Model, name: str, *, design: bool) -> tuple[str, ...]:
-    """The row fields list `name` prints; `design` is true for a unit design set (`units/<name>/`).
-
-    A unit design set is the unit alone, so its designation list has no `reference` (placement) column:
-    one instance's placement would state a false fact for the unit's other instances. A placed document keeps it.
-    """
-    columns = list_columns(model, name)
-    if name == "designations" and design:
-        return tuple(field for field in columns if field != "reference")
-    return columns
 
 
 def list_pdf_columns(model: Model, name: str) -> tuple[str, ...]:

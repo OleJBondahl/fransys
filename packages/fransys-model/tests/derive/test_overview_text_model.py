@@ -48,10 +48,10 @@ def test_stubs_of_one_far_end_with_two_kinds_are_one_box_and_two_lines() -> None
     """Breaks if a second kind to the same far end adds a box instead of a line."""
     model, unit, _ = unit_plant()
     at = OverviewRef(kind=OverviewRefKind.ITEM, item=item_id("k1"))
-    placed = [(at, _stub("k1", "b1", "")), (at, _stub("k1", "b1", "", kind=OverviewLinkKind.MATE))]
+    placed = [(at, _stub("k1", "b1", "")), (at, _stub("k1", "b1", "", kind=OverviewLinkKind.CABLE))]
     boxes, lines = stub_ends(model, unit, placed)
     assert len(boxes) == 1
-    assert [ln.kind for ln in lines] == [WIRE, OverviewLinkKind.MATE]
+    assert [ln.kind for ln in lines] == [WIRE, OverviewLinkKind.CABLE]
 
 
 def test_a_member_row_is_the_stub_label_with_the_carrier_first() -> None:

@@ -14,9 +14,9 @@ from fransys_model.derive import (
     port_boundary,
 )
 from fransys_model.elecdef import LinkKind
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, PortBoundary
+from fransys_model.vocab.enums import ConductorKind, FunctionKind, TerminalBoundary
 from fransys_model.vocab.roles import CONDUCTOR_ROLES
-from fransys_model.vocab.tables import conductors, internal_links, ports
+from fransys_model.vocab.tables import conductors, internal_links, terminals
 
 MODEL, IDS = roles_plant()
 
@@ -26,7 +26,6 @@ def test_the_worked_example_a_contact_is_read_from_the_role_not_the_kind() -> No
     for name in ("no", "nc", "co"):
         assert function_role(MODEL, IDS[name]).contact
     assert not function_role(MODEL, IDS["coil"]).contact
-    assert function_role(MODEL, IDS["coil"]).operator
 
 
 def test_a_plc_channel_function_is_a_channel_because_of_its_facet() -> None:
@@ -55,9 +54,9 @@ def test_item_roles_of_the_strip_the_bar_and_the_cable() -> None:
 
 
 def test_a_terminals_two_ports_are_internal_and_external() -> None:
-    """The one reader of `Port.boundary` gives the stored boundary."""
-    held = [p.id for p in ports(MODEL).values() if p.function == IDS["terminal_1"]]
-    assert {port_boundary(MODEL, p) for p in held} == {PortBoundary.INTERNAL, PortBoundary.EXTERNAL}
+    """The one reader of `Terminal.boundary` gives the stored boundary."""
+    held = [p.id for p in terminals(MODEL).values() if p.function == IDS["terminal_1"]]
+    assert {port_boundary(MODEL, p) for p in held} == {TerminalBoundary.INTERNAL, TerminalBoundary.EXTERNAL}
 
 
 def test_every_function_kind_gets_a_role_without_a_raise() -> None:
@@ -111,4 +110,4 @@ def test_conductor_ends_are_the_authored_a_then_b_and_an_unknown_conductor_raise
         assert conductor_ends(MODEL, c.id) == (c.a, c.b)
         assert c.a != c.b
     with pytest.raises(KeyError):
-        conductor_ends(MODEL, next(iter(ports(MODEL))))  # ty: ignore[invalid-argument-type] -- a port id, no conductor
+        conductor_ends(MODEL, next(iter(terminals(MODEL))))  # ty: ignore[invalid-argument-type] -- a port id, no conductor

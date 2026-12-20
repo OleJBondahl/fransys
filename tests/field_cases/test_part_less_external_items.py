@@ -22,9 +22,9 @@ if TYPE_CHECKING:
 _NO_PART = "part must be an MPN string"
 
 
-def _plant(d: fr.Design) -> tuple[fr.TerminalStrip, fr.Device[Any, fr.Pin]]:
+def _plant(d: fr.Design) -> tuple[fr.TerminalStrip, fr.Device[Any, fr.Terminal]]:
     x8 = d.terminal_strip("X8", None, 4, external=True)
-    q8 = d.device("Q8", None, external=True, pins=("L1", "L2", "L3", "N", "PE"))
+    q8 = d.device("Q8", None, external=True, terminals=("L1", "L2", "L3", "N", "PE"))
     d.ac_supply("S", 400, q8["L1"], q8["L2"], q8["L3"], n=q8["N"])
     motor = d.device("M1", "DEMO-MOTOR-4KW")
     fr.series(x8[1].outer, motor["U"], wire=(BK, 1.5))
@@ -120,16 +120,16 @@ def _raises(call, match: str = "") -> None:
 
 
 def test_none_for_the_part_needs_external_and_the_right_form() -> None:
-    _raises(lambda d: d.device("Q8", None, pins=("L1",)), "external")
+    _raises(lambda d: d.device("Q8", None, terminals=("L1",)), "external")
     _raises(lambda d: d.terminal_strip("X8", None, 4), "external")
     _raises(lambda d: d.cable("W1", None, external=True), _NO_PART)
-    _raises(lambda d: d.device("Q8", "DEMO-MOTOR-4KW", external=True, pins=("L1",)), "pins")
-    _raises(lambda d: d.device("Q8", None, external=True), "pins")
+    _raises(lambda d: d.device("Q8", "DEMO-MOTOR-4KW", external=True, terminals=("L1",)), "terminals")
+    _raises(lambda d: d.device("Q8", None, external=True), "terminals")
 
 
 def test_a_part_less_item_with_a_floating_tag_raises() -> None:
     _raises(
-        lambda d: d.device(None, None, name="q", external=True, pins=("L1",)),
+        lambda d: d.device(None, None, name="q", external=True, terminals=("L1",)),
         "an item with no part needs a tag",
     )
     _raises(
@@ -141,7 +141,7 @@ def test_a_part_less_item_with_a_floating_tag_raises() -> None:
 def test_a_part_less_device_pins_take_a_dc_supply() -> None:
     """E7: `plus=`, `minus=` and `voltage=` on a box's pins build with no ERROR."""
     d = fr.design("demo_parts", location="CAB")
-    q9 = d.device("Q9", None, external=True, pins=("L+", "L-"))
+    q9 = d.device("Q9", None, external=True, terminals=("L+", "L-"))
     d.dc_supply("D", plus=q9["L+"], minus=q9["L-"], voltage=24)
     fr.series(q9["L+"], d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))
     assert not [f for f in fr.build(d).findings if f.severity.value == "error"]

@@ -19,19 +19,19 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Model
 
 PART_WITHOUT_FOOTPRINT: Final[str] = "PART_WITHOUT_FOOTPRINT"
-NET_SINGLE_PIN: Final[str] = "NET_SINGLE_PIN"
+NODE_SINGLE_TERMINAL: Final[str] = "NODE_SINGLE_TERMINAL"
 NODE_WITHOUT_COMPONENT: Final[str] = "NODE_WITHOUT_COMPONENT"
 REFERENCE_DUPLICATE: Final[str] = "REFERENCE_DUPLICATE"
-NET_NAME_DUPLICATE: Final[str] = "NET_NAME_DUPLICATE"
-PAD_ON_MULTIPLE_NETS: Final[str] = "PAD_ON_MULTIPLE_NETS"
-UNCONNECTED_PIN: Final[str] = "UNCONNECTED_PIN"
-PIN_ID_COLLISION: Final[str] = "PIN_ID_COLLISION"
+NODE_NAME_DUPLICATE: Final[str] = "NODE_NAME_DUPLICATE"
+PAD_ON_MULTIPLE_NODES: Final[str] = "PAD_ON_MULTIPLE_NODES"
+UNCONNECTED_TERMINAL: Final[str] = "UNCONNECTED_TERMINAL"
+TERMINAL_ID_COLLISION: Final[str] = "TERMINAL_ID_COLLISION"
 
 
 def _single_pin(nets: tuple[PinNet, ...]) -> list[Finding]:
     return [
         finding(
-            NET_SINGLE_PIN,
+            NODE_SINGLE_TERMINAL,
             (net.pins[0].port,),
             f"net {net.name} has one pin, {pin_text(net.pins[0])}",
         )
@@ -88,7 +88,7 @@ def _net_name_duplicate(nets: tuple[PinNet, ...]) -> list[Finding]:
         by_name[net.name].append(net)
     return [
         finding(
-            NET_NAME_DUPLICATE,
+            NODE_NAME_DUPLICATE,
             (pin.port for net in same for pin in net.pins),
             f"{len(same)} nets are named {name}, and KiCad merges nets that share a name",
         )
@@ -104,7 +104,7 @@ def _pad_on_multiple_nets(nets: tuple[PinNet, ...]) -> list[Finding]:
             uses[pin.ref, pin.pad].append((index, pin))
     return [
         finding(
-            PAD_ON_MULTIPLE_NETS,
+            PAD_ON_MULTIPLE_NODES,
             (pin.port for _, pin in pad_uses),
             f"pad {pin_text(pad_uses[0][1])} is in {len({index for index, _ in pad_uses})} nets, and KiCad puts a pad in one",
         )
@@ -117,7 +117,7 @@ def _collision(model: Model, first: NetlistPin, other: NetlistPin) -> Finding:
     names = port_designation(model, first.port), port_designation(model, other.port)
     pad = pin_text(first)
     message = f"pins {names[0]} and {names[1]} would write the one KiCad pin id {pad}; KiCad keys a pin by its name, which is the pad name"
-    return finding(PIN_ID_COLLISION, (first.port, other.port), message)
+    return finding(TERMINAL_ID_COLLISION, (first.port, other.port), message)
 
 
 def _pin_id_collision(model: Model, part_pins: tuple[NetlistPin, ...]) -> list[Finding]:
@@ -128,7 +128,7 @@ def _pin_id_collision(model: Model, part_pins: tuple[NetlistPin, ...]) -> list[F
 
 
 def _unconnected_pin(unconnected: tuple[NetlistPin, ...]) -> list[Finding]:
-    return [finding(UNCONNECTED_PIN, (pin.port,), f"pin {pin_text(pin)} is in no net") for pin in unconnected]
+    return [finding(UNCONNECTED_TERMINAL, (pin.port,), f"pin {pin_text(pin)} is in no net") for pin in unconnected]
 
 
 def check(model: Model, board: ItemId) -> tuple[Finding, ...]:

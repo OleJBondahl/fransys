@@ -3,7 +3,7 @@
 import importlib.util
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, cast
+from typing import Any
 
 import fransys as fr
 from _factory import folded
@@ -46,4 +46,4 @@ def skid_model(path: Path | None = None) -> Model:
 
 def skid_result(path: Path | None = None) -> fr.BuildResult:
     """The demo skid built and numbered with `fr.settings(path)`: a result is immutable, so a repeat of one text is the stored build."""
-    return cast("fr.BuildResult", _skid_built(None if path is None else path.read_text(encoding="utf-8")))
+    return _skid_built(None if path is None else path.read_text(encoding="utf-8"))

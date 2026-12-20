@@ -1,5 +1,5 @@
 """Field case: a PLC analog input channel with two pins, both wired to a two-pin header, built with hide_unused_pins on, in order and crossed.
-The bug: with the switch on, the build gave SYMBOL_PORT_MISSING for port '1' on symbol 'plc-channel'; without it the circuit built.
+The bug: with the switch on, the build gave SYMBOL_TERMINAL_MISSING for port '1' on symbol 'plc-channel'; without it the circuit built.
 Fixed by layout-0112's views (no new decision), a lone PLC channel with two or more ports is a view too (read/views.py)."""
 
 import fransys as fr

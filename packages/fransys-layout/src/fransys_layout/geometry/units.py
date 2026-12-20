@@ -6,9 +6,12 @@ x grows right, y grows down, and a page origin is the top left of its content bo
 """
 
 from electrical_symbols import WIRING_GRID
-from fransys_model.kernel import value
+from fransys_layout.core.values import Box
+from fransys_model.kernel import register_value_class, value
 
-type Coord = int
+__all__ = ("WIRING_GRID", "Point")  # `WIRING_GRID` is re-exported by `fransys_layout.geometry`
+
+register_value_class(Box)  # the one core Box, kw-less, so `@value` classes may hold it (R5277)
 
 
 @value
@@ -17,6 +20,3 @@ class Point:
 
     x: int
     y: int
-
-
-PAGE_PAD = 2 * WIRING_GRID  # clear space between the frame line and a page's ink (layout-0187)

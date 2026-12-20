@@ -27,17 +27,11 @@ from .texts.context import PrintContext
 from .texts.end_text import FAR_END, end_text
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.core import Function, Port
+    from fransys_model.vocab.core import Function, Terminal
     from fransys_model.vocab.facets.plc import PlcChannelFacet, PlcRequestFacet
 
 
-def _wired_to(
-    model: Model,
-    idx: Indexes,
-    port: Id[Port],
-    context: Id[AspectNode] | None,
-    unit: Id[Unit] | None,
-) -> str | None:
+def _wired_to(model: Model, idx: Indexes, port: Id[Terminal], ctx: PrintContext) -> str | None:
     """Where the builder wires `port`: its far ends as printed, `None` for none.
 
     The far end of every conductor at `port`, via `end_text` (blank: left out).
@@ -47,7 +41,7 @@ def _wired_to(
     for conductor_id in idx.conductors_by_port.get(port, ()):
         conductor = conductors(model)[conductor_id]
         far = conductor.b if conductor.a == port else conductor.a
-        if text := end_text(model, far, FAR_END, PrintContext(reading=unit, location=context)):
+        if text := end_text(model, far, FAR_END, ctx):
             texts.setdefault(text, item_of_port(model, far))
     if not texts:
         return None
@@ -61,21 +55,19 @@ class _PlcScope:
 
     model: Model
     idx: Indexes
-    context: Id[AspectNode] | None
-    unit: Id[Unit] | None
+    ctx: PrintContext
     devices: dict[Id[Function], Id[Function]]
     requests: dict[Id[Function], PlcRequestFacet]
 
 
 def _plc_pin_rows(scope: _PlcScope, function: Function, facet: PlcChannelFacet) -> tuple[PlcChannelRow, ...]:
     """One `PlcChannelRow` per pin of channel `function`, in pin order (`facet`: its template's)."""
-    model, unit = scope.model, scope.unit
+    model, unit = scope.model, scope.ctx.reading
     device = scope.devices.get(function.id)
     device_item = None if device is None else functions(model)[device].item
-    request = scope.requests.get(channel_requester(scope.devices, function.id))
-    device_designation = (
-        None if device_item is None or end_outside_nested_unit(model, device_item, unit) else printed_designation(model, device_item, unit=unit)
-    )
+    outside = device_item is not None and end_outside_nested_unit(model, device_item, unit, design=scope.ctx.design)
+    request = None if scope.ctx.design and outside else scope.requests.get(channel_requester(scope.devices, function.id))
+    device_designation = None if device_item is None or outside else printed_designation(model, device_item, unit=unit)
     pins = channel_pin_designations(model, scope.idx, function.id, unit)
     return tuple(
         PlcChannelRow(
@@ -84,7 +76,7 @@ def _plc_pin_rows(scope: _PlcScope, function: Function, facet: PlcChannelFacet) 
             pin=pin,
             channel_name=channel_label(model, scope.idx, function.id),
             signal=facet.signal,
-            wired_to=_wired_to(model, scope.idx, port, scope.context, unit),
+            wired_to=_wired_to(model, scope.idx, port, scope.ctx),
             field_device=device,
             field_device_designation=device_designation,
             signal_name=None if request is None else request.signal_name,
@@ -95,19 +87,17 @@ def _plc_pin_rows(scope: _PlcScope, function: Function, facet: PlcChannelFacet) 
 
 
 def plc_channel_pairs(
-    model: Model, *, unit: Id[Unit] | None = None, context: Id[AspectNode] | None = None
+    model: Model, *, unit: Id[Unit] | None = None, context: Id[AspectNode] | None = None, design: bool = False
 ) -> tuple[tuple[Id[Item], PlcChannelRow], ...]:
     """Each PLC channel's carrying item and row, in the list order (`plc_channel_key`, L4).
 
     `plc_channel_rows` and `plc_tables` both read this, so the CSV and the PDF share one order.
     """
     _require_unit(model, unit)
-    context = unit_list_context(model, unit, context)
     scope = _PlcScope(
         model,
         build_indexes(model),
-        context,
-        unit,
+        PrintContext(reading=unit, location=unit_list_context(model, unit, context), design=design),
         channel_devices(model),
         dict(plc_settings(model)),
     )
@@ -122,15 +112,18 @@ def plc_channel_pairs(
     return tuple((item, row) for _, item, row in sorted(keyed, key=lambda one: one[0]))
 
 
-def plc_channel_rows(model: Model, *, unit: Id[Unit] | None = None, context: Id[AspectNode] | None = None) -> tuple[PlcChannelRow, ...]:
+def plc_channel_rows(
+    model: Model, *, unit: Id[Unit] | None = None, context: Id[AspectNode] | None = None, design: bool = False
+) -> tuple[PlcChannelRow, ...]:
     """One `PlcChannelRow` per pin of each PLC channel `Function`, in the PLC list's table order.
 
     The order is `plc_channel_key`: controllers by designation, each one's own channels
     then its modules in rack order, last the channels on items in no rack. `wired_to` is the far
     end of every conductor at that pin's port. `unit` keeps only channels of that unit;
     `context` is the location node the list is printed for, ignored once `unit` has one.
+    `design` (a unit design set) leaves out every end and device outside `unit`.
 
     Raises:
         SchemaError: a module or device has no designation, or `unit` is no unit of `model`.
     """
-    return tuple(row for _, row in plc_channel_pairs(model, unit=unit, context=context))
+    return tuple(row for _, row in plc_channel_pairs(model, unit=unit, context=context, design=design))

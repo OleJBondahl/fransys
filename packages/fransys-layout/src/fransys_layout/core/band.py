@@ -9,13 +9,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .geometry import marker_box_at, marker_drawn_at
-from .sides import step_out
+from .sides import VERTICAL, step_out
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from .outputs import Trunk
-    from .values import Box, Options, Orientation, PinRef, Side
+    from .values import XY, Box, Options, Orientation, PinRef, Side
 
 
 def lane_offset(lane: int, step: int) -> int:
@@ -102,3 +102,19 @@ def arrow_box(options: Options, side: Side, x: int, y: int, key: tuple[PinRef, s
     """The drawn box of the arrow whose near edge is at (x, y) on `side`: the one box the placement walk and the marker stand test (layout-0524)."""
     ox, oy, turned = abut(options, side, x, y, key)
     return marker_drawn_at(ox, oy, options, turned, key)
+
+
+def split_stand(options: Options, side: Side, key: tuple[PinRef, str], *, turns: bool) -> tuple[XY | None, XY]:
+    """From a mixed pin with no free side whose wire splits at a dot one grid out: the corner of its reference's leg and its box's near edge.
+
+    The wire turns at the dot: no corner, the box stands straight on two grids out. It runs on: the leg goes sideways the fewest
+    whole grids that clear half the box, then one grid on along the side (REF-AT-SPLIT).
+    """
+    grid = options.wiring_grid
+    if turns:
+        return None, step_out(side, 0, 0, 2 * grid)
+    box = marker_box_at(0, 0, options, options.marker_facing[side], key)
+    wide = box.w if side in VERTICAL else box.h
+    aside = max(1, -(-wide // (2 * grid))) * grid
+    by = (aside, 0) if side in VERTICAL else (0, aside)
+    return step_out(side, *by, grid), step_out(side, *by, 2 * grid)

@@ -4,9 +4,9 @@ and the hashing loop in `freeze._freeze` each build one `{class: FieldInfo}` mem
 """
 
 import sys
-from typing import TYPE_CHECKING
-from unittest.mock import patch
+from typing import TYPE_CHECKING, get_origin
 
+import pytest
 from fransys import pipeline
 from root_library import freeze
 from scale_units_fixture import build_scale
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from fransys_model.kernel import Draft, Model
 
-_TARGETS = (schema.fields_of, schema.annotations_of)
+_TARGETS = (schema.fields_of, schema.annotations_of, get_origin)
 
 
 def _merged_draft(n: int) -> Draft:
@@ -30,13 +30,14 @@ def _merged_draft(n: int) -> Draft:
         captured["draft"] = draft
         return original(draft)
 
-    with patch.object(pipeline, "freeze", capture):
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(pipeline, "freeze", capture)
         build_scale(n)
     return captured["draft"]
 
 
 def _derivation_counts(draft: Draft) -> dict[str, int]:
-    """`{fields_of, annotations_of}`'s call counts over one `freeze(draft)`, by code object."""
+    """`{fields_of, annotations_of, get_origin}`'s call counts over one `freeze(draft)`, by code object."""
     codes = {target.__code__: target.__name__ for target in _TARGETS}
     counts = dict.fromkeys(codes.values(), 0)
     tool = 3
@@ -75,3 +76,12 @@ def test_field_derivation_runs_once_per_class_not_once_per_record() -> None:
         assert counts16[name] == counts8[name], (
             f"{name} ran {counts8[name]} times at n=8 but {counts16[name]} times at n=16: per-record derivation is back"
         )
+
+
+def test_get_origin_runs_once_per_class_field_not_once_per_value() -> None:
+    # UNDO: conform.py/encode.py, `_walk`/`_encode_value` -> call `get_origin(annotation)` per value
+    #     instead of reading the field's `Shape` (the per-value dispatch before TSR-FIELD-SHAPES).
+    counts8 = _derivation_counts(_merged_draft(8))["get_origin"]
+    counts16 = _derivation_counts(_merged_draft(16))["get_origin"]
+    assert counts8 > 0, "get_origin never ran: the counter saw nothing"
+    assert counts16 == counts8, f"get_origin ran {counts8} times at n=8 but {counts16} times at n=16: per-value dispatch is back"

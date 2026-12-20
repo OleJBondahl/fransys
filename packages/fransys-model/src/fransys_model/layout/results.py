@@ -11,7 +11,7 @@ from typing import NoReturn
 
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record, value
 from fransys_model.vocab.aspects import AspectNode
-from fransys_model.vocab.core import Item, Port, Unit
+from fransys_model.vocab.core import Item, Terminal, Unit
 
 from .enums import MarkerSide, Orientation, PageRole, Side, StarKind
 from .formats import SheetFormat
@@ -99,8 +99,8 @@ class Page:
 class MarkerPair:
     """One conductor an off stub ends: `port` is its side, `far` the port at the other end, `carrier` the item that carries it (`None` for a wire)."""
 
-    port: Id[Port]
-    far: Id[Port]
+    port: Id[Terminal]
+    far: Id[Terminal]
     carrier: Id[Item] | None = None
 
 
@@ -120,7 +120,7 @@ class LinkMarker:
     id: Id[LinkMarker]
     key: AuthoringKey
     page: Id[Page]
-    port: Id[Port]
+    port: Id[Terminal]
     side: MarkerSide
     partner: Id[LinkMarker]
     x: int
@@ -139,7 +139,7 @@ class LinkMarker:
         _check_marker_stub(self)
 
     @property
-    def far(self) -> Id[Port] | None:
+    def far(self) -> Id[Terminal] | None:
         """The far port of the stub's own conductor (its first pair), `None` off a stub."""
         return self.pairs[0].far if self.pairs else None
 
@@ -155,7 +155,7 @@ class PowerSymbol:
 
     id: Id[PowerSymbol]
     key: AuthoringKey
-    port: Id[Port]
+    port: Id[Terminal]
     page: Id[Page]
     symbol: str
     x: int

@@ -32,6 +32,7 @@ def sym(sid: str, group: str | None, unit: str = "", reach: tuple[int, int] | No
         (),
         (),
         views=views_of(body, body, body, (), ("R0", "R180")),
+        rank=0,
     )
 
 

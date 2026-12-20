@@ -3,16 +3,14 @@
 1(c), KI-693: a transformer secondary is cabled to the line pins of a nested unit's breaker that another breaker also takes."""
 
 from collections import Counter
-from contextlib import nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import salted
 from _field_designs import fc_design
 from _model_build_cover import _COVER, unit_document
 from fransys.colours import BK
-
-from fransys_model.kernel import id_namespace
 
 _TB = "DEMO-TB-2.5"
 
@@ -71,7 +69,7 @@ def _detector_build() -> fr.BuildResult:
     room = d.location("ROOM", "Equipment room")
     u = d.add(_detector, "U1")
     with d.group("FEED", "Detector feed"):
-        a = d.device("A1", None, external=True, location=room, pins=("0", "+", "1"))
+        a = d.device("A1", None, external=True, location=room, terminals=("0", "+", "1"))
         w = d.cable("W1", "DEMO-CBL-8G0.75", external=True)
         fr.series((u.b.supply[1], u.b.supply[2], u.b.signal[7]), w, (a["0"], a["+"], a["1"]))
         w.spare()
@@ -95,7 +93,7 @@ _BUILDS = {"detector": _detector_build, "transformer": _transformer_build}
 @pytest.mark.parametrize("salt", ["-", "a", "b", "c", "d", "e"])
 @pytest.mark.parametrize("case", ["detector", "transformer"])
 def test_an_interface_pin_with_an_inner_conductor_leaves_no_connection_undrawn(case: str, salt: str) -> None:
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         result = _BUILDS[case]()
     found = Counter(f.code for f in result.findings)
     assert (found["CONNECTION_NOT_DRAWN"], found["DANGLING_WIRE_END"]) == (0, 0)

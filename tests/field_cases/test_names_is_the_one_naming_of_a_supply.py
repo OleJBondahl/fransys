@@ -14,8 +14,8 @@ def _model() -> fr.BuildResult:
     d.location("CAB", "Cabinet")
     psu = d.device("T1", "DEMO-PSU-24-PM")
     lamp = d.device("H1", "DEMO-LAMP-24")
-    plus = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=True)
-    minus = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("GND", 2, bridged=True, rail=True)
+    plus = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=fr.L_PLUS)
+    minus = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("GND", 2, bridged=True, rail=fr.M)
     wire = ("RD", 0.75)
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply(

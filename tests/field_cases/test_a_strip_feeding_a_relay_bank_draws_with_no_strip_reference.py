@@ -11,7 +11,7 @@ from _drawn_pages import drawn_pages
 from fransys_model.derive import function_item, item_tag_text, strip_of
 from fransys_model.kernel import Severity
 from fransys_model.layout import LinkMarker, layout_of
-from fransys_model.vocab import ports
+from fransys_model.vocab import terminals
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -72,7 +72,7 @@ def strip_case_drafts(cover: Path) -> tuple[fr.Design, fr.Draft]:
 def strip_references(result: fr.BuildResult) -> int:
     """The reference markers that stand on a terminal of a strip (today's `layout.link_marker`)."""
     model = result.model
-    table = ports(model)
+    table = terminals(model)
     return sum(
         1 for marker in layout_of(model, LinkMarker).values() if strip_of(model, function_item(model, table[marker.port].function)) is not None
     )
@@ -82,7 +82,7 @@ def strip_tags_drawn(result: fr.BuildResult) -> bool:
     """True when each strip's tag is drawn, alone (a run's) or ahead of a terminal's point (`-X1:3`, STRIP-TAG-ONCE)."""
     model = result.model
     texts = {one.text for drawing in drawn_pages(model).values() for one in drawing.texts}
-    table = ports(model)
+    table = terminals(model)
     strips = {strip for port in table.values() if (strip := strip_of(model, function_item(model, port.function))) is not None}
     return bool(strips) and all(any(t == (tag := item_tag_text(model, strip)) or t.startswith(f"{tag}:") for t in texts) for strip in strips)
 

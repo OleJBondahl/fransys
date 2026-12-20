@@ -24,7 +24,7 @@ from fransys_model.kernel import Id, Origin, register_enum, value
 from fransys_model.layout import OverviewRef
 from fransys_model.vocab.aspects import AspectNode
 from fransys_model.vocab.connectivity import Conductor
-from fransys_model.vocab.core import Function, Item, Port, Unit
+from fransys_model.vocab.core import Function, Item, Terminal, Unit
 from fransys_model.vocab.enums import FunctionKind, ItemKind, RatingFrom
 from fransys_model.vocab.operating import Operating
 from fransys_model.vocab.templates import FunctionTemplate, Part
@@ -42,7 +42,8 @@ class TerminalRow:
     with `internal` and `external`: `internal_ends[i]` is where `internal[i]` goes. After those come
     the open cores landing there (`-W1 GY spare`), which have no conductor. Given a
     `context` location, `terminal_rows` prints an end outside it with its location path in
-    front (`+EXT-M1:U1`) and one inside it short (`-B12:2/T1`).
+    front (`+EXT-M1:U1`) and one inside it short (`-B12:2/T1`). `feed_through` is true when a
+    conductive link joins its two sides, false for a protective or switched one, or none.
     """
 
     terminal: Id[Item]
@@ -54,6 +55,7 @@ class TerminalRow:
     internal_ends: tuple[str, ...]
     external_ends: tuple[str, ...]
     bridged_run: int | None
+    feed_through: bool
 
 
 @value
@@ -77,6 +79,7 @@ class BomLine:
     count: int
     designations: tuple[str, ...]
     revision: str
+    supplier_part_number: str
 
 
 @value
@@ -88,15 +91,15 @@ class CableRow:
     index: int
     colour: str
     conductor: Id[Conductor]
-    end_a: Id[Port]
+    end_a: Id[Terminal]
     end_a_designation: str
-    end_b: Id[Port]
+    end_b: Id[Terminal]
     end_b_designation: str
 
 
 @value
 class WireRow:
-    """One wire of the wire list: its two ends, colour, cross-section and printed label."""
+    """One wire of the connection table: its two ends, colour, cross-section and printed label."""
 
     conductor: Id[Conductor]
     from_: str
@@ -133,11 +136,11 @@ class NetlistPart:
 
 
 @value
-class NetlistNet:
+class NetlistNode:
     """One net of a `board_netlist`, by the pins it joins."""
 
     name: str
-    pins: tuple[Id[Port], ...]
+    pins: tuple[Id[Terminal], ...]
 
 
 @value
@@ -152,25 +155,22 @@ class BoardNetlist:
     board: Id[Item]
     board_designation: str
     parts: tuple[NetlistPart, ...]
-    nets: tuple[NetlistNet, ...]
+    nets: tuple[NetlistNode, ...]
     without_footprint: tuple[Id[Item], ...]
 
 
 @value
 class ConnectorPin:
-    """One pin of a board connector, the net on it and the pin it mates with.
+    """One pin of a board connector, the net on it and its wired far ends.
 
     `marking` is the port's name. `net` is the name of the declared net that lists the port,
-    named as `board_netlist` names its nets; `None` when no declared net lists it. The mate's
-    pin is the port of equal name on the mated function (a `Mate` carries no pin map).
-    `ends` are the far ends of every conductor on the pin or its mate, as `far_ends` prints them.
+    named as `board_netlist` names its nets; `None` when no declared net lists it.
+    `ends` are the far ends of every conductor on the pin, as `far_ends` prints them.
     """
 
-    port: Id[Port]
+    port: Id[Terminal]
     marking: str
     net: str | None
-    mate_port: Id[Port] | None
-    mate_port_designation: str | None
     ends: tuple[str, ...]
 
 
@@ -178,13 +178,12 @@ class ConnectorPin:
 class ConnectorRow:
     """One connector of a board, as listed by `connector_rows`.
 
-    `designation` and `mate_designation` are `connector_designation`: the connector's own item's
+    `designation` is `connector_designation`: the connector's own item's
     designation, plus `-<label>` when that item carries two or more labelled connector functions
     (`-JB1-J1`; a device's connectors print as sub-parts); an item with one never shows it.
     `style`, `pincount` and `gender` are
     the `connector` facet of the function's template, projected here so a formatter never looks
-    them up; `gender` is `None` when the part file states none. `mate` is
-    the connector plugged into this one, `None` when unmated.
+    them up; `gender` is `None` when the part file states none.
     """
 
     connector: Id[Function]
@@ -192,8 +191,6 @@ class ConnectorRow:
     style: str
     pincount: int
     gender: Gender | None
-    mate: Id[Function] | None
-    mate_designation: str | None
     pins: tuple[ConnectorPin, ...]
 
 
@@ -209,7 +206,7 @@ class HarnessPin:
     marking here would print the strip twice.
     """
 
-    port: Id[Port]
+    port: Id[Terminal]
     marking: str
 
 
@@ -228,9 +225,9 @@ class HarnessCore:
     index: int
     colour: str
     label: str | None
-    end_a: Id[Port]
+    end_a: Id[Terminal]
     end_a_designation: str
-    end_b: Id[Port]
+    end_b: Id[Terminal]
     end_b_designation: str
 
 
@@ -337,13 +334,11 @@ class ContentsRow(_CableFacts):
 class OverviewLinkKind(Enum):
     """How two items are connected in the overview: the closed set of kinds.
 
-    `WIRE` is a conductor with no carrier, `CABLE` a conductor carried by a cable item, `MATE`
-    a `Mate` between functions of the two items.
+    `WIRE` is a conductor with no carrier, `CABLE` a conductor carried by a cable item.
     """
 
     WIRE = "wire"
     CABLE = "cable"
-    MATE = "mate"
 
 
 @value
@@ -371,8 +366,7 @@ class OverviewLink:
     `a` and `b` are the two items, the smaller id first. `via` is the cable item of a `CABLE`
     link, `None` otherwise; `via_designation` is that cable's `printed_designation` (`"-W1"`),
     `None` when there is no `via` or the cable has no designation yet. `count` is the number of
-    conductors, or of mates for a `MATE` link; `conductors` are those conductors in id order,
-    empty for a `MATE` link.
+    conductors; `conductors` are those conductors in id order.
     """
 
     a: Id[Item]
@@ -389,7 +383,7 @@ class OverviewPort:
     """One port of a signal: its item, the port and its marking (the port's name)."""
 
     item: Id[Item]
-    port: Id[Port]
+    port: Id[Terminal]
     marking: str
 
 
@@ -449,8 +443,8 @@ class OverviewBox:
 class OverviewLine:
     """One line of a level, lifted from the connections it stands for.
 
-    `count` is those connections: conductors, or mates for a mate line. `label` is the carrier's
-    designation, "" for none. `conductors` is empty for a mate line.
+    `count` is those connections: conductors. `label` is the carrier's
+    designation, "" for none.
     """
 
     ref: LineRef
@@ -546,23 +540,6 @@ class ExtUsage:
 
 
 @value
-class MateRow:
-    """One `Mate` of the model, at any level: its two CONNECTOR or TERMINAL functions, with texts.
-
-    `a` and `b` keep the authored order of `fr.mate`. A designation is the text the connector list
-    prints for that connector at system level (`connector_designation`).
-    """
-
-    a: Id[Function]
-    b: Id[Function]
-    a_designation: str
-    b_designation: str
-
-
-# -- numbering pins (`derive.numbering_pins`) ------------------
-
-
-@value
 class PartFunctionRow:
     """One function a part declares, with the rating it has.
 
@@ -583,18 +560,3 @@ class PartFunctionRow:
     rating_origin: Origin | None
     operating: Operating | None
     signal: Signal | None = None
-
-
-@value
-class HarnessLineEnd:
-    """One end of a harness or cable line: `plug` is its connector function, else `ports` fan out.
-
-    `branch` is the 1-based n of `-W13.n`. `mates` is the function `fr.mate` joins `plug` to, or
-    `None` for a fan-out or an unmated plug.
-    """
-
-    harness: Id[Item]
-    branch: int
-    plug: Id[Function] | None
-    ports: tuple[Id[Port], ...]
-    mates: Id[Function] | None

@@ -1,0 +1,19 @@
+schema = 2
+
+[part]
+description = "Sensor, PNP make output, 3-wire"
+category = "generic"
+class_code = "B"
+
+[[function]]
+name = "power"
+kind = "load"
+ports = [
+    { name = "1", role = "generic", side = "line", conductor = "L+" },
+    { name = "3", role = "generic", side = "load", conductor = "L-" },
+]
+
+[[function]]
+name = "out"
+kind = "sensor"
+ports = [{ name = "4", role = "generic", side = "load" }]

@@ -7,7 +7,7 @@ A field device is an item in no unit, not by others, whose every connection land
 
 from typing import Any, cast
 
-from fransys_model.vocab.tables import items
+from fransys_model.derive.facts.unit_index import item_unit
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
@@ -37,7 +37,7 @@ def field_devices(model: Model) -> dict[Id[Item], Id[Unit]]:
         if (
             only is not None
             and only.kind == "unit"
-            and items(model)[item].unit is None
+            and item_unit(model, item) is None
             and box_of(model, item, None) == item
             and not box_dashed(model, item)
         ):

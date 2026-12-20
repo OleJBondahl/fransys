@@ -43,7 +43,7 @@ def id_namespace(salt: str) -> Generator[None]:
 class Id[K]:
     r"""Opaque, deterministic identity for a record of type `K`.
 
-    Not a `str`: `kind` and `value` make `Id[Port]` and `Id[Function]` distinct at
+    Not a `str`: `kind` and `value` make `Id[Terminal]` and `Id[Function]` distinct at
     runtime as well as to `ty`. `value` is
     `uuid5(NAMESPACE, kind + "\x1f" + "\x1f".join(key))`: the same kind and key always
     produce the same id, on every machine. Ids order by `(kind, value)`.

@@ -12,7 +12,7 @@ from fransys_author.design import Design
 from root_library import freeze
 
 from fransys_model.kernel import Model, Origin, evolve, merge
-from fransys_model.vocab.enums import PortBoundary
+from fransys_model.vocab.enums import TerminalBoundary
 from fransys_model.vocab.tables import function_templates, parts, port_templates
 
 MAIN = {"M_L1": ("230", 0), "M_L2": ("230", 120), "M_L3": ("230", 240), "M_N": ("0", None)}
@@ -22,7 +22,7 @@ _MPN = "DEMO-RLY-4CO-24"
 
 
 def _on(d: Design, potential: str, *ports) -> None:
-    d.net(potential, *ports, cls="power", potential=potential)
+    d.node(potential, *ports, cls="power", potential=potential)
 
 
 def changeover_bus(*, throw_roles: bool = True) -> tuple[Model, dict[Any, Any]]:
@@ -56,10 +56,10 @@ def changeover_bus(*, throw_roles: bool = True) -> tuple[Model, dict[Any, Any]]:
 
 
 def _without_throw_roles(model: Model) -> Model:
-    """`model` with every port template of the changeover part set to `PortBoundary.GENERIC`."""
+    """`model` with every port template of the changeover part set to `TerminalBoundary.GENERIC`."""
     part = next(p for p in parts(model).values() if p.mpn == _MPN)
     templates = {t.id for t in function_templates(model).values() if t.part == part.id}
     swapped = [
-        dataclasses.replace(t, boundary=PortBoundary.GENERIC, pin_role=None) for t in port_templates(model).values() if t.function in templates
+        dataclasses.replace(t, boundary=TerminalBoundary.GENERIC, pin_role=None) for t in port_templates(model).values() if t.function in templates
     ]
     return evolve(model, remove=[t.id for t in swapped], put=swapped, origin=_ORIGIN)

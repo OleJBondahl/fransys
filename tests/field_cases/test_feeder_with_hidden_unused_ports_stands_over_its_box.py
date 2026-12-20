@@ -9,7 +9,7 @@ from _model_build_cover import unit_document
 from fransys.colours import BN, BU
 
 from fransys_model.layout import LinkMarker, layout_of
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 
 def _built(mpn: str, plus: str, minus: str):
@@ -30,8 +30,8 @@ def _built(mpn: str, plus: str, minus: str):
         fr.series(psu.output[minus], group[f"{n}-"], wire=(BU, 1.5))
     rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
     d.dc_supply("S", plus=m1.out["+"], minus=m1.out["-"], voltage=24)
-    fr.series(m1.out["+"], rail.run("P", 2, bridged=True, rail=True)[1].outer, wire=(BN, 1.5))
-    fr.series(m1.out["-"], rail.run("M", 2, bridged=True, rail=True)[1].outer, wire=(BU, 1.5))
+    fr.series(m1.out["+"], rail.run("P", 2, bridged=True, rail=fr.L_PLUS)[1].outer, wire=(BN, 1.5))
+    fr.series(m1.out["-"], rail.run("M", 2, bridged=True, rail=fr.M)[1].outer, wire=(BU, 1.5))
     doc = unit_document(cab)
     return fr.build(d, doc).model
 
@@ -41,7 +41,7 @@ def _check(model, plus: str, minus: str) -> None:
     module = item_box(model, "M1")
     psus = {n: item_box(model, f"G{n}") for n in (1, 2)}
     boxed = {i.id for i in items(model).values() if i.key[-1].split("/")[-1] in ("M1", "G1", "G2")}
-    fn_of = {pid: functions(model)[p.function] for pid, p in ports(model).items()}
+    fn_of = {pid: functions(model)[p.function] for pid, p in terminals(model).items()}
     wires = [m for m in layout_of(model, LinkMarker).values() if fn_of[m.port].item in boxed and fn_of[m.port].key[-1] != "out"]
     assert not wires, "a wire between a supply and the module is a link marker"
     for n, psu in psus.items():

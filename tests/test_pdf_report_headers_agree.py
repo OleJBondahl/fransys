@@ -50,7 +50,7 @@ def test_pdf_lists_use_the_derive_object(name):
     assert _pdf_object(name) is getattr(derive, name)
 
 
-@pytest.mark.parametrize("name", ["cell_text", "column_rows", "pin_lines", "unit_list_columns", "list_csv_header"])
+@pytest.mark.parametrize("name", ["cell_text", "column_rows", "pin_lines", "list_csv_header"])
 def test_reports_csv_uses_the_derive_object(name):
     assert _is_derive_object(reports, name)
 

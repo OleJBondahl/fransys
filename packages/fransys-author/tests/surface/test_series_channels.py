@@ -1,4 +1,4 @@
-"""A series takes a PLC module's lowest free channel of the path's direction and kind (C6.5)."""
+"""A series passing a PLC module whole is refused, naming the lowest free pin of the path's direction and kind (C6.5)."""
 
 from typing import TYPE_CHECKING, Any
 
@@ -67,44 +67,52 @@ def _button(d: Design, tag: str) -> Any:
     return d.device(tag, "TEST-BTN-NO")
 
 
-def test_paths_ending_at_a_module_take_its_inputs_in_call_order(lib: Draft) -> None:
+def _refused(*path: Any) -> str:
+    """The pin a series of `path` with a module passed whole is refused with (the fix the message names)."""
+    pattern = r"PLC_CHANNEL_NOT_FIXED: A1 at .*test_series_channels\.py:\d+ is picked by series order; write the pin: A1\.\w+"
+    with pytest.raises(AuthorError, match=pattern) as raised:
+        fr.series(*path, wire=WIRE)
+    return str(raised.value).rsplit(": ", 1)[1]
+
+
+def test_a_module_passed_whole_is_refused_naming_the_call_and_the_lowest_free_pin(lib: Draft) -> None:
     d = design(lib, location="C1")
-    a1 = d.device("A1", "TEST-PLC-IO")
-    fr.series(_button(d, "S1").contact, a1, wire=WIRE)
+    a1, s1 = d.device("A1", "TEST-PLC-IO"), _button(d, "S1")
+    assert _refused(s1.contact, a1) == "A1.di_1"
+    assert not _wired(d, a1.di_1["I1"])
+    fr.series(s1.contact, a1.di_1, wire=WIRE)
     assert _wired(d, a1.di_1["I1"])
     assert not _wired(d, a1.di_2["I2"])
-    fr.series(_button(d, "S2").contact, a1, wire=WIRE)
-    assert _wired(d, a1.di_2["I2"])
+    assert _refused(_button(d, "S2").contact, a1) == "A1.di_2"
 
 
-def test_a_fixed_channel_is_taken_and_a_later_call_skips_it(lib: Draft) -> None:
+def test_a_fixed_channel_is_taken_and_the_refusal_names_the_next_pin(lib: Draft) -> None:
     d = design(lib, location="C1")
     a1 = d.device("A1", "TEST-PLC-IO")
     fr.series(_button(d, "S1").contact, a1.di_1, wire=WIRE)
-    fr.series(_button(d, "S2").contact, a1, wire=WIRE)
-    assert _wired(d, a1.di_2["I2"])
+    assert _refused(_button(d, "S2").contact, a1) == "A1.di_2"
 
 
 def test_a_fixed_channel_inside_a_parallel_is_taken(lib: Draft) -> None:
     d = design(lib, location="C1")
     a1, k1 = d.device("A1", "TEST-PLC-IO"), d.device("K1", "TEST-KM-3P")
     fr.series(_button(d, "S1").contact, fr.parallel(a1.di_1, k1.coil), wire=WIRE)
-    fr.series(_button(d, "S2").contact, a1, wire=WIRE)
-    assert _wired(d, a1.di_2["I2"])
+    assert _refused(_button(d, "S2").contact, a1) == "A1.di_2"
 
 
 def test_a_module_with_every_channel_taken_raises(lib: Draft) -> None:
     d = design(lib, location="C1")
     a1 = d.device("A1", "TEST-PLC-IN")
-    fr.series(_button(d, "S1").contact, a1, wire=WIRE)
+    fr.series(_button(d, "S1").contact, a1.di_1, wire=WIRE)
     with pytest.raises(AuthorError, match="every di channel of A1 is taken"):
         fr.series(_button(d, "S2").contact, a1, wire=WIRE)
 
 
-def test_a_path_starting_at_a_module_takes_its_lowest_free_output(lib: Draft) -> None:
+def test_a_path_starting_at_a_module_is_refused_naming_the_lowest_free_output(lib: Draft) -> None:
     d = design(lib, location="C1")
     a1, k1 = d.device("A1", "TEST-PLC-IO"), d.device("K1", "TEST-KM-3P")
-    fr.series(a1, k1.coil, wire=WIRE)
+    assert _refused(a1, k1.coil) == "A1.do_1"
+    fr.series(a1.do_1, k1.coil, wire=WIRE)
     assert _wired(d, a1.do_1["O1"])
     assert not _wired(d, a1.di_1["I1"])
 
@@ -134,9 +142,7 @@ def test_a_request_settles_the_kind(lib: Draft) -> None:
     d = design(lib, location="C1")
     a1, s1 = d.device("A1", "TEST-PLC-MIX"), _button(d, "S1")
     s1.contact.plc(AI, "Level")
-    fr.series(s1.contact, a1, wire=WIRE)
-    assert _wired(d, a1.ai_1["AI1"])
-    assert not _wired(d, a1.di_1["I1"])
+    assert _refused(s1.contact, a1) == "A1.ai_1"
 
 
 def test_a_request_the_module_cannot_serve_this_way_raises(lib: Draft) -> None:
@@ -151,5 +157,4 @@ def test_a_request_farther_along_the_path_still_settles_the_kind(lib: Draft) -> 
     d = design(lib, location="C1")
     a1, s1, s2 = d.device("A1", "TEST-PLC-MIX"), _button(d, "S1"), _button(d, "S2")
     s1.contact.plc(DI, "Start")
-    fr.series(s1.contact, s2.contact, a1, wire=WIRE)
-    assert _wired(d, a1.di_1["I1"])
+    assert _refused(s1.contact, s2.contact, a1) == "A1.di_1"

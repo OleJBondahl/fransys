@@ -38,7 +38,7 @@ def owned_contacts(model: Model, device: Id[Item]) -> tuple[Id[Function], ...]:
     """The contact functions `device` owns, sorted by id: its own and its add-on blocks'.
 
     An add-on block prints `device`'s designation, so its contacts are the
-    device's. Layout's contact table and the contacts' home references read it.
+    device's. The contacts' home references read it.
     """
     return _contacts_by_device(model).get(device, ())
 

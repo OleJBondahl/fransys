@@ -187,7 +187,7 @@ def test_the_module_description_is_the_catalogue_wording_else_the_part_descripti
 def test_a_module_without_channels_is_not_emitted(demo_rack):
     model = demo_rack.freeze()
     rows = plc_rack_modules(model, demo_rack.rack)
-    assert [row.designation for row in rows if not row.channels] == ["-A0"]
+    assert [row.designation for row in rows if not row.channels] == ["-A7"]
     text = modules_xml(model, demo_rack.rack)
     assert "750-352" not in text
     assert text.count("<Module ") == len(rows) - 1
@@ -197,7 +197,7 @@ def test_a_channel_less_module_takes_no_letter(new_rack):
     rack = new_rack()
     coupler = rack.part("coupler", "750-X", ())
     card = rack.part("card", "750-X", (Signal.DI,))
-    rack.module(coupler, "m0", "A0", 0)
+    rack.module(coupler, "m0", "A7", 0)
     rack.module(card, "m1", "A1", 1)
     root = _parse(modules_xml(rack.freeze(), rack.rack))
     assert [m.get("Name") for m in root] == ["750-X_1DI_a"]
@@ -312,7 +312,7 @@ def test_a_channel_with_a_device_but_no_signal_name_is_named_as_a_spare(new_rack
 
 
 def test_a_name_that_sanitises_to_nothing_is_written_as_the_channel_label(new_rack):
-    rack, _ = _one_module_rack(new_rack, (Signal.DI,), [("--", "!!")])
+    rack, _ = _one_module_rack(new_rack, (Signal.DI,), [("B1", "!!")])
     assert _channel_names(rack) == ["DI1"]
 
 
@@ -389,7 +389,7 @@ def test_an_empty_rack_is_an_empty_modules_element(new_rack):
 
 def test_a_rack_of_channel_less_modules_is_an_empty_modules_element(new_rack):
     rack = new_rack()
-    rack.module(rack.part("coupler", "750-352", ()), "m0", "A0", 0)
+    rack.module(rack.part("coupler", "750-352", ()), "m0", "A7", 0)
     assert modules_xml(rack.freeze(), rack.rack) == "<Modules></Modules>\n"
 
 

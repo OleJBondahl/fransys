@@ -13,7 +13,7 @@ from collections import defaultdict
 from itertools import chain
 from typing import TYPE_CHECKING
 
-from .clearance import Keep, clear, fan_own, footprint_keeps
+from .clearance import Keep, fan_own, footprint_keeps, room
 from .geometry import box_reach, cell_anchor
 from .node_names import CELL, HIGH, LOW, box_node, box_y_node, col_node
 from .pack import cell_node
@@ -30,20 +30,16 @@ if TYPE_CHECKING:
     from collections.abc import Set as AbstractSet
 
     from .constraints import Graph
-    from .flow_values import Cell, Fan
+    from .flow_values import Cell
     from .place_env import PageEnv
     from .place_levels import Span
 
 ROUNDS = 8
 
 
-def _fan(env: PageEnv, fan: str) -> Fan:
-    return next(f for f in env.flow.fans if f.id == fan)
-
-
 def _foreign(env: PageEnv, x: Mapping[str, int], span: Span, rows: Iterable[int]) -> Iterator[Keep]:
     """The footprint keeps of every cell and card box of the rows its fan does not attach to."""
-    own = fan_own(_fan(env, span.fan))
+    own = fan_own(env.fans[span.fan])
     return chain(cell_keeps(env, x, rows, own), _card_keeps(env, x, rows, own))
 
 
@@ -71,7 +67,7 @@ def cell_keeps(env: PageEnv, x: Mapping[str, int], rows: Iterable[int], own: Abs
 def _hard_box(env: PageEnv, origin: int, cell: Cell) -> Box:
     """The cell footprint at its column lane `origin`, hangings included: a foreign trunk keeps clear of a marker."""
     sym = env.syms[cell.sym]
-    _, hard_and_soft = hard_soft(sym, cell, tag_stagger=env.options.tag_stagger)  # the soft box holds the hangings (stub markers)
+    _, hard_and_soft = hard_soft(sym, cell)  # the soft box holds the hangings (stub markers)
     return Box(origin - cell_anchor(sym, cell)[0] + hard_and_soft.x, hard_and_soft.y, hard_and_soft.w, hard_and_soft.h)
 
 
@@ -87,7 +83,7 @@ def _crossings(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int], span: S
     if not keeps:
         return []
     lo, hi = min(tops), max(t + k.box.h for t, k in zip(tops, keeps, strict=True))
-    hit = {k.node for d in (*span.drivers, *span.legs) for k in clear(Box(d, lo, 0, hi - lo), keeps, y)}
+    hit = {k.node for d in (*span.drivers, *span.legs) for k in room(Box(d, lo, 0, hi - lo), keeps, y=y)}
     out = []
     for k in (k for k in keeps if k.node in hit):
         top = y[k.node] + k.box.y
@@ -125,11 +121,11 @@ def _pushes(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int], span: Span
     trunk, wire = trunk_node(span.fan, span.row), env.options.box_gap
     out = _crossings(env, x, y, span)
     keeps = tuple(_foreign(env, x, span, [span.row]))
-    segs = [s for s in lane_segments(env, x, _fan(env, span.fan), span.row) if s]
+    segs = [s for s in lane_segments(env, x, env.fans[span.fan], span.row) if s]
     over = {k.node: (held.get(k.node, 0) or (1 if span.side == "above" else -1)) > 0 for k in keeps}
     need: dict[str, int] = {}
     for dy, x0, x1 in segs:
-        for k in clear(Box(x0, y[trunk] + dy, x1 - x0, 0), keeps, y):
+        for k in room(Box(x0, y[trunk] + dy, x1 - x0, 0), keeps, y=y):
             d = _gap(k.box, wire, dy, trunk_above=over[k.node])
             need[k.node] = max(need.get(k.node, d), d)  # the lane that needs the farthest push counts
     out.extend(_edge(trunk, n, d, trunk_above=over[n]) for n, d in need.items())

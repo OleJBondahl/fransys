@@ -88,7 +88,7 @@ def _live() -> list[tuple[str, object]]:
         "UnitDesign": _UNIT_DESIGNS[0],
         "Device": device,
         "Fn": fn,
-        "Pin": fn.pins[0],
+        "Terminal": fn.terminals[0],
         "Cable": d.cable("W1", "DEMO-CBL-4G1.5"),
         "TerminalStrip": strip,
         "Run": strip.run("A", 1),
@@ -109,4 +109,4 @@ def test_signature_and_hints_resolve(obj: object) -> None:
 
 
 def test_terminal_scope_is_a_keyword_only_constructor_field() -> None:
-    assert inspect.signature(fr.Terminal).parameters["_scope"].kind is inspect.Parameter.KEYWORD_ONLY
+    assert inspect.signature(fr.TerminalBlock).parameters["_scope"].kind is inspect.Parameter.KEYWORD_ONLY

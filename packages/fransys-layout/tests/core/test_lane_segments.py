@@ -60,7 +60,7 @@ def test_an_arrow_end_of_a_continuing_lane_grows_by_the_marker_width() -> None:
     env, x, page, fan = _page()
     r = _row(page, fan)
     plain = replace(fan, lanes=1)
-    ref = Ref(fan.id, RefKind.ARROW, (RefEnd(env.plan.page, None, None, r), RefEnd(-1, None, None)))
+    ref = Ref(fan.id, RefKind.ARROW, (RefEnd(env.plan.page, None, None, r), RefEnd(-1, None, None)), 0)
     (bare,) = lane_segments(env, x, plain, r)
     (wide,) = lane_segments(replace(env, refs=(ref,)), x, plain, r)
     assert bare
@@ -89,7 +89,7 @@ def test_a_bundles_cross_document_stub_runs_every_lane_past_its_last_tap() -> No
     r = _row(page, fan)
     (bare,) = [t.lane_ends for t in page.trunks if t.fan == fan.id]
     first, *rest = (a.pin for a in (*fan.drivers, *fan.legs))
-    stub = Ref(fan.nets[0], RefKind.STUB, (RefEnd(env.plan.page, None, first, None, StandClass.TRUNK_END, tuple(rest)),))
+    stub = Ref(fan.nets[0], RefKind.STUB, (RefEnd(env.plan.page, None, first, None, StandClass.TRUNK_END, tuple(rest)),), 0)
     segs = lane_segments(replace(env, refs=(stub,)), x, fan, r)
     ends = drawn_lane_ends(replace(env, refs=(stub,)), x, fan, r).ends
     assert all(e and b and e[1] > b[1] for e, b in zip(ends, bare, strict=True))
@@ -102,8 +102,8 @@ def test_an_arrow_stands_a_pitch_past_the_last_placed_leg_drop_not_past_the_esti
     env, x, page, fan = _page()
     r = _row(page, fan)
     pin = fan.legs[0].pin if fan.legs else fan.drivers[0].pin
-    arrow = Ref(fan.id, RefKind.ARROW, (RefEnd(env.plan.page, None, pin, r), RefEnd(-1, None, None)))
-    leg = Ref(fan.nets[0], RefKind.STUB, (RefEnd(env.plan.page, None, pin, r, StandClass.LEG),))
+    arrow = Ref(fan.id, RefKind.ARROW, (RefEnd(env.plan.page, None, pin, r), RefEnd(-1, None, None)), 0)
+    leg = Ref(fan.nets[0], RefKind.STUB, (RefEnd(env.plan.page, None, pin, r, StandClass.LEG),), 0)
     env = replace(env, refs=(arrow, leg))
     (bare,) = [t for t in assemble(env, x, place_y(env, x)[0]).trunks if t.fan == fan.id]
     drop = max(e[1] for e in bare.lane_ends if e) + 5 * env.options.wiring_grid

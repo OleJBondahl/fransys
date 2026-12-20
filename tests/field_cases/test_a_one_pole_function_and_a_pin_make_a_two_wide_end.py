@@ -24,9 +24,9 @@ def _ends(d):
 def _parts() -> tuple[fr.Design, Any, Any, Any]:
     d = fr.design("demo_parts")
     q1 = d.device("Q1", "DEMO-FUSE-DC-160")
-    n = d.device("N1", None, external=True, pins=("N",))
+    n = d.device("N1", None, external=True, terminals=("N",))
     load = d.device("SF1", "DEMO-SWITCH-DC-2P")
-    fr.series(q1.element["1"], d.device("G1", None, external=True, pins=("P",)).P, wire=(BK, 2.5))
+    fr.series(q1.element["1"], d.device("G1", None, external=True, terminals=("P",)).P, wire=(BK, 2.5))
     return d, q1, n, load
 
 

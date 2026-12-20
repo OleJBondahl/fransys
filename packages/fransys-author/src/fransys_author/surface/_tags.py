@@ -24,11 +24,12 @@ def bare(tag: str, call: str) -> str:
     return tag
 
 
-def floating_name(tag: str | None, name: str | None, call: str) -> str | None:
-    """`name`, after `tag` passes `bare`; a call with neither a tag nor `name=` raises."""
-    if tag is not None:
-        bare(tag, call)
-    elif name is None:
-        msg = f"give a tag, or name= for a {call.replace('_', ' ')} with no tag"
+_EXAMPLE = {"terminal_strip": "X1", "cable": "W1"}
+
+
+def required_tag(tag: str | None, call: str) -> str:
+    """`tag` after `bare`; `None` raises, naming the call that takes a tag."""
+    if tag is None:
+        msg = f'{call}() takes a tag, not None: write d.{call}("{_EXAMPLE[call]}", ...); name= only sets the key'
         raise AuthorError(msg)
-    return name
+    return bare(tag, call)

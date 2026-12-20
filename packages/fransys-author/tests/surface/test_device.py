@@ -30,7 +30,7 @@ def test_a_device_is_a_device_and_writes_an_item_with_its_tag(parts: Draft) -> N
     d, k1 = _relay(parts)
     assert isinstance(k1, Device)
     (item,) = _records(d, ModelItem)
-    assert item.tag == "K1"
+    assert item.tag.text == "K1"
 
 
 def test_a_part_class_gives_that_class_and_its_mpn(parts: Draft) -> None:
@@ -89,7 +89,7 @@ def test_place_defaults_overrides_and_none(parts: Draft) -> None:
     ext = d.location("EXT", "")
     d.device("K2", "TEST-RLY-2CO", location=ext)
     d.device("K3", "TEST-RLY-2CO", location=None)
-    labels = {n.id: n.label for n in _records(d, AspectNode)}
+    labels = {n.id: n.label.text for n in _records(d, AspectNode)}
     where = {i.key[0]: [labels[p.node] for p in _records(d, Placement) if p.item == i.id] for i in _records(d, ModelItem)}
     assert where == {"K1": ["C1"], "K2": ["EXT"], "K3": []}
 
@@ -100,7 +100,7 @@ def test_an_undeclared_place_raises_and_lists_the_declared_places(parts: Draft) 
     nope = design(parts).location("NOPE", "")
     with pytest.raises(AuthorError, match=r"no location \+NOPE in this design.*locations: C1, EXT"):
         d.device("K1", "TEST-RLY-2CO", location=nope)
-    assert not [n for n in _records(d, AspectNode) if n.label == "NOPE"]
+    assert not [n for n in _records(d, AspectNode) if n.label.text == "NOPE"]
 
 
 def test_a_device_in_a_function_block_is_placed_in_the_function(parts: Draft) -> None:
@@ -108,7 +108,7 @@ def test_a_device_in_a_function_block_is_placed_in_the_function(parts: Draft) ->
     with d.group("M1", "Starter"):
         d.device("K1", "TEST-RLY-2CO")
     d.device("K2", "TEST-RLY-2CO")
-    labels = {n.id: n.label for n in _records(d, AspectNode)}
+    labels = {n.id: n.label.text for n in _records(d, AspectNode)}
     found = {p.item: labels[p.node] for p in _records(d, Placement)}
     assert sorted(found.values()) == ["M1"]
 
@@ -222,7 +222,7 @@ def test_another_designs_handle_for_a_place_this_design_declared_is_that_place(p
     d.location("EXT", "")
     theirs = design(parts).location("EXT", "")
     d.device("K1", "TEST-RLY-2CO", location=theirs)
-    assert {n.label for n in _records(d, AspectNode)} == {"EXT"}
+    assert {n.label.text for n in _records(d, AspectNode)} == {"EXT"}
 
 
 def test_the_device_calls_take_designation_and_location_keywords_not_tag_or_place() -> None:

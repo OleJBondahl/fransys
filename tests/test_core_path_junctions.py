@@ -41,3 +41,13 @@ def test_a_seal_in_core_build_has_the_old_engines_junction_count(tmp_path: Path)
         assert sum(any(_on((dot.x, dot.y), a, b) for a, b in zip(w.points, w.points[1:], strict=False)) for w in pages[page].wires) >= 2
     written = fr.write(result, tmp_path / "out", intermediates=tmp_path / "mid")
     assert [p for p in written if p.suffix == ".pdf"]
+
+
+def test_the_s2_designation_touches_no_junction_dot_of_the_seal_in(tmp_path: Path) -> None:
+    """KI-977: the junction dots of the seal-in stand clear of S2's designation ink box (touching edges count)."""
+    pages = drawn_pages(fr.build(*_seal_in(tmp_path / "cover.md")).model)
+    page = next(d for d in pages.values() if any(t.text == "-S2" for t in d.texts))
+    tag = next(t.box for t in page.texts if t.text == "-S2")
+    dots = [s.outline for s in page.symbols if s.key == "junction-dot" and s.outline is not None]
+    assert dots
+    assert [b for b in dots if b.x <= tag.x + tag.w and tag.x <= b.x + b.w and b.y <= tag.y + tag.h and tag.y <= b.y + b.h] == []

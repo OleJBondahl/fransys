@@ -27,8 +27,9 @@ from fransys_model.layout import (
     StarKind,
     layout_of,
 )
-from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import FunctionKind, PortBoundary
+from fransys_model.refdef import Aspect, level_of
+from fransys_model.vocab.core import Function, Item, Terminal
+from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
 
 LAST_PAGE = 99
 PRODUCED_BY = "test-engine 0.0.0"
@@ -38,7 +39,7 @@ def _key(id_: Id[Any]) -> tuple[str, ...]:
     return (str(id_.value)[:8],)
 
 
-def _marker(id_: Id[Any], page: Page, port: Port, star: StarKind, partner: Id[Any]) -> LinkMarker:
+def _marker(id_: Id[Any], page: Page, port: Terminal, star: StarKind, partner: Id[Any]) -> LinkMarker:
     return LinkMarker(
         id=id_,
         key=_key(id_),
@@ -101,7 +102,7 @@ def _build(origin: Origin, ref_places: Sequence[tuple[int, ...]]) -> tuple[Model
         part=None,
         parent=None,
         position=None,
-        tag="K1",
+        tag=level_of(Aspect.PRODUCT, "K1"),
         description="invented",
     )
     fn = Function(
@@ -113,13 +114,13 @@ def _build(origin: Origin, ref_places: Sequence[tuple[int, ...]]) -> tuple[Model
         kind=FunctionKind.COIL,
     )
     ports = [
-        Port(
+        Terminal(
             id=(port_id := new_id("port")),
             key=_key(port_id),
             function=fn.id,
             template=None,
             name=str(k),
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         )
         for k in range(2 * len(ref_places) + 1)
     ]

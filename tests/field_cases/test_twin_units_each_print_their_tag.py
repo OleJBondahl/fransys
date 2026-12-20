@@ -8,7 +8,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 from _demo_board import Io, demo_board
 
-from fransys_model.vocab.tables import items, ports
+from fransys_model.vocab.tables import items, terminals
 
 
 class _Cab(NamedTuple):
@@ -65,11 +65,11 @@ def test_a_unit_with_several_roots_prints_the_tag_before_each() -> None:
     d = _design()
     d.add(_cabinet(), "U1")
     model = fr.build(d).model
-    texts = {fr.derive.port_designation(model, p) for p in ports(model)}
+    texts = {fr.derive.port_designation(model, p) for p in terminals(model)}
     assert "-U1-X1:L1:1" in texts
     assert "-U1-M1:1" in texts
     cab = _unit_id(model, "demo-cab")
-    own = {fr.derive.port_designation(model, p, unit=cab) for p in ports(model)}
+    own = {fr.derive.port_designation(model, p, unit=cab) for p in terminals(model)}
     assert {"-X1:L1:1", "-M1:1"} <= own
 
 

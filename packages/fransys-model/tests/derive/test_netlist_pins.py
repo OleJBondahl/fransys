@@ -5,7 +5,7 @@ from plant import Plant
 from fransys_model.derive import board_netlist, board_pins, item_designation, pin_text
 from fransys_model.kernel import make_id
 from fransys_model.vocab.facets.pcb import FootprintFacet
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 
 def _plant_board():
@@ -30,7 +30,7 @@ def test_the_nets_are_the_netlist_nets_with_every_pin_resolved() -> None:
     pins = board_pins(model, board)
     assert [(n.name, tuple(p.port for p in n.pins)) for n in pins.nets] == [(n.name, n.pins) for n in rows.nets]
     for pin in (p for n in pins.nets for p in n.pins):
-        assert pin.pad == ports(model)[pin.port].name
+        assert pin.pad == terminals(model)[pin.port].name
         assert pin.ref == item_designation(model, pin.item, relative_to=board)
 
 

@@ -7,18 +7,28 @@ Cached on `model.digest`, like `vocab.closure`; the index holds ids only.
 import dataclasses
 from collections import deque
 lazy from collections.abc import Iterable
+lazy from typing import Any
 
 from fransys_model.derive.facts.children import parent_item, unit_parent
 from fransys_model.derive.facts.item_predicates import cable_items
-from fransys_model.kernel import DIGEST_CACHE_SIZE, Model, digest_cached, index_ids, parent_chain
+from fransys_model.kernel import DIGEST_CACHE_SIZE, Model, SchemaError, digest_cached, index_ids, parent_chain
 from fransys_model.vocab.facets.pcb import PcbFacet
 from fransys_model.vocab.tables import HasTables, boundaries, facets_of, items
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.derive.order_authoring import functions_by_authoring_key
 lazy from fransys_model.kernel import Id
 lazy from fransys_model.vocab.core import Function, Item, Unit
+lazy from fransys_model.vocab.supply_system import SupplySystem
 lazy from fransys_model.vocab.templates import Part
 lazy from fransys_model.vocab.units import Boundary
+
+
+def require[R](found: R | None, kind: str, target: Id[Any]) -> R:
+    """`found`, or the refusal every query gives for an identity id the model does not hold."""
+    if found is None:
+        msg = f"the id is not a {kind} of the model"
+        raise SchemaError(msg, kind=kind, record_id=target)
+    return found
 
 
 def descendants[K](children: frozendict[Id[K], tuple[Id[K], ...]], root: Id[K]) -> list[Id[K]]:
@@ -160,6 +170,15 @@ def unit_index(model: HasTables) -> UnitIndex:
     )
 
 
-def item_unit(model: Model, item: Id[Item]) -> Id[Unit] | None:
-    """The unit `item` is recorded in by `Item.unit`; `None` for the integrating script's own."""
-    return items(model)[item].unit
+def item_unit(model: HasTables, item: Id[Item]) -> Id[Unit] | None:
+    """The unit `item` is recorded in by `Item.unit`; `None` for the integrating script's own.
+
+    Raises:
+        SchemaError: `item` is not an item of `model`.
+    """
+    return require(items(model).get(item), "item", item).unit
+
+
+def declared_unit(declaration: Item | SupplySystem) -> Id[Unit] | None:
+    """The unit a record declares itself in (`Item.unit`, `SupplySystem.unit`); `None` for none."""
+    return declaration.unit

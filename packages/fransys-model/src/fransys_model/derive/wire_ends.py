@@ -2,20 +2,14 @@
 
 from typing import TYPE_CHECKING
 
-from fransys_model.derive.designation import port_marking
-from fransys_model.derive.facts.item_of_port import item_of_port
-from fransys_model.derive.order import bom_sort_key
+from fransys_model.derive.order import ladder_key
 
 if TYPE_CHECKING:
-    from fransys_model.derive.order import NaturalKey
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
 
-def _end_key(model: Model, port: Id[Port]) -> tuple[tuple[int, NaturalKey, str, int], str, Id[Port]]:
-    return (bom_sort_key(model, item_of_port(model, port)), port_marking(model, port), port)
-
-
-def ordered_wire_ends(model: Model, a: Id[Port], b: Id[Port]) -> tuple[Id[Port], Id[Port]]:
-    """The two ends in one fixed order, never the authored one: `bom_sort_key`, then marking."""
-    return (a, b) if _end_key(model, a) <= _end_key(model, b) else (b, a)
+def ordered_wire_ends(model: Model, a: Id[Terminal], b: Id[Terminal]) -> tuple[Id[Terminal], Id[Terminal]]:
+    """The two ends in one fixed order, never the authored one: the ladder's, the lower designation first."""
+    first, second = sorted((a, b), key=lambda port: ladder_key(model, port))
+    return first, second

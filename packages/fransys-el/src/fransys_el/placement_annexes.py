@@ -2,7 +2,7 @@
 
 Owner 2026-10-18: a designation stands in a corner of its symbol, "top left by default". The
 corners come from `Options.corner_order`, each tried at the corner and one wiring step out, the turned spot on the left after the
-second corner, the turned tag centred on the body's height last (TAG-CORNERS, designer R1812, R1831, R1849); the text stage takes
+second corner, the turned tag centred on the body's height last (LABEL-LADDER, designer R1812, R1831, R1849); the text stage takes
 the first one free of every body, wire and earlier annex. A corner
 box keeps `label_gap` plus its step beside the wire of the pins on its body edge (`Spot.clear`, R353),
 so the step also clears a reference marker that stands on that wire.
@@ -52,11 +52,11 @@ def turned_size(label: Size) -> Size:
     return Size(label.h, label.w)
 
 
-def _ladder(label: Size, options: Options, body_h: int, *, far_rung: bool) -> tuple[Spot, ...]:
+def _ladder(label: Size, options: Options, body_h: int, *, far_rung: bool, beside_upright: bool) -> tuple[Spot, ...]:
     """The ladder (LABEL-PLACE 2): the turned pair, the rest, the turned tag centred (R1849), last the tag upright beside (R2665).
 
     With `far_rung` (a `[layout.label]` value, a strip terminal's) the tag has one more rung at each corner a label height out, last of
-    all: the rungs one step apart overlap the tags of the terminals one pitch over, and every earlier rung stays (TAG-CORNERS, R4008).
+    all: the rungs one step apart overlap the tags of the terminals one pitch over, and every earlier rung stays (LABEL-LADDER, R4008).
     """
     step = options.wiring_grid
     corners = [[corner_spot(c, s, label, options.label_gap + s) for s in (0, step)] for c in options.corner_order]
@@ -66,13 +66,15 @@ def _ladder(label: Size, options: Options, body_h: int, *, far_rung: bool) -> tu
         return (*chain(*corners), *far)
     side = [Spot("TL", "TL", -turned.w, s, "down", options.label_gap, turned=True) for s in (0, step)]
     centred = Spot("TL", "TL", -turned.w, (body_h - turned.h) // 2, "down", options.label_gap, turned=True)
-    beside = Spot("TR", "TR", 0, (body_h - label.h) // 2, "down")
-    return (*chain(*corners[:2]), *side, *chain(*corners[2:]), centred, beside, *far)
+    beside = [Spot("TR", "TR", 0, (body_h - label.h) // 2, "down")] if beside_upright else []
+    return (*chain(*corners[:2]), *side, *chain(*corners[2:]), centred, *beside, *far)
 
 
 def _annex(owner: str, sym: Sym, label: Size, options: Options) -> Annex:
     """`owner`'s `Annex` of `label` size, its ladder for each turn of `sym`."""
-    turns: dict[Orientation, tuple[Spot, ...]] = {o: _ladder(label, options, v.body.h, far_rung=sym.far_rung) for o, v in sym.views.items()}
+    turns: dict[Orientation, tuple[Spot, ...]] = {
+        o: _ladder(label, options, v.body.h, far_rung=sym.far_rung, beside_upright=sym.beside_upright) for o, v in sym.views.items()
+    }
     return Annex(owner, label, None, turns, turned_size(label))
 
 

@@ -89,7 +89,7 @@ class Draft:
         not applied, no reference or schema is checked, nothing is hashed, and it yields no
         `Model`. A fact over it (any object with this `tables`, built uncached) is right only
         where the records it reads are complete. Excluded: a fact that reads an alias, and one
-        that reads a kind the draft does not hold, such as a catalogue `PortTemplate`,
+        that reads a kind the draft does not hold, such as a catalogue `TerminalTemplate`,
         `InternalLink` or `Part` that only the facade merges in.
         """
         return frozendict({kind: frozendict({record.id: record for record in group}) for kind, group in groupby(self.records(), key=kind_of)})

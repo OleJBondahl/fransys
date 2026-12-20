@@ -1,6 +1,6 @@
 # Import the netlist into KiCad
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 Fransys writes a KiCad netlist for each board in your model. This page shows how to import it into a
 KiCad 9 board, which settings to use, and how to start a part file from a KiCad symbol.
@@ -20,11 +20,11 @@ You now have `netlist-<board>.net`.
 ## 2. Fix the KiCad findings
 
 `fr.check(result)` reports the KiCad findings. Read them first. An `ERROR` (`REFERENCE_DUPLICATE`,
-`NET_NAME_DUPLICATE`, `PAD_ON_MULTIPLE_NETS`, `PIN_ID_COLLISION`) means do not import yet. Each code is in [KiCad finding codes](findings-kicad.md).
+`NODE_NAME_DUPLICATE`, `PAD_ON_MULTIPLE_NODES`, `TERMINAL_ID_COLLISION`) means do not import yet. Each code is in [KiCad finding codes](findings-kicad.md).
 
 !!! note "Pin names and pads"
 
-    A labelled connector function may repeat a pin name: the drawing prints `-B1-Main:1` and `-B1-Voltage:1`, so the label is not the KiCad pin. KiCad keys a pin by its name, which is the footprint pad name, so it needs each pin name unique per part. When two pins of one part would write the same KiCad pin id, `PIN_ID_COLLISION` is an `ERROR`, wired or not. Rename the part's pins so each is its footprint pad name.
+    A labelled connector function may repeat a pin name: the drawing prints `-B1-Main:1` and `-B1-Voltage:1`, so the label is not the KiCad pin. KiCad keys a pin by its name, which is the footprint pad name, so it needs each pin name unique per part. When two pins of one part would write the same KiCad pin id, `TERMINAL_ID_COLLISION` is an `ERROR`, wired or not. Rename the part's pins so each is its footprint pad name.
 
 ## 3. Set the import dialog
 

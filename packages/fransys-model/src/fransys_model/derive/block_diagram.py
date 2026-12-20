@@ -9,15 +9,18 @@ from dataclasses import replace
 from typing import Any, cast
 
 from fransys_kernel import render_id
+from fransys_model.derive.facts.children import parent_item
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_cable
+from fransys_model.derive.facts.junctions import junction_at
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import is_harness, item_root, unit_own_roots
 from fransys_model.kernel import Id, Model, value
 from fransys_model.layout import sheet_for
 from fransys_model.vocab.enums import PageKind
-from fransys_model.vocab.tables import conductors, functions, items, ports
+from fransys_model.vocab.tables import conductors, terminals
 from fransys_model.vocab.tables import units as units_table
-lazy from fransys_model.vocab.core import Function, Item, Port, Unit
+lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
 
 from .cable_drawing import end_by_others, end_label
 from .cable_end_rank import cable_end_owner
@@ -32,7 +35,6 @@ from .facts.roles import function_role
 from .facts.subjects import is_unit_boundary
 from .frame_labels import cell_labels
 from .harness import reading_cables
-from .harness_line_ends import mate_of, plug_of
 from .instance_tag import instance_name, instance_tags
 from .lookups import terminal_strip, unit_chain
 from .order import NaturalKey, natural_key, unit_designation_key
@@ -69,7 +71,7 @@ class BoxEnd:
     """The box one cable end reaches, and the item the end lands on inside it.
 
     `box` is a unit instance (`Id.kind` says so) or a root item. `landed` is the end's strip, or
-    the item it lands on, after a plug has crossed its mate. `anchored` is true when that item is a
+    the item it lands on. `anchored` is true when that item is a
     terminal strip or a connector item, the only landings a tab names.
     """
 
@@ -105,9 +107,9 @@ class DiagramFact:
     subject: Id[Any]
 
 
-def _connector_of(model: Model, port: Id[Port]) -> Id[Function] | None:
+def _connector_of(model: Model, port: Id[Terminal]) -> Id[Function] | None:
     """The connector-kind function `port` belongs to, else `None`."""
-    function = ports(model)[port].function
+    function = terminals(model)[port].function
     return function if function_role(model, function).pin_group else None
 
 
@@ -120,7 +122,7 @@ def box_of(model: Model, landed: Id[Item], unit: Id[Unit] | None) -> BoxKey | No
     root = item_root(model, landed)
     if is_cable(model, root) or is_harness(model, root):
         return None
-    owner = items(model)[landed].unit
+    owner = item_unit(model, landed)
     chain = [] if owner is None else unit_chain(model, owner)
     if unit is None:
         return chain[-1] if chain else root
@@ -130,24 +132,21 @@ def box_of(model: Model, landed: Id[Item], unit: Id[Unit] | None) -> BoxKey | No
     return root if at == 0 else chain[at - 1]
 
 
-def end_box(model: Model, port: Id[Port], unit: Id[Unit] | None) -> BoxEnd | None:
+def end_box(model: Model, port: Id[Terminal], unit: Id[Unit] | None) -> BoxEnd | None:
     """The box the end at `port` reaches in `unit`'s reading, or `None` when it reaches none.
 
-    A plug of a cable or harness crosses its mate (`mate_partners`) to the mated connector's item;
-    an unmated plug reaches no box. The item then climbs to a root item, or in a unit-held case to
-    the reading's child unit instance. An end outside the reading reaches none. One walk serves a
-    cable core and a loose wire.
+    A plug of a cable or harness (a connector end on a direct child of it) reaches no box. The
+    item then climbs to a root item, or in a unit-held case to the reading's child unit instance.
+    An end outside the reading reaches none. One walk serves a cable core and a loose wire. A junction's end is its pin's (R5986).
     """
+    port = junction_at(model, port)
     item = item_of_port(model, port)
     landed = cable_end_owner(model, item)
     connector = _connector_of(model, port)
     anchored = terminal_strip(model, item) is not None or connector is not None
-    plug = plug_of(model, item, connector)
-    if plug is not None:
-        mate = mate_of(model, plug)
-        if mate is None:
-            return None
-        landed, anchored = functions(model)[mate].item, True
+    parent = parent_item(model, item)
+    if connector is not None and parent is not None and not is_cable(model, item) and (is_cable(model, parent) or is_harness(model, parent)):
+        return None
     box = box_of(model, landed, unit)
     return None if box is None else BoxEnd(box=box, landed=landed, anchored=anchored)
 
@@ -169,11 +168,6 @@ def _cable_ends(model: Model, cable: HarnessCable, unit: Id[Unit] | None) -> dic
             if end is not None:
                 found.setdefault(end.box, []).append(end)
     return dict(sorted(found.items(), key=lambda pair: box_order(model, pair[0], unit)))
-
-
-def _reading_cables(model: Model, unit: Id[Unit] | None) -> tuple[HarnessCable, ...]:
-    """The lines: the reading's own cables, `Item.unit == unit`, harness cables included."""
-    return reading_cables(model, unit)
 
 
 def _tab(model: Model, box: Id[Any], ends: list[BoxEnd], unit: Id[Unit] | None) -> str | None:
@@ -220,7 +214,7 @@ def diagram_lines(model: Model, unit: Id[Unit] | None) -> tuple[DiagramLine, ...
             tab_a=_tab(model, a, at_a, unit),
             tab_b=_tab(model, b, at_b, unit),
         )
-        for cable in _reading_cables(model, unit)
+        for cable in reading_cables(model, unit)
         for (a, b), (at_a, at_b) in _core_pairs(model, cable, unit).items()
     ]
     return tuple(
@@ -261,7 +255,7 @@ def box_dashed(model: Model, box: BoxKey) -> bool:
 def _cable_facts(model: Model, unit: Id[Unit] | None) -> tuple[DiagramFact, ...]:
     """`DIAGRAM_CABLE_ONE_BOX`, one per cable whose cores join no pair of boxes (R3786)."""
     return tuple(
-        DiagramFact(code=DIAGRAM_CABLE_ONE_BOX, subject=cable.cable) for cable in _reading_cables(model, unit) if not _core_pairs(model, cable, unit)
+        DiagramFact(code=DIAGRAM_CABLE_ONE_BOX, subject=cable.cable) for cable in reading_cables(model, unit) if not _core_pairs(model, cable, unit)
     )
 
 

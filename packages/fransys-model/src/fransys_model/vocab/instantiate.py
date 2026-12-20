@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from fransys_model.kernel import Id, Record, SchemaError, key_text
 
-from .templates import FunctionTemplate, InternalLink, Part, PortTemplate
+from .templates import FunctionTemplate, InternalLink, Part, TerminalTemplate
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -20,7 +20,7 @@ def _by_id[R: Record](records: tuple[R, ...]) -> list[R]:
     return sorted(records, key=lambda record: record.id)
 
 
-def _refuse_repeated_ids(records: tuple[FunctionTemplate | PortTemplate | InternalLink, ...], kind: str) -> None:
+def _refuse_repeated_ids(records: tuple[FunctionTemplate | TerminalTemplate | InternalLink, ...], kind: str) -> None:
     previous: Id[object] | None = None
     for record in _by_id(records):
         if record.id == previous:
@@ -29,10 +29,10 @@ def _refuse_repeated_ids(records: tuple[FunctionTemplate | PortTemplate | Intern
         previous = record.id
 
 
-def _refuse_repeated_names[R: FunctionTemplate | PortTemplate](records: tuple[R, ...], kind: str, scope_of: Callable[[R], Id[object]]) -> None:
+def _refuse_repeated_names[R: FunctionTemplate | TerminalTemplate](records: tuple[R, ...], kind: str, scope_of: Callable[[R], Id[object]]) -> None:
     """Names make the instance keys, so within one scope two of a name would collide."""
     seen: set[tuple[Id[object], str]] = set()
-    for record in sorted(records, key=lambda r: (scope_of(r), r.name, r.id)):
+    for record in sorted(records, key=lambda r: (scope_of(r), r.name, r.key)):
         slot = (scope_of(record), record.name)
         if slot in seen:
             msg = f"two {kind.replace('_', ' ')}s share the name {record.name!r}"
@@ -49,13 +49,13 @@ class PartBundle:
     to one part, so `instantiate` never meets one.
 
     Example: the invented relay bundle (design/examples.md 11) carries the relay
-    `Part`, its `coil`/`no_1`/`co_1` `FunctionTemplate`s, their `PortTemplate`s, and the `co_1`
+    `Part`, its `coil`/`no_1`/`co_1` `FunctionTemplate`s, their `TerminalTemplate`s, and the `co_1`
     `InternalLink`s.
     """
 
     part: Part
     function_templates: tuple[FunctionTemplate, ...]
-    port_templates: tuple[PortTemplate, ...]
+    port_templates: tuple[TerminalTemplate, ...]
     internal_links: tuple[InternalLink, ...]
 
     def __post_init__(self) -> None:

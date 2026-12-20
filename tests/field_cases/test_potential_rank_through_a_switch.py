@@ -9,7 +9,7 @@ from fransys.colours import BU
 from fransys_model.derive import net_of, port_potential_rank, port_power_kind
 from fransys_model.layout import PowerSymbol, layout_of
 from fransys_model.vocab import PowerKind
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 
 def _build() -> fr.BuildResult:
@@ -19,8 +19,8 @@ def _build() -> fr.BuildResult:
     with d.group("G", "Group"):
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(3)]
         switches = [d.device(f"S{i}", "DEMO-SWITCH-2P") for i in range(2)]
-        live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
-        zero = d.terminal_strip("X2", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=True)
+        live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.L_PLUS)
+        zero = d.terminal_strip("X2", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         for number, switch in enumerate(switches, start=1):
             fr.series(live[number].outer, switch.sw["A"], wire=(BU, 0.5))
@@ -34,9 +34,9 @@ def _build() -> fr.BuildResult:
 
 
 def _port(model, tag: str, function: str, name: str):
-    (item,) = (i for i in items(model).values() if i.tag == tag)
+    (item,) = (i for i in items(model).values() if i.tag is not None and i.tag.text == tag)
     (fn,) = (f for f in functions(model).values() if f.item == item.id and f.name == function)
-    return next(p.id for p in ports(model).values() if p.function == fn.id and p.name == name)
+    return next(p.id for p in terminals(model).values() if p.function == fn.id and p.name == name)
 
 
 def test_a_pin_behind_a_switch_ranks_as_its_rail() -> None:

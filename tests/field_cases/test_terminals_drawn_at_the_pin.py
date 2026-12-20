@@ -66,7 +66,7 @@ def _symbols(model, key: str) -> list[tuple[object, Any]]:
 
 def _drawn(model, name: str, tag: str = "") -> list[tuple[object, Any]]:
     """The (page, drawn symbol) pairs of function `name` of item `tag`, or of every terminal."""
-    item_tag = {i.id: i.tag for i in items(model).values()}
+    item_tag = {i.id: i.tag and i.tag.text for i in items(model).values()}
     owned = {f.id.value for f in functions(model).values() if f.key[-1] == name and (not tag or item_tag.get(f.item, "") == tag)}
     return [(s.page, s) for s in symbol_subjects(model) if s.owner in owned]
 

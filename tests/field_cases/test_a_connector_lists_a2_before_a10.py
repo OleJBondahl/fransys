@@ -27,5 +27,5 @@ def test_the_connector_rows_list_a2_first(built) -> None:
 
 def test_the_pin_handles_the_drawing_is_authored_from_list_a2_first(built) -> None:
     _, j1 = built
-    pins = [pin.name for pin in j1.x1.pins]
+    pins = [pin.name for pin in j1.x1.terminals]
     assert pins == _PIN_ORDER

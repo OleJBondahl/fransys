@@ -67,8 +67,8 @@ def test_write_refuses_an_unknown_key_and_writes_nothing(tmp_path: Path, monkeyp
 
 def test_a_symbol_whose_ports_the_part_lacks_is_a_symbol_port_missing_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     result = _built(tmp_path, monkeypatch, "psu")
-    expect_codes(result, "SYMBOL_PORT_MISSING")
-    (found,) = (f for f in result.findings if f.code == "SYMBOL_PORT_MISSING")
+    expect_codes(result, "SYMBOL_TERMINAL_MISSING")
+    (found,) = (f for f in result.findings if f.code == "SYMBOL_TERMINAL_MISSING")
     assert found.severity is Severity.ERROR
     assert "part 'DEMO-RLY-2CO-24'" in found.message
     assert "symbol 'psu'" in found.message

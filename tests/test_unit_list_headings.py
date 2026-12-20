@@ -136,7 +136,7 @@ def _terminal_page(tmp_path: Path, markings: dict[str, tuple[str | None, str | N
         wire(terminal.outer, k2.fn(f"co_{number}")[f"{number}1"], n=number)
     document = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
     model = fr.build(parts, d.draft(), document).model
-    location = next(node.id for node in aspect_nodes(model).values() if node.label == "C1")
+    location = next(node.id for node in aspect_nodes(model).values() if node.label.text == "C1")
     (record,) = (r for r in document_rows(model) if r.location == location)
     page: str = str(terminal_list_page(model, record))
     return page

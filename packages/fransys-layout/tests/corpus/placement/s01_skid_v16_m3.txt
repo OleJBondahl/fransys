@@ -155,6 +155,91 @@ sym =F15.main group=G2 body=-8,-24,80,48 keepout=-64,-24,144,48
 sym =F15.aux group=G2 body=0,-16,10,32 keepout=-56,-24,72,40
   pin in N 0,-16 stand=-1 rank=0
   pin out S 0,16
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
+sym =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal group=G4 body=-8,-8,16,16 keepout=-8,-32,64,40
+  pin e E 8,0 node=0
+  pin n N 0,-8 node=0
+  pin s S 0,8 node=0
+  pin w W -8,0 node=0
 sym =H3.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
@@ -481,7 +566,7 @@ net n43 =F4.element.3.out =Q4.main.3.in
 net n44 =F5.element.1.out =Q5.main.1.in
 net n45 =F5.element.2.out =Q5.main.2.in
 net n46 =F5.element.3.out =Q5.main.3.in
-net n47 =F8.element.out =K4.co_1.com =K5.co_1.com =K6.co_1.com =K7.co_1.com =K8.co_1.com =K9.co_1.com =K10.co_1.com =K11.co_1.com =K12.co_1.com =K13.co_1.com =K14.co_1.com =K15.co_1.com =K16.co_1.com =K17.co_1.com =K18.co_1.com =K19.co_1.com
+net n47 =F8.element.out =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal.s
 net n48 =F13.main.1.in =Q3.main.1.out
 net n49 =F13.main.1.out =M1.motor.u
 net n50 =F13.main.2.in =Q3.main.2.out
@@ -500,25 +585,41 @@ net n62 =F15.main.2.in =Q5.main.2.out
 net n63 =F15.main.2.out =M3.motor.v
 net n64 =F15.main.3.in =Q5.main.3.out
 net n65 =F15.main.3.out =M3.motor.w
-net n66 =H3.lamp.in =Q3.aux.out
-net n67 =H4.lamp.in =Q4.aux.out
-net n68 =H5.lamp.in =Q5.aux.out
-net n69 =K4.co_1.no =Y4.lamp.in
-net n70 =K5.co_1.no =Y5.lamp.in
-net n71 =K6.co_1.no =Y6.lamp.in
-net n72 =K7.co_1.no =Y7.lamp.in
-net n73 =K8.co_1.no =Y8.lamp.in
-net n74 =K9.co_1.no =Y9.lamp.in
-net n75 =K10.co_1.no =Y10.lamp.in
-net n76 =K11.co_1.no =Y11.lamp.in
-net n77 =K12.co_1.no =Y12.lamp.in
-net n78 =K13.co_1.no =Y13.lamp.in
-net n79 =K14.co_1.no =Y14.lamp.in
-net n80 =K15.co_1.no =Y15.lamp.in
-net n81 =K16.co_1.no =Y16.lamp.in
-net n82 =K17.co_1.no =Y17.lamp.in
-net n83 =K18.co_1.no =Y18.lamp.in
-net n84 =K19.co_1.no =Y19.lamp.in
+net n66 =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal.s =K4.co_1.com
+net n67 =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal.s =K5.co_1.com
+net n68 =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal.s =K6.co_1.com
+net n69 =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal.s =K7.co_1.com
+net n70 =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal.s =K8.co_1.com
+net n71 =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal.s =K9.co_1.com
+net n72 =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal.s =K10.co_1.com
+net n73 =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal.s =K11.co_1.com
+net n74 =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal.s =K12.co_1.com
+net n75 =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal.s =K13.co_1.com
+net n76 =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal.s =K14.co_1.com
+net n77 =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal.s =K15.co_1.com
+net n78 =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal.s =K16.co_1.com
+net n79 =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal.s =K17.co_1.com
+net n80 =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal.s =K18.co_1.com
+net n81 =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal.n =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal.s =K19.co_1.com
+net n82 =H3.lamp.in =Q3.aux.out
+net n83 =H4.lamp.in =Q4.aux.out
+net n84 =H5.lamp.in =Q5.aux.out
+net n85 =K4.co_1.no =Y4.lamp.in
+net n86 =K5.co_1.no =Y5.lamp.in
+net n87 =K6.co_1.no =Y6.lamp.in
+net n88 =K7.co_1.no =Y7.lamp.in
+net n89 =K8.co_1.no =Y8.lamp.in
+net n90 =K9.co_1.no =Y9.lamp.in
+net n91 =K10.co_1.no =Y10.lamp.in
+net n92 =K11.co_1.no =Y11.lamp.in
+net n93 =K12.co_1.no =Y12.lamp.in
+net n94 =K13.co_1.no =Y13.lamp.in
+net n95 =K14.co_1.no =Y14.lamp.in
+net n96 =K15.co_1.no =Y15.lamp.in
+net n97 =K16.co_1.no =Y16.lamp.in
+net n98 =K17.co_1.no =Y17.lamp.in
+net n99 =K18.co_1.no =Y18.lamp.in
+net n100 =K19.co_1.no =Y19.lamp.in
 # facts: not wires. 'item' = symbols that are parts of one device (coil and contacts).
 fact item =F13.main =F13.aux
 fact item =F14.main =F14.aux
@@ -545,9 +646,10 @@ fact item =Q5.coil =Q5.aux =Q5.aux_nc =Q5.main
 # facts the placement rules read: box pins on a PLC channel, coils attached to them,
 # fan heads (protective devices), terminals by strip tag.
 fact boxpin =DI1.di_1.di_1.1 =DI1.di_1.di_2.2 =DI1.di_1.di_3.3 =DI1.di_1.di_4.4 =DI1.di_1.di_5.5 =DI1.di_1.di_6.6 =DI1.di_1.di_7.7 =DI1.di_1.di_8.8 =DI1.di_1.di_9.9 =DI1.di_1.di_10.10 =DI1.di_1.di_11.11 =DI1.di_1.di_12.12 =DI1.di_1.di_13.13 =DI1.di_1.di_14.14 =DI1.di_1.di_15.15 =DI1.di_1.di_16.16 =DO1.do_1.do_1.1 =DO1.do_1.do_2.2 =DO2.do_1.do_1.1 =DO2.do_1.do_2.2 =DO3.do_1.do_1.1 =DO3.do_1.do_2.2 =DO4.do_1.do_1.1 =DO4.do_1.do_2.2 =DO5.do_1.do_1.1 =DO5.do_1.do_2.2 =DO6.do_1.do_1.1 =DO6.do_1.do_2.2 =DO7.do_1.do_1.1 =DO7.do_1.do_2.2 =DO8.do_1.do_1.1 =DO8.do_1.do_2.2 =DO9.do_1.do_1.1 =DO9.do_1.do_2.2 =DO10.do_1.do_1.1 =DO10.do_1.do_2.2
-fact attached =K19.coil =K13.co_2 =K8.coil =K10.co_2 =F14.aux =K4.co_2 =K11.co_2 =K5.co_2 =K4.coil =K5.coil =Q4.coil =K12.co_2 =K15.coil =K12.coil =K17.coil =K9.co_2 =K16.coil =K18.coil =Q5.coil =K6.coil =K10.coil =Q3.coil =K14.coil =K7.coil =Q5.aux_nc =K9.coil =F13.aux =K11.coil =F15.aux =K6.co_2 =K7.co_2 =K8.co_2 =Q3.aux_nc =K13.coil =Q4.aux_nc
-fact head =F8.element
+fact attached =K17.coil =K16.coil =Q5.coil =K6.co_2 =K18.coil =Q4.aux_nc =K5.co_2 =K4.coil =K14.coil =Q3.coil =Q5.aux_nc =K12.co_2 =K15.coil =F14.aux =Q4.coil =K11.co_2 =K19.coil =K9.coil =K9.co_2 =K8.coil =K10.coil =K5.coil =Q3.aux_nc =K10.co_2 =K6.coil =K4.co_2 =K11.coil =K8.co_2 =K12.coil =K13.coil =F15.aux =K13.co_2 =K7.coil =K7.co_2 =F13.aux
+fact head =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal =F8.element =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal
 fact strip fe29425f88f25ab0952edda7bd5b105f =fe29425f88f25ab0952edda7bd5b105f:1.terminal =fe29425f88f25ab0952edda7bd5b105f:2.terminal =fe29425f88f25ab0952edda7bd5b105f:3.terminal =fe29425f88f25ab0952edda7bd5b105f:4.terminal =fe29425f88f25ab0952edda7bd5b105f:5.terminal =fe29425f88f25ab0952edda7bd5b105f:6.terminal =fe29425f88f25ab0952edda7bd5b105f:7.terminal =fe29425f88f25ab0952edda7bd5b105f:8.terminal =fe29425f88f25ab0952edda7bd5b105f:9.terminal
+fact strip 11a6c7e7b1285f84a7d7f8a28223c0b3 =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal
 # conductors (one line per ordered pair of pins a wire joins) and part joins (the pins one group holds).
 fact conductors
 fact conductor =Q3.aux_nc.out =DI1.di_1.di_1.1
@@ -603,22 +705,7 @@ fact conductor =fe29425f88f25ab0952edda7bd5b105f:8.terminal.s =F5.element.2.in
 fact conductor =Q5.main.2.in =F5.element.2.out
 fact conductor =fe29425f88f25ab0952edda7bd5b105f:9.terminal.s =F5.element.3.in
 fact conductor =Q5.main.3.in =F5.element.3.out
-fact conductor =K4.co_1.com =F8.element.out
-fact conductor =K5.co_1.com =F8.element.out
-fact conductor =K6.co_1.com =F8.element.out
-fact conductor =K7.co_1.com =F8.element.out
-fact conductor =K8.co_1.com =F8.element.out
-fact conductor =K9.co_1.com =F8.element.out
-fact conductor =K10.co_1.com =F8.element.out
-fact conductor =K11.co_1.com =F8.element.out
-fact conductor =K12.co_1.com =F8.element.out
-fact conductor =K13.co_1.com =F8.element.out
-fact conductor =K14.co_1.com =F8.element.out
-fact conductor =K15.co_1.com =F8.element.out
-fact conductor =K16.co_1.com =F8.element.out
-fact conductor =K17.co_1.com =F8.element.out
-fact conductor =K18.co_1.com =F8.element.out
-fact conductor =K19.co_1.com =F8.element.out
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal.s =F8.element.out
 fact conductor =Q3.main.1.out =F13.main.1.in
 fact conductor =M1.motor.u =F13.main.1.out
 fact conductor =Q3.main.2.out =F13.main.2.in
@@ -643,62 +730,62 @@ fact conductor =DI1.di_1.di_6.6 =F15.aux.out
 fact conductor =Q3.aux.out =H3.lamp.in
 fact conductor =Q4.aux.out =H4.lamp.in
 fact conductor =Q5.aux.out =H5.lamp.in
-fact conductor =F8.element.out =K4.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal.s =K4.co_1.com
 fact conductor =Y4.lamp.in =K4.co_1.no
 fact conductor =DI1.di_1.di_7.7 =K4.co_2.no
 fact conductor =DO2.do_1.do_2.2 =K4.coil.in
-fact conductor =F8.element.out =K5.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal.s =K5.co_1.com
 fact conductor =Y5.lamp.in =K5.co_1.no
 fact conductor =DI1.di_1.di_8.8 =K5.co_2.no
 fact conductor =DO3.do_1.do_1.1 =K5.coil.in
-fact conductor =F8.element.out =K6.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal.s =K6.co_1.com
 fact conductor =Y6.lamp.in =K6.co_1.no
 fact conductor =DI1.di_1.di_9.9 =K6.co_2.no
 fact conductor =DO3.do_1.do_2.2 =K6.coil.in
-fact conductor =F8.element.out =K7.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal.s =K7.co_1.com
 fact conductor =Y7.lamp.in =K7.co_1.no
 fact conductor =DI1.di_1.di_10.10 =K7.co_2.no
 fact conductor =DO4.do_1.do_1.1 =K7.coil.in
-fact conductor =F8.element.out =K8.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal.s =K8.co_1.com
 fact conductor =Y8.lamp.in =K8.co_1.no
 fact conductor =DI1.di_1.di_11.11 =K8.co_2.no
 fact conductor =DO4.do_1.do_2.2 =K8.coil.in
-fact conductor =F8.element.out =K9.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal.s =K9.co_1.com
 fact conductor =Y9.lamp.in =K9.co_1.no
 fact conductor =DI1.di_1.di_12.12 =K9.co_2.no
 fact conductor =DO5.do_1.do_1.1 =K9.coil.in
-fact conductor =F8.element.out =K10.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal.s =K10.co_1.com
 fact conductor =Y10.lamp.in =K10.co_1.no
 fact conductor =DI1.di_1.di_13.13 =K10.co_2.no
 fact conductor =DO5.do_1.do_2.2 =K10.coil.in
-fact conductor =F8.element.out =K11.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal.s =K11.co_1.com
 fact conductor =Y11.lamp.in =K11.co_1.no
 fact conductor =DI1.di_1.di_14.14 =K11.co_2.no
 fact conductor =DO6.do_1.do_1.1 =K11.coil.in
-fact conductor =F8.element.out =K12.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal.s =K12.co_1.com
 fact conductor =Y12.lamp.in =K12.co_1.no
 fact conductor =DI1.di_1.di_15.15 =K12.co_2.no
 fact conductor =DO6.do_1.do_2.2 =K12.coil.in
-fact conductor =F8.element.out =K13.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal.s =K13.co_1.com
 fact conductor =Y13.lamp.in =K13.co_1.no
 fact conductor =DI1.di_1.di_16.16 =K13.co_2.no
 fact conductor =DO7.do_1.do_1.1 =K13.coil.in
-fact conductor =F8.element.out =K14.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal.s =K14.co_1.com
 fact conductor =Y14.lamp.in =K14.co_1.no
 fact conductor =DO7.do_1.do_2.2 =K14.coil.in
-fact conductor =F8.element.out =K15.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal.s =K15.co_1.com
 fact conductor =Y15.lamp.in =K15.co_1.no
 fact conductor =DO8.do_1.do_1.1 =K15.coil.in
-fact conductor =F8.element.out =K16.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal.s =K16.co_1.com
 fact conductor =Y16.lamp.in =K16.co_1.no
 fact conductor =DO8.do_1.do_2.2 =K16.coil.in
-fact conductor =F8.element.out =K17.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal.s =K17.co_1.com
 fact conductor =Y17.lamp.in =K17.co_1.no
 fact conductor =DO9.do_1.do_1.1 =K17.coil.in
-fact conductor =F8.element.out =K18.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal.s =K18.co_1.com
 fact conductor =Y18.lamp.in =K18.co_1.no
 fact conductor =DO9.do_1.do_2.2 =K18.coil.in
-fact conductor =F8.element.out =K19.co_1.com
+fact conductor =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal.s =K19.co_1.com
 fact conductor =Y19.lamp.in =K19.co_1.no
 fact conductor =DO10.do_1.do_1.1 =K19.coil.in
 fact conductor =F13.main.1.out =M1.motor.u
@@ -764,6 +851,23 @@ fact conductor =F5.element.2.in =fe29425f88f25ab0952edda7bd5b105f:8.terminal.s
 fact conductor =fe29425f88f25ab0952edda7bd5b105f:5.terminal.n =fe29425f88f25ab0952edda7bd5b105f:8.terminal.n
 fact conductor =F5.element.3.in =fe29425f88f25ab0952edda7bd5b105f:9.terminal.s
 fact conductor =fe29425f88f25ab0952edda7bd5b105f:6.terminal.n =fe29425f88f25ab0952edda7bd5b105f:9.terminal.n
+fact conductor =F8.element.out =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal.s
+fact conductor =K4.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal.s
+fact conductor =K5.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal.s
+fact conductor =K6.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal.s
+fact conductor =K7.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal.s
+fact conductor =K8.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal.s
+fact conductor =K9.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal.s
+fact conductor =K10.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal.s
+fact conductor =K11.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal.s
+fact conductor =K12.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal.s
+fact conductor =K13.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal.s
+fact conductor =K14.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal.s
+fact conductor =K15.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal.s
+fact conductor =K16.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal.s
+fact conductor =K17.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal.s
+fact conductor =K18.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal.s
+fact conductor =K19.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal.s
 fact conductor =K4.co_1.no =Y4.lamp.in
 fact conductor =K5.co_1.no =Y5.lamp.in
 fact conductor =K6.co_1.no =Y6.lamp.in
@@ -780,139 +884,157 @@ fact conductor =K16.co_1.no =Y16.lamp.in
 fact conductor =K17.co_1.no =Y17.lamp.in
 fact conductor =K18.co_1.no =Y18.lamp.in
 fact conductor =K19.co_1.no =Y19.lamp.in
-fact group =K6.co_1.com =F8.element.out
-fact group =DO1.do_1.do_2.2 =Q4.coil.in
-fact group =F8.element.out =K14.co_1.com
-fact group =K10.co_1.com =F8.element.out
-fact group =Q3.main.1.in =F3.element.1.out
-fact group =DO5.do_1.do_2.2 =K10.coil.in
-fact group =Y5.lamp.in =K5.co_1.no
-fact group =K11.co_1.com =F8.element.out
-fact group =DO9.do_1.do_2.2 =K18.coil.in
-fact group =Y11.lamp.in =K11.co_1.no
-fact group =K8.co_2.no =DI1.di_1.di_11.11
-fact group =Q5.main.3.in =F5.element.3.out
-fact group =F4.element.3.in =fe29425f88f25ab0952edda7bd5b105f:6.terminal.s
-fact group =K17.co_1.no =Y17.lamp.in
-fact group =M2.motor.u =F14.main.1.out
-fact group =F5.element.1.in =fe29425f88f25ab0952edda7bd5b105f:7.terminal.s
-fact group =fe29425f88f25ab0952edda7bd5b105f:3.terminal.n =Q0.element.3.out
-fact group =DI1.di_1.di_5.5 =Q5.aux_nc.out
-fact group =Q4.main.1.out =F14.main.1.in
-fact group =F13.main.2.in =Q3.main.2.out
-fact group =K19.co_1.com =F8.element.out
+fact group =Q0.element.1.out =fe29425f88f25ab0952edda7bd5b105f:1.terminal.n
 fact group =Q0.element.2.out =fe29425f88f25ab0952edda7bd5b105f:2.terminal.n
-fact group =Y14.lamp.in =K14.co_1.no
-fact group =DO4.do_1.do_2.2 =K8.coil.in
-fact group =K6.coil.in =DO3.do_1.do_2.2
-fact group =F8.element.out =K5.co_1.com
-fact group =K8.co_1.no =Y8.lamp.in
-fact group =K15.co_1.no =Y15.lamp.in
-fact group =F3.element.2.in =fe29425f88f25ab0952edda7bd5b105f:2.terminal.s
-fact group =F14.main.2.out =M2.motor.v
-fact group =K16.coil.in =DO8.do_1.do_2.2
-fact group =fe29425f88f25ab0952edda7bd5b105f:1.terminal.s =F3.element.1.in
-fact group =fe29425f88f25ab0952edda7bd5b105f:6.terminal.n =fe29425f88f25ab0952edda7bd5b105f:3.terminal.n
-fact group =H5.lamp.in =Q5.aux.out
-fact group =M2.motor.w =F14.main.3.out
-fact group =K4.co_2.no =DI1.di_1.di_7.7
-fact group =Q3.main.2.in =F3.element.2.out
-fact group =Q4.aux.out =H4.lamp.in
-fact group =Y9.lamp.in =K9.co_1.no
-fact group =DI1.di_1.di_10.10 =K7.co_2.no
-fact group =fe29425f88f25ab0952edda7bd5b105f:1.terminal.n =Q0.element.1.out
-fact group =fe29425f88f25ab0952edda7bd5b105f:4.terminal.n =fe29425f88f25ab0952edda7bd5b105f:7.terminal.n
-fact group =F5.element.2.out =Q5.main.2.in
-fact group =DO3.do_1.do_1.1 =K5.coil.in
-fact group =F15.main.1.in =Q5.main.1.out
-fact group =Q3.aux.out =H3.lamp.in
-fact group =Q3.aux_nc.out =DI1.di_1.di_1.1
-fact group =Q5.main.2.out =F15.main.2.in
-fact group =DI1.di_1.di_6.6 =F15.aux.out
-fact group =Q5.main.3.out =F15.main.3.in
-fact group =K10.co_1.no =Y10.lamp.in
-fact group =K16.co_1.no =Y16.lamp.in
-fact group =K9.co_2.no =DI1.di_1.di_12.12
-fact group =K14.coil.in =DO7.do_1.do_2.2
-fact group =F13.main.2.out =M1.motor.v
-fact group =K17.co_1.com =F8.element.out
-fact group =DO2.do_1.do_2.2 =K4.coil.in
-fact group =fe29425f88f25ab0952edda7bd5b105f:2.terminal.n =fe29425f88f25ab0952edda7bd5b105f:5.terminal.n
+fact group =Q0.element.3.out =fe29425f88f25ab0952edda7bd5b105f:3.terminal.n
+fact group =F13.aux.out =DI1.di_1.di_2.2
+fact group =F13.main.1.in =F13.main.1.out
 fact group =F13.main.1.in =Q3.main.1.out
-fact group =DI1.di_1.di_9.9 =K6.co_2.no
-fact group =K9.co_1.com =F8.element.out
-fact group =F8.element.out =K7.co_1.com
-fact group =fe29425f88f25ab0952edda7bd5b105f:3.terminal.s =F3.element.3.in
-fact group =K15.co_1.com =F8.element.out
-fact group =Q4.main.3.in =F4.element.3.out
-fact group =DI1.di_1.di_3.3 =Q4.aux_nc.out
-fact group =F4.element.1.in =fe29425f88f25ab0952edda7bd5b105f:4.terminal.s
-fact group =K4.co_1.no =Y4.lamp.in
-fact group =K6.co_1.no =Y6.lamp.in
-fact group =Q3.main.3.in =F3.element.3.out
-fact group =K13.co_1.com =F8.element.out
-fact group =fe29425f88f25ab0952edda7bd5b105f:9.terminal.n =fe29425f88f25ab0952edda7bd5b105f:6.terminal.n
-fact group =Y7.lamp.in =K7.co_1.no
-fact group =F8.element.out =K4.co_1.com
-fact group =DO2.do_1.do_1.1 =Q5.coil.in
-fact group =M1.motor.u =F13.main.1.out
-fact group =Q3.main.3.out =F13.main.3.in
-fact group =F15.main.1.out =M3.motor.u
-fact group =K19.coil.in =DO10.do_1.do_1.1
-fact group =Y13.lamp.in =K13.co_1.no
-fact group =M3.motor.v =F15.main.2.out
-fact group =K5.co_2.no =DI1.di_1.di_8.8
-fact group =K18.co_1.no =Y18.lamp.in
-fact group =DO8.do_1.do_1.1 =K15.coil.in
-fact group =F5.element.2.in =fe29425f88f25ab0952edda7bd5b105f:8.terminal.s
-fact group =F8.element.out =K12.co_1.com
-fact group =K16.co_1.com =F8.element.out
-fact group =fe29425f88f25ab0952edda7bd5b105f:1.terminal.n =fe29425f88f25ab0952edda7bd5b105f:4.terminal.n
-fact group =K11.co_2.no =DI1.di_1.di_14.14
-fact group =M1.motor.w =F13.main.3.out
-fact group =DI1.di_1.di_15.15 =K12.co_2.no
-fact group =F14.main.3.in =Q4.main.3.out
-fact group =DO6.do_1.do_2.2 =K12.coil.in
-fact group =DI1.di_1.di_16.16 =K13.co_2.no
-fact group =F14.main.2.in =Q4.main.2.out
-fact group =DO6.do_1.do_1.1 =K11.coil.in
-fact group =F8.element.out =K8.co_1.com
-fact group =Y19.lamp.in =K19.co_1.no
-fact group =fe29425f88f25ab0952edda7bd5b105f:8.terminal.n =fe29425f88f25ab0952edda7bd5b105f:5.terminal.n
-fact group =DO1.do_1.do_1.1 =Q3.coil.in
-fact group =Q4.main.1.in =F4.element.1.out
-fact group =DI1.di_1.di_2.2 =F13.aux.out
-fact group =DO7.do_1.do_1.1 =K13.coil.in
-fact group =F14.aux.out =DI1.di_1.di_4.4
-fact group =DO4.do_1.do_1.1 =K7.coil.in
-fact group =fe29425f88f25ab0952edda7bd5b105f:9.terminal.s =F5.element.3.in
-fact group =fe29425f88f25ab0952edda7bd5b105f:5.terminal.s =F4.element.2.in
-fact group =K17.coil.in =DO9.do_1.do_1.1
-fact group =F8.element.out =K18.co_1.com
-fact group =F15.main.3.out =M3.motor.w
-fact group =F5.element.1.out =Q5.main.1.in
-fact group =K10.co_2.no =DI1.di_1.di_13.13
-fact group =Q4.main.2.in =F4.element.2.out
-fact group =K12.co_1.no =Y12.lamp.in
-fact group =K9.coil.in =DO5.do_1.do_1.1
+fact group =F13.main.1.out =M1.motor.u
 fact group =F13.main.2.in =F13.main.2.out
-fact group =F14.main.2.in =F14.main.2.out
-fact group =F15.main.2.in =F15.main.2.out
-fact group =fe29425f88f25ab0952edda7bd5b105f:5.terminal.s =fe29425f88f25ab0952edda7bd5b105f:5.terminal.n
-fact group =fe29425f88f25ab0952edda7bd5b105f:3.terminal.s =fe29425f88f25ab0952edda7bd5b105f:3.terminal.n
-fact group =fe29425f88f25ab0952edda7bd5b105f:9.terminal.s =fe29425f88f25ab0952edda7bd5b105f:9.terminal.n
-fact group =fe29425f88f25ab0952edda7bd5b105f:1.terminal.s =fe29425f88f25ab0952edda7bd5b105f:1.terminal.n
-fact group =fe29425f88f25ab0952edda7bd5b105f:8.terminal.s =fe29425f88f25ab0952edda7bd5b105f:8.terminal.n
-fact group =fe29425f88f25ab0952edda7bd5b105f:7.terminal.s =fe29425f88f25ab0952edda7bd5b105f:7.terminal.n
-fact group =fe29425f88f25ab0952edda7bd5b105f:2.terminal.s =fe29425f88f25ab0952edda7bd5b105f:2.terminal.n
-fact group =fe29425f88f25ab0952edda7bd5b105f:4.terminal.s =fe29425f88f25ab0952edda7bd5b105f:4.terminal.n
-fact group =fe29425f88f25ab0952edda7bd5b105f:6.terminal.s =fe29425f88f25ab0952edda7bd5b105f:6.terminal.n
-fact group =F14.main.3.in =F14.main.3.out
-fact group =F15.main.3.in =F15.main.3.out
+fact group =F13.main.2.in =Q3.main.2.out
+fact group =F13.main.2.out =M1.motor.v
 fact group =F13.main.3.in =F13.main.3.out
-fact group =F15.main.1.out =F15.main.1.in
-fact group =F14.main.1.out =F14.main.1.in
-fact group =F13.main.1.out =F13.main.1.in
+fact group =F13.main.3.in =Q3.main.3.out
+fact group =F13.main.3.out =M1.motor.w
+fact group =F14.aux.out =DI1.di_1.di_4.4
+fact group =F14.main.1.in =F14.main.1.out
+fact group =F14.main.1.in =Q4.main.1.out
+fact group =F14.main.1.out =M2.motor.u
+fact group =F14.main.2.in =F14.main.2.out
+fact group =F14.main.2.in =Q4.main.2.out
+fact group =F14.main.2.out =M2.motor.v
+fact group =F14.main.3.in =F14.main.3.out
+fact group =F14.main.3.in =Q4.main.3.out
+fact group =F14.main.3.out =M2.motor.w
+fact group =F15.aux.out =DI1.di_1.di_6.6
+fact group =F15.main.1.in =F15.main.1.out
+fact group =F15.main.1.in =Q5.main.1.out
+fact group =F15.main.1.out =M3.motor.u
+fact group =F15.main.2.in =F15.main.2.out
+fact group =F15.main.2.in =Q5.main.2.out
+fact group =F15.main.2.out =M3.motor.v
+fact group =F15.main.3.in =F15.main.3.out
+fact group =F15.main.3.in =Q5.main.3.out
+fact group =F15.main.3.out =M3.motor.w
+fact group =F3.element.1.in =fe29425f88f25ab0952edda7bd5b105f:1.terminal.s
+fact group =F3.element.1.out =Q3.main.1.in
+fact group =F3.element.2.in =fe29425f88f25ab0952edda7bd5b105f:2.terminal.s
+fact group =F3.element.2.out =Q3.main.2.in
+fact group =F3.element.3.in =fe29425f88f25ab0952edda7bd5b105f:3.terminal.s
+fact group =F3.element.3.out =Q3.main.3.in
+fact group =F4.element.1.in =fe29425f88f25ab0952edda7bd5b105f:4.terminal.s
+fact group =F4.element.1.out =Q4.main.1.in
+fact group =F4.element.2.in =fe29425f88f25ab0952edda7bd5b105f:5.terminal.s
+fact group =F4.element.2.out =Q4.main.2.in
+fact group =F4.element.3.in =fe29425f88f25ab0952edda7bd5b105f:6.terminal.s
+fact group =F4.element.3.out =Q4.main.3.in
+fact group =F5.element.1.in =fe29425f88f25ab0952edda7bd5b105f:7.terminal.s
+fact group =F5.element.1.out =Q5.main.1.in
+fact group =F5.element.2.in =fe29425f88f25ab0952edda7bd5b105f:8.terminal.s
+fact group =F5.element.2.out =Q5.main.2.in
+fact group =F5.element.3.in =fe29425f88f25ab0952edda7bd5b105f:9.terminal.s
+fact group =F5.element.3.out =Q5.main.3.in
+fact group =H3.lamp.in =Q3.aux.out
+fact group =H4.lamp.in =Q4.aux.out
+fact group =H5.lamp.in =Q5.aux.out
+fact group =Q3.aux_nc.out =DI1.di_1.di_1.1
+fact group =Q3.coil.in =DO1.do_1.do_1.1
+fact group =Q4.aux_nc.out =DI1.di_1.di_3.3
+fact group =Q4.coil.in =DO1.do_1.do_2.2
+fact group =Q5.aux_nc.out =DI1.di_1.di_5.5
+fact group =Q5.coil.in =DO2.do_1.do_1.1
+fact group =DI1.di_1.di_10.10 =K7.co_2.no
+fact group =DI1.di_1.di_11.11 =K8.co_2.no
+fact group =DI1.di_1.di_12.12 =K9.co_2.no
+fact group =DI1.di_1.di_13.13 =K10.co_2.no
+fact group =DI1.di_1.di_14.14 =K11.co_2.no
+fact group =DI1.di_1.di_15.15 =K12.co_2.no
+fact group =DI1.di_1.di_16.16 =K13.co_2.no
+fact group =DI1.di_1.di_7.7 =K4.co_2.no
+fact group =DI1.di_1.di_8.8 =K5.co_2.no
+fact group =DI1.di_1.di_9.9 =K6.co_2.no
+fact group =DO10.do_1.do_1.1 =K19.coil.in
+fact group =DO2.do_1.do_2.2 =K4.coil.in
+fact group =DO3.do_1.do_1.1 =K5.coil.in
+fact group =DO3.do_1.do_2.2 =K6.coil.in
+fact group =DO4.do_1.do_1.1 =K7.coil.in
+fact group =DO4.do_1.do_2.2 =K8.coil.in
+fact group =DO5.do_1.do_1.1 =K9.coil.in
+fact group =DO5.do_1.do_2.2 =K10.coil.in
+fact group =DO6.do_1.do_1.1 =K11.coil.in
+fact group =DO6.do_1.do_2.2 =K12.coil.in
+fact group =DO7.do_1.do_1.1 =K13.coil.in
+fact group =DO7.do_1.do_2.2 =K14.coil.in
+fact group =DO8.do_1.do_1.1 =K15.coil.in
+fact group =DO8.do_1.do_2.2 =K16.coil.in
+fact group =DO9.do_1.do_1.1 =K17.coil.in
+fact group =DO9.do_1.do_2.2 =K18.coil.in
+fact group =F8.element.out =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal.s
+fact group =K10.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal.s
+fact group =K10.co_1.no =Y10.lamp.in
+fact group =K11.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal.s
+fact group =K11.co_1.no =Y11.lamp.in
+fact group =K12.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal.s
+fact group =K12.co_1.no =Y12.lamp.in
+fact group =K13.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal.s
+fact group =K13.co_1.no =Y13.lamp.in
+fact group =K14.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal.s
+fact group =K14.co_1.no =Y14.lamp.in
+fact group =K15.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal.s
+fact group =K15.co_1.no =Y15.lamp.in
+fact group =K16.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal.s
+fact group =K16.co_1.no =Y16.lamp.in
+fact group =K17.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal.s
+fact group =K17.co_1.no =Y17.lamp.in
+fact group =K18.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal.s
+fact group =K18.co_1.no =Y18.lamp.in
+fact group =K19.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal.s
+fact group =K19.co_1.no =Y19.lamp.in
+fact group =K4.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal.s
+fact group =K4.co_1.no =Y4.lamp.in
+fact group =K5.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal.s
+fact group =K5.co_1.no =Y5.lamp.in
+fact group =K6.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal.s
+fact group =K6.co_1.no =Y6.lamp.in
+fact group =K7.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal.s
+fact group =K7.co_1.no =Y7.lamp.in
+fact group =K8.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal.s
+fact group =K8.co_1.no =Y8.lamp.in
+fact group =K9.co_1.com =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal.s
+fact group =K9.co_1.no =Y9.lamp.in
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal.n
+fact group =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal.s =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:1.terminal.s =fe29425f88f25ab0952edda7bd5b105f:1.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:1.terminal.n =fe29425f88f25ab0952edda7bd5b105f:4.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:2.terminal.s =fe29425f88f25ab0952edda7bd5b105f:2.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:2.terminal.n =fe29425f88f25ab0952edda7bd5b105f:5.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:3.terminal.s =fe29425f88f25ab0952edda7bd5b105f:3.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:3.terminal.n =fe29425f88f25ab0952edda7bd5b105f:6.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:4.terminal.s =fe29425f88f25ab0952edda7bd5b105f:4.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:4.terminal.n =fe29425f88f25ab0952edda7bd5b105f:7.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:5.terminal.s =fe29425f88f25ab0952edda7bd5b105f:5.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:5.terminal.n =fe29425f88f25ab0952edda7bd5b105f:8.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:6.terminal.s =fe29425f88f25ab0952edda7bd5b105f:6.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:6.terminal.n =fe29425f88f25ab0952edda7bd5b105f:9.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:7.terminal.s =fe29425f88f25ab0952edda7bd5b105f:7.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:8.terminal.s =fe29425f88f25ab0952edda7bd5b105f:8.terminal.n
+fact group =fe29425f88f25ab0952edda7bd5b105f:9.terminal.s =fe29425f88f25ab0952edda7bd5b105f:9.terminal.n
 # legend only: a general placer must not read a symbol's kind.
 kind =fe29425f88f25ab0952edda7bd5b105f:1.terminal terminal
 kind =fe29425f88f25ab0952edda7bd5b105f:2.terminal terminal
@@ -944,6 +1066,23 @@ kind =F14.main device
 kind =F14.aux device
 kind =F15.main device
 kind =F15.aux device
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal terminal
+kind =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal terminal
 kind =H3.lamp device
 kind =H4.lamp device
 kind =H5.lamp device
@@ -1031,104 +1170,121 @@ today =fe29425f88f25ab0952edda7bd5b105f:6.terminal page=1 at=584,104 orient=R0 s
 today =fe29425f88f25ab0952edda7bd5b105f:7.terminal page=1 at=744,104 orient=R0 set=1
 today =fe29425f88f25ab0952edda7bd5b105f:8.terminal page=1 at=776,104 orient=R0 set=1
 today =fe29425f88f25ab0952edda7bd5b105f:9.terminal page=1 at=808,104 orient=R0 set=1
-today =DI1.di_1 page=1 at=120,504 orient=R0 set=1
-today =DO1.do_1 page=1 at=1080,520 orient=R0 set=1
+today =DI1.di_1 page=1 at=56,504 orient=R0 set=1
+today =DO1.do_1 page=1 at=952,520 orient=R0 set=1
+today =DO2.do_1 page=1 at=1128,520 orient=R0 set=1
 today =F3.element page=1 at=296,144 orient=R0 set=1
 today =F4.element page=1 at=520,144 orient=R0 set=1
 today =F5.element page=1 at=744,144 orient=R0 set=1
 today =F13.main page=1 at=296,232 orient=R0 set=1
-today =F13.aux page=1 at=264,464 orient=R0 set=1
+today =F13.aux page=1 at=200,464 orient=R0 set=1
 today =F14.main page=1 at=520,232 orient=R0 set=1
-today =F14.aux page=1 at=472,464 orient=R0 set=1
+today =F14.aux page=1 at=408,464 orient=R0 set=1
 today =F15.main page=1 at=744,232 orient=R0 set=1
-today =F15.aux page=1 at=680,464 orient=R0 set=1
+today =F15.aux page=1 at=616,464 orient=R0 set=1
 today =H3.lamp page=1 at=968,168 orient=R0 set=1
 today =H4.lamp page=1 at=1088,168 orient=R0 set=1
 today =H5.lamp page=1 at=1208,168 orient=R0 set=1
-today =K4.co_2 page=1 at=784,464 orient=R0 set=1
-today =K5.co_2 page=1 at=888,464 orient=R0 set=1
-today =K6.co_2 page=1 at=160,544 orient=R180 set=1
-today =K7.co_2 page=1 at=264,544 orient=R180 set=1
-today =K8.co_2 page=1 at=368,544 orient=R180 set=1
-today =K9.co_2 page=1 at=472,544 orient=R180 set=1
-today =K10.co_2 page=1 at=576,544 orient=R180 set=1
-today =K11.co_2 page=1 at=680,544 orient=R180 set=1
-today =K12.co_2 page=1 at=784,544 orient=R180 set=1
-today =K13.co_2 page=1 at=888,544 orient=R180 set=1
+today =K4.coil page=1 at=1184,568 orient=R0 set=1
+today =K4.co_2 page=1 at=720,464 orient=R0 set=1
+today =K5.co_2 page=1 at=824,464 orient=R0 set=1
+today =K6.co_2 page=1 at=96,544 orient=R180 set=1
+today =K7.co_2 page=1 at=200,544 orient=R180 set=1
+today =K8.co_2 page=1 at=304,544 orient=R180 set=1
+today =K9.co_2 page=1 at=408,544 orient=R180 set=1
+today =K10.co_2 page=1 at=512,544 orient=R180 set=1
+today =K11.co_2 page=1 at=616,544 orient=R180 set=1
+today =K12.co_2 page=1 at=720,544 orient=R180 set=1
+today =K13.co_2 page=1 at=824,544 orient=R180 set=1
 today =M1.motor page=1 at=312,320 orient=R0 set=1
 today =M2.motor page=1 at=536,320 orient=R0 set=1
 today =M3.motor page=1 at=760,320 orient=R0 set=1
 today =Q0.element page=1 at=112,48 orient=R0 set=1
-today =Q3.coil page=1 at=1136,472 orient=R180 set=1
+today =Q3.coil page=1 at=1008,472 orient=R180 set=1
 today =Q3.aux page=1 at=968,120 orient=R0 set=1
-today =Q3.aux_nc page=1 at=160,464 orient=R0 set=1
+today =Q3.aux_nc page=1 at=96,464 orient=R0 set=1
 today =Q3.main page=1 at=296,184 orient=R0 set=1
-today =Q4.coil page=1 at=1136,568 orient=R0 set=1
+today =Q4.coil page=1 at=1008,568 orient=R0 set=1
 today =Q4.aux page=1 at=1088,120 orient=R0 set=1
-today =Q4.aux_nc page=1 at=368,464 orient=R0 set=1
+today =Q4.aux_nc page=1 at=304,464 orient=R0 set=1
 today =Q4.main page=1 at=520,184 orient=R0 set=1
+today =Q5.coil page=1 at=1184,472 orient=R180 set=1
 today =Q5.aux page=1 at=1208,120 orient=R0 set=1
-today =Q5.aux_nc page=1 at=576,464 orient=R0 set=1
+today =Q5.aux_nc page=1 at=512,464 orient=R0 set=1
 today =Q5.main page=1 at=744,184 orient=R0 set=1
-today =DO2.do_1 page=2 at=40,176 orient=R0 set=1
-today =DO3.do_1 page=2 at=200,176 orient=R0 set=1
-today =DO4.do_1 page=2 at=360,176 orient=R0 set=1
-today =DO5.do_1 page=2 at=520,176 orient=R0 set=1
-today =DO6.do_1 page=2 at=680,176 orient=R0 set=1
-today =DO7.do_1 page=2 at=840,176 orient=R0 set=1
-today =DO8.do_1 page=2 at=1000,176 orient=R0 set=1
-today =DO9.do_1 page=2 at=1160,176 orient=R0 set=1
-today =K4.coil page=2 at=96,224 orient=R0 set=1
-today =K5.coil page=2 at=256,128 orient=R180 set=1
-today =K6.coil page=2 at=256,224 orient=R0 set=1
-today =K7.coil page=2 at=416,128 orient=R180 set=1
-today =K8.coil page=2 at=416,224 orient=R0 set=1
-today =K9.coil page=2 at=576,128 orient=R180 set=1
-today =K10.coil page=2 at=576,224 orient=R0 set=1
-today =K11.coil page=2 at=736,128 orient=R180 set=1
-today =K12.coil page=2 at=736,224 orient=R0 set=1
-today =K13.coil page=2 at=896,128 orient=R180 set=1
-today =K14.coil page=2 at=896,224 orient=R0 set=1
-today =K15.coil page=2 at=1056,128 orient=R180 set=1
-today =K16.coil page=2 at=1056,224 orient=R0 set=1
-today =K17.coil page=2 at=1216,128 orient=R180 set=1
-today =K18.coil page=2 at=1216,224 orient=R0 set=1
-today =Q5.coil page=2 at=96,128 orient=R180 set=1
-today =DO10.do_1 page=3 at=64,176 orient=R0 set=1
-today =F8.element page=3 at=240,120 orient=R0 set=1
-today =K4.co_1 page=3 at=376,184 orient=R0 set=1
-today =K5.co_1 page=3 at=512,184 orient=R0 set=1
-today =K6.co_1 page=3 at=648,184 orient=R0 set=1
-today =K7.co_1 page=3 at=784,184 orient=R0 set=1
-today =K8.co_1 page=3 at=920,184 orient=R0 set=1
-today =K9.co_1 page=3 at=1056,184 orient=R0 set=1
-today =K10.co_1 page=3 at=1192,184 orient=R0 set=1
-today =K11.co_1 page=3 at=176,392 orient=R0 set=1
-today =K12.co_1 page=3 at=304,392 orient=R0 set=1
-today =K13.co_1 page=3 at=432,392 orient=R0 set=1
-today =K14.co_1 page=3 at=560,392 orient=R0 set=1
-today =K15.co_1 page=3 at=688,392 orient=R0 set=1
-today =K16.co_1 page=3 at=816,392 orient=R0 set=1
-today =K17.co_1 page=3 at=944,392 orient=R0 set=1
-today =K18.co_1 page=3 at=1072,392 orient=R0 set=1
-today =K19.coil page=3 at=64,128 orient=R180 set=1
-today =K19.co_1 page=3 at=1200,392 orient=R0 set=1
-today =Y4.lamp page=3 at=376,232 orient=R0 set=1
-today =Y5.lamp page=3 at=512,232 orient=R0 set=1
-today =Y6.lamp page=3 at=648,232 orient=R0 set=1
-today =Y7.lamp page=3 at=784,232 orient=R0 set=1
-today =Y8.lamp page=3 at=920,232 orient=R0 set=1
-today =Y9.lamp page=3 at=1056,232 orient=R0 set=1
-today =Y10.lamp page=3 at=1192,232 orient=R0 set=1
-today =Y11.lamp page=3 at=176,440 orient=R0 set=1
-today =Y12.lamp page=3 at=304,440 orient=R0 set=1
-today =Y13.lamp page=3 at=432,440 orient=R0 set=1
-today =Y14.lamp page=3 at=560,440 orient=R0 set=1
-today =Y15.lamp page=3 at=688,440 orient=R0 set=1
-today =Y16.lamp page=3 at=816,440 orient=R0 set=1
-today =Y17.lamp page=3 at=944,440 orient=R0 set=1
-today =Y18.lamp page=3 at=1072,440 orient=R0 set=1
-today =Y19.lamp page=3 at=1200,440 orient=R0 set=1
+today =DO3.do_1 page=2 at=32,176 orient=R0 set=1
+today =DO4.do_1 page=2 at=184,176 orient=R0 set=1
+today =DO5.do_1 page=2 at=336,176 orient=R0 set=1
+today =DO6.do_1 page=2 at=488,176 orient=R0 set=1
+today =DO7.do_1 page=2 at=640,176 orient=R0 set=1
+today =DO8.do_1 page=2 at=792,176 orient=R0 set=1
+today =DO9.do_1 page=2 at=944,176 orient=R0 set=1
+today =DO10.do_1 page=2 at=1096,176 orient=R0 set=1
+today =F8.element page=2 at=1240,120 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal page=2 at=1240,168 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal page=2 at=96,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal page=2 at=240,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal page=2 at=384,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal page=2 at=528,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal page=2 at=672,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal page=2 at=816,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal page=2 at=960,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal page=2 at=1104,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal page=2 at=1248,360 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal page=2 at=136,576 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal page=2 at=320,576 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal page=2 at=504,576 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal page=2 at=688,576 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal page=2 at=872,576 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal page=2 at=1056,576 orient=R0 set=1
+today =11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal page=2 at=1240,576 orient=R0 set=1
+today =K4.co_1 page=2 at=96,400 orient=R0 set=1
+today =K5.coil page=2 at=88,128 orient=R180 set=1
+today =K5.co_1 page=2 at=240,400 orient=R0 set=1
+today =K6.coil page=2 at=88,224 orient=R0 set=1
+today =K6.co_1 page=2 at=384,400 orient=R0 set=1
+today =K7.coil page=2 at=240,128 orient=R180 set=1
+today =K7.co_1 page=2 at=528,400 orient=R0 set=1
+today =K8.coil page=2 at=240,224 orient=R0 set=1
+today =K8.co_1 page=2 at=672,400 orient=R0 set=1
+today =K9.coil page=2 at=392,128 orient=R180 set=1
+today =K9.co_1 page=2 at=816,400 orient=R0 set=1
+today =K10.coil page=2 at=392,224 orient=R0 set=1
+today =K10.co_1 page=2 at=960,400 orient=R0 set=1
+today =K11.coil page=2 at=544,128 orient=R180 set=1
+today =K11.co_1 page=2 at=1104,400 orient=R0 set=1
+today =K12.coil page=2 at=544,224 orient=R0 set=1
+today =K12.co_1 page=2 at=1248,400 orient=R0 set=1
+today =K13.coil page=2 at=696,128 orient=R180 set=1
+today =K13.co_1 page=2 at=136,616 orient=R0 set=1
+today =K14.coil page=2 at=696,224 orient=R0 set=1
+today =K14.co_1 page=2 at=320,616 orient=R0 set=1
+today =K15.coil page=2 at=848,128 orient=R180 set=1
+today =K15.co_1 page=2 at=504,616 orient=R0 set=1
+today =K16.coil page=2 at=848,224 orient=R0 set=1
+today =K16.co_1 page=2 at=688,616 orient=R0 set=1
+today =K17.coil page=2 at=1000,128 orient=R180 set=1
+today =K17.co_1 page=2 at=872,616 orient=R0 set=1
+today =K18.coil page=2 at=1000,224 orient=R0 set=1
+today =K18.co_1 page=2 at=1056,616 orient=R0 set=1
+today =K19.coil page=2 at=1096,128 orient=R180 set=1
+today =K19.co_1 page=2 at=1240,616 orient=R0 set=1
+today =Y4.lamp page=2 at=96,448 orient=R0 set=1
+today =Y5.lamp page=2 at=240,448 orient=R0 set=1
+today =Y6.lamp page=2 at=384,448 orient=R0 set=1
+today =Y7.lamp page=2 at=528,448 orient=R0 set=1
+today =Y8.lamp page=2 at=672,448 orient=R0 set=1
+today =Y9.lamp page=2 at=816,448 orient=R0 set=1
+today =Y10.lamp page=2 at=960,448 orient=R0 set=1
+today =Y11.lamp page=2 at=1104,448 orient=R0 set=1
+today =Y12.lamp page=2 at=1248,448 orient=R0 set=1
+today =Y13.lamp page=2 at=136,664 orient=R0 set=1
+today =Y14.lamp page=2 at=320,664 orient=R0 set=1
+today =Y15.lamp page=2 at=504,664 orient=R0 set=1
+today =Y16.lamp page=2 at=688,664 orient=R0 set=1
+today =Y17.lamp page=2 at=872,664 orient=R0 set=1
+today =Y18.lamp page=2 at=1056,664 orient=R0 set=1
+today =Y19.lamp page=2 at=1240,664 orient=R0 set=1
 # routes of the core: one polyline per line, vertices in order from a to b.
 route n0 page=1 set=1 a==fe29425f88f25ab0952edda7bd5b105f:1.terminal.s b==F3.element.1.in 296,112 296,128
 route n38 page=1 set=1 a==F3.element.1.out b==Q3.main.1.in 296,160 296,168
@@ -1160,27 +1316,29 @@ route n62 page=1 set=1 a==Q5.main.2.out b==F15.main.2.in 776,200 776,208
 route n2 page=1 set=1 a==fe29425f88f25ab0952edda7bd5b105f:9.terminal.s b==F5.element.3.in 808,112 808,128
 route n46 page=1 set=1 a==F5.element.3.out b==Q5.main.3.in 808,160 808,168
 route n64 page=1 set=1 a==Q5.main.3.out b==F15.main.3.in 808,200 808,208
-route n4 page=1 set=1 a==DI1.di_1.di_2.2 b==F13.aux.out 264,488 264,480
-route n6 page=1 set=1 a==DI1.di_1.di_4.4 b==F14.aux.out 472,488 472,480
-route n8 page=1 set=1 a==DI1.di_1.di_6.6 b==F15.aux.out 680,488 680,480
-route n9 page=1 set=1 a==DI1.di_1.di_7.7 b==K4.co_2.no 784,488 784,480
-route n10 page=1 set=1 a==DI1.di_1.di_8.8 b==K5.co_2.no 888,488 888,480
-route n11 page=1 set=1 a==DI1.di_1.di_9.9 b==K6.co_2.no 160,520 160,528
-route n12 page=1 set=1 a==DI1.di_1.di_10.10 b==K7.co_2.no 264,520 264,528
-route n13 page=1 set=1 a==DI1.di_1.di_11.11 b==K8.co_2.no 368,520 368,528
-route n14 page=1 set=1 a==DI1.di_1.di_12.12 b==K9.co_2.no 472,520 472,528
-route n15 page=1 set=1 a==DI1.di_1.di_13.13 b==K10.co_2.no 576,520 576,528
-route n16 page=1 set=1 a==DI1.di_1.di_14.14 b==K11.co_2.no 680,520 680,528
-route n17 page=1 set=1 a==DI1.di_1.di_15.15 b==K12.co_2.no 784,520 784,528
-route n18 page=1 set=1 a==DI1.di_1.di_16.16 b==K13.co_2.no 888,520 888,528
-route n19 page=1 set=1 a==DO1.do_1.do_1.1 b==Q3.coil.in 1136,504 1136,496
-route n66 page=1 set=1 a==Q3.aux.out b==H3.lamp.in 968,136 968,152
-route n3 page=1 set=1 a==DI1.di_1.di_1.1 b==Q3.aux_nc.out 160,488 160,480
-route n20 page=1 set=1 a==DO1.do_1.do_2.2 b==Q4.coil.in 1136,536 1136,544
-route n67 page=1 set=1 a==Q4.aux.out b==H4.lamp.in 1088,136 1088,152
-route n5 page=1 set=1 a==DI1.di_1.di_3.3 b==Q4.aux_nc.out 368,488 368,480
-route n68 page=1 set=1 a==Q5.aux.out b==H5.lamp.in 1208,136 1208,152
-route n7 page=1 set=1 a==DI1.di_1.di_5.5 b==Q5.aux_nc.out 576,488 576,480
+route n4 page=1 set=1 a==DI1.di_1.di_2.2 b==F13.aux.out 200,488 200,480
+route n6 page=1 set=1 a==DI1.di_1.di_4.4 b==F14.aux.out 408,488 408,480
+route n8 page=1 set=1 a==DI1.di_1.di_6.6 b==F15.aux.out 616,488 616,480
+route n22 page=1 set=1 a==DO2.do_1.do_2.2 b==K4.coil.in 1184,536 1184,544
+route n9 page=1 set=1 a==DI1.di_1.di_7.7 b==K4.co_2.no 720,488 720,480
+route n10 page=1 set=1 a==DI1.di_1.di_8.8 b==K5.co_2.no 824,488 824,480
+route n11 page=1 set=1 a==DI1.di_1.di_9.9 b==K6.co_2.no 96,520 96,528
+route n12 page=1 set=1 a==DI1.di_1.di_10.10 b==K7.co_2.no 200,520 200,528
+route n13 page=1 set=1 a==DI1.di_1.di_11.11 b==K8.co_2.no 304,520 304,528
+route n14 page=1 set=1 a==DI1.di_1.di_12.12 b==K9.co_2.no 408,520 408,528
+route n15 page=1 set=1 a==DI1.di_1.di_13.13 b==K10.co_2.no 512,520 512,528
+route n16 page=1 set=1 a==DI1.di_1.di_14.14 b==K11.co_2.no 616,520 616,528
+route n17 page=1 set=1 a==DI1.di_1.di_15.15 b==K12.co_2.no 720,520 720,528
+route n18 page=1 set=1 a==DI1.di_1.di_16.16 b==K13.co_2.no 824,520 824,528
+route n19 page=1 set=1 a==DO1.do_1.do_1.1 b==Q3.coil.in 1008,504 1008,496
+route n82 page=1 set=1 a==Q3.aux.out b==H3.lamp.in 968,136 968,152
+route n3 page=1 set=1 a==DI1.di_1.di_1.1 b==Q3.aux_nc.out 96,488 96,480
+route n20 page=1 set=1 a==DO1.do_1.do_2.2 b==Q4.coil.in 1008,536 1008,544
+route n83 page=1 set=1 a==Q4.aux.out b==H4.lamp.in 1088,136 1088,152
+route n5 page=1 set=1 a==DI1.di_1.di_3.3 b==Q4.aux_nc.out 304,488 304,480
+route n21 page=1 set=1 a==DO2.do_1.do_1.1 b==Q5.coil.in 1184,504 1184,496
+route n84 page=1 set=1 a==Q5.aux.out b==H5.lamp.in 1208,136 1208,152
+route n7 page=1 set=1 a==DI1.di_1.di_5.5 b==Q5.aux_nc.out 512,488 512,480
 route n51 page=1 set=1 a==F13.main.2.out b==M1.motor.v 328,256 328,264 312,264 312,280
 route n53 page=1 set=1 a==F13.main.3.out b==M1.motor.w 360,256 360,272 328,272 328,280
 route n57 page=1 set=1 a==F14.main.2.out b==M2.motor.v 552,256 552,264 536,264 536,280
@@ -1202,58 +1360,69 @@ route n1 page=1 set=1 a==fe29425f88f25ab0952edda7bd5b105f:8.terminal.n b=- 776,9
 route n2 page=1 set=1 a==fe29425f88f25ab0952edda7bd5b105f:3.terminal.n b=- 360,96 360,88
 route n2 page=1 set=1 a==fe29425f88f25ab0952edda7bd5b105f:6.terminal.n b=- 584,96 584,88
 route n2 page=1 set=1 a==fe29425f88f25ab0952edda7bd5b105f:9.terminal.n b=- 808,96 808,88
-route n22 page=2 set=1 a==DO2.do_1.do_2.2 b==K4.coil.in 96,192 96,200
-route n23 page=2 set=1 a==DO3.do_1.do_1.1 b==K5.coil.in 256,160 256,152
-route n24 page=2 set=1 a==DO3.do_1.do_2.2 b==K6.coil.in 256,192 256,200
-route n25 page=2 set=1 a==DO4.do_1.do_1.1 b==K7.coil.in 416,160 416,152
-route n26 page=2 set=1 a==DO4.do_1.do_2.2 b==K8.coil.in 416,192 416,200
-route n27 page=2 set=1 a==DO5.do_1.do_1.1 b==K9.coil.in 576,160 576,152
-route n28 page=2 set=1 a==DO5.do_1.do_2.2 b==K10.coil.in 576,192 576,200
-route n29 page=2 set=1 a==DO6.do_1.do_1.1 b==K11.coil.in 736,160 736,152
-route n30 page=2 set=1 a==DO6.do_1.do_2.2 b==K12.coil.in 736,192 736,200
-route n31 page=2 set=1 a==DO7.do_1.do_1.1 b==K13.coil.in 896,160 896,152
-route n32 page=2 set=1 a==DO7.do_1.do_2.2 b==K14.coil.in 896,192 896,200
-route n33 page=2 set=1 a==DO8.do_1.do_1.1 b==K15.coil.in 1056,160 1056,152
-route n34 page=2 set=1 a==DO8.do_1.do_2.2 b==K16.coil.in 1056,192 1056,200
-route n35 page=2 set=1 a==DO9.do_1.do_1.1 b==K17.coil.in 1216,160 1216,152
-route n36 page=2 set=1 a==DO9.do_1.do_2.2 b==K18.coil.in 1216,192 1216,200
-route n21 page=2 set=1 a==DO2.do_1.do_1.1 b==Q5.coil.in 96,160 96,152
-route n69 page=3 set=1 a==K4.co_1.no b==Y4.lamp.in 376,200 376,216
-route n70 page=3 set=1 a==K5.co_1.no b==Y5.lamp.in 512,200 512,216
-route n71 page=3 set=1 a==K6.co_1.no b==Y6.lamp.in 648,200 648,216
-route n72 page=3 set=1 a==K7.co_1.no b==Y7.lamp.in 784,200 784,216
-route n73 page=3 set=1 a==K8.co_1.no b==Y8.lamp.in 920,200 920,216
-route n74 page=3 set=1 a==K9.co_1.no b==Y9.lamp.in 1056,200 1056,216
-route n75 page=3 set=1 a==K10.co_1.no b==Y10.lamp.in 1192,200 1192,216
-route n76 page=3 set=1 a==K11.co_1.no b==Y11.lamp.in 176,408 176,424
-route n77 page=3 set=1 a==K12.co_1.no b==Y12.lamp.in 304,408 304,424
-route n78 page=3 set=1 a==K13.co_1.no b==Y13.lamp.in 432,408 432,424
-route n79 page=3 set=1 a==K14.co_1.no b==Y14.lamp.in 560,408 560,424
-route n80 page=3 set=1 a==K15.co_1.no b==Y15.lamp.in 688,408 688,424
-route n81 page=3 set=1 a==K16.co_1.no b==Y16.lamp.in 816,408 816,424
-route n82 page=3 set=1 a==K17.co_1.no b==Y17.lamp.in 944,408 944,424
-route n83 page=3 set=1 a==K18.co_1.no b==Y18.lamp.in 1072,408 1072,424
-route n37 page=3 set=1 a==DO10.do_1.do_1.1 b==K19.coil.in 64,160 64,152
-route n84 page=3 set=1 a==K19.co_1.no b==Y19.lamp.in 1200,408 1200,424
-route n47 page=3 set=1 a=- b=- 240,152 1192,152
-route n47 page=3 set=1 a==F8.element.out b=- 240,136 240,152
-route n47 page=3 set=1 a==K4.co_1.com b=- 376,168 376,152
-route n47 page=3 set=1 a==K5.co_1.com b=- 512,168 512,152
-route n47 page=3 set=1 a==K6.co_1.com b=- 648,168 648,152
-route n47 page=3 set=1 a==K7.co_1.com b=- 784,168 784,152
-route n47 page=3 set=1 a==K8.co_1.com b=- 920,168 920,152
-route n47 page=3 set=1 a==K9.co_1.com b=- 1056,168 1056,152
-route n47 page=3 set=1 a==K10.co_1.com b=- 1192,168 1192,152
-route n47 page=3 set=1 a=- b=- 176,360 1200,360
-route n47 page=3 set=1 a==K11.co_1.com b=- 176,376 176,360
-route n47 page=3 set=1 a==K12.co_1.com b=- 304,376 304,360
-route n47 page=3 set=1 a==K13.co_1.com b=- 432,376 432,360
-route n47 page=3 set=1 a==K14.co_1.com b=- 560,376 560,360
-route n47 page=3 set=1 a==K15.co_1.com b=- 688,376 688,360
-route n47 page=3 set=1 a==K16.co_1.com b=- 816,376 816,360
-route n47 page=3 set=1 a==K17.co_1.com b=- 944,376 944,360
-route n47 page=3 set=1 a==K18.co_1.com b=- 1072,376 1072,360
-route n47 page=3 set=1 a==K19.co_1.com b=- 1200,376 1200,360
+route n85 page=2 set=1 a==K4.co_1.no b==Y4.lamp.in 96,416 96,432
+route n23 page=2 set=1 a==DO3.do_1.do_1.1 b==K5.coil.in 88,160 88,152
+route n86 page=2 set=1 a==K5.co_1.no b==Y5.lamp.in 240,416 240,432
+route n24 page=2 set=1 a==DO3.do_1.do_2.2 b==K6.coil.in 88,192 88,200
+route n87 page=2 set=1 a==K6.co_1.no b==Y6.lamp.in 384,416 384,432
+route n25 page=2 set=1 a==DO4.do_1.do_1.1 b==K7.coil.in 240,160 240,152
+route n88 page=2 set=1 a==K7.co_1.no b==Y7.lamp.in 528,416 528,432
+route n26 page=2 set=1 a==DO4.do_1.do_2.2 b==K8.coil.in 240,192 240,200
+route n89 page=2 set=1 a==K8.co_1.no b==Y8.lamp.in 672,416 672,432
+route n27 page=2 set=1 a==DO5.do_1.do_1.1 b==K9.coil.in 392,160 392,152
+route n90 page=2 set=1 a==K9.co_1.no b==Y9.lamp.in 816,416 816,432
+route n28 page=2 set=1 a==DO5.do_1.do_2.2 b==K10.coil.in 392,192 392,200
+route n91 page=2 set=1 a==K10.co_1.no b==Y10.lamp.in 960,416 960,432
+route n29 page=2 set=1 a==DO6.do_1.do_1.1 b==K11.coil.in 544,160 544,152
+route n92 page=2 set=1 a==K11.co_1.no b==Y11.lamp.in 1104,416 1104,432
+route n30 page=2 set=1 a==DO6.do_1.do_2.2 b==K12.coil.in 544,192 544,200
+route n93 page=2 set=1 a==K12.co_1.no b==Y12.lamp.in 1248,416 1248,432
+route n31 page=2 set=1 a==DO7.do_1.do_1.1 b==K13.coil.in 696,160 696,152
+route n94 page=2 set=1 a==K13.co_1.no b==Y13.lamp.in 136,632 136,648
+route n32 page=2 set=1 a==DO7.do_1.do_2.2 b==K14.coil.in 696,192 696,200
+route n95 page=2 set=1 a==K14.co_1.no b==Y14.lamp.in 320,632 320,648
+route n33 page=2 set=1 a==DO8.do_1.do_1.1 b==K15.coil.in 848,160 848,152
+route n96 page=2 set=1 a==K15.co_1.no b==Y15.lamp.in 504,632 504,648
+route n34 page=2 set=1 a==DO8.do_1.do_2.2 b==K16.coil.in 848,192 848,200
+route n97 page=2 set=1 a==K16.co_1.no b==Y16.lamp.in 688,632 688,648
+route n35 page=2 set=1 a==DO9.do_1.do_1.1 b==K17.coil.in 1000,160 1000,152
+route n98 page=2 set=1 a==K17.co_1.no b==Y17.lamp.in 872,632 872,648
+route n36 page=2 set=1 a==DO9.do_1.do_2.2 b==K18.coil.in 1000,192 1000,200
+route n99 page=2 set=1 a==K18.co_1.no b==Y18.lamp.in 1056,632 1056,648
+route n37 page=2 set=1 a==DO10.do_1.do_1.1 b==K19.coil.in 1096,160 1096,152
+route n100 page=2 set=1 a==K19.co_1.no b==Y19.lamp.in 1240,632 1240,648
+route n47 page=2 set=1 a==F8.element.out b=- 1240,136 1240,152
+route n47 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:1.terminal.n b=- 1240,160 1240,152
+route n66 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:2.terminal.s b=- 96,368 96,376
+route n66 page=2 set=1 a==K4.co_1.com b=- 96,384 96,376
+route n67 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:3.terminal.s b=- 240,368 240,376
+route n67 page=2 set=1 a==K5.co_1.com b=- 240,384 240,376
+route n68 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:4.terminal.s b=- 384,368 384,376
+route n68 page=2 set=1 a==K6.co_1.com b=- 384,384 384,376
+route n69 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:5.terminal.s b=- 528,368 528,376
+route n69 page=2 set=1 a==K7.co_1.com b=- 528,384 528,376
+route n70 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:6.terminal.s b=- 672,368 672,376
+route n70 page=2 set=1 a==K8.co_1.com b=- 672,384 672,376
+route n71 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:7.terminal.s b=- 816,368 816,376
+route n71 page=2 set=1 a==K9.co_1.com b=- 816,384 816,376
+route n72 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:8.terminal.s b=- 960,368 960,376
+route n72 page=2 set=1 a==K10.co_1.com b=- 960,384 960,376
+route n73 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:9.terminal.s b=- 1104,368 1104,376
+route n73 page=2 set=1 a==K11.co_1.com b=- 1104,384 1104,376
+route n74 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:10.terminal.s b=- 1248,368 1248,376
+route n74 page=2 set=1 a==K12.co_1.com b=- 1248,384 1248,376
+route n75 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:11.terminal.s b=- 136,584 136,592
+route n75 page=2 set=1 a==K13.co_1.com b=- 136,600 136,592
+route n76 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:12.terminal.s b=- 320,584 320,592
+route n76 page=2 set=1 a==K14.co_1.com b=- 320,600 320,592
+route n77 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:13.terminal.s b=- 504,584 504,592
+route n77 page=2 set=1 a==K15.co_1.com b=- 504,600 504,592
+route n78 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:14.terminal.s b=- 688,584 688,592
+route n78 page=2 set=1 a==K16.co_1.com b=- 688,600 688,592
+route n79 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:15.terminal.s b=- 872,584 872,592
+route n79 page=2 set=1 a==K17.co_1.com b=- 872,600 872,592
+route n80 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:16.terminal.s b=- 1056,584 1056,592
+route n80 page=2 set=1 a==K18.co_1.com b=- 1056,600 1056,592
+route n81 page=2 set=1 a==11a6c7e7b1285f84a7d7f8a28223c0b3:17.terminal.s b=- 1240,584 1240,592
+route n81 page=2 set=1 a==K19.co_1.com b=- 1240,600 1240,592
 # reference markers of the core: one per printed cross-reference.
-marker f:F8_0_element_G4/F8/fn/element_2_port:5bc012f255405a3988eacd80d94db648 =K10.co_1.com page=3 set=1 at=1192,152 side=N star=- partner=-
-marker f:F8_0_element_G4/F8/fn/element_2_port:5bc012f255405a3988eacd80d94db648 =K11.co_1.com page=3 set=1 at=176,360 side=N star=- partner=-

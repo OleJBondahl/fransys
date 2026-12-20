@@ -26,8 +26,8 @@ type SeriesRowPart = str | SeriesRow | ParallelRow
 class SeriesParallel:
     """One series per region of two symbols or more, and the symbols of each region that is no tree.
 
-    A region that does not reduce (a bridge) has no series; `bridges` lists its symbols.
+    A non-series-parallel region (one that does not reduce) has no series; `non_series_parallel` lists its symbols.
     """
 
     regions: tuple[SeriesRow, ...]
-    bridges: tuple[tuple[str, ...], ...]
+    non_series_parallel: tuple[tuple[str, ...], ...]

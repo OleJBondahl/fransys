@@ -20,7 +20,7 @@ from fransys_model.derive import (
     takes_parents_designation,
 )
 from fransys_model.derive.designation_label import own_designation_or_none
-from fransys_model.derive.passes.numbering import number
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.derive.texts.context import PrintContext
 from fransys_model.derive.texts.terminal_text import terminal_text
 from fransys_model.kernel import make_id, render_id
@@ -57,7 +57,7 @@ def test_a_child_prints_its_tagged_holders_designation() -> None:
     plant = Plant()
     holder = plant.item("holder", part=plant.part("H"), designation="F11")
     link = plant.item("link", part=plant.part("F"), parent=holder)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert item_designation(model, link) == "F11"
     assert drawn_designations(model, [render_id(link), render_id(holder)]) == ("F11", "F11")
     with pytest.raises(KeyError):
@@ -69,7 +69,7 @@ def test_a_child_prints_its_untagged_holders_numbered_designation() -> None:
     plant = Plant()
     holder = plant.item("holder", part=plant.part("H"))
     link = plant.item("link", part=plant.part("F"), parent=holder)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert item_designation(model, link) == "H1"
 
 
@@ -79,7 +79,7 @@ def test_a_child_inside_a_board_prints_the_boards_designation_in_front() -> None
     board = plant.item("board", part=plant.board_part())
     holder = plant.item("holder", part=plant.part("H"), designation="F11", parent=board)
     link = plant.item("link", part=plant.part("F"), parent=holder)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert item_designation(model, holder) == "A1-F11"
     assert item_designation(model, link) == "A1-F11"
 
@@ -90,7 +90,7 @@ def test_an_untagged_item_takes_the_gap_in_the_taken_designations() -> None:
     for tag in ("R1", "R2", "R4"):
         plant.item(f"tagged-{tag}", part=plant.part("R"), designation=tag)
     free = plant.item("free", part=plant.part("R"))
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert item_designation(model, free) == "R3"
 
 
@@ -99,7 +99,7 @@ def test_the_designation_list_has_a_row_for_the_holder_and_none_for_its_children
     plant = Plant()
     holder = plant.item("holder", part=plant.part("H"), designation="F11")
     links = [plant.item(f"link-{n}", part=plant.part("F"), parent=holder) for n in (1, 2, 3)]
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     rows = designation_list(model)
     assert [row.item for row in rows] == [holder]
     assert all(row.item not in links for row in rows)
@@ -109,7 +109,7 @@ def test_the_bom_counts_the_children_and_lists_each_holders_designation_once() -
     """Three fuse links in `F11` and three in `F21`: `count == 6`, two designations."""
     plant = Plant()
     _holders(plant)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert _fuse_line_designations(model) == (6, ("-F11", "-F21"))
 
 
@@ -118,7 +118,7 @@ def test_the_bom_lists_the_holders_designation_once_for_a_holder_inside_a_board(
     plant = Plant()
     board = plant.item("board", part=plant.board_part())
     _holders(plant, parent=board)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert _fuse_line_designations(model) == (6, ("-A1-F11", "-A1-F21"))
 
 
@@ -131,7 +131,7 @@ def test_a_child_with_an_authored_tag_lists_its_own_designation_in_the_bom() -> 
     plant = Plant()
     holder = plant.item("holder", part=plant.part("H"), designation="F11")
     plant.item("tagged", part=plant.part("F"), parent=holder, designation="F5")
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert _fuse_line_designations(model) == (1, ("-F5",))
 
 
@@ -145,7 +145,7 @@ def test_a_repeated_text_of_an_item_that_is_no_accessory_stays_in_the_bom() -> N
     part = plant.part("F")
     plant.item("a", part=part, designation="K1", unit=plant.unit("cab-a"))
     plant.item("b", part=part, designation="K1", unit=plant.unit("cab-b"))
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert _fuse_line_designations(model) == (2, ("-K1", "-K1"))
 
 
@@ -159,7 +159,7 @@ def test_two_unit_instances_with_one_holder_text_each_keep_both_in_the_bom() -> 
         holder = plant.item(f"holder-{name}", part=holder_part, designation="F11", unit=unit)
         for n in (1, 2):
             plant.item(f"link-{name}-{n}", part=link_part, parent=holder, unit=unit)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert _fuse_line_designations(model) == (4, ("-F11", "-F11"))
 
 
@@ -169,7 +169,7 @@ def test_a_child_of_an_accessory_prints_the_holders_designation() -> None:
     holder = plant.item("holder", part=plant.part("H"), designation="F11")
     link = plant.item("link", part=plant.part("F"), parent=holder)
     sub = plant.item("sub", part=plant.part("Q"), parent=link)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert item_designation(model, sub) == "F11"
 
 
@@ -180,7 +180,7 @@ def test_a_component_of_a_board_under_a_designated_device_prints() -> None:
     device = plant.item("device", part=plant.part("D"), designation="A5")
     card = plant.item("card", part=plant.board_part(), parent=device)
     relay = plant.item("relay", part=plant.part("K"), parent=card)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert item_designation(model, relay) == "A1-K1"
 
 
@@ -198,7 +198,7 @@ def test_a_terminal_child_of_a_designated_device_is_no_accessory() -> None:
             index=1,
         )
     )
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert not takes_parents_designation(model, terminal)
     assert terminal_text(model, terminal, PrintContext()) == "-X1:L1:1"
 
@@ -236,7 +236,7 @@ def test_an_item_whose_part_has_a_footprint_is_no_accessory_and_is_numbered() ->
     """
     plant = Plant()
     _, _, link = _board_with_a_footprinted_holder_and_link(plant)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert not takes_parents_designation(model, link)
     assert own_designation_or_none(model, items(model)[link]) is not None
 
@@ -249,7 +249,7 @@ def test_a_footprinted_holder_and_link_are_two_board_parts_with_distinct_designa
     """
     plant = Plant()
     board, holder, link = _board_with_a_footprinted_holder_and_link(plant)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     listed = {part.item: part.designation for part in board_netlist(model, board).parts}
     assert set(listed) == {holder, link}
     assert listed[holder] == "F11"
@@ -275,7 +275,7 @@ def test_an_item_with_a_function_in_its_subtree_is_no_accessory() -> None:
         )
     )
     plant.function(terminal, "p")
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert not takes_parents_designation(model, strip)
     assert item_designation(model, strip) == "X1"
     assert terminal_text(model, terminal, PrintContext()) == "-X1:L1:1"
@@ -302,7 +302,7 @@ def test_an_item_with_a_function_two_levels_below_it_is_no_accessory() -> None:
         )
     )
     plant.function(terminal, "p")
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert not takes_parents_designation(model, holder)
 
 
@@ -318,7 +318,7 @@ def test_a_holder_and_its_accessories_of_one_part_list_the_holder_once(link_key:
     holder = plant.item("m-holder", part=part, designation="F11")
     for n in range(links):
         plant.item(f"{link_key}-{n}", part=part, parent=holder)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert _fuse_line_designations(model) == (1 + links, ("-F11",))
 
 
@@ -333,7 +333,7 @@ def test_a_strips_terminals_share_one_strip_tag_and_print_only_their_own_point()
         key = ("t", group)
         plant.add(TerminalFacet(id=make_id(TerminalFacet, key), key=key, subject=terminal, group=group, index=1))
         functions_.append((plant.function(terminal, "p", kind=FunctionKind.TERMINAL), terminal, group))
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     for function, terminal, group in functions_:
         assert strip_tag_text(model, function) == "-X1"
         assert run_point_text(model, function) == f"{group}:1"
@@ -356,6 +356,6 @@ def test_a_bom_lists_a_strip_once_and_counts_its_terminals(strips: tuple[int, ..
             terminal = plant.item(f"t{number_}-{index}", part=terminal_part, parent=strip)
             key = ("t", f"{number_}-{index}")
             plant.add(TerminalFacet(id=make_id(TerminalFacet, key), key=key, subject=terminal, group="", index=index))
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     (line,) = [ln for ln in bom_lines(model) if ln.part == terminal_part]
     assert (line.count, line.designations) == (sum(strips), designations)

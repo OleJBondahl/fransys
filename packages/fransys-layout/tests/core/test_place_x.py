@@ -11,7 +11,7 @@ from options_fixtures import core_options
 from fransys_layout.core.flow_values import Lane
 from fransys_layout.core.geometry import column_extent
 from fransys_layout.core.node_names import HIGH, LOW, box_node, col_node, pin_node
-from fransys_layout.core.pack_row import RowSpec, row_width, solve_row
+from fransys_layout.core.pack_row import row_width, solve_row
 from fransys_layout.core.place_env import PageEnv, page_envs
 from fransys_layout.core.place_x import place_x, row_specs
 
@@ -73,15 +73,6 @@ def test_two_edges_second_half_stands_above_at_r180() -> None:
         assert (pc.lanes[0][0].orient == "R180") is north
 
 
-def _reach(spec: RowSpec, x: dict[str, int]) -> int:
-    """The rightmost edge of the row's columns."""
-    best = 0
-    for col, pc in spec.pcs.items():
-        lanes = tuple(Lane(cells, off) for cells, off in zip(pc.lanes, pc.offsets, strict=True))
-        best = max(best, x[col_node(col)] + column_extent(spec.syms, lanes)[1])
-    return best
-
-
 def test_a_row_wider_than_the_page_is_left_packed_and_named() -> None:
     """One WIDER_THAN_PAGE names block, overflow and fix; the row starts at the margin."""
     env = env_of(wide_row())
@@ -97,7 +88,6 @@ def test_a_row_wider_than_the_page_is_left_packed_and_named() -> None:
     for word in (
         "wider than the page",
         f"{overflow // 8} G",
-        "choose paper A2",
     ):
         assert word in finding.text
     left = column_extent(spec.syms, (Lane(spec.pcs["c:e"].lanes[0], 0),))[0]

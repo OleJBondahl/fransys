@@ -28,8 +28,8 @@ def _built(mpn: str, plus: str, minus: str, *, hide: bool):
         fr.series(psu.output[minus], group[f"{n}-"], wire=(BU, 1.5))
     rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
     d.dc_supply("S", plus=m1.out["+"], minus=m1.out["-"], voltage=24)
-    fr.series(m1.out["+"], rail.run("P", 2, bridged=True, rail=True)[1].outer, wire=(BN, 1.5))
-    fr.series(m1.out["-"], rail.run("M", 2, bridged=True, rail=True)[1].outer, wire=(BU, 1.5))
+    fr.series(m1.out["+"], rail.run("P", 2, bridged=True, rail=fr.L_PLUS)[1].outer, wire=(BN, 1.5))
+    fr.series(m1.out["-"], rail.run("M", 2, bridged=True, rail=fr.M)[1].outer, wire=(BU, 1.5))
     doc = cabinet_document(cab)
     return fr.build(d, doc)
 

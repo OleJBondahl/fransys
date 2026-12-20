@@ -1,4 +1,4 @@
-"""NET_ACROSS_UNIT_BOUNDARY: one finding per declared net across a unit boundary, no cascade."""
+"""NODE_ACROSS_UNIT_BOUNDARY: one finding per declared net across a unit boundary, no cascade."""
 
 from typing import TYPE_CHECKING
 
@@ -8,14 +8,14 @@ from plant import Plant
 from fransys_model.checks.connectivity import check_connectivity
 from fransys_model.checks.units import check_units
 from fransys_model.vocab.enums import NetClass
-lazy from fransys_model.vocab.connectivity import Net
-lazy from fransys_model.vocab.core import Port
+lazy from fransys_model.vocab.connectivity import Node
+lazy from fransys_model.vocab.core import Terminal
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Finding, Id
 
 
-def _plant(*, net_inside: bool = False, net_class: NetClass = NetClass.GENERIC) -> tuple[Plant, Id[Net], Id[Port]]:
+def _plant(*, net_inside: bool = False, net_class: NetClass = NetClass.GENERIC) -> tuple[Plant, Id[Node], Id[Terminal]]:
     """Unit `inner` in `outer`; a boundary pin `j` and a pin `x`, joined by the net EXT_A."""
     plant = Plant()
     outer = plant.unit("outer", name="outer")
@@ -39,7 +39,7 @@ def _codes(plant: Plant) -> list[str]:
 
 def test_a_net_across_a_boundary_gives_one_error_naming_net_and_pin() -> None:
     plant, net, j = _plant()
-    (found,) = [f for f in _found(plant) if f.code == "NET_ACROSS_UNIT_BOUNDARY_OPEN"]
+    (found,) = [f for f in _found(plant) if f.code == "NODE_ACROSS_UNIT_BOUNDARY_OPEN"]
     assert found.subjects == (net, j)
     assert "EXT_A" in found.message
     assert "fr.series" in found.fix
@@ -47,17 +47,17 @@ def test_a_net_across_a_boundary_gives_one_error_naming_net_and_pin() -> None:
 
 def test_the_cascade_is_not_reported_for_that_net() -> None:
     codes = _codes(_plant()[0])
-    assert "NET_UNREALISED" not in codes
+    assert "NODE_UNREALISED" not in codes
     assert "BOUNDARY_UNCONNECTED" not in codes
 
 
 def test_a_net_inside_one_unit_gives_no_crossing_finding() -> None:
-    assert not {c for c in _codes(_plant(net_inside=True)[0]) if c.startswith("NET_ACROSS_UNIT_BOUNDARY")}
+    assert not {c for c in _codes(_plant(net_inside=True)[0]) if c.startswith("NODE_ACROSS_UNIT_BOUNDARY")}
 
 
-@pytest.mark.parametrize("code", ["NET_UNREALISED", "BOUNDARY_UNCONNECTED"])
+@pytest.mark.parametrize("code", ["NODE_UNREALISED", "BOUNDARY_UNCONNECTED"])
 def test_a_net_inside_one_unit_in_two_pieces_still_gives_the_finding(code: str) -> None:
-    """Can-fail partner of the NET_UNREALISED and BOUNDARY_UNCONNECTED suppressions."""
+    """Can-fail partner of the NODE_UNREALISED and BOUNDARY_UNCONNECTED suppressions."""
     assert code in _codes(_plant(net_inside=True)[0])
 
 
@@ -72,8 +72,8 @@ def _shorted_plant(*, crossing: bool) -> Plant:
 
 @pytest.mark.parametrize("crossing", [True, False])
 def test_a_wire_to_a_differently_named_net_is_shorted_crossing_or_not(*, crossing: bool) -> None:
-    """A real short is never hidden by the crossing finding (layout-0322); the False row is the can-fail partner of the NET_SHORTED suppression."""
-    assert "NET_SHORTED" in _codes(_shorted_plant(crossing=crossing))
+    """A real short is never hidden by the crossing finding (layout-0322); the False row is the can-fail partner of the NODE_SHORTED suppression."""
+    assert "NODE_SHORTED" in _codes(_shorted_plant(crossing=crossing))
 
 
 def test_a_crossing_net_wired_to_an_unnamed_net_is_not_shorted() -> None:
@@ -82,7 +82,7 @@ def test_a_crossing_net_wired_to_an_unnamed_net_is_not_shorted() -> None:
     k = plant.pin("k", "f", "1")
     plant.net("m", (k,))
     plant.wire(j, k, key="w")
-    assert "NET_SHORTED" not in _codes(plant)
+    assert "NODE_SHORTED" not in _codes(plant)
 
 
 def test_a_joined_boundary_pin_makes_the_crossing_a_warning() -> None:
@@ -96,7 +96,7 @@ def test_a_joined_boundary_pin_makes_the_crossing_a_warning() -> None:
     plant.boundary(inner, plant.function_id("j", "f"))
     plant.net("n", (j, x), name="EXT_A")
     plant.wire(j, w, key="wire")
-    (found,) = [f for f in _found(plant) if f.code == "NET_ACROSS_UNIT_BOUNDARY_JOINED"]
+    (found,) = [f for f in _found(plant) if f.code == "NODE_ACROSS_UNIT_BOUNDARY_JOINED"]
     assert found.severity.value == "warning"
     assert "BOUNDARY_UNCONNECTED" not in _codes(plant)
 
@@ -105,7 +105,7 @@ def test_an_earth_boundary_pin_on_a_pe_net_across_units_is_connected_by_declarat
     """G08-POWER: earth is by declaration; the PE net across the boundary is no BOUNDARY_UNCONNECTED."""
     codes = _codes(_plant(net_class=NetClass.PE)[0])
     assert "BOUNDARY_UNCONNECTED" not in codes
-    assert "NET_ACROSS_UNIT_BOUNDARY_OPEN" not in codes
+    assert "NODE_ACROSS_UNIT_BOUNDARY_OPEN" not in codes
 
 
 def test_an_earth_net_inside_one_unit_does_not_connect_the_boundary() -> None:

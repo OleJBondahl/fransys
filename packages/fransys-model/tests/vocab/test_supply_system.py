@@ -27,19 +27,6 @@ def _system(key: str, rails: Any, **fields: Any) -> SupplySystem:
     return SupplySystem(id=make_id(SupplySystem, (key,)), key=(key,), name=key, rails=rails, **fields)
 
 
-def _link() -> SupplySystem:
-    return _system(
-        "DC link",
-        frozendict(
-            {
-                "DC+": Rail(max_v=Decimal("985.5"), phase=None),
-                "DC-": Rail(max_v=Decimal(0), phase=None),
-            }
-        ),
-        current=Current.DC,
-    )
-
-
 def _freeze(*records: Any) -> Any:
     draft = Draft()
     draft.extend(records, origin=_ORIGIN)
@@ -66,3 +53,14 @@ def test_a_dict_of_rails_is_refused_at_freeze() -> None:
 def test_a_supply_refuses_a_dc_phase_and_a_negative_ac_max_v(current: Current, rail: Rail, text: str) -> None:
     with pytest.raises(SchemaError, match=text):
         _system("x", frozendict({"R": rail}), current=current)
+
+
+def test_two_supplies_of_one_name_and_rail_tie_on_the_authoring_key_not_the_id() -> None:
+    """Catches the supply picked by Id hash: it would differ between salts."""
+    from fransys_model.vocab.tables import supply_of_potential
+
+    rails = frozendict({"L1": Rail(max_v=Decimal(230), phase=0)})
+    both = [SupplySystem(id=make_id(SupplySystem, (k,)), key=(k,), name="S", current=Current.AC, rails=rails) for k in "hgfedcba"]
+    chosen = supply_of_potential(_freeze(*both), "L1")
+    assert chosen is not None
+    assert chosen.key == ("a",)

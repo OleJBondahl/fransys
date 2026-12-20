@@ -1,45 +1,54 @@
-"""The text a power symbol prints: its net's name, the protective device's tag and the declaring unit's tag (R2589, G08-POWER)."""
+"""The text a power symbol prints: a declared rail's name, else its net's name and the declaring unit's tag (R2589, G08-POWER)."""
 
 from fransys_model.derive.facts.closure import net_of
-from fransys_model.derive.facts.protected import protected_by
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.rail_source import rail_source_unit
 from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
-from fransys_model.vocab import Net, Port, PowerKind
-from fransys_model.vocab.tables import nets
+from fransys_model.vocab import Node, PowerKind, Terminal
+from fransys_model.vocab.tables import nodes
 
 from .facts.net_facts import net_potential
 from .instance_tag import unit_system_designation
 from .order_ladder import ladder_key
-from .power import net_whole_kind, port_power_kind, power_kind
-from .tag_text import item_tag_text
+from .power import net_whole_kind, port_power_kind, rail_of
 
-__all__ = ["port_power_text", "power_text"]
+__all__ = ["port_power_text"]
 
 
-def _base_text(model: Model, net: Id[Net]) -> str | None:
+def _base_text(model: Model, net: Id[Node]) -> str | None:
     """The name a supply or ground net prints before any source tag; `None` for `PE` and `NONE`.
 
-    `Net.name`, else `Net.potential` (which carries the sign of a negative rail, `-15V`). A supply net
-    behind a protective device adds the tag of the nearest one, `24V -F2` (`protected_by`, G08-POWER).
+    `Node.name`, else `Node.potential` (which carries the sign of a negative rail, `-15V`).
     """
-    declared = nets(model)[net]
+    declared = nodes(model)[net]
     kind = net_whole_kind(model, declared)
     if kind not in {PowerKind.SUPPLY, PowerKind.GROUND}:
         return None
-    name = declared.name if declared.name is not None else net_potential(model, net)
-    physical = net_of(model, declared.ports[0])
-    device = None if kind is PowerKind.GROUND or name is None or physical is None else protected_by(model).get(physical.ports[0])
-    return name if device is None else f"{name} {item_tag_text(model, device, unit=item_unit(model, device))}"
+    return declared.name if declared.name is not None else net_potential(model, net)
 
 
-def _printed(model: Model, text: str | None, kind: PowerKind, port: Id[Port]) -> str | None:
-    """`text` as the symbol at `port` prints it: behind the declaring unit's tag where `rail_source_unit` names one (R2589).
+def _collides(model: Model, port: Id[Terminal], text: str | None) -> bool:
+    """Whether another power net with a port in `port`'s cabinet prints `text` too: two rails claiming one node (R5741)."""
+    cabinet, own = item_unit(model, item_of_port(model, port)), net_of(model, port)
+    for first, other in _texts(model).items():
+        if (
+            other == text
+            and (physical := net_of(model, first))
+            and physical is not own
+            and any(item_unit(model, item_of_port(model, m)) == cabinet for m in physical.ports)
+        ):
+            return True
+    return False
+
+
+def _printed(model: Model, text: str | None, kind: PowerKind, port: Id[Terminal]) -> str | None:
+    """`text` as the symbol at `port` prints it: behind the unit tag of `rail_source_unit` where a rail of the cabinet prints `text` too (R5741).
 
     A ground symbol prints only then.
     """
     unit = rail_source_unit(model, port)
-    tag = None if unit is None else unit_system_designation(model, unit)
+    tag = None if unit is None or not _collides(model, port, text) else unit_system_designation(model, unit)
     if text is None:
         return None
     if tag is None:
@@ -47,24 +56,11 @@ def _printed(model: Model, text: str | None, kind: PowerKind, port: Id[Port]) ->
     return f"{text} {tag}"
 
 
-def power_text(model: Model, net: Id[Net]) -> str | None:
-    """The text a power symbol of declared `net` prints, or `None` when it prints none.
-
-    `SUPPLY` prints `Net.name`, else `Net.potential`, with the nearest protective device's tag (`24V -F2`).
-    Where the reading scope of the net's first port is fed that potential by two or more unbonded supplies, the
-    symbol adds the tag of the declaring unit (`24V -U1`), and `GROUND` prints it too (`GND -U1`, R2589).
-    Otherwise `GROUND`, `PE` and `NONE` print none.
-    """
-    kind = power_kind(model, net)
-    text = None if kind is PowerKind.NONE else _base_text(model, net)
-    return None if text is None else _printed(model, text, kind, nets(model)[net].ports[0])
-
-
 @digest_cached(DIGEST_CACHE_SIZE)
-def _texts(model: Model) -> frozendict[Id[Port], str | None]:
+def _texts(model: Model) -> frozendict[Id[Terminal], str | None]:
     """Each power physical net (the whole, bridges joined) base text by its first port: the first declared net's, by ladder order."""
-    texts: dict[Id[Port], str | None] = {}
-    for net in sorted(nets(model).values(), key=lambda n: ladder_key(model, n.id)):
+    texts: dict[Id[Terminal], str | None] = {}
+    for net in sorted(nodes(model).values(), key=lambda n: ladder_key(model, n.id)):
         if net_whole_kind(model, net) is PowerKind.NONE:
             continue
         for port in net.ports:
@@ -73,10 +69,14 @@ def _texts(model: Model) -> frozendict[Id[Port], str | None]:
     return frozendict(texts)
 
 
-def port_power_text(model: Model, port: Id[Port]) -> str | None:
-    """The text the power symbol at `port` prints: the text of its physical net as `power_text` prints it at `port`, else `None`.
+def port_power_text(model: Model, port: Id[Terminal]) -> str | None:
+    """The text the power symbol at `port` prints: the text of its physical net as the symbol prints it at `port`, else `None`.
 
     A load pin wired to a 24 V terminal prints that net's text. Cost: O(1) once per model digest.
     """
     physical, kind = net_of(model, port), port_power_kind(model, port)
-    return None if physical is None or kind is PowerKind.NONE else _printed(model, _texts(model).get(physical.ports[0]), kind, port)
+    if physical is None or kind is PowerKind.NONE:
+        return None
+    if (rail := rail_of(model, port)) is not None:
+        return rail.name
+    return _printed(model, _texts(model).get(physical.ports[0]), kind, port)

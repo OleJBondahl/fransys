@@ -1,5 +1,5 @@
 """Field case: a nested unit's breaker pole feeds a row of one-changeover relays; a control relay coil joins an input card on another page.
-The bug (v0.22.5): DRAWING_SHORTS_NETS per relay column, WIRE_THROUGH_BODY; fixed by layout-0446 (R1816, R1818); el-0120 (KI-732) drew no loop.
+The bug (v0.22.5): DRAWING_SHORTS_NODES per relay column, WIRE_THROUGH_BODY; fixed by layout-0446 (R1816, R1818); el-0120 (KI-732) drew no loop.
 KI-736 (layout-0516, R1861): the second reference-marker leg starts at the trunk end, no dangling end."""
 # Pin capacity (R4279): the breaker pole feeds the relay row as a pin-to-pin chain, and the stop button feeds the three coils as a chain on pin A1.
 
@@ -44,7 +44,7 @@ def _supply(d: Any, feed: Any, zero: Any) -> Any:
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Cabinet", number="1")
 def _cab(d: Any) -> _Io:
-    zero = d.terminal_strip("XB", "DEMO-TB-2.5", 19, bridged=True, rail=True)
+    zero = d.terminal_strip("XB", "DEMO-TB-2.5", 19, bridged=True, rail=fr.M)
     feed = d.terminal_strip("XA", "DEMO-TB-FUSE-2.5", 29, bridged=True)
     (q1, _), (q2, f6), (q3, f7) = _starters(d)
     with d.group("G2", "Block G2"):

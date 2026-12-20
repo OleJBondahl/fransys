@@ -6,7 +6,6 @@ the ones the retired symbol records had (`drawn_ids`), so the order of a page is
 
 from typing import TYPE_CHECKING
 
-from electrical_symbols import drawn_slots
 from fransys_layout.drawing import DrawnSymbol
 
 from .drawn_identity import outline_of
@@ -46,7 +45,7 @@ def placed_symbols(
                     p.sym,
                 )
             key, texts, poles, ports, turn = shown[p.sym]
-            slots = {**drawn_slots(key, texts), **marks.get(p.sym, {})}
+            slots = marks.get(p.sym, {})
             yield (
                 pages[p.page].id,
                 DrawnSymbol(

@@ -1,8 +1,8 @@
 """The accessory that declares its functions open on purpose (model-0333, designer ruling 25)."""
 
+from fransys_model.derive.facts.unit_reach import unused_functions
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
-from fransys_model.vocab.tables import unused_boundaries
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item
 
@@ -10,7 +10,7 @@ lazy from fransys_model.vocab.core import Item
 @digest_cached(DIGEST_CACHE_SIZE)
 def _items_declared_unused(model: Model) -> frozenset[Id[Item]]:
     """Every item with a function whose every function carries an `UnusedBoundary`."""
-    declared = {unused.function for unused in unused_boundaries(model).values()}
+    declared = unused_functions(model)
     by_item = build_indexes(model).functions_by_item
     return frozenset(item for item, owned in by_item.items() if owned and all(f in declared for f in owned))
 

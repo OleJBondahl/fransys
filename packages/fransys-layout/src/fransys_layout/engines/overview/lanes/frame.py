@@ -12,13 +12,13 @@ from fransys_layout.engines.overview.lanes.corridor import (
     corridor_y,
     plan_corridors,
 )
-from fransys_layout.engines.overview.sizes import ROW_GAP, TRACK_PITCH
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Direction
+from fransys_layout.geometry import WIRING_GRID, Direction
 
 if TYPE_CHECKING:
     from fransys_layout.engines.overview.lanes.corridor import CorridorPlan
     from fransys_layout.engines.overview.lanes.plan import Plan
     from fransys_layout.engines.overview.read.values import Ident, ViewFacts
+    from fransys_layout.engines.overview.sheet_values import DiagramFacts
 
 
 def side_of(stage: Mapping[Ident, int], me: Ident, far: Ident, *, west_same: bool = False) -> Direction:
@@ -65,18 +65,18 @@ class Rows:
 
 def head_rise(facts: ViewFacts, plan: Plan) -> list[int]:
     """The room each lane keeps above its boxes for its text (none in the no-group lane)."""
-    rise = facts.diagram.text_height + ROW_GAP
+    rise = facts.diagram.text_height + facts.diagram.row_gap
     return [rise if n < len(facts.heads) else 0 for n in range(plan.lanes)]
 
 
-def _bands(plan: Plan, stack: Mapping[tuple[int, int], int], found: CorridorPlan, rise: Sequence[int]) -> tuple[list[int], ...]:
+def _bands(plan: Plan, facts: DiagramFacts, stack: Mapping[tuple[int, int], int], found: CorridorPlan, rise: Sequence[int]) -> tuple[list[int], ...]:
     """Band heights and the tops of the corridors and bands, from the top: a corridor, a band."""
     band = [rise[n] + max((v for (lane, _), v in stack.items() if lane == n), default=0) for n in range(plan.lanes)]
-    floor = [ROW_GAP if 0 < c < plan.lanes else 0 for c in range(plan.lanes + 1)]
-    chigh = [corridor_height(found.load[c], TRACK_PITCH, floor[c]) for c in range(plan.lanes + 1)]
+    floor = [facts.row_gap if 0 < c < plan.lanes else 0 for c in range(plan.lanes + 1)]
+    chigh = [corridor_height(found.load[c], facts.track_pitch, floor[c]) for c in range(plan.lanes + 1)]
     ctop: list[int] = []
     btop: list[int] = []
-    y = PAGE_PAD
+    y = facts.page_pad
     for c in range(plan.lanes + 1):
         ctop.append(y)
         y += chigh[c]
@@ -86,19 +86,19 @@ def _bands(plan: Plan, stack: Mapping[tuple[int, int], int], found: CorridorPlan
     return band, chigh, ctop, btop
 
 
-def rows(plan: Plan, high: Mapping[Ident, int], found: CorridorPlan, rise: Sequence[int]) -> Rows:
+def rows(plan: Plan, facts: DiagramFacts, high: Mapping[Ident, int], found: CorridorPlan, rise: Sequence[int]) -> Rows:
     """Bands from the top, a corridor above each and one below the last; boxes centred in a band.
 
     A lane with a text keeps its first line free of boxes (`rise`).
     """
-    stack = {k: sum(high[b] for b in m) + ROW_GAP * (len(m) - 1) for k, m in plan.cells.items()}
-    band, chigh, ctop, btop = _bands(plan, stack, found, rise)
+    stack = {k: sum(high[b] for b in m) + facts.row_gap * (len(m) - 1) for k, m in plan.cells.items()}
+    band, chigh, ctop, btop = _bands(plan, facts, stack, found, rise)
     box_y = {}
     for (lane, stage), members in plan.cells.items():
         free = band[lane] - rise[lane] - stack[lane, stage]
         cursor = btop[lane] + rise[lane] + grid_up(free // 2, WIRING_GRID)
         for b in members:
             box_y[b] = cursor
-            cursor += high[b] + ROW_GAP
-    track_y = {i: corridor_y(ctop[c], chigh[c], found.load[c], found.rank[i], TRACK_PITCH) for i, c in found.corridor.items()}
+            cursor += high[b] + facts.row_gap
+    track_y = {i: corridor_y(ctop[c], chigh[c], found.load[c], found.rank[i], facts.track_pitch) for i, c in found.corridor.items()}
     return Rows(box_y=box_y, track_y=track_y, head_y=dict(enumerate(btop)))

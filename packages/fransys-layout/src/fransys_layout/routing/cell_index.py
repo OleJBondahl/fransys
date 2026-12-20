@@ -7,7 +7,8 @@ exact test.
 
 from typing import TYPE_CHECKING
 
-from fransys_layout.geometry import WIRING_GRID, Box
+from fransys_layout.geometry import WIRING_GRID
+lazy from fransys_layout.core.values import Box
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -41,7 +42,7 @@ class CellIndex[T]:
         """Store `item` under the cells of `box`, after every earlier entry."""
         rank = len(self._items)
         self._items.append(item)
-        for cell in _cells(box.x, box.y, box.x + box.width, box.y + box.height):
+        for cell in _cells(box.x, box.y, box.x + box.w, box.y + box.h):
             self._ranks.setdefault(cell, []).append(rank)
 
     def meeting(self, x: int, y: int, to_x: int, to_y: int) -> tuple[T, ...]:

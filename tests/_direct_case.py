@@ -10,6 +10,7 @@ from typing import Any
 
 import fransys as fr
 import pytest
+from conventions_fixtures import TINTS
 from fransys import _layout_need as layout_need
 from fransys_el import build, draw_write, house_conventions, lay_out_core, lay_out_drawn, symbol_kit
 from sheet_formats import a3
@@ -83,7 +84,7 @@ def watched_build(build_it) -> Observed:
 
 def laid_again(unlaid):
     """`lay_out_drawn` over `unlaid` with the house conventions: (laid model, Drawings)."""
-    conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET)
+    conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS)
     kit = symbol_kit(unlaid, LIBRARY)
     problem, _ = build(unlaid, kit, conventions, LIBRARY)
     laid, _, drawn = lay_out_drawn(unlaid, kit, problem, conventions, LIBRARY)

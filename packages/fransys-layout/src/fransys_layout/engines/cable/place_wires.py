@@ -6,9 +6,11 @@ and its text stands one pad beside the line. The harness frame also encloses the
 
 lazy from collections.abc import Sequence
 
+from fransys_layout.core.values import Box
 from fransys_layout.engines.cable.place_frame import box_room
-from fransys_layout.geometry import WIRING_GRID, Box
-lazy from fransys_layout.engines.cable.values import BlockFacts, CoreFacts, PlacedWire
+from fransys_layout.geometry import WIRING_GRID
+lazy from fransys_layout.engines.cable.read.values import BlockFacts, CoreFacts
+lazy from fransys_layout.engines.cable.values import PlacedWire
 
 G = WIRING_GRID
 
@@ -41,14 +43,14 @@ def envelope(facts: BlockFacts, xs: Sequence[int], pitch: int, box_y: int) -> Bo
     return Box(
         x=left,
         y=box_y,
-        width=right - left,
-        height=box_room(facts)[0],
+        w=right - left,
+        h=box_room(facts)[0],
     )
 
 
 def crosses(boxes: Sequence[Box], xs: Sequence[int]) -> bool:
     """Whether a wire's column stands inside a cable box (the block cannot be drawn)."""
-    return any(box.x <= x <= box.x + box.width for box in boxes for x in xs)
+    return any(box.x <= x <= box.x + box.w for box in boxes for x in xs)
 
 
 def text_edges(facts: BlockFacts, wires: Sequence[PlacedWire]) -> list[int]:

@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import replace
-from fractions import Fraction
 
-from fransys_layout.core import PinRef, order_blocks
+from fransys_layout.core import PinRef
 from fransys_layout.core.cut import plan_unit
 from fransys_layout.core.cut_costs import positions
 from fransys_layout.core.cut_dp import RowState
@@ -15,7 +14,7 @@ from fransys_layout.core.cut_refs import references
 from fransys_layout.core.values import PlacementProblem, Ref, RefEnd, RefKind
 
 from .cut_fixtures import cut_of, elem, free, net, refs_of, side
-from .pipeline_fixtures import blocks_of, flow_of
+from .pipeline_fixtures import flow_of, ordered_of
 from .solve_fixtures import ring_beside_a_tall_chain
 from .test_fallbacks import OPTIONS
 
@@ -63,7 +62,7 @@ def test_a_row_wrapped_fan_gives_its_arrows_the_rows_they_stand_in() -> None:
 
 def _arrow(a: int, b: int) -> Ref:
     """An arrow of fan f:x from row `a` to row `b` of page 1."""
-    return Ref("f:x", RefKind.ARROW, (RefEnd(1, None, None, a), RefEnd(1, None, None, b)))
+    return Ref("f:x", RefKind.ARROW, (RefEnd(1, None, None, a), RefEnd(1, None, None, b)), 0)
 
 
 def test_two_arrows_meeting_in_a_row_without_a_trunk_become_one() -> None:
@@ -81,10 +80,10 @@ def test_an_arrow_left_with_an_end_in_a_row_without_a_trunk_is_dropped() -> None
 def _one_page_per_position(problem: PlacementProblem) -> tuple[dict[str, Lanes], list[Ref], list[int]]:
     """The lanes, the references, and the positions the net n3's own links stand at (not read from ref_pins)."""
     flow = flow_of(problem, OPTIONS)
-    (unit,) = order_blocks(blocks_of(problem, OPTIONS), flow, OPTIONS)
-    cut, _ = plan_unit(unit, (flow, problem, OPTIONS), frozenset())
+    (unit,) = ordered_of(problem, OPTIONS)
+    cut, _ = plan_unit(unit, (flow, problem, OPTIONS))
     n = len(cut.seq)
-    plan = [(i, i, RowState(Fraction(0), 0, 0, i, None)) for i in range(n)]
+    plan = [(i, i, RowState(0, 0, 0, i, None)) for i in range(n)]
     pos = positions(cut.seq, cut.by_id)
     pins = ref_pins(flow, pos)
     truth = [pos[a.column or a.pin.sym] for ln in flow.cross_links if ln.net == "n3" for a in ln.ends]
@@ -102,11 +101,11 @@ def test_a_net_with_two_lost_links_gets_one_tag_lane_and_a_pin_on_every_end() ->
             assert any(r.net == "n3" and r.ends[0].page <= cut + 1 and r.ends[1].page >= cut + 2 for r in refs), (lost, cut)
         assert len(pins["n3"]) == 1
         assert {p for _, p in pins["n3"][0]} == set(n3.pins), lost
-        assert len({(r.net, r.kind, r.cut) for r in refs}) == len(refs), lost
+        assert len({(r.net, r.kind, r.ends) for r in refs}) == len(refs), lost
         for ref in refs:
             for end in ref.ends:
-                assert end.pin is not None, (lost, ref.net, ref.cut)  # marks refuses an end with no pin (text_markers._order)
-                assert end.row is not None or ref.kind is not RefKind.ARROW, (lost, ref.net, ref.cut)  # and an arrow end with no row
+                assert end.pin is not None, (lost, ref.net, ref.id)  # marks refuses an end with no pin (text_markers._order)
+                assert end.row is not None or ref.kind is not RefKind.ARROW, (lost, ref.net, ref.id)  # and an arrow end with no row
         for name, lanes in pins.items():
             for lane in lanes:
                 at = [i for i, _ in lane]

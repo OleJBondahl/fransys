@@ -18,6 +18,7 @@ from fransys_model.derive.designation_connector import (
 )
 from fransys_model.derive.designation_label import own_label, terminal_of
 from fransys_model.derive.facts.strips import strip_of
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import (
     is_sole_unit_root,
     unit_own_roots,
@@ -25,7 +26,7 @@ from fransys_model.derive.facts.units import (
 )
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.instance_tag import dashed
-from fransys_model.derive.lookups import effective_placement
+from fransys_model.derive.lookups import effective_placement, require
 from fransys_model.derive.memo import Memo
 from fransys_model.derive.unit_nodes import chain_up, common_node
 from fransys_model.kernel import DIGEST_CACHE_SIZE, SchemaError, digest_cached
@@ -36,7 +37,7 @@ from fransys_model.vocab.tables import (
     functions,
     items,
     placements,
-    ports,
+    terminals,
 )
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.derive.texts.context import PrintContext, Scope
@@ -48,7 +49,7 @@ lazy from fransys_model.derive.texts.designation_render import (
 lazy from fransys_model.derive.texts.designation_segments import plain_segments
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
-lazy from fransys_model.vocab.core import Function, Item, Port, Unit
+lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -134,15 +135,14 @@ def terminal_of_item(model: Model, item: Id[Item], unit: Id[Unit] | None) -> str
 
     Lives here so `printed_designation` and `port_designation` reach it without an import cycle.
     """
-    record = items(model).get(item)
-    if record is None:
-        msg = "the id is not an item of the model"
-        raise SchemaError(msg, kind="item", record_id=item)
+    require(items(model).get(item), "item", item)
+    return dashed(_own_text(model, item, unit))
+
+
+def _own_text(model: Model, item: Id[Item], unit: Id[Unit] | None) -> str:
+    """`item` named on its own: `X1:1` for a strip terminal, else its designation."""
     parent = strip_of(model, item)
-    if parent is not None:
-        strip = item_designation(model, parent, unit=unit)
-        return dashed(f"{strip}:{own_label(model, item)}")
-    return dashed(item_designation(model, item, unit=unit))
+    return item_designation(model, item, unit=unit) if parent is None else f"{item_designation(model, parent, unit=unit)}:{own_label(model, item)}"
 
 
 def connector_designation(model: Model, function: Id[Function], *, unit: Id[Unit] | None = None) -> str:
@@ -163,11 +163,11 @@ def connector_designation(model: Model, function: Id[Function], *, unit: Id[Unit
     return printed_designation(model, item, unit=unit) + segment
 
 
-def _drawn(record: Port) -> str:
+def _drawn(record: Terminal) -> str:
     return record.name if record.marking is None else record.marking
 
 
-def _list_key(model: Model, record: Port) -> tuple[Id[Function], str, bool]:
+def _list_key(model: Model, record: Terminal) -> tuple[Id[Function], str, bool]:
     """The connector function `record` prints under, its pin text there, and whether it is a header's own pin.
 
     A port that names a connector pin prints that pin; where the connector has a port of that name (the
@@ -177,14 +177,14 @@ def _list_key(model: Model, record: Port) -> tuple[Id[Function], str, bool]:
     if pin is None:
         return function, _drawn(record), True
     header = pin_port(model, function, pin)
-    return function, pin if header is None else _drawn(ports(model)[header]), header is None
+    return function, pin if header is None else _drawn(terminals(model)[header]), header is None
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def _marking_counts(model: Model) -> dict[tuple[str, str], int]:
     idx = build_indexes(model)
     keys = (
-        _list_key(model, ports(model)[port])
+        _list_key(model, terminals(model)[port])
         for item, held in idx.functions_by_item.items()
         if can_print_designation(model, item)
         for function in held
@@ -193,15 +193,15 @@ def _marking_counts(model: Model) -> dict[tuple[str, str], int]:
     return dict(Counter((connector_designation(model, function), text) for function, text, counted in keys if counted))
 
 
-def port_marking(model: HasTables, port: Id[Port], *, list_end: bool = False) -> str:
+def port_marking(model: HasTables, port: Id[Terminal], *, list_end: bool = False) -> str:
     """What a port's MARKING label prints.
 
-    The part's pin marking (`Port.marking`), else the port's name; "" when the part prints
+    The part's pin marking (`Terminal.marking`), else the port's name; "" when the part prints
     none. In `list_end` mode a list names its pin: the marking only when it is non-empty and no
     other port under the same printed prefix (`connector_designation`) prints it, else the name.
     A port that names a connector pin (`port_connector`) prints under that connector, as that pin.
     """
-    record = ports(model)[port]
+    record = terminals(model)[port]
     if not list_end:
         return _drawn(record)
     function, text, _ = _list_key(cast("Model", model), record)
@@ -210,7 +210,7 @@ def port_marking(model: HasTables, port: Id[Port], *, list_end: bool = False) ->
     return text if text and _marking_counts(cast("Model", model))[prefix, text] == 1 else (record.name if named is None else named)
 
 
-def port_designation(model: Model, port: Id[Port], *, unit: Id[Unit] | None = None) -> str:
+def port_designation(model: Model, port: Id[Terminal], *, unit: Id[Unit] | None = None) -> str:
     """Render `port` as its item's designation and its name (`-K1:13`), always dash-prefixed.
 
     A terminal's port drops its name (`terminal_text`); a connector pin reads `-U2-X1:1`;
@@ -228,17 +228,17 @@ def port_designation(model: Model, port: Id[Port], *, unit: Id[Unit] | None = No
 
 
 @Memo
-def _port_designation(model: Model, port: Id[Port], unit: Id[Unit] | None) -> str:
+def _port_designation(model: Model, port: Id[Terminal], unit: Id[Unit] | None) -> str:
     return "".join(port_designation_parts(model, port, unit))
 
 
-def port_designation_parts(model: Model, port: Id[Port], unit: Id[Unit] | None = None) -> tuple[str, str]:
+def port_designation_parts(model: Model, port: Id[Terminal], unit: Id[Unit] | None = None) -> tuple[str, str]:
     """`port_designation` split at its pin text: `("-Q1", ":P01")`, `("-X1", ":L1")`; the tail is "" for a port with no pin text.
 
     The one home of the split; the head names the end, the tail is the pin segment `port_marking(list_end=True)` prints.
     Raises as `port_designation`.
     """
-    record = ports(model).get(port)
+    record = terminals(model).get(port)
     if record is None:
         msg = "the id is not a port of the model"
         raise SchemaError(msg, kind="port", record_id=port)
@@ -255,7 +255,7 @@ def port_designation_parts(model: Model, port: Id[Port], unit: Id[Unit] | None =
 
 
 def function_designation(model: Model, function: Id[Function], *, unit: Id[Unit] | None = None) -> str:
-    """Render `function` as its item's designation and its name (`JB1:J1`).
+    """Render `function` as its item's designation and its name (`JB1:J1`); a strip terminal's item reads `X1:1`.
 
     Args:
         model: The frozen model to read.
@@ -272,7 +272,7 @@ def function_designation(model: Model, function: Id[Function], *, unit: Id[Unit]
     if record is None:
         msg = "the id is not a function of the model"
         raise SchemaError(msg, kind="function", record_id=function)
-    return f"{item_designation(model, record.item, unit=unit)}:{record.name}"
+    return f"{_own_text(model, record.item, unit)}:{record.name}"
 
 
 def is_own_unit_root(model: Model, item: Id[Item], unit: Id[Unit] | None) -> bool:
@@ -291,7 +291,7 @@ def is_own_unit_root(model: Model, item: Id[Item], unit: Id[Unit] | None) -> boo
     Raises:
         SchemaError: `unit` is set and `item` is not an item of `model`.
     """
-    return unit is not None and is_sole_unit_root(model, item) and items(model)[item].unit == unit
+    return unit is not None and is_sole_unit_root(model, item) and item_unit(model, item) == unit
 
 
 def reference_designation(model: Model, item: Id[Item], *, unit: Id[Unit] | None = None) -> str:
@@ -334,11 +334,11 @@ def printed_designation(model: Model, item: Id[Item], *, unit: Id[Unit] | None =
     return dashed(item_designation(model, item, unit=unit, held_switches=held_switches))
 
 
-def end_outside_nested_unit(model: Model, item: Id[Item], unit: Id[Unit] | None) -> bool:
+def end_outside_nested_unit(model: Model, item: Id[Item], unit: Id[Unit] | None, *, design: bool = False) -> bool:
     """Whether a list printed for `unit` leaves `item`'s end blank; raises if `unit` is unknown.
 
     True only for a nested `unit` whose subtree lacks `item`'s unit (an item in no unit is outside).
-    A top-level `unit` and `unit=None` are never blank.
+    A top-level `unit` and `unit=None` are never blank, unless `design`: a unit design set names nothing outside the unit.
     """
     if unit is None:
         return False
@@ -346,9 +346,9 @@ def end_outside_nested_unit(model: Model, item: Id[Item], unit: Id[Unit] | None)
     if record is None:
         msg = "the id is not a unit of the model"
         raise SchemaError(msg, kind="unit", record_id=unit)
-    if record.parent is None:
+    if record.parent is None and not design:
         return False
-    return items(model)[item].unit not in unit_subtree(model, unit)
+    return item_unit(model, item) not in unit_subtree(model, unit)
 
 
 def unit_location(model: Model, unit: Id[Unit]) -> Id[AspectNode] | None:

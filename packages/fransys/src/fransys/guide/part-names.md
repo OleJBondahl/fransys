@@ -1,6 +1,6 @@
 # Function names
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 This page says how to name the functions of a part file. The demo parts move to these names in a coming release.
 
@@ -39,7 +39,7 @@ PLC channels keep the maker's channel word when it differs, such as `relay_N`. `
 
 ## The IEC basis
 
-A name follows the IEC word where one exists. The families below are named by the words their standards use; no standard number is cited until verified (R5012 Q7).
+A name follows the IEC word where one exists. The families below are named by the words their standards use; no standard number is cited until verified.
 
 - Contactors, motor starters and control circuit devices: low-voltage switchgear and controlgear.
 - Circuit-breakers and overload relays: low-voltage switchgear and controlgear.

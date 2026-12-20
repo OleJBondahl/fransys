@@ -24,10 +24,10 @@ from symdef import from_divisions, text_footprint
 from electrical_symbols import LIBRARY
 from fransys_layout.core import PlacementProblem, Size, Spot, from_plain, to_plain
 from fransys_layout.symbols import text_width_g
-from fransys_model.derive import function_role, function_scopes, port_designation, position_room, run_point_text, tag_text
+from fransys_model.derive import function_role, port_designation, position_room, run_point_text, tag_text, where_targets
 from fransys_model.derive.order import functions_in_order
 from fransys_model.layout import sheet_for
-from fransys_model.vocab import PageKind, ports
+from fransys_model.vocab import PageKind, terminals
 lazy from fransys_model.kernel import Model
 
 
@@ -116,18 +116,18 @@ def test_missing_pick_raises_problem_with_fix(planted: tuple[Model, PlacementPro
     with pytest.raises(ProblemError) as info:
         build(model, partial, house(), LIBRARY)
     assert info.value.fix
-    own = [p for p, r in ports(model).items() if r.function == lead]
+    own = [p for p, r in terminals(model).items() if r.function == lead]
     assert any(info.value.subject == f"port {port_designation(model, p)}" for p in own)
 
 
 def test_a_terminals_where_room_is_its_own_and_one_digit_wider_per_page_digit(planted: tuple[Model, PlacementProblem]) -> None:
-    """No document-wide line remains (R1883): the room is per terminal, one line per other scope, its page number `digits` long."""
+    """No document-wide line remains (R1883): the room is per terminal, one line per other `where_targets` entry, its page number `digits` long."""
     model, _ = planted
     env = make_env(model, kit_for(model), house(), LIBRARY)
     assert not hasattr(env, "where")
     pin = function_of(model, _pin_of(model))
     one, two = where_room(env, pin), where_room(env, pin, 2)
-    assert one.count("\n") == len(function_scopes(model, pin)) - 1 >= 1
+    assert one.count("\n") == len(where_targets(model, pin)) - 1 >= 1
     assert two.count("\n") == one.count("\n")
     assert len(two.splitlines()[1]) == len(one.splitlines()[1]) + 1  # a digit more, no more
     assert (
@@ -203,7 +203,7 @@ def test_a_strip_named_like_a_symbol_is_refused_naming_the_strip(planted: tuple[
         label_annexes((dataclasses.replace(sym, row_group=sym.id),), house().options, "", {sym.id: {"": Size(8, 8)}})
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_strip_terminals_ladder_has_a_rung_a_label_height_out_at_each_corner_after_the_twelve(planted: tuple[Model, PlacementProblem]) -> None:
     """R4008: the tags of terminals one pitch apart must not share a row, so a strip member has a rung one label height out at each corner."""
     options, sym = house().options, planted[1].symbols[0]
@@ -259,7 +259,7 @@ def test_the_where_reserve_picks_the_widest_row_and_far_document_by_text_width_n
 )
 def test_the_fixtures_plant_no_short_and_no_unresolved_wire_row(features: dict[str, bool]) -> None:
     """R1525: the shared models build with no 24 V to 0 V short and no unresolved wire row."""
-    assert not fixture_codes(**features) & {"NET_SHORTED", "NET_POTENTIAL_CONFLICT", "WIRE_ROW_UNRESOLVED"}
+    assert not fixture_codes(**features) & {"NODE_SHORTED", "NODE_POTENTIAL_CONFLICT", "WIRE_ROW_UNRESOLVED"}
 
 
 def _gap_to_body(spot: Spot, size: Size, body: tuple[int, int]) -> int:
@@ -282,6 +282,6 @@ def test_every_spot_of_the_ladder_stands_within_one_label_gap_of_the_body(label,
     grid, gap = knobs
     options = dataclasses.replace(house().options, wiring_grid=grid, label_gap=gap, corner_order=tuple(order))
     reach = max(gap, grid, label.h if far_rung else 0)
-    for spot in _ladder(label, options, body[1], far_rung=far_rung):
+    for spot in _ladder(label, options, body[1], far_rung=far_rung, beside_upright=True):
         size = turned_size(label) if spot.turned else label
         assert _gap_to_body(spot, size, body) <= reach, spot

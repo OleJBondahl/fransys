@@ -2,12 +2,11 @@
 
 from typing import TYPE_CHECKING, Any, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.children import aspect_parent, aspect_word
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import aspect_nodes, placements
-lazy from fransys_model.kernel import Finding
+lazy from fransys_model.kernel import Finding, findings_sorted
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -29,7 +28,7 @@ def _aspect_findings(model: Model) -> list[Finding]:
         parent_id = aspect_parent(model, node.id)
         parent = None if parent_id is None else nodes[parent_id]
         if parent is not None and parent.aspect is not node.aspect:
-            message = f"{aspect_word(node.aspect)} node {node.label} is parented under {aspect_word(parent.aspect)} node {parent.label}"
+            message = f"{aspect_word(node.aspect)} node {node.label.text} is parented under {aspect_word(parent.aspect)} node {parent.label.text}"
             found.append(_finding(ASPECT_CROSS_PARENT, (node.id, parent.id), message))
     return found
 
@@ -56,4 +55,4 @@ def check_structure(model: Model) -> tuple[Finding, ...]:
 
     Both codes are `ERROR`, one finding per node or item, sorted by `(code, subjects, message)`.
     """
-    return ordered([*_aspect_findings(model), *_placement_findings(model)])
+    return findings_sorted([*_aspect_findings(model), *_placement_findings(model)])

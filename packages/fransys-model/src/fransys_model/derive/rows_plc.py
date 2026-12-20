@@ -8,7 +8,7 @@ from enum import Enum
 
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Id, register_enum, value
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.core import Function, Item, Terminal
 
 
 @value
@@ -21,7 +21,7 @@ class PlcChannelRow:
     """
 
     channel: Id[Function]
-    port: Id[Port]
+    port: Id[Terminal]
     pin: str
     channel_name: str
     signal: Signal

@@ -11,14 +11,14 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from fransys_layout.core import Box
-from fransys_layout.core.clearance import Keep, clear
+from fransys_layout.core.clearance import Keep, KeepKind, room
 from fransys_layout.core.geometry import inside, overlaps
 from fransys_model.kernel import natural_key
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from fransys_layout.core import AnnexBox, Options, Placement, PlacementProblem, Size
+    from fransys_layout.core import AnnexBox, Options, PlacementProblem, Placements, Size
     from fransys_layout.core.outputs import (
         Marker,
         PagePlacement,
@@ -40,7 +40,7 @@ def _solids(page: PagePlacement, markers: Sequence[Marker], options: Options) ->
     return [p.body for p in page.placed] + [marker_box(m, options, drawn=True) for m in markers if m.page == page.page]
 
 
-def check_one_label(placement: Placement, labels: Sequence[AnnexBox]) -> list[str]:
+def check_one_label(placement: Placements, labels: Sequence[AnnexBox]) -> list[str]:
     """I8.1: exactly one label per placed symbol on each page; no label for anything else."""
     expected = {(pg.page, p.sym) for pg in placement.pages for p in pg.placed}
     got = Counter((lab.page, lab.owner) for lab in labels)
@@ -52,7 +52,7 @@ def check_one_label(placement: Placement, labels: Sequence[AnnexBox]) -> list[st
 
 
 def check_label_conflicts(  # noqa: PLR0913, PLR0917 - the checker takes the whole stage result
-    placement: Placement,
+    placement: Placements,
     routes: Routes,
     markers: Sequence[Marker],
     labels: Sequence[AnnexBox],
@@ -84,16 +84,16 @@ def check_label_conflicts(  # noqa: PLR0913, PLR0917 - the checker takes the who
 
 def free(box: Box, solids: Sequence[Box], wires: Sequence[Wire], area: Size | None) -> bool:
     """The oracle of a free label: inside `area`, and no solid or wire segment shares interior with `box` (clearance.clear on its inner box)."""
-    keeps = [Keep("", s, "body", "") for s in solids] + [
-        Keep("", Box(min(a[0], b[0]), min(a[1], b[1]), abs(b[0] - a[0]), abs(b[1] - a[1])), "wire", w.net)
+    keeps = [Keep("", s, KeepKind.BODY, "") for s in solids] + [
+        Keep("", Box(min(a[0], b[0]), min(a[1], b[1]), abs(b[0] - a[0]), abs(b[1] - a[1])), KeepKind.WIRE, w.net)
         for w in wires
         for a, b in pairwise(w.points)
     ]
-    return (area is None or inside(box, area)) and not clear(Box(box.x + 1, box.y + 1, box.w - 2, box.h - 2), keeps, {})
+    return (area is None or inside(box, area)) and not room(Box(box.x + 1, box.y + 1, box.w - 2, box.h - 2), keeps)
 
 
 def check_first_free(  # noqa: PLR0913, PLR0917 - the checker takes the whole stage result
-    placement: Placement,
+    placement: Placements,
     routes: Routes,  # noqa: ARG001 - shared signature
     markers: Sequence[Marker],  # noqa: ARG001 - shared signature
     labels: Sequence[AnnexBox],
@@ -118,7 +118,7 @@ def check_first_free(  # noqa: PLR0913, PLR0917 - the checker takes the whole st
     return msgs
 
 
-def check_label_order(placement: Placement, labels: Sequence[AnnexBox]) -> list[str]:  # noqa: ARG001 - shared signature
+def check_label_order(placement: Placements, labels: Sequence[AnnexBox]) -> list[str]:  # noqa: ARG001 - shared signature
     """I8.6: labels ascend by page, and within a page by owner in natural_key order."""
     keys: list[tuple[int, Any]] = [(lab.page, natural_key(lab.owner)) for lab in labels]
     return [

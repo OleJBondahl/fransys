@@ -2,11 +2,10 @@
 
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.cores import is_core
 from fransys_model.derive.facts.item_of_port import item_of_port
-from fransys_model.derive.facts.mates import unmatched_port_names
 from fransys_model.derive.facts.net_crossings import crossing_functions, earth_carried_functions, earth_net_functions, net_crossings
+from fransys_model.derive.facts.net_facts import declared_nets_of
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.unit_crossings import (
     carried_unit,
@@ -17,9 +16,9 @@ from fransys_model.derive.facts.unit_crossings import (
     function_gender,
     open_boundaries,
 )
-from fransys_model.derive.facts.unit_index import boundary_owners, boundary_unit, item_unit, unit_index
-from fransys_model.derive.facts.units import declared_unit, drawn_with, enclosing_boards, is_sole_unit_root
-from fransys_model.derive.facts.wired_ports import mated_ports, wired_ports
+from fransys_model.derive.facts.unit_index import boundary_owners, boundary_unit, declared_unit, item_unit, unit_index
+from fransys_model.derive.facts.units import enclosing_boards, is_sole_unit_root
+from fransys_model.derive.facts.wired_ports import wired_ports
 from fransys_model.kernel import Finding, natural_join
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.finding_ref import ref
@@ -28,12 +27,12 @@ from fransys_model.vocab.tables import (
     conductors,
     functions,
     items,
-    mates,
-    nets,
-    ports,
+    nodes,
+    terminals,
     unused_boundaries,
     unused_ports,
 )
+lazy from fransys_model.kernel import findings_sorted
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -43,21 +42,18 @@ if TYPE_CHECKING:
     from fransys_model.vocab.units import UnusedBoundary
 
 BOUNDARY_UNCONNECTED: Final[str] = "BOUNDARY_UNCONNECTED"
-NET_ACROSS_UNIT_BOUNDARY_OPEN: Final[str] = "NET_ACROSS_UNIT_BOUNDARY_OPEN"
-NET_ACROSS_UNIT_BOUNDARY_JOINED: Final[str] = "NET_ACROSS_UNIT_BOUNDARY_JOINED"
+NODE_ACROSS_UNIT_BOUNDARY_OPEN: Final[str] = "NODE_ACROSS_UNIT_BOUNDARY_OPEN"
+NODE_ACROSS_UNIT_BOUNDARY_JOINED: Final[str] = "NODE_ACROSS_UNIT_BOUNDARY_JOINED"
 UNIT_BOUNDARY_BYPASSED: Final[str] = "UNIT_BOUNDARY_BYPASSED"
-MATE_PORT_MISMATCH: Final[str] = "MATE_PORT_MISMATCH"
 CONNECTOR_WIRED_WITHOUT_MATE: Final[str] = "CONNECTOR_WIRED_WITHOUT_MATE"
 BOUNDARY_NOT_IN_UNIT: Final[str] = "BOUNDARY_NOT_IN_UNIT"
-MATE_NOT_CONNECTOR: Final[str] = "MATE_NOT_CONNECTOR"
 UNUSED_NOT_BOUNDARY: Final[str] = "UNUSED_NOT_BOUNDARY"
 UNUSED_POINT_WIRED: Final[str] = "UNUSED_POINT_WIRED"
-DRAWN_WITH_UNIT_UNWIRED: Final[str] = "DRAWN_WITH_UNIT_UNWIRED"
 BOARD_SHARES_UNIT: Final[str] = "BOARD_SHARES_UNIT"
 
 
 def _boundary_unconnected(model: Model) -> list[Finding]:
-    """A net that crosses the boundary has its own finding, `NET_ACROSS_UNIT_BOUNDARY_*`; an earth net needs none."""
+    """A net that crosses the boundary has its own finding, `NODE_ACROSS_UNIT_BOUNDARY_*`; an earth net needs none."""
     carried = crossing_functions(model) | earth_carried_functions(model)
     on_earth = earth_net_functions(model)
     found = []
@@ -72,19 +68,19 @@ def _boundary_unconnected(model: Model) -> list[Finding]:
 
 
 def _net_across_unit_boundary(model: Model) -> list[Finding]:
-    """One finding per net with pins in two units that no conductor or mate joins (layout-0322).
+    """One finding per net with pins in two units that no conductor joins (layout-0322).
 
     `_OPEN` when a boundary pin of the net is joined across by nothing else, else `_JOINED`.
     """
     open_functions = {function for _, function in open_boundaries(model)}
-    all_ports = ports(model)
+    all_ports = terminals(model)
     found = []
     for net_id, held in net_crossings(model).items():
         pins = natural_join(ref(all_ports[port]) for port in held)
-        net = nets(model)[net_id]
+        net = nodes(model)[net_id]
         message = f"net {net.name or ref(net)} joins pins in different units ({pins}); a net does not cross a unit boundary"
         open_pin = any(all_ports[port].function in open_functions for port in held)
-        code = NET_ACROSS_UNIT_BOUNDARY_OPEN if open_pin else NET_ACROSS_UNIT_BOUNDARY_JOINED
+        code = NODE_ACROSS_UNIT_BOUNDARY_OPEN if open_pin else NODE_ACROSS_UNIT_BOUNDARY_JOINED
         found.append(finding(code, (net_id, *held), message))
     return found
 
@@ -99,30 +95,6 @@ def _unit_boundary_bypassed(model: Model) -> list[Finding]:
             message = f"function {ref(function)} crosses out of {ref(unit)} without being its boundary"
             subjects = (unit, function, record)
             found.append(finding(UNIT_BOUNDARY_BYPASSED, subjects, message))
-    return found
-
-
-def _mate_port_mismatch(model: Model) -> list[Finding]:
-    found = []
-    for mate in mates(model).values():
-        unmatched = unmatched_port_names(model, mate.id)
-        if not unmatched:
-            continue
-        message = f"mate {ref(mate)} joins ports named {natural_join(unmatched)} that have no match"
-        found.append(finding(MATE_PORT_MISMATCH, (mate.id, mate.a, mate.b), message))
-    return found
-
-
-def _mate_not_connector(model: Model) -> list[Finding]:
-    found = []
-    for mate in mates(model).values():
-        for end in (mate.a, mate.b):
-            function = functions(model)[end]
-            role = function_role(model, end)
-            if role.terminal or role.pin_group:
-                continue
-            message = f"mate {ref(mate)} has end {ref(function)} of kind {function.kind.value}, not connector or terminal"
-            found.append(finding(MATE_NOT_CONNECTOR, (mate.id, end), message))
     return found
 
 
@@ -173,11 +145,12 @@ def _unused_boundary_wired(
 def _unused_wired(model: Model) -> list[Finding]:
     """A point or port named in `d.unused` or `unused=` that is wired is contradicted (R1762, R1766, KI-662)."""
     owners_of = boundary_owners(model)
-    wired = {function for function, *_ in ends(model)}
+    on_nets = {port for port in terminals(model) if declared_nets_of(model, port)}
+    wired = {function for function, *_ in ends(model)} | {terminals(model)[p].function for p in on_nets}
     found = [f for unused in unused_boundaries(model).values() for f in _unused_boundary_wired(model, unused, owners_of, wired)]
-    used = wired_ports(model) | mated_ports(model)
+    used = wired_ports(model) | on_nets
     found += [
-        finding(UNUSED_POINT_WIRED, (record.port,), f"d.unused names {ref(ports(model)[record.port])}, which is wired, so not unused")
+        finding(UNUSED_POINT_WIRED, (record.port,), f"d.unused names {ref(terminals(model)[record.port])}, which is wired, so not unused")
         for record in unused_ports(model).values()
         if record.port in used
     ]
@@ -196,27 +169,6 @@ def _boundary_membership(model: Model) -> list[Finding]:
     return found
 
 
-def _drawn_with_unwired(model: Model) -> list[Finding]:
-    """A by-others root that names a unit with `drawn_with` needs a conductor from it, or an item under it, into that unit."""
-    index = unit_index(model)
-    wired: set[Id[Item]] = set()
-    for conductor in conductors(model).values():
-        ends_ = (item_of_port(model, conductor.a), item_of_port(model, conductor.b))
-        for near, far in ((ends_[0], ends_[1]), (ends_[1], ends_[0])):
-            unit = drawn_with(model, near)
-            if unit is not None and far in index.items_of.get(unit, ()):
-                wired.add(index.external_root.get(near, near))
-    return [
-        finding(
-            DRAWN_WITH_UNIT_UNWIRED,
-            (item.id, item.drawn_with),
-            f"{ref(item)} is drawn with {ref(item.drawn_with)} but has no wire to it; wire it to {ref(item.drawn_with)} or remove drawn_with",
-        )
-        for item in items(model).values()
-        if item.drawn_with is not None and item.id not in wired
-    ]
-
-
 def _board_shares_unit(model: Model) -> list[Finding]:
     """A board that shares its unit and has a pin wired inside needs a unit document of its own (R2481, R2484, R2511).
 
@@ -226,7 +178,7 @@ def _board_shares_unit(model: Model) -> list[Finding]:
     for conductor in conductors(model).values():
         for port in (conductor.a, conductor.b):
             inside = enclosing_boards(model, item_of_port(model, port))[-1:]
-            if inside and not is_sole_unit_root(model, inside[0]) and not function_role(model, ports(model)[port].function).pin_group:
+            if inside and not is_sole_unit_root(model, inside[0]) and not function_role(model, terminals(model)[port].function).pin_group:
                 used.add(inside[0])
     return [
         finding(BOARD_SHARES_UNIT, (item.id,), f"board {ref(item)} shares its unit with another top-level device; give it a unit of its own")
@@ -236,22 +188,19 @@ def _board_shares_unit(model: Model) -> list[Finding]:
 
 
 def check_units(model: Model) -> tuple[Finding, ...]:
-    """Check every unit's boundary and every mate's kind.
+    """Check every unit's boundary.
 
-    `ERROR`: `BOUNDARY_UNCONNECTED`, `UNIT_BOUNDARY_BYPASSED`, `BOUNDARY_NOT_IN_UNIT`, `MATE_NOT_CONNECTOR`,
-    `UNUSED_NOT_BOUNDARY`, `UNUSED_POINT_WIRED`, `DRAWN_WITH_UNIT_UNWIRED`, `BOARD_SHARES_UNIT`; the others `WARNING`. Sorted by code.
+    `ERROR`: `BOUNDARY_UNCONNECTED`, `UNIT_BOUNDARY_BYPASSED`, `BOUNDARY_NOT_IN_UNIT`,
+    `UNUSED_NOT_BOUNDARY`, `UNUSED_POINT_WIRED`, `BOARD_SHARES_UNIT`; the others `WARNING`. Sorted by code.
     """
-    return ordered(
+    return findings_sorted(
         [
             *_boundary_unconnected(model),
             *_net_across_unit_boundary(model),
             *_unit_boundary_bypassed(model),
-            *_mate_port_mismatch(model),
-            *_mate_not_connector(model),
             *_connector_wired_without_mate(model),
             *_unused_wired(model),
             *_boundary_membership(model),
-            *_drawn_with_unwired(model),
             *_board_shares_unit(model),
         ]
     )

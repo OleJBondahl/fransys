@@ -15,7 +15,7 @@ _GUIDE = "core(GNYE, a, b) before the series"
 def _parts() -> tuple[Any, ...]:
     d = fr.design("demo_parts")
     x = d.terminal_strip("X", "DEMO-TB-2.5", 4)
-    ext = d.device("EXT", None, external=True, pins=("L1", "L2", "L3", "PE"))
+    ext = d.device("EXT", None, external=True, terminals=("L1", "L2", "L3", "PE"))
     w = d.cable("W1", "DEMO-CBL-4G1.5", external=True)
     return d, x, ext, w
 

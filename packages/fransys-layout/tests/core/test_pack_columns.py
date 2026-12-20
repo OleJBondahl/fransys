@@ -18,12 +18,12 @@ def plan_of(row_columns: tuple[str, ...], blocks: tuple[str, ...]) -> PagePlan:
 def test_flip_reverses_a_lane_turns_each_cell_and_negates_offsets() -> None:
     """Cells come out foot first, R0 and R180 swap, pins swap ends, offsets change sign."""
     col = column("c", lane("a", "b", offset=24))
-    pc = flip_column(col, flip=True)
+    pc = flip_column(col, flip=True, turn="R180")
     assert pc.flipped
     assert pc.offsets == (-24,)
     assert pc.lanes[0] == (Cell("b", "R180", "s", "n"), Cell("a", "R180", "s", "n"))
-    assert flip_column(col, flip=False).lanes == (col.lanes[0].cells,)
-    again = flip_column(column("c", lane("a", "b")), flip=True).lanes[0]
+    assert flip_column(col, flip=False, turn="R180").lanes == (col.lanes[0].cells,)
+    again = flip_column(column("c", lane("a", "b")), flip=True, turn="R180").lanes[0]
     assert tuple(Cell(c.sym, "R180" if c.orient == "R0" else "R0", c.bottom_pin, c.top_pin) for c in reversed(again)) == col.lanes[0].cells
 
 
@@ -38,7 +38,7 @@ def test_a_column_whose_end_pin_edge_faces_away_is_flipped(end: str, edges: tupl
     blocks = {block.id: block}
     attach = attachments(tuple(cols.values()), blocks)
     assert attach == {"c1": ("box", "p1", 0), "c2": ("box", "p2", 0)}
-    out = placed_columns(plan_of(("c1", "c2"), (block.id,)), cols, attach, Faces(blocks, SYMS, "S"))
+    out = placed_columns(plan_of(("c1", "c2"), (block.id,)), cols, attach, Faces(blocks, SYMS, "S", "R180"))
     assert out["c1"].flipped
     assert not out["c2"].flipped
 
@@ -50,7 +50,7 @@ def test_a_spilled_column_places_as_a_free_column() -> None:
     free_b = free_block("free:1", ("c1",))
     blocks = {card_b.id: card_b, free_b.id: free_b}
     assert attachments(tuple(cols.values()), blocks) == {}
-    out = placed_columns(plan_of(("c1",), (card_b.id, free_b.id)), cols, {}, Faces(blocks, SYMS, "S"))
+    out = placed_columns(plan_of(("c1",), (card_b.id, free_b.id)), cols, {}, Faces(blocks, SYMS, "S", "R180"))
     assert not out["c1"].flipped
 
 
@@ -68,7 +68,7 @@ def test_a_column_takes_the_edge_of_its_own_box_when_another_card_shares_the_pin
     blocks = {k1.id: k1, k2.id: k2}
     syms = {s.id: s for s in (card("k1", 1), card("k2", 1), elem("a"), elem("b"))}
     attach = attachments(tuple(cols.values()), blocks)
-    out = placed_columns(plan_of(("c1", "c2"), (k1.id, k2.id)), cols, attach, Faces(blocks, syms, "S"))
+    out = placed_columns(plan_of(("c1", "c2"), (k1.id, k2.id)), cols, attach, Faces(blocks, syms, "S", "R180"))
     assert (out["c1"].flipped, out["c2"].flipped) == (False, True)
 
 
@@ -78,5 +78,10 @@ def test_the_foot_edge_is_the_one_the_caller_names() -> None:
     block = card_block("box", ("c1", "c2"), (("p1", "N"), ("p2", "S")))
     blocks = {block.id: block}
     attach = attachments(tuple(cols.values()), blocks)
-    out = placed_columns(plan_of(("c1", "c2"), (block.id,)), cols, attach, Faces(blocks, SYMS, "N"))
+    out = placed_columns(plan_of(("c1", "c2"), (block.id,)), cols, attach, Faces(blocks, SYMS, "N", "R180"))
     assert (out["c1"].flipped, out["c2"].flipped) == (False, True)
+
+
+def test_a_flipped_column_turns_its_cells_by_the_turn_it_is_given() -> None:
+    col = column("c", lane("a", "b"))
+    assert {c.orient for c in flip_column(col, flip=True, turn="R90").lanes[0]} == {"R90"}

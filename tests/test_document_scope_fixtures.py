@@ -156,11 +156,11 @@ EXPECTED = {
             "strips": (),
             "connector_items": [],
         },
-        "location:U1/group/G0": {
+        "location:U1/group/G6": {
             "unit": None,
             "cables": (),
             "harnesses": (),
-            "bom_scope": "U1/group/G0",
+            "bom_scope": "U1/group/G6",
             "strips": (),
             "connector_items": [],
         },

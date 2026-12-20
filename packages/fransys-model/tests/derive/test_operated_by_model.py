@@ -7,7 +7,7 @@ A head sold apart from its blocks states `operated_by` and has no function; its 
 from plant import Plant
 
 from fransys_model.derive import item_designation, operated_by, owned_contacts
-from fransys_model.derive.passes.numbering import number
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.kernel import make_id
 from fransys_model.vocab import FunctionKind, OperatedBy, PartCategory
 from fransys_model.vocab.templates import Part
@@ -69,7 +69,7 @@ def test_no_part_states_it_gives_none_and_a_contact_is_never_asked() -> None:
 
 def test_switch_blocks_under_a_stating_head_print_the_heads_designation() -> None:
     plant, head, blocks, _ = _head_with_blocks(OperatedBy.MUSHROOM)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     assert item_designation(model, head) == "S1"
     assert [item_designation(model, b) for b in blocks] == ["S1", "S1"]
     assert owned_contacts(model, head) == ()
@@ -77,13 +77,13 @@ def test_switch_blocks_under_a_stating_head_print_the_heads_designation() -> Non
 
 def test_switch_children_of_a_holder_that_states_nothing_keep_their_own_designations() -> None:
     plant, head, blocks, _ = _head_with_blocks(None)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     texts = {item_designation(model, b) for b in (head, *blocks)}
     assert len(texts) == 3
 
 
 def test_a_complete_device_under_a_stating_holder_keeps_its_own_designation() -> None:
     plant, head, blocks, _ = _head_with_blocks(OperatedBy.MUSHROOM, OperatedBy.PUSH)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     texts = {item_designation(model, b) for b in (head, *blocks)}
     assert len(texts) == 3

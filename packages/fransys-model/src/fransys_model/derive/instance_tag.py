@@ -26,11 +26,11 @@ def unit_tag(model: Model, unit: Id[Unit]) -> str | None:
     """The instance's own tag: the written one, else the numbering pass's, else `None`."""
     record = units_table(model)[unit]
     if record.tag is not None:
-        return record.tag
+        return record.tag.text
     assigned = facets_of(model, AssignedUnitTagFacet)
     for facet in build_indexes(model).facets_by_subject.get(unit, ()):
         if facet in assigned:
-            return assigned[facet].text
+            return assigned[facet].level.text
     return None
 
 

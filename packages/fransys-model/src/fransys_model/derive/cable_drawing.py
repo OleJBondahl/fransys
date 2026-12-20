@@ -10,10 +10,11 @@ from typing import Any
 
 from fransys_kernel import render_id
 from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import external, in_reading, is_harness
 from fransys_model.kernel import Id, Model, value
 from fransys_model.vocab.tables import items
-lazy from fransys_model.vocab import Conductor, Function, Item, Port, Unit
+lazy from fransys_model.vocab import Conductor, Function, Item, Terminal, Unit
 lazy from fransys_model.vocab.facets.cable import OpenCoreFacet
 
 from .cable_end_rank import cable_end_owner, cable_end_rank
@@ -31,7 +32,6 @@ from .drawn_wires import DrawnWire, block_wires, wire_cores, wire_ends, wire_har
 from .facts.house_settings import word
 from .harness import _facts_of, _pin_marking, all_cables, all_unit_cables
 from .indexes import build_indexes
-from .lone_cable import lone_cable_harness
 from .open_core_ends import open_core_text
 from .open_drawn import DrawnOpen, drawn_open_cores
 from .order import blocks_in_print_order, far_end_key, port_designation_key
@@ -80,19 +80,16 @@ class DrawnPin:
     free pin has none and one place. A drawing value, not a row shape (model-0159).
     """
 
-    port: Id[Port]
+    port: Id[Terminal]
     marking: str
     landed: bool
     cores: tuple[Id[Any], ...] = ()
 
 
 def cable_subject(model: Model, cable: Id[Item]) -> Id[Item]:
-    """What `cable` is drawn as: its harness with two or more cables or a part, else itself.
-
-    A lone-cable harness is a cable (model-0148), so it never names the harness.
-    """
+    """What `cable` is drawn as: its harness, else itself."""
     parent = items(model)[cable].parent
-    if parent is None or not is_harness(model, parent) or lone_cable_harness(model, cable):
+    if parent is None or not is_harness(model, parent):
         return cable
     return parent
 
@@ -114,9 +111,10 @@ def block_cables(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> tupl
     The absolute reading is `all_cables`; a unit's is `all_unit_cables`, the cables whose own
     unit it is. The list is grouped by `cable_subject`; a cable with no designation is not in it.
     """
-    all_items = items(model)
     reading = all_cables(model) if unit is None else all_unit_cables(model)
-    return tuple(cable for cable in reading if cable_subject(model, cable.cable) == subject and (unit is None or all_items[cable.cable].unit == unit))
+    return tuple(
+        cable for cable in reading if cable_subject(model, cable.cable) == subject and (unit is None or item_unit(model, cable.cable) == unit)
+    )
 
 
 def block_drawn(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> bool:
@@ -134,14 +132,13 @@ def drawn_blocks(model: Model) -> tuple[tuple[Id[Unit] | None, Id[Item]], ...]:
     The one list of the blocks a harness drawing draws (model-0182): layout lays out exactly
     these and the PDF lists its wire-only harnesses from them. Each pair holds `block_drawn`.
     """
-    all_items = items(model)
     pairs = [(None, cable_subject(model, c.cable)) for c in all_cables(model)]
-    pairs += [(all_items[c.cable].unit, cable_subject(model, c.cable)) for c in all_unit_cables(model)]
+    pairs += [(item_unit(model, c.cable), cable_subject(model, c.cable)) for c in all_unit_cables(model)]
     cabled = set(pairs)
     for harness in wire_harness_subjects(model):
         pairs.append((None, harness))
-        if all_items[harness].unit is not None:
-            pairs.append((all_items[harness].unit, harness))
+        if (home := item_unit(model, harness)) is not None:
+            pairs.append((home, harness))
     drawn = [pair for pair in dict.fromkeys(pairs) if block_drawn(model, pair[1], pair[0])]
     return blocks_in_print_order(model, drawn, cabled=cabled)
 
@@ -173,40 +170,40 @@ def _keyed_open(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> _Open
     return [((o.place, (o.index,)), o) for o in drawn_open_cores(model, cables)]
 
 
-def _landed_by_end(model: Model, keyed: _Keyed, opened: _Opened) -> dict[Id[Item], dict[Id[Port], _Key]]:
+def _landed_by_end(model: Model, keyed: _Keyed, opened: _Opened) -> dict[Id[Item], dict[Id[Terminal], _Key]]:
     """The block's landed ports with their lowest core key, grouped by their end item.
 
     An open core lands its one port; an unlanded one adds none.
     """
-    keys: dict[Id[Port], _Key] = {}
+    keys: dict[Id[Terminal], _Key] = {}
     for key, core in keyed:
         for port in (core.end_a, core.end_b):
             keys[port] = min(keys.get(port, key), key)
     for key, one in opened:
         if one.landed:
             keys[one.anchor] = min(keys.get(one.anchor, key), key)
-    ends: dict[Id[Item], dict[Id[Port], _Key]] = {}
+    ends: dict[Id[Item], dict[Id[Terminal], _Key]] = {}
     for port, key in keys.items():
         ends.setdefault(cable_end_owner(model, item_of_port(model, port)), {})[port] = key
     return ends
 
 
-def _cores_by_port(model: Model, keyed: _Keyed, opened: _Opened, top: set[Id[Item]]) -> dict[Id[Port], tuple[Id[Any], ...]]:
+def _cores_by_port(model: Model, keyed: _Keyed, opened: _Opened, top: set[Id[Item]]) -> dict[Id[Terminal], tuple[Id[Any], ...]]:
     """Each port's cores in core-key order; a core with both ends on a port counts once.
 
     An open core stands in its anchor port's cell (`DrawnOpen.anchor`), and one landed below also
     in the top row's end of its neighbour core.
     """
-    entries: list[tuple[_Key, Id[Any], tuple[Id[Port], ...]]] = [(key, core.conductor, (core.end_a, core.end_b)) for key, core in keyed]
+    entries: list[tuple[_Key, Id[Any], tuple[Id[Terminal], ...]]] = [(key, core.conductor, (core.end_a, core.end_b)) for key, core in keyed]
     entries += [(key, one.core, _open_ports(model, one, top)) for key, one in opened]
-    found: dict[Id[Port], list[Id[Any]]] = {}
+    found: dict[Id[Terminal], list[Id[Any]]] = {}
     for _, core_id, ports in sorted(entries, key=lambda entry: entry[0]):
         for port in dict.fromkeys(ports):
             found.setdefault(port, []).append(core_id)
     return {port: tuple(cores) for port, cores in found.items()}
 
 
-def _open_ports(model: Model, one: DrawnOpen, top: set[Id[Item]]) -> tuple[Id[Port], ...]:
+def _open_ports(model: Model, one: DrawnOpen, top: set[Id[Item]]) -> tuple[Id[Terminal], ...]:
     """The ports whose cells hold the open core's places."""
     above = [p for p in one.mate if cable_end_owner(model, item_of_port(model, p)) in top]
     if not one.landed:
@@ -244,24 +241,24 @@ def _top_row(groups: _Groups, seeds: list[Id[Item]]) -> set[Id[Item]]:
 
 
 type _Place = tuple[tuple[object, ...], int]
-type _Places = dict[Id[Port], tuple[_Place, ...]]
-type _Landed = dict[Id[Item], dict[Id[Port], _Key]]
-type _Colouring = tuple[list[Id[Item]], set[Id[Item]], tuple[Id[Conductor], ...], dict[Id[Item], list[Id[Port]]]]
+type _Places = dict[Id[Terminal], tuple[_Place, ...]]
+type _Landed = dict[Id[Item], dict[Id[Terminal], _Key]]
+type _Colouring = tuple[list[Id[Item]], set[Id[Item]], tuple[Id[Conductor], ...], dict[Id[Item], list[Id[Terminal]]]]
 
 
-def _pins_of(model: Model, ports: dict[Id[Port], _Key], places: _Places) -> list[Id[Port]]:
+def _pins_of(model: Model, ports: dict[Id[Terminal], _Key], places: _Places) -> list[Id[Terminal]]:
     """An end's landed ports in drawing order: `far_end_key` of their top places, then pin order."""
     return sorted(ports, key=lambda p: (far_end_key(places.get(p, ()), ports[p]), ladder_key(model, p)))
 
 
-def _end_key(model: Model, item: Id[Item], ports: dict[Id[Port], _Key], places: _Places) -> tuple[object, ...]:
+def _end_key(model: Model, item: Id[Item], ports: dict[Id[Terminal], _Key], places: _Places) -> tuple[object, ...]:
     """An end's row key: `far_end_key` of its ports' top places and its lowest core key, then its rank."""
     return (far_end_key(tuple(x for p in ports for x in places.get(p, ())), min(ports.values())), cable_end_rank(model, item))
 
 
-def _far_places(keyed: _Keyed, place: dict[Id[Port], _Place]) -> _Places:
+def _far_places(keyed: _Keyed, place: dict[Id[Terminal], _Place]) -> _Places:
     """Each port off the top row, with the places of the top ports its cores land on."""
-    found: dict[Id[Port], list[_Place]] = {}
+    found: dict[Id[Terminal], list[_Place]] = {}
     for _, core in keyed:
         for far, near in ((core.end_a, core.end_b), (core.end_b, core.end_a)):
             if near in place and far not in place:
@@ -269,7 +266,7 @@ def _far_places(keyed: _Keyed, place: dict[Id[Port], _Place]) -> _Places:
     return {port: tuple(found_places) for port, found_places in found.items()}
 
 
-def _orders(model: Model, keyed: _Keyed, landed: _Landed, top: set[Id[Item]]) -> tuple[list[Id[Item]], dict[Id[Item], list[Id[Port]]]]:
+def _orders(model: Model, keyed: _Keyed, landed: _Landed, top: set[Id[Item]]) -> tuple[list[Id[Item]], dict[Id[Item], list[Id[Terminal]]]]:
     """The block's ends in row order and each end's landed ports in drawing order.
 
     The top row keeps core order. A far end's ends and pins follow the places of the top pins
@@ -352,7 +349,7 @@ def _end_connector(model: Model, subject: Id[Item], unit: Id[Unit] | None, item:
     return min(found, default=None)
 
 
-def _connector_ports(model: Model, subject: Id[Item], unit: Id[Unit] | None, item: Id[Item]) -> tuple[Id[Port], ...]:
+def _connector_ports(model: Model, subject: Id[Item], unit: Id[Unit] | None, item: Id[Item]) -> tuple[Id[Terminal], ...]:
     """Every port of the connector function `item` is drawn as, or `()` for any other end."""
     function = _end_connector(model, subject, unit, item)
     return () if function is None else build_indexes(model).ports_by_function.get(function, ())

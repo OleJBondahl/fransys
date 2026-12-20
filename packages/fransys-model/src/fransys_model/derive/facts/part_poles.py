@@ -9,29 +9,29 @@ lazy from collections.abc import Collection, Iterable
 
 from fransys_model.derive.facts.part_pins import pair_of, pair_unlinked, poles_by_links
 from fransys_model.derive.rows_poles import Pole
-from fransys_model.elecdef import ConductorMark, PinRole, Side
+from fransys_model.elecdef import ConductorMark, Side, TerminalRole
 from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.markings import port_order_key
 from fransys_model.vocab.roles import LINK_ROLES
 lazy from fransys_model.elecdef import LinkKind
 lazy from fransys_model.kernel import Id
-lazy from fransys_model.vocab.templates import InternalLink, PortTemplate
+lazy from fransys_model.vocab.templates import InternalLink, TerminalTemplate
 
 # IEC 60947: the coil's A1 is the line side, A2 the load side
 _COIL_SIDES = {"A1": Side.A, "A2": Side.B}
 
 
-def _single(pin: PortTemplate) -> Pole:
+def _single(pin: TerminalTemplate) -> Pole:
     return Pole(None, (pin, pin))
 
 
-def _loads_terminals(kind: FunctionKind, pins: list[PortTemplate]) -> bool:
+def _loads_terminals(kind: FunctionKind, pins: list[TerminalTemplate]) -> bool:
     """Pins that all name a conductor and none has a side are a load's terminals (a motor)."""
     names = {pin.name for pin in pins}
     return bool(pins) and all(conductor_of(pin) is not None and pin_side(pin, kind, names) is None for pin in pins)
 
 
-def _fallback(pins: list[PortTemplate], *, sideless: bool) -> tuple[Pole, ...]:
+def _fallback(pins: list[TerminalTemplate], *, sideless: bool) -> tuple[Pole, ...]:
     """The model pairs the pins; a sideless function keeps a lone pin, a line/load pair or marks."""
     if not sideless:
         return pair_unlinked(pins)
@@ -47,7 +47,7 @@ def _fallback(pins: list[PortTemplate], *, sideless: bool) -> tuple[Pole, ...]:
 
 def poles_of_template(
     kind: FunctionKind,
-    templates: Iterable[PortTemplate],
+    templates: Iterable[TerminalTemplate],
     links: Iterable[InternalLink],
     *,
     sideless: bool = False,
@@ -64,11 +64,11 @@ def poles_of_template(
     own = {t.id: t for t in templates}
     mine = [link for link in links if link.a in own and link.b in own]
     found = poles_by_links(mine, own)
-    pins = sorted((t for t in own.values() if t.pin_role is not PinRole.PE), key=port_order_key)
+    pins = sorted((t for t in own.values() if t.pin_role is not TerminalRole.PE), key=port_order_key)
     return found or _fallback(pins, sideless=sideless or _loads_terminals(kind, pins))
 
 
-def pin_side(template: PortTemplate, kind: FunctionKind, pole_pins: Collection[str]) -> Side | None:
+def pin_side(template: TerminalTemplate, kind: FunctionKind, pole_pins: Collection[str]) -> Side | None:
     """The side of a pin: the stated one, else the one its marking gives (IEC 60947).
 
     A coil's `A1` is the line side, `A2` the load side. A pin on a pole link (`pole_pins`, by
@@ -85,7 +85,7 @@ def pin_side(template: PortTemplate, kind: FunctionKind, pole_pins: Collection[s
     return None
 
 
-def conductor_of(template: PortTemplate) -> ConductorMark | None:
+def conductor_of(template: TerminalTemplate) -> ConductorMark | None:
     """The conductor of a pin: the stated mark, else the one its marking names (`ConductorMark.of`).
 
     The marking is the pin's printed one, else its name. A marking that names no conductor gives
@@ -101,7 +101,7 @@ def pole_count(poles: Iterable[Pole]) -> int:
 
     A pole is a connected set of pins: `11-12` and `11-14` share `11`, so they are one pole.
     """
-    groups: list[set[Id[PortTemplate]]] = []
+    groups: list[set[Id[TerminalTemplate]]] = []
     for pole in poles:
         ends = {end.id for end in pole.ends}
         joined = [group for group in groups if group & ends]

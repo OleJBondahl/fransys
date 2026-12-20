@@ -38,7 +38,7 @@ def test_a_tall_and_a_wide_column_pack_closer_than_their_full_extents() -> None:
 
 
 def test_cells_whose_text_slots_overlap_pack_at_hard_plus_soft_and_not_the_footprints() -> None:
-    """Body 16, slots 12 a side: soft meets soft, so 16 + 12 + gap; stagger off, 40 + gap."""
+    """Body 16, slots 12 a side: soft meets soft, so 16 + 12 + gap."""
     cell = elem("e", footprint=Box(-20, -16, 40, 32))
     syms = {"e": cell}
     a, b = placed("a", "e"), placed("b", "e")
@@ -50,17 +50,6 @@ def test_cells_whose_text_slots_overlap_pack_at_hard_plus_soft_and_not_the_footp
             core_options(),
         )
         == 40
-    )
-    assert (
-        separation(
-            a,
-            b,
-            syms,
-            core_options(
-                tag_stagger=False,
-            ),
-        )
-        == 48
     )
 
 

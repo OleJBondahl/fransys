@@ -1,11 +1,11 @@
-"""`derive.page_destination`: the named-destination label of a drawing page (OVERVIEW O21).
+"""`derive.page_reference_text`: the named-destination label of a drawing page (OVERVIEW O21).
 
 Hand-built drawing sets and pages: two sets that both hold a page 3 must get different labels, `p<n>` of their place.
 """
 
 from derive_helpers import frozen_with_library
 
-from fransys_model.derive import page_destination, pdf_page
+from fransys_model.derive import page_reference_text, pdf_page
 from fransys_model.kernel import Draft, Origin, make_id
 from fransys_model.layout import DrawingSet, Page, PageRole
 
@@ -42,4 +42,4 @@ def test_pages_of_two_drawing_sets_that_both_hold_a_page_3_get_their_own_labels(
     draft.extend((ds1, ds2, p1, p2), origin=_ORIGIN)
     m = frozen_with_library(draft)
     assert (pdf_page(m, p1), pdf_page(m, p2)) == (1, 2)
-    assert (page_destination(m, p1), page_destination(m, p2)) == ("p1", "p2")
+    assert (page_reference_text(m, p1), page_reference_text(m, p2)) == ("p1", "p2")

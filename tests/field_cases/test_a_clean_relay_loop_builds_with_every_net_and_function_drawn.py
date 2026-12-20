@@ -1,8 +1,8 @@
 """Field case: a circuit whose every net, function, lane wire and set is drawn writes clean.
 Shape: a 24 V supply through a fuse and a contact to a coil and a lamp, plus a three-pole breaker, in one unit with a document.
-Rule: NET_NOT_DRAWN, FUNCTION_NOT_DRAWN, LANE_WIRE_DROPPED, SET_WITHOUT_PAGE and UNPRINTED_SET are ERRORs (SPEC-022 L1); none fires here."""
+Rule: NODE_NOT_DRAWN, FUNCTION_NOT_DRAWN, LANE_WIRE_DROPPED, SET_WITHOUT_PAGE and UNPRINTED_SET are ERRORs (SPEC-022 L1); none fires here."""
 
-from typing import NamedTuple, cast
+from typing import NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
@@ -11,7 +11,7 @@ from _factory import folded
 from _model_build_cover import unit_document
 
 _CODES = (
-    "NET_NOT_DRAWN",
+    "NODE_NOT_DRAWN",
     "FUNCTION_NOT_DRAWN",
     "LANE_WIRE_DROPPED",
     "SET_WITHOUT_PAGE",
@@ -48,7 +48,7 @@ def _built() -> fr.BuildResult:
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    return cast("fr.BuildResult", _built())
+    return _built()
 
 
 @pytest.mark.parametrize("code", _CODES)

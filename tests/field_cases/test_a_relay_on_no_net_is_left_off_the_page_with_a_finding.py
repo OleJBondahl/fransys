@@ -1,6 +1,6 @@
 """Field case: three relays in one cabinet, with the coils of K1 and K2 wired together and K3 wired to nothing (R324, R335).
 The bug: layout dropped K3's symbols without a word, so a thing left off a page was silent.
-Fixed by decision NO-SILENT-DROP, a thing left off a page is a Finding that names it (FUNCTION_NOT_WIRED)."""
+Fixed by decision LEFT-OUT-LISTED, a thing left off a page is a Finding that names it (FUNCTION_NOT_WIRED)."""
 
 from typing import TYPE_CHECKING
 

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from fransys_model.elecdef import At, Block, Current, Range, Rating, Role, Unit
 from fransys_model.kernel import make_id
-from fransys_model.vocab import BlockFacet, PartRatingFacet
+from fransys_model.vocab import BlockFacet
 from fransys_model.vocab.supply_system import Rail, SupplySystem
 
 if TYPE_CHECKING:
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from plant import Plant
 
     from fransys_model.kernel import Id
-    from fransys_model.vocab.core import Function, Port
+    from fransys_model.vocab.core import Terminal
     from fransys_model.vocab.core import Unit as UnitRecord
     from fransys_model.vocab.templates import FunctionTemplate
 
@@ -60,7 +60,7 @@ def supply(  # noqa: PLR0913 -- one keyword per thing a test varies
     name: str | None = None,
     current: Current = Current.AC,
     unit: Id[UnitRecord] | None = None,
-    pins: Sequence[Id[Port]] = (),
+    pins: Sequence[Id[Terminal]] = (),
 ) -> Id[SupplySystem]:
     """Add a supply; `name` defaults to the key; `unit` and `pins` are its own."""
     record = SupplySystem(
@@ -74,20 +74,3 @@ def supply(  # noqa: PLR0913 -- one keyword per thing a test varies
     )
     plant.add(record)
     return record.id
-
-
-def load(plant: Plant, key: str, ports_on: Sequence[Sequence[str]], rating: Rating | None) -> Id[Function]:
-    """Add item `key` with one function `f` whose ports stand on the rails `ports_on` names.
-
-    `rating` is the part's rating; `None` adds no rating facet at all.
-    """
-    part = plant.part(key)
-    if rating is not None:
-        facet = PartRatingFacet(id=make_id(PartRatingFacet, (key,)), key=(key,), subject=part, rating=rating)
-        plant.add(facet)
-    function = plant.function(plant.item(key, part=part), "f")
-    for index, rails in enumerate(ports_on):
-        port = plant.port(function, f"p{index}")
-        for name in rails:
-            plant.net(f"{key}-{index}-{name}", (port,), potential=name)
-    return function

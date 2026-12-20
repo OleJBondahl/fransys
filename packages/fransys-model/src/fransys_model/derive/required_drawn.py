@@ -11,22 +11,22 @@ from fransys_model.derive.far_pins import reach
 from fransys_model.derive.rows_drawn import FunctionSymbol, Required
 from fransys_model.derive.structure import schematic_functions
 from fransys_model.kernel import SchemaError
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Port
+lazy from fransys_model.vocab.core import Terminal
 
 __all__ = ["required_drawn"]
 
 
-def required_drawn(model: Model, scope: Iterable[Id[Port]]) -> tuple[Required, ...]:
-    """The `ConductorEnd` or `MateEnd` at each `scope` port, then a `FunctionSymbol` per drawn function.
+def required_drawn(model: Model, scope: Iterable[Id[Terminal]]) -> tuple[Required, ...]:
+    """The `ConductorEnd` at each `scope` port, then a `FunctionSymbol` per drawn function.
 
-    Ends come in `order.stub_far_order` order (a conductor between two scope ports gives two, a conductor before a mate); the
+    Ends come in `order.stub_far_order` order (a conductor between two scope ports gives two); the
     functions are `schematic_functions` less an accessory's, in id order. A scope port the model
     does not hold raises `SchemaError`.
     """
     near = tuple(scope)
-    held = ports(model)
+    held = terminals(model)
     for port in near:
         if port not in held:
             msg = f"the scope names a port the model does not hold: {port}; pass its port ids"

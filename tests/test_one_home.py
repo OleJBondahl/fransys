@@ -48,7 +48,7 @@ HEADER = """\
 # `facade_field_reads` has no table: the facade reads no `.unit`, `.parent`, `.kind` or
 # `.installed` (decision 0221), so its gate allows none and a table here would be a failure.
 # [model_doors]: "package::fransys_model.door" = imports of a model door the package may not use
-# (an output: any `vocab` name beyond four). Layout is exempt until P7.7 (KI-065). Only falls (root-0220).
+# (an output: any `vocab` name beyond four). Only falls (root-0220).
 # [vocab_reexports]: "name" = reads of a lowercase `vocab` name outside `fransys_model`. Only
 # falls; a name at zero can leave `vocab` (VOCAB-CLOSE, after P7.7; root-0220).
 # [order_sites]: "module::function" = a sort, `reversed`, keyed `min` or `max`, reverse slice or
@@ -56,8 +56,14 @@ HEADER = """\
 # [core_order_sites]: the same sites in `fransys_layout.core`. Only refuses a rise.
 # [core_text_keys]: `natural_key`, a `str` method, a `re` call or a string literal in a core sort
 # key. Falls to zero with NS-7.
-# [order_id_reads]: an `Id` read in a key body of `derive/order*.py` (`.id`, `render_id`, a tuple tie by `.value`, `.function` or `[0]`).
-# Only falls; zero after ORDER-LADDER OL-3.
+# [order_id_reads]: an `Id` tail in a sort key of `fransys_model` (a tuple's last element or a lambda's whole body read from `.id`, `.item`,
+# `.cable`, `.conductor`, `.connector`, `.port`, `.via`, `.subject` or `.function`); in `derive/order*.py` also `.id`, `render_id` and a tie by
+# `.value`, `.function` or `[0]`. Only falls. A kept site is the only tie-break of its sort and says why (R5636): overview::_links (the via
+# item, between two cables that join the same ends), overview_stubs::_ordered (the member via, between members that differ only by it),
+# cable_cores::cable_rows (the conductor, because no check refuses two cores of one cable with one index), marker_text::_reading_key (the
+# port, between markers in one frame cell), order_box_ports::box_port_ranks (the function, between functions whose first port names tie;
+# `functions_in_order` needs a designation the box views do not have), instantiate::_by_id (a sort that only sets up the repeated-id
+# refusal: equal ids must stand next to each other).
 # [order_comparison_sites]: `<`, `<=`, `>` or `>=` between two key, order or rank calls outside the homes. Only falls (ORDER-LADDER OL-0).
 # [order_key_defs]: "module::name" = a def named `*_key`, `*_order`, `*_rank` or `*_tie` outside the homes, the core. Only falls (ORDER-LADDER OL-0).
 # [library_twins]: "path" = code lines of a file that copies `symdef`, `elecdef` or `refdef`;
@@ -66,10 +72,10 @@ HEADER = """\
 # library enum's (library_twins_scan.ENUM_MIN_SHARED). Only falls; lower it in the order that deletes
 # (root-0409, LIB-ADOPT). Waiting rows: enum SignalType (8 of 9 members of elecdef.vocab.Signal) and
 # enum OperatedBy (4 of 8 of elecdef.vocab.ActuatorKind) wait for ADOPT-DES (R2650): the pass must hold
-# Levels and the model's signal rows must move onto elecdef `Signal`. The layout Orientation/Side/Corner
+# Levels and the model's signal rows must move onto elecdef `Signal`. The layout Orientation/Side
 # rows wait for piece LIBRARY-TWIN-ORIENT (R3821 C3).
-# Pole (fransys_model.vocab.markings) is a partial twin of elecdef `Pole`: line plus pins, built from links in
-# poles_by_links; replace with elecdef Pole (piece LIBRARY-TWIN-POLE). Layout Side waits with LIBRARY-TWIN-ORIENT.
+# Pole (fransys_model/derive/rows_poles.py) and elecdef.pins.Pole have different shapes and stay two types; the
+# Fransys Pole is line plus pins, built from links in poles_by_links. Layout Side waits with LIBRARY-TWIN-ORIENT.
 # KI-063 (decision 0423): each field read, table walk, kind read and PageKind branch becomes a fransys_model.derive
 # fact or keyed lookup (NF-2 covers 13 scan sites); the stocks stay at their counts.
 # KI-061 (decision 0423): [order_sites] falls to zero in NS-CLOSE (NS-4); the register row owns the plan.
@@ -113,8 +119,8 @@ TABLE_FUNCTIONS = frozenset(
         "internal_links",
         "items",
         "functions",
-        "ports",
-        "nets",
+        "terminals",
+        "nodes",
         "conductors",
         "mates",
         "units",
@@ -136,10 +142,10 @@ TABLE_WALK_SKIP = ("fransys_model",)
 # Design 7.2: the enums whose members are the role fact's values, and the modules that may read
 # them (the vocabulary, the role fact, the enum definitions and the parts lint's field specs).
 # The test for this list (root-0215): a read counts when EL-2 or EL-3 switches it to a role table.
-# Port roles and net classes are such reads, as are the kind enums. `Current` and `LimitRole` are
+# Terminal roles and net classes are such reads, as are the kind enums. `Current` and `LimitRole` are
 # values of a fact, not a kind branch, so they are not here, and neither is a `.kind`
 # read on a record that holds them (`NON_FACT_RECEIVERS`). The next enum is judged by this test.
-KIND_ENUMS = frozenset(["FunctionKind", "PortBoundary", "NetClass", "ConductorKind", "LinkKind", "ItemKind"])
+KIND_ENUMS = frozenset(["FunctionKind", "TerminalBoundary", "NetClass", "ConductorKind", "LinkKind", "ItemKind"])
 KIND_HOMES = frozenset(
     [
         "fransys_model.vocab.roles",
@@ -172,6 +178,8 @@ HOMES = {
     "Digital input channel": "fransys_wago.signals",
     "ORDER_HINT_CYCLE": "fransys_model.vocab.codes",
     "ORDER_GROUP_DRAWS_NOTHING": "fransys_model.vocab.codes",
+    "PAGE_BREAK_GROUP_DRAWS_NOTHING": "fransys_model.vocab.codes",
+    "KEEP_TOGETHER_GROUP_DRAWS_NOTHING": "fransys_model.vocab.codes",
     "marking.": "electrical_symbols.box_ports",
 }
 
@@ -219,12 +227,11 @@ MODEL_DOORS: dict[str, frozenset[str]] = {
     **dict.fromkeys(OUTPUTS, OUTPUT_DOORS | {"vocab"}),
     # Render keeps all four doors until P7.9 (EL-MODEL M10, 2026-10-16), when it drops `layout`.
     "fransys_render": ALL_DOORS,
+    "fransys_layout": frozenset(["kernel", "vocab", "layout", "derive"]),
     "fransys": ALL_DOORS,
 }
-# Exempt, named, with the order that ends each: layout until P7.7 (2026-10-16).
-MODEL_DOORS_EXEMPT = {"fransys_layout": "P7.7"}
-# Not scanned: the model itself, and the two packages that import no model door.
-MODEL_DOORS_UNSCANNED = frozenset(["fransys_model", "fransys_kernel", "electrical_symbols"])
+# Not scanned: the model itself, and the three packages that import no model door.
+MODEL_DOORS_UNSCANNED = frozenset(["fransys_model", "fransys_kernel", "electrical_symbols", "fransys_generic"])
 # The `layout` names `fransys_author` and `fransys_parts` import today, frozen (measured
 # 2026-10-16): an input imports no other. The test is in `tests/test_boundaries.py`.
 LAYOUT_FOR_INPUTS = frozenset(
@@ -233,6 +240,8 @@ LAYOUT_FOR_INPUTS = frozenset(
         "SheetFormat",
         "Profile",
         "OrderHint",
+        "PageBreak",
+        "KeepTogether",
         "SymbolChoice",
     ]
 )
@@ -394,7 +403,7 @@ def _aliases(tree: ast.AST) -> dict[str, str]:
 
 
 def _table_call_name(node: ast.AST, aliases: dict[str, str]) -> str | None:
-    """The accessor name of `ports(model)` or `tables.ports(model)`, else None."""
+    """The accessor name of `terminals(model)` or `tables.terminals(model)`, else None."""
     if not isinstance(node, ast.Call) or not node.args:
         return None
     func = node.func
@@ -901,7 +910,7 @@ def _model_door_imports(tree: ast.AST, module: str) -> list[tuple[str, list[str]
 def model_doors(tree: ast.AST, module: str) -> list[tuple[str, int]]:
     """A `fransys_model` door the package may not use; for an output, a `vocab` name too."""
     package = module.split(".", maxsplit=1)[0]
-    if package in MODEL_DOORS_UNSCANNED or package in MODEL_DOORS_EXEMPT:
+    if package in MODEL_DOORS_UNSCANNED:
         return []
     if package not in MODEL_DOORS:
         msg = f"{module}: {package} is not in MODEL_DOORS: add its row or an exemption"
@@ -1169,8 +1178,8 @@ def test_the_kind_gate_skips_current_and_limit_role_values():
     module = "fransys_model.vocab.x"
     source = "a = Current.AC\nb = LimitRole.MAX\nc = bound.kind is Current.AC\n"
     assert scan(kind_reads, source, module) == {}
-    planted = source + "e = bound.role is PortBoundary.LINE\nf = port.pin_role\n"
-    assert {k.split("::")[1]: v for k, v in scan(kind_reads, planted, module).items()} == {"PortBoundary": [4]}
+    planted = source + "e = bound.role is TerminalBoundary.LINE\nf = port.pin_role\n"
+    assert {k.split("::")[1]: v for k, v in scan(kind_reads, planted, module).items()} == {"TerminalBoundary": [4]}
     assert {k.split("::")[1]: v for k, v in scan(field_reads, planted, module).items()} == {"pin_role": [5]}
 
 
@@ -1217,10 +1226,10 @@ def test_a_core_marker_kind_is_skipped_only_in_write_markers():
 
 def test_the_raw_table_gate_can_fail():
     module = "fransys_layout.stages.x"
-    source = "a = ports(model)\nb = tables.items(model)\nc = model.tables['x']\nd = items.get(1)\n"
+    source = "a = terminals(model)\nb = tables.items(model)\nc = model.tables['x']\nd = items.get(1)\n"
     sites = scan(table_walks, source, module)
     assert {k.split("::")[1]: v for k, v in sites.items()} == {
-        "ports": [1],
+        "terminals": [1],
         "items": [2],
         "tables[]": [3],
     }
@@ -1231,7 +1240,7 @@ def test_the_raw_table_gate_can_fail():
 
 
 def test_core_is_out_of_the_read_scopes():
-    source = "a = x.unit\nb = x.kind == 'a'\nc = ports(model)\nd = model.tables['x']\n"
+    source = "a = x.unit\nb = x.kind == 'a'\nc = terminals(model)\nd = model.tables['x']\n"
     core, other = "fransys_layout.core.cut", "fransys_layout.stages.cut"
     for scanner in (field_reads, kind_reads_legacy_layout, table_walks):
         assert scan(scanner, source, core) == {}
@@ -1248,13 +1257,13 @@ def test_the_kind_gate_can_fail():
         "ok = 'unit' != box.kind\n"
         "ok = box.kind in ('a', 'b')\n"
         "x = Energy.DC\ny = box.kind == other\nz = box.name == 'unit'\n"
-        "w = x is enums.PortBoundary.LINE\n"
+        "w = x is enums.TerminalBoundary.LINE\n"
     )
     sites = scan(kind_reads, source, module)
     assert {k.split("::")[1]: v for k, v in sites.items()} == {
         "FunctionKind": [1],
         "kind==str": [3, 4, 5],
-        "PortBoundary": [9],
+        "TerminalBoundary": [9],
     }
     assert "fransys_model.derive.bom:1" in compare(sites, {})[0]
     assert scan(kind_reads, source, "fransys_model.derive.facts.roles") == {}
@@ -1327,9 +1336,9 @@ def test_the_literal_gate_can_fail():
 def test_the_selection_gate_can_fail():
     module = "fransys_pdf.x"
     source = (
-        "if kind is PageKind.BOM:\n    pass\n"
+        "if kind is PageKind.PARTS_LIST:\n    pass\n"
         "ok = kind in (PageKind.COVER, PageKind.NOTES)\n"
-        "table = {PageKind.BOM: f, DocumentPreset.FULL: g}\n"
+        "table = {PageKind.PARTS_LIST: f, DocumentPreset.FULL: g}\n"
         "bad = other is Energy.DC\n"
     )
     sites = scan(selection_branches, source, module)
@@ -1350,7 +1359,7 @@ def _enum_sites(source: str) -> dict[str, list[int | str]]:
 
 def test_the_selection_gate_flags_a_match_on_a_member():
     source = (
-        "match kind:\n    case PageKind.BOM | PageKind.COVER:\n        pass\n"
+        "match kind:\n    case PageKind.PARTS_LIST | PageKind.COVER:\n        pass\n"
         "    case DocumentPreset.FULL:\n        pass\n"
         "match PageKind.NOTES:\n    case _:\n        pass\n"
     )
@@ -1361,16 +1370,16 @@ def test_the_selection_gate_flags_a_match_on_a_member():
 
 
 def test_the_selection_gate_flags_a_name_or_member_subscript():
-    source = 'a = PageKind["BOM"]\nb = table[PageKind.BOM]\nc = table[DocumentPreset.FULL, 1]\n'
+    source = 'a = PageKind["PARTS_LIST"]\nb = table[PageKind.PARTS_LIST]\nc = table[DocumentPreset.FULL, 1]\n'
     assert _enum_sites(source) == {"PageKind": [1, 2], "DocumentPreset": [3]}
     near = "a = table[kind]\nb = Other['BOM']\nc = table[Energy.DC]\nd: dict[PageKind, str] = {}\n"
     assert _enum_sites(near) == {}
 
 
 def test_the_selection_gate_flags_a_mapping_read_keyed_by_a_member():
-    source = "a = t.get(PageKind.BOM)\nb = t.get(DocumentPreset.FULL, d)\nc = t.pop(PageKind.NOTES)\nd = t.setdefault(PageKind.COVER, [])\n"
+    source = "a = t.get(PageKind.PARTS_LIST)\nb = t.get(DocumentPreset.FULL, d)\nc = t.pop(PageKind.NOTES)\nd = t.setdefault(PageKind.COVER, [])\n"
     assert _enum_sites(source) == {"PageKind": [1, 3, 4], "DocumentPreset": [2]}
-    near = "a = t.get(kind)\nb = t.get('x', PageKind.BOM)\nc = t.update(PageKind.BOM)\n"
+    near = "a = t.get(kind)\nb = t.get('x', PageKind.PARTS_LIST)\nc = t.update(PageKind.PARTS_LIST)\n"
     assert _enum_sites(near) == {}
 
 
@@ -1509,7 +1518,7 @@ def test_a_type_checking_model_import_counts():
 
 def test_an_output_may_import_three_vocab_names_only():
     assert _door_sites("from fransys_model.vocab import PageKind, Aspect, DocumentPreset\n") == {}
-    sites = _door_sites("from fransys_model.vocab import PageKind, items, ports\n")
+    sites = _door_sites("from fransys_model.vocab import PageKind, items, terminals\n")
     assert sites == {"fransys_reports::fransys_model.vocab": ["fransys_reports.x:1", "fransys_reports.x:1"]}
     inputs = scan(model_doors, "from fransys_model.vocab import items\n", "fransys_author.x")
     assert inputs == {}
@@ -1529,18 +1538,18 @@ def _reads(source: str, module: str = "fransys_pdf.x") -> dict[str, list[int | s
 
 
 def test_the_vocab_reexport_count_can_fail():
-    source = "from fransys_model.vocab import ports, items, Aspect\nfrom fransys_model import vocab as v\ny = v.units(m)\nz = Page.ports\n"
+    source = "from fransys_model.vocab import terminals, items, Aspect\nfrom fransys_model import vocab as v\ny = v.units(m)\nz = Page.ports\n"
     sites = _reads(source)
     assert sites == {
-        "ports": ["fransys_pdf.x:1"],
+        "terminals": ["fransys_pdf.x:1"],
         "items": ["fransys_pdf.x:1"],
         "units": ["fransys_pdf.x:3"],
     }
     assert "fransys_pdf.x:1" in compare(sites, {})[0]
-    assert compare(sites, {"ports": 1, "items": 1, "units": 2}) == ["units read 1 times, allowed 2: lower the allowlist"]
+    assert compare(sites, {"terminals": 1, "items": 1, "units": 2}) == ["units read 1 times, allowed 2: lower the allowlist"]
     assert _reads(source, "fransys_model.derive.x") == {}
     assert _reads("import fransys_model.vocab as v\nv.parts\n") == {"parts": ["fransys_pdf.x:2"]}
-    assert _reads("import fransys_model.vocab\nfransys_model.vocab.nets\n") == {"nets": ["fransys_pdf.x:2"]}
+    assert _reads("import fransys_model.vocab\nfransys_model.vocab.nodes\n") == {"nodes": ["fransys_pdf.x:2"]}
 
 
 if __name__ == "__main__":
@@ -1638,7 +1647,7 @@ def _port_to_item_copies(tree: ast.AST) -> list[int]:
         and isinstance(node.value.slice, ast.Attribute)
         and node.value.slice.attr == "function"
         and isinstance(node.value.slice.value, ast.Subscript)
-        and called(node.value.slice.value.value, "ports")
+        and called(node.value.slice.value.value, "terminals")
     ]
 
 
@@ -1654,6 +1663,31 @@ def test_item_of_port_is_the_one_port_to_item_read():
 
 
 def test_the_port_to_item_scan_sees_a_copy():
-    copy = "def owner(model, port):\n    return functions(model)[ports(model)[port].function].item\n"
+    copy = "def owner(model, port):\n    return functions(model)[terminals(model)[port].function].item\n"
     assert _port_to_item_copies(ast.parse(copy)) == [2]
     assert not _port_to_item_copies(ast.parse("def f(model, fn):\n    return functions(model)[fn].item\n"))
+
+
+ITEM_UNIT_HOME = FACT_FIELDS["item.unit"]
+
+
+def _item_unit_reads(tree: ast.AST) -> list[int]:
+    """Lines of `items(m)[i].unit` or `items(m).get(i).unit`: an Item read `item_unit` answers."""
+
+    def items_call(node: ast.AST) -> bool:
+        return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "items"
+
+    def held(node: ast.AST) -> bool:
+        get = isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get" and items_call(node.func.value)
+        return get or (isinstance(node, ast.Subscript) and items_call(node.value))
+
+    return [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr == "unit" and held(n.value)]
+
+
+def test_no_item_unit_read_outside_item_unit():
+    found = [f"{m}:{n}" for m, p in src_modules() if m != ITEM_UNIT_HOME for n in _item_unit_reads(ast.parse(p.read_text()))]
+    assert not found, f"read `item_unit(model, id)` (fransys_model.derive.facts.unit_index): {found}"
+
+
+def test_the_unit_gate_can_fail():
+    assert _item_unit_reads(ast.parse("a = items(m)[i].unit\nb = items(m).get(i).unit\nc = level.unit\nd = items(m)[i].key\n")) == [1, 2]

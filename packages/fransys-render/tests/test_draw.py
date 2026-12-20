@@ -10,7 +10,7 @@ from fransys_el import style
 from fransys_render.draw import DrawError, svg
 from symdef import Weight
 
-from electrical_symbols import LIBRARY, drawn_slots, drawn_symbol
+from electrical_symbols import LIBRARY, drawn_symbol
 from fransys_layout.core.values import Box, Size
 from fransys_layout.drawing import (
     Drawing,
@@ -20,7 +20,7 @@ from fransys_layout.drawing import (
     DrawnWire,
 )
 
-STYLE = style(LIBRARY)
+STYLE = style(LIBRARY, muted="grey")
 _DASH, _GAP, _DOT, _DOT_GAP = dict(STYLE.dashes)["outline"]
 _OUTLINE_DASH = (_DASH, _GAP, _DOT, _DOT_GAP)
 M = Decimal(str(STYLE.module_mm))
@@ -35,15 +35,14 @@ def oracle(symbol, **kwargs):
     font = LIBRARY.font
     ratio = Decimal(font.cap_height) / Decimal(font.units_per_em)
     dash, gap = dict(STYLE.dashes)["symbol"]
-    label = dict(STYLE.texts)["label"]
-    size = (Decimal(str(label.height_mm)) / ratio).quantize(Decimal("0.0001"))
+    size = (Decimal(str(STYLE.label_height_mm)) / ratio).quantize(Decimal("0.0001"))
     return symdef.to_fragment_mm(
         symbol,
         module_mm=STYLE.module_mm,
         weights_mm={Weight.NORMAL: STYLE.line_thin_mm, Weight.THICK: STYLE.line_thick_mm},
         dash_mm=(dash, gap),
         dash_dot_mm=_OUTLINE_DASH,
-        font_family=label.family,
+        font_family=STYLE.label_family,
         font_mm=float(size),
         cap_ratio=float(ratio),
         required_slots=LIBRARY.required_slots,
@@ -198,10 +197,9 @@ def test_texts_are_drawn_one_tag_each():
 
 def test_a_text_is_symdef_s_corner_text_and_text_tag():
     out = svg(drawing(texts=(DrawnText("-A1", Box(16, 16, 40, 8), "TAG", "SE"),)), LIBRARY, STYLE)
-    label = dict(STYLE.texts)["label"]
     font = LIBRARY.font
     ratio = font.cap_height / font.units_per_em
-    size = round(label.height_mm / ratio, 4)
+    size = round(STYLE.label_height_mm / ratio, 4)
     m, g = STYLE.module_mm, STYLE.g_per_module
     placed = symdef.corner_text(symdef.Box(symdef.Point(16 / g, 16 / g), symdef.Point(56 / g, 24 / g)), "SE", size / m, font)
     tag = symdef.text_tag(
@@ -209,7 +207,7 @@ def test_a_text_is_symdef_s_corner_text_and_text_tag():
         symdef.Point(placed.point.x * m, placed.point.y * m),
         size,
         anchor=placed.anchor,
-        font_family=label.family,
+        font_family=STYLE.label_family,
         turn=placed.turned,
     )
     assert tag in out
@@ -269,17 +267,6 @@ def test_a_box_is_the_symbol_drawn_symbol_builds_at_its_offsets():
     assert oracle(symdef.leads(base, ())) in text
 
 
-def test_a_contact_table_is_the_fitted_table_of_its_texts():
-    texts = (("NO", "NC"), ("13-14 N/A", "21-22 N/A"))
-    slots = tuple(drawn_slots("contact-head", texts).items())
-    drawn = sym(key="contact-head", texts=texts, slots=slots)
-    base = drawn_symbol("contact-head", texts, library=LIBRARY)
-    text = svg(drawing([drawn]), LIBRARY, STYLE)
-    assert oracle(symdef.leads(base, ()), texts=dict(slots)) in text
-    assert "21-22 N/A" in text
-    assert ">NO<" in text
-
-
 _POLE_LEADS = ("1.in", "1.out", "2.in", "2.out", "3.in", "3.out")
 
 
@@ -315,7 +302,7 @@ def test_draw_error_is_on_the_surface_with_its_docstring():
 
 # render-0025: `svg` draws a junction-dot `DrawnSymbol` through symdef, no element of its own.
 def test_a_junction_dot_symbol_draws_the_librarys_circle_at_its_point() -> None:
-    out = svg(drawing([sym(key="junction-dot", x=96, y=88)]), LIBRARY, style(LIBRARY))
+    out = svg(drawing([sym(key="junction-dot", x=96, y=88)]), LIBRARY, style(LIBRARY, muted="grey"))
     assert out.count("<circle") == 1
     assert 'class="junction"' not in out
     assert 'transform="translate(' in out
@@ -325,4 +312,4 @@ def test_a_junction_dot_symbol_draws_the_librarys_circle_at_its_point() -> None:
 def test_an_outline_key_that_is_not_a_stretchable_frame_raises_naming_it() -> None:
     outline = DrawnOutline("o", "break-contact", ((0, 0), (64, 0), (64, 32), (0, 32)), None)
     with pytest.raises(DrawError, match=r"outline 'o' \('break-contact'\).*use a frame es key"):
-        svg(drawing(outlines=(outline,)), LIBRARY, style(LIBRARY))
+        svg(drawing(outlines=(outline,)), LIBRARY, style(LIBRARY, muted="grey"))

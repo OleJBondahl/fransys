@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from options_fixtures import core_options
 
-from fransys_layout.core import Facts, Hints, PlacementProblem, order_blocks
+from fransys_layout.core import Facts, Hints, PlacementProblem
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.flow_values import Block, BlockList, FlowGraph
 
@@ -14,7 +14,7 @@ from .blocks_fixtures import AREA, column, sym
 from .conftest import MARKERS
 from .cut_fixtures import chain, cut_of, elem, net
 from .pack_fixtures import free_block
-from .pipeline_fixtures import blocks_of, flow_of
+from .pipeline_fixtures import flow_of, ordered_of
 
 
 def _block(block_id: str, col: str, group: str | None) -> Block:
@@ -49,13 +49,7 @@ def test_the_cut_result_carries_the_flow_after_tall_splits() -> None:
     small = [elem(i, 40, 32) for i in ids]
     prob = PlacementProblem(AREA, tuple(small), tuple(chain(ids)), facts=Facts(far_ends=()))
     flow = flow_of(prob)
-    lists = order_blocks(
-        blocks_of(prob),
-        flow,
-        core_options(
-            marker_boxes=MARKERS,
-        ),
-    )
+    lists = ordered_of(prob)
     assert (
         cut_pages(
             lists,

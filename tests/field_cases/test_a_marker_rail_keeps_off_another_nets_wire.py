@@ -1,6 +1,6 @@
 """Builder of the cross-link study's "seal" row: a starter whose supply and control circuits share a page.
 Its field-case test (a link marker's rail across another net's wire, layout-0243) was deleted with R873: the build draws no marker now,
-and the shorts-around-markers property is held by the DRAWING_SHORTS_NETS check on every build (neighbour-flags xfail deleted as vacuous, R1297)."""
+and the shorts-around-markers property is held by the DRAWING_SHORTS_NODES check on every build (neighbour-flags xfail deleted as vacuous, R1297)."""
 
 from typing import NamedTuple
 

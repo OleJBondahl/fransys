@@ -13,7 +13,7 @@ from fransys_model.vocab import (
     Part,
     PartBundle,
     PlcChannelFacet,
-    PortTemplate,
+    TerminalTemplate,
 )
 
 from .errors import AuthorError
@@ -23,6 +23,13 @@ if TYPE_CHECKING:
     from fransys_model.vocab import Operating
 
 
+def part_pair(part: Part) -> tuple[str, str]:
+    """The pair the catalogue finds `part` by: (manufacturer, mpn), or (library, file stem) for a part with no MPN."""
+    if part.manufacturer is None or part.mpn is None:
+        return part.key[1], part.key[2]
+    return part.manufacturer, part.mpn
+
+
 @dataclass(frozen=True, slots=True)
 class Catalogue:
     """The `parts` Draft, indexed for lookup by MPN and for stamping a `PartBundle`."""
@@ -30,7 +37,7 @@ class Catalogue:
     by_manufacturer_mpn: dict[tuple[str, str], Part]
     by_mpn: dict[str, tuple[Part, ...]]
     function_templates: dict[Id[Part], tuple[FunctionTemplate, ...]]
-    port_templates: dict[Id[FunctionTemplate], tuple[PortTemplate, ...]]
+    port_templates: dict[Id[FunctionTemplate], tuple[TerminalTemplate, ...]]
     internal_links: dict[Id[Part], tuple[InternalLink, ...]]
     cable_products: dict[Id[Part], CableProductFacet]
     operating_envelopes: dict[Id[FunctionTemplate], Operating]
@@ -49,7 +56,7 @@ class Catalogue:
         if not matches:
             raise AuthorError(_unknown_mpn_message(mpn, self.by_mpn))
         if len(matches) > 1:
-            manufacturers = natural_join(part.manufacturer for part in matches)
+            manufacturers = natural_join(part_pair(part)[0] for part in matches)
             msg = f'MPN {mpn!r} is ambiguous across manufacturers ({manufacturers}); write the part as ("<manufacturer>", {mpn!r})'
             raise AuthorError(msg)
         return matches[0]
@@ -58,7 +65,7 @@ class Catalogue:
         """The `cable_product` facet of `part`; a part without one is not a cable."""
         found = self.cable_products.get(part.id)
         if found is None:
-            msg = f"part {part.mpn!r} has no cable_product facet, so it is not a cable"
+            msg = f"part {part_pair(part)[1]!r} has no cable_product facet, so it is not a cable"
             raise AuthorError(msg)
         return found
 
@@ -69,7 +76,7 @@ class Catalogue:
             if template.name == function:
                 return template
         names = natural_join(template.name for template in templates) or "none"
-        msg = f"part {part.mpn!r} has no function named {function!r} (a function is named by its str name); it has: {names}"
+        msg = f"part {part_pair(part)[1]!r} has no function named {function!r} (a function is named by its str name); it has: {names}"
         raise AuthorError(msg)
 
     def operating(self, part: Part, function: str) -> Operating | None:
@@ -95,8 +102,8 @@ class _Index:
     by_manufacturer_mpn: dict[tuple[str, str], Part] = field(default_factory=dict)
     by_mpn: dict[str, list[Part]] = field(default_factory=dict)
     function_templates: dict[Id[Part], list[FunctionTemplate]] = field(default_factory=dict)
-    port_templates: dict[Id[FunctionTemplate], list[PortTemplate]] = field(default_factory=dict)
-    port_template_function: dict[Id[PortTemplate], Id[FunctionTemplate]] = field(default_factory=dict)
+    port_templates: dict[Id[FunctionTemplate], list[TerminalTemplate]] = field(default_factory=dict)
+    port_template_function: dict[Id[TerminalTemplate], Id[FunctionTemplate]] = field(default_factory=dict)
     function_template_part: dict[Id[FunctionTemplate], Id[Part]] = field(default_factory=dict)
     internal_links: dict[Id[Part], list[InternalLink]] = field(default_factory=dict)
     cable_products: dict[Id[Part], CableProductFacet] = field(default_factory=dict)
@@ -106,12 +113,13 @@ class _Index:
     def add(self, record: object) -> None:
         """File `record` under its subject."""
         if isinstance(record, Part):
-            self.by_manufacturer_mpn[record.manufacturer, record.mpn] = record
-            self.by_mpn.setdefault(record.mpn, []).append(record)
+            self.by_manufacturer_mpn[part_pair(record)] = record
+            if record.mpn is not None:
+                self.by_mpn.setdefault(record.mpn, []).append(record)
         elif isinstance(record, FunctionTemplate):
             self.function_templates.setdefault(record.part, []).append(record)
             self.function_template_part[record.id] = record.part
-        elif isinstance(record, PortTemplate):
+        elif isinstance(record, TerminalTemplate):
             self.port_templates.setdefault(record.function, []).append(record)
             self.port_template_function[record.id] = record.function
         else:
@@ -130,7 +138,7 @@ class _Index:
         """File an internal link under the part that owns its port."""
         # ruling 2026-09-27, S-A: direct index, no guard. A part file can never
         # produce a link whose port owns no function template (parts lint's
-        # LINK_PORT_UNKNOWN rejects it at the source), so this must raise loudly, not
+        # LINK_TERMINAL_UNKNOWN rejects it at the source), so this must raise loudly, not
         # silently drop the link, if that impossible state ever arises.
         part_id = self.function_template_part[self.port_template_function[record.a]]
         self.internal_links.setdefault(part_id, []).append(record)

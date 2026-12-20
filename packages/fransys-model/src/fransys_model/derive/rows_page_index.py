@@ -5,19 +5,20 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.layout import Page
 lazy from fransys_model.vocab import Document, PageKind
 
-from .page_destination import page_destination
+from .harness_blocks import harness_runs, run_label
 from .page_headings import diagram_title
-from .page_reference_text import pdf_page
+from .page_reference_text import page_reference_text, pdf_page
 from .page_titles import page_title_forms
 from .rows_sheet import DiagramSheet
 from .sheets import sheets
+lazy from .rows_cable_run import CableRun
 
 _SHEETS = 2  # SI2: the index prints from two sheets
 
 
 @value
 class PageIndexRow:
-    """One index row: its title forms, its destination label and its page (`pdf_page`).
+    """One index row: its title forms, its destination label and its page (`pdf_page`), `None` for a cable run.
 
     `title` is the longest form and `shorter` the others (`page_title_forms`): the PDF prints
     the first that fits, as the title block does.
@@ -26,7 +27,7 @@ class PageIndexRow:
     title: str
     shorter: tuple[str, ...]
     destination: str
-    page: int
+    page: int | None
 
 
 def page_index_rows(
@@ -35,14 +36,20 @@ def page_index_rows(
     kinds: tuple[PageKind, ...],
     diagrams: tuple[DiagramSheet, ...],
 ) -> tuple[PageIndexRow, ...]:
-    """One row per sheet of `sheets`; empty for fewer than two sheets (empty-list rule).
+    """One row per sheet of `sheets`, then one per cable run; empty for fewer than two (empty-list rule).
 
     `document` is the document's id; `diagrams` are every sheet the diagram engine placed.
     """
     found = sheets(model, document, kinds, diagrams)
-    if len(found) < _SHEETS:
+    runs = (harness_runs(model, document, kinds) or ()) if PageKind.HARNESS_DRAWING in kinds else ()
+    if len(found) + len(runs) < _SHEETS:
         return ()
-    return tuple(_row(model, one) for one in found)
+    return (*(_row(model, one) for one in found), *(_run_row(i, run) for i, run in enumerate(runs)))
+
+
+def _run_row(index: int, run: CableRun) -> PageIndexRow:
+    """A cable run's row: only Typst knows its page, as a run can flow over several."""
+    return PageIndexRow(title=run.heading, shorter=(), destination=run_label(index), page=None)
 
 
 def _row(model: Model, sheet: DiagramSheet | Page) -> PageIndexRow:
@@ -50,6 +57,6 @@ def _row(model: Model, sheet: DiagramSheet | Page) -> PageIndexRow:
     return PageIndexRow(
         title=forms[0],
         shorter=forms[1:],
-        destination=page_destination(model, sheet),
+        destination=page_reference_text(model, sheet),
         page=pdf_page(model, sheet),
     )

@@ -11,7 +11,6 @@ box_pins = "spread"
 min_fill = 0.25
 exact_order_limit = 12
 exact_order_nodes = 50000
-tag_stagger = true
 card_edges = ["N", "S"]
 w_tag = 1.0
 w_arrow = 0.5
@@ -43,7 +42,6 @@ solve_rounds = 3
 widen_rounds_limit = 50
 corner_order = ["TL", "BL", "TR", "BR"]
 label_gap = 8
-box_columns = true
 top_headroom_lanes = 3
 bottom_headroom_lanes = 1
 end_bias_weight = 3
@@ -56,15 +54,24 @@ SUPPLY = -1
 GROUND = 1
 PE = 1
 
-# values of the label ladder (rule TAG-CORNERS), per item kind (`derive.item_kind`) over the defaults
+# values of the label ladder (rule LABEL-LADDER), per item kind (`derive.item_kind`) over the defaults
 [layout.label]
 far_rung = false
+beside_upright = false  # rung 12: the tag upright beside the body, along its wire
 
 [layout.label.group.terminal]
 far_rung = true  # tags one strip pitch apart overlap: one more rung at each corner, a label height out
+
+[layout.label.special.point_text]
+beside_upright = true  # a strip terminal's point text with no room at its corners (owner 2026-11-20)
 
 # The house numbers of the layout rules (HouseProfile): no unit's profile sets them.
 [profile]
 marker_padding = 2
 route_turn_penalty = 4
 route_crossing_penalty = 16
+cable_end_row = 2  # in G: an end box's height and the band between it and the cable box
+cable_box_least = 4  # in G: the cable box's least height
+overview_row_gap = 3  # in G: between two boxes of a diagram column
+overview_track_pitch = 2  # in G: between two tracks of a diagram channel
+page_pad = 2  # in G: clear space between the frame line and a diagram page's ink (layout-0187)

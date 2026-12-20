@@ -6,12 +6,12 @@ namespace whose `name_key` is equal are `NAME_KEY_TWICE` (`ERROR`).
 
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.children import item_parents
-from fransys_model.derive.facts.export_signs import FILE_DROPPED, NET_DROPPED, name_key
+from fransys_model.derive.facts.export_signs import FILE_DROPPED, NODE_DROPPED, name_key
 from fransys_model.kernel import Finding, Model, natural_join
 from fransys_model.vocab.codes import finding
-from fransys_model.vocab.tables import items, nets
+from fransys_model.vocab.tables import items, nodes
+lazy from fransys_model.kernel import findings_sorted
 
 if TYPE_CHECKING:
     from fransys_model.kernel import AuthoringKey, Id, Record
@@ -26,19 +26,19 @@ _FIX: Final[dict[str, str]] = {
 
 def _key(model: Model, kind: str, name: str) -> str:
     """The key of `name` in its namespace: a net folds what its exports drop, an item what a file name folds."""
-    return name_key(model, name, dropped=NET_DROPPED, sign="_") if kind == "net" else name_key(model, name, dropped=FILE_DROPPED)
+    return name_key(model, name, dropped=NODE_DROPPED, sign="_") if kind == "net" else name_key(model, name, dropped=FILE_DROPPED)
 
 
 def _named(model: Model) -> list[tuple[str, AuthoringKey, str, Record]]:
     """Each record with a name: `(namespace kind, scope key, name, record)`."""
     children = item_parents(model)
     named: list[tuple[str, AuthoringKey, str, Record]] = [
-        ("net", net.key[:-1], net.name, net) for net in nets(model).values() if net.name is not None
+        ("net", net.key[:-1], net.name, net) for net in nodes(model).values() if net.name is not None
     ]
     named.extend(
         ("item", item.key[:-1], item.key[-1], item)
         for item in items(model).values()
-        if item.id not in children and (item.tag is None or item.key[-1] != item.tag)
+        if item.id not in children and (item.tag is None or item.key[-1] != item.tag.text)
     )
     return named
 
@@ -49,7 +49,7 @@ def check_equal_names(model: Model) -> tuple[Finding, ...]:
     for kind, scope, name, record in _named(model):
         groups.setdefault((kind, scope, _key(model, kind, name)), []).append((name, record.id))
     found = [_twice(kind, key, held) for (kind, _scope, key), held in groups.items() if len({name for name, _id in held}) > 1]
-    return ordered(found)
+    return findings_sorted(found)
 
 
 def _twice(kind: str, key: str, held: list[tuple[str, Id[Record]]]) -> Finding:

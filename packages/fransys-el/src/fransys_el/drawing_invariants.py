@@ -16,9 +16,9 @@ from fransys_layout.core import Box, inside, overlaps
 from fransys_layout.drawing import page_texts, struck_texts, text_overlaps
 lazy from fransys_model.kernel import Finding
 
-from .drawn_finding import drawn_finding
 from .drawn_geometry import crooked, dot_on_marker, dot_on_pin, over_markers, stray, through_bodies, wire_name
 from .drawn_netlist import is_marker
+from .drawn_places import Spot, finding_at
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from fransys_model.layout import Page
 
     from .drawn_netlist import Netlist, PagePart
+    from .drawn_places import Places
 
 __all__ = ["drawing_invariant_findings"]
 
@@ -69,11 +70,13 @@ def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[DrawnText 
                 yield f"{_text_name(t, t.box)} / {s.key} at {_at(s.outline)}", _side(t), _mark(s)
     for a, b in text_overlaps(texts):
         yield f"{_text_name(a, a.box)} / {_text_name(b, b.box)}", _side(a), _side(b)
-    for w, t in struck_texts(drawing.wires, texts):
+    markers = {s.id for s in drawing.symbols if is_marker(s)}  # a wire on a marker is WIRE_OVER_MARKER's
+    for w, t in struck_texts(drawing.wires, [t for t in texts if not (t.kind == "SLOT" and t.owner in markers)]):
         yield f"{wire_name(w)} / {_text_name(t, t.box)}", None, _side(t)
 
 
 # KI-1142: the stock of corpus:legacy_shape and example:board_cab, which no test file anchors (R2647, R2667).
+# KI-1456, KI-1457, KI-1458: the wire / text and text members that a marker's slot ink adds (MARKER-OFF-WIRE, R3752).
 def page_overlaps(drawing: Drawing, ports: Mapping[str, XY] | None = None) -> tuple[list[str], list[str]]:
     """What meets what on one page: the OVERLAP members, then the TEXT_HIDES_TEXT members, one per pair of reader-text sides.
 
@@ -111,29 +114,28 @@ def where_far(drawing: Drawing) -> list[str]:
     return [f"text at {_at(t.box)}" for t in stacked if _off_stack(t, stacked)]
 
 
-def _findings(code: str, page: Id[Page], members: list[str]) -> list[Finding]:
+def _findings(places: Places, code: str, page: Id[Page], members: list[str]) -> list[Finding]:
     """One finding per member, so a finding count is a member count; the message names the member."""
-    return [drawn_finding(code, (page,), member) for member in members]
+    return [finding_at(places, code, page, member) for member in members]
 
 
-def _page_findings(page: Id[Page], part: PagePart, union: UnionFind[tuple[Id[Page], XY]]) -> list[Finding]:
+def _page_findings(places: Places, page: Id[Page], part: PagePart, union: UnionFind[tuple[Id[Page], XY]]) -> list[Finding]:
     drawing = part.drawing
     box = Box(0, 0, drawing.area.w, drawing.area.h)
     over, hides = page_overlaps(drawing, part.ports)
     marked = over_markers(part, lambda point: union.find((page, point)))
     out = [*outside(drawing), *stray(part, box)]
-    bent = crooked(part)
     far = where_far(drawing)
     return [
-        *_findings("OVERLAP", page, [*over, *through_bodies(part)]),
-        *_findings("TEXT_HIDES_TEXT", page, hides),
-        *_findings("WIRE_OVER_MARKER", page, marked),
-        *_findings("OUT_OF_PAGE", page, out),
-        *_findings("WIRE_NOT_ORTHOGONAL", page, bent),
-        *_findings("WHERE_TEXT_FAR", page, far),
+        *_findings(places, "OVERLAP", page, [*over, *through_bodies(part)]),
+        *_findings(places, "TEXT_HIDES_TEXT", page, hides),
+        *_findings(places, "WIRE_OVER_MARKER", page, marked),
+        *_findings(places, "OUT_OF_PAGE", page, out),
+        *(finding_at(places, "WIRE_NOT_ORTHOGONAL", page, f"wire at {w.points[0]}", Spot(w.net, w.points[0])) for w in crooked(part)),
+        *_findings(places, "WHERE_TEXT_FAR", page, far),
     ]
 
 
-def drawing_invariant_findings(net: Netlist) -> tuple[Finding, ...]:
+def drawing_invariant_findings(net: Netlist, places: Places) -> tuple[Finding, ...]:
     """The invariant codes for each page of `net` that has any."""
-    return tuple(f for page, part in net.pages.items() for f in _page_findings(page, part, net.union))
+    return tuple(f for page, part in net.pages.items() for f in _page_findings(places, page, part, net.union))

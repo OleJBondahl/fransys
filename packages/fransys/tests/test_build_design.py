@@ -14,7 +14,7 @@ def _design() -> fr.Design:
 
 
 def _tags(result: fr.BuildResult) -> list[str | None]:
-    return [r.tag for r in result.model.tables["item"].values() if isinstance(r, Item)]
+    return [getattr(r.tag, "text", None) for r in result.model.tables["item"].values() if isinstance(r, Item)]
 
 
 def test_build_of_a_design_equals_build_of_its_library_and_draft() -> None:

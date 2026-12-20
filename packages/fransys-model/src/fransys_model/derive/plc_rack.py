@@ -6,6 +6,7 @@ See derive-queries.md.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
+from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.item_predicates import is_plc_module
 from fransys_model.derive.facts.plc_wiring import plc_settings
 from fransys_model.derive.facts.roles import function_channels
@@ -94,7 +95,7 @@ def _rack_module(model: Model, idx: Indexes, facts: _Facts, found: tuple[Item, P
     return PlcRackModule(
         module=module.id,
         designation=designation,
-        mpn=part.mpn,
+        mpn=mpn_text(part.mpn),
         description=part.description,
         catalogue_description=part.catalogue_description,
         position=module.position,

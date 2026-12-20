@@ -14,7 +14,6 @@ from fransys_model.derive.facts.house_settings import (
     export_form_of,
     frame_form_of,
     front_count_of,
-    harness_text_of,
     lists_of,
     reference_text_of,
     revision_form_of,
@@ -46,7 +45,6 @@ ACCESSORS = (
     frame_form_of,
     stub_text_of,
     wire_label_text_of,
-    harness_text_of,
     title_block_form_of,
     revision_table_form_of,
     revision_form_of,
@@ -62,8 +60,8 @@ def _model(records: tuple[Any, ...] = ()):
     return freeze(draft)
 
 
-def test_fifteen_kinds_are_facade_written_library_kinds() -> None:
-    assert len(HOUSE_TEXT_KINDS) == 15
+def test_fourteen_kinds_are_facade_written_library_kinds() -> None:
+    assert len(HOUSE_TEXT_KINDS) == 14
     assert set(HOUSE_TEXT_KINDS) <= set(LIBRARY_KINDS)
 
 
@@ -76,7 +74,6 @@ def test_each_builder_keys_its_record_by_its_table() -> None:
             "frame",
             "stub",
             "wire_label",
-            "harness",
             "profile",
             "title_block",
             "revision_table",
@@ -91,16 +88,36 @@ def test_each_builder_keys_its_record_by_its_table() -> None:
     assert {type(r) for r in records} == set(HOUSE_TEXT_KINDS) - {FrontPages}
 
 
-def test_a_mm_key_is_an_exact_decimal_of_the_float_and_a_list_is_a_tuple() -> None:
-    """`band_mm = 20` (an int in the file) is `Decimal("20.0")`: the old builders went through `float`."""
+def _shipped_tables() -> dict[str, Any]:
     path = Path(__file__).parents[3] / "fransys" / "src" / "fransys" / "settings.toml"
     tables = tomllib.loads(path.read_text(encoding="utf-8"))
     tables["profile"] = tomllib.loads(path.parents[3].joinpath("fransys-layout/src/fransys_layout/layout.toml").read_text(encoding="utf-8"))[
         "profile"
     ]
+    return tables
+
+
+def test_a_mm_key_is_an_exact_decimal_of_the_float_and_a_list_is_a_tuple() -> None:
+    """`band_mm = 20` (an int in the file) is `Decimal("20.0")`: the old builders went through `float`."""
+    tables = _shipped_tables()
     tables["title_block"].update(band_mm=20, centre_gap_mm=0.1, fields=["a", "b"], label_height_mm=2, value_height_mm=3)
     block = next(r for r in build_records(tables) if isinstance(r, TitleBlockForm))
     assert (str(block.band_mm), str(block.centre_gap_mm), block.fields, str(block.label_height_mm)) == ("20.0", "0.1", ("a", "b"), "2.0")
+
+
+@pytest.mark.parametrize("bad", [-1, -0.5, "3", True, None])
+def test_a_bad_mm_value_raises_naming_table_key_and_fix(bad: object) -> None:
+    tables = _shipped_tables()
+    tables["title_block"]["band_mm"] = bad
+    with pytest.raises(SchemaError, match=r"\[title_block\] `band_mm` is .*write a number of 0 or more"):
+        build_records(tables)
+
+
+def test_a_zero_mm_value_is_allowed() -> None:
+    tables = _shipped_tables()
+    tables["title_block"]["band_mm"] = 0
+    block = next(r for r in build_records(tables) if isinstance(r, TitleBlockForm))
+    assert block.band_mm == Decimal("0.0")
 
 
 def test_the_accessors_read_what_the_builders_wrote() -> None:
@@ -109,7 +126,6 @@ def test_the_accessors_read_what_the_builders_wrote() -> None:
     assert frame_form_of(model).row_labels == "letters"
     assert stub_text_of(model).arrow_in == "←"
     assert wire_label_text_of(model).show_ends is True
-    assert harness_text_of(model).branch_sep == "."
     assert title_block_form_of(model).band_mm == Decimal("20.0")
     assert revision_table_form_of(model).columns[0] == "revision"
     assert revision_form_of(model).format == "{version}.{revision}"

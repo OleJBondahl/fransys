@@ -212,7 +212,7 @@ def test_a_foreign_clearance_the_classes_refuse_loosens_the_trunk_that_holds_its
 
 
 def _lane_sym(sid: str, body: Box, foot: Box) -> Sym:
-    return Sym(sid, None, "", {"": Size(8, 8)}, (), (), views=views_of(body, body, foot, (), ("R0",)))
+    return Sym(sid, None, "", {"": Size(8, 8)}, (), (), views=views_of(body, body, foot, (), ("R0",)), rank=0)
 
 
 @pytest.mark.parametrize("grown", [16, 90])
@@ -332,7 +332,7 @@ def _pair_env(*hangs: Hanging) -> Any:
     """A page of one lane, cells A over B (R0), holding `hangs`; a stub names B's top pin, whose mating port is elsewhere."""
     a, b = Cell("A", "R0", "t", "b"), Cell("B", "R0", "t", "b")
     key = {(h.pin.sym, h.pin.pin, "R0"): (h,) for h in hangs}
-    refs = (Ref("n1", RefKind.STUB, (RefEnd(1, None, PinRef("B", "t")),)),)
+    refs = (Ref("n1", RefKind.STUB, (RefEnd(1, None, PinRef("B", "t")),), 0),)
     pcs = {"c": SimpleNamespace(id="c", lanes=[[a, b]])}
     return SimpleNamespace(pcs=pcs, hangings=key, refs=refs, plan=SimpleNamespace(page=1), options=core_options(marker_boxes=MARKERS))
 

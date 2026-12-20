@@ -10,7 +10,7 @@ from _model_build_cover import unit_document
 from fransys.colours import BU
 
 from fransys_model.layout import LinkMarker, PowerSymbol, layout_of
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 _LAMPS = 12  # enough lamps that the sheet is cut and a rail end becomes a symbol
 _WIRE = (BU, 0.5)
@@ -48,13 +48,13 @@ def _tag(key: tuple[Any, ...]) -> Any:
 
 
 def _tags(model, items) -> set[str]:
-    table = ports(model)
+    table = terminals(model)
     return {_tag(table[one.port].key) for one in items}
 
 
 def _solo_markers(model) -> Counter[Any]:
     """The link markers at the solo pair's pins, by `(tag, pin)`: a cut pair has one each."""
-    table = ports(model)
+    table = terminals(model)
     return Counter(
         (_tag(table[m.port].key), table[m.port].key[-1]) for m in layout_of(model, LinkMarker).values() if _tag(table[m.port].key) in {"T1", "P90"}
     )

@@ -7,18 +7,15 @@ import fransys_parts
 import pytest
 from part_roots import part_root
 
-from fransys_model.derive import function_templates
-from fransys_model.elecdef import Connection, Current, Quantity, Unit, Utilisation
+from fransys_model.elecdef import Current, Quantity, Unit, Utilisation
 from fransys_model.kernel import Severity, freeze, make_id
 from fransys_model.vocab import (
-    BlockFacet,
     FunctionTemplate,
     OperatingFacet,
     Part,
     PartRatingFacet,
     RatingFacet,
     facets_of,
-    parts,
 )
 
 DEMO = next(p for p in Path(__file__).resolve().parents if (p / "examples").is_dir()) / "examples" / "demo-parts" / "demo_parts"
@@ -149,6 +146,10 @@ def test_top_level_rating_is_not_an_unknown_table(tmp_path):
     assert "TABLE_UNKNOWN" not in _codes(tmp_path, _HEAD + '\n[rating]\nvoltage = [{ nom = "5 V", at = ["AC"] }]\n')
 
 
+def test_a_connection_table_is_an_unknown_table(tmp_path):
+    assert "TABLE_UNKNOWN" in _codes(tmp_path, _function_with("\n[connection]\nconductors_per_clamp = 2\n"))
+
+
 def test_function_sub_tables_do_not_make_the_function_entry_unknown(tmp_path):
     tables = '\n[function.rating]\nvoltage = [{ nom = "5 V", at = ["AC"] }]\n'
     tables += '[function.operating]\nvoltage = [{ nom = "5 V", at = ["DC"] }]\n'
@@ -220,6 +221,13 @@ def test_empty_table_reports_nothing_else(tmp_path, table):
 )
 def test_bad_value_is_refused(tmp_path, table, bad):
     found = _one(tmp_path, table, _body(f'"{bad}"'), "RATING_VALUE_INVALID")
+    assert "is not a quantity" in found.message
+
+
+@pytest.mark.parametrize("table", list(_TABLES))
+@pytest.mark.parametrize("bad", ["5", "true", '["24 V"]'])
+def test_a_non_string_value_is_refused(tmp_path, table, bad):
+    found = _one(tmp_path, table, _body(bad), "RATING_VALUE_INVALID")
     assert "is not a quantity" in found.message
 
 
@@ -306,32 +314,6 @@ def test_a_rating_that_is_not_a_table_is_a_field_type_error(tmp_path):
     codes = _codes(tmp_path, text)
     assert "FIELD_TYPE" in codes
     assert "RATING_TABLE_EMPTY" not in codes
-
-
-# ---- [connection]: the conductors a terminal point takes (R1268) -------------------------------------------------
-
-
-def test_part_connection_loads_as_the_elecdef_connection_of_the_one_template(tmp_path):
-    text = _function_with("\n[connection]\nconductors_per_clamp = 2\n")
-    model = freeze(fransys_parts.load_path(part_root(tmp_path, text)))
-    (facet,) = facets_of(model, BlockFacet).values()
-    assert facet.subject == make_id(FunctionTemplate, _FUNCTION_KEY)
-    assert facet.block == Connection(conductors_per_clamp=2)
-    assert model.origins[facet.id].line == _line_of(text, "[connection]")
-
-
-def test_demo_twin_terminal_states_two_conductors_and_the_plain_one_states_none():
-    model = freeze(fransys_parts.load_path(DEMO))
-    templates, mpn = function_templates(model), {p.id: p.mpn for p in parts(model).values()}
-    states = {mpn[templates[f.subject].part]: f.block for f in facets_of(model, BlockFacet).values() if isinstance(f.block, Connection)}
-    twin = Connection(conductors_per_clamp=2)
-    assert states == {"DEMO-TB-2.5-TWIN": twin, "DEMO-TB-FUSE-2.5-TWIN": twin, "DEMO-OVERLOAD-A2": twin}
-
-
-@pytest.mark.parametrize("table", ["conductors_per_clamp = 0", "conductors_per_clamp = 1.5", 'conductors_per_clamp = "2"', "conductors = 2", ""])
-def test_part_connection_refuses_a_bad_table(tmp_path, table):
-    findings = _lint(tmp_path, _function_with(f"\n[connection]\n{table}\n"))
-    assert any(f.severity is Severity.ERROR for f in findings)
 
 
 def test_a_figure_at_a_use_category_loads_as_an_elecdef_utilisation(tmp_path):

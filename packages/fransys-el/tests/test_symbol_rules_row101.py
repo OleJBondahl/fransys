@@ -78,8 +78,43 @@ def test_rest_follows_the_first_pole_that_has_a_switched_link() -> None:
     assert sorted(map(str, rests)) == ["None", "rest", "rest", "rest", "rest"]
 
 
-@pytest.mark.rule("COMMON-TWO-MAKE")
 def test_a_common_with_two_make_throws_picks_the_two_make_contact_and_a_changeover_keeps_its_symbol() -> None:
     two_make = default_row(Facts("contact_changeover", None, None, None, None, throws="make+make"))
     changeover = default_row(Facts("contact_changeover", None, None, None, None))
     assert (two_make and two_make.symbol, changeover and changeover.symbol) == ("two-make-contact", "change-over-contact")
+
+
+def _port_at(key: str, name: str):
+    return next(p for p in LIBRARY.get(key).ports if p.id == name)
+
+
+def _forms_common_top() -> None:
+    for key in ("change-over-contact", "two-make-contact"):
+        com = _port_at(key, "com")
+        assert com.direction.name == "N"
+        assert all(p.direction.name == "S" and p.position.y > com.position.y for p in LIBRARY.get(key).ports if p.id != "com")
+
+
+def _changeover_common_top() -> None:
+    assert {p.id for p in LIBRARY.get("change-over-contact").ports} == {"com", "no", "nc"}
+
+
+def _common_two_make() -> None:
+    no, no2 = _port_at("two-make-contact", "no").position, _port_at("two-make-contact", "no2").position
+    assert no.y == no2.y
+    assert no.x < no2.x
+    test_a_common_with_two_make_throws_picks_the_two_make_contact_and_a_changeover_keeps_its_symbol()
+
+
+@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(_forms_common_top, marks=pytest.mark.rule("M1"), id="M1"),
+        pytest.param(_changeover_common_top, id="M1/changeover-common-top"),
+        pytest.param(_common_two_make, id="M1/common-two-make"),
+    ],
+)
+def test_symbol_law(case) -> None:
+    """Class test of M1: a contact form stands with its common on top and its throws below."""
+    case()

@@ -13,12 +13,12 @@ from harness_board import build_harness_board
 from regenerate_goldens import item_by_designation
 
 from fransys_model.derive import (
+    assign,
     board_netlist,
     bom_lines,
     cable_rows,
     designation_list,
     harness_cables,
-    number,
     overview_graph,
     plc_channel_rows,
     terminal_rows,
@@ -122,7 +122,7 @@ def test_harness_board_overview_graph_matches_golden() -> None:
 
 def test_harness_board_harness_cables_for_wh1_matches_golden() -> None:
     """`harness_cables` for harness `WH1`, after numbering the fan-out cable `W1`, matches."""
-    model, _ = number(with_house(freeze(build_harness_board())))
+    model, _ = assign(with_house(freeze(build_harness_board())))
     cables = harness_cables(model, item_by_designation(model, "WH1"))
     golden = (_GOLDEN_DIR / "harness_board.harness_cables.wh1.json").read_text(encoding="utf-8")
     assert repr(cables) == golden

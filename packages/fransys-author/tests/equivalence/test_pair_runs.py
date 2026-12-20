@@ -29,8 +29,8 @@ def engine(lib: Draft) -> Draft:
         rails={"24V": ("24", None), "0V": ("0", None)},
         pins=[out["+"], out["-"]],
     )
-    e.net("24V", out["+"], cls="power", potential="24V")
-    e.net("0V", out["-"], cls="power", potential="0V")
+    e.node("24V", out["+"], cls="power", potential="24V")
+    e.node("0V", out["-"], cls="power", potential="0V")
     valve = [x3.terminal("TEST-TERM", VALVE, index=n) for n in range(1, 9)]
     e.bridge(*valve)
     sensor = [x3.terminal("TEST-TERM", SENSOR, index=n) for n in range(1, 5)]

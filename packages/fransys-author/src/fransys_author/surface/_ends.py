@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, Any, cast, override
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port, Terminal
+from fransys_author.handles import Terminal, TerminalBlock
 from fransys_author.surface._carrier import carrier_function
 from fransys_author.surface._device import Device
 from fransys_author.surface._fixed import fixed, side_ends
@@ -49,20 +49,20 @@ def _fn_ends(design: Ledger, fn: Fn) -> Ends:
         where = f"{fn._label}.{fn._fn.name}"
         msg = (
             f"{where} has no line/load pole pair, so a bare function end cannot pair its pins by "
-            f"position: name them with `{where.lower()}.pins` (connector order, or a slice of "
+            f"position: name them with `{where.lower()}.terminals` (connector order, or a slice of "
             f"it), or wire them with fr.series(pin, pin, wire=...)"
         )
         raise AuthorError(msg)
     return ends
 
 
-def _mixed_ends(design: Ledger, items: tuple[Fn | Port, ...]) -> Ends:
+def _mixed_ends(design: Ledger, items: tuple[Fn | Terminal, ...]) -> Ends:
     """The ends of `(L, N)`: a one-pole function gives its pole pair, a pin stands as both."""
     found = [_one_pole(design, item) if isinstance(item, Fn) else _pin(item) for item in items]
     return Ends(tuple(e.line[0] for e in found), tuple(e.load[0] for e in found))
 
 
-def _pin(pin: Port) -> Ends:
+def _pin(pin: Terminal) -> Ends:
     end = (End(pin, None),)
     return Ends(end, end)
 
@@ -88,19 +88,19 @@ def _device_ends(design: Ledger, device: Device, width: int | None) -> Ends:
     return ends_of(facts, fn)
 
 
-def _tuple_ends(design: Ledger, element: Terminal | tuple[Any, ...], width: int | None) -> Ends:
+def _tuple_ends(design: Ledger, element: TerminalBlock | tuple[Any, ...], width: int | None) -> Ends:
     """The ends of a terminal or a tuple: pins, functions and pins, or fixed terminals."""
     if is_pin_tuple(element):
-        return pin_tuple(cast("tuple[Port, ...]", element))._series_ends(design, width)
+        return pin_tuple(cast("tuple[Terminal, ...]", element))._series_ends(design, width)
     if is_mixed_tuple(element):
-        return _mixed_ends(design, cast("tuple[Fn | Port, ...]", element))
+        return _mixed_ends(design, cast("tuple[Fn | Terminal, ...]", element))
     return fixed(element)._series_ends(design, width)
 
 
 def _ends_for(design: Ledger, element: object, width: int | None) -> Ends:
-    if isinstance(element, Port):
+    if isinstance(element, Terminal):
         return side_ends(design, element) or pin_tuple((element,))._series_ends(design, width)
-    if isinstance(element, Terminal | tuple):
+    if isinstance(element, TerminalBlock | tuple):
         return _tuple_ends(design, element, width)
     if isinstance(element, Fn):
         return _fn_ends(design, element)
@@ -124,9 +124,9 @@ def width_of(design: Ledger, element: object) -> int | None:
     if isinstance(element, Fn):
         return len(_fn_ends(design, element).line)
     if is_pin_tuple(element):
-        return pin_tuple(cast("tuple[Port, ...]", element))._series_width()
+        return pin_tuple(cast("tuple[Terminal, ...]", element))._series_width()
     if is_mixed_tuple(element):
         return len(cast("tuple[object, ...]", element))
-    if isinstance(element, Terminal | tuple):
+    if isinstance(element, TerminalBlock | tuple):
         return fixed(element)._series_width()
     return element._series_width() if isinstance(element, SeriesPart) else None

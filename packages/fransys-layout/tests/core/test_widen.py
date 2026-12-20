@@ -7,13 +7,13 @@ from dataclasses import replace
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core import Annex, Box, Facts, PinRef, PlacementProblem, Size, Spot, order_blocks
+from fransys_layout.core import Annex, Box, Facts, PinRef, PlacementProblem, Size, Spot
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.cut_costs import with_wires
 from fransys_layout.core.cut_measured import Measured, RowKey
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.geometry import overlaps
-from fransys_layout.core.outputs import Demand, PagePlacement
+from fransys_layout.core.outputs import Demand
 from fransys_layout.core.place import place_pages
 from fransys_layout.core.row_extent import held
 from fransys_layout.core.solve import solve
@@ -24,7 +24,7 @@ lazy from fransys_layout.core.flow_values import CutResult
 from .conftest import MARKERS
 from .cut_fixtures import AREA, chain, elem, free, net, page_of
 from .flow_builders import conductors, hub_pins, problem
-from .pipeline_fixtures import blocks_of, cut_of, flow_of, placed_from, routed_from
+from .pipeline_fixtures import cut_of, flow_of, ordered_of, placed_from, routed_from
 from .place_fixtures import card_with_coils, wide_row
 from .widen_fixtures import gap_width
 
@@ -43,10 +43,6 @@ def three_columns() -> PlacementProblem:
 
 def planted() -> list[PlacementProblem]:
     return [three_columns(), card_with_coils(), wide_row()]
-
-
-def gaps(page: PagePlacement) -> list[tuple[str, str, int]]:
-    return [(g.left, g.right, g.x1 - g.x0) for g in page.gaps]
 
 
 def test_no_reserves_is_the_landed_placement_on_three_planted_problems() -> None:
@@ -79,14 +75,11 @@ def test_the_reserve_key_is_the_column_pair_not_the_gap_id() -> None:
 
 
 def recut(prob: PlacementProblem, measured: Measured | None) -> CutResult:
-    flow = flow_of(prob, PLAIN)
-    lists = order_blocks(blocks_of(prob, PLAIN), flow, PLAIN)
-    return cut_pages(lists, flow, prob, PLAIN, measured)
+    return cut_pages(ordered_of(prob, PLAIN), flow_of(prob, PLAIN), prob, PLAIN, measured)
 
 
 def all_heights(prob: PlacementProblem, height: int) -> Measured:
-    flow = flow_of(prob, PLAIN)
-    lists = order_blocks(blocks_of(prob, PLAIN), flow, PLAIN)
+    lists = ordered_of(prob, PLAIN)
     blocks = [b for lst in lists for b in lst.blocks]
     return Measured({}, {b.id: height for b in blocks}, {c: height for b in blocks for c in b.columns})
 
@@ -121,7 +114,9 @@ def test_a_measured_height_over_the_page_moves_the_block_down_and_its_reference_
     assert page_of(recut(legs, None)) == {"c:k1": 1, "c:k2": 1, "c:k3": 1}
     moved = recut(legs, all_heights(legs, 300))
     assert page_of(moved) == {"c:k1": 1, "c:k2": 1, "c:k3": 2}
-    assert moved.spec.reference_plan[-1] == Ref("feed", RefKind.COPY, (RefEnd(2, "c:k1", PinRef("k3", "n"), stand=StandClass.TRUNK_END),))
+    assert moved.spec.reference_plan[-1] == Ref(
+        "feed", RefKind.COPY, (RefEnd(2, "c:k1", PinRef("k3", "n"), stand=StandClass.TRUNK_END),), len(moved.spec.reference_plan) - 1
+    )
 
 
 def two_heights() -> PlacementProblem:
@@ -203,7 +198,7 @@ def wide_annex_columns(width: int) -> PlacementProblem:
     return replace(prob, annexes=tuple(Annex(s.id, Size(width, 8), None, {"R0": (Spot("TR", "TR", 0, 0, "down"),)}) for s in prob.symbols))
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_blocked_at_every_candidate_widens_its_gap_before_it_is_a_finding() -> None:
     """A6: a box 100 wide beside a body stands in a gap of 8 nowhere; its need goes to the recut, the gaps grow, and every label stands."""
     layout = solve(wide_annex_columns(100), PLAIN)
@@ -219,7 +214,7 @@ def edge_column_annexes() -> PlacementProblem:
     return replace(prob, annexes=tuple(Annex(s.id, Size(100, 8), None, {"R0": spots}) for s in prob.symbols))
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_blocked_at_the_page_edge_widens_the_gap_at_its_other_side() -> None:
     """LABEL-PLACE 3: the first column's left spot lies outside the page; its need goes to the gap on its right and every label stands."""
     layout = solve(edge_column_annexes(), PLAIN)
@@ -234,7 +229,7 @@ def stacked_column_annexes() -> PlacementProblem:
     return replace(prob, annexes=(Annex("a1", Size(16, 60), None, {"R0": (Spot("TR", "TR", 0, -60, "down", 8),)}),))
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_with_no_gap_beside_its_column_asks_for_room_above_its_owner() -> None:
     """LABEL-PLACE 3: a column with no gap has no width to give; the tag's need is vertical room, and the label stands clear of both bodies."""
     layout = solve(stacked_column_annexes(), PLAIN)
@@ -244,7 +239,7 @@ def test_a_label_with_no_gap_beside_its_column_asks_for_room_above_its_owner() -
     assert not any(overlaps(a.box, b) for a in layout.annotations.annexes for b in bodies)
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_still_blocked_after_the_widen_is_a_finding_naming_it_and_stands_at_its_first_spot() -> None:
     """T6: a box wider than the page fits no gap; the finding names its owner and the label is neither dropped nor moved."""
     layout = solve(wide_annex_columns(AREA.w + 8), PLAIN)
@@ -267,7 +262,7 @@ def test_block_reserves_hold_only_the_stub_box_below_the_row_content_on_a_card_a
             cut = cut_of(prob, options)
             fan = Fan("f", ("n",), (Attach(None if first.holds_box else first.columns[0], 0, 0, pin, net="n"),), (), None, 2, "S")
             refs = (
-                Ref("n", RefKind.STUB, (RefEnd(1, first.columns[0] if not first.holds_box else None, pin, 0, StandClass.TRUNK_END, far=(far,)),)),
+                Ref("n", RefKind.STUB, (RefEnd(1, first.columns[0] if not first.holds_box else None, pin, 0, StandClass.TRUNK_END, far=(far,)),), 0),
             )
             cut = replace(cut, flow=replace(cut.flow, fans=(fan,)), spec=replace(cut.spec, reference_plan=refs))
             reserves = block_reserves(cut, (), options)
@@ -292,7 +287,7 @@ def test_block_reserves_hold_the_arrow_room_under_the_lane_where_it_exceeds_the_
     fan = Fan("f", ("n",), (), (Attach(None, 0, 0, pin, 0, net="n"),), None, 1, "below")
     cut = replace(cut, flow=replace(cut.flow, fans=(fan,)))
     page = cut.spec.pages[0]
-    arrow = Ref(fan.id, RefKind.ARROW, (RefEnd(page.page, None, pin, 0), RefEnd(page.page, None, pin, 1)))
+    arrow = Ref(fan.id, RefKind.ARROW, (RefEnd(page.page, None, pin, 0), RefEnd(page.page, None, pin, 1)), 0)
     refs = (arrow,)
     room = arrow_room(refs, page, cut.flow.fans, cut.flow.fans, (0, options))
     cut = replace(cut, spec=replace(cut.spec, reference_plan=refs))
@@ -308,7 +303,7 @@ def test_block_reserves_hold_the_arrow_room_under_the_lane_where_it_exceeds_the_
 def _window_cut(rows: dict[RowKey, tuple[int, int]]) -> CutResult:
     prob = three_columns()
     flow = flow_of(prob, PLAIN)
-    return cut_pages(order_blocks(blocks_of(prob, PLAIN), flow, PLAIN), flow, prob, PLAIN, Measured(rows=rows))
+    return cut_pages(ordered_of(prob, PLAIN), flow, prob, PLAIN, Measured(rows=rows))
 
 
 @pytest.mark.parametrize("record", [(5000, 40), (100, 5000)], ids=["too wide", "too tall"])

@@ -36,15 +36,15 @@ def _sheet_body(model: Model, pen: Pen, diagram: PlacedDiagram, sheet: PlacedShe
     return "".join(body)
 
 
-def _render_sheet(model: Model, library: Library, diagram: PlacedDiagram, sheet: PlacedSheet) -> str:
+def _render_sheet(model: Model, library: Library, diagram: PlacedDiagram, sheet: PlacedSheet, ink: str) -> str:
     """One sheet's SVG at full sheet size; the diagram sits at the content box offset."""
     page = sheet_for(model, PageKind.BLOCK_DIAGRAM)
-    pen = Pen(library, page.module_mm, smallest_height_mm(library), DIAGRAM_TEXT_PAD_G, text_room_on(model, page, library))
+    pen = Pen(library, page.module_mm, smallest_height_mm(library), DIAGRAM_TEXT_PAD_G, text_room_on(model, page, library), ink)
     body = group_mm(_sheet_body(model, pen, diagram, sheet), (page.content_x_mm, page.content_y_mm))
     return sheet_svg(page.width_mm, page.height_mm, body, margin_mm=0)
 
 
-def diagram_sheets(model: Model, library: Library, diagrams: DiagramLayout) -> frozendict[str, str]:
+def diagram_sheets(model: Model, library: Library, diagrams: DiagramLayout, *, ink: str) -> frozendict[str, str]:
     """Render every block-diagram sheet of `diagrams` to SVG.
 
     One SVG per placed sheet, keyed `diagram_sheet_key`, in the engine's order. Each is the
@@ -52,4 +52,4 @@ def diagram_sheets(model: Model, library: Library, diagrams: DiagramLayout) -> f
     are pdf's. Every text is a `derive.block_diagram` function's. Pure.
     """
     sheets = [(diagram, sheet) for diagram in diagrams.diagrams for sheet in diagram.sheets]
-    return frozendict({key: _render_sheet(model, library, diagram, sheet) for key, (diagram, sheet) in zip(diagrams.keys, sheets, strict=True)})
+    return frozendict({key: _render_sheet(model, library, diagram, sheet, ink) for key, (diagram, sheet) in zip(diagrams.keys, sheets, strict=True)})

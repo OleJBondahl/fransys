@@ -98,6 +98,14 @@ def test_hub_with_no_leg_foots_the_first_driver() -> None:
     assert fan.legs == [Att(d, "hub-foot")]
 
 
+def test_hub_with_no_leg_foots_the_driver_it_has_a_conductor_to() -> None:
+    d1, d2 = _lane("D1", "x"), _lane("D2", "w")
+    fan = FanDraft("f", ["t"], [Att(d1, "foot"), Att(d2, "foot")], [])
+    deal(fan, [_thr("h#0", "w.s")], {"h#0": _hub("h")}, "c:")
+    assert ([c.sym for c in d1.cells], [c.sym for c in d2.cells]) == (["x"], ["w", "h"])
+    assert fan.drivers == [Att(d1, "foot"), Att(d2, "before-hub")]
+
+
 def test_a_through_stands_over_a_leg_it_has_conductors_to_and_the_rest_take_lanes_of_their_own() -> None:
     d, l1, l2 = _lane("D", "x"), _lane("L1", "y"), _lane("L2", "z")
     fan = FanDraft("f", ["t"], [Att(d, "foot")], [Att(l1, "head"), Att(l2, "head")])
@@ -148,7 +156,7 @@ def test_a_hub_at_a_lanes_foot_turns_to_stand_with_its_net_pin_toward_the_lane()
     d = _lane("D", "x")
     fan = FanDraft("f", ["t"], [Att(d, "foot")], [])
     deal(fan, [_thr("h#0")], {"h#0": _hub("h")}, "c:")
-    turn_foot_hub(fan, {"h": "s"})
+    turn_foot_hub(fan, {"h": "s"}, "R180")
     hub = d.cells[1]
     assert (hub.sym, hub.orient, hub.top_pin) == ("h", "R180", "s")
 
@@ -158,14 +166,14 @@ def test_a_leg_head_turns_to_have_its_facing_pin_on_top() -> None:
     leg = _lane("L", "x")
     fan = FanDraft("f", ["t"], [Att(_lane("D", "y"), "foot")], [Att(leg, "head")])
     deal(fan, [_thr("h#0", "x.n", "y.s")], {"h#0": _hub("h")}, "c:")
-    turn_foot_hub(fan, {"h": "s"})
+    turn_foot_hub(fan, {"h": "s"}, "R180")
     assert (leg.cells[0].orient, leg.cells[0].top_pin) == ("R180", "s")
 
 
 def test_a_through_end_of_a_net_that_becomes_a_cross_link_is_dealt_a_cell_and_the_link_keeps_it() -> None:
     """layout-0486: a net role places a symbol, it never withholds one; the terminal wired on one side stands on that pin."""
     r = read([elem("a"), elem("b"), free("h2")], [net("t", "a.s", "b.s", "h2.n")])
-    env = FanEnv({}, [], r.elems, r.syms, {})
+    env = FanEnv({}, [], r.elems, r.syms, {}, flip_turn="R180")
     _, links, _, _ = fans_of(r.ends_by_net, {}, env)
     assert [(k[0].split("#")[0], k[1]) for k in env.slot] == [("h2", "n")]
     assert len(env.lanes) == 1
@@ -177,11 +185,22 @@ def test_an_element_wired_to_a_cross_net_by_one_pin_and_a_fan_by_the_other_is_de
     syms = [elem("a"), elem("b"), free("h"), elem("src"), elem("l1"), elem("l2")]
     r = read(syms, [net("x", "a.s", "b.s", "h.s"), net("y", "src.s", "h.n", "l1.n", "l2.n")])
     slot = {("src@s", "s"): (_lane("S", "src"), "foot"), ("l1@n", "n"): (_lane("L1", "l1"), "head"), ("l2@n", "n"): (_lane("L2", "l2"), "head")}
-    env = FanEnv(slot, [], r.elems, r.syms, {})
+    env = FanEnv(slot, [], r.elems, r.syms, {}, flip_turn="R180")
     fans, links, _, _ = fans_of(r.ends_by_net, {}, env)
     lanes = {id(lane): lane for lane in (*env.lanes, *(v[0] for v in slot.values()))}
     standing = [c.sym for lane in lanes.values() for c in lane.cells]
     assert (len(links), len(fans), standing.count("h")) == (1, 1, 1)
+
+
+def test_a_standing_through_element_hangs_as_a_leg_from_a_net_that_uses_its_top_pin() -> None:
+    """SPLICE-LEG-ONE-ID: net x stands h by its bottom pin; net y meets h at the top pin of that lane, so y's fan hangs h below its trunk."""
+    syms = [elem("a"), elem("b"), free("h"), elem("src"), elem("l1"), elem("l2")]
+    r = read(syms, [net("x", "a.s", "b.s", "h.s"), net("y", "src.s", "h.n", "l1.n", "l2.n")])
+    slot = {("src@s", "s"): (_lane("S", "src"), "foot"), ("l1@n", "n"): (_lane("L1", "l1"), "head"), ("l2@n", "n"): (_lane("L2", "l2"), "head")}
+    env = FanEnv(slot, [], r.elems, r.syms, {}, flip_turn="R180")
+    (fan,), _, _, _ = fans_of(r.ends_by_net, {}, env)
+    assert [a.column for a in fan.legs] == ["L1", "L2", "c:h"]
+    assert [a.column for a in fan.drivers] == ["S"]
 
 
 def _salted_fans(salt: str) -> str:

@@ -51,7 +51,7 @@ def _units(model: Any) -> dict[str, Any]:
 def test_a_units_connector_items_are_its_own_never_a_nested_units() -> None:
     model = _model()
     units = _units(model)
-    outer = {items(model)[i].tag for i in unit_connector_items(model, units["demo-pin-outer"])}
-    inner = {items(model)[i].tag for i in unit_connector_items(model, units["demo-pin-inner"])}
+    outer = {getattr(items(model)[i].tag, "text", None) for i in unit_connector_items(model, units["demo-pin-outer"])}
+    inner = {getattr(items(model)[i].tag, "text", None) for i in unit_connector_items(model, units["demo-pin-inner"])}
     assert outer == {"X1"}
     assert inner == {"X7"}

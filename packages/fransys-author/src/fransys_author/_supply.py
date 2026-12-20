@@ -16,7 +16,7 @@ from .errors import AuthorError
 
 if TYPE_CHECKING:
     from .design import Scope
-    from .handles import Port
+    from .handles import Terminal
 
 _RAIL_FIELDS = 2  # a rail is (max_v, phase)
 
@@ -85,13 +85,17 @@ class SupplyScope:
         *,
         current: str,
         rails: Mapping[str, tuple[str | Decimal, int | None]],
-        pins: Sequence[Port] = (),
+        pins: Sequence[Terminal] = (),
     ) -> None:
         """Declare a supply system and its rails.
 
         `rails` maps potential to `(max_v, phase)`; `pins` are the ports they stand on.
         Raises `AuthorError` on a bad value, or on `name` declared twice here with other content.
         """
+        ids = [pin.id for pin in pins]
+        if len(set(ids)) != len(ids):
+            msg = f"supply {name!r} stands one pin as two rails; give each rail its own pin"
+            raise AuthorError(msg)
         key = scoped(self._prefix, "supply", name)
         if current not in ("ac", "dc"):
             msg = f"{current!r} is not a valid current; valid: ac, dc"

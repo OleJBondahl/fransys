@@ -17,6 +17,7 @@ from _factory import folded
 from _model_build_cover import cabinet_document
 from fransys_overview import html
 from fransys_overview._app import APP_JS
+from overview_look import LOOK
 from test_units_worked_example import _system_design
 
 from electrical_symbols import LIBRARY
@@ -39,12 +40,18 @@ def _built() -> tuple[Any, str]:
     parts = fransys_parts.load("demo_parts")
     design, _field1, _field2 = _system_design(parts)
     result = fr.build(parts, *_one_document_per_release(design.draft()))
-    expect_codes(result, "UNPRINTED_SET")
-    return result, html(result.model, lay_out_overview(result.model, LIBRARY)[0], text_height=8)
+    return result, html(result.model, lay_out_overview(result.model, LIBRARY)[0], look=LOOK)
+
+
+def _asked() -> tuple[Any, str]:
+    """The fold's value, its codes asserted where it is read: one ask, one build told, one EXPECT row."""
+    asked = _built()
+    expect_codes(asked[0], "UNPRINTED_SET")
+    return asked
 
 
 def _items() -> list[dict[str, Any]]:
-    found = re.search(r'id="overview-data">(.*?)</script>', _built()[1], re.DOTALL)
+    found = re.search(r'id="overview-data">(.*?)</script>', _asked()[1], re.DOTALL)
     assert found is not None
     return json.loads(found.group(1))["items"]
 
@@ -61,7 +68,7 @@ def test_an_item_drawn_on_a_page_links_to_it() -> None:
 
 def test_every_link_is_relative_and_names_a_file_the_same_write_produces() -> None:
     """A7: breaks if a link has a scheme, a `//` or a file `export_names` does not give."""
-    names = set(fr.export_names(_built()[0]).values())
+    names = set(fr.export_names(_asked()[0]).values())
     assert names
     for link in _links():
         assert _RELATIVE.match(link), link
@@ -73,7 +80,7 @@ def test_a_model_with_no_document_has_no_links() -> None:
     parts = fransys_parts.load("demo_parts")
     design, _field1, _field2 = _system_design(parts)
     model = fr.build(parts, design.draft()).model
-    page = html(model, lay_out_overview(model, LIBRARY)[0], text_height=8)
+    page = html(model, lay_out_overview(model, LIBRARY)[0], look=LOOK)
     assert "nameddest" not in page
 
 

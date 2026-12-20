@@ -1,7 +1,7 @@
 """The row shape of an open core: a spare, or a screen earthed at one end (CC7, model-0204)."""
 
 from fransys_model.kernel import Id, value
-from fransys_model.vocab.core import Item, Port
+from fransys_model.vocab.core import Item, Terminal
 
 
 @value
@@ -17,7 +17,7 @@ class OpenCoreRow:
     cable_designation: str
     index: int
     colour: str
-    at: Id[Port] | None
+    at: Id[Terminal] | None
     at_designation: str
     spare: bool
 

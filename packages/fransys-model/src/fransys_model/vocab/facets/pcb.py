@@ -6,11 +6,11 @@ from fransys_model.vocab.templates import Part
 
 @record(kind="facet.pcb", subject="subject", unique=True)
 class PcbFacet:
-    """Marks a `Part` as a board; a `Net` whose ports all sit under it needs no conductors.
+    """Marks a `Part` as a board; a `Node` whose ports all sit under it needs no conductors.
 
     Example: the harness board example `Part` (design/examples.md 11) carries
     `revision="B"`. Read by `validators.connectivity` (board-realised nets produce no
-    `NET_UNREALISED`).
+    `NODE_UNREALISED`).
     """
 
     id: Id[PcbFacet]

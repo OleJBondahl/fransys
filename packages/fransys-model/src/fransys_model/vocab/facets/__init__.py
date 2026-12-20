@@ -19,7 +19,7 @@ from .signal import SignalFacet
 from .supply import SupplyFacet
 from .terminal import TerminalFacet
 from .wire import WireFacet
-from .wire_row_hint import RowSpec, WireRowHint
+from .wire_row_hint import RowSpec, WireRowHint, WiringTable
 
 __all__ = [
     "AssignedDesignationFacet",
@@ -50,4 +50,5 @@ __all__ = [
     "TerminalFacet",
     "WireFacet",
     "WireRowHint",
+    "WiringTable",
 ]

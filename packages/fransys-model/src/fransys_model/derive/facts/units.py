@@ -1,23 +1,22 @@
 """Unit, board and harness membership (decisions model-0040 and model-0043).
 
 `units`, `unit_subtree`, `unit_items`, `standalone`, `boundary`, `item_chain`,
-`enclosing_boards`, `external`, `drawn_with`, `unit_own_roots`, `is_sole_unit_root`, `in_reading`,
-`cable_children`, `is_harness`, `crosses_unit`, `declared_unit` and `unit_encloses`, plus
+`enclosing_boards`, `external`, `unit_own_roots`, `is_sole_unit_root`, `in_reading`,
+`cable_children`, `is_harness`, `crosses_unit` and `unit_encloses`, plus
 `require`, the identity refusal that `derive.lookups` re-exports. The one home of the
 `Item.unit` and `Item.parent` reads. Every per-unit and per-item fact reads the per-model
 index of `derive.facts.unit_index`, built once per model digest (decision model-0067).
 """
 
 from itertools import islice
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.children import parent_item
-from fransys_model.derive.facts.unit_index import unit_index
+from fransys_model.derive.facts.unit_index import item_unit, require, unit_index
 from fransys_model.kernel import (
     DIGEST_CACHE_SIZE,
     Id,
     Model,
-    SchemaError,
     digest_cached,
     parent_chain,
 )
@@ -28,16 +27,6 @@ lazy from fransys_model.vocab.core import Function, Item, Unit
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-
-    from fransys_model.vocab.supply_system import SupplySystem
-
-
-def require[R](found: R | None, kind: str, target: Id[Any]) -> R:
-    """`found`, or the refusal every query gives for an identity id the model does not hold."""
-    if found is None:
-        msg = f"the id is not a {kind} of the model"
-        raise SchemaError(msg, kind=kind, record_id=target)
-    return found
 
 
 def units(model: Model) -> tuple[Id[Unit], ...]:
@@ -145,17 +134,6 @@ def external(model: Model, item: Id[Item]) -> bool:
     return item in unit_index(model).external_root
 
 
-def drawn_with(model: HasTables, item: Id[Item]) -> Id[Unit] | None:
-    """The unit whose document prints the by-others `item`: its own `drawn_with`, else its external root's.
-
-    `None` when none is set (the by-others item prints by its place, FED-SET-TO-SYSTEM).
-    """
-    all_items = items(model)
-    own = all_items[item].drawn_with
-    root = unit_index(model).external_root.get(item)
-    return own if own is not None or root is None else all_items[root].drawn_with
-
-
 def unit_own_roots(model: HasTables, unit: Id[Unit]) -> tuple[Id[Item], ...]:
     """`unit`'s own root items, in the items table's order: the one definition.
 
@@ -180,11 +158,10 @@ def is_sole_unit_root(model: HasTables, item: Id[Item]) -> bool:
     Raises:
         SchemaError: `item` is not an item of `model`.
     """
-    all_items = items(model)
-    found = require(all_items.get(item), "item", item)
-    if found.unit is None:
+    unit = item_unit(model, item)
+    if unit is None:
         return False
-    return unit_own_roots(model, found.unit) == (item,)
+    return unit_own_roots(model, unit) == (item,)
 
 
 def cable_children(model: Model, item: Id[Item]) -> tuple[Id[Item], ...]:
@@ -228,7 +205,7 @@ def in_unit_subtree(model: Model, item: Id[Item], unit: Id[Unit]) -> bool:
 
     An unknown `unit` is refused like `unit_subtree` refuses it.
     """
-    return items(model)[item].unit in unit_subtree(model, unit)
+    return item_unit(model, item) in unit_subtree(model, unit)
 
 
 def in_reading(model: Model, item: Id[Item], unit: Id[Unit] | None) -> bool:
@@ -238,7 +215,7 @@ def in_reading(model: Model, item: Id[Item], unit: Id[Unit] | None) -> bool:
     The one rule behind a cable's end order and rows.
     """
     if unit is None:
-        return items(model)[item].unit is not None
+        return item_unit(model, item) is not None
     return in_unit_subtree(model, item, unit)
 
 
@@ -248,13 +225,7 @@ def crosses_unit(model: HasTables, one: Id[Item], other: Id[Item]) -> bool:
     A sub-unit is a different unit from its parent, so a nested unit's item crosses against
     the parent's. An item in no unit differs from one in a unit, and equals another in none.
     """
-    all_items = items(model)
-    return all_items[one].unit != all_items[other].unit
-
-
-def declared_unit(declaration: Item | SupplySystem) -> Id[Unit] | None:
-    """The unit a record declares itself in (`Item.unit`, `SupplySystem.unit`); `None` for none."""
-    return declaration.unit
+    return item_unit(model, one) != item_unit(model, other)
 
 
 def unit_encloses(model: Model, outer: Id[Unit] | None, inner: Id[Unit] | None) -> bool:

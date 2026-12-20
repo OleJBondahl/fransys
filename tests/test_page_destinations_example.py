@@ -13,7 +13,7 @@ import pytest
 from pypdfium2 import raw
 from test_reader_order import _design_and_rest, _other_documents
 
-from fransys_model.derive import page_destination, pdf_page
+from fransys_model.derive import page_reference_text, pdf_page
 from fransys_model.layout import DrawingSet, Page, layout_of
 
 
@@ -68,8 +68,8 @@ def test_every_drawing_page_of_the_example_is_a_destination_landing_on_that_page
     pdf = pypdfium2.PdfDocument(pdf_path)
     try:
         for page in pages:
-            index = _landing(pdf, page_destination(result.model, page))
-            assert index is not None, page_destination(result.model, page)
+            index = _landing(pdf, page_reference_text(result.model, page))
+            assert index is not None, page_reference_text(result.model, page)
             assert index == pdf_page(result.model, page) - 1
     finally:
         pdf.close()

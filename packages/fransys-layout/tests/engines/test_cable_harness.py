@@ -24,13 +24,13 @@ from cable_models import lay as _lay
 from electrical_symbols import LIBRARY
 from fransys_layout.engines.cable.place import _widest, block_pitch, place_block
 from fransys_layout.engines.cable.read.facts import block_facts as block_facts_of
-from fransys_layout.engines.cable.values import CableFacts, CoreFacts, EndFacts, PinFacts
+from fransys_layout.engines.cable.read.values import CableFacts, CoreFacts, EndFacts, PinFacts
 from fransys_layout.geometry import WIRING_GRID, text_width_g
 from fransys_layout.symbols import text_room_on
 from fransys_model.derive.cable_drawing import block_cables, cable_heading
 from fransys_model.kernel import make_id
 from fransys_model.layout import sheet_format_of, tuning_of
-from fransys_model.vocab import Conductor, Item, Port
+from fransys_model.vocab import Conductor, Item, Terminal
 
 G = WIRING_GRID
 _CABLE, _MOTOR = "DEMO-CBL-4G1.5", "DEMO-MOTOR-4KW"
@@ -115,19 +115,6 @@ def _pair() -> SimpleNamespace:
 
 
 @folded
-def _lone() -> SimpleNamespace:
-    """A part-less harness holding one cable: the cable is the subject (model-0148)."""
-    parts, d = _design()
-    c1, g = d.location("C1", "Cabinet"), d.group("G", "Group")
-    harness = d.harness(designation="WH4", at=c1, group=g)
-    a, b = (d.item(_MOTOR, designation=tag, parent=harness, at=c1, group=g) for tag in ("A1", "B1"))
-    cable = d.cable(_CABLE, designation="W1", parent=harness, at=c1)
-    cable.core(1, a["U"], b["U"])
-    _, layout = _lay(parts, d)
-    return SimpleNamespace(layout=layout, harness=harness.id, cable=cable.id)
-
-
-@folded
 def _shared() -> SimpleNamespace:
     """Harness: W1 core 1 and W2 core 1 both land on -M1:U."""
     parts, d = _design()
@@ -161,25 +148,13 @@ def test_a_two_cable_harness_is_one_dashed_box_around_two_solid_ones():
     assert placed[0].cable == s.w1
     for box in cables:
         assert dash.x < box.x
-        assert box.x + box.width < dash.x + dash.width
+        assert box.x + box.w < dash.x + dash.w
         assert dash.y < box.y
-        assert box.y + box.height < dash.y + dash.height
-    assert all(a.x + a.width < b.x for a, b in pairwise(cables))
+        assert box.y + box.h < dash.y + dash.h
+    assert all(a.x + a.w < b.x for a, b in pairwise(cables))
     assert head.subject == s.harness
-    assert head.width >= dash.x + dash.width
-    assert head.height >= dash.y + dash.height
-
-
-def test_a_lone_cable_harness_has_a_cable_block_and_no_dashed_box():
-    """The part-less one-cable harness is its cable; no HARNESS box.
-
-    Probe: draw the dashed box for every harness.
-    """
-    s = _lone()
-    assert _block(s.layout, s.harness) is None
-    block = _block(s.layout, s.cable)
-    assert block.harness is None
-    assert len(block.boxes) == 1
+    assert head.width >= dash.x + dash.w
+    assert head.height >= dash.y + dash.h
 
 
 def test_two_cables_landing_on_one_end_draw_one_end_box_with_every_pin_landed():
@@ -205,9 +180,11 @@ def test_harness_block_geometry_is_clean():
         assert_no_shared_stretch(runs)
         for placed in block.boxes:
             box = placed.box
-            assert_outside_the_box(runs, (box.x, box.y, box.width, box.height))
-        for record in (block.harness, *(p.box for p in block.boxes), *block.ends):
-            assert all(v % G == 0 for v in (record.x, record.y, record.width, record.height))
+            assert_outside_the_box(runs, (box.x, box.y, box.w, box.h))
+        for box in (block.harness, *(p.box for p in block.boxes)):
+            assert all(v % G == 0 for v in (box.x, box.y, box.w, box.h))
+        for end in block.ends:
+            assert all(v % G == 0 for v in (end.x, end.y, end.width, end.height))
 
 
 def test_a_daisy_chain_draws_with_its_middle_end_below():
@@ -248,7 +225,7 @@ def test_a_short_cable_box_grows_the_pitch_until_its_heading_fits():
     for placed in head.boxes:
         heading = cable_heading(s.frozen, cables[placed.cable])
         wide = text_width_g(heading, height=text_room_on(s.frozen, sheet_format_of(s.frozen, None), LIBRARY)) + 2 * tuning.marker_padding
-        assert placed.box.width >= wide
+        assert placed.box.w >= wide
     assert cable_heading(s.frozen, cables[s.w1]).endswith("5000 mm")
     plain = block_pitch(_widest(block_facts_of(s.frozen, s.harness, None, LIBRARY)))
     assert head.pitch > plain
@@ -288,7 +265,7 @@ def test_a_pin_two_cores_land_on_is_a_cell_two_places_wide_with_a_core_in_each()
 
 def _two_cable_facts(*, interleaved: bool):
     """Two cables over one bottom end; with `interleaved`, cable B stands between A's columns."""
-    ids = [make_id(Port, (f"p{n}",)) for n in range(6)]
+    ids = [make_id(Terminal, (f"p{n}",)) for n in range(6)]
     owner = [make_id(Item, (n,)) for n in ("t1", "t2", "b")]
 
     wires = [(1, 0, 3), (2, 2 if interleaved else 1, 4), (3, 1 if interleaved else 2, 5)]

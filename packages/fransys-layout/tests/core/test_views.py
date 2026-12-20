@@ -36,7 +36,7 @@ def _planted() -> Sym:
     base = views_of(box, box, box, pins, ("R0",), row_footprint=box)
     return Sym(
         "U", None, "", {"": Size(16, 8)}, pins, (("a",), ("b",)),
-        views=frozendict({**base, "R90": R90})     )  # fmt: skip
+        views=frozendict({**base, "R90": R90}), rank=0     )  # fmt: skip
 
 
 def test_the_placed_cell_is_the_r90_view_moved_and_nothing_else() -> None:
@@ -54,7 +54,7 @@ def test_the_readers_pick_the_r90_view_not_a_turn_of_r0() -> None:
     assert cell_footprint(replace(sym, row_group="g"), CELL) == R90.row_footprint
     assert pin_xy(sym, CELL, "b") == (-4, 9)
     assert cell_anchor(sym, CELL) == (33, 7)
-    assert hard_soft(sym, CELL, tag_stagger=True)[0] == Box(1, 4, 50, 12)
+    assert hard_soft(sym, CELL)[0] == Box(1, 4, 50, 12)
 
 
 def test_a_missing_view_is_refused_naming_the_symbol() -> None:

@@ -10,14 +10,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from electrical_symbols import MARKER_FACING
-from fransys_layout.core import LONE_KINDS, stub_views
+from fransys_layout.core import LONE_KINDS, stub_bundles, stub_views
 from fransys_model.derive import stub_far, stub_texts
 from fransys_model.kernel import make_id
 from fransys_model.layout import LinkMarker, MarkerPair, MarkerSide, Side, StarKind
 
 from .placement_ids import pin_names, pin_ports, symbol_ids
 from .placement_kit import refuse
-from .placement_markers import ARROW, marker_boxes_value, tag_boxes_value
+from .placement_markers import marker_boxes_value, tag_boxes_value
 from .placement_views import marker_boxes
 from .write_pages import STAMP
 from .write_stubs import far_port
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from fransys_layout.core import Box, Marker, MarkerBoxes, Orientation, PinRef
     from fransys_model.kernel import Id, Model
     from fransys_model.layout import Page
-    from fransys_model.vocab import Item, Port, Unit
+    from fransys_model.vocab import Item, Terminal, Unit
 
     from .placement_kit import SymbolKit
     from .placement_markers import Boxes, StubLines, StubTable
@@ -77,9 +77,9 @@ def _star(count: int, index: int) -> StarKind | None:
     return StarKind.REF if index == 0 else StarKind.BRANCH
 
 
-def _ports(model: Model, kit: SymbolKit) -> dict[object, Id[Port]]:
+def _ports(model: Model, kit: SymbolKit) -> dict[object, Id[Terminal]]:
     """The model port that each symbol pin draws, the lowest where several do."""
-    found: dict[object, Id[Port]] = {}
+    found: dict[object, Id[Terminal]] = {}
     for port, pin in pin_names(model, kit, symbol_ids(model, kit)).items():
         if pin not in found or port < found[pin]:
             found[pin] = port
@@ -91,8 +91,8 @@ class _Ctx:
     """What a marker record reads: the model, the pin ports, the pages, the box sizes, the stamp, the set's unit and library."""
 
     model: Model
-    ports: Mapping[object, Id[Port]]
-    pin_ports: Mapping[PinRef, Sequence[Id[Port]]]
+    ports: Mapping[object, Id[Terminal]]
+    pin_ports: Mapping[PinRef, Sequence[Id[Terminal]]]
     pages: Mapping[int, Page]
     number: int
     fit: tuple[Boxes, StubLines, StubTable]
@@ -100,12 +100,12 @@ class _Ctx:
     printed: tuple[Id[Unit] | None, Library]
 
 
-def _ends(ctx: _Ctx, marker: Marker) -> tuple[tuple[Id[Port], Id[Port], Id[Item] | None], ...]:
+def _ends(ctx: _Ctx, marker: Marker) -> tuple[tuple[Id[Terminal], Id[Terminal], Id[Item] | None], ...]:
     """The `(port, far, carrier)` of every conductor the marker ends: each far pin in `marker.far`, read at its pin or one it also stands for."""
     near = [ctx.pin_ports.get(pin, ()) for pin in (marker.end, *marker.also)]
     if not marker.far:
         return (far_port(ctx.model, near[0]),)
-    found: list[tuple[Id[Port], Id[Port], Id[Item] | None]] = []
+    found: list[tuple[Id[Terminal], Id[Terminal], Id[Item] | None]] = []
     for far in marker.far:
         ends = next((e for ports in near if (e := stub_far(ctx.model, ports, ctx.pin_ports.get(far, ())))), ())
         if not ends:
@@ -119,13 +119,13 @@ def _stub_views(fit: tuple[Boxes, StubLines, StubTable], marker: Marker) -> Mapp
     return stub_views(fit[1], fit[2], marker.end, marker.also, marker.far)
 
 
-def _views(ctx: _Ctx, marker: Marker, kind: str, ends: Sequence[tuple[Id[Port], Id[Port], Id[Item] | None]]) -> Mapping[Orientation, Box]:
+def _views(ctx: _Ctx, marker: Marker, kind: str, ends: Sequence[tuple[Id[Terminal], Id[Terminal], Id[Item] | None]]) -> Mapping[Orientation, Box]:
     """The boxes a record is written with: a lone stub's are the lines it prints for `ends`, measured."""
     if kind in LONE_KINDS:
         unit, library = ctx.printed
         return marker_boxes(library, "\n".join(stub_texts(ctx.model, unit, ends, north=False)))
     boxes = ctx.tags[marker.lines] if marker.lines else ctx.fit[0].get((marker.end, kind)) or ctx.fit[0][None, kind]  # a tag has its line count's box
-    return boxes.drawn if kind == ARROW else _stub_views(ctx.fit, marker) or boxes.footprint
+    return _stub_views(ctx.fit, marker) or boxes.drawn
 
 
 def _record(
@@ -177,7 +177,7 @@ def link_markers(w: Written) -> tuple[LinkMarker, ...]:
     model, kit, pages, library, unit = w.model, w.kit, w.pages, w.library, w.within
     markers = w.layout.annotations.markers
     pins = pin_ports(model, kit)
-    fit = marker_boxes_value(model, kit, (unit, library), {p for m in markers for p in (m.end, *m.also)}, [[m.end, *m.also] for m in markers])
+    fit = marker_boxes_value(model, kit, (unit, library), {p for m in markers for p in (m.end, *m.also)}, stub_bundles(w.problem))
     tags = tag_boxes_value(model, kit, (unit, library), max((m.lines for m in markers), default=0))[1]
     ctx = _Ctx(model, _ports(model, kit), pins, pages, w.owner.number, fit, tags, (unit, library))
     keys = marker_keys(markers, w.owner.number)

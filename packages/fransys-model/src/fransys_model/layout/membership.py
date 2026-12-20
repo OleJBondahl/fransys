@@ -5,7 +5,7 @@ The facade's switches write it; no pass writes it yet. It holds no coordinate an
 
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record, value
 from fransys_model.vocab.connectivity import Conductor
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.core import Function, Item, Terminal
 
 from .enums import Shown
 from .order import holder_of
@@ -46,7 +46,7 @@ class Membership:
     page: Id[Page] | None
     sheet: Id[LayoutSheet] | None
     function: Id[Function] | None
-    port: Id[Port] | None
+    port: Id[Terminal] | None
     conductor: Id[Conductor] | None
     item: Id[Item] | None
     rank: int

@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 from fransys_model.derive import revision_rows
 
 from ._geometry import document_heading, document_release
-from ._markdown import BulletList, NumberedList, Paragraph, Run, parse, to_typst
+from ._markdown import BulletList, NumberedList, Paragraph, Run, parse
+from ._markdown_typst import to_typst
 from ._sizes import rule_of
 from ._typst import literal
 
@@ -62,10 +63,11 @@ def cover_page(
     record: DocumentRow,
     headers: tuple[str, ...],
     description_mm: float,
+    gap_mm: float,
 ) -> str:
     """The cover page: the heading and text, then the revision table."""
     heading = f"#heading(level: 1, text({literal(document_heading(model, record))}))"
-    body = to_typst(_flatten_lists(parse(record.cover)))
+    body = to_typst(_flatten_lists(parse(record.cover)), rule_of(model))
     # `align(center, [...])`, the two-argument call, not the `align(center)[...]` trailing-block
     # sugar: confirmed by compiling both -- they lay out identically (the heading flush at the
     # margin box's own top, no extra gap), but the sugar's literal text collides with
@@ -87,14 +89,14 @@ def cover_page(
             "#context layout(size => {",
             "  let tall = measure(block(width: size.width, fr-cover)).height + measure(block(width: size.width, fr-table)).height",
             "  fr-cover",
-            "  v(if tall <= size.height { 1fr } else { 5mm })",
+            f"  v(if tall <= size.height {{ 1fr }} else {{ {gap_mm:g}mm }})",
             "  align(center, fr-table)",
             "})",
         ]
     )
 
 
-def notes_page(notes: str, heading_word: str) -> str:
-    """The notes page: the `notes` word as heading, then the notes text."""
+def notes_page(notes: str, heading_word: str, rule: str) -> str:
+    """The notes page: the `notes` word as heading, then the notes text; `rule` is a table's stroke width."""
     heading = f"#heading(level: 1, text({literal(heading_word)}))"
-    return "\n".join([heading, to_typst(parse(notes))])
+    return "\n".join([heading, to_typst(parse(notes), rule)])

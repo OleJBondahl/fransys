@@ -35,7 +35,7 @@ def _wires(model) -> list[Any]:
 
 
 def _tag(model, function) -> str:
-    return str(items(model)[functions(model)[function].item].tag)
+    return str(getattr(items(model)[functions(model)[function].item].tag, "text", ""))
 
 
 def _pdf_pages(tmp_path: Path) -> int:
@@ -65,7 +65,7 @@ def test_the_card_gives_no_net_not_drawn_for_its_unused_pins() -> None:
     result = built(*card_case_drafts(_CHANNELS))
     lone = [p for p in physical_nets(result.model) if len(p.ports) == 1]
     assert len(lone) > 0
-    assert [f for f in fr.check(result) if f.code == "NET_NOT_DRAWN"] == []
+    assert [f for f in fr.check(result) if f.code == "NODE_NOT_DRAWN"] == []
 
 
 def test_every_coil_stands_at_the_x_of_its_wire() -> None:

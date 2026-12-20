@@ -10,6 +10,7 @@ from typing import Any
 
 from cabinet import build_cabinet
 from fransys_overview import html
+from overview_look import LOOK
 from root_library import freeze
 
 from electrical_symbols import LIBRARY
@@ -18,7 +19,7 @@ from fransys_model.derive import signal_lens
 
 
 def _page_lens(model: Any) -> list[dict[str, Any]]:
-    text = html(model, lay_out_overview(model, LIBRARY)[0], text_height=8)
+    text = html(model, lay_out_overview(model, LIBRARY)[0], look=LOOK)
     found = re.search(r'id="overview-data">(.*?)</script>', text, re.DOTALL)
     assert found is not None
     return json.loads(found.group(1))["lens"]

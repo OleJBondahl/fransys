@@ -56,7 +56,7 @@ def test_a_fan_in_onto_a_bridged_fuse_terminal_builds(tmp_path: Path) -> None:
 
 
 def _turns_back(route: list[Pt], start: DrawnSymbol, stands: list[DrawnSymbol]) -> bool:
-    """NO-180-ROUTE: the route leaves `start` by the other pin than its one wired lead (a stand-served pin is no wire), or returns to its lane."""
+    """LEAD-STRAIGHT: the route leaves `start` by the other pin than its one wired lead (a stand-served pin is no wire), or returns to its lane."""
     box = start.outline
     assert box is not None
     stood = {

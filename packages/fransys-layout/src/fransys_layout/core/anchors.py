@@ -13,8 +13,8 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, NamedTuple
 
 from .annex import text_keeps
-from .clearance import Keep, clear
-from .geometry import marker_box, overlaps, shift, union
+from .clearance import Keep, KeepKind, room
+from .geometry import contains, marker_box, overlaps, shift, union
 from .hang_levels import raised
 from .hangings import hung_keeps
 from .outline import outline_keeps
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
     from .annex_values import AnnexBox
     from .hangings import Hanging
-    from .outputs import Marker, Outline, PagePlacement, Placed, Placement
+    from .outputs import Marker, Outline, PagePlacement, Placed, Placements
     from .sym_values import Sym, Turned
     from .values import Anchor, Options, Orientation, PlacementProblem, Pose
 
@@ -37,10 +37,6 @@ __all__ = ("anchor_misses", "anchor_pages", "reserved")
 def _frame(problem: PlacementProblem, options: Options) -> Box:
     m = options.margin
     return Box(m.w, m.h, problem.area.w - 2 * m.w, problem.area.h - 2 * m.h)
-
-
-def _inside(box: Box, frame: Box) -> bool:
-    return frame.x <= box.x and frame.y <= box.y and box.x + box.w <= frame.x + frame.w and box.y + box.h <= frame.y + frame.h
 
 
 def _poses(anchor: Anchor, side: str) -> list[Pose]:
@@ -84,25 +80,25 @@ def _index(sym: Sym, pin: str) -> int:
 
 def _marker_keeps(page: int, markers: Sequence[Marker], options: Options) -> tuple[Keep, ...]:
     """The page's marker boxes as keeps (TRUNK-CLEAR item 3a)."""
-    return tuple(Keep("", marker_box(m, options, drawn=True), "marker", m.end.sym, m.net, (m.x, m.y)) for m in markers if m.page == page)
+    return tuple(Keep("", marker_box(m, options, drawn=True), KeepKind.MARKER, m.end.sym, m.net, (m.x, m.y)) for m in markers if m.page == page)
 
 
 def _anchor_keeps(page: int, anchored: Sequence[Anchored], net_of: Mapping[PinRef, str]) -> tuple[Keep, ...]:
     """The page's anchor outlines as keeps, each with the net of its pin."""
-    return tuple(Keep("", o.outline, "anchor", o.sym, net_of.get(PinRef(o.sym, o.pin)), o.port) for o in anchored if o.page == page)
+    return tuple(Keep("", o.outline, KeepKind.ANCHOR, o.sym, net_of.get(PinRef(o.sym, o.pin)), o.port) for o in anchored if o.page == page)
 
 
 #: The kinds each reader of a page's keeps takes, in its order (TP1): the router's obstacles, a label's besides those, a marker's, an anchor's.
-ROUTED = ("marker", "anchor", "hanging")
-HELD = ("keepout", "body", "outline")
-MARKED = ("wire", "text", "hanging", "outline", "anchor", "keepout")
-ANCHORED = ("body", "pin", "outline", "marker", "anchor")
+ROUTED = (KeepKind.MARKER, KeepKind.ANCHOR, KeepKind.HANGING)
+HELD = (KeepKind.KEEPOUT, KeepKind.BODY, KeepKind.OUTLINE)
+MARKED = (KeepKind.WIRE, KeepKind.TEXT, KeepKind.HANGING, KeepKind.OUTLINE, KeepKind.ANCHOR, KeepKind.KEEPOUT)
+ANCHORED = (KeepKind.BODY, KeepKind.PIN, KeepKind.OUTLINE, KeepKind.MARKER, KeepKind.ANCHOR)
 
 
 def wire_keeps(wires: Iterable[Wire]) -> tuple[Keep, ...]:
     """One keep per wire segment, its true extent, owned by its net (R872, R1007)."""
     return tuple(
-        Keep("", Box(min(ax, bx), min(ay, by), abs(bx - ax), abs(by - ay)), "wire", w.net, None, None, (w.points[0], w.points[-1]))
+        Keep("", Box(min(ax, bx), min(ay, by), abs(bx - ax), abs(by - ay)), KeepKind.WIRE, w.net, None, None, (w.points[0], w.points[-1]))
         for w in wires
         for (ax, ay), (bx, by) in pairwise(w.points)
     )
@@ -118,24 +114,26 @@ class Stood(NamedTuple):
     labels: Iterable[AnnexBox] = ()
 
 
-def page_keeps(page: PagePlacement, stood: Stood, problem: PlacementProblem, options: Options, kinds: Sequence[str] = ROUTED) -> tuple[Keep, ...]:
+def page_keeps(
+    page: PagePlacement, stood: Stood, problem: PlacementProblem, options: Options, kinds: Sequence[KeepKind] = ROUTED
+) -> tuple[Keep, ...]:
     """The boxes a page holds, as keeps in the order of `kinds`: the one ledger every placer of a text, a marker, an anchor and a wire reads (TP1).
 
     A placer passes the kinds it keeps clear of: the router `ROUTED` (a wire crosses a frame), a marker its own frame by `own`.
     `keepout` is each symbol's slot ink (TP4); `outline` the frame edges and titles (TP3).
     """
-    net_of = {ref: n.id for n in problem.nets for ref in n.pins} if "anchor" in kinds else {}
+    net_of = {ref: n.id for n in problem.nets for ref in n.pins} if KeepKind.ANCHOR in kinds else {}
     ledger = {
-        "marker": lambda: _marker_keeps(page.page, stood.markers, options),
-        "anchor": lambda: _anchor_keeps(page.page, stood.anchored, net_of),
-        "hanging": lambda: hung_keeps(page.hangings),
-        "footprint": lambda: tuple(Keep("", p.footprint, "footprint", p.sym) for p in page.placed),
-        "body": lambda: tuple(Keep("", p.body, "body", p.sym) for p in page.placed),
-        "keepout": lambda: tuple(Keep("", p.keepout, "keepout", p.sym) for p in page.placed if p.keepout is not None),
-        "pin": lambda: tuple(Keep("", Box(xy.x, xy.y, 0, 0), "pin", p.sym) for p in page.placed for xy in p.pin_xy),
-        "outline": lambda: outline_keeps(stood.outlines, options.outline, page.page),
-        "wire": lambda: wire_keeps(stood.wires),
-        "text": lambda: text_keeps(stood.labels),
+        KeepKind.MARKER: lambda: _marker_keeps(page.page, stood.markers, options),
+        KeepKind.ANCHOR: lambda: _anchor_keeps(page.page, stood.anchored, net_of),
+        KeepKind.HANGING: lambda: hung_keeps(page.hangings),
+        KeepKind.FOOTPRINT: lambda: tuple(Keep("", p.footprint, KeepKind.FOOTPRINT, p.sym) for p in page.placed),
+        KeepKind.BODY: lambda: tuple(Keep("", p.body, KeepKind.BODY, p.sym) for p in page.placed),
+        KeepKind.KEEPOUT: lambda: tuple(Keep("", p.keepout, KeepKind.KEEPOUT, p.sym) for p in page.placed if p.keepout is not None),
+        KeepKind.PIN: lambda: tuple(Keep("", Box(xy.x, xy.y, 0, 0), KeepKind.PIN, p.sym) for p in page.placed for xy in p.pin_xy),
+        KeepKind.OUTLINE: lambda: outline_keeps(stood.outlines, options.outline, page.page),
+        KeepKind.WIRE: lambda: wire_keeps(stood.wires),
+        KeepKind.TEXT: lambda: text_keeps(stood.labels),
     }
     return tuple(k for kind in kinds for k in ledger[kind]())
 
@@ -145,7 +143,7 @@ def _fit(poses: Sequence[Pose], pin: tuple[int, int], taken: Sequence[Keep], fra
     """The first pose inside the frame meeting no keep in `taken`: the page's bodies, pins, frames, markers and the outlines posed before."""
     for pose in poses:
         box = shift(pose.outline, *pin)
-        if _inside(box, frame) and not clear(box, taken, {}, edge="open"):
+        if contains(frame, box) and not room(box, taken, edge="open"):
             return pose
     return None
 
@@ -208,6 +206,7 @@ def _fold_one(sym: Sym, item: tuple[str, str, Orientation, Hanging], box: Box) -
 def folded(
     syms: Mapping[str, Sym],
     hangings: Mapping[tuple[str, str, Orientation], Sequence[Hanging]],
+    grid: int,
     anchors: Sequence[Anchor] = (),
 ) -> dict[str, Sym]:
     """`syms` whose views also hold the page's hangings at their pins (H4); poses are not fixed.
@@ -216,7 +215,7 @@ def folded(
     """
     out = dict(syms)
     for items in _flags(hangings).values():
-        boxes = raised([(_pin_x(syms, i), i[3]) for i in items])
+        boxes = raised([(_pin_x(syms, i), i[3]) for i in items], grid)
         for item, box in zip(items, boxes, strict=True):
             out[item[0]] = _fold_one(out[item[0]], item, box)
     return _anchored(out, anchors)
@@ -264,7 +263,7 @@ def _posed(a: Anchor, page: PagePlacement, at: Placed, pose: Pose) -> Anchored:
 
 
 def anchor_pages(
-    placement: Placement,
+    placement: Placements,
     problem: PlacementProblem,
     options: Options,
 ) -> tuple[tuple[Anchored, ...], tuple[Finding, ...]]:
@@ -301,11 +300,11 @@ def _hits(item: Anchored, page: PagePlacement, others: Sequence[Anchored], frame
     hit = [p.sym for p in page.placed if overlaps(box, p.body)]
     hit += [o.sym + "/" + o.pin for o in others if o is not item and overlaps(box, o.outline)]
     hit += ["trunk"] * _on_trunk(page, item.port, step)
-    return hit if _inside(box, frame) else [*hit, "frame"]
+    return hit if contains(frame, box) else [*hit, "frame"]
 
 
 def anchor_misses(
-    placement: Placement,
+    placement: Placements,
     anchored: tuple[Anchored, ...],
     problem: PlacementProblem,
     options: Options,
@@ -319,7 +318,7 @@ def anchor_misses(
         marks = _marker_keeps(pg.page, markers, options)
         for item in mine:
             hit = _hits(item, pg, mine, frame, options.wiring_grid)
-            hit += ["marker"] * bool(clear(item.outline, marks, {}, edge="open"))
+            hit += ["marker"] * bool(room(item.outline, marks, edge="open"))
             if hit:
                 out.append((item, hit))
     return tuple(out)

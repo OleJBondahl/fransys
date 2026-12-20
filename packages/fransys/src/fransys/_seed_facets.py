@@ -6,6 +6,7 @@ Derive holds the rows; this module is the facade's half: ids, keys and origins, 
 from typing import TYPE_CHECKING, Any
 
 from fransys_model.kernel import Id, make_id, require_origin
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import (
     AssignedDesignationFacet,
     AssignedUnitTagFacet,
@@ -25,7 +26,7 @@ def assigned_facets(model: Model, rows: tuple[AssignedSeed, ...], origins: dict[
     for row in rows:
         key = (*row.key, "assigned_designation")
         facet_id = make_id(AssignedDesignationFacet, key)
-        seeded.append(AssignedDesignationFacet(id=facet_id, key=key, subject=row.item, text=row.text))
+        seeded.append(AssignedDesignationFacet(id=facet_id, key=key, subject=row.item, level=level_of(Aspect.PRODUCT, row.text)))
         origins[facet_id] = require_origin(model.origins, row.item)
     return seeded
 
@@ -36,7 +37,7 @@ def tag_facets(model: Model, rows: tuple[UnitTagSeed, ...], origins: dict[Id[Any
     for row in rows:
         key = (*row.key, "assigned_unit_tag")
         facet_id = make_id(AssignedUnitTagFacet, key)
-        seeded.append(AssignedUnitTagFacet(id=facet_id, key=key, subject=row.instance, text=row.text))
+        seeded.append(AssignedUnitTagFacet(id=facet_id, key=key, subject=row.instance, level=level_of(Aspect.PRODUCT, row.text)))
         origins[facet_id] = require_origin(model.origins, row.instance)
     return seeded
 
@@ -59,7 +60,7 @@ def reserved_facets(
                 subject=release_record.id,
                 scope=row.scope,
                 code=row.code,
-                text=row.text,
+                level=level_of(Aspect.PRODUCT, row.text),
             )
         )
         origins[facet_id] = require_origin(model.origins, release_record.id)

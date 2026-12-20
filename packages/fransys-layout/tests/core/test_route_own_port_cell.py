@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from fransys_layout.core import Box, PinRef
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.occupancy import Occupancy
 from fransys_layout.core.outputs import PinXY, Placed
 from fransys_layout.core.route import _mark_fixed
@@ -52,7 +52,7 @@ def test_a_foreign_net_is_blocked_from_the_pin_cell() -> None:
     assert _path(PIN, frozenset({"t"}))[1] is None
 
 
-MARK = Keep("", Box(64, 24, 48, 48), "marker", "s", "x", PIN8)  # same cells as BODY
+MARK = Keep("", Box(64, 24, 48, 48), KeepKind.MARKER, "s", "x", PIN8)  # same cells as BODY
 ENV_MARK = replace(ENV0, placed={}, obstacles=(MARK,))
 
 

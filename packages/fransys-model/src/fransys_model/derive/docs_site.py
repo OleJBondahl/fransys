@@ -6,7 +6,7 @@ a docstring, a guide banner or a finding, is built here.
 
 __all__ = ["OFFLINE_NOTE", "SITE_URL", "finding_url", "version_url"]
 
-SITE_URL = "https://olejbondahl.github.io/fransys/"
+SITE_URL = "https://fransys.bondahl.no/"
 
 OFFLINE_NOTE = (
     f"> Offline copy. Read the official docs for your version at {SITE_URL}X.Y.Z/ "

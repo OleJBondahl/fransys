@@ -1,29 +1,19 @@
-"""The row shapes of `derive.connector_pin_views` and `derive.connector_pin_mates` (model-0199)."""
+"""The row shape of `derive.connector_pin_views` (model-0199)."""
 
 from fransys_model.kernel import Id, value
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.core import Function, Item, Terminal
 
 
 @value
 class PinView:
     """One pin of a connector function, drawn as a view of its own.
 
-    `gender`: the connector facet's, `""` without one. `mate`: the equal-named pin of the mated
-    connector, `None` without. `drawn`: the pin is kept.
+    `gender`: the connector facet's, `""` without one. `drawn`: the pin is kept.
     """
 
-    port: Id[Port]
+    port: Id[Terminal]
     function: Id[Function]
     item: Id[Item]
     name: str
     gender: str
-    mate: Id[Port] | None
     drawn: bool
-
-
-@value
-class PinMate:
-    """Two equal-named pins of mated connectors: the upper (plug) side and the lower."""
-
-    upper: Id[Port]
-    lower: Id[Port]

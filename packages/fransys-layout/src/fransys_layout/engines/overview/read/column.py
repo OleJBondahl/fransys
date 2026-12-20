@@ -9,7 +9,7 @@ from fransys_model.derive import strip_view
 from fransys_model.layout import BoxKey, OverviewRef, OverviewRefKind
 lazy from fransys_layout.engines.overview.read.values import BoxSpec, Ident, LineSpec
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Unit
+lazy from fransys_model.vocab import Unit
 
 
 def _left(lines: tuple[LineSpec, ...], column: frozenset[Ident]) -> tuple[Ident, ...]:

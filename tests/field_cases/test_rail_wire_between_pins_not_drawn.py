@@ -11,7 +11,7 @@ from _model_build_cover import unit_document
 from fransys.colours import BU, WH
 
 from fransys_model.layout import PowerSymbol, layout_of
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 
 def _finish(d, cab) -> fr.BuildResult:
@@ -45,7 +45,7 @@ def _pump() -> fr.BuildResult:
     with d.group("G", "Group"):
         overload = d.device("F1", "DEMO-OVERLOAD-A2")
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
-        zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("G", 2, bridged=True, rail=True)
+        zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("G", 2, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         fr.series(overload.a2["A2"], zero[1].outer, wire=(BU, 0.5))
     return _finish(d, cab)
@@ -66,7 +66,7 @@ def board():
 
 def _named(model, symbol: str) -> set[str]:
     found = layout_of(model, PowerSymbol).values()
-    return {ports(model)[s.port].name for s in found if s.symbol == symbol}
+    return {terminals(model)[s.port].name for s in found if s.symbol == symbol}
 
 
 def test_each_rail_pin_draws_its_symbol_and_no_wire_joins_two_of_them(board) -> None:

@@ -7,9 +7,9 @@ lazy from collections.abc import Callable
 from fransys_author._draft_view import draft_view
 from fransys_author._power import SeriesPower
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port, Terminal
+from fransys_author.handles import Terminal, TerminalBlock
 from fransys_author.surface._bare import bare_series
-from fransys_author.surface._carry import refuse_carried, series_name
+from fransys_author.surface._carry import refuse_carried, refuse_repeated, series_name
 from fransys_author.surface._channels import take_channels
 from fransys_author.surface._detail_rows import hint_maker
 from fransys_author.surface._ends import Parallel, branches, width_of
@@ -32,9 +32,7 @@ if TYPE_CHECKING:
     from fransys_author.surface._potential import Hop, PortId
     from fransys_author.wiring import Wiring
 
-type _Maker = Callable[[Port, Port, int], Callable[..., None]]  # the pole is the pair's index
-
-_MINIMUM = 2
+type _Maker = Callable[[Terminal, Terminal, int], Callable[..., None]]  # the pole is the pair's index
 
 
 def _supply_width(design: Ledger, supply: _Rails, after: tuple[object, ...]) -> int:
@@ -81,13 +79,13 @@ def _width(design: Ledger, elements: tuple[object, ...]) -> int:
     raise AuthorError(msg)
 
 
-def _faces_other_unit(design: Ledger, strip: Terminal, around: tuple[object, ...]) -> bool:
+def _faces_other_unit(design: Ledger, strip: TerminalBlock, around: tuple[object, ...]) -> bool:
     """Whether `strip`, the end of a series, is wired to a pin or terminal of another unit than its own (R1507)."""
     before, after = around
     other = after if before is None else before if after is None else None
-    if isinstance(other, Terminal):
+    if isinstance(other, TerminalBlock):
         item = other.id
-    elif isinstance(other, Port):
+    elif isinstance(other, Terminal):
         item = item_of_port(draft_view(design._engine._design._draft), other.id)
     else:
         return False
@@ -100,13 +98,13 @@ def _entered(design: Ledger, found: list[Ends], element: object, around: tuple[o
     A unit's strip seen from outside, at either end of a series, lands outer. Any other strip
     that starts a series leaves inward, and one after a cable is entered from its outer side.
     """
-    if not (isinstance(element, Terminal) or (isinstance(element, SeriesPart) and element._enters_from_field)):
+    if not (isinstance(element, TerminalBlock) or (isinstance(element, SeriesPart) and element._enters_from_field)):
         return found
     before, after = around
     flipped = [Ends(e.load, e.line, e.pe) for e in found]
-    if isinstance(element, Terminal) and _faces_other_unit(design, element, around):
+    if isinstance(element, TerminalBlock) and _faces_other_unit(design, element, around):
         return found if before is None else flipped
-    if isinstance(element, TerminalStrip | Terminal) and is_unit_strip(element, design):
+    if isinstance(element, TerminalStrip | TerminalBlock) and is_unit_strip(element, design):
         if before is None and not isinstance(after, SeriesBridge):
             return found
         if after is None and not isinstance(before, SeriesBridge):
@@ -124,30 +122,36 @@ def _refuse_shorts(element: object, width: int, before: Ends | None) -> None:
         refuse_lone_tied_poles(element, width, before)
 
 
+def _plain_ends(design: Ledger, element: object, width: int, around: tuple[object, object], *, at_edge: bool) -> list[Ends]:
+    """The ends of a plain element; a bridged run at either end of the series takes one free side."""
+    edge = element._edge_ends(design, width) if at_edge and isinstance(element, TerminalStrip) else None
+    return _entered(design, branches(design, element, width) if edge is None else [edge], element, around)
+
+
 def _resolve(design: Ledger, elements: tuple[object, ...], width: int) -> list[list[Ends]]:
     """The ends of every element; a bridge has none and needs a plain element on each side."""
     only_last(design._pairing_facts, elements)
-    refuse_carried(design, tuple(e for e in elements if isinstance(e, Port)))
+    refuse_repeated(elements)
+    refuse_carried(design, tuple(e for e in elements if isinstance(e, Terminal)))
     last = len(elements) - 1
     found: list[list[Ends]] = []
     for i, element in enumerate(elements):
+        around = (elements[i - 1] if i else None, elements[i + 1] if i < last else None)
         if isinstance(element, SeriesBridge):
-            beside = [elements[j] for j in (i - 1, i + 1) if 0 <= j <= last]
-            if len(beside) < _MINIMUM or any(isinstance(other, SeriesBridge) for other in beside):
+            if any(other is None or isinstance(other, SeriesBridge) for other in around):
                 msg = "a cable sits between two elements that are not cables"
                 raise AuthorError(msg)
             found.append([])
         else:
             _refuse_shorts(element, width, found[i - 1][0] if i and found[i - 1] else None)
-            around = (elements[i - 1] if i else None, elements[i + 1] if i < last else None)
-            found.append(_entered(design, branches(design, element, width), element, around))
+            found.append(_plain_ends(design, element, width, around, at_edge=i in (0, last)))
     return found
 
 
-def _wire_hops(design: Ledger, maker: _Maker, joins: list[Hop], skip: set[PortId], net: str | None) -> set[PortId]:
+def _wire_hops(design: Ledger, maker: _Maker, joins: list[Hop], skip: set[PortId], node: str | None) -> set[PortId]:
     """Wire each join a cable does not land; a common a series wired is skipped (S7).
 
-    The pins of every join, skipped or not, join the net `net` when named. Returns the port ids touched.
+    The pins of every join, skipped or not, join the node `node` when named. Returns the port ids touched.
     """
     touched: set[PortId] = set()
     for hop in joins:
@@ -155,8 +159,8 @@ def _wire_hops(design: Ledger, maker: _Maker, joins: list[Hop], skip: set[PortId
             if not {port_a.id, port_b.id} & skip:
                 maker(port_a, port_b, pole)(port_a, port_b)
                 touched |= {port_a.id, port_b.id}
-    if net is not None:
-        design._engine.series_net(net, *(port for hop in joins if hop.made for pair in hop.pairs for port in pair))
+    if node is not None:
+        design._engine.series_net(node, *(port for hop in joins if hop.made for pair in hop.pairs for port in pair))
     return touched
 
 
@@ -195,7 +199,7 @@ def _land_bridges(design: Ledger, elements: tuple[object, ...], found: list[list
             element._series_between(design, before, after, series)
 
 
-def wire_series(design: Ledger, elements: tuple[object, ...], wire: WireArg, net: str | None) -> None:
+def wire_series(design: Ledger, elements: tuple[object, ...], wire: WireArg, node: str | None) -> None:
     """Wire `elements` end to end in `design`: the body of `fr.series`."""
     elements = turn_throws(bare_series(design, take_channels(design, elements)))
     width = _width(design, elements)
@@ -204,6 +208,6 @@ def wire_series(design: Ledger, elements: tuple[object, ...], wire: WireArg, net
     power = SeriesPower(getattr(elements[0], "_whole_supply", False), frozenset(reached(found[:1])), frozenset(reached(found)))
     design._engine._design._series.append(power)
     maker = _maker(design, _read(design, wire, width), power=power)
-    touched = _wire_hops(design, maker, joins, commons & design._wired_commons, net)
+    touched = _wire_hops(design, maker, joins, commons & design._wired_commons, node)
     _land_bridges(design, elements, found)
     design._wired_commons |= commons & touched

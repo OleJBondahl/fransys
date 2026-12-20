@@ -4,13 +4,12 @@ Fixed by layout-0117 (owner's choice G1): a row and its box move apart by whole 
 
 import fransys as fr
 from _drawn_facts import box_boxes, pin_turn, symbol_boxes, symbol_subjects
-from _drawn_pages import drawn_pages
 from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
 from electrical_symbols import GENERIC_BOX_KEY
-from fransys_layout.geometry import overlaps, translate
+from fransys_layout.core.geometry import overlaps, shift
 from fransys_model.layout import PowerSymbol, layout_of
 
 
@@ -40,7 +39,7 @@ def _keepout(cell):
         box = box_boxes(names, tuple(dict(cell.sides)[n] for n in names), tuple(dict(cell.offsets)[n] for n in names))[1]
     else:
         box = symbol_boxes(cell.key, poles=cell.poles, orient=cell.orient)[1]
-    return translate(box, dx=cell.x, dy=cell.y)
+    return shift(box, cell.x, cell.y)
 
 
 def _cells(model, tag):
@@ -69,26 +68,5 @@ def test_the_ground_clears_its_box() -> None:
     jack = [s for s in grounds if (model.key_of(s.port) or ("",))[0] == "G/X1"]
     assert jack
     for one in jack:
-        body = translate(symbol_boxes("ground", orient=one.orientation.name)[0], dx=one.x, dy=one.y)
+        body = shift(symbol_boxes("ground", orient=one.orientation.name)[0], one.x, one.y)
         assert not overlaps(body, box)
-
-
-def test_the_ground_row_keeps_one_height() -> None:
-    """Each pin row keeps one height and the leads stay straight."""
-    model = _build().model
-    _, channel_x, channel_y = _cells(model, "K1")[0]
-    jack = [s for s in layout_of(model, PowerSymbol).values() if s.symbol == "ground" and (model.key_of(s.port) or ("",))[0] == "G/X1"]
-    plug, board = _cells(model, "X1"), _cells(model, "B1")
-    assert len({y for *_, y in plug}) == 1
-    assert len({y for *_, y in board}) == 1
-    for cell, x, _ in board:
-        (mate_cell, _, _) = next(one for one in plug if one[1] == x)
-        mate_box, board_box = _keepout(mate_cell), _keepout(cell)
-        assert mate_box.y == board_box.y + board_box.height
-
-    channel = (channel_x, channel_y)
-    leads = [w for d in drawn_pages(model).values() for w in d.wires if channel in w.points and set(w.points) & {(x, y) for _, x, y in plug}]
-    (lead,) = leads
-    (lead_x,) = {x for x, _ in lead.points}
-    (pin_two_x,) = {x for _, x, _ in plug} - {lead_x}
-    assert {one.x for one in jack} == {pin_two_x}

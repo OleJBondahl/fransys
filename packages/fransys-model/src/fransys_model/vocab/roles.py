@@ -22,7 +22,7 @@ _F = FunctionKind
 _FUNCTION_ROWS: frozendict[FunctionKind, FunctionRole] = frozendict(
     {
         # facts/energy_flow.py:9 takes energy; connectivity.py:148 through; formats.py:112 band
-        _F.COIL: FunctionRole(operator=True, through=True, energy=Energy.IN, band="coil"),
+        _F.COIL: FunctionRole(through=True, energy=Energy.IN, band="coil"),
         # accessory_blocks.py:18 plain_contact; contacts.py:150 rest; _rest.py:20, _poles.py:15
         _F.CONTACT_MAKE: FunctionRole(
             contact=True,
@@ -102,6 +102,8 @@ _ITEM_ROWS: frozendict[ItemKind, ItemRole] = frozendict(
         _I.HARNESS: ItemRole(harness=True),
         # kinds.py:61 a part with a pcb facet
         _I.BOARD: ItemRole(board=True),
+        # kinds.py a Junction record
+        _I.JUNCTION: ItemRole(),
         # kinds.py:78 the rest
         _I.DEVICE: ItemRole(),
     }

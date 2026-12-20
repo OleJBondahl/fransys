@@ -14,7 +14,6 @@ an mcb's `icn`, `icu`, `ics` an elecdef `CircuitBreaker`. Finding codes emitted 
 - `POWER_LOSS_TWICE`: `power_loss` in `[rating]` and in some `[function.rating]`.
 """
 
-import re
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -36,21 +35,19 @@ from ._errors import PartTextError
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-_PLAIN = re.compile(r"[0-9]+(\.[0-9]+)?")
-_UNITS = {unit.symbol: unit for unit in Unit}
 _ENDS = ("min", "nom", "typ", "max")
 _FAULTS = (KeyError, TypeError, ValueError, PartTextError)
 
 
 def _quantity(text: object, *, zero: bool = False) -> Quantity:
-    number, _, symbol = str(text).partition(" ")
-    if type(text) is not str or _PLAIN.fullmatch(number) is None or symbol not in _UNITS:
+    if not isinstance(text, str) or text.startswith("-"):
         msg = f'{text!r} is not a quantity such as "24 V"'
         raise PartTextError(msg)
-    if not zero and Decimal(number) == 0:
+    quantity = Quantity.parse(text)
+    if not zero and quantity.value == 0:
         msg = f"{text!r} must be above zero"
         raise PartTextError(msg)
-    return Quantity(Decimal(number), _UNITS[symbol])
+    return quantity
 
 
 def _condition(text: object) -> Current | Utilisation | Quantity:

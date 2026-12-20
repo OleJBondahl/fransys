@@ -22,7 +22,7 @@ from fransys_model.derive import (
 from fransys_model.layout import BoxKey
 lazy from fransys_model.derive import ViewBox, ViewRows
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Unit
+lazy from fransys_model.vocab import Unit
 
 
 def reader_rank(boxes: Sequence[ViewBox]) -> tuple[int, ...]:

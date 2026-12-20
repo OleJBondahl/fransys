@@ -195,7 +195,9 @@ def _end_boxes(model, cable_key):
 
 def _block_svg(model, cable_key):
     """The SVG `fransys_render` draws for `cable_key`'s block in the absolute reading."""
-    return fransys_render.cable_blocks(model, lay_out_cables(model, LIBRARY)[0], LIBRARY)[cable_block_key(None, _by_key(model, cable_key))]
+    return fransys_render.cable_blocks(model, lay_out_cables(model, LIBRARY)[0], LIBRARY, ink="black")[
+        cable_block_key(None, _by_key(model, cable_key))
+    ]
 
 
 def _dashed(model, cable_key):

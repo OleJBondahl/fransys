@@ -6,7 +6,6 @@ neither `relative_to` nor `unit`, many times per item, and every call rendered l
 
 import sys
 from typing import TYPE_CHECKING
-from unittest.mock import patch
 
 import pytest
 from fransys import pipeline
@@ -25,7 +24,7 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Model
 
 # Baseline (run before the caches existed):
-# one `numbering.number(model)` call over `build_scale(8)`'s captured model,
+# one `assign` plus `numbering_findings` run over `build_scale(8)`'s captured model,
 # counting `designation.item_designation`'s OLD live-render call count (before the cache
 # existed, so every call rendered live). Freshly measured after both caches: 144 calls into the new
 # `_render_item_designation` over the same shape, comfortably under the `< 464 // 2 == 232`
@@ -34,19 +33,20 @@ _BASELINE_ITEM_DESIGNATION_CALLS_N8 = 464
 
 
 def _captured_model(n: int) -> Model:
-    """`number()`'s own input for `build_scale(n)`: `allocate_plc`'s output (`pipeline.py`
-    ~lines 250-252), not `freeze`'s -- deliberate, not a shortcut. Captured live by patching
-    the bare-name `pipeline.number` binding, the same "capture, then restore" shape
+    """`assign`'s own input for `build_scale(n)`: the model the pipeline hands to the assignment half
+    (after the seeded pins), not `freeze`'s -- deliberate, not a shortcut. Captured live by patching
+    the bare-name `pipeline.assign` binding, the same "capture, then restore" shape
     `test_freeze_field_derivation_counts.py::_merged_draft` uses on `pipeline.freeze`.
     """
     captured: dict[str, Model] = {}
-    original = pipeline.number
+    original = pipeline.assign
 
     def capture(model: Model):
         captured["model"] = model
         return original(model)
 
-    with patch.object(pipeline, "number", capture):
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(pipeline, "assign", capture)
         build_scale(n)
     return captured["model"]
 
@@ -110,7 +110,7 @@ def test_descendants_py_start_frame_one_up_is_its_own_caller() -> None:
 
 
 def _count_render_and_descendants_calls(model: Model) -> tuple[int, int]:
-    """One monitored `numbering.number(model)` call: counts calls into the new private
+    """One monitored `numbering.assign` and `numbering_findings` run: counts calls into the new private
     `designation_render.designation_text` (the live-render path) and calls into
     `unit_index.descendants` attributed to `takes_parents_designation`'s own frame (the old
     """
@@ -138,7 +138,8 @@ def _count_render_and_descendants_calls(model: Model) -> tuple[int, int]:
         sys.monitoring.register_callback(tool, sys.monitoring.events.PY_START, on_start)
         sys.monitoring.set_local_events(tool, render_code, sys.monitoring.events.PY_START)
         sys.monitoring.set_local_events(tool, descendants_code, sys.monitoring.events.PY_START)
-        numbering.number(model)
+        assigned, reserved = numbering.assign(model)
+        numbering.numbering_findings(assigned, reserved)
     finally:
         sys.monitoring.set_local_events(tool, render_code, 0)
         sys.monitoring.set_local_events(tool, descendants_code, 0)
@@ -152,7 +153,7 @@ def test_item_designation_render_and_accessory_subtree_check_stay_cheap(
     model_n8: Model,
 ) -> None:
     """Before the fix, the profiling measurement
-    (pre-cache code, `build_scale(8)`'s captured model, one `numbering.number(model)` call)
+    (pre-cache code, `build_scale(8)`'s captured model, one `assign` and `numbering_findings` run)
     counted 464 live renders of `item_designation` -- the hardcoded
     """
     render_calls, descendants_calls = _count_render_and_descendants_calls(model_n8)

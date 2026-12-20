@@ -1,0 +1,22 @@
+schema = 1
+name = "Thermistor, general symbol"
+kind = "symbol"
+status = "unverified"
+reference = { standard = "IEC 60617", number = "thermistor" }
+
+# The resistor body with the temperature mark: a slanted line with a foot through the body.
+# NTC, PTC and Pt100 are one symbol; the variant prints as the value text (the tag's second line).
+parts = [
+  { as = "body", use = "resistor" },
+]
+
+ports = { in = "body.in", out = "body.out" }
+
+elements = [
+  { polyline = [[-1.5, 1.5], [-0.5, 1.5], [1, -1.5]] },
+]
+
+[slots]
+tag           = { at = [-1.5, 0], side = "W", box = [6, 2] }
+"marking.in"  = "body.marking.in"
+"marking.out" = "body.marking.out"

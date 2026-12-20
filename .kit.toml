@@ -1,0 +1,101 @@
+# kit's project facts for this repo (kit 0.3.1, KP5: the pin is exact; the ci setup installs this version).
+kit = "0.7.1"
+state_dir = ".fransys"
+gate = "just ci-cloud-log {log}"
+
+[land]
+regen = "just regen-landing"
+golden = [
+    "packages/fransys-model/tests/golden/**",
+    "packages/fransys-layout/tests/golden/**",
+    "surface.toml",
+    "tests/ratchets.toml",
+    "sg-counts.toml",
+    "one-home.toml",
+    "docs/KNOWN-ISSUES.toml",
+]
+pre_gate = "just pre-gates origin/main"
+
+[decision]
+# the examples repo's work orders count as taken numbers too (decision 0019, the old next_decision scan)
+also = ["../fransys-examples-dev"]
+
+[wt]
+push = true
+# exit 0 = live (kit's sense; wt_live.py's is the inverse), so a failure or an unreadable file also reads as live
+live = "! uv run python internal/scripts/wt_live.py . {branch} .fransys .fransys/BOARD.toml"
+proof = "uv run python internal/scripts/wt_superseded.py {branch}"
+
+[hook.verbs]
+"aws " = "use `just cloud-run -- CMD`"
+"git reset --soft" = "use `just wt sync` (rebase onto main) or `just batch-squash`"
+"rm -rf examples/staged" = "use `just rel-unstage`"
+
+[dash]
+# read-only panels for `kit dash` (every command only reads)
+
+[[dash.panels]]
+title = "Board counts"
+run = "just board md --out /dev/stdout | sed -n '/^## Counts/,/^## Open rows/p'"
+every = 300
+format = "md"
+
+[[dash.panels]]
+title = "In flight: ordered, working, review"
+run = "just board stage ordered working review"
+every = 120
+format = "md"
+
+[[dash.panels]]
+title = "Ready to order"
+run = "just board ready"
+every = 300
+format = "md"
+
+[[dash.panels]]
+title = "Batches"
+run = "just board batches"
+every = 900
+format = "md"
+
+[[dash.panels]]
+title = "Stale rows"
+run = "just board stale"
+every = 900
+format = "md"
+
+[[dash.panels]]
+title = "Approved work with no row"
+run = "just board lost"          # exit 1 = findings, show output regardless
+every = 1800
+format = "md"
+
+[[dash.panels]]
+title = "Branches already on main (dry reconcile)"
+run = "just board-reconcile"
+every = 600
+
+[[dash.panels]]
+title = "Workspace: main, worktrees, handbacks"
+run = "just orch-status"
+every = 300
+
+[[dash.panels]]
+title = "Cloud runs"
+run = "just cloud-reap --list"
+every = 300
+
+[[dash.panels]]
+title = "Local sweeps and runs"
+run = "ps -eo pid,etimes,args | grep -E 'cloud_run|rel_sweep|ci-sweep|just test' | grep -v grep; true"
+every = 60
+
+[[dash.panels]]
+title = "Background filler"
+run = "jq -c . .fransys/filler/status.json; systemctl --user list-timers --no-pager 2>/dev/null | grep -i filler"
+every = 120
+
+[[dash.panels]]
+title = "Landings on main"
+run = "git log origin/main -15 --format='%h %ar %s' | cut -c1-140"
+every = 120

@@ -11,7 +11,7 @@ import sys
 
 from fransys_model.derive.docs_site import SITE_URL
 
-_FENCE = re.compile(r"```(\w*)\n(.*?)\n```", re.DOTALL)
+_FENCE = re.compile(r"```(\w*)[^\n]*\n(.*?)\n```", re.DOTALL)
 
 
 def _agents_md_text() -> str:
@@ -96,3 +96,9 @@ def test_the_index_tells_the_consumer_to_paste_the_block():
     text = index.read_text(encoding="utf-8")
     assert "[AGENTS.md](AGENTS.md)" in text
     assert "`CLAUDE.md`" in text
+
+
+def test_the_block_points_at_the_engineer_method_and_the_selfcheck():
+    block = _route_block(_agents_md_text())
+    assert "`engineer`" in block
+    assert "`selfcheck`" in block

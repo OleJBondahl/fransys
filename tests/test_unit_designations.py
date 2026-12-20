@@ -106,4 +106,4 @@ def test_a_top_level_cable_in_a_units_location_leaves_that_location_own() -> Non
     cable.core(2, x1["2"], p2["2"])
     model = fr.build(parts, *printed(d.draft())).model
     (cabinet,) = units(model)
-    assert "C1" in {aspect_nodes(model)[node].label for node in own_nodes(model, cabinet)}
+    assert "C1" in {aspect_nodes(model)[node].label.text for node in own_nodes(model, cabinet)}

@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING
 
 from kit import Kit, PartSpec, Slot, template_of
 
-from fransys_model.elecdef import Connector, Gender, LinkKind, PinRole
+from fransys_model.elecdef import Connector, Gender, LinkKind, TerminalRole
 from fransys_model.kernel import make_id
-from fransys_model.vocab import Aspect, FunctionKind, NetClass, PartCategory, PortBoundary
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.refdef import level_of
+from fransys_model.vocab import Aspect, FunctionKind, NetClass, PartCategory, TerminalBoundary
+from fransys_model.vocab.core import Function, Item, Terminal
 from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet
 from fransys_model.vocab.facets.connector import ConnectorFacet
 from fransys_model.vocab.facets.pcb import FootprintFacet, PcbFacet
@@ -20,7 +21,7 @@ from fransys_model.vocab.facets.pcb import FootprintFacet, PcbFacet
 if TYPE_CHECKING:
     from fransys_model.kernel import Draft
 
-_FOUR_PINS = tuple((str(number), PortBoundary.GENERIC) for number in range(1, 5))
+_FOUR_PINS = tuple((str(number), TerminalBoundary.GENERIC) for number in range(1, 5))
 _CORE_COLOURS = ("BN", "WH", "BU", "SH")
 
 
@@ -49,7 +50,7 @@ def build_harness_board() -> Draft:
             {
                 "element": (
                     FunctionKind.PROTECTION,
-                    (("1", PortBoundary.GENERIC), ("2", PortBoundary.GENERIC)),
+                    (("1", TerminalBoundary.GENERIC), ("2", TerminalBoundary.GENERIC)),
                 )
             },
             ((("element", "1"), ("element", "2"), LinkKind.CONDUCTIVE),),
@@ -62,10 +63,10 @@ def build_harness_board() -> Draft:
             "K",
             PartCategory.ELECTROMECHANICAL,
             {
-                "coil": (FunctionKind.COIL, (("A1", PortBoundary.GENERIC), ("A2", PortBoundary.GENERIC))),
+                "coil": (FunctionKind.COIL, (("A1", TerminalBoundary.GENERIC), ("A2", TerminalBoundary.GENERIC))),
                 "no_1": (
                     FunctionKind.CONTACT_MAKE,
-                    (("13", PortBoundary.GENERIC), ("14", PortBoundary.GENERIC)),
+                    (("13", TerminalBoundary.GENERIC), ("14", TerminalBoundary.GENERIC)),
                 ),
             },
             ((("no_1", "13"), ("no_1", "14"), LinkKind.SWITCHED),),
@@ -79,7 +80,7 @@ def build_harness_board() -> Draft:
             PartCategory.CONNECTOR,
             {
                 "P1": (FunctionKind.CONNECTOR, _FOUR_PINS),
-                "shell": (FunctionKind.CONNECTOR, (("PE", PinRole.PE),)),
+                "shell": (FunctionKind.CONNECTOR, (("PE", TerminalRole.PE),)),
             },
         )
     )
@@ -138,7 +139,7 @@ def build_harness_board() -> Draft:
             part=None,
             parent=None,
             position=None,
-            tag=f"B{number}",
+            tag=level_of(Aspect.PRODUCT, f"B{number}"),
             description="Invented remote sensor",
             installed=True,
         )
@@ -150,13 +151,13 @@ def build_harness_board() -> Draft:
             name="signal",
             kind=FunctionKind.SENSOR,
         )
-        port = Port(
-            id=make_id(Port, (*key, "signal", "signal")),
+        port = Terminal(
+            id=make_id(Terminal, (*key, "signal", "signal")),
             key=(*key, "signal", "signal"),
             function=function.id,
             template=None,
             name="signal",
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         )
         kit.add(item, function, port)
         sensors.append(port.id)

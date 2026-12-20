@@ -15,7 +15,7 @@ lazy from fransys_el.placement_kit import Pick
 
 from electrical_symbols import GENERIC_BOX_KEY, LIBRARY
 from fransys_model.derive import box_port_text
-from fransys_model.vocab import functions, items, ports
+from fransys_model.vocab import functions, items, terminals
 lazy from fransys_model.kernel import Model
 
 if TYPE_CHECKING:
@@ -26,7 +26,7 @@ _PINS = ("CH01-", "CH02-", "CH03-")
 
 def _build() -> Model:
     d = fr.design("demo_parts")
-    d.device("A1", None, pins=_PINS, external=True)
+    d.device("A1", None, terminals=_PINS, external=True)
     d.device("B1", "DEMO-PROX-PNP")
     return built(d).model
 
@@ -34,7 +34,7 @@ def _build() -> Model:
 def _picks() -> tuple[Model, dict[str | None, Pick]]:
     model = _build()
     kit = symbol_kit(model, LIBRARY)
-    tag = {f.id: items(model)[f.item].tag for f in functions(model).values()}
+    tag = {f.id: getattr(items(model)[f.item].tag, "text", None) for f in functions(model).values()}
     return model, {tag[f]: pick for f, pick in leads(kit).items() if pick.key == GENERIC_BOX_KEY}
 
 
@@ -43,20 +43,20 @@ def test_a_lone_boxed_function_is_a_box_over_its_port_names() -> None:
     pick = boxes["A1"]
     assert sorted(pick.ports.values()) == sorted(_PINS)
     assert pick.members == ()
-    assert set(pick.ports) <= set(ports(model))
+    assert set(pick.ports) <= set(terminals(model))
 
 
 def test_two_boxed_functions_of_one_item_are_one_box_named_by_box_port_text() -> None:
     model, boxes = _picks()
     pick = boxes["B1"]
-    names = {f.name for f in functions(model).values() if items(model)[f.item].tag == "B1"}
+    names = {f.name for f in functions(model).values() if getattr(items(model)[f.item].tag, "text", None) == "B1"}
     assert len(pick.members) == 1
     assert len(names) == 2
     expected = {
         box_port_text(f.name, p.name)
         for f in functions(model).values()
-        if items(model)[f.item].tag == "B1"
-        for p in ports(model).values()
+        if getattr(items(model)[f.item].tag, "text", None) == "B1"
+        for p in terminals(model).values()
         if p.function == f.id
     }
     assert set(pick.ports.values()) == expected
@@ -71,7 +71,7 @@ def _b1_pins(*, hide: bool) -> set[str]:
     fr.series(sensor.power["1"], d.device("P1", "DEMO-LAMP-24")["1"])
     result = built(d)
     expect_codes(result, "FUNCTION_HALF_CONNECTED")
-    tag = {f.id: items(result.model)[f.item].tag for f in functions(result.model).values()}
+    tag = {f.id: getattr(items(result.model)[f.item].tag, "text", None) for f in functions(result.model).values()}
     picks = {tag[f]: p for f, p in leads(symbol_kit(result.model, LIBRARY)).items() if p.key == GENERIC_BOX_KEY}
     return {name.rsplit(".", 1)[-1] for name in picks["B1"].ports.values()}
 

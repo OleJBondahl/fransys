@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from ._cable_pen import Grid, Pen
 
 
-class Ink:
+class CableSvg:
     """The shapes and the texts of one block, collected as the block is drawn."""
 
     def __init__(self, pen: Pen) -> None:

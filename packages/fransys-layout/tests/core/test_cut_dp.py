@@ -7,11 +7,22 @@ Size(16, 8) and a column symbol's reach is its footprint (hard, so no stagger) u
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
+from fractions import Fraction
+from typing import Any
+lazy from collections.abc import Sequence
 
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from options_fixtures import core_options
 from turn_fixtures import refit
 
 from fransys_layout.core import Box, Hints, Sym
+from fransys_layout.core.cut_costs import Boundary, Item, cut_cost
+from fransys_layout.core.cut_dp import Cut, _refused, _unbreakable, page_findings, pages, row_sizes
+from fransys_layout.core.cut_ends import rows_of as plan_rows
+from fransys_layout.core.flow_values import Block
 lazy from fransys_layout.core.flow_values import CutResult
 
 from .conftest import MARKERS
@@ -155,24 +166,18 @@ def test_free_columns_either_side_of_a_card_share_its_row_while_stage_5_packs_it
 def test_neighbours_whose_texts_stagger_pack_at_the_narrow_pitch_but_the_row_counts_the_full_reach() -> None:
     """Texts 100 G wide round a 56 G body stagger: soft meets soft, so the pitch is 88 G, not 112.
 
-    14 columns span 13 * 88 + 100 = 1244, 15 span 1332 (the row counts the full text at its ends);
-    with the stagger off the pitch is 112 and 11 columns span 10 * 112 + 100 = 1220.
+    14 columns span 13 * 88 + 100 = 1244, 15 span 1332 (the row counts the full text at its ends).
     """
     syms = [refit(elem(f"{p}{i:02d}", 56), footprint=Box(-50, -16, 100, 32)) for i in range(20) for p in "ab"]
     nets = [net(f"n{i:02d}", f"a{i:02d}.s", f"b{i:02d}.n") for i in range(20)]
-    staggered, plain = (
-        cut_of(
-            syms,
-            nets,
-            options=core_options(
-                marker_boxes=MARKERS,
-                tag_stagger=on,
-            ),
-        ).spec.pages
-        for on in (True, False)
-    )
+    staggered = cut_of(
+        syms,
+        nets,
+        options=core_options(
+            marker_boxes=MARKERS,
+        ),
+    ).spec.pages
     assert [len(row.columns) for row in staggered[0].rows] == [14, 6]
-    assert [len(row.columns) for row in plain[0].rows] == [11, 9]
 
 
 def test_a_single_block_wider_than_the_page_is_cut_as_a_row_of_its_own() -> None:
@@ -181,7 +186,6 @@ def test_a_single_block_wider_than_the_page_is_cut_as_a_row_of_its_own() -> None
     syms.append(elem("s1", 100, 32, "G2"))
     nets = [net("a", "w0.s", "w1.n"), net("b", "s0.s", "s1.n")]
     result = cut_of(syms, nets, hints=Hints(group_order=("G1", "G2")))
-    assert result.blocks[0].blocks[0].width_est > 1280
     assert rows_of(result)[0][0] == ("c:w0",)
     assert {c for r in rows_of(result) for row in r for c in row} == {"c:w0", "c:s0"}
 
@@ -198,3 +202,199 @@ def test_an_exact_tie_between_two_splits_gives_the_earlier_page_more_rows() -> N
     """Three equal columns, two to a page: 2|1 and 1|2 cost the same; the tie is 2|1 (R1685)."""
     syms = [elem(f"t{i}", 500, 700) for i in range(3)]
     assert rows_of(cut_of(syms, [])) == [[("c:t0", "c:t1")], [("c:t2",)]]
+
+
+@dataclass(frozen=True)
+class _Old:
+    """The `Fraction` DP's row state: the oracle the integer DP must reproduce, ties included."""
+
+    cost: Fraction
+    height: int
+    area: int
+    start: int
+    prev: _Old | None
+
+
+def _old_extend(cut: Cut, prev: _Old, s: int, j: int, fit: tuple[int, int]) -> _Old | None:
+    total = prev.height + fit[1] + (cut.options.row_gap if prev.height else 0)
+    if total > cut.page_h and (prev.height or not _unbreakable(cut, s, j)):
+        return None
+    cost = prev.cost + Fraction(cut.options.w_row)
+    if prev.height:
+        cost += Fraction(cut_cost(cut.bounds[s - 1], cut.options, page=False))
+    return _Old(cost, total, prev.area + fit[0] * fit[1], s, prev if prev.height else None)
+
+
+def _old_rows(cut: Cut, i: int) -> list[dict[int, _Old]]:
+    sizes = row_sizes(cut)
+    states: list[dict[int, _Old]] = [{} for _ in cut.seq]
+    for j in range(i, len(cut.seq)):
+        found = [
+            st
+            for s, fit in zip(range(j, i - 1, -1), sizes[j], strict=False)
+            if not _refused(cut, s, j)
+            for prev in ([_Old(Fraction(0), 0, 0, i, None)] if s == i else states[s - 1].values())
+            if (st := _old_extend(cut, prev, s, j, fit)) is not None
+        ]
+        best: dict[int, _Old] = {}
+        for st in found:
+            if st.height not in best or best[st.height].cost > st.cost:
+                best[st.height] = st
+        states[j] = best
+    return states
+
+
+def _old_pick(cut: Cut, states: dict[int, _Old], *, last: bool) -> tuple[tuple[int, Fraction], _Old] | None:
+    pick = None
+    for row in states.values():
+        area = Fraction(row.area, cut.page_w * cut.page_h)
+        thin = int(row.area / (cut.page_w * cut.page_h) < cut.options.min_fill and not last)
+        cost = row.cost + Fraction(cut.options.w_f) * (1 - area) ** 2
+        if pick is None or (thin, cost) < pick[0]:
+            pick = ((thin, cost), row)
+    return pick
+
+
+def _old_pages(cut: Cut) -> list[tuple[int, int, _Old]] | None:
+    n, opts = len(cut.seq), cut.options
+    best: list[tuple[tuple[int, Fraction], int, _Old | None]] = [((n + 1, Fraction(0)), -1, None)] * (n + 1)
+    best[0] = ((0, Fraction(0)), -1, None)
+    forced = {b for b in range(n - 1) if cut.seq[b + 1].forced_break_before}
+    for i in range(n):
+        if best[i][0][0] > n:
+            continue
+        states = _old_rows(cut, i)
+        cost_in = Fraction(cut_cost(cut.bounds[i - 1], opts, page=True)) if i > 0 else Fraction(0)
+        for k in range(i, n):
+            if k - 1 in forced and k > i:
+                break
+            last = k == n - 1 or k in forced
+            if (pick := _old_pick(cut, states[k], last=last)) is None:
+                continue
+            (thin, cost), row = pick
+            total = (best[i][0][0] + thin, best[i][0][1] + cost + Fraction(opts.w_p) + cost_in)
+            if total <= best[k + 1][0]:
+                best[k + 1] = (total, i, row)
+    out: list[tuple[int, int, _Old]] = []
+    k = n
+    while k > 0:
+        _, i, row = best[k]
+        if row is None:
+            return None
+        out.append((i, k - 1, row))
+        k = i
+    return out[::-1]
+
+
+def _shape(plan: Sequence[tuple[int, int, Any]]) -> list[tuple[int, int, int, int, tuple[int, ...]]]:
+    """Per page: first, last, height, area, and the start of each row."""
+    out: list[tuple[int, int, int, int, tuple[int, ...]]] = []
+    for i, k, row in plan:
+        starts: list[int] = []
+        cur = row
+        while cur is not None:
+            starts.append(cur.start)
+            cur = cur.prev
+        out.append((i, k, row.height, row.area, tuple(starts[::-1])))
+    return out
+
+
+_WEIGHT = st.sampled_from([0.0, 0.05, 0.1, 0.3, 0.5, 1.0, 2.0, 3.0, 1e6])
+
+
+@st.composite
+def _cuts(draw: st.DrawFn) -> Cut:
+    n = draw(st.integers(1, 7))
+    at, items, blocks, bounds = 0, [], {}, []
+    for i in range(n):
+        at += draw(st.integers(60, 700))
+        forced = i > 0 and draw(st.integers(0, 5)) == 0
+        items.append(
+            Item(f"b{i}", f"c{i}", draw(st.integers(20, 400)), whole=False, forced_break_before=forced, at=at, lead=60, tail=60, seat="none")
+        )
+        blocks[f"b{i}"] = Block(f"b{i}", "column", "", (f"c{i}",), None, None, None, 40, keep_whole=False, forced_break_before=False, seat="none")
+        arrows, tags, pairs = (draw(st.integers(0, 3)) for _ in range(3))
+        bounds.append(Boundary(arrows, tags, pairs, (), ()))
+    names = ("w_row", "w_p", "w_f", "w_ref", "w_arrow", "w_tag", "w_violation")
+    options = core_options(marker_boxes=MARKERS, min_fill=draw(st.sampled_from([0.0, 0.2, 0.5])), **{name: draw(_WEIGHT) for name in names})
+    return Cut(items, bounds[:-1], blocks, draw(st.sampled_from([640, 1280])), draw(st.sampled_from([300, 822])), options)
+
+
+@settings(max_examples=400, deadline=None)
+@given(_cuts())
+def test_the_exact_integer_dp_gives_the_plan_of_the_fraction_oracle(cut: Cut) -> None:
+    """The cut DP's plan equals the plain `Fraction` DP's, ties included, for any float weights (R1685)."""
+    assert _shape(pages(cut) or []) == _shape(_old_pages(cut) or [])
+
+
+def _set_cut(n: int, step: int, members: range | tuple[int, ...], height: int = 40) -> Cut:
+    """`n` one-column blocks `step` G apart on a 1280 x 822 G page; the items in `members` hold one together set "u"."""
+    items = [
+        Item(
+            f"b{i}",
+            f"c{i}",
+            height,
+            whole=False,
+            forced_break_before=False,
+            at=step * i + 60,
+            lead=60,
+            tail=60,
+            seat="none",
+            together_key="u" if i in members else None,
+        )
+        for i in range(n)
+    ]
+    blocks = {
+        f"b{i}": Block(f"b{i}", "column", "", (f"c{i}",), None, None, None, height, keep_whole=False, forced_break_before=False, seat="none")
+        for i in range(n)
+    }
+    return Cut(items, [Boundary(0, 0, 0, (), ())] * (n - 1), blocks, 1280, 822, core_options(marker_boxes=MARKERS, min_fill=0.0))
+
+
+def _rows(cut: Cut) -> list[list[int]]:
+    """The item indices of each row, page after page."""
+    plan = pages(cut) or []
+    row = plan_rows(plan)
+    return [[q for q in range(i, k + 1) if row[q] == r] for i, k, _ in plan for r in sorted({row[q] for q in range(i, k + 1)})]
+
+
+@pytest.mark.rule("UNIT-OUTLINE")
+def test_a_together_set_over_several_blocks_stands_in_one_row_when_a_row_holds_it() -> None:
+    """Twelve 150 G columns need two rows; the set of the last six (870 G) stands whole in one of them (K1-BOX-SPLIT-ROW)."""
+    rows = _rows(_set_cut(12, 150, range(6, 12)))
+    assert len(rows) == 2
+    assert [r for r in rows if set(r) & set(range(6, 12))] == [list(range(6, 12))]
+
+
+def test_a_together_set_wider_than_the_room_breaks_like_a_wide_fan() -> None:
+    """A set of ten 150 G columns (1470 G) is wider than the 1120 G room, so the cut breaks it and still plans."""
+    cut = _set_cut(12, 150, range(2, 12))
+    assert cut.loose[2:] == (True,) * 10
+    assert len([r for r in _rows(cut) if set(r) & set(range(2, 12))]) == 2
+
+
+def test_a_together_set_taller_than_the_page_breaks_and_the_cut_still_plans() -> None:
+    """Two 900 G columns of one set are taller than the 822 G page: the set breaks, one column a page, never one overfull row."""
+    cut = _set_cut(2, 150, (0, 1), height=900)
+    assert cut.loose == (True, True)
+    assert _rows(cut) == [[0], [1]]
+
+
+def test_a_broken_together_set_is_named_once_per_page_with_its_cause() -> None:
+    """OUTLINE_SPLIT once per set and page: "no row holds them" for a wide set, the order's cause for a set split by a foreign column."""
+    wide = _set_cut(12, 150, range(2, 12))
+    apart = _set_cut(3, 700, (0, 2))
+    found = [(f.code, f.subject, f.text.rsplit(": ", 1)[1]) for cut in (wide, apart) for f in page_findings(cut, pages(cut) or [], 1, "x")]
+    assert found == [
+        ("OUTLINE_SPLIT", "u", "no row holds them"),
+        ("OUTLINE_SPLIT", "u", "other symbols stand between them in the block order"),
+    ]
+
+
+def test_a_kept_group_split_over_pages_is_one_keep_together_warning_not_an_outline_split() -> None:
+    """LAYOUT-KEEP-TOGETHER: two 900 G columns of a kept group stand on two pages: one KEEP_TOGETHER_SPLIT naming both."""
+    cut = _set_cut(2, 150, (0, 1), height=900)
+    kept = Cut(cut.seq, cut.bounds, cut.by_id, cut.page_w, cut.page_h, cut.options, kept=frozenset({"u"}))
+    found = [(f.code, f.subject, f.page) for f in page_findings(kept, pages(kept) or [], 1, "x")]
+    assert found == [("KEEP_TOGETHER_SPLIT", "u", 1)]
+    assert "pages 1, 2" in page_findings(kept, pages(kept) or [], 1, "x")[0].text

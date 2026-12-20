@@ -16,8 +16,8 @@ def test_a_box_prints_each_pin_name_in_its_slot_ink_and_no_two_overprint() -> No
     pins = tuple(f"CHANNEL{n}" for n in range(1, 9))
     d = fr.design("demo_parts", location="CAB")
     with d.group("PLC", "Card"):
-        card = d.device("A1", None, pins=pins, external=True)
-    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 2, bridged=True, rail=True)
+        card = d.device("A1", None, terminals=pins, external=True)
+    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 2, bridged=True, rail=fr.M)
     d.dc_supply("S", plus=d.terminal_strip("X24", "DEMO-TB-2.5", 1)[1], minus=zero[1], voltage=24)
     with d.group("B", "Relays"):
         relay = d.device("K1", "DEMO-RLY-2CO-24")

@@ -30,7 +30,7 @@ def _parts() -> tuple[Design, Any, Any, Any]:
 def test_core_i_joins_pin_i_to_pin_i() -> None:
     d, x8, w3, b1 = _parts()
     fr.pair(x8[1:3], w3, b1.sig)
-    pins = b1.sig.pins
+    pins = b1.sig.terminals
     assert core_ends(d) == {
         1: frozenset((x8[1].outer.id, pins[0].id)),
         2: frozenset((x8[2].outer.id, pins[1].id)),
@@ -108,7 +108,7 @@ def test_a_cable_with_no_core_table_raises_naming_the_fix() -> None:
     ("mpn", "fn", "ends"),
     [
         pytest.param(SENSOR, "sig", lambda x8, f: (x8[1:3], (f[1], f[2])), id="tuple-second-end"),
-        pytest.param(SENSOR, "sig", lambda x8, f: (x8[1:3], f.pins[:2]), id="part-of-a-function"),
+        pytest.param(SENSOR, "sig", lambda x8, f: (x8[1:3], f.terminals[:2]), id="part-of-a-function"),
         pytest.param(SENSOR, "sig", lambda x8, f: ((f[1], f[2]), x8[1:3]), id="tuple-first-end"),
         pytest.param("DEMO-LAMP-24", "lamp", lambda x8, f: (x8[1:3], f), id="sided-function-does-not-flip"),
     ],
@@ -118,7 +118,7 @@ def test_pair_joins_pin_for_pin_whichever_end_is_a_tuple_a_slice_or_a_sided_func
     x8, w3, f = d.terminal_strip("X8", STRIP), d.cable("W3", CABLE), getattr(d.device("B1", mpn), fn)
     first, second = ends(x8, f)
     fr.pair(first, w3, second)
-    pins = f.pins
+    pins = f.terminals
     assert core_ends(d) == {1: frozenset((x8[1].outer.id, pins[0].id)), 2: frozenset((x8[2].outer.id, pins[1].id))}
 
 

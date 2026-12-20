@@ -26,14 +26,6 @@ def test_a_net_of_one_port_connects_nothing_a_net_of_two_does() -> None:
     assert not function_is_loose(model, plant.function_id("C", "f"))
 
 
-def test_a_mated_function_counts_its_mates_ports() -> None:
-    plant = Plant()
-    plant.wire(plant.pin("XS", "plug", "1"), plant.pin("M", "f", "1"), key="w1")
-    plant.pin("XP", "socket", "1")
-    plant.mate(plant.function_id("XP", "socket"), plant.function_id("XS", "plug"))
-    assert not function_is_loose(plant.model(), plant.function_id("XP", "socket"))
-
-
 def test_one_wired_pole_keeps_its_items_same_kind_poles_only() -> None:
     """A three-pole breaker with pole 1 wired is drawn whole; its auxiliary contact is not kept."""
     plant = Plant()

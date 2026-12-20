@@ -2,7 +2,7 @@
 
 from typing import NamedTuple
 
-lazy from fransys_model.vocab.templates import PortTemplate
+lazy from fransys_model.vocab.templates import TerminalTemplate
 
 __all__ = ["Pole"]
 
@@ -13,5 +13,5 @@ class Pole(NamedTuple):
     `ends` is `(line, load)` when `line` is known, else the two ends in natural marking order.
     """
 
-    line: PortTemplate | None
-    ends: tuple[PortTemplate, PortTemplate]
+    line: TerminalTemplate | None
+    ends: tuple[TerminalTemplate, TerminalTemplate]

@@ -8,7 +8,7 @@ from _expected_codes import expect_codes
 
 def _feeder(size: float | None) -> fr.BuildResult:
     d = fr.design("demo_parts")
-    x0 = d.terminal_strip("X0", "DEMO-TB-2.5")
+    x0 = d.terminal_strip("X1", "DEMO-TB-2.5")
     ac = d.ac_supply("400V", "230", x0[1], x0[2], x0[3], n=x0[4])
     q0, q1 = d.device("Q2", "DEMO-MCB-3P"), d.device("Q1", "DEMO-CTR-3P-24")
     f1, m1 = d.device("F1", "DEMO-OVERLOAD-3P"), d.device("M1", "DEMO-MOTOR-4KW")

@@ -9,6 +9,7 @@ from _factory import built
 from _model_build_cover import system_document
 
 from fransys_model.kernel import Draft, Origin, make_id
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import Project, Revision
 from fransys_model.vocab.core import Function, Item
 from fransys_model.vocab.enums import FunctionKind, PartCategory
@@ -53,7 +54,7 @@ def build_board_and_rack() -> fr.BuildResult:
         part=board_part.id,
         parent=None,
         position=None,
-        tag="A2",
+        tag=level_of(Aspect.PRODUCT, "A2"),
         description="Invented board",
     )
     board_function = Function(
@@ -89,7 +90,7 @@ def build_board_and_rack() -> fr.BuildResult:
         part=rack_part.id,
         parent=None,
         position=None,
-        tag="R1",
+        tag=level_of(Aspect.PRODUCT, "R1"),
         description="Invented rack",
     )
     module_item = Item(
@@ -98,7 +99,7 @@ def build_board_and_rack() -> fr.BuildResult:
         part=module_part.id,
         parent=rack_item.id,
         position=0,
-        tag="A1",
+        tag=level_of(Aspect.PRODUCT, "A1"),
         description="Invented module",
     )
     project = Project(

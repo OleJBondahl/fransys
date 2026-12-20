@@ -147,7 +147,6 @@ const styleSheet = () => {
       'background-opacity': 0.85, 'text-valign': 'center', 'text-halign': 'center' } },
     { selector: 'edge', style: { width: 1.5, 'line-color': line, 'curve-style': 'straight' } },
     { selector: 'edge[kind="cable"]', style: { width: 3 } },
-    { selector: 'edge[kind="mate"]', style: { 'line-style': 'dotted', width: 2.5 } },
     { selector: '.dim', style: { opacity: 0.18 } },
     { selector: '.faded', style: { opacity: 0.08 } },
     { selector: 'node.hi[role="box"]', style: { 'border-width': 4 } },

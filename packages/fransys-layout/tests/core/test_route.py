@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core import Box, PinRef, PlacementProblem, Size, route_astar
+import fransys_layout.core.route as route_module
+from fransys_layout.core import Box, PinRef, PlacementProblem, Size
 from fransys_layout.core.flow_values import Attach, Cell, Column, Fan, Lane
 from fransys_layout.core.junctions import page_junctions
 from fransys_layout.core.occupancy import cells_between
@@ -74,21 +75,18 @@ def test_route_pages_twice_gives_equal_routes(planted: PlacementProblem) -> None
     assert routed_of(planted) == routed_of(planted)
 
 
-def test_a_page_routed_again_with_equal_inputs_is_reused_and_expands_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """ROUTE-REROUTE-SCOPE: the memo returns the page's routes for an equal env and fixed wires; the expansions are counted, never timed."""
-    expanded = []
-    real = route_astar._expand
-    monkeypatch.setattr(route_astar, "_expand", lambda *a: (expanded.append(1), real(*a))[1])
-    prob, opts, memo = link_across_box(), core_options(marker_boxes=MARKERS), {}
-    cut, placement = cut_of(prob, opts), placed_of(prob, opts)
-    first = route_pages(placement, cut, prob, opts, Laid(memo=memo))
-    cold = len(expanded)
-    again = route_pages(placement, cut, prob, opts, Laid(memo=memo))
-    assert cold > 0
-    assert (again, len(expanded) - cold) == (first, 0)
-    elsewhere = frozenset({("n9", frozenset({PinRef("off-page", "p")}))})  # a lost conductor with no pin on the page is never asked
-    route_pages(placement, cut, prob, opts, Laid(lost=elsewhere, memo=memo))
-    assert len(expanded) - cold == 0
+def test_every_map_of_a_routed_page_env_is_frozen(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FS-2: the twelve maps of each env `route_page` reads are frozendicts, so writing one raises (`options` is not covered)."""
+    seen: list[RouteEnv] = []
+    real = route_module.route_page
+    monkeypatch.setattr(route_module, "route_page", lambda env, fixed: (seen.append(env), real(env, fixed))[1])
+    prob, opts = link_across_box(), core_options(marker_boxes=MARKERS)
+    route_pages(placed_of(prob, opts), cut_of(prob, opts), prob, opts, Laid())
+    maps = ("placed", "net_of", "net_pins", "fans", "sides", "blocked_ends", "legs", "arrowed", "leg_lines", "runs", "standing", "splits")
+    assert seen
+    assert {(m, type(getattr(e, m))) for e in seen for m in maps} == {(m, frozendict) for m in maps}
+    with pytest.raises(TypeError):
+        seen[0].net_of[PinRef("x", "p")] = "n"  # ty: ignore[invalid-assignment] -- the refusal is the case
 
 
 def test_demand_has_one_row_per_gap_and_the_page_counts_match_the_wires(
@@ -238,3 +236,16 @@ def test_a_boxed_in_three_end_link_is_refused_with_all_three_ends() -> None:
     _, failed, _ = route_page(replace(env, placed=placed))
     assert [r.net for r in failed] == ["t"]
     assert {p.sym for p in failed[0].ends or ()} == {"a", "b", "c"}
+
+
+def test_a_link_end_joins_the_trunk_pin_through_an_undrawn_intermediate_pin() -> None:
+    """ROUTE-LINKS-MULTIHOP: ink a-x and x-c, x on no trunk: a and c are one conductor, so a's wire joins c."""
+    env = _end_beside_a_trunk_env(ink="ax xc")
+    assert [[a.pin.sym for a in ln.ends] for ln in _links_here(env)] == [["a", "c"]]
+
+
+def test_a_link_end_does_not_join_a_pin_of_another_nets_trunk() -> None:
+    """ROUTE-LINKS-MULTIHOP: the ink part beside a holds c of net u, which the trunk draws; a is net t's, so it joins nothing."""
+    env = _end_beside_a_trunk_env(ink="ax xc")
+    fan = Fan("f", ("u",), (Attach(None, 0, 0, PinRef("c", "p"), net="u"),), (), None, 1, "S")
+    assert not _links_here(replace(env, fans={"f": fan}))

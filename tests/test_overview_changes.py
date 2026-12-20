@@ -14,6 +14,7 @@ import fransys_parts
 from fransys import _exports as export_files
 from fransys_overview import html
 from fransys_overview._app import APP_JS
+from overview_look import LOOK
 from test_overview_page import _laid
 from test_units_worked_example import _system_design
 
@@ -38,7 +39,7 @@ def _previous() -> Any:
 
 
 def _page(change: Any) -> dict[str, Any]:
-    found = re.search(r'id="overview-data">(.*?)</script>', html(_laid()[0], _laid()[2], changes=change, text_height=8))
+    found = re.search(r'id="overview-data">(.*?)</script>', html(_laid()[0], _laid()[2], changes=change, look=LOOK))
     assert found is not None
     return json.loads(found.group(1))
 

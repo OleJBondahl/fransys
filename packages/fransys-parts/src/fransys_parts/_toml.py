@@ -26,9 +26,11 @@ if TYPE_CHECKING:
 
 _ARRAY_HEADER = re.compile(r"^\[\[([A-Za-z_][A-Za-z0-9_]*)\]\]$")
 _TABLE_HEADER = re.compile(r"^\[([A-Za-z_][A-Za-z0-9_.]*)\]$")
+_LINKS_KEY = re.compile(r"^links\s*=")
 
 # A nested facet header such as `[function.connector]` is exactly this many dotted segments.
 _NESTED_HEADER_SEGMENTS = 2
+_LINK_ENTRY_SEGMENTS = 2  # a `("links", index)` origin key
 
 type TablePath = tuple[str | int, ...]
 type Origins = dict[TablePath, int]
@@ -71,6 +73,7 @@ def parse(file_path: Path, *, relative_to: Path) -> ParsedFile:
     return replace(cached, data=_copy(cached.data), origins=dict(cached.origins))
 
 
+# kept: removing it cost +85% CPU on corpus panel_di16p, +67% on remote_io (A/B 2026-12-10, R5082)
 @lru_cache(maxsize=512)
 def _parse_text(text: str, rel: str) -> ParsedFile:
     try:
@@ -124,20 +127,48 @@ def _walk_value(value: object, rel: str, origins: dict[TablePath, int], path: Ta
 
 
 def _scan_origins(text: str) -> dict[TablePath, int]:
-    """Every table header's line, keyed by the table path it opens."""
+    """Every table header's line, keyed by the table path it opens; the top-level `links` key and each of its entries too."""
     origins: dict[TablePath, int] = {}
     counters: dict[str, int] = {}
     current_function = -1
+    in_header = False
+    in_links = False
     for line_no, raw_line in enumerate(text.splitlines(), start=1):
         line = raw_line.strip()
+        in_links = _track_links(origins, line, line_no, in_header=in_header, in_links=in_links)
         if not line.startswith("["):
             continue
-        array_match = _ARRAY_HEADER.match(line)
-        if array_match is None:
-            _note_table(origins, line, line_no, current_function)
-        elif (index := _note_array(origins, counters, array_match.group(1), line_no)) is not None:
-            current_function = index
+        in_header = True
+        current_function = _note_header(origins, counters, line, line_no, current_function)
     return origins
+
+
+def _track_links(origins: dict[TablePath, int], line: str, line_no: int, *, in_header: bool, in_links: bool) -> bool:
+    """Note the top-level `links` key and its entries; whether the next line still lies inside the array."""
+    if not in_header and _LINKS_KEY.match(line):
+        origins[("links",)] = line_no
+        in_links = True
+    if in_links:
+        _note_link_entries(origins, line, line_no)
+        in_links = not line.endswith("]")
+    return in_links
+
+
+def _note_header(origins: dict[TablePath, int], counters: dict[str, int], line: str, line_no: int, current_function: int) -> int:
+    """Record one `[...]` or `[[...]]` header; the index of the `function` entry now open."""
+    array_match = _ARRAY_HEADER.match(line)
+    if array_match is None:
+        _note_table(origins, line, line_no, current_function)
+        return current_function
+    index = _note_array(origins, counters, array_match.group(1), line_no)
+    return current_function if index is None else index
+
+
+def _note_link_entries(origins: dict[TablePath, int], line: str, line_no: int) -> None:
+    """Record the line of each `{` of the top-level `links` array: an entry holds no nested table."""
+    index = sum(1 for key in origins if len(key) == _LINK_ENTRY_SEGMENTS and key[0] == "links")
+    for offset in range(line.count("{")):
+        origins[("links", index + offset)] = line_no
 
 
 def _note_array(origins: dict[TablePath, int], counters: dict[str, int], name: str, line_no: int) -> int | None:

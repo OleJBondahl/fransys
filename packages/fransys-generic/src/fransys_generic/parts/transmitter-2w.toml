@@ -1,0 +1,11 @@
+schema = 2
+
+[part]
+description = "Transmitter, 2-wire, 4-20 mA loop powered"
+category = "generic"
+class_code = "B"
+
+[[function]]
+name = "loop"
+kind = "sensor"
+ports = [{ name = "+", role = "generic" }, { name = "-", role = "generic" }]

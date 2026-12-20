@@ -13,7 +13,7 @@ from cable_models import design
 from library_records import freeze
 
 from fransys_layout.engines.overview.sheet_values import DiagramFacts
-from fransys_model.derive.passes.numbering import number as number_pass
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.kernel import Model, merge
 
 _PROJECT: dict[str, Any] = {
@@ -30,14 +30,14 @@ _TB, _CONN = "DEMO-TB-2.5", "DEMO-CONN-2P"
 
 def _numbered(parts, d) -> Model:
     """Merge, freeze and number: the model a layout engine reads."""
-    return number_pass(freeze(merge(parts, d.draft())))[0]
+    return assign(freeze(merge(parts, d.draft())))[0]
 
 
 @folded
 def station() -> Model:
     """Cabinet `-U1` (strips X1, X3, connector C1), motors M1 and M2, switch K1, strip X2.
 
-    Four cables: W1 X1:1 to X2, W11 X3 to M1, W21 X3 to M2, W3 K1 to plug P3 mated to C1.
+    Four cables: W1 X1:1 to X2, W11 X3 to M1, W21 X3 to M2, W3 K1 to C1.
     The system reading has 4 lines over 5 boxes; K1 and X2 are by others.
     """
     parts, d = _design()
@@ -59,9 +59,7 @@ def station() -> Model:
     d.cable(_CABLE, designation="W11").core(1, t11.outer, m1["U"])
     d.cable(_CABLE, designation="W21").core(1, t21.outer, m2["U"])
     w3 = d.cable(_CABLE, designation="W3")
-    p3 = d.item(_CONN, designation="P3", parent=w3, group=field)
-    w3.core(1, k1.fn("x1")["1"], p3["1"])
-    d.mate(p3, c1)
+    w3.core(1, k1.fn("x1")["1"], c1["1"])
     return _numbered(parts, d)
 
 
@@ -117,6 +115,9 @@ def diagram_facts(boxes, lines, width: int = 1868, height: int = 1248) -> Diagra
         text_height=8,
         turn_penalty=1,
         crossing_penalty=1,
+        row_gap=24,
+        track_pitch=16,
+        page_pad=16,
         width=width,
         height=height,
     )

@@ -14,9 +14,9 @@ lazy from collections.abc import Collection
 from fransys_model.derive.facts.drawn_closure import drawn_net_of, drawn_physical_nets
 from fransys_model.derive.facts.part_pins import poles_by_links
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, UnionFind, digest_cached
-from fransys_model.vocab import Function, Port, PortTemplate
+from fransys_model.vocab import Function, Terminal, TerminalTemplate
 from fransys_model.vocab.facets.cable import CoreFacet
-from fransys_model.vocab.tables import conductors, facets_of, internal_links, port_templates, ports
+from fransys_model.vocab.tables import conductors, facets_of, internal_links, port_templates, terminals
 
 from .line_fact import line_conductors
 from .order import cores_in_lane_order
@@ -30,7 +30,7 @@ _End = tuple[Id[Function], int]  # a function and its end: 0 line, 1 load
 _PoleEnd = tuple[_End, int]  # an end and the pole index there
 
 
-def _function_ends(model: Model, function: Id[Function], own: dict[Id[PortTemplate], Port]) -> dict[Id[Port], _PoleEnd]:
+def _function_ends(model: Model, function: Id[Function], own: dict[Id[TerminalTemplate], Terminal]) -> dict[Id[Terminal], _PoleEnd]:
     """Each port of `function` by end of a declared pole link; empty for one pole or a port that sits on two poles."""
     templates = {t: port_templates(model)[t] for t in own}
     links = (link for link in internal_links(model).values() if link.a in templates and link.b in templates)
@@ -40,27 +40,27 @@ def _function_ends(model: Model, function: Id[Function], own: dict[Id[PortTempla
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def _pole_ends(model: Model) -> frozendict[Id[Port], _PoleEnd]:
+def _pole_ends(model: Model) -> frozendict[Id[Terminal], _PoleEnd]:
     """Every port that is the end of a pole of a multi-pole function."""
-    own_of: defaultdict[Id[Function], dict[Id[PortTemplate], Port]] = defaultdict(dict)
-    for port in ports(model).values():
+    own_of: defaultdict[Id[Function], dict[Id[TerminalTemplate], Terminal]] = defaultdict(dict)
+    for port in terminals(model).values():
         if port.template is not None:
             own_of[port.function][port.template] = port
-    found: dict[Id[Port], _PoleEnd] = {}
+    found: dict[Id[Terminal], _PoleEnd] = {}
     for function, own in own_of.items():
         found.update(_function_ends(model, function, own))
     return frozendict(found)
 
 
-def _net_ends(model: Model) -> dict[Id[Port], dict[_End, int]]:
+def _net_ends(model: Model) -> dict[Id[Terminal], dict[_End, int]]:
     """Each net by the pole index it takes at each function end it meets.
 
     A net that takes two poles of one end is shorted and out. A lone port is an unwired pole: out
     wherever its end has a wired net, kept when every pole there is unwired.
     """
     pole_ends = _pole_ends(model)
-    nets: dict[Id[Port], dict[_End, int]] = {}
-    lone: set[Id[Port]] = set()
+    nets: dict[Id[Terminal], dict[_End, int]] = {}
+    lone: set[Id[Terminal]] = set()
     wired: set[_End] = set()
     for physical in drawn_physical_nets(model):
         at: dict[_End, int] = {}
@@ -74,7 +74,7 @@ def _net_ends(model: Model) -> dict[Id[Port], dict[_End, int]]:
     return {n: at for n, at in nets.items() if n not in lone or not wired.intersection(at)}
 
 
-def _bundle(model: Model, members: list[Id[Port]], nets: dict[Id[Port], dict[_End, int]]) -> Bundle | None:
+def _bundle(model: Model, members: list[Id[Terminal]], nets: dict[Id[Terminal], dict[_End, int]]) -> Bundle | None:
     """The bundle of one trunk, poles taken at its source end; `None` for a trunk with no end all meet or a ragged one."""
     common = set.intersection(*(set(nets[net]) for net in members))
     if len(members) < _MULTI or not common:
@@ -82,16 +82,16 @@ def _bundle(model: Model, members: list[Id[Port]], nets: dict[Id[Port], dict[_En
     pole = {net: nets[net][source_end(model, common)] for net in members}
     if len(set(pole.values())) < len(members):
         return None
-    ordered = sorted(members, key=lambda net: (pole[net], net))
+    ordered = sorted(members, key=pole.__getitem__)  # the poles are distinct
     lanes = tuple(BundleNet(net=net, pole=pole[net]) for net in ordered)
     return Bundle(id=ordered[0], nets=lanes)
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def _bundles(model: Model) -> tuple[Bundle, ...]:
+def bundles(model: Model) -> tuple[Bundle, ...]:
     """The bundles: each group of nets at shared function ends, if its source poles differ."""
     nets = _net_ends(model)
-    at_end: defaultdict[_End, list[Id[Port]]] = defaultdict(list)
+    at_end: defaultdict[_End, list[Id[Terminal]]] = defaultdict(list)
     for net, ends in nets.items():
         for end in ends:
             at_end[end].append(net)
@@ -99,7 +99,7 @@ def _bundles(model: Model) -> tuple[Bundle, ...]:
     for group in at_end.values():
         joined.union_all(group)
     found = (_bundle(model, members, nets) for members in joined.groups().values())
-    return tuple(sorted((*(b for b in found if b is not None), *_line_bundles(model)), key=lambda bundle: bundle.id))
+    return tuple(sorted((*(b for b in found if b is not None), *_line_bundles(model)), key=lambda bundle: terminals(model)[bundle.id].key))
 
 
 def _line_bundles(model: Model) -> list[Bundle]:
@@ -109,7 +109,7 @@ def _line_bundles(model: Model) -> list[Bundle]:
     """
     index = {facet.subject: facet.index for facet in facets_of(model, CoreFacet).values()}
     found: list[Bundle] = []
-    taken: set[Id[Port]] = set()
+    taken: set[Id[Terminal]] = set()
     for ids in line_conductors(model).values():
         keys = [net.ports[0] for c in cores_in_lane_order(model, index, ids) if (net := drawn_net_of(model, conductors(model)[c].a)) is not None]
         if len(set(keys)) == len(keys) >= _MULTI and taken.isdisjoint(keys):
@@ -119,22 +119,17 @@ def _line_bundles(model: Model) -> list[Bundle]:
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def _member(model: Model) -> frozendict[Id[Port], tuple[tuple[Id[Port], int, str], ...]]:
+def _member(model: Model) -> frozendict[Id[Terminal], tuple[tuple[Id[Terminal], int, str], ...]]:
     """Each bundled net's key with its `(bundle id, pole index, form)` in every bundle, line bundles first."""
-    found: defaultdict[Id[Port], list[tuple[Id[Port], int, str]]] = defaultdict(list)
-    made = _bundles(model)
+    found: defaultdict[Id[Terminal], list[tuple[Id[Terminal], int, str]]] = defaultdict(list)
+    made = bundles(model)
     for bundle in (*(b for b in made if b.form != "pole"), *(b for b in made if b.form == "pole")):
         for lane in bundle.nets:
             found[lane.net].append((bundle.id, lane.pole, bundle.form))
     return frozendict({net: tuple(rows) for net, rows in found.items()})
 
 
-def bundles(model: Model) -> tuple[Bundle, ...]:
-    """The bundles of `model`, sorted by id; each lists its nets in pole order."""
-    return _bundles(model)
-
-
-def bundle_of(model: Model, port: Id[Port], forms: Collection[str] = ("pole",)) -> tuple[Id[Port], int, str] | None:
+def bundle_of(model: Model, port: Id[Terminal], forms: Collection[str] = ("pole",)) -> tuple[Id[Terminal], int, str] | None:
     """The `(bundle id, pole index, form)` of the physical net of `port` in a bundle of one of `forms`.
 
     A line bundle outranks a pole one where a net is in both. `None` when the net is in

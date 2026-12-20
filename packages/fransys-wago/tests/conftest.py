@@ -14,8 +14,9 @@ from library_records import shuffled_draft
 from fransys_model.derive import cdp_kind
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Draft, Origin, freeze, make_id
-from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import FunctionKind, PartCategory, PortBoundary
+from fransys_model.refdef import Aspect, level_of
+from fransys_model.vocab.core import Function, Item, Terminal
+from fransys_model.vocab.enums import FunctionKind, PartCategory, TerminalBoundary
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
 from fransys_model.vocab.facets.scaling import ScalingFacet
 from fransys_model.vocab.templates import FunctionTemplate, Part
@@ -49,7 +50,7 @@ class Rack:
                 part=None,
                 parent=None,
                 position=None,
-                tag=designation,
+                tag=level_of(Aspect.PRODUCT, designation),
                 description="Invented rack",
             )
         )
@@ -105,7 +106,7 @@ class Rack:
             part=part,
             parent=self.rack,
             position=position,
-            tag=designation,
+            tag=None if designation is None else level_of(Aspect.PRODUCT, designation),
             description="Invented module",
         )
         self.records.append(item)
@@ -124,7 +125,14 @@ class Rack:
             for pin in (number + 10, number):  # a later pin in natural order, declared first
                 key_ = (key, f"ch{number}", f"pin{pin}")
                 self.records.append(
-                    Port(id=make_id(Port, key_), key=key_, function=function.id, template=None, name=f"{kind}{pin}", boundary=PortBoundary.GENERIC)
+                    Terminal(
+                        id=make_id(Terminal, key_),
+                        key=key_,
+                        function=function.id,
+                        template=None,
+                        name=f"{kind}{pin}",
+                        boundary=TerminalBoundary.GENERIC,
+                    )
                 )
             channels.append(function.id)
         return Module(item=item.id, channels=tuple(channels))
@@ -147,7 +155,7 @@ class Rack:
             part=None,
             parent=None,
             position=None,
-            tag=designation,
+            tag=level_of(Aspect.PRODUCT, designation),
             description="Invented field device",
         )
         function = Function(
@@ -263,7 +271,7 @@ def build_demo() -> Rack:
         catalogue_description="2-channel analog input; For Pt100/RTD resistance sensors",
     )
     parts = (
-        (coupler, "a0", "A0"),
+        (coupler, "a0", "A7"),
         (di, "a1", "A1"),
         (do, "a2", "A2"),
         (ai, "a3", "A3"),

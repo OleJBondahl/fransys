@@ -18,8 +18,8 @@ def _cell():
 
 def test_the_generated_module_declares_the_names() -> None:
     text = parts_module("demo_parts")
-    assert "_plus: Pin" in text
-    assert "_minus: Pin" in text
+    assert "_plus: Terminal" in text
+    assert "_minus: Terminal" in text
 
 
 def test_an_underscore_pin_attribute_gives_the_pin_of_the_brackets() -> None:

@@ -33,9 +33,9 @@ def _plant() -> Plant:
     return plant
 
 
-def _held(model, reason, *, hide=False, wired=frozenset()):
+def _held(model, reason, *, wired=frozenset()):
     """The functions carried for `reason`."""
-    rows = carried_functions(model, hide_unused_pins=hide, wired=wired)
+    rows = carried_functions(model, wired=wired)
     return {r.symbol.function for r in rows if r.reason is reason and r.symbol is not None}
 
 
@@ -46,16 +46,12 @@ def test_loose_is_every_function_with_nothing_connected() -> None:
     assert plant.function_id("K1", "coil") not in unwired
 
 
-def test_an_unused_contact_is_a_spare_and_another_only_when_hidden() -> None:
+def test_every_unused_function_is_a_spare_whatever_the_draw_options() -> None:
     plant = _plant()
     model = plant.model()
-    off = _held(model, CarriedReason.SPARE)
-    on = _held(model, CarriedReason.SPARE, hide=True)
-    contact, lamp = plant.function_id("K3", "aux"), plant.function_id("P9", "lamp")
-    assert contact in off
-    assert lamp not in off
-    assert lamp in on
-    assert plant.function_id("K1", "coil") not in on
+    spare = _held(model, CarriedReason.SPARE)
+    assert {plant.function_id("K3", "aux"), plant.function_id("P9", "lamp")} <= spare
+    assert plant.function_id("K1", "coil") not in spare
 
 
 def test_a_terminal_none_of_whose_ports_is_wired_is_idle() -> None:
@@ -106,3 +102,15 @@ def test_a_carried_names_exactly_one_row() -> None:
     end = ConductorEnd(conductor=conductor, port=pin, far=plant.pin("X1", "t1", "1"))
     with pytest.raises(SchemaError, match="one conductor end or one function symbol"):
         Carried(reason=CarriedReason.SPARE, symbol=function, end=end)
+
+
+def test_an_unused_boundary_connector_is_spare_not_a_replica_column_function() -> None:
+    plant = Plant()
+    unit = plant.unit("u")
+    function = plant.function(plant.item("J1", unit=unit), "c", kind=FunctionKind.CONNECTOR)
+    plant.port(function, "1")
+    plant.boundary(unit, function)
+    model = plant.model()
+    assert function not in _held(model, CarriedReason.SPARE)
+    plant.unused(function)
+    assert function in _held(plant.model(), CarriedReason.SPARE)

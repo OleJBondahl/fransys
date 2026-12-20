@@ -203,7 +203,7 @@ D = PinRef("d", "e")
 
 
 def _marker(pin: PinRef, far: PinRef, also: tuple[PinRef, ...] = ()) -> Marker:
-    return Marker("n", RefKind.STUB, 1, 0, 0, pin, also=also, far=(far,))
+    return Marker("n", RefKind.STUB, 1, 0, 0, pin, also=also, far=(far,), ref=0)
 
 
 @pytest.mark.parametrize(
@@ -269,13 +269,13 @@ def test_a_net_the_router_draws_no_wire_for_is_flagged_or_given_its_fallback(pin
     assert check_every_net(layout, prob, OPTIONS) == [] or any(f.code == "CONNECTION_NOT_ACCOUNTED" for f in layout.findings)
 
 
-def _ref(kind: RefKind, *pins: PinRef, cut: int = -1) -> Ref:
-    return Ref("n", kind, tuple(RefEnd(1, None, p) for p in pins), cut)
+def _ref(kind: RefKind, *pins: PinRef, ref_id: int = 0) -> Ref:
+    return Ref("n", kind, tuple(RefEnd(1, None, p) for p in pins), ref_id)
 
 
-def _placed(kind: RefKind, *pins: PinRef, cut: int = -1) -> tuple[Marker, ...]:
+def _placed(kind: RefKind, *pins: PinRef, ref_id: int = 0) -> tuple[Marker, ...]:
     """The markers a placed `_ref` of `kind` over `pins` leaves: one at each end (R4873)."""
-    return tuple(Marker("n", kind, 1, 0, 0, p, ref=cut) for p in pins)
+    return tuple(Marker("n", kind, 1, 0, 0, p, ref=ref_id) for p in pins)
 
 
 @pytest.mark.parametrize(
@@ -285,10 +285,10 @@ def _placed(kind: RefKind, *pins: PinRef, cut: int = -1) -> tuple[Marker, ...]:
         (((A, C),), (_ref(RefKind.ARROW, C, B),), (), _placed(RefKind.ARROW, C, B), Carrier.ARROW),
         ((), (_ref(RefKind.TAG, A, B),), (), _placed(RefKind.TAG, A, B), Carrier.ARROW),
         ((), (_ref(RefKind.ARROW, A, C), _ref(RefKind.STUB, C, B)), (), (*_placed(RefKind.ARROW, A, C), *_placed(RefKind.STUB, C, B)), Carrier.ARROW),
-        ((), (Ref("n", RefKind.ARROW, (RefEnd(1, None, C, also=(A,)), RefEnd(1, None, B))),), (), _placed(RefKind.ARROW, C, B), Carrier.ARROW),
+        ((), (Ref("n", RefKind.ARROW, (RefEnd(1, None, C, also=(A,)), RefEnd(1, None, B)), 0),), (), _placed(RefKind.ARROW, C, B), Carrier.ARROW),
         (((A, C),), (_ref(RefKind.ARROW, C, B),), (), (), None),
-        (((A, C),), (_ref(RefKind.ARROW, C, B, cut=4),), (), _placed(RefKind.ARROW, C, B, cut=3), None),
-        (((A, C),), (_ref(RefKind.ARROW, C, B, cut=4),), (), _placed(RefKind.ARROW, C, B, cut=4), Carrier.ARROW),
+        (((A, C),), (_ref(RefKind.ARROW, C, B, ref_id=4),), (), _placed(RefKind.ARROW, C, B, ref_id=3), None),
+        (((A, C),), (_ref(RefKind.ARROW, C, B, ref_id=4),), (), _placed(RefKind.ARROW, C, B, ref_id=4), Carrier.ARROW),
         ((), (), (), (_marker(A, B), _marker(B, A)), Carrier.STUB),
         ((), (), (A,), (), Carrier.STUB),
         ((), (), (), (replace(_marker(A, B), kind=RefKind.COPY, far=()),), Carrier.STUB),

@@ -13,6 +13,8 @@ from _model_build_cover import schematic_document
 from fransys.colours import BK, RD
 from fransys_el.drawn_identity import net_text
 
+from fransys_model.derive import stands
+
 _N = 18
 _MODULE = re.compile(r"^D(\d+)$")
 
@@ -31,13 +33,12 @@ def _chain_result() -> fr.BuildResult:
     def chain_unit(d):
         with d.group("CH", "Chain"):
             mods = [d.device(f"D{i}", "DEMO-MODULE-2P-COM4") for i in range(1, _N + 1)]
-            lamp = d.device("R1", "DEMO-LAMP-24")
+            psu = d.device("T1", "DEMO-PSU-24")
+        d.dc_supply("S", psu)
+        fr.series(psu.output, fr.parallel(*[m.pwr for m in mods]), wire=((RD, 1.0), (BK, 1.0)))  # 24 V and 0 V feed every module in parallel
         for a, b in pairwise(mods):
-            fr.series(a.pwr["plus"], b.pwr["minus"], wire=(RD, 1.0))
             for pin in "1234":
                 fr.series(a.OUT[pin], b.IN[pin], wire=(BK, 0.5))
-        fr.series(mods[0].pwr["minus"], lamp["1"], wire=(BK, 1.0))
-        fr.series(mods[-1].pwr["plus"], lamp["2"], wire=(RD, 1.0))
         return _Cab()
 
     d = fr.design("demo_parts")
@@ -73,7 +74,7 @@ def _port_facts(model) -> dict[str, tuple[str, str]]:
     tables: Any = model.tables
     return {
         pid.value: (
-            tables["item"][tables["function"][p.function].item].tag,
+            tables["item"][tables["function"][p.function].item].tag.text,
             tables["function"][p.function].name,
         )
         for pid, p in tables["port"].items()
@@ -82,13 +83,14 @@ def _port_facts(model) -> dict[str, tuple[str, str]]:
 
 @pytest.fixture(scope="module")
 def placed(chain) -> list[tuple[int, int, int, int, str]]:
-    """Every drawn module symbol as (sheet, x, y, module number, its first port's value)."""
+    """Every drawn module symbol as (sheet, x, y, module number, its first port's value); a rail's stand at a pin is no module symbol."""
     facts = _port_facts(chain.model)
+    rail = {p.value for p in stands(chain.model)}
     number = {pid: p.number for pid, p in chain.model.tables["layout.page"].items()}
     rows: list[tuple[int, int, int, int, str]] = []
     for pid, drawing in chain.drawings.items():
         for s in drawing.symbols:
-            match = _MODULE.match(facts[s.ports[0]][0]) if s.ports else None
+            match = _MODULE.match(facts[s.ports[0]][0]) if s.ports and not set(s.ports) <= rail else None
             if match and not s.key.startswith("marker"):
                 rows.append((number[pid], s.x, s.y, int(match[1]), s.ports[0]))
     return rows
@@ -99,24 +101,25 @@ def _sheets_of(placed: list[tuple[int, int, int, int, str]], module: int) -> set
 
 
 def _series_path(model) -> list[int]:
-    """The modules along the series path from the top: each hop wires a module's plus to the next one's minus.
+    """The modules along the comms path from the top: each hop wires a module's OUT to the next one's IN; the power rails join none.
 
-    Minus faces south and plus north on every module, so a hop's minus-side module stands above its plus-side one (pin facing).
-    The top is the module no hop puts above; the walk goes down through each module's plus.
+    IN faces north and OUT south on every module (BOX-SIDES, R5673), so a hop's OUT-side module stands above its IN-side one.
+    The top is the module no hop puts below another; the walk goes down through each module's OUT.
     """
     tables: Any = model.tables
+    fns = tables["function"]
     pins = {
-        pid: (int(m[1]), port.name)
+        pid: (int(m[1]), fns[port.function].name)
         for pid, port in tables["port"].items()
-        if tables["function"][port.function].name == "pwr" and (m := _MODULE.match(tables["item"][tables["function"][port.function].item].tag))
+        if fns[port.function].name in {"IN", "OUT"} and (m := _MODULE.match(tables["item"][fns[port.function].item].tag.text))
     }
     below: dict[int, int] = {}
     for c in tables["conductor"].values():
         if c.a in pins and c.b in pins:
-            (ma, na), (mb, nb) = pins[c.a], pins[c.b]
-            plus, minus = (ma, mb) if (na, nb) == ("plus", "minus") else (mb, ma)
-            below[minus] = plus
-    top = ({m for m, _ in pins.values()} - set(below.values())).pop()
+            (ma, fa), (mb, _) = pins[c.a], pins[c.b]
+            out, into = (ma, mb) if fa == "OUT" else (mb, ma)
+            below[out] = into
+    top = (set(below) - set(below.values())).pop()
     path = [top]
     while path[-1] in below:
         path.append(below[path[-1]])
@@ -124,7 +127,7 @@ def _series_path(model) -> list[int]:
 
 
 def test_the_series_draws_in_path_order_in_one_column(chain) -> None:
-    """The series path order, not designation order: each module's box, sheet by sheet, column top down, is D18..D1 (CHAIN-COLUMN)."""
+    """The comms path order, not designation order: each module's box, sheet by sheet, column top down, is D1..D18 (CHAIN-COLUMN)."""
     facts = _port_facts(chain.model)
     number = {pid: p.number for pid, p in chain.model.tables["layout.page"].items()}
     boxes: dict[int, tuple[int, int, int]] = {}
@@ -134,7 +137,7 @@ def test_the_series_draws_in_path_order_in_one_column(chain) -> None:
             if match:
                 boxes[int(match[1])] = (number[pid], s.outline.x, s.outline.y)
     path = _series_path(chain.model)
-    assert path == list(range(_N, 0, -1))
+    assert path == list(range(1, _N + 1))
     assert sorted(boxes, key=lambda m: boxes[m]) == path
 
 
@@ -186,7 +189,7 @@ def test_the_chain_draws_on_at_most_two_sheets_and_a_hop_down_a_column_is_a_wire
                     bad.append((m, c.a.value))
     assert bad == []
     assert hops  # the chain stands in columns, so some hops run down one
-    assert checked == 5 * len(hops)  # plus to minus and the four comms pins of each hop
+    assert checked == 6 * len(hops)  # plus, minus and the four comms pins of each hop
 
 
 def test_every_column_of_the_cut_series_keeps_one_row_pitch() -> None:

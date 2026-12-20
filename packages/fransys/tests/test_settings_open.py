@@ -49,6 +49,14 @@ def test_a_lists_table_merges_into_ours_key_by_key(tmp_path: Path) -> None:
     assert table["pdf_columns"] == ours["pdf_columns"]
 
 
+def test_the_bom_supplier_is_a_setting_that_defaults_to_none(tmp_path: Path) -> None:
+    bom: Any = fr.settings().table("lists")["bom"]
+    assert bom["supplier"] == ""
+    chosen: Any = fr.settings(_file(tmp_path, '[lists.bom]\nsupplier = "Demo Supply"\n')).table("lists")["bom"]
+    assert chosen["supplier"] == "Demo Supply"
+    assert [c["field"] for c in chosen["columns"]] == [c["field"] for c in bom["columns"]]
+
+
 def test_an_unknown_list_or_key_in_lists_is_refused(tmp_path: Path) -> None:
     with pytest.raises(fr.SettingsError, match=r'\[lists\] "nope" is not a setting'):
         fr.settings(_file(tmp_path, "[lists.nope]\npdf_columns = []\n"))

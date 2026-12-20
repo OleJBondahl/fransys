@@ -1,5 +1,5 @@
 """Field case: a two-pole breaker feeds a three-pole contactor, one pole fed through a strip so the poles stand 32 apart.
-The bug: the wire keeps held a pole's soft tag room, so a feed wire read as running through the other pole's footprint (WIRE_MEETS_NET).
+The bug: the wire keeps held a pole's soft tag room, so a feed wire read as running through the other pole's footprint (WIRE_MEETS_NODE).
 Fixed by layout-0495 (KI-477): a wire keep is the symdef body, never the tag room."""
 
 import fransys as fr
@@ -34,4 +34,4 @@ def _build() -> fr.BuildResult:
 
 def test_a_pole_feed_wire_in_a_neighbours_tag_room_is_not_a_meeting() -> None:
     codes = {f.code for f in _build().findings}
-    assert "WIRE_MEETS_NET" not in codes
+    assert "WIRE_MEETS_NODE" not in codes

@@ -71,7 +71,7 @@ def test_justify_spreads_a_row_to_the_right_margin() -> None:
     spec = free_row(
         ("a",) * 4,
         syms,
-        core_options(flip_turn="R180", tag_stagger=True, label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W")),
+        core_options(flip_turn="R180", label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W")),
     )
 
     def edges(positions: dict[str, int]) -> tuple[int, int]:
@@ -208,7 +208,7 @@ def _card_row(n: int, **extra) -> RowSpec:
         blocks.append(block)
         attach.update(attachments((col,), {block.id: block}))
         pcs[col.id] = PlacedColumn(col.id, (col.lanes[0].cells,), (0,), 0, flipped=False)
-    options = core_options(flip_turn="R180", tag_stagger=True, label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W"), **extra)
+    options = core_options(flip_turn="R180", label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W"), **extra)
     return with_pitches(RowSpec(tuple(pcs), tuple(blocks), pcs, syms, options, attach, {}))
 
 

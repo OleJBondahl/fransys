@@ -12,7 +12,6 @@ import pytest
 from _drawn_pages import drawn_pages
 from test_a_unit_boundary_port_wired_inside_and_out import _supply_cab
 
-from fransys_model.derive.page_destination import page_destination
 from fransys_model.derive.page_reference_text import page_reference_text, pdf_page
 from fransys_model.layout import DrawingSet, Page, layout_of
 
@@ -55,7 +54,7 @@ def _inner_page(model: Model) -> Page:
 def test_a_units_first_set_numbered_two_is_named_set_one_everywhere() -> None:
     model = _built()
     page = _inner_page(model)
-    assert page_destination(model, page) == page_reference_text(model, page) == f"p{pdf_page(model, page)}"
+    assert page_reference_text(model, page) == f"p{pdf_page(model, page)}"
 
 
 @pytest.mark.rule("G12-UNIT-SCOPE")

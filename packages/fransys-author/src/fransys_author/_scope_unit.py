@@ -4,15 +4,16 @@ from typing import TYPE_CHECKING, cast
 
 from fransys_model.kernel import Id, make_id
 from fransys_model.layout import Profile as ModelProfile
-from fransys_model.vocab import Aspect, AspectNode, Boundary, Revision, UnusedBoundary, UnusedPort
+from fransys_model.vocab import Aspect, AspectNode, Boundary, Revision, UnusedBoundary, UnusedTerminal
 from fransys_model.vocab import Unit as ModelUnit
 lazy from fransys_model.vocab import Operating
 
 from ._design_support import _PROFILE_DEFAULTS, _PROFILE_REQUIRED, _as_function, _validated_fields
 from ._keys import scoped, spliced
+from ._level import written_level
 from ._origin import caller_origin
 from .errors import AuthorError
-from .handles import Fn, Group, Item, Location, Port, Terminal
+from .handles import Fn, Group, Item, Location, Terminal, TerminalBlock
 lazy from ._decimal import ProfileNumber
 
 if TYPE_CHECKING:
@@ -48,13 +49,20 @@ class UnitScope:
         description: str,
         parent: Id[AspectNode] | None,
     ) -> AspectNode:
+        written = name
+        level = written_level(f"{kind} name", aspect, name)
+        name = level.text
         key = scoped(self._prefix, kind, name)
+        first = self._design._spelled.setdefault(make_id(AspectNode, key), written)
+        if first != written:
+            msg = f"{kind} name {written!r} is a second spelling of {first!r}; write {first} as first declared"
+            raise AuthorError(msg)
         node = AspectNode(
             id=make_id(AspectNode, key),
             key=key,
             aspect=aspect,
             parent=parent,
-            label=name,
+            label=level,
             description=description,
         )
         self._design._add(node, caller_origin())
@@ -136,7 +144,7 @@ class UnitScope:
 
     def boundary(
         self: Scope,
-        target: Fn | Item | Terminal,
+        target: Fn | Item | TerminalBlock,
         *,
         name: str | None = None,
     ) -> None:
@@ -162,7 +170,7 @@ class UnitScope:
         else:  # `d.add` writes it once the interface names it (model-0174)
             self._held.append((record, origin, False))
 
-    def boundary_if_returned(self: Scope, target: Fn | Item | Terminal, *, accessory: bool = False) -> None:
+    def boundary_if_returned(self: Scope, target: Fn | Item | TerminalBlock, *, accessory: bool = False) -> None:
         """Like `boundary()`, but a unit's `d.add` writes it only if the interface holds `target`.
 
         A scope with no unit writes nothing for an `accessory` (an untagged device with `parent=`)
@@ -200,7 +208,7 @@ class UnitScope:
         catalogue = self._design._catalogue
         return catalogue.operating(catalogue.find(mpn), function)
 
-    def unused(self: Scope, target: Fn | Item | Terminal) -> None:
+    def unused(self: Scope, target: Fn | Item | TerminalBlock) -> None:
         """Declare `target` a boundary function left unconnected on purpose.
 
         `target` follows the same rule as `boundary()`.
@@ -213,16 +221,16 @@ class UnitScope:
         record = UnusedBoundary(id=make_id(UnusedBoundary, key), key=key, function=fn.id)
         self._declare_once(record, "/".join(fn.key[:-2]))
 
-    def unused_port(self: Scope, port: Port) -> None:
+    def unused_port(self: Scope, port: Terminal) -> None:
         """Declare `port` left open on purpose, so `FUNCTION_HALF_CONNECTED` stays silent for it.
 
         Raises:
             AuthorError: this scope already declared it unused.
         """
         key = scoped(self._prefix, "unused_port", spliced(port.key))
-        self._declare_once(UnusedPort(id=make_id(UnusedPort, key), key=key, port=port.id), "/".join(port.key))
+        self._declare_once(UnusedTerminal(id=make_id(UnusedTerminal, key), key=key, port=port.id), "/".join(port.key))
 
-    def _declare_once(self: Scope, record: UnusedBoundary | UnusedPort, label: str) -> None:
+    def _declare_once(self: Scope, record: UnusedBoundary | UnusedTerminal, label: str) -> None:
         """Add `record`; a second one for the same point raises, naming both call lines."""
         origin = caller_origin()
         first = self._design._draft.origin_of(record.id)

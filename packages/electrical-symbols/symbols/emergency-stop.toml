@@ -4,6 +4,7 @@ kind = "symbol"
 status = "unverified"
 reference = { standard = "IEC 60617", number = "emergency-stop" }
 pole_pitch = 8
+follower = "contact"
 
 parts = [
   { as = "contact",  use = "break-contact" },
@@ -11,6 +12,7 @@ parts = [
 ]
 
 ports = { in = "contact.in", out = "contact.out" }
+anchors = [{ id = "link", at = [0.5, 0], dir = "E" }]
 
 # The link from the blade to the mushroom head is drawn here, not by `via`, because the latching
 # mark sits on it. Both marks follow Siemens' datasheet drawing (D46): a wedge on the link beside

@@ -23,13 +23,14 @@ from fransys.pipeline import (
 from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout
 from fransys_model.kernel import Draft, Id, Origin, Severity, make_id
+from fransys_model.refdef import level_of
 from fransys_model.vocab import Aspect, AspectNode, Document, DocumentPreset
 from fransys_model.vocab.connectivity import Conductor
-from fransys_model.vocab.core import Function, Item, Port, Unit, UnitRelease
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, PartCategory, PortBoundary
+from fransys_model.vocab.core import Function, Item, Terminal, Unit, UnitRelease
+from fransys_model.vocab.enums import ConductorKind, FunctionKind, PartCategory, TerminalBoundary
 from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet, CoreFacet
 from fransys_model.vocab.revision import Revision
-from fransys_model.vocab.templates import FunctionTemplate, Part, PortTemplate
+from fransys_model.vocab.templates import FunctionTemplate, Part, TerminalTemplate
 
 from ._board_and_rack import build_board_and_rack
 
@@ -315,7 +316,7 @@ def test_check_calls_kicad_check_for_every_board():
     assert {f.severity.name for f in findings} <= {"INFO"}
 
 
-def _wired_to_a_partner(draft: Draft, port: Port, origin: Origin) -> None:
+def _wired_to_a_partner(draft: Draft, port: Terminal, origin: Origin) -> None:
     """Conduct `port` to a part-less terminal's port, so its function is drawn (layout-0218)."""
     partner_item = Item(
         id=make_id(Item, ("t",)),
@@ -323,7 +324,7 @@ def _wired_to_a_partner(draft: Draft, port: Port, origin: Origin) -> None:
         part=None,
         parent=None,
         position=None,
-        tag="X9",
+        tag=level_of(Aspect.PRODUCT, "X9"),
         description="Invented terminal",
     )
     partner_function = Function(
@@ -334,13 +335,13 @@ def _wired_to_a_partner(draft: Draft, port: Port, origin: Origin) -> None:
         name="f",
         kind=FunctionKind.GENERIC,
     )
-    partner_port = Port(
-        id=make_id(Port, ("t", "f", "1")),
+    partner_port = Terminal(
+        id=make_id(Terminal, ("t", "f", "1")),
         key=("t", "f", "1"),
         function=partner_function.id,
         template=None,
         name="1",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
     conductor = Conductor(
         id=make_id(Conductor, ("wire-1",)),
@@ -353,7 +354,7 @@ def _wired_to_a_partner(draft: Draft, port: Port, origin: Origin) -> None:
     draft.extend([partner_item, partner_function, partner_port, conductor], origin=origin)
 
 
-# -- F4/F5: SYMBOL_PORT_MISSING (examples gap G10, decision 0018) ---------------
+# -- F4/F5: SYMBOL_TERMINAL_MISSING (examples gap G10, decision 0018) ---------------
 
 
 _PART_FILE = "examples/demo-parts/demo_parts/parts/broken-relay.toml"
@@ -370,11 +371,16 @@ def _schematic_document(name: str) -> tuple[AspectNode, Document]:
     """A `CABINET_SCHEMATIC` document of a location: PS1/PS2's "layout runs only on a model with a
     document" gate (MODEL-BUILD, decision 0037) needs one before `fr.build` will call
     `lay_out_schematic` at all -- these symbol-port tests fail inside that call,
-    so without this the error never fires and `SYMBOL_PORT_MISSING` never appears.
+    so without this the error never fires and `SYMBOL_TERMINAL_MISSING` never appears.
     """
     key = ("document", name)
     node = AspectNode(
-        id=make_id(AspectNode, ("location", name)), key=("location", name), aspect=Aspect.LOCATION, parent=None, label="C1", description="Invented"
+        id=make_id(AspectNode, ("location", name)),
+        key=("location", name),
+        aspect=Aspect.LOCATION,
+        parent=None,
+        label=level_of(Aspect.LOCATION, "C1"),
+        description="Invented",
     )
     document = Document(
         id=make_id(Document, key),
@@ -412,12 +418,12 @@ def _model_with_a_symbol_port_mismatch() -> tuple[Draft, Id[Any], Id[Any]]:
         kind=FunctionKind.COIL,
     )
     port_template_key = (*function_template_key, "port", "WRONG")
-    port_template = PortTemplate(
-        id=make_id(PortTemplate, port_template_key),
+    port_template = TerminalTemplate(
+        id=make_id(TerminalTemplate, port_template_key),
         key=port_template_key,
         function=function_template.id,
         name="WRONG",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
 
     item = Item(
@@ -426,7 +432,7 @@ def _model_with_a_symbol_port_mismatch() -> tuple[Draft, Id[Any], Id[Any]]:
         part=part.id,
         parent=None,
         position=None,
-        tag="K1",
+        tag=level_of(Aspect.PRODUCT, "K1"),
         description="Invented",
     )
     function_key = ("function", "k1", "coil")
@@ -439,13 +445,13 @@ def _model_with_a_symbol_port_mismatch() -> tuple[Draft, Id[Any], Id[Any]]:
         kind=FunctionKind.COIL,
     )
     port_key = (*function_key, "port", "WRONG")
-    port = Port(
-        id=make_id(Port, port_key),
+    port = Terminal(
+        id=make_id(Terminal, port_key),
         key=port_key,
         function=function.id,
         template=port_template.id,
         name="WRONG",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
 
     draft = Draft()
@@ -460,20 +466,20 @@ def _model_with_a_symbol_port_mismatch() -> tuple[Draft, Id[Any], Id[Any]]:
 def test_symbol_port_missing_becomes_one_error_finding():
     """PART 1 test (a): `fr.check` reports the symbol-port refusal as one finding.
 
-    Exactly one `SYMBOL_PORT_MISSING`, `ERROR`. Asserted twice: on `result.findings` (before
+    Exactly one `SYMBOL_TERMINAL_MISSING`, `ERROR`. Asserted twice: on `result.findings` (before
     `describe`), the raw `code`/`severity`/`message`/`subjects` are exact -- the message
     """
     draft, _part_id, port_template_id = _model_with_a_symbol_port_mismatch()
     result = built(draft)
 
-    expect_codes(result, "SYMBOL_PORT_MISSING")
-    raw = [f for f in result.findings if f.code == "SYMBOL_PORT_MISSING"]
+    expect_codes(result, "SYMBOL_TERMINAL_MISSING")
+    raw = [f for f in result.findings if f.code == "SYMBOL_TERMINAL_MISSING"]
     assert len(raw) == 1
     assert raw[0].severity is Severity.ERROR
     assert raw[0].subjects == (port_template_id,)
     assert raw[0].message == ("part 'DEMO-BROKEN-RLY': model port 'WRONG' has no port on symbol 'operating-device'")
 
-    resolved = [f for f in fr.check(result) if f.code == "SYMBOL_PORT_MISSING"]
+    resolved = [f for f in fr.check(result) if f.code == "SYMBOL_TERMINAL_MISSING"]
     assert len(resolved) == 1
     assert f"{_FUNCTION_ORIGIN.file}:{_FUNCTION_ORIGIN.line}" in resolved[0].message
     assert f":{_PART_HEADER_ORIGIN.line} " not in resolved[0].message
@@ -487,7 +493,7 @@ def test_symbol_port_missing_blocks_write_and_writes_nothing(tmp_path):
     out_dir = tmp_path / "out"
     with pytest.raises(BuildFailedError):
         fr.write(result, out_dir)
-    expect_codes(result, "SYMBOL_PORT_MISSING")
+    expect_codes(result, "SYMBOL_TERMINAL_MISSING")
     assert not out_dir.exists() or list(out_dir.iterdir()) == []
 
 
@@ -503,7 +509,7 @@ def _model_with_a_part_less_symbol_mismatch() -> tuple[Draft, Id[Any]]:
         part=None,
         parent=None,
         position=None,
-        tag="K3",
+        tag=level_of(Aspect.PRODUCT, "K3"),
         description="Invented, no part: design/vocabulary.md 7's early-design shape",
     )
     function_key = ("function", "k3", "coil")
@@ -516,13 +522,13 @@ def _model_with_a_part_less_symbol_mismatch() -> tuple[Draft, Id[Any]]:
         kind=FunctionKind.COIL,
     )
     port_key = (*function_key, "port", "WRONG")
-    port = Port(
-        id=make_id(Port, port_key),
+    port = Terminal(
+        id=make_id(Terminal, port_key),
         key=port_key,
         function=function.id,
         template=None,
         name="WRONG",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
 
     draft = Draft()
@@ -536,7 +542,7 @@ def _model_with_a_part_less_symbol_mismatch() -> tuple[Draft, Id[Any]]:
 
 
 def test_symbol_port_missing_falls_back_to_the_function_with_no_part_at_all():
-    """The part-less case: no `Part` and no `PortTemplate`, so the origin is the function.
+    """The part-less case: no `Part` and no `TerminalTemplate`, so the origin is the function.
 
     Also confirms the shape is real: `ITEM_WITHOUT_PART` fires alongside it (`INFO`, never
     blocking), and layout still runs and raises regardless.
@@ -545,8 +551,8 @@ def test_symbol_port_missing_falls_back_to_the_function_with_no_part_at_all():
     result = built(draft)
 
     assert any(f.code == "ITEM_WITHOUT_PART" for f in result.findings)
-    expect_codes(result, "SYMBOL_PORT_MISSING")
-    raw = [f for f in result.findings if f.code == "SYMBOL_PORT_MISSING"]
+    expect_codes(result, "SYMBOL_TERMINAL_MISSING")
+    raw = [f for f in result.findings if f.code == "SYMBOL_TERMINAL_MISSING"]
     assert len(raw) == 1
     assert raw[0].severity is Severity.ERROR
     assert raw[0].subjects == (function_id,)
@@ -587,7 +593,7 @@ def _model_with_a_unit_and_a_top_level_cable() -> tuple[Draft, Id[Any]]:
         part=None,
         parent=None,
         position=None,
-        tag="A1",
+        tag=level_of(Aspect.PRODUCT, "A1"),
         description="boxed",
         installed=True,
         unit=unit.id,
@@ -615,7 +621,7 @@ def _model_with_a_unit_and_a_top_level_cable() -> tuple[Draft, Id[Any]]:
         part=cable_part.id,
         parent=None,
         position=None,
-        tag="W1",
+        tag=level_of(Aspect.PRODUCT, "W1"),
         description="cable",
         installed=True,
         unit=None,
@@ -632,7 +638,7 @@ def _model_with_a_unit_and_a_top_level_cable() -> tuple[Draft, Id[Any]]:
         part=None,
         parent=None,
         position=None,
-        tag="EA",
+        tag=level_of(Aspect.PRODUCT, "EA"),
         description="end a",
         installed=True,
         unit=None,
@@ -645,13 +651,13 @@ def _model_with_a_unit_and_a_top_level_cable() -> tuple[Draft, Id[Any]]:
         name="f",
         kind=FunctionKind.GENERIC,
     )
-    end_a_port = Port(
-        id=make_id(Port, ("ea", "f", "1")),
+    end_a_port = Terminal(
+        id=make_id(Terminal, ("ea", "f", "1")),
         key=("ea", "f", "1"),
         function=end_a_fn.id,
         template=None,
         name="1",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
     end_b_item = Item(
         id=make_id(Item, ("eb",)),
@@ -659,7 +665,7 @@ def _model_with_a_unit_and_a_top_level_cable() -> tuple[Draft, Id[Any]]:
         part=None,
         parent=None,
         position=None,
-        tag="EB",
+        tag=level_of(Aspect.PRODUCT, "EB"),
         description="end b",
         installed=True,
         unit=None,
@@ -672,13 +678,13 @@ def _model_with_a_unit_and_a_top_level_cable() -> tuple[Draft, Id[Any]]:
         name="f",
         kind=FunctionKind.GENERIC,
     )
-    end_b_port = Port(
-        id=make_id(Port, ("eb", "f", "1")),
+    end_b_port = Terminal(
+        id=make_id(Terminal, ("eb", "f", "1")),
         key=("eb", "f", "1"),
         function=end_b_fn.id,
         template=None,
         name="1",
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
     )
     core = Conductor(
         id=make_id(Conductor, ("core-1",)),

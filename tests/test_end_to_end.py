@@ -65,8 +65,8 @@ def test_author_build_write_produces_the_cabinet_exports(tmp_path):
     q1 = d.item("DEMO-MCB-C6", designation="Q1", at=c1, group=sup)
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=sup)
     d.wiring(colour="BU", cross_section="0.75")(q1.fn("element")["2"], k1.fn("coil")["A1"])
-    d.net("0V", k1.fn("coil")["A2"], cls="power", potential="0V")
-    d.net("P24", q1.fn("element")["1"], cls="power", potential="+24V")
+    d.node("0V", k1.fn("coil")["A2"], cls="power", potential="0V")
+    d.node("P24", q1.fn("element")["1"], cls="power", potential="+24V")
 
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
@@ -196,7 +196,7 @@ def test_every_page_carries_the_frame_including_a_drawing_page(tmp_path):
         assert "<fransys-page-counter>" in block, f"page {index} carries no document counter"
 
 
-_CITE = re.compile(r"#(\d+)-(.*?)p(\d+):\d+[A-Z]")
+_CITE = re.compile(r"#(\d+)-([^#]*?)p(\d+):\d+[A-Z]")
 
 
 def _pdf_page_texts(path):
@@ -250,8 +250,8 @@ def _flags(d: Any) -> _Io:
                 fr.series(ends["a2"], k.coil["A2"], wire=("BK", 0.75))
             fr.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1["11"], wire=("RD", 0.75))
             fr.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
-            fr.series(h.lamp[2], ends.get("lamp", x2[8].inner), wire=("BU", 0.75))
-            ends[("x1", i % 6)], ends[("x2", i % 6)], ends["lamp"], ends["a2"] = k.coil["A1"], k.co_1["11"], h.lamp[2], k.coil["A2"]
+            fr.series(h.lamp[2], k.coil["A2"], wire=("BU", 0.75))  # one 0 V net spans coil and lamp rows
+            ends[("x1", i % 6)], ends[("x2", i % 6)], ends["a2"] = k.coil["A1"], k.co_1["11"], k.coil["A2"]
     return _Io(x1)
 
 
@@ -284,7 +284,7 @@ def test_a_reference_into_another_pdf_names_that_document_and_its_page(tmp_path)
 def test_every_printed_position_fits_the_marker_box_placement_reserves(tmp_path):
     """The arrow's box is as wide as `#n-<position>` for every page pair of one drawing set, cell and `+k` form (R2066)."""
     model = _two_documents(tmp_path).model
-    reserved = marker_boxes_value(model, symbol_kit(model, LIBRARY), (None, LIBRARY), [])[0][None, "arrow"].drawn["R0"].w
+    reserved = marker_boxes_value(model, symbol_kit(model, LIBRARY), (None, LIBRARY), [], ())[0][None, "arrow"].drawn["R0"].w
     pages = tuple(layout_of(model, Page).values())
     lines = [
         f"#{len(pages)}-{position_at(model, own, partner, column, row_letter(row))}{more_text(9)}"

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from electrical_symbols import GENERIC_BOX_KEY
 from fransys_layout.core import PinRef
 from fransys_model.derive import (
+    junction_at,
     port_name,
 )
 from fransys_model.derive.order import function_order_text, functions_in_order
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
 __all__ = ["net_key", "net_lead", "pin_names", "pin_ports", "symbol_ids", "symbol_key", "symbol_of"]
 
@@ -34,16 +35,16 @@ def symbol_key(model: Model, key: PickKey) -> str:
     A PLC module's box takes its place from `Sym.rank` (`derive.order.plc_module_ranks`), not from this.
     """
     function = function_of(model, key)
-    port = "" if function == key else f" {port_name(model, cast('Id[Port]', key))}"
+    port = "" if function == key else f" {port_name(model, cast('Id[Terminal]', key))}"
     return f"{function_order_text(model, function)}{port} {render_id(key)}"
 
 
-def net_lead(model: Model, ports: Iterable[Id[Port]]) -> Id[Port]:
-    """The port that names a net: the least by function order text, then port name, never by Id (R1615)."""
-    return cast("Id[Port]", functions_in_order(model, ports)[0])
+def net_lead(model: Model, ports: Iterable[Id[Terminal]]) -> Id[Terminal]:
+    """The port that names a net: the least by function order text, then port name, never by Id (R1615); a junction's terminal is its pin."""
+    return cast("Id[Terminal]", functions_in_order(model, dict.fromkeys(junction_at(model, p) for p in ports))[0])
 
 
-def net_key(model: Model, ports: Iterable[Id[Port]]) -> str:
+def net_key(model: Model, ports: Iterable[Id[Terminal]]) -> str:
     """A net's core id, spelled as its lead port's `symbol_key`: the one spelling of a net, a bundle and a drawn wire's net."""
     return symbol_key(model, net_lead(model, ports))
 
@@ -89,7 +90,7 @@ def _check(model: Model, lead: PickKey, pick: Pick, text: str) -> None:
         )
 
 
-def pin_names(model: Model, kit: SymbolKit, ids: frozendict[PickKey, str]) -> frozendict[Id[Port], PinRef]:
+def pin_names(model: Model, kit: SymbolKit, ids: frozendict[PickKey, str]) -> frozendict[Id[Terminal], PinRef]:
     """Each port of a drawn function as the `PinRef` of its symbol and symbol port."""
     found = {}
     for lead in functions_in_order(model, kit):
@@ -99,9 +100,9 @@ def pin_names(model: Model, kit: SymbolKit, ids: frozendict[PickKey, str]) -> fr
     return frozendict(found)
 
 
-def pin_ports(model: Model, kit: SymbolKit) -> dict[PinRef, list[Id[Port]]]:
+def pin_ports(model: Model, kit: SymbolKit) -> dict[PinRef, list[Id[Terminal]]]:
     """Every model port that each symbol pin draws."""
-    found: dict[PinRef, list[Id[Port]]] = defaultdict(list)
+    found: dict[PinRef, list[Id[Terminal]]] = defaultdict(list)
     for port, pin in pin_names(model, kit, symbol_ids(model, kit)).items():
         found[pin].append(port)
     return found

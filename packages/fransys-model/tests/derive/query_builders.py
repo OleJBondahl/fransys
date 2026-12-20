@@ -8,12 +8,12 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from fransys_model.kernel import Id, Model, make_id
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.core import Function, Item, Terminal
 from fransys_model.vocab.enums import (
     ConductorKind,
     FunctionKind,
     PartCategory,
-    PortBoundary,
+    TerminalBoundary,
 )
 from fransys_model.vocab.facets.plc import PlcChannelFacet
 from fransys_model.vocab.facets.terminal import TerminalFacet
@@ -24,19 +24,17 @@ lazy from fransys_model.elecdef import Signal
 if TYPE_CHECKING:
     from plant import Plant
 
-    from fransys_model.vocab.connectivity import Net
-
 
 @dataclasses.dataclass(frozen=True)
-class Terminal:
+class TerminalBlock:
     """A terminal item and its two ports."""
 
     item: Id[Item]
-    internal: Id[Port]
-    external: Id[Port]
+    internal: Id[Terminal]
+    external: Id[Terminal]
 
 
-def make_terminal(plant: Plant, strip_key: str, label: str, *, group: str, index: int) -> Terminal:
+def make_terminal(plant: Plant, strip_key: str, label: str, *, group: str, index: int) -> TerminalBlock:
     """A terminal under the strip item keyed `strip_key`, which the caller adds."""
     key = (strip_key, label)
     item = Item(
@@ -45,7 +43,7 @@ def make_terminal(plant: Plant, strip_key: str, label: str, *, group: str, index
         part=None,
         parent=make_id(Item, (strip_key,)),
         position=None,
-        tag=f"{group}:{index}",
+        tag=None,
         description="Invented",
         installed=True,
     )
@@ -58,15 +56,15 @@ def make_terminal(plant: Plant, strip_key: str, label: str, *, group: str, index
         kind=FunctionKind.TERMINAL,
     )
     ports = [
-        Port(
-            id=make_id(Port, (*function.key, role.value)),
+        Terminal(
+            id=make_id(Terminal, (*function.key, role.value)),
             key=(*function.key, role.value),
             function=function.id,
             template=None,
             name=role.value,
             boundary=role,
         )
-        for role in (PortBoundary.INTERNAL, PortBoundary.EXTERNAL)
+        for role in (TerminalBoundary.INTERNAL, TerminalBoundary.EXTERNAL)
     ]
     facet = TerminalFacet(
         id=make_id(TerminalFacet, (*key, "facet")),
@@ -76,22 +74,16 @@ def make_terminal(plant: Plant, strip_key: str, label: str, *, group: str, index
         index=index,
     )
     plant.add(item, function, *ports, facet)
-    return Terminal(item.id, ports[0].id, ports[1].id)
+    return TerminalBlock(item.id, ports[0].id, ports[1].id)
 
 
-def make_pin(plant: Plant, key: str, designation: str | None, *, parent: Id[Item] | None = None) -> Id[Port]:
+def make_pin(plant: Plant, key: str, designation: str | None, *, parent: Id[Item] | None = None) -> Id[Terminal]:
     """A numbered item with one function and one port `1`."""
     item = plant.item(key, designation=designation, parent=parent)
     return plant.port(plant.function(item, "f"), "1")
 
 
-def item_of(plant: Plant, port: Id[Port]) -> Id[Item]:
-    """The item that owns `port`."""
-    function = next(r for r in plant.records if isinstance(r, Port) and r.id == port).function
-    return next(r for r in plant.records if isinstance(r, Function) and r.id == function).item
-
-
-def make_strip(plant: Plant) -> tuple[Id[Item], tuple[Terminal, ...]]:
+def make_strip(plant: Plant) -> tuple[Id[Item], tuple[TerminalBlock, ...]]:
     """Strip `x1`: L 2, L 1 and N 1 (authored in that order), one jumper L1-L2, one wire."""
     strip = plant.item("x1", designation="X1")
     l2 = make_terminal(plant, "x1", "t-l2", group="L", index=2)
@@ -167,7 +159,7 @@ def make_part(plant: Plant, key: str, mpn: str, *, category: PartCategory = Part
     return part.id
 
 
-def make_labelled(plant: Plant, key: str, a: Id[Port], b: Id[Port], label: str | None) -> Id[Any]:
+def make_labelled(plant: Plant, key: str, a: Id[Terminal], b: Id[Terminal], label: str | None) -> Id[Any]:
     """A wire between `a` and `b` with a `wire` facet carrying `label`."""
     conductor = plant.wire(a, b, key=key)
     plant.add(
@@ -182,16 +174,6 @@ def make_labelled(plant: Plant, key: str, a: Id[Port], b: Id[Port], label: str |
         )
     )
     return conductor
-
-
-def leg_net(plant: Plant, *, wired_to: int | None) -> tuple[Id[Net], Id[Item], list[Id[Port]]]:
-    """Net of one port on `src` and two on other items; `src` wired to candidate `wired_to`."""
-    src = make_pin(plant, "src", "S1")
-    candidates = sorted(make_pin(plant, f"far-{n}", f"F{n}") for n in (1, 2))
-    if wired_to is not None:
-        plant.wire(src, candidates[wired_to], key="leg")
-    net = plant.net("n", (src, *candidates))
-    return net, item_of(plant, src), candidates
 
 
 def with_ext(plant: Plant, record_id: Id[Any], ext: dict[str, Any]) -> None:

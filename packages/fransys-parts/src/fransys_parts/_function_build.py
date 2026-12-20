@@ -13,9 +13,9 @@ from fransys_model.vocab import (
     InternalLink,
     Part,
     PlcChannelFacet,
-    PortTemplate,
     ProtectionType,
     SignalFacet,
+    TerminalTemplate,
     WiringRow,
 )
 
@@ -64,16 +64,16 @@ def _add_ports(
     function_key: tuple[str, ...],
     function_id: Id[FunctionTemplate],
     origin: Origin,
-) -> dict[str, Id[PortTemplate]]:
-    port_ids: dict[str, Id[PortTemplate]] = {}
+) -> dict[str, Id[TerminalTemplate]]:
+    port_ids: dict[str, Id[TerminalTemplate]] = {}
     pole_pins = _pole_facts.pole_ports(entry)
     for port in entry["ports"]:
         port_key = (*function_key, "port", port["name"])
-        port_id = make_id(PortTemplate, port_key)
+        port_id = make_id(TerminalTemplate, port_key)
         port_ids[port["name"]] = port_id
         connector, connector_pin = _port_connector.of_port(function_key[:-2], port)
         boundary, pin_role = port_roles(port["role"], entry)
-        template = PortTemplate(
+        template = TerminalTemplate(
             id=port_id,
             key=port_key,
             function=function_id,
@@ -97,7 +97,7 @@ def _add_links(
     draft: Draft,
     entry: _toml.Table,
     function_key: tuple[str, ...],
-    port_ids: dict[str, Id[PortTemplate]],
+    port_ids: dict[str, Id[TerminalTemplate]],
     origin: Origin,
 ) -> None:
     for link in entry.get("links", ()):

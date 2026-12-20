@@ -14,7 +14,7 @@ from .checks import (
     reference_problems,
     type_problems,
 )
-from .conform import check_record
+from .conform import _check_record
 from .errors import MergeConflictError, SchemaError, ValueTypeError
 from .hashes import model_digest, namespace_digests, record_hash
 from .ids import Id
@@ -24,6 +24,7 @@ lazy from .record_protocol import Record
 
 if TYPE_CHECKING:
     from .conform import Reference
+    from .schema import FieldInfo
 
 
 def evolve(
@@ -196,9 +197,10 @@ def _references_into(model: Model, removed: frozenset[Id[Any]], orphaned: frozen
     Those records passed `freeze()` once, so only what they point at can be wrong now.
     """
     found = []
+    specs: dict[type, FieldInfo] = {}
     for table in model.tables.values():
         for record in table.values():
             if record.id not in removed:
-                _, references = check_record(record)
+                _, references = _check_record(record, specs)
                 found.extend((record.id, ref) for ref in references if ref.target in orphaned)
     return tuple(found)

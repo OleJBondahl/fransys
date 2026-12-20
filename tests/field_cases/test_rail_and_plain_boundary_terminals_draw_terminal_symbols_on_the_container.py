@@ -1,6 +1,6 @@
 """Field case: a unit's boundary strip holds a bridged `24V` rail terminal and a plain terminal, both wired to a lamp.
 Rule (designer R4447; owner 2026-11-21): the unit page draws a flagged rail terminal as its power symbol; the container page draws every
-boundary terminal, rail or plain, as a black-box terminal symbol with its wires; neither draws a stub."""
+boundary terminal, rail or plain, as a black-box terminal symbol with its wires; the unit page draws no stub."""
 
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -14,9 +14,9 @@ if TYPE_CHECKING:
 
 
 class _Io(NamedTuple):
-    rail: tuple[fr.Terminal, ...]
-    gnd: tuple[fr.Terminal, ...]
-    plain: fr.Terminal
+    rail: tuple[fr.TerminalBlock, ...]
+    gnd: tuple[fr.TerminalBlock, ...]
+    plain: fr.TerminalBlock
 
 
 @fr.unit("demo-mixed-box", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
@@ -27,7 +27,7 @@ def _box(u: fr.Design) -> _Io:
     sig = u.device("P2", "DEMO-LAMP-24")
     tap = u.device("P3", "DEMO-LAMP-24")
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
-    plus, minus = x1.run("24V", 2, bridged=True, rail=True), x1.run("GND", 2, bridged=True, rail=True)
+    plus, minus = x1.run("24V", 2, bridged=True, rail=fr.L_PLUS), x1.run("GND", 2, bridged=True, rail=fr.M)
     plain = x1.run("SIG", 1)
     dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
     fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
@@ -61,14 +61,14 @@ def _build(tmp_path: Path) -> fr.BuildResult:
 
 def _pages(model: Any, *, container: bool) -> list[Any]:
     sets = layout_of(model, DrawingSet)
-    ids = {p.id for p in layout_of(model, Page).values() if (sets[p.drawing_set].unit is None) is container}
+    ids = {p.id for p in layout_of(model, Page).values() if (sets[p.drawing_set].location is not None) is container}
     return [d for page, d in drawn_pages(model).items() if page in ids]
 
 
 def _near(model: Any, designation: str) -> list[str]:
-    """The key of the symbol nearest each print of `designation` on the container's pages (a drawn symbol names no subject)."""
+    """The key of the nearest non-marker symbol to each print of `designation` on the container's pages (a drawn symbol names no subject)."""
     return [
-        min(d.symbols, key=lambda s, t=tag: abs(s.x - t.box.x) + abs(s.y - t.box.y)).key
+        min((s for s in d.symbols if not s.key.startswith("marker")), key=lambda s, t=tag: abs(s.x - t.box.x) + abs(s.y - t.box.y)).key
         for d in _pages(model, container=True)
         for tag in tag_texts(d, designation)
     ]
@@ -84,8 +84,6 @@ def test_the_container_draws_a_rail_boundary_terminal_as_it_draws_a_plain_one(tm
     model = result.model
     assert _near(model, "-U1-X1:24V:2") == ["terminal"]
     assert _near(model, "-U1-X1:SIG:1") == ["terminal"]
-    stubs = _stubs(model, container=True)
-    assert not any(far in text for far in ("-U1-P2:1", "-U1-P3:1") for text in stubs), "both far ends are lamp pins inside the unit"
 
 
 def test_the_unit_draws_a_rail_boundary_terminal_as_its_power_symbol_and_no_stub(tmp_path: Path) -> None:

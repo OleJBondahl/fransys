@@ -2,15 +2,13 @@
 The cabinet is nested in a larger unit. The build leaves no marker unplaced and no connection undrawn at any salt (consumer N5a, KI-687)."""
 
 from collections import Counter
-from contextlib import nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import salted
 from _model_build_cover import unit_document
 from fransys.colours import BK
-
-from fransys_model.kernel import id_namespace
 
 _WIRE = (BK, 2.5)
 _PHASES = ("L1", "L2", "L3")
@@ -60,7 +58,14 @@ def _built() -> fr.BuildResult:
 
 @pytest.mark.parametrize("salt", ["-", "a", "b", "c", "d", "e"])
 def test_a_bridged_three_phase_run_of_five_leaves_no_marker_unplaced_and_no_connection_undrawn(salt: str) -> None:
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         result = _built()
     found = Counter(f.code for f in result.findings)
     assert (found["MARKER_UNPLACED"], found["CONNECTION_NOT_DRAWN"], found["DANGLING_WIRE_END"]) == (0, 0, 0)
+
+
+def test_no_text_sits_under_a_unit_frames_title() -> None:
+    with salted("-"):
+        result = _built()
+    hidden = [f.message for f in result.findings if f.code == "TEXT_HIDES_TEXT" and "layout.drawn_outline" in f.message]
+    assert hidden == []

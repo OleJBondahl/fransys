@@ -2,14 +2,13 @@
 
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.colours import unknown_core_colours, unknown_wire_colours
 from fransys_model.derive.facts.cores import is_core
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.colours import COLOUR_GRAMMAR
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import conductors, parts
-lazy from fransys_model.kernel import Finding
+lazy from fransys_model.kernel import Finding, findings_sorted
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
@@ -30,6 +29,7 @@ def check_colours(model: Model) -> tuple[Finding, ...]:
         text = f"{what} {ref(conductor)} has colour {facet.colour!r}, which is not {COLOUR_GRAMMAR}"
         found.append(finding(WIRE_COLOUR_UNKNOWN, (conductor.id, facet.id), text))
     for product, index, colour in unknown_core_colours(model):
-        text = f"cable part {parts(model)[product.subject].mpn} core colour {index} is {colour!r}, which is not {COLOUR_GRAMMAR}"
+        part = parts(model)[product.subject]
+        text = f"cable part {part.mpn or part.key[-1]} core colour {index} is {colour!r}, which is not {COLOUR_GRAMMAR}"
         found.append(finding(WIRE_COLOUR_UNKNOWN, (product.subject, product.id), text))
-    return ordered(found)
+    return findings_sorted(found)

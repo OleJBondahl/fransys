@@ -24,7 +24,7 @@ STANDARD = re.compile(r"\b(?:IEC|IEV)\s*\d")
 MARK = re.compile(r"\[([^\[\]]+)\]")
 SENTENCE_END = re.compile(r"[.!?]\s+\S")
 # the finding codes of the features refused until they return (spec RULES-LAYERED RL19)
-REFUSAL_CODES = frozenset({"MATES_DISABLED", "SCREEN_DISABLED", "BOARD_SHARES_UNIT", "TERMINAL_MORE_THAN_TWO_PINS"})
+REFUSAL_CODES = frozenset({"MATES_DISABLED", "SCREEN_DISABLED", "BOARD_SHARES_UNIT", "TERMINAL_BLOCK_MORE_THAN_TWO_TERMINALS"})
 
 Row = dict[str, Any]
 

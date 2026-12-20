@@ -10,13 +10,13 @@ import pytest
 from plant import Plant as BasePlant
 
 from fransys_model.elecdef import Connector, Gender, Signal
-from fransys_model.kernel import Id, Model, Origin, make_id
-from fransys_model.vocab.core import Function, Item, Port, Unit
+from fransys_model.kernel import Id, Model, make_id
+from fransys_model.vocab.core import Function, Item, Terminal, Unit
 from fransys_model.vocab.enums import (
     ConductorKind,
     FunctionKind,
     PartCategory,
-    PortBoundary,
+    TerminalBoundary,
 )
 from fransys_model.vocab.facets.connector import ConnectorFacet
 from fransys_model.vocab.facets.pcb import PcbFacet
@@ -25,8 +25,6 @@ from fransys_model.vocab.facets.terminal import TerminalFacet
 from fransys_model.vocab.facets.wire import WireFacet
 from fransys_model.vocab.templates import FunctionTemplate, Part
 lazy from fransys_model.vocab.connectivity import Conductor
-
-_ORIGIN = Origin(file="conftest.py", line=1, note="fixture")
 
 
 class Plant(BasePlant):
@@ -39,12 +37,12 @@ class Plant(BasePlant):
         *,
         part: Id[Part] | None = None,
         unit: Id[Unit] | None = None,
-    ) -> Id[Port]:
+    ) -> Id[Terminal]:
         """A numbered item with one function `f` and one port `1`."""
         item = self.item(key, designation=designation, part=part, unit=unit)
         return self.port(self.function(item, "f"), "1")
 
-    def terminal(self, strip: Id[Item], group: str, index: int) -> tuple[Id[Port], Id[Port]]:
+    def terminal(self, strip: Id[Item], group: str, index: int) -> tuple[Id[Terminal], Id[Terminal]]:
         """A terminal `group:index` under `strip`; returns its (internal, external) ports."""
         key = (*self._key_of(strip), f"{group}{index}")
         item = Item(
@@ -76,14 +74,14 @@ class Plant(BasePlant):
                 index=index,
             ),
         )
-        internal = self._boundary_port(function, "internal", PortBoundary.INTERNAL)
-        external = self._boundary_port(function, "external", PortBoundary.EXTERNAL)
+        internal = self._boundary_port(function, "internal", TerminalBoundary.INTERNAL)
+        external = self._boundary_port(function, "external", TerminalBoundary.EXTERNAL)
         return internal, external
 
-    def _boundary_port(self, function: Function, name: str, boundary: PortBoundary) -> Id[Port]:
+    def _boundary_port(self, function: Function, name: str, boundary: TerminalBoundary) -> Id[Terminal]:
         """Add a port of `function` on `boundary`."""
         key = (*function.key, name)
-        port = Port(id=make_id(Port, key), key=key, function=function.id, template=None, name=name, marking=None, boundary=boundary)
+        port = Terminal(id=make_id(Terminal, key), key=key, function=function.id, template=None, name=name, marking=None, boundary=boundary)
         self.add(port)
         return port.id
 
@@ -165,7 +163,7 @@ class Plant(BasePlant):
         gender: Gender | None = Gender.MALE,
         style: str = "header",
         pincount: int | None = None,
-    ) -> tuple[Id[Function], dict[str, Id[Port]]]:
+    ) -> tuple[Id[Function], dict[str, Id[Terminal]]]:
         """A connector function `name` of `item`: a port per marking, and a `connector` facet."""
         key = (*self._key_of(item), name)
         part = self.part("K", key=f"{'-'.join(key)}-part", mpn=f"CP-{'-'.join(key)}")

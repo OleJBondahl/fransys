@@ -7,13 +7,13 @@ from layout_cabinet import build_cabinet
 from library_records import freeze
 
 from fransys_model.derive.drawing_text import stub_far_end
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 
 def _far_end_of(tag: str, pin: str) -> tuple[str, str]:
     model = freeze(build_cabinet())
     (item,) = (i for i in items(model).values() if i.key == ("cabinet", tag))
-    (port,) = (p.id for p in ports(model).values() if functions(model)[p.function].item == item.id and p.name == pin)
+    (port,) = (p.id for p in terminals(model).values() if functions(model)[p.function].item == item.id and p.name == pin)
     return stub_far_end(model, port)
 
 

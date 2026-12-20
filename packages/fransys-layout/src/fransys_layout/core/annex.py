@@ -12,10 +12,10 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
 from .annex_values import AnnexBox
-from .clearance import Keep, hits
+from .clearance import Keep, KeepKind, room, through_interior
 from .errors import CoreError
 from .geometry import around, inside, overlaps, union
-from .outline import grown
+from .outline import margined
 from .outputs import Demand
 from .values import Box, Finding
 
@@ -76,11 +76,6 @@ def _candidates(annexes: Sequence[Annex], owners: Mapping[str, Placed]) -> list[
     return out
 
 
-def _clear(box: Box, keeps: Sequence[Keep]) -> bool:
-    """Whether no keep shares interior with `box`: the box less its rim is the probe, so a touching edge is clear (`clearance.hits`)."""
-    return not any(hits(Box(box.x + 1, box.y + 1, box.w - 2, box.h - 2), keeps, {}))
-
-
 class Cand(NamedTuple):
     """One candidate of an annex: its spot's name, its box and whether the box is turned."""
 
@@ -90,26 +85,31 @@ class Cand(NamedTuple):
 
 
 Cands = Sequence[Cand]
-Ink = tuple[Sequence[Keep], Sequence[Keep]]
+KeepSplit = tuple[Sequence[Keep], Sequence[Keep]]
 
 
 def _solid(box: Box) -> Keep:
-    return Keep("", box, "text", "")
+    return Keep("", box, KeepKind.TEXT, "")
 
 
-def _free(box: Box, ink: Ink, area: Size | None) -> bool:
-    """Whether a label stands at `box`: inside the content box and sharing no interior with a solid or a wire (TAG-CORNERS)."""
-    return (area is None or inside(box, area)) and _clear(box, [*ink[0], *ink[1]])
+def _met(box: Box, ink: KeepSplit) -> tuple[Keep, ...]:
+    """The keeps `box` meets: a solid it shares interior with, a wire `through_interior` says crosses it, as struck_texts reads it (R4410)."""
+    return (*room(_probe(box), ink[0]), *(k for k in ink[1] if through_interior((k.box.x, k.box.y), (k.box.x + k.box.w, k.box.y + k.box.h), box)))
 
 
-def _first(spots: Cands, ink: Ink, on: tuple[Size | None, int]) -> Cand | None:
+def _free(box: Box, ink: KeepSplit, area: Size | None) -> bool:
+    """Whether a label stands at `box`: inside the content box and sharing no interior with a solid and no wire meeting it (LABEL-LADDER)."""
+    return (area is None or inside(box, area)) and not _met(box, ink)
+
+
+def _first(spots: Cands, ink: KeepSplit, on: tuple[Size | None, int]) -> Cand | None:
     """The first free candidate, one with a wire within the gap taken last (R1118); None when every one is blocked."""
     area, gap = on
     free = [s for s in spots if _free(s[1], ink, area)]
-    return next((s for s in free if _clear(around(s[1], gap), ink[1])), free[0] if free else None)
+    return next((s for s in free if not room(_probe(around(s[1], gap)), ink[1])), free[0] if free else None)
 
 
-def _move_out(hit: Sequence[int], box: Box, cands: Sequence[Cands], ink: Ink, on: tuple[Size | None, int]) -> list[tuple[int, AnnexBox]] | None:
+def _move_out(hit: Sequence[int], box: Box, cands: Sequence[Cands], ink: KeepSplit, on: tuple[Size | None, int]) -> list[tuple[int, AnnexBox]] | None:
     """Each label of `hit` at its first free candidate with `box` taken; None when one has none."""
     solids, wires = ink
     moved = []
@@ -125,7 +125,7 @@ def _make_room(
     i: int,
     cands: Sequence[Cands],
     labels: Sequence[AnnexBox],
-    held: tuple[Ink, Sequence[int]],
+    held: tuple[KeepSplit, Sequence[int]],
     on: tuple[Size | None, int, int],
 ) -> list[AnnexBox] | None:
     """The labels with annex i at a candidate where at most `moves` standing ones are, each moved to another free one: one step, never a search."""
@@ -150,11 +150,11 @@ def _preferred(spots: Cands, prior: AnnexBox | None) -> list[Cand]:
     return [*(s for s in spots if prior and s[1] == prior.box), *(s for s in spots if not prior or s[1] != prior.box)]
 
 
-def _marker_held(spots: Cands, ink: Ink, area: Size | None) -> Cand | None:
+def _marker_held(spots: Cands, ink: KeepSplit, area: Size | None) -> Cand | None:
     """The first candidate in the content box that only markers block: a blocked label stands there, so a marker steps off it (R3829)."""
     for c in spots:
-        found = list(hits(_probe(c[1]), [*ink[0], *ink[1]], {})) if area is None or inside(c[1], area) else []
-        if found and all(k.kind == "marker" for k in found):
+        found = _met(c[1], ink) if area is None or inside(c[1], area) else ()
+        if found and all(k.kind == KeepKind.MARKER for k in found):
             return c
     return None
 
@@ -162,7 +162,7 @@ def _marker_held(spots: Cands, ink: Ink, area: Size | None) -> Cand | None:
 def _greedy(
     annexes: Sequence[Annex],
     cands: Sequence[Cands],
-    ink: Ink,
+    ink: KeepSplit,
     on: tuple[int, Size | None, int],
     prior: Sequence[AnnexBox],
 ) -> tuple[list[AnnexBox], list[int]]:
@@ -193,21 +193,19 @@ def _asks(annex: Annex, placed: Placed, first: Box) -> Demand:
 
 
 def _probe(box: Box) -> Box:
-    """The box less its rim: a keep touching its edge does not hit it (`_clear`)."""
+    """The box less its rim: a keep touching its edge does not hit it."""
     return Box(box.x + 1, box.y + 1, box.w - 2, box.h - 2)
 
 
 def _reach(box: Box, room: OutlineRoom | None) -> Box:
     """The box the owner's frame must hold for `box`: `box` with the frame's margin and title room."""
-    return (grown(box, room) if room else None) or box
+    return (margined(box, room) if room else None) or box
 
 
-def _frees(box: Box, keeps: Sequence[Keep], owner: str, room: OutlineRoom | None) -> bool:
+def _frees(box: Box, ink: KeepSplit, owner: str, frame: OutlineRoom | None) -> bool:
     """Whether growing the owner's frame to hold `box` frees it: only frame edges cross it and the grown frame meets no keep but the owner's."""
-    reach = _reach(box, room)
-    return all(k.kind == "outline" for k in hits(_probe(box), keeps, {})) and all(
-        k.kind == "outline" or k.owner == owner for k in hits(_probe(reach), keeps, {})
-    )
+    reach = _reach(box, frame)
+    return all(k.kind == KeepKind.OUTLINE for k in _met(box, ink)) and all(k.kind == KeepKind.OUTLINE or k.owner == owner for k in _met(reach, ink))
 
 
 def _cost(box: Box, foot: Box, room: OutlineRoom | None) -> int:
@@ -216,7 +214,7 @@ def _cost(box: Box, foot: Box, room: OutlineRoom | None) -> int:
     return u.w * u.h
 
 
-def _rung(spots: Cands, ink: Ink, area: Size | None, framed: tuple[str, OutlineRoom | None], placed: Mapping[str, Placed]) -> Box:
+def _rung(spots: Cands, ink: KeepSplit, area: Size | None, framed: tuple[str, OutlineRoom | None], placed: Mapping[str, Placed]) -> Box:
     """The rung a blocked label asks its owner to free: the first inside the content box that growing the owner's frame (`framed`: owner, room) frees.
 
     A rung another keep blocks stays blocked however the frame grows; a rung whose grown footprint meets a placed neighbour's
@@ -224,7 +222,7 @@ def _rung(spots: Cands, ink: Ink, area: Size | None, framed: tuple[str, OutlineR
     """
     foot = placed[framed[0]].footprint
     held = [c.box for c in spots if area is None or inside(c.box, area)]
-    freed = [b for b in held if _frees(b, [*ink[0], *ink[1]], *framed)]
+    freed = [b for b in held if _frees(b, ink, *framed)]
     near = [p.footprint for p in placed.values() if p.page == placed[framed[0]].page and not overlaps(foot, p.footprint)]
     fits = [b for b in freed if not any(overlaps(union(foot, _reach(b, framed[1])), f) for f in near)]
     return min(fits or freed, key=lambda b: _cost(b, foot, framed[1]), default=None) or next(iter(held), spots[0].box)
@@ -245,7 +243,7 @@ def place_labels(
     # KI-1123: a label can still sit on the dashed unit-box edge or between the dashed and the solid box line (TEXT-KEEPS-BOX-EDGE)
     page, area, gap, moves, *rest = on
     room = rest[0] if rest else None
-    ink: Ink = ([k for k in keeps if k.kind != "wire"], [k for k in keeps if k.kind == "wire"])
+    ink: KeepSplit = ([k for k in keeps if k.kind != KeepKind.WIRE], [k for k in keeps if k.kind == KeepKind.WIRE])
     cands = _candidates(annexes, placed)
     labels, blocked = _greedy(annexes, cands, ink, on[:3], prior)
     for i in list(blocked):
@@ -260,4 +258,4 @@ def place_labels(
 
 def text_keeps(labels: Iterable[AnnexBox]) -> tuple[Keep, ...]:
     """Each label as a keep of kind "text" owned by its tag, not its symbol: the symbol's own markers keep clear of it too."""
-    return tuple(Keep("", a.box, "text", f"{a.owner}:text") for a in labels)
+    return tuple(Keep("", a.box, KeepKind.TEXT, f"{a.owner}:text") for a in labels)

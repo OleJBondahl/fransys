@@ -48,6 +48,9 @@ class DiagramFacts:
     text_height: int
     turn_penalty: int
     crossing_penalty: int
+    row_gap: int  # between two boxes of a column
+    track_pitch: int  # between two tracks of a channel
+    page_pad: int  # clear space between the frame line and a page's ink
     width: int
     height: int
     column: tuple[Ident, ...] = ()

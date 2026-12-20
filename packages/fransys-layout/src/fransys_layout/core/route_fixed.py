@@ -17,14 +17,13 @@ if TYPE_CHECKING:
     from .annex_values import AnnexBox
     from .clearance import Keep
     from .flow_values import CutResult
-    from .outputs import Marker, Placement, Wire
-    from .route import RouteMemo
+    from .outputs import Marker, Placements, Wire
     from .route_env import RouteEnv
     from .values import Options, PlacementProblem
 
 
 class Fixed(NamedTuple):
-    """One page's trunk wires (with their drops), and the labels the round before stood on it: they do not move (TAG-CORNERS)."""
+    """One page's trunk wires (with their drops), and the labels the round before stood on it: they do not move (LABEL-LADDER)."""
 
     trunks: Drawn
     labels: tuple[AnnexBox, ...] = ()
@@ -38,7 +37,6 @@ class Laid(NamedTuple):
     lost: frozenset[LostKey] = frozenset[LostKey]()
     markers: Sequence[Marker] = ()
     leads: Sequence[Wire] = ()
-    memo: RouteMemo | None = None
 
 
 def fixed_page(env: RouteEnv) -> Fixed:
@@ -50,7 +48,7 @@ def fixed_page(env: RouteEnv) -> Fixed:
 
 
 def fixed_wires(
-    placement: Placement, cut: CutResult, problem: PlacementProblem, options: Options, *, lost: frozenset[LostKey] = frozenset[LostKey]()
+    placement: Placements, cut: CutResult, problem: PlacementProblem, options: Options, *, lost: frozenset[LostKey] = frozenset[LostKey]()
 ) -> dict[int, Fixed]:
     """The fixed wires of every placed page, by page number; a `lost` conductor is withheld."""
     return {env.page: fixed_page(env) for env in withheld(route_envs(placement, cut, problem, options), lost)}

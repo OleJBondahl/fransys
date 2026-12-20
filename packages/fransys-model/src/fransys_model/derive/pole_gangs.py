@@ -19,8 +19,8 @@ from fransys_model.derive.order import functions_in_order
 from fransys_model.derive.pole_lists import function_poles
 from fransys_model.derive.rows_pole_gangs import PoleGang, PolePort
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
-from fransys_model.vocab.tables import functions, ports
-lazy from fransys_model.vocab.core import Function, Port
+from fransys_model.vocab.tables import functions, terminals
+lazy from fransys_model.vocab.core import Function, Terminal
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -32,17 +32,17 @@ _MIN_POLES = 2
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def _pole_of_port(model: Model) -> Mapping[Id[Port], tuple[Id[Function], int]]:
+def _pole_of_port(model: Model) -> Mapping[Id[Terminal], tuple[Id[Function], int]]:
     """Each port of a multi-pole function with the function and the pole it is on."""
     by_function = build_indexes(model).ports_by_function
-    found: dict[Id[Port], tuple[Id[Function], int]] = {}
+    found: dict[Id[Terminal], tuple[Id[Function], int]] = {}
     for function in functions(model).values():
         own = by_function.get(function.id, ())
         poles = function_poles(model, function) if len(own) >= _MIN_PORTS else ()
         if pole_count(poles) < _MIN_POLES or pole_count(poles) != len(poles):  # a multi-pole function with no shared pin
             continue
         number = {end.id: k for k, pole in enumerate(poles) for end in pole.ends}
-        found.update({p: (function.id, number[t]) for p in own if (t := ports(model)[p].template) in number})
+        found.update({p: (function.id, number[t]) for p in own if (t := terminals(model)[p].template) in number})
     return found
 
 

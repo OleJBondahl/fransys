@@ -2,16 +2,16 @@
 
 from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.facets import ContactsFacet
-from fransys_model.vocab.tables import facets_of, functions, ports
+from fransys_model.vocab.tables import facets_of, functions, terminals
 lazy from fransys_model.derive.facts.roles import conductor_role
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Item, Port
+lazy from fransys_model.vocab.core import Item, Terminal
 lazy from fransys_model.vocab.templates import Part
 
 from .indexes import build_indexes
 
 
-def used_pins(model: Model, item: Id[Item]) -> tuple[Id[Port], ...]:
+def used_pins(model: Model, item: Id[Item]) -> tuple[Id[Terminal], ...]:
     """The ports of `item`'s connector functions where a WIRE or CORE lands, in id order.
 
     The one definition of a used pin: a contact is crimped on the end of a wire or core.
@@ -37,7 +37,7 @@ def contact_counts(model: Model) -> dict[Id[Part], dict[Id[Item], int]]:
     counts: dict[Id[Part], dict[Id[Item], int]] = {}
     for facet in facets_of(model, ContactsFacet).values():
         for port in used_pins(model, facet.subject):
-            part = _fitted(facet, ports(model)[port].name)
+            part = _fitted(facet, terminals(model)[port].name)
             if part is not None:
                 per_item = counts.setdefault(part, {})
                 per_item[facet.subject] = per_item.get(facet.subject, 0) + 1

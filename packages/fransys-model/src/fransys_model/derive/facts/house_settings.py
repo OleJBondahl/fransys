@@ -3,12 +3,13 @@
 A model the facade did not build holds no record: each accessor then raises, naming the table.
 """
 
+lazy from decimal import Decimal
+
 from fransys_model.kernel import Id, Model, SchemaError
 from fransys_model.layout import (
     DesignationForm,
     ExportForm,
     FrameForm,
-    HarnessText,
     Lists,
     ReferenceText,
     RevisionForm,
@@ -31,7 +32,6 @@ __all__ = [
     "export_form_of",
     "frame_form_of",
     "front_count_of",
-    "harness_text_of",
     "lists_of",
     "reference_text_of",
     "revision_form_of",
@@ -39,7 +39,7 @@ __all__ = [
     "stub_text_of",
     "title_block_form_of",
     "wire_label_text_of",
-    "wiring_form_of",
+    "wire_size",
     "word",
 ]
 
@@ -64,11 +64,6 @@ def wire_label_text_of(model: Model) -> WireLabelText:
     return _one(model, WireLabelText, "no text for that settings table")
 
 
-def harness_text_of(model: Model) -> HarnessText:
-    """The `[harness]` record of `model`."""
-    return _one(model, HarnessText, "no text for that settings table")
-
-
 def lists_of(model: Model) -> Lists:
     """The `[lists]` record of `model`."""
     return _one(model, Lists, "no text for that settings table")
@@ -82,6 +77,11 @@ def designation_form_of(model: Model) -> DesignationForm:
 def wiring_form_of(model: Model) -> WiringForm:
     """The `[wiring]` record of `model`: the size of a control wire the call gave none."""
     return _one(model, WiringForm, "no text for that settings table")
+
+
+def wire_size(model: Model, mm2: Decimal | None) -> Decimal:
+    """A wire's size: `mm2`, else the `[wiring]` control size when neither its call nor its row gave one (WM1)."""
+    return wiring_form_of(model).control_size_mm2 if mm2 is None else mm2
 
 
 def export_form_of(model: Model) -> ExportForm:

@@ -30,8 +30,6 @@ kind = "generic"
 ports = [{ name = "1", role = "generic" }]
 """
 
-_ONE_PORT = 'ports = [{ name = "1", role = "generic" }]'
-_TWO_PORTS = 'ports = [{ name = "1", role = "generic" }, { name = "2", role = "generic" }]'
 _LINK_1_2 = 'links = [{ a = "1", b = "2", kind = "conductive" }]'
 
 
@@ -116,26 +114,10 @@ def test_links_with_no_ports_key_reports_link_port_unknown_not_a_crash(tmp_path)
     part = _PART_HEAD + '[[function]]\nname = "f1"\nkind = "generic"\n' + _LINK_1_2 + "\n"
     root = _root(tmp_path, parts={"p.toml": part})
     findings = _findings(root)
-    assert "LINK_PORT_UNKNOWN" in {f.code for f in findings}
-
-
-_CABLE_PRODUCT = '[cable_product]\ncore_count = 3\ncore_colours = ["BN", "BK"]\ncross_section_mm2 = "1.5"\nshielded = false'
-
-
-_CABLE_PRODUCT_ONE_CORE = '[cable_product]\ncore_count = 1\ncore_colours = ["BN"]\ncross_section_mm2 = "1.5"\nshielded = false'
+    assert "LINK_TERMINAL_UNKNOWN" in {f.code for f in findings}
 
 
 _PART_HEAD = _CLEAN_PART[: _CLEAN_PART.index("[[function]]")]
-
-
-def _function(name, kind, marking=None):
-    """One `[[function]]` with the port `1`; a connector gets its facet, `marking` if given."""
-    text = f'[[function]]\nname = "{name}"\nkind = "{kind}"\n{_ONE_PORT}\n'
-    if kind == "connector":
-        text += '\n[function.connector]\nstyle = "s"\npoles = 1\ngender = "male"\n'
-        if marking is not None:
-            text += f"marking = {marking}\n"
-    return text + "\n"
 
 
 _SIX_CORES = '["WH", "BN", "WH", "BN", "SH", "SH"]'
@@ -190,7 +172,7 @@ def test_cable_pair_screen_named_twice(tmp_path):
 
 def test_a_generic_function_with_no_ports_is_still_refused(tmp_path):
     part = _PART_HEAD + '[[function]]\nname = "f1"\nkind = "generic"\nports = []\n'
-    assert "FUNCTION_WITHOUT_PORTS" in _codes(_root(tmp_path, parts={"p.toml": part}))
+    assert "FUNCTION_WITHOUT_TERMINALS" in _codes(_root(tmp_path, parts={"p.toml": part}))
 
 
 _OPERATED_HEAD = _PART_HEAD.replace('class_code = "X"\n', 'class_code = "X"\noperated_by = "mushroom"\n')
@@ -339,3 +321,44 @@ def test_unknown_class_text_lists_scheme_codes_of_the_first_letter_else_the_one_
         assert found[0].message.endswith(fix), code
     part = _CLEAN_PART.replace('class_code = "X"', 'class_code = "J"')
     assert not [f for f in _findings(_root(tmp_path, parts={"p.toml": part})) if f.code == "CLASS_CODE"]
+
+
+_TERMINAL = (
+    '[[function]]\nname = "terminal"\nkind = "terminal"\n'
+    'ports = [{ name = "internal", role = "internal" }, { name = "external", role = "external" }]\n'
+)
+
+
+@pytest.mark.parametrize("links", ["", "links = []\n"])
+def test_a_two_pin_terminal_with_no_link_is_refused_with_the_entry_to_add(tmp_path, links):
+    """R5190: a terminal states what it is as sold, so its link is never guessed."""
+    root = _root(tmp_path, parts={"p.toml": _PART_HEAD + _TERMINAL + links})
+    (finding,) = [f for f in _findings(root) if f.code == "TERMINAL_BLOCK_WITHOUT_LINK"]
+    assert finding.severity is Severity.ERROR
+    assert 'links = [{ a = "internal", b = "external", kind = "conductive" }]' in finding.message
+    linked = _PART_HEAD + _TERMINAL + 'links = [{ a = "internal", b = "external", kind = "protective" }]\n'
+    assert "TERMINAL_BLOCK_WITHOUT_LINK" not in _codes(_root(tmp_path, parts={"p.toml": linked}))
+
+
+def test_a_terminal_with_a_switched_link_is_refused_since_no_symbol_draws_it(tmp_path):
+    """R5198: a disconnect terminal has no symbol; the refusal names the kinds a terminal states."""
+    link = 'links = [{ a = "internal", b = "external", kind = "switched", rest = "closed" }]\n'
+    (finding,) = [f for f in _findings(_root(tmp_path, parts={"p.toml": _PART_HEAD + _TERMINAL + link})) if f.code == "TERMINAL_BLOCK_LINK_SWITCHED"]
+    assert finding.severity is Severity.ERROR
+    assert '"conductive" or "protective"' in finding.message
+    linked = _PART_HEAD + _TERMINAL + 'links = [{ a = "internal", b = "external", kind = "protective" }]\n'
+    assert "TERMINAL_BLOCK_LINK_SWITCHED" not in _codes(_root(tmp_path, parts={"p.toml": linked}))
+
+
+_SUPPLY = '\n[[supply]]\nsupplier = "Demo Supply"\nsupplier_part_number = "{}"\n'
+
+
+def test_a_part_with_two_supplies_of_one_supplier_is_refused_naming_part_and_supplier(tmp_path):
+    """One supplier, one number (R5219): the BOM column prints one number per part."""
+    part = _CLEAN_PART + _SUPPLY.format("DS-1") + _SUPPLY.format("DS-2")
+    found = [f for f in _findings(_root(tmp_path, parts={"p.toml": part})) if f.code == "SUPPLY_DUPLICATE"]
+    assert [f.severity.name for f in found] == ["ERROR"]
+    assert "'X-1'" in found[0].message
+    assert "'Demo Supply'" in found[0].message
+    clean = _CLEAN_PART + _SUPPLY.format("DS-1") + _SUPPLY.format("DS-2").replace("Demo Supply", "Other")
+    assert "SUPPLY_DUPLICATE" not in _codes(_root(tmp_path, parts={"p.toml": clean}))

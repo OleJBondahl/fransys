@@ -9,17 +9,15 @@ from typing import TYPE_CHECKING
 import fransys as fr
 import fransys_parts
 from _expected_codes import expect_codes
-from fransys_author.design import Design
-from root_library import freeze
 
-from fransys_model.derive import net_of, port_designation, port_is_unused, port_rails
+from fransys_model.derive import net_of, port_designation, port_is_unused
 from fransys_model.kernel import Id, Model, merge
-from fransys_model.vocab.tables import functions, ports
+from fransys_model.vocab.tables import functions, terminals
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
 _HALF_CONNECTED = "FUNCTION_HALF_CONNECTED"
 _ONE_HEADER = """schema = 2
@@ -63,9 +61,9 @@ def _module() -> fr.BuildResult:
     return fr.build(d)
 
 
-def _port(model: Model, designation: str) -> Id[Port]:
+def _port(model: Model, designation: str) -> Id[Terminal]:
     """The port whose printed form is `designation`."""
-    (found,) = (p for p in ports(model) if port_designation(model, p) == designation)
+    (found,) = (p for p in terminals(model) if port_designation(model, p) == designation)
     return found
 
 
@@ -120,7 +118,7 @@ def test_a_joined_relay_port_is_in_use_and_an_unjoined_one_is_unused() -> None:
 def test_a_two_header_module_prints_its_pins_with_the_header_segment() -> None:
     """Two headers J1, J2 print `-M1-J1:P01` and `-M1-J2:P01` (R1799(3): the marking is unique under each prefix); a relay port `-M1:A1`."""
     result = _module()
-    printed = {port_designation(result.model, p) for p in ports(result.model)}
+    printed = {port_designation(result.model, p) for p in terminals(result.model)}
     assert {"-M1-J1:P01", "-M1-J2:P01", "-M1:A1"} <= printed
 
 
@@ -134,22 +132,8 @@ def test_a_one_header_module_prints_its_pin_without_a_segment(tmp_path: Path) ->
     d.location("C1", "Cabinet")
     d.device("M1", "ONE-HEADER-MOD")
     model = fr.build(d).model
-    printed = {port_designation(model, p) for p in ports(model)}
+    printed = {port_designation(model, p) for p in terminals(model)}
     # MUTATION: connector_segments `<= 1` -> `<= 0` (the lone header prints `-M1-J1:1`)
     assert "-M1:1" in printed
     assert "-M1-J1:1" not in printed
     assert {f.name for f in functions(model).values()} >= {"k1", "j1"}
-
-
-def test_a_rail_on_the_plug_side_crosses_the_join_to_the_relay_port() -> None:
-    """A rail on plug pin 1 reaches relay port A1 through the mate and the join, not A2."""
-    d = Design(fransys_parts.load("demo_parts"))
-    d.supply("24V", current="dc", rails={"P24": ("24", None)})
-    module = d.item("DEMO-RELAY-MOD-2", name="m1")
-    plug = d.item("DEMO-CONN-4P", name="p1")
-    d.mate(plug.fn("x1"), module.fn("j1"))
-    d.net("P24", plug.fn("x1")["1"], cls="power", potential="P24")
-    model = freeze(merge(fransys_parts.load("demo_parts"), d.draft()))
-    # MUTATION: closure `_join_mates` returns without unioning (A1 carries no rail)
-    assert port_rails(model, module.fn("k1")["A1"].id) == {"P24"}
-    assert port_rails(model, module.fn("k1")["A2"].id) == frozenset()

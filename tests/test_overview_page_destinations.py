@@ -13,11 +13,12 @@ import fransys as fr
 import pypdfium2
 import pytest
 from fransys_overview import html
+from overview_look import LOOK
 from test_page_destinations_example import _cabinet_node, _canary, _landing, _pages_of
 
 from electrical_symbols import LIBRARY
 from fransys_layout.engines.overview import lay_out_overview
-from fransys_model.derive import page_destination, pdf_page
+from fransys_model.derive import page_reference_text, pdf_page
 
 
 @pytest.fixture(scope="module")
@@ -26,7 +27,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[fr.BuildResult, Any
     design, documents = _canary(root)
     result = fr.build(design, *documents)
     fr.write(result, out_dir=root / "out", intermediates=root / "inter")
-    return result, root / "out", html(result.model, lay_out_overview(result.model, LIBRARY)[0], text_height=8)
+    return result, root / "out", html(result.model, lay_out_overview(result.model, LIBRARY)[0], look=LOOK)
 
 
 def _links(page: str) -> list[tuple[str, str]]:
@@ -42,7 +43,7 @@ def test_every_link_of_the_page_lands_on_the_drawing_page_it_names(
     """A8 at page level: breaks if a label is not a destination of its PDF or lands elsewhere."""
     result, out, page = built
     pages = _pages_of(result, _cabinet_node(result))
-    by_label = {page_destination(result.model, p): p for p in pages}
+    by_label = {page_reference_text(result.model, p): p for p in pages}
     links = [(link, text) for link, text in _links(page) if "-C1.pdf#" in link]  # the labels repeat in each document's PDF
     assert len(links) > 5
     for link, text in links:

@@ -16,10 +16,9 @@ dev = [
     "ty==1.0.0",
     "fonttools==4.68.0",
     "typst==0.15.2",
-    "vulture==2.16",
-    "symdef==0.40.0",
-    "refdef==0.4.0",
-    "elecdef==0.9.1",
+    "symdef==0.42.0",
+    "refdef==0.5.1",
+    "elecdef==0.11.1",
     "electrical-symbols",
     "fransys-kernel",
     "fransys-model",
@@ -31,6 +30,7 @@ dev = [
     "rust-just==1.59.0",
     "ast-grep-cli==0.51.1",
     "import-linter==2.17",
+    "unref==0.7.1",
 ]
 # experimental (like uv audit, decision 0052): in [tool.uv] default-groups so the landing gate runs the built-site tests
 site = [
@@ -56,6 +56,7 @@ members = [
     "packages/fransys-kicad",
     "packages/fransys-wago",
     "packages/fransys-overview",
+    "packages/fransys-generic",
     "packages/fransys",
     "examples/demo-parts",
     "examples/demo-skid",
@@ -76,6 +77,7 @@ fransys-pdf = { workspace = true }
 fransys-kicad = { workspace = true }
 fransys-wago = { workspace = true }
 fransys-overview = { workspace = true }
+fransys-generic = { workspace = true }
 demo-parts = { workspace = true }
 
 [tool.ruff]
@@ -139,6 +141,7 @@ runtime-evaluated-decorators = [
 # One sys.path home per file (KI-047, decision 0415): every use of `sys.path` is banned, and the files below hold the reason each may touch it.
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "sys.path".msg = "Tests get their folders from the root `pythonpath`; a file that must edit `sys.path` is in the TID251 ignores of pyproject.toml with its reason."
+"unittest.mock.patch".msg = "Patch through `pytest.MonkeyPatch` or the `monkeypatch` fixture: the factory door sees it (`patch_key.held`); a file that must not hold it is in the TID251 ignores of pyproject.toml with its reason."
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["ANN", "D", "PLC0415", "PLR2004", "S101", "SLF001", "PLC2701"]  # tests reach into privates and private modules by design; ANN/D/PLR2004/S101 as before; PLC0415 imports inside tests are allowed
@@ -150,21 +153,24 @@ runtime-evaluated-decorators = [
 # These two fransys-model tests build a backwards order on purpose: reversed(sorted(...)).
 "packages/fransys-model/tests/vocab/examples.py" = ["C413"]
 "packages/fransys-model/tests/vocab/test_core_vocabulary.py" = ["C413"]
+# mock patches (TID251): a held `MonkeyPatch` or `watching()` makes the factory door refuse every build asked under it
+"internal/placement_corpus/watch.py" = ["TID251"]  # its spies wrap calls of builds the door must still answer: it counts itself in `SPIES`, a `MonkeyPatch` would refuse them
+"tests/test_factory.py" = ["TID251"]  # tests the door itself: a live `MonkeyPatch` would trip `patch_key.held` in the ask under test
+"tests/test_placement_corpus_run.py" = ["TID251"]  # swaps the door's memo and listeners around `RUN._observe`, an ask a held `MonkeyPatch` would refuse
+"tests/test_short_groups_corpus_pages.py" = ["TID251"]  # patches `fr.build` around a factory-folded builder, an ask a held `MonkeyPatch` would refuse
+
 # sys.path edits (TID251), each with its reason; the tests get their folders from the root `pythonpath`.
 "tests/test_guide_examples.py" = ["TID251"]  # restores `sys.path` after a guide example that edits it; the test checks that restore
 "internal/placement_corpus/run.py" = ["TID251"]  # standalone runner `python run.py`: the corpus folders are the behaviour
 "tests/rules_register.py" = ["TID251"]  # runs a checked-out tree's `src` in-process
 "internal/scripts/scrub_shape.py" = ["TID251"]  # standalone tool run as `python scrub_shape.py`; imports its sibling scrub_names
-"internal/scripts/look.py" = ["TID251"]  # standalone tool; a named sweep build imports the bank builder and corpus runner from tests and internal
+"internal/scripts/look.py" = ["TID251"]  # standalone tool; a named sweep build imports the bank builder and corpus runner from tests and internal; its `pytest.main` field-case run patches `build` and the cases ask the door, which a held `MonkeyPatch` refuses
 "internal/scripts/rel_sweep.py" = ["TID251"]  # standalone tool run as `python file.py`; puts the repo folders and the pump-station copy on the path
 "internal/scripts/land_quick.py" = ["TID251"]  # imports main's extracted scripts from a temp folder, then restores `sys.path`
 "internal/scripts/preflight.py" = ["TID251"]  # the corpus-import step loads placement_corpus/run.py and its circuit modules, which need the corpus folders on the path
 "internal/tests/test_land_prep.py" = ["TID251"]  # imports count_rise, loc_count and rule_trailer from internal/scripts, which the root `pythonpath` does not hold
 # CLI scripts report through stdout.
 "packages/*/scripts/**" = ["T20"]  # CLI scripts report through stdout
-# whitelist.py: vulture's own documented whitelist pattern is a bare attribute access with no
-# assignment, one line per name -- exactly what B018 flags (decision 0050).
-"whitelist.py" = ["B018"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages"]
@@ -237,20 +243,61 @@ unused-ignore-comment = "error"
 unknown-rule-in-ignore-comment = "error"
 invalid-ignore-comment = "error"
 
-[tool.vulture]
-# Enum members that only downstream packages and the tests use (the guide's vocabulary), so
-# vulture, which scans src alone, sees no use. Names match globally: add one only when it is a
-# member of the public data model.
-ignore_names = [
-    "R0", "R90", "R180", "R270", "MR0", "MR90", "MR180", "MR270", "USER", "PIN", "POWER",
-    "ELECTROMECHANICAL",
+[tool.unref]
+# Dead code finder (R5084): `just dead-code` runs `unref packages`. Tests are entry points, so a name only a test reads counts
+# as used; `unref packages/*/src` lists the names only tests use. It is not gated (R5116): it also flags public surface
+# names that only consumers and tests call. Accepted gap (R5116): no check flags a statement after an unconditional
+# return, raise or continue; coverage lists such lines as missed. Each override names why unref sees no use.
+[[tool.unref.overrides]]
+# Enum members of the data model that no Python code names: the data files and the guide's vocabulary spell them as strings.
+paths = ["packages/fransys-model/src/fransys_model/layout/enums.py"]
+used-names = ["ITEM", "PIN"]
+
+[[tool.unref.overrides]]
+# Test helper modules in a directory with no `__init__.py`: tests import these by name (`from .x import name`) or read them
+# as `fx.name`, through relative imports unref does not resolve there (`read_scene`: internal/placement_research loads it
+# by path). Each name was checked to have such a reader; a new name is not covered.
+paths = ["packages/fransys-layout/tests/core"]
+used-names = [
+    "KIND_OF", "NO_MARKERS", "PLANTS", "STAGE_CASES", "TAGS", "acyclic_problem", "all_pins", "all_three_contradict",
+    "all_values", "backward_path", "band_against_trunk", "band_squeezes_driver", "band_trunk_refuses", "box",
+    "box_case", "box_column", "box_sym", "boxpin_end", "build", "bundle_fan", "by_anchor", "by_bundle", "canon",
+    "card", "card_block", "card_with_label", "chain", "check_every_net", "check_findings", "check_first_free",
+    "check_kind_blind", "check_label_order", "check_marker_cells", "check_no_overlap", "check_one_label",
+    "check_placed_once", "check_plan_drawn", "check_pure", "check_trade", "colliding_neighbours", "column", "comb",
+    "cut_of", "dense", "elem", "envs_of", "fan", "fan_in1", "fan_in3", "flow_of", "footprints", "free", "free_block",
+    "gap_width", "grouped", "hub_pins", "ids", "jog_stair", "joined", "keeps_of", "kind_case", "labelled_of",
+    "lane_two_of_a_rank", "link_across_box", "lone", "loose", "marked_of", "marker_counts", "marker_over_candidate",
+    "net", "on_page", "oracle", "oracle_on", "ordered",
+    "overflowing_row", "overlaps", "page_of", "pin_reached", "pin_y", "placed", "placed_of", "plan_counts", "plan_of",
+    "poles", "random_case", "read", "read_scene", "refs_of", "refuse_exact", "respell_cut", "reversing_pair",
+    "ring_problem", "routed_of", "row_group_three", "row_of", "row_wrap_env", "seeded_page", "seeded_scene",
+    "sequential_failures", "shuffled", "side", "solved_of", "star_two_tied", "tag_on_the_wire", "tall_chain",
+    "three_end_env", "tree2", "tree3", "two_band_columns", "two_edge_card", "two_links_one_gap",
+    "two_rows_equal_ranks", "two_unit_crossing_nets", "under_wire", "walk_stand", "wide_row", "widened_of",
+    "window_misses", "with_pitches",
 ]
-ignore_decorators = ["@fact"]
+
+[[tool.unref.overrides]]
+# Helpers a test reads as `module.name` through a path-based import: root tests (`_build`) and `helper.build_group`.
+paths = ["packages/fransys-pdf/tests/_build.py", "packages/fransys-author/tests/tracebackhide_helper.py"]
+used-names = ["bridged_terminal", "external_port", "build_group"]
+
+[[tool.unref.overrides]]
+# pytest fixtures bound to module names by one call (`seal, pilot, ... = (_row(n) for n in ...)`): pytest finds them by the
+# test's parameter name.
+paths = ["packages/fransys-el/tests/test_cross_link_study.py"]
+used-names = ["seal", "pilot", "channels", "units", "drawn"]
+
+[[tool.unref.overrides]]
+# Stub methods of classes a test hands to the signature check, which reads them by reflection.
+paths = ["packages/fransys-author/tests/test_signatures.py"]
+used-names = ["good", "move"]
 
 # The import table of CLAUDE.md invariant 2 (decision 0658): its one home. A package with no table-<name> contract (fransys) may import every package.
 # tests/test_boundaries.py reads these contracts with tomllib.
 [tool.importlinter]
-root_packages = ["fransys_kernel", "fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+root_packages = ["fransys_kernel", "fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -259,7 +306,7 @@ name = "fransys_kernel imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_kernel"]
-forbidden_modules = ["fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_model"
@@ -267,7 +314,7 @@ name = "fransys_model imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_model"]
-forbidden_modules = ["electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-electrical_symbols"
@@ -275,7 +322,7 @@ name = "electrical_symbols imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["electrical_symbols"]
-forbidden_modules = ["fransys_kernel", "fransys_model", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys"]
+forbidden_modules = ["fransys_kernel", "fransys_model", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_parts"
@@ -283,7 +330,7 @@ name = "fransys_parts imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_parts"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_author"
@@ -291,7 +338,7 @@ name = "fransys_author imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_author"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_layout"
@@ -299,7 +346,7 @@ name = "fransys_layout imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_layout"]
-forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_el"
@@ -307,7 +354,7 @@ name = "fransys_el imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_el"]
-forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_render"
@@ -315,7 +362,7 @@ name = "fransys_render imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_render"]
-forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_reports"
@@ -323,7 +370,7 @@ name = "fransys_reports imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_reports"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_pdf"
@@ -331,7 +378,7 @@ name = "fransys_pdf imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_pdf"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_kicad"
@@ -339,7 +386,7 @@ name = "fransys_kicad imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_kicad"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_wago"
@@ -347,7 +394,7 @@ name = "fransys_wago imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_wago"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_overview", "fransys_generic", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_overview"
@@ -355,7 +402,15 @@ name = "fransys_overview imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_overview"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_generic", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_generic"
+name = "fransys_generic imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_generic"]
+forbidden_modules = ["fransys_kernel", "fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
 [[tool.importlinter.contracts]]
 id = "table-fransys"
 name = "fransys imports every workspace package and no symbol library of its own"

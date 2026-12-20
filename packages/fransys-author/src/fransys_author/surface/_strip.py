@@ -7,8 +7,7 @@ lazy from types import EllipsisType
 
 from fransys_author._partless import check_partless
 from fransys_author.errors import AuthorError
-from fransys_author.surface._device import Device, _mark_boundary, _one_maker, part_mpn
-from fransys_author.surface._drawn_with import UnitHandle, drawn_with_unit
+from fransys_author.surface._device import Device, _mark_boundary, _one_maker, part_ref
 from fransys_author.surface._fixed import FixedTerminals, span
 from fransys_author.surface._pairing import SeriesElement
 from fransys_author.surface._runs import check_run
@@ -21,19 +20,22 @@ from fransys_author.surface._strip_marks import (
     marked,
     rail_numbers,
 )
-from fransys_author.surface._tags import floating_name
-from fransys_author.surface._unit_strip import take
+from fransys_author.surface._tags import required_tag
+from fransys_author.surface._unit_strip import is_unit_strip, take
 from fransys_model.refdef import lowest_free
 lazy from fransys_author._hint_writes import _write_placement
 lazy from fransys_author._origin import caller_origin
 lazy from fransys_author.design import Scope
-lazy from fransys_author.handles import Group, Location, Strip, Terminal
+lazy from fransys_author.handles import Group, Location, Strip, Terminal, TerminalBlock
 lazy from fransys_author.surface._pairing import End, Ends
+lazy from fransys_model.elecdef import ConductorMark
 
 if TYPE_CHECKING:
     from fransys_author.surface._ledger import Ledger
     from fransys_author.surface.design import Design
 
+
+_SIDES = ("inner", "outer")  # the clamping units of a terminal, internal side first
 
 PE_LABEL = "PE"  # IEC 60445: the protective conductor's name; a run so labelled is PE terminals
 
@@ -56,41 +58,41 @@ class TerminalStrip(SeriesElement):
         self,
         tag: str,
         strip: Strip,
-        mpn: str | None,
+        mpn: str | tuple[str, str] | None,
         count: int | None,
-        pe_mpn: str | None = None,
+        pe_mpn: str | tuple[str, str] | None = None,
         *,
         bridge: Callable[..., None] | None = None,
         rail_group: Callable[..., None] | None = None,
         group: Callable[[], Group | None] = lambda: None,
-        boundary: Callable[[Marks, Marks], Callable[[Terminal, int], None] | None] | None = None,
+        boundary: Callable[[Marks, Marks], Callable[[TerminalBlock, int], None] | None] | None = None,
         interface: Marks = False,
         unused: Marks = False,
         bridged: Bridged = False,
-        rail: bool = False,
+        rail: ConductorMark | None = None,
         scope: Scope | None = None,
     ) -> None:
         """Wrap the engine `strip` of `tag`; `group` reads the open block, `boundary` marks."""
         check_marks(tag, count, interface=interface, unused=unused)
         self._tag, self._strip, self._mpn, self._count = tag, strip, mpn, count
         self._pe_mpn, self._bridge, self._rail_group = pe_mpn, bridge, rail_group
-        self._now, self._scope = group, scope
-        self._spec, self._boundary_for = (interface, unused), boundary
+        self._now, self._scope, self._spec, self._boundary_for = group, scope, (interface, unused), boundary
         self._boundary = None if boundary is None else boundary(interface, unused)
         self._runs: set[str] = set()
         self._outside: set[int] = set()  # numbers a container took through `fr.series`
         self._pe_run: Run | None = None
-        self._made: dict[int, Terminal] = {}
+        self._made: dict[int, TerminalBlock] = {}
         self._used, self._placed = set[int](), set[int]()
+        self._fills: dict[int, set[str]] = {}  # a bridged run: the sides of each terminal it made that hold a conductor
         for number in range(1, (count or 0) + 1):
             self._terminal(number)
         bridge_ranges(self, bridged)
-        self._declare_rail(rail_numbers(tag, count, bridged, rail=rail))
+        self._declare_rail(rail_numbers(tag, count, bridged, rail=rail), rail, None)
 
-    def _declare_rail(self, numbers: range | None) -> None:
-        """Flag the terminals `numbers` as one rail group."""
-        if numbers is not None and self._rail_group is not None:
-            self._rail_group(*(self._terminal(number) for number in numbers))
+    def _declare_rail(self, numbers: range | None, mark: ConductorMark | None, name: str | None) -> None:
+        """Flag the terminals `numbers` as one rail group of `mark`, printing `name` (a strip's own rail prints the mark)."""
+        if mark is not None and numbers is not None and self._rail_group is not None:
+            self._rail_group(*(self._terminal(number) for number in numbers), mark=mark, name=name or mark.marking)
 
     @property
     def label(self) -> str:
@@ -100,10 +102,11 @@ class TerminalStrip(SeriesElement):
         """
         return self._tag
 
+    _ties_terminals = False  # a bridged run fills its terminals; a plain strip takes one per connection
     _grows = False  # a run with no size: its terminals come in order, each bridged to the last
     _group = ""  # the engine group text its terminals count up in; a run sets its label
 
-    def _terminal(self, number: int, mpn: str | None = None) -> Terminal:
+    def _terminal(self, number: int, mpn: str | tuple[str, str] | None = None) -> TerminalBlock:
         """Terminal `number`, made on first use with `mpn` (the strip's part by default)."""
         if number not in self._made:
             made = self._strip.terminal(mpn or self._mpn, self._group, index=number)
@@ -129,12 +132,12 @@ class TerminalStrip(SeriesElement):
                     _write_placement(self._strip._recorder, terminal.id, terminal.key, group, caller_origin())
 
     @overload
-    def __getitem__(self, number: int) -> Terminal: ...
+    def __getitem__(self, number: int) -> TerminalBlock: ...
 
     @overload
     def __getitem__(self, number: slice) -> FixedTerminals: ...
 
-    def __getitem__(self, number: int | slice) -> Terminal | FixedTerminals:
+    def __getitem__(self, number: int | slice) -> TerminalBlock | FixedTerminals:
         """Terminal `number`, counted from 1; `X1[1:4]` is terminals 1, 2 and 3 as one element.
 
         Does not accept a number past `count`, or a text: it raises.
@@ -146,7 +149,7 @@ class TerminalStrip(SeriesElement):
         self._claim(number)
         return terminal
 
-    def _numbered(self, number: int) -> Terminal:
+    def _numbered(self, number: int) -> TerminalBlock:
         """Terminal `number` with its range checks and no use mark: `[n]` and `unused=` share it."""
         if isinstance(number, bool) or not isinstance(number, int) or number < 1:
             msg = f"{self._tag}[{number!r}]: a terminal number is an integer from 1"
@@ -171,15 +174,41 @@ class TerminalStrip(SeriesElement):
             raise AuthorError(msg)
         return numbers
 
-    def _take(self, count: int) -> tuple[Terminal, ...]:
+    def _fill(self, sides: tuple[str, ...], *, both: bool) -> tuple[TerminalBlock, tuple[str, ...]]:
+        """The lowest terminal this run made with one of `sides` free (all of them if `both`), else a new one; never one named by hand."""
+        for number, filled in self._fills.items():
+            free = tuple(side for side in sides if side not in filled)
+            if free and (not both or len(free) == len(sides)):
+                taken = free if both else free[:1]
+                filled.update(taken)
+                return self._made[number], taken
+        (number,) = self._free(1)
+        self._used.add(number)
+        terminal = self._terminal(number)
+        self._claim(number)
+        taken = sides if both else sides[:1]
+        self._fills[number] = set(taken)
+        return terminal, taken
+
+    def _land(self, design: Ledger | None, sides: tuple[str, ...]) -> Terminal | TerminalBlock:
+        """What a wire or core lands on: the first free of `sides` on a bridged run (that side is marked), else the next terminal."""
+        if self._ties_terminals and self._boundary is None and not (design is not None and is_unit_strip(self, design)):
+            terminal, (side,) = self._fill(sides, both=False)
+            return terminal.inner if side == "inner" else terminal.outer
+        return take(self, design, 1)[0]
+
+    def _take(self, count: int) -> tuple[TerminalBlock, ...]:
         """The next `count` free terminals, the lowest numbers not named; marks them used."""
+        if self._ties_terminals:
+            edge = self._boundary is not None
+            return tuple(self._fill(_SIDES if edge else _SIDES[:1], both=edge)[0] for _ in range(count))
         numbers = self._free(count)
         self._used.update(numbers)
         taken = tuple(self._terminal(number) for number in numbers)
         self._claim(*numbers)
         return taken
 
-    def _take_pe(self) -> Terminal:
+    def _take_pe(self) -> TerminalBlock:
         """One PE terminal of the `pe=` part, the next free number; raises without `pe=`."""
         _need_pe(self)
         (number,) = self._free(1)
@@ -194,13 +223,13 @@ class TerminalStrip(SeriesElement):
         count: int | None = None,
         *,
         bridged: bool | tuple[int, int] = False,
-        rail: bool = False,
+        rail: ConductorMark | None = None,
         interface: Marks = False,
         unused: Marks = False,
     ) -> Run:
         """Core: a named run of `count` terminals that counts inside `label`, bridged when asked.
 
-        `rail=True` declares the bridged run a power rail; a run of one is allowed.
+        `rail=fr.L_PLUS` (any conductor mark) declares the bridged run a power rail printing `label`.
         `bridged=True` bridges the whole run; `bridged=(first, last)` terminals `first` to `last`.
         With no `count` the run is `bridged=True` and grows, each new terminal bridged to the last.
         Does not shift, or get shifted by, the strip's own numbering or another run.
@@ -217,10 +246,24 @@ class TerminalStrip(SeriesElement):
 
     _enters_from_field = True  # a series that comes from a cable enters at the outer side
 
+    def _edge_ends(self, design: Ledger, width: int | None) -> Ends | None:
+        """A bridged run at either end of a series takes one free side, internal first; `None` where both sides are taken."""
+        if not self._ties_terminals or self._boundary is not None or is_unit_strip(self, design):
+            return None
+        ports = tuple(End(getattr(t, side[0]), None) for t, side in (self._fill(_SIDES, both=False) for _ in range(width or 1)))
+        return Ends(line=ports, load=ports)
+
     @override
     def _series_ends(self, design: Ledger, width: int | None) -> Ends:
-        """The line ends (inner) and load ends (outer) of `width` taken terminals."""
-        terminals = take(self, design, width or 1)
+        """The line ends (inner) and load ends (outer) of `width` taken terminals.
+
+        A bridged run fills its terminals: both sides of one terminal, free on both. The series puts a run
+        at either end on one free side with `_edge_ends`.
+        """
+        if self._ties_terminals and not is_unit_strip(self, design):
+            terminals = tuple(self._fill(_SIDES, both=True)[0] for _ in range(width or 1))
+        else:
+            terminals = take(self, design, width or 1)
         return Ends(
             line=tuple(End(t.inner, None) for t in terminals),
             load=tuple(End(t.outer, None) for t in terminals),
@@ -240,7 +283,7 @@ class Run(TerminalStrip):
         count: int | None,
         *,
         bridged: bool | tuple[int, int],
-        rail: bool = False,
+        rail: ConductorMark | None = None,
         interface: Marks = False,
         unused: Marks = False,
     ) -> None:
@@ -271,7 +314,7 @@ class Run(TerminalStrip):
             strip._bridge(*(self._terminal(number) for number in numbers))
             if strip._now() is not None:  # outside every block each terminal joins its first block
                 self._claim(*numbers)
-        self._declare_rail(rail_numbers(tag, count, bridged, rail=rail))
+        self._declare_rail(rail_numbers(tag, count, bridged, rail=rail), rail, label)
 
     @property
     @override
@@ -290,7 +333,7 @@ class Run(TerminalStrip):
         raise AuthorError(msg)
 
 
-def _make_marker(design: Design, interface: Marks, unused: Marks) -> Callable[[Terminal, int], None] | None:
+def _make_marker(design: Design, interface: Marks, unused: Marks) -> Callable[[TerminalBlock, int], None] | None:
     """The call that marks terminal `number` boundary as `device` does, or `None` for no mark."""
     if not (interface or unused):
         return None
@@ -302,7 +345,7 @@ class Strips:
 
     def terminal_strip(  # noqa: PLR0913 -- one keyword per strip fact, as `device` has [public keyword API kept, decision 0444]
         self: "Design",
-        designation: str | None,
+        designation: str,
         part: str | type[Device] | None,
         count: int | None = None,
         *,
@@ -313,30 +356,28 @@ class Strips:
         interface: Marks = False,
         unused: Marks = False,
         bridged: Bridged = False,
-        rail: bool = False,
+        rail: ConductorMark | None = None,
         external: bool = False,
-        drawn_with: UnitHandle | None = None,
     ) -> TerminalStrip:
         """Add terminal strip `designation` (printed `-tag`) of terminal `part`, `count` terminals if given.
 
-        Does not take a prefixed tag. `designation=None` needs `name=`; `external=True` flags its terminals.
-        `rail=True` declares the one bridged group a power rail; several ranges refuse.
+        Does not take a prefixed tag or None. `external=True` flags its terminals.
+        `rail=fr.M` (a conductor mark) declares the one bridged group a power rail printing it.
         `part=None` makes terminals with no part, each with only `.outer`; it needs `external=True`.
         """
         if part is None:
             check_partless(designation, external=external, call="d.terminal_strip")
-        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.terminal_strip", name or designation or ""))
-        mpn = None if part is None else part_mpn(part)
-        pe_mpn = None if pe is None else part_mpn(pe)
+        mpn = None if part is None else part_ref(part)
+        pe_mpn = None if pe is None else part_ref(pe)
         if mpn is not None:
             _one_maker(self, mpn)
         if pe_mpn is not None:
             _one_maker(self, pe_mpn)
-        name = floating_name(designation, name, "terminal_strip")
-        self._claim(name or designation or "", per_group=False)
-        strip = self._engine.strip(designation, name=name, at=self._place_node(location), description=description, external=external, drawn_with=unit)
+        required_tag(designation, "terminal_strip")
+        self._claim(name or designation, per_group=False)
+        strip = self._engine.strip(designation, name=name, at=self._place_node(location), description=description, external=external)
         return TerminalStrip(
-            name or designation or "",
+            name or designation,
             strip,
             mpn,
             count,

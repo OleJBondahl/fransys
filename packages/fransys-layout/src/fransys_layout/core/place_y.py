@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 
 from fransys_model.kernel import natural_key
 
-from .arrow_reserve import end_widths
-from .clearance import Keep, reach
+from .arrow_reserve import annex_room, end_widths
+from .clearance import Keep, KeepKind, reach
 from .constraints import Graph
 from .cut_end_rooms import arrow_room
 from .errors import CoreError
@@ -36,6 +36,7 @@ from .place_trunk import (
     trunk_constraints,
 )
 from .row_extent import grid_up, held
+from .sides import FEED_SIDE
 from .values import Finding
 
 if TYPE_CHECKING:
@@ -185,8 +186,8 @@ def _attach_y(g: Graph, pc: PlacedColumn, env: PageEnv, rooms: Mapping[Step, int
 def _box_gap(env: PageEnv, cell: Cell, *, above: bool, dy: int) -> int:
     """box_gap, or the reach of the cell's keep-out or its footprint, hangings included."""
     view = view_of(env.syms[cell.sym], cell.orient)
-    hard = reach(dy, [Keep("", union(view.body, view.keepout), "keepout", cell.sym)], "below" if above else "above", 0)
-    foot = reach(dy, [Keep("", _footprint(env, cell), "footprint", cell.sym)], "below" if above else "above", 0)
+    hard = reach(dy, [Keep("", union(view.body, view.keepout), KeepKind.KEEPOUT, cell.sym)], "below" if above else "above", 0)
+    foot = reach(dy, [Keep("", _footprint(env, cell), KeepKind.FOOTPRINT, cell.sym)], "below" if above else "above", 0)
     return max(env.options.box_gap, hard, foot)
 
 
@@ -195,14 +196,14 @@ def _row_graph(g: Graph, r: int, env: PageEnv, rooms: Mapping[Step, int], free: 
     (loose, slack), row = free, env.plan.rows[r]
     _row_constraints(g, r, env)
     for col in row.columns:
-        above = col in env.attach and box_edge(env.blocks, row, *env.attach[col][:2]) == "N"
+        above = col in env.attach and box_edge(env.blocks, row, *env.attach[col][:2]) == FEED_SIDE
         stack_constraints(g, env.pcs[col], env, rooms, rigid=above and col not in loose)
         if col in env.attach:
             _attach_y(g, env.pcs[col], env, rooms, (above, col in slack or any(b.trunk for b in env.columns[col].box_pins)))
-    for b in row.blocks:
-        if env.blocks[b].holds_box:
-            box = env.blocks[b].anchor or ""
-            _held(g, r, env, box_y_node(box), held(env.syms[box].footprint, env.options))
+    for box in (env.blocks[b].anchor or "" for b in row.blocks if env.blocks[b].holds_box):
+        above, below = held(env.syms[box].footprint, env.options)
+        room = annex_room(env.problem.annexes, box)  # the annex cards stand in the band, as place_span's hull counts them
+        _held(g, r, env, box_y_node(box), (above + room, below + room))
 
 
 def _y_graph(

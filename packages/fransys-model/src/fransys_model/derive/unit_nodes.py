@@ -9,7 +9,7 @@ lazy from collections.abc import Iterator
 
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import cable_items
-from fransys_model.derive.facts.unit_index import unit_index
+from fransys_model.derive.facts.unit_index import item_unit, unit_index
 from fransys_model.derive.facts.units import in_reading, is_harness, item_chain, units
 from fransys_model.derive.lookups import effective_placement, require
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached, parent_chain
@@ -19,7 +19,7 @@ from fransys_model.vocab.tables import aspect_nodes, items
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
-lazy from fransys_model.vocab.core import Item, Port, Unit
+lazy from fransys_model.vocab.core import Item, Terminal, Unit
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -54,13 +54,13 @@ def outside_unit(model: Model, item: Id[Item], unit: Id[Unit] | None) -> bool:
     return unit is not None and not in_reading(model, item, unit)
 
 
-def stub_place(model: Model, near: Id[Port], page_unit: Id[Unit] | None = None) -> Id[AspectNode] | None:
+def stub_place(model: Model, near: Id[Terminal], page_unit: Id[Unit] | None = None) -> Id[AspectNode] | None:
     """The place an off stub at `near` states: its item's, or `None` for an item in a unit on a page of a unit.
 
     A replica on a unit-less page states its place.
     """
-    owner = items(model)[item_of_port(model, near)]
-    return None if owner.unit and page_unit else effective_placement(model, owner.id, Aspect.LOCATION)
+    owner = item_of_port(model, near)
+    return None if item_unit(model, owner) and page_unit else effective_placement(model, owner, Aspect.LOCATION)
 
 
 def end_context(
@@ -94,9 +94,10 @@ def _reached(model: Model, containing: frozendict[Id[Unit], frozenset[Id[Unit]]]
     for item in items(model).values():
         if any(node in cables or is_harness(model, node) for node in item_chain(model, item.id)):
             continue
-        member_of = frozenset() if item.unit is None else containing.get(item.unit, frozenset())
+        unit = item_unit(model, item.id)
+        member_of = frozenset() if unit is None else containing.get(unit, frozenset())
         for aspect, table in reached.items():
-            if aspect is Aspect.FUNCTION and item.unit is None:
+            if aspect is Aspect.FUNCTION and unit is None:
                 continue
             for node_id in chain_up(nodes, effective_placement(model, item.id, aspect)):
                 prior = table.get(node_id)

@@ -4,7 +4,8 @@ from typing import Any
 
 import pytest
 
-from fransys_layout.geometry import Box, Point
+from fransys_layout.core.values import Box
+from fransys_layout.geometry import Point
 from fransys_layout.lint import lint_diagram
 from fransys_layout.lint._diagram_scene import Scene, SceneBox, SceneLine, SceneText
 from fransys_model.kernel import Id, Severity
@@ -15,23 +16,11 @@ def hid(kind: str, number: int) -> Id[Any]:
     return Id(kind=kind, value=f"{number:032x}")
 
 
-A, B, C, CABLE = hid("item", 1), hid("item", 2), hid("item", 3), hid("cable", 9)
-G = 8
+A, B, CABLE = hid("item", 1), hid("item", 2), hid("cable", 9)
 
 
 def _box(box, x, y, *, width=40, tabs=()) -> SceneBox:
-    return SceneBox(box=box, rect=Box(x=x, y=y, width=width, height=24), tabs=tabs)
-
-
-def _line(points, *, start=A, stop=B) -> SceneLine:
-    return SceneLine(
-        cable=CABLE,
-        a=A,
-        b=B,
-        start=start,
-        stop=stop,
-        points=tuple(Point(x=x, y=y) for x, y in points),
-    )
+    return SceneBox(box=box, rect=Box(x=x, y=y, w=width, h=24), tabs=tabs)
 
 
 def _scene(boxes=(), texts=(), lines=(), markers=()) -> Scene:
@@ -51,7 +40,7 @@ def test_box_overlap_names_both_boxes(code: str) -> None:
 
 
 def _label(x, y, *, owner=CABLE) -> SceneText:
-    return SceneText(owner=owner, rect=Box(x=x, y=y, width=24, height=8))
+    return SceneText(owner=owner, rect=Box(x=x, y=y, w=24, h=8))
 
 
 def _struck(label, *lines) -> list[str]:

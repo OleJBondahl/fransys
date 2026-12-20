@@ -1,11 +1,17 @@
-"""Port and link checks of one `[[function]]` entry (`PORT_*`, `LINK_*`, `SYMBOL_PORT_*`)."""
+"""Terminal and link checks of one `[[function]]` entry (`TERMINAL_*`, `LINK_*`, `SYMBOL_TERMINAL_*`)."""
 
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
 
 from . import _fields, _toml
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from fransys_model.kernel import Finding
+
+
+_TWO_PINS = 2
 
 
 def check_ports(entry: _toml.Table, symbol: object, path: str, line: int) -> list[Finding]:
@@ -13,7 +19,7 @@ def check_ports(entry: _toml.Table, symbol: object, path: str, line: int) -> lis
     if type(ports) is not list:
         return []
     if len(ports) == 0:
-        return [_toml.finding("FUNCTION_WITHOUT_PORTS", path, line, "function has no ports")]
+        return [_toml.finding("FUNCTION_WITHOUT_TERMINALS", path, line, "function has no ports")]
     findings: list[Finding] = []
     names_seen: set[str] = set()
     for port in ports:
@@ -34,48 +40,85 @@ def _check_port(port: _toml.Table, symbol: object, names_seen: set[str], path: s
     name = port.get("name")
     if type(name) is str:
         if name in names_seen:
-            findings.append(_toml.finding("PORT_NAME_DUPLICATE", path, line, f"port name {name!r} repeats within this function"))
+            findings.append(_toml.finding("TERMINAL_NAME_DUPLICATE", path, line, f"port name {name!r} repeats within this function"))
         names_seen.add(name)
     if "symbol_port" in port and type(symbol) is not str:
-        findings.append(_toml.finding("SYMBOL_PORT_WITHOUT_SYMBOL", path, line, f"port {name!r} has symbol_port with no function symbol"))
+        findings.append(_toml.finding("SYMBOL_TERMINAL_WITHOUT_SYMBOL", path, line, f"port {name!r} has symbol_port with no function symbol"))
     return findings
 
 
 def _check_wire_port(port: _toml.Table, kind: object, symbol: object, path: str, line: int) -> list[Finding]:
-    """`CONNECTOR_PIN_NOT_ON_WIRE_SIDE`: a connector pin drawn alone binds its symbol's wire side, `in`; `out` stands at the mating face (KI-1493)."""
+    """`CONNECTOR_TERMINAL_NOT_ON_WIRE_SIDE`: a connector pin drawn alone binds its symbol's wire side, `in`; `out` is the mating face."""
     bound = port.get("symbol_port")
     if kind != "connector" or type(symbol) is not str or bound in (None, "in"):
         return []
-    return [_toml.finding("CONNECTOR_PIN_NOT_ON_WIRE_SIDE", path, line, f"connector port {port.get('name')!r} has symbol_port {bound!r}, not 'in'")]
+    return [
+        _toml.finding("CONNECTOR_TERMINAL_NOT_ON_WIRE_SIDE", path, line, f"connector port {port.get('name')!r} has symbol_port {bound!r}, not 'in'")
+    ]
 
 
 def check_links(entry: _toml.Table, path: str, line: int) -> list[Finding]:
-    links = entry.get("links")
+    links = entry.get("links", [])
     if type(links) is not list:
         return []
     ports = entry.get("ports")
     port_names = {p.get("name") for p in ports if type(p) is dict} if type(ports) is list else set()
-    findings: list[Finding] = []
-    seen_pairs: set[tuple[str, str]] = set()
+    findings = _check_terminal_linked(entry.get("kind"), ports, links, path, line)
+    scope = LinkScope(port_names, str, "function")
     for link in links:
         if type(link) is not dict:
             findings.append(_toml.finding("FIELD_TYPE", path, line, "link entry must be a table"))
             continue
         findings.extend(_fields.check_fields(link, _fields.LINK_FIELDS, path=path, line=line, table_name="link"))
-        findings.extend(_check_link(link, port_names, seen_pairs, path, line))
+        findings.extend(check_link(link, scope, path, line))
     return findings
 
 
-def _check_link(link: _toml.Table, port_names: set[object], seen_pairs: set[tuple[str, str]], path: str, line: int) -> list[Finding]:
+def _check_terminal_linked(kind: object, ports: object, links: list[object], path: str, line: int) -> list[Finding]:
+    """The two terminal link refusals: `TERMINAL_BLOCK_WITHOUT_LINK` (R5190) and `TERMINAL_BLOCK_LINK_SWITCHED` (R5198)."""
+    if kind != "terminal":
+        return []
+    if any(type(link) is dict and link.get("kind") == "switched" for link in links):
+        return [
+            _toml.finding(
+                "TERMINAL_BLOCK_LINK_SWITCHED", path, line, 'terminal with a `switched` link has no symbol: state kind = "conductive" or "protective"'
+            )
+        ]
+    if links or type(ports) is not list or len(ports) != _TWO_PINS:
+        return []
+    a, b = (p.get("name") if type(p) is dict else None for p in ports)
+    text = f'two-pin terminal with no link: add links = [{{ a = "{a}", b = "{b}", kind = "conductive" }}]'
+    return [_toml.finding("TERMINAL_BLOCK_WITHOUT_LINK", path, line, text)]
+
+
+@dataclass(frozen=True, slots=True)
+class LinkScope:
+    """What one link is checked against: the `known` end keys, how `end_key` keys an end, `owner` named in the message, the pairs `seen`.
+
+    An end is keyed by its bare port name in a function, by a (function, port) pair at the part's top level.
+    """
+
+    known: set[object]
+    end_key: Callable[[str], object]
+    owner: str
+    seen: set[frozenset[object]] = field(default_factory=set)
+    function_of: Callable[[Any], object] | None = None  # top level: the function of an end; both ends in one is `LINK_SELF`
+
+
+def check_link(link: _toml.Table, scope: LinkScope, path: str, line: int) -> list[Finding]:
+    """`LINK_TERMINAL_UNKNOWN`, `LINK_SELF`, `LINK_DUPLICATE` of one link at either scope."""
     a, b = link.get("a"), link.get("b")
     if type(a) is not str or type(b) is not str:
         return []
-    if a not in port_names or b not in port_names:
-        return [_toml.finding("LINK_PORT_UNKNOWN", path, line, f"link ({a!r}, {b!r}) names a port this function lacks")]
-    if a == b:
+    ends = scope.end_key(a), scope.end_key(b)
+    if ends[0] not in scope.known or ends[1] not in scope.known:
+        return [_toml.finding("LINK_TERMINAL_UNKNOWN", path, line, f"link ({a!r}, {b!r}) names a port this {scope.owner} lacks")]
+    if ends[0] == ends[1]:
         return [_toml.finding("LINK_SELF", path, line, f"link joins port {a!r} to itself")]
-    pair = (a, b) if a < b else (b, a)
-    if pair in seen_pairs:
+    if scope.function_of is not None and scope.function_of(ends[0]) == scope.function_of(ends[1]):
+        return [_toml.finding("LINK_SELF", path, line, f"link ({a!r}, {b!r}) joins ports of one function: state it in that function's `links`")]
+    pair = frozenset(ends)
+    if pair in scope.seen:
         return [_toml.finding("LINK_DUPLICATE", path, line, f"link ({a!r}, {b!r}) repeats")]
-    seen_pairs.add(pair)
+    scope.seen.add(pair)
     return []

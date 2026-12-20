@@ -28,7 +28,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-wires",
     ),
     CodeInfo(
-        code="NET_NOT_DRAWN",
+        code="NODE_NOT_DRAWN",
         severity=Severity.ERROR,
         stage="render",
         who="consumer",

@@ -2,13 +2,10 @@
 The bug: the box stood the bus driver and a leg on one node, so the build raised BundleError "a driver and a leg on one node".
 Fixed by layout-0341 (BUNDLE), a column that puts a bundle's driver and leg on one node leaves that box pin as a cross-link wire."""
 
-from contextlib import nullcontext
-
 import fransys as fr
 import pytest
+from _factory import salted
 from _model_build_cover import cabinet_document, error_messages
-
-from fransys_model.kernel import id_namespace
 
 POWER = 2.5
 
@@ -57,7 +54,7 @@ def test_the_build_has_no_error_finding() -> None:
 
 
 def _cnd(salt: str) -> int:
-    with id_namespace(salt) if salt else nullcontext():
+    with salted(salt):
         return sum(f.code == "CONNECTION_NOT_DRAWN" for f in fr.build(*_design()).findings)
 
 

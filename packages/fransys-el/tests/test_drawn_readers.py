@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 import pytest
+from _drawn_built import netlist, swept
 from _expected_codes import expect_codes
 from fransys_el import drawn_ends as drawn_ends_module
 from fransys_el import drawn_netlist as drawn_netlist_module
@@ -40,7 +41,7 @@ def test_a_stub_on_a_line_ends_every_port_of_that_line_on_its_page():
     places: dict[Any, Any] = {"a": ((p1, (0, 0)),), "b": ((p2, (0, 0)),), "c": ((p1, (1, 1)),)}
     home = {"a": frozenset({p1}), "b": frozenset({p2}), "c": frozenset({p1})}
     pages: dict[Any, Any] = {p1: SimpleNamespace(nodes={(0, 0), (1, 1)}), p2: SimpleNamespace(nodes={(0, 0)})}
-    net = Netlist(pages, UnionFind(), places, {}, {}, {}, lined={"a": "L", "b": "L", "c": "M"}, stub_lines={(p1, "L")}, home=home)
+    net = netlist(pages, placed=places, lined={"a": "L", "b": "L", "c": "M"}, stub_lines={(p1, "L")}, home=home)
     assert _lined(net, "a")
     assert not _lined(net, "b")
     assert not _lined(net, "c")
@@ -59,9 +60,8 @@ def _homed(places: dict[Any, Any], joined: Sequence[Any] = (), bare: Sequence[An
         pages[page].nodes.discard(at)
     for a, b in joined:
         union.union(a, b)
-    net = Netlist(pages, union, places, {}, {}, {}, home={port: frozenset({points[0][0]}) for port, points in places.items()})
-    net.live.update(union.find((p, at)) for p, part in pages.items() for at in part.nodes)
-    return net
+    net = netlist(pages, union, places, home={port: frozenset({points[0][0]}) for port, points in places.items()})
+    return replace(net, live=frozenset(union.find((p, at)) for p, part in pages.items() for at in part.nodes))
 
 
 P1, P2 = (Id[Page](kind="page", value=v) for v in ("p1", "p2"))
@@ -105,8 +105,8 @@ def _coincident(monkeypatch: pytest.MonkeyPatch, nets: dict[str, str]) -> Netlis
     monkeypatch.setattr(drawn_netlist_module, "port_points", lambda _s, _lib: [((7, 7), "p")])
     part = drawn_netlist_module._part(cast("Any", drawing), {"s1": {"p": ids["a"]}, "s2": {"p": ids["b"]}}, LIBRARY)
     page = Id[Page](kind="page", value="p")
-    net = Netlist({page: part}, UnionFind(), drawn_netlist_module._placed({page: part}), ids, {}, {}, nets=nets)
-    net.live.update(net.union.find((page, at)) for at in part.nodes)
+    net = netlist({page: part}, placed=drawn_netlist_module._placed({page: part}), ids=ids, nets=nets)
+    net = replace(net, live=frozenset(net.union.find((page, at)) for at in part.nodes))
     return net
 
 
@@ -114,9 +114,9 @@ def test_pins_at_one_point_are_one_node_and_a_short_when_their_nets_differ(monke
     """R922: two pins that coincide join with no wire between them; the same net is no finding, two nets are a short."""
     same = _coincident(monkeypatch, {"a": "n", "b": "n"})
     assert (7, 7) in next(iter(same.pages.values())).nodes
-    assert short_findings(same) == ()
+    assert swept(_shorts, same) == ()
     apart = _coincident(monkeypatch, {"a": "n", "b": "m"})
-    assert [f.code for f in short_findings(apart)] == ["DRAWING_SHORTS_NETS"]
+    assert [f.code for f in swept(_shorts, apart)] == ["DRAWING_SHORTS_NODES"]
 
 
 @pytest.mark.parametrize(("pair", "page", "joined"), [(True, P1, True), (False, P1, False), (True, P2, False)], ids=["pair", "no-pair", "other-page"])
@@ -134,14 +134,14 @@ def test_a_copy_pair_joins_through_its_where_text_and_not_without_it():
     joined = [((P1, (1, 1)), (P1, (2, 2))), ((P2, (3, 3)), (P2, (4, 4)))]
     net = _homed(places, joined)
     assert not _drawn(net, "s", "t")
-    net.texted.update({"s", "t"})
+    net = replace(net, texted=frozenset({"s", "t"}))
     assert _drawn(net, "s", "t")
 
 
 def test_a_where_text_alone_draws_no_end():
     """A1: a where-text names a copy, so two texted pins with no ink between them are not drawn."""
     net = _homed({"s": ((P1, (1, 1)),), "t": ((P1, (2, 2)),)})
-    net.texted.update({"s", "t"})
+    net = replace(net, texted=frozenset({"s", "t"}))
     assert not _drawn(net, "s", "t")
 
 
@@ -161,8 +161,8 @@ def test_a_lane_foot_whose_piece_holds_no_port_is_a_dangling_end_even_where_an_a
     """R2014: a foot with no port is never skipped silently; it raises DANGLING_WIRE_END where the wire end alone would be met."""
     lane = DrawnWire("lane", ((200, 108), (240, 108)), "trunk")
     pages = cast("Any", {P1: _page((lane,), {}, {(200, 108), (240, 108)})})
-    assert dangling_findings(Netlist(pages, UnionFind(), {}, {}, {}, {})) == ()
-    bare = dangling_findings(Netlist(pages, UnionFind(), {}, {}, {}, {}, lanes=Lanes(bare={(P1, (240, 108))})))
+    assert swept(dangling_findings, netlist(pages)) == ()
+    bare = swept(dangling_findings, netlist(pages, lanes=Lanes(bare={(P1, (240, 108))})))
     assert [f.message for f in bare] == ["wire end at 240, 108"]
 
 
@@ -177,7 +177,7 @@ def test_a_wire_end_on_a_marker_origin_is_met_only_by_the_marker_of_its_own_net(
     part = _page((wire,), {"p": (0, 0)}, set())
     for net, found in (("a", []), ("b", ["wire end at 40, 0"])):
         part.drawing.symbols = (replace_net(marker, net),)
-        assert [f.message for f in dangling_findings(_pinned_net(part))] == found
+        assert [f.message for f in swept(dangling_findings, _pinned_net(part))] == found
 
 
 def _pinned_net(part: Any, *, pinned: bool = True) -> Netlist:
@@ -185,7 +185,7 @@ def _pinned_net(part: Any, *, pinned: bool = True) -> Netlist:
     union: UnionFind[Any] = UnionFind()
     for w in part.drawing.wires:
         union.union((P1, w.points[0]), (P1, w.points[-1]))
-    return Netlist(cast("Any", {P1: part}), union, {"p": ((P1, (0, 0)),)} if pinned else {}, {}, {}, {})
+    return netlist(cast("Any", {P1: part}), union, {"p": ((P1, (0, 0)),)} if pinned else {})
 
 
 @pytest.mark.parametrize("on", ["marker", "tee"])
@@ -197,8 +197,8 @@ def test_a_leaf_on_a_tee_or_a_marker_of_its_own_net_is_met_only_where_its_piece_
         part.drawing.symbols = (SimpleNamespace(x=40, y=0, ports=("p",), net="a", key="reference-marker"),)
     else:
         part.graph.tees = (((40, 0), 0, 1),)
-    assert dangling_findings(_pinned_net(part)) == ()
-    assert [f.message for f in dangling_findings(_pinned_net(part, pinned=False))] == ["wire end at 40, 0"]
+    assert swept(dangling_findings, _pinned_net(part)) == ()
+    assert [f.message for f in swept(dangling_findings, _pinned_net(part, pinned=False))] == ["wire end at 40, 0"]
 
 
 def test_a_marker_whose_net_text_is_empty_is_still_a_marker():
@@ -211,6 +211,10 @@ _Stands = dict[str, tuple[str, str | None, str | None, str]]
 
 
 NONE = cast("Any", None)  # the monkeypatched reads take no model
+
+
+def _shorts(net: Any, places: Any) -> Any:
+    return short_findings(net, NONE, places)
 
 
 def _powered(
@@ -241,7 +245,7 @@ def _powered(
     monkeypatch.setattr(drawn_power, "item_of_port", lambda _m, port: port.value)
     monkeypatch.setattr(drawn_rails, "unit_label", lambda _m, unit: str(unit))
     parts = {Id[Page](kind="page", value=v[3]): pages[Id[Page](kind="page", value=v[3])] for v in stands.values()}
-    return Netlist(parts, drawn_netlist_module._join(parts), drawn_netlist_module._placed(parts), ids, {}, {}, nets=nets or {})
+    return netlist(parts, drawn_netlist_module._join(parts), drawn_netlist_module._placed(parts), ids, nets=nets or {})
 
 
 def _same_piece(net: Netlist, one: str, other: str) -> bool:
@@ -299,7 +303,7 @@ def test_with_no_flagged_rail_two_unbonded_nets_of_one_cabinet_share_an_identity
     found = rail_findings(net, None)  # ty: ignore[invalid-argument-type] the monkeypatched reads take no model
     if shared:
         expect_codes(SimpleNamespace(findings=found), "RAIL_IDENTITY_SHARED")
-        assert ("bond the nets" in found[0].message) is (kind == "ground")
+        assert "bond the nets" in found[0].message
     else:
         assert found == ()
 
@@ -323,8 +327,8 @@ def test_a_conductor_between_two_inked_power_symbols_is_drawn_only_when_one_scop
     """R3699 (W3): symbols of two drawing sets are two pieces, so their conductor is undrawn unless a wire or stub carries it."""
     net = _powered(monkeypatch, {"a": ("ground", None, "A", "p1"), "b": ("ground", None, scope, "p2")})
     join_power(net, NONE)
-    net.home.update({port: frozenset(page for page, _ in at) for port, at in net.placed.items()})
-    net.live.update(net.union.find((page, node)) for page, part in net.pages.items() for node in part.nodes)
+    net = replace(net, home=frozendict({port: frozenset(page for page, _ in at) for port, at in net.placed.items()}))
+    net = replace(net, live=frozenset(net.union.find((page, node)) for page, part in net.pages.items() for node in part.nodes))
     assert _carried(net, ("a", "b")) is drawn
 
 
@@ -360,14 +364,26 @@ INK_CASES = [
     (None, (FOUR, {(0, 0)}, [])),
     ("DOT_ON_CROSSING", ([H, V], {(0, 0)}, [])),
     (None, ([H, V], set(), [])),
-    ("WIRE_OVER_PIN_TIP", ([H], set(), [(0, 0)])),
+    ("WIRE_OVER_TERMINAL_TIP", ([H], set(), [(0, 0)])),
     (None, ([[(-20, 0), (0, 0)]], set(), [(0, 0)])),
 ]
 
 
 def _ink(wires: list[list[tuple[int, int]]], dots: set[tuple[int, int]], tips: list[tuple[int, int]]) -> tuple[Any, ...]:
     page = Id[Page](kind="page", value="p")
-    return ink_findings(cast("Any", SimpleNamespace(pages={page: SimpleNamespace(graph=page_graph(wires, dots, tips))})))
+    return swept(
+        ink_findings,
+        cast(
+            "Any",
+            SimpleNamespace(
+                pages={
+                    page: SimpleNamespace(
+                        graph=page_graph(wires, dots, tips), drawing=SimpleNamespace(wires=[SimpleNamespace(net="n") for _ in wires])
+                    )
+                }
+            ),
+        ),
+    )
 
 
 def test_a_dotless_three_way_is_reported_once_by_the_sweep_side_of_tees_only():
@@ -512,7 +528,7 @@ def test_an_off_stub_drawn_on_no_ink_is_reference_not_readable(monkeypatch: pyte
     monkeypatch.setattr(drawn_references, "_lexicon", lambda *_: {(P1, "p", "T"): [stub]})
     for nodes, faulty in (({}, True), ({(1, 1): 0}, False)):
         pages = cast("Any", {P1: SimpleNamespace(nodes=nodes)})
-        read = drawn_references._read_stubs(cast("Any", None), {(P1, "p", "T"): [(1, 1)]}, pages, set(), frozenset())
+        read = drawn_references._read_stubs(cast("Any", None), {(P1, "p", "T"): [(1, 1)]}, pages, set())
         assert [m for _, _, m in read.faults] == (["stub prints 'T': on no wire of its net"] if faulty else [])
         assert ("k" in read.markers) is not faulty
 
@@ -522,21 +538,6 @@ def test_a_number_naming_two_groups_in_one_drawing_set_is_a_fault_at_each_end_an
     monkeypatch.setattr(drawn_references, "reference_targets", lambda _m: {(P1, "c"): [("m1", 1, "A", 0), ("m2", 1, "B", 0), ("m3", 2, "C", 0)]})
     monkeypatch.setattr(drawn_references, "layout_of", lambda *_: {P1: SimpleNamespace(drawing_set="D")})
     assert [marker for _, marker, _ in drawn_references._ambiguous(NONE)] == ["m1", "m2"]
-
-
-@pytest.mark.rule("MATE-REFERENCE")
-@pytest.mark.parametrize("on_mating", [True, False], ids=["at-the-mating-port", "one-grid-off"])
-def test_a_marker_on_a_pins_mating_port_is_a_drawn_node_with_no_wire_to_it(monkeypatch: pytest.MonkeyPatch, *, on_mating: bool):
-    """the reader keys each pin's mating point (`PagePart.mating`); a stub standing there is a node, one grid off it is none."""
-    pin = Id[Any](kind="port", value="pin")
-    connector = SimpleNamespace(id="c", key="connector-fixed", x=0, y=0, ports=(), net=None)
-    marker = SimpleNamespace(id="m", key="marker-arrow-turned", x=0, y=16 if on_mating else 24, ports=("p",), net="n")
-    drawing = SimpleNamespace(symbols=(connector, marker), wires=())
-    points = [((0, -8), "in"), ((0, 8), "out"), ((0, 16), "mate")]
-    monkeypatch.setattr(drawn_netlist_module, "port_points", lambda s, _lib: points if s is connector else [])
-    part = drawn_netlist_module._part(cast("Any", drawing), {"c": {"in": pin}}, LIBRARY)
-    assert part.mating == {"pin": (0, 16)}
-    assert ((marker.x, marker.y) in part.nodes) is on_mating
 
 
 @pytest.mark.parametrize(("wire", "found"), [([], ["CONNECTION_NOT_DRAWN"]), ([((P1, (1, 1)), (P1, (5, 5)))], [])], ids=["no-wire", "wire"])
@@ -555,10 +556,10 @@ def _laid(wires: list[list[tuple[int, int]]], ports: dict[str, tuple[int, int]],
     graph = page_graph(wires, set(), list(ports.values()))
     nodes = frozenset({p for edge in graph.edges for p in edge} | graph.joints)
     drawing = SimpleNamespace(wires=tuple(SimpleNamespace(points=w, net="n") for w in wires), symbols=())
-    pages = {P1: PagePart(cast("Any", drawing), ports, graph, nodes, frozenset(ports.values()))}
+    pages = {P1: PagePart(cast("Any", drawing), frozendict(ports), graph, nodes, frozenset(ports.values()))}
     ids = {p: Id[Any](kind="port", value=p) for p in ports}
-    net = Netlist(pages, drawn_netlist_module._join(pages), drawn_netlist_module._placed(pages), ids, {}, {}, nets=nets or {})
-    net.live.update(net.union.find((P1, at)) for at in nodes)
+    net = netlist(pages, drawn_netlist_module._join(pages), drawn_netlist_module._placed(pages), ids, nets=nets or {})
+    net = replace(net, live=frozenset(net.union.find((P1, at)) for at in nodes))
     return net
 
 
@@ -579,7 +580,7 @@ _BOTH = {"a": (0, 0), "b": (16, 0)}
 )
 def test_a_wire_end_that_meets_no_port_dot_or_wire_is_a_dangling_end(wires: Any, ports: Any, found: list[str]):
     """A wire end stands on a port or a wire it ends on; an end on nothing, or lying along another wire, is DANGLING_WIRE_END."""
-    assert sorted(f.message for f in dangling_findings(_laid(wires, ports))) == found
+    assert sorted(f.message for f in swept(dangling_findings, _laid(wires, ports))) == found
 
 
 @pytest.mark.parametrize(
@@ -595,16 +596,16 @@ def test_a_wire_end_that_meets_no_port_dot_or_wire_is_a_dangling_end(wires: Any,
 def test_a_piece_holding_ports_of_two_nets_is_drawing_shorts_nets(ports: Any, nets: Any, found: list[str]):
     """The planted wire between ports of two nets is a short naming how many; a port no ink reaches is not counted."""
     wires = [_RUN, [(16, 0), (16, 16)]] if "c" in ports and ports["c"] == (16, 16) else [_RUN]
-    assert [f.message for f in short_findings(_laid(wires, ports, nets))] == found
+    assert [f.message for f in swept(_shorts, _laid(wires, ports, nets))] == found
 
 
 @pytest.mark.parametrize(
-    ("nets", "codes"), [({"a": "n", "b": "n", "c": "n"}, ["MISSING_JUNCTION_DOT"]), ({"a": "n", "b": "n", "c": "m"}, ["DRAWING_SHORTS_NETS"])]
+    ("nets", "codes"), [({"a": "n", "b": "n", "c": "n"}, ["MISSING_JUNCTION_DOT"]), ({"a": "n", "b": "n", "c": "m"}, ["DRAWING_SHORTS_NODES"])]
 )
 def test_a_dotless_t_is_a_missing_dot_on_one_net_and_a_short_between_two(nets: dict[str, str], codes: list[str]):
     """A wire ending on another with no dot: a short when the two carry two nets, else only the dot is missing."""
     net = _laid([[(0, 0), (32, 0)], [(16, 0), (16, 16)]], {"a": (0, 0), "b": (32, 0), "c": (16, 16)}, nets)
-    assert [f.code for f in short_findings(net)] == codes
+    assert [f.code for f in swept(_shorts, net)] == codes
 
 
 def _marking(monkeypatch: pytest.MonkeyPatch, wanted: dict[str, str | None], drawn: dict[str, str], hidden: str = "") -> int:
@@ -643,3 +644,22 @@ def test_two_power_symbols_with_no_ink_to_their_pins_are_no_rail_identity_shared
     """R3: a symbol with no lead to its pin is not one drawn piece with the pin's net, so two unbonded nets under it share nothing."""
     net = _powered(monkeypatch, {p: ("ground", None, "A", f"p{p}") for p in "ab"}, wiring="none", nets={"a": "n1", "b": "n2"})
     assert rail_findings(net, NONE) == ()
+
+
+@pytest.mark.parametrize(
+    ("other", "shorted", "shared"),
+    [(("supply", "24V", "A", "p2"), (), ("RAIL_IDENTITY_SHARED",)), (("supply", "12V", "A", "p2"), ("DRAWING_SHORTS_NODES",), ())],
+    ids=["one-text", "two-texts"],
+)
+def test_two_rails_printing_one_text_are_one_finding_the_one_naming_the_fix(
+    monkeypatch: pytest.MonkeyPatch, other: tuple[str, str, str, str], shorted: tuple[str, ...], shared: tuple[str, ...]
+):
+    """SHORT-ONE-FINDING: nets joined by one printed rail text raise RAIL_IDENTITY_SHARED alone; nets of two texts joined by ink stay a short."""
+    stands: _Stands = {"a": ("supply", "24V", "A", "p1"), "b": other}
+    net = _powered(monkeypatch, stands, nets={"a": "n1", "b": "n2"})
+    join_power(net, NONE)
+    if shorted:  # a lead joins both pins to one piece through a shared point only when the texts differ: force it by ink
+        net.union.union(next(iter(net.placed["a"])), next(iter(net.placed["b"])))
+    net = replace(net, live=frozenset(net.union.find(p) for ps in net.placed.values() for p in ps))
+    codes = [f.code for f in (*short_findings(net, NONE, NONE), *rail_findings(net, NONE))]
+    assert codes == [*shorted, *shared]

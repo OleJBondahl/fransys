@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, ClassVar
 import fransys as fr
 import pytest
 from fransys_author.design import Design
-from fransys_author.surface import Fn, Pin, TypedDevice, TypedFn, design
+from fransys_author.surface import Fn, Terminal, TypedDevice, TypedFn, design
 from fransys_author.surface.colours import BU
 
 if TYPE_CHECKING:
@@ -15,7 +15,7 @@ SENSORS = {f"B{i}": 17 - i for i in range(1, 17)}  # sensor tag -> its terminal,
 
 
 class SensorFn(TypedFn):
-    OUT: Pin
+    OUT: Terminal
 
 
 class Sensor(TypedDevice):

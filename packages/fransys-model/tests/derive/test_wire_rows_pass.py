@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from test_rail_pairs import _Pole
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab.core import Port, Unit
+    from fransys_model.vocab.core import Terminal, Unit
 
 _TABLE = {
     "DC_SUPPLY": RowSpec(colour="RD", cross_section_mm2=None),
@@ -39,8 +39,8 @@ _DC = {"24V": Rail(max_v=Decimal(24), phase=None), "0V": Rail(max_v=Decimal(0), 
 
 def _hinted(  # noqa: PLR0913 -- the plant, two ports, key, size, table and power: one keyword per thing a case varies
     plant: Plant,
-    a: Id[Port],
-    b: Id[Port],
+    a: Id[Terminal],
+    b: Id[Terminal],
     key: str,
     size: str | None = "0.75",
     *,
@@ -62,7 +62,7 @@ def _hinted(  # noqa: PLR0913 -- the plant, two ports, key, size, table and powe
     )
 
 
-def _dc_rail(plant: Plant, unit: Id[Unit] | None = None, *, key: str = "psu") -> Id[Port]:
+def _dc_rail(plant: Plant, unit: Id[Unit] | None = None, *, key: str = "psu") -> Id[Terminal]:
     """A DC supply with a rail net on one port of its source item; returns that port."""
     item = plant.item(f"{key}-item", unit=unit)
     port = plant.port(plant.function(item, "out"), "plus")
@@ -71,7 +71,7 @@ def _dc_rail(plant: Plant, unit: Id[Unit] | None = None, *, key: str = "psu") ->
     return port
 
 
-def _load(plant: Plant, key: str, unit: Id[Unit] | None = None) -> Id[Port]:
+def _load(plant: Plant, key: str, unit: Id[Unit] | None = None) -> Id[Terminal]:
     return plant.port(plant.function(plant.item(key, unit=unit), "f"), "1")
 
 
@@ -108,7 +108,7 @@ def test_a_row_size_is_used_when_the_hint_gives_none() -> None:
 
 @pytest.mark.rule("WIRE-ROW-PASSIVE")
 def test_a_pin_that_states_a_source_row_gives_its_wire_that_row() -> None:
-    """Fails if `Port.source_row` is not read for a net with no rail."""
+    """Fails if `Terminal.source_row` is not read for a net with no rail."""
     plant = Plant()
     out = plant.port(plant.function(plant.item("drive"), "out"), "U")
     plant.records[:] = [dataclasses.replace(r, source_row=WiringRow.AC_L2) if r.id == out else r for r in plant.records]
@@ -157,7 +157,7 @@ def test_a_wire_on_an_earth_net_is_pe_even_when_a_rail_reaches_it() -> None:
     assert findings == ()
 
 
-def _contact_plant(pole: _Pole) -> tuple[Plant, Id[Port], Id[Port]]:
+def _contact_plant(pole: _Pole) -> tuple[Plant, Id[Terminal], Id[Terminal]]:
     """Rail `A` (AC L1) on the contact's input; returns the plant, the contact's output and a load port."""
     plant = _ac_plant()
     relay = _Relay(plant, "k1", (pole,))

@@ -4,7 +4,7 @@ from fransys_model.kernel import CodeBook, CodeInfo, Severity
 
 FINDING_CODES: tuple[CodeInfo, ...] = (
     CodeInfo(
-        code="NET_NAME_DUPLICATE",
+        code="NODE_NAME_DUPLICATE",
         severity=Severity.ERROR,
         stage="kicad",
         who="consumer",
@@ -13,7 +13,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-kicad",
     ),
     CodeInfo(
-        code="NET_SINGLE_PIN",
+        code="NODE_SINGLE_TERMINAL",
         severity=Severity.INFO,
         stage="kicad",
         who="note",
@@ -31,7 +31,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-kicad",
     ),
     CodeInfo(
-        code="PAD_ON_MULTIPLE_NETS",
+        code="PAD_ON_MULTIPLE_NODES",
         severity=Severity.ERROR,
         stage="kicad",
         who="consumer",
@@ -49,7 +49,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-kicad",
     ),
     CodeInfo(
-        code="PIN_ID_COLLISION",
+        code="TERMINAL_ID_COLLISION",
         severity=Severity.ERROR,
         stage="kicad",
         who="part author",
@@ -71,7 +71,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-kicad",
     ),
     CodeInfo(
-        code="UNCONNECTED_PIN",
+        code="UNCONNECTED_TERMINAL",
         severity=Severity.INFO,
         stage="kicad",
         who="note",

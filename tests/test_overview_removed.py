@@ -13,6 +13,7 @@ import fransys as fr
 import fransys_parts
 from _factory import folded
 from fransys_overview import html
+from overview_look import LOOK
 from test_units_worked_example import _system_design
 
 from electrical_symbols import LIBRARY
@@ -46,7 +47,7 @@ def _releases() -> tuple[Any, Any]:
 
 def _page(previous: Any) -> dict[str, Any]:
     model = _releases()[1]
-    shown = html(model, lay_out_overview(model, LIBRARY)[0], changes=diff(previous, listing(model, None)), text_height=8)
+    shown = html(model, lay_out_overview(model, LIBRARY)[0], changes=diff(previous, listing(model, None)), look=LOOK)
     found = re.search(r'id="overview-data">(.*?)</script>', shown, re.DOTALL)
     assert found is not None
     return json.loads(found.group(1))

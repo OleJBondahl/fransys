@@ -3,7 +3,7 @@
 The consumer imports only `fransys`. Every name below is one `fr.derive` exports at its top
 level: the table accessors (`items`, `functions`, `ports`, `nets`, `conductors`, `placements`,
 """
-# NET_UNREALISED was invalid test input: a wire now realises N24 (FIXTURE-VALID).
+# NODE_UNREALISED was invalid test input: a wire now realises N24 (FIXTURE-VALID).
 
 from typing import Any
 
@@ -41,7 +41,7 @@ def result() -> fr.BuildResult:
     wire(ka.fn("coil")["A1"], terminal.function["external"])
     wire(k1.fn("coil")["A1"], terminal.inner)
     wire(ka.fn("coil")["A2"], k1.fn("coil")["A2"])
-    inner.net("N24", ka.fn("coil")["A2"], k1.fn("coil")["A2"], cls="power", potential="24V")
+    inner.node("N24", ka.fn("coil")["A2"], k1.fn("coil")["A2"], cls="power", potential="24V")
     inner.boundary(terminal)
     return built(parts, d.draft())
 
@@ -52,8 +52,8 @@ def test_every_table_is_non_empty(result: fr.BuildResult) -> None:
     sizes = {
         "items": len(fr.derive.items(model)),
         "functions": len(fr.derive.functions(model)),
-        "ports": len(fr.derive.ports(model)),
-        "nets": len(fr.derive.nets(model)),
+        "ports": len(fr.derive.terminals(model)),
+        "nets": len(fr.derive.nodes(model)),
         "conductors": len(fr.derive.conductors(model)),
         "placements": len(fr.derive.placements(model)),
         "aspect_nodes": len(fr.derive.aspect_nodes(model)),
@@ -95,12 +95,12 @@ def test_ports_of_a_function(result: fr.BuildResult) -> None:
     """A port names its function by id; the terminal's two ports carry the two roles."""
     model = result.model
     functions = fr.derive.functions(model)
-    ports = fr.derive.ports(model)
+    ports = fr.derive.terminals(model)
     (terminal_id,) = (fn_id for fn_id, fn in functions.items() if fn.kind is fr.derive.FunctionKind.TERMINAL)
     roles = {port.name: port.boundary for port in ports.values() if port.function == terminal_id}
     assert roles == {
-        "external": fr.derive.PortBoundary.EXTERNAL,
-        "internal": fr.derive.PortBoundary.INTERNAL,
+        "external": fr.derive.TerminalBoundary.EXTERNAL,
+        "internal": fr.derive.TerminalBoundary.INTERNAL,
     }
     assert all(port.function in functions for port in ports.values())
 
@@ -108,10 +108,10 @@ def test_ports_of_a_function(result: fr.BuildResult) -> None:
 def test_nets_resolve_in_ports(result: fr.BuildResult) -> None:
     """A net's ports are ids in the ports table: here the two relay coils' `A2` ports."""
     model = result.model
-    ports = fr.derive.ports(model)
+    ports = fr.derive.terminals(model)
     functions = fr.derive.functions(model)
     items = fr.derive.items(model)
-    (net,) = fr.derive.nets(model).values()
+    (net,) = fr.derive.nodes(model).values()
     assert net.name == "N24"
     assert net.net_class is fr.derive.NetClass.POWER
     assert net.potential == "24V"
@@ -122,7 +122,7 @@ def test_nets_resolve_in_ports(result: fr.BuildResult) -> None:
 def test_conductors_join_ports(result: fr.BuildResult) -> None:
     """All wires are `WIRE` conductors whose ends are ids in the ports table."""
     model = result.model
-    ports = fr.derive.ports(model)
+    ports = fr.derive.terminals(model)
     conductors = fr.derive.conductors(model).values()
     assert {c.kind for c in conductors} == {fr.derive.ConductorKind.WIRE}
     assert sorted(sorted((ports[c.a].name, ports[c.b].name)) for c in conductors) == [
@@ -137,16 +137,16 @@ def test_aspect_nodes_and_placements(result: fr.BuildResult) -> None:
     model = result.model
     items = fr.derive.items(model)
     nodes = fr.derive.aspect_nodes(model)
-    locations = {n.label for n in nodes.values() if n.aspect is fr.derive.Aspect.LOCATION}
+    locations = {n.label.text for n in nodes.values() if n.aspect is fr.derive.Aspect.LOCATION}
     assert locations == {"BOX", "FIELD"}
-    groups = {n.label for n in nodes.values() if n.aspect is fr.derive.Aspect.FUNCTION}
+    groups = {n.label.text for n in nodes.values() if n.aspect is fr.derive.Aspect.FUNCTION}
     assert groups == {"GA", "GB"}
 
     placements = fr.derive.placements(model).values()
     assert all(p.item in items and p.node in nodes for p in placements)
-    at_field = {items[p.item].key[-1] for p in placements if nodes[p.node].label == "FIELD"}
+    at_field = {items[p.item].key[-1] for p in placements if nodes[p.node].label.text == "FIELD"}
     assert at_field == {"Ka", "K1", "X1"}
-    in_group_a = {items[p.item].key[-1] for p in placements if nodes[p.node].label == "GA"}
+    in_group_a = {items[p.item].key[-1] for p in placements if nodes[p.node].label.text == "GA"}
     assert in_group_a == {"Ka", "1"}
 
 

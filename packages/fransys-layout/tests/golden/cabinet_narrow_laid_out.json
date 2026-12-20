@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 42,
+  "schema_version": 45,
   "tables": {
     "aspect_node": [
       {
@@ -11,7 +11,12 @@
         "key": [
           "es"
         ],
-        "label": "ES",
+        "label": {
+          "aspect": "FUNCTION",
+          "code": "",
+          "label": "ES",
+          "number": null
+        },
         "parent": null
       },
       {
@@ -22,7 +27,12 @@
         "key": [
           "sup"
         ],
-        "label": "SUP",
+        "label": {
+          "aspect": "FUNCTION",
+          "code": "",
+          "label": "SUP",
+          "number": null
+        },
         "parent": null
       },
       {
@@ -33,7 +43,12 @@
         "key": [
           "c1"
         ],
-        "label": "C1",
+        "label": {
+          "aspect": "LOCATION",
+          "code": "C",
+          "label": "",
+          "number": 1
+        },
         "parent": null
       },
       {
@@ -44,7 +59,12 @@
         "key": [
           "p2"
         ],
-        "label": "P2",
+        "label": {
+          "aspect": "FUNCTION",
+          "code": "P",
+          "label": "",
+          "number": 2
+        },
         "parent": null
       },
       {
@@ -55,7 +75,12 @@
         "key": [
           "p1"
         ],
-        "label": "P1",
+        "label": {
+          "aspect": "FUNCTION",
+          "code": "P",
+          "label": "",
+          "number": 1
+        },
         "parent": null
       }
     ],
@@ -1514,7 +1539,6 @@
     "item": [
       {
         "description": "Invented EX-TERMINAL-2.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:08596b6a3850522a827a7b0a718c8fbf",
@@ -1532,7 +1556,6 @@
       },
       {
         "description": "Invented EX-TERMINAL-2.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:0eeff3433851532bb9e528ebf1b0832a",
@@ -1550,7 +1573,6 @@
       },
       {
         "description": "Invented EX-CONTACTOR-3P",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:410e19882f805e86b2e4bc8c01ddad72",
@@ -1562,12 +1584,16 @@
         "parent": null,
         "part": "part:b79a02600da751e1887bafcd41cb299f",
         "position": null,
-        "tag": "K2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "K",
+          "label": "",
+          "number": 2
+        },
         "unit": null
       },
       {
         "description": "Invented terminal strip",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:41212475d416537ab446217a0ff10e5d",
@@ -1579,12 +1605,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "X1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "X",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented EX-BOARD-A",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:477d3123035c5901b5ed4425f8870baa",
@@ -1596,12 +1626,16 @@
         "parent": null,
         "part": "part:ab9152c7a7155663961d4e968d578ccf",
         "position": null,
-        "tag": "A1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "A",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented EX-PUSHBUTTON-NC",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:4824fb6337df5254bb6629c9726a70a8",
@@ -1613,12 +1647,16 @@
         "parent": null,
         "part": "part:df86ae3ac19b5f57ba38238503e88d3a",
         "position": null,
-        "tag": "S2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "S",
+          "label": "",
+          "number": 2
+        },
         "unit": null
       },
       {
         "description": "Invented EX-CABLE-2X0.75",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:521c45788155565cbe11d129331d6c9e",
@@ -1630,12 +1668,16 @@
         "parent": null,
         "part": "part:414a2d0371f75f89b4ba3d47a37c56cf",
         "position": null,
-        "tag": "W1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "W",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented terminal strip",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:5c4e08e6fb4754a0b995074b35378089",
@@ -1647,12 +1689,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "X2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "X",
+          "label": "",
+          "number": 2
+        },
         "unit": null
       },
       {
         "description": "Invented EX-BREAKER-1P-10A",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:5d1cc449d41c5b438ae9873928274cef",
@@ -1664,12 +1710,16 @@
         "parent": null,
         "part": "part:19880b5d70955fc9b76fbe89deb101d6",
         "position": null,
-        "tag": "Q2",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "Q",
+          "label": "",
+          "number": 2
+        },
         "unit": null
       },
       {
         "description": "Invented terminal strip",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:72d1581b41d95f399b70c94898529fdd",
@@ -1681,12 +1731,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "X4",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "X",
+          "label": "",
+          "number": 4
+        },
         "unit": null
       },
       {
         "description": "Invented EX-TERMINAL-2.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:7457b2bcd42e57f4ba129aabce889f4b",
@@ -1704,7 +1758,6 @@
       },
       {
         "description": "Invented EX-RELAY-1NO",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:74bf501816f5508199909b50297190c2",
@@ -1716,12 +1769,16 @@
         "parent": null,
         "part": "part:0e0b66230ac059a8896f999e1a1deb3f",
         "position": null,
-        "tag": "K8",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "K",
+          "label": "",
+          "number": 8
+        },
         "unit": null
       },
       {
         "description": "Invented EX-LAMP-24V",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:8384a959fc3b5abe9dbad70728747bec",
@@ -1733,12 +1790,16 @@
         "parent": null,
         "part": "part:f193099b9b92582fabc95d73aeb65274",
         "position": null,
-        "tag": "H1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "H",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented terminal strip",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:89cf544349325221ad34943960a7c0c7",
@@ -1750,12 +1811,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "X3",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "X",
+          "label": "",
+          "number": 3
+        },
         "unit": null
       },
       {
         "description": "Invented EX-BREAKER-1P-10A",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:8bc26ef2bce0504aa0ed6394b21144e9",
@@ -1767,12 +1832,16 @@
         "parent": null,
         "part": "part:19880b5d70955fc9b76fbe89deb101d6",
         "position": null,
-        "tag": "Q1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "Q",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented EX-FUSE-2A",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:928c6babb6835d52a84e59de661d1b11",
@@ -1784,12 +1853,16 @@
         "parent": null,
         "part": "part:82cc19cff5e1576c89effb6d6fbd0313",
         "position": null,
-        "tag": "F1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "F",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented EX-TERMINAL-2.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:9c9adfe9c888581abe918187cad97802",
@@ -1807,7 +1880,6 @@
       },
       {
         "description": "Invented EX-ESTOP-2NC",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:a575c47fbc5b586f9f8d9d1df4d12f71",
@@ -1819,12 +1891,16 @@
         "parent": null,
         "part": "part:f03ccdbeaec65fb58cfa9528dea1b16e",
         "position": null,
-        "tag": "S0",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "",
+          "label": "S0",
+          "number": null
+        },
         "unit": null
       },
       {
         "description": "Invented EX-TERMINAL-2.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:b30a4a7a077b52c3a56e912019721901",
@@ -1842,7 +1918,6 @@
       },
       {
         "description": "Invented EX-TERMINAL-2.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:b384f1862a845f16a3692079c24961ab",
@@ -1860,7 +1935,6 @@
       },
       {
         "description": "Invented EX-PUSHBUTTON-NC",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:c9750fe3e838574c98369658ff9b6507",
@@ -1872,12 +1946,16 @@
         "parent": null,
         "part": "part:df86ae3ac19b5f57ba38238503e88d3a",
         "position": null,
-        "tag": "S1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "S",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented EX-TERMINAL-2.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:d168b66c7f3d585fa99ed5ef346a2461",
@@ -1895,7 +1973,6 @@
       },
       {
         "description": "Invented EX-TERMINAL-2.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:d2410fad9d3953cb99bb34581c2aaf97",
@@ -1913,7 +1990,6 @@
       },
       {
         "description": "Invented EX-FUSE-2A",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:ebec4619a7bb5b8e8898861715637e91",
@@ -1926,12 +2002,16 @@
         "parent": "item:477d3123035c5901b5ed4425f8870baa",
         "part": "part:82cc19cff5e1576c89effb6d6fbd0313",
         "position": null,
-        "tag": "F10",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "F",
+          "label": "",
+          "number": 10
+        },
         "unit": null
       },
       {
         "description": "Invented EX-CONTACTOR-3P",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:f8b5e5d4b04b55a2bebdd3a8024f6edf",
@@ -1943,7 +2023,12 @@
         "parent": null,
         "part": "part:b79a02600da751e1887bafcd41cb299f",
         "position": null,
-        "tag": "K1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "K",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       }
     ],

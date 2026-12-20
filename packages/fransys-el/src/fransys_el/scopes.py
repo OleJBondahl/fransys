@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
     from fransys_layout.core import PinRef
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import AspectNode, Port, Unit
+    from fransys_model.vocab import AspectNode, Terminal, Unit
 
     from .placement_kit import PickKey, SymbolKit
 
@@ -200,11 +200,18 @@ def cut_lines(model: Model, kit: SymbolKit) -> Mapping[PinRef, str]:
     return found
 
 
-def piece_names(model: Model, kit: SymbolKit, scope: DrawingScope, joins: Iterable[tuple[Id[Port], Id[Port]]]) -> Mapping[PinRef, str]:
+def piece_names(
+    model: Model, kit: SymbolKit, scope: DrawingScope, joins: Iterable[tuple[Id[Terminal], Id[Terminal]]], wired: Iterable[Iterable[Id[Terminal]]]
+) -> Mapping[PinRef, str]:
     """Each pin of `scope` with the name of the piece of its net that the scope itself joins (`derive.drawn_pieces`, KI-1090).
 
-    `joins` are the pairs a symbol holds at one node (`placement_joins.node_joins`). The name is the `net_key` of the piece's ports:
-    a net id that `net_ports` reads back to a port of the piece.
+    `joins` are the pairs a symbol holds at one node; `wired` are the ends groups `nets_of` makes a net of. The name is the `net_key`
+    of the piece's ports, or of the part of one group inside it: one id to one net.
     """
     of_port = {port: pin for pin, ports in pin_ports(model, kit).items() if pin.sym in scope.symbols for port in ports}
-    return {of_port[port]: net_key(model, piece) for piece in drawn_pieces(model, of_port, joins) for port in piece}
+    group_of = {port: frozenset(group) for group in wired for port in group}
+    names: dict[PinRef, str] = {}
+    for piece in drawn_pieces(model, of_port, joins):
+        by_group = {g: net_key(model, piece if g is None else [p for p in piece if p in g]) for g in {group_of.get(p) for p in piece}}
+        names.update({of_port[port]: by_group[group_of.get(port)] for port in piece})
+    return names

@@ -5,7 +5,7 @@ indexes into `DiagramFacts.lines`; columns are numbered from 0 over the whole di
 """
 
 from fransys_layout.engines.overview.sheet_values import Ident
-from fransys_layout.engines.overview.sizes import TRACK_PITCH, tab_reach
+from fransys_layout.engines.overview.sizes import tab_reach
 from fransys_layout.geometry import Direction
 from fransys_model.kernel import value
 
@@ -86,11 +86,12 @@ class FrameChannel:
     tracks: tuple[FrameTrack, ...]
     count: int
     width: int
+    pitch: int
     same_first: bool = False  # the `same` lines hold tracks 1.., `tracks` count after them
 
     def track_x(self, track: int) -> int:
         """The x of track `track` (1 first), left of the right column's tabs."""
-        return self.start + self.tab_l + self.label + track * TRACK_PITCH
+        return self.start + self.tab_l + self.label + track * self.pitch
 
 
 @value
@@ -111,6 +112,7 @@ class FrameCut:
     tab_r: int
     label: int
     left_zone: int
+    pitch: int
 
 
 @value

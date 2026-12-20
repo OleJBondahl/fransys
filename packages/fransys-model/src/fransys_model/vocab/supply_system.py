@@ -5,7 +5,7 @@ from decimal import Decimal
 from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record, value
 
-from .core import Port, Unit
+from .core import Terminal, Unit
 from .wiring_rows import WiringRow, rail_row
 
 PHASE_STEP = 60
@@ -50,10 +50,10 @@ def rail_phase_problem(current: Current, rail: Rail) -> str | None:
 
 @record(kind="supply_system")
 class SupplySystem:
-    """A named supply with its rails, a plant fact beside `Net`.
+    """A named supply with its rails, a plant fact beside `Node`.
 
     Example: `SupplySystem(name="400V", current=Current.AC, rails=...)` holds rails `L1`,
-    `L2`, `L3` and `N`, each named as `Net.potential` names it. Protective earth is not a
+    `L2`, `L3` and `N`, each named as `Node.potential` names it. Protective earth is not a
     supplied rail: a rail carried by a `PE`-class net is earth, at 0 V to earth in every supply.
     `unit` is the unit that declares it, as `Item.unit` is; `pins` are the ports its call puts
     its rails on, sorted by id (RATINGS-3 R6).
@@ -66,7 +66,7 @@ class SupplySystem:
     current: Current
     rails: frozendict[str, Rail] = frozendict()
     unit: Id[Unit] | None = None
-    pins: tuple[Id[Port], ...] = ()
+    pins: tuple[Id[Terminal], ...] = ()
     ext: frozendict[str, Value] = frozendict()
 
     def __post_init__(self) -> None:

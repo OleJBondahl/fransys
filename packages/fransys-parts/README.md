@@ -15,7 +15,7 @@ A rating value is positive and an operating value may be 0 (decision parts-0006)
 origin names the part file and the line its table header started on: `tomllib` gives no line
 numbers, so `_toml.py` scans a file's text once for its own headers. A `contact_changeover` port states
 its throw role (`common`, `break` or `make`) and no `symbol_port`; lint codes `CHANGEOVER_ROLE`,
-`CHANGEOVER_LINK` and `CHANGEOVER_SYMBOL_PORT` (decision parts-0007).
+`CHANGEOVER_LINK` and `CHANGEOVER_SYMBOL_TERMINAL` (decision parts-0007).
 A switched link may state `rest` (`open` or `closed`), a protection function its `type`, and a fuse or
 breaker link is `protective`; eight lint codes cover them (decisions parts-0008 and model-0122).
 A part states `power_loss` once; `POWER_LOSS_TWICE` refuses both the part and a function (decision parts-0009).
@@ -136,5 +136,4 @@ cross_section_mm2 = "1.5"
 shielded = false
 ```
 
-Status: implemented (WP `parts`). See `docs/decisions/parts-0001-loader-and-lint-implementation-choices.md`
-for what the spec left open and what this package chose.
+Status: implemented.

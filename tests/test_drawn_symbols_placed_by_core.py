@@ -11,7 +11,7 @@ from pathlib import Path
 
 import fransys as fr
 import pytest
-from _direct_case import laid_again, watched_build
+from _direct_case import watched_build
 from _factory import folded
 from gate_scan import load_module
 
@@ -57,8 +57,7 @@ POWER_KEYS = {power_symbol_key(kind) for kind in ("supply", "ground", "pe")}
 # PE-COPY-INLINE (R793): mcc 136 -> 144, the eight PE copies' home stubs (marker-arrow, reference-marker, dot). Covered by: PIN-HANGINGS (R514), R793.
 # KI-178 (R706): machine_panel 183 -> 188, panel_di16p 180 -> 190 after the P4C union (R720, R721); Covered by: PIN-HANGINGS
 # R825/R829: machine_panel 188 -> 193, panel_di16p 190 -> 195: one drawn reference-marker per mixed-pin stub (R804),
-# `R825_STUBS`; tests/test_rule_marker_free_side.py pins that count to the stubs the core emits (precedent P4C e69d8b583).
-R825_STUBS: dict[str, int] = {}  # RAIL-FLAG (R885): a bridge draws no stub, so the five stubs of each panel are gone
+# gone since RAIL-FLAG (R885): a bridge draws no stub; tests/test_rule_marker_free_side.py pins the count at 0 (precedent P4C e69d8b583).
 # ONE-SIDED-PIN: one leg marker per one-sided pin (db 3, mcc 2, skid 1); skid +2 dots where the R906 lane-end walk passed a tap (R949 R961)
 # STUB-SLOT-2 (R971 2): a plain fan pin stands a leg too, its arrows and dots unplaced like the one-sided ones (Ruling: R971 R987)
 LEG_SYMBOLS = {"distribution_board": 0, "skid": 0, "panel_di16p": 0, "remote_io": 0}  # dots and markers are placed by the core (R1132)
@@ -133,10 +132,9 @@ def _built_with_unlaid(name: str):
 @folded
 def _drawn_and_layouts(name: str):
     """(all page Drawings, each drawing set's core layout, each set's layout with its pages)."""
-    unlaid = _built_with_unlaid(name)[1]
-    sets = _observed(name).caught("draw_sets")
-    _, drawn = laid_again(unlaid)
-    return drawn, [lo for lo, _ in sets], sets
+    seen = _observed(name)
+    sets = seen.caught("draw_sets")
+    return seen.result.drawings, [lo for lo, _ in sets], sets
 
 
 @pytest.fixture(scope="module", params=CASE_PARAMS)
@@ -168,9 +166,7 @@ def test_every_drawn_symbol_is_a_placed_symbol_or_an_anchor_but_a_falling_stock(
     name, symbols, placed, _, _ = case
     unplaced = [s for page, s in symbols if (page, s.x, s.y, s.orient) not in placed]
     # mcc: the falling ratchet of KI-386 (tests/ratchets.toml, target 0), not a pin
-    stock = (
-        SEED_DEFECTS["mcc_unplaced_symbols"] if name == "mcc" else r308_unplaced_symbols[name] + R825_STUBS.get(name, 0) + LEG_SYMBOLS.get(name, 0)
-    )
+    stock = SEED_DEFECTS["mcc_unplaced_symbols"] if name == "mcc" else r308_unplaced_symbols[name] + LEG_SYMBOLS.get(name, 0)
     assert len(unplaced) == stock, (  # equal: a lower count lowers the stock
         len(unplaced),
         sorted({s.key for s in unplaced}),

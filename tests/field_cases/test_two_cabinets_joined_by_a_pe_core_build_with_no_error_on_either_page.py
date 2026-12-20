@@ -1,6 +1,6 @@
 """Field case: two cabinets, each with an earthed PE terminal and one other earthed device, joined by a GNYE core.
 The bug: the PE net spans both cabinets but took the bond class of whichever port was read last, so one cabinet's
-page drew two earth pieces as one: DRAWING_SHORTS_NETS and RAIL_IDENTITY_SHARED, whichever order the ports came in (KI-1501)."""
+page drew two earth pieces as one: DRAWING_SHORTS_NODES and RAIL_IDENTITY_SHARED, whichever order the ports came in (KI-1501)."""
 
 from typing import NamedTuple
 
@@ -13,7 +13,7 @@ _UNITS = {"A": "cab-a", "B": "cab-b"}
 
 
 class _Side(NamedTuple):
-    pe: fr.Terminal
+    pe: fr.TerminalBlock
 
 
 def _cabinet(tag: str) -> fr.UnitDef[_Side]:

@@ -5,7 +5,9 @@ from typing import TYPE_CHECKING
 from fransys_layout.core import Hints
 from fransys_model.derive import function_groups_in_order
 from fransys_model.layout import (
+    KeepTogether,
     OrderHint,
+    PageBreak,
     layout_of,
 )
 
@@ -29,10 +31,12 @@ def _authored_order(model: Model, known: Collection[str]) -> tuple[str, ...]:
 
 
 def hints_of(env: Env, syms: Sequence[Sym]) -> Hints:
-    """The `Hints` the core reads: the order hints."""
+    """The `Hints` the core reads: the order hints, the page breaks and the keep-together groups."""
     model = env.model
     known = {s.group for s in syms if s.group}
     return Hints(
         group_order=_authored_order(model, known),
         order_pairs=tuple(sorted({(label_of(model, o.before), label_of(model, o.after)) for o in layout_of(model, OrderHint).values()})),
+        break_before=tuple(label_of(model, h.group) for h in layout_of(model, PageBreak).values()),
+        keep_together=tuple(label_of(model, h.group) for h in layout_of(model, KeepTogether).values()),
     )

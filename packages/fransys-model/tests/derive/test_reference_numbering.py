@@ -3,38 +3,10 @@
 per-drawing-set count.
 """
 
-from typing import TYPE_CHECKING, Any
-
-from derive_helpers import (
-    record_key as _key,
-)
-
 from fransys_model.derive import marker_targets as dt
-from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import FunctionKind, PortBoundary
-lazy from fransys_model.kernel import Id
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-PRODUCED_BY = "test-engine 0.0.0"
 
 # The same house-conventions sheet as `test_drawing_text.py`: content_width_mm=400,
 # content_height_mm=257, module_mm=2.5 -> 1280 grid units wide (8 columns), 822 tall (6 rows).
-CONTENT_WIDTH_GRID = 1280
-FRAME_COLUMNS = 8
-CONTENT_HEIGHT_GRID = 822
-FRAME_ROWS = 6
-
-
-def _function(new_id: Callable[[str], Id[Any]], *, item: Id[Item]) -> Function:
-    id_ = new_id("function")
-    return Function(id=id_, key=_key(id_), item=item, template=None, name="fn", kind=FunctionKind.COIL)
-
-
-def _port(new_id: Callable[[str], Id[Any]], *, function: Id[Function]) -> Port:
-    id_ = new_id("port")
-    return Port(id=id_, key=_key(id_), function=function, template=None, name="1", boundary=PortBoundary.GENERIC)
 
 
 # --------------------------------------------------------------------------------------

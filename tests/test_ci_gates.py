@@ -8,8 +8,8 @@ import json
 import sys
 lazy from pathlib import Path
 
-import pytest
 from gate_scan import load_script
+lazy import pytest
 
 ci_gates = load_script("fransys_ci_gates", "ci_gates.py")
 
@@ -35,19 +35,14 @@ def test_a_group_stops_at_its_first_failure(capfd):
     assert "never" not in capfd.readouterr().out
 
 
-@pytest.mark.parametrize(
-    ("env", "load", "cpus", "want"),
-    [({}, 4.4, 32, "6"), ({}, 30.0, 8, "2"), ({}, 1.0, 5, "4"), ({"PYTEST_WORKERS": "3"}, 30.0, 32, "3")],
-)
-def test_the_workers_follow_the_load_unless_set(monkeypatch, env, load, cpus, want) -> None:
-    """R2270: max(2, min(6, cpus - load)); an explicit PYTEST_WORKERS wins; the line names the load."""
-    monkeypatch.setattr(ci_gates.os, "getloadavg", lambda: (load, 0.0, 0.0), raising=False)
-    monkeypatch.setattr(ci_gates.os, "cpu_count", lambda: cpus)
-    why = "PYTEST_WORKERS set" if env else f"load {load:.1f}"
-    assert ci_gates.pytest_workers(env) == f"pytest workers: {want} ({why})"
-    assert env["PYTEST_WORKERS"] == want
-    monkeypatch.delattr(ci_gates.os, "getloadavg")
-    assert ci_gates.pytest_workers({}) == "pytest workers: 6 (no load average on this platform)"
+def test_an_explicit_worker_count_wins_and_outside_the_maintainers_checkout_it_is_six(monkeypatch, tmp_path) -> None:
+    """The count is sized by the free-PC reading only where internal/ is (tested in internal/tests/test_run_local.py)."""
+    env = {"PYTEST_WORKERS": "3"}
+    assert ci_gates.pytest_workers(env) == "pytest workers: 3 (PYTEST_WORKERS set)"
+    monkeypatch.setattr(ci_gates, "ROOT", tmp_path)
+    env = {}
+    assert ci_gates.pytest_workers(env) == "pytest workers: 6 (no free-PC reading outside the maintainers' checkout)"
+    assert env["PYTEST_WORKERS"] == "6"
 
 
 def test_the_internal_gate_joins_only_where_the_full_repo_has_its_recipes(tmp_path: Path) -> None:
@@ -108,3 +103,31 @@ def test_a_command_that_is_no_session_is_not_measured(monkeypatch: pytest.Monkey
     monkeypatch.setattr(ci_gates, "SESSION_CPU", {})
     assert ci_gates.run_argv(_gate("print('x')")) == (0, b"x\n")
     assert ci_gates.tsr_marker() is None
+
+
+def test_run_all_prints_one_wall_line_per_step_named_from_its_argv(tmp_path: Path, capfd) -> None:
+    """GATE-WALL-KPI: each step ends with `<name> <seconds>s` (also after output with no final newline); the name comes from the argv alone."""
+    for name, text in (("one", "print('a')"), ("two", "print('b', end='')")):
+        (tmp_path / f"{name}.py").write_text(text, encoding="utf-8")
+    group = tuple((sys.executable, str(tmp_path / f"{name}.py")) for name in ("one", "two"))
+    assert ci_gates.run_all((group,)) == 0
+    assert list(ci_gates.wall_times(capfd.readouterr().out, ["one", "two"])) == ["one", "two"]
+
+
+def test_every_gate_step_has_its_own_name() -> None:
+    steps = [argv for group in ci_gates.tiered(ci_gates._GROUPS) for argv in group]
+    assert [ci_gates.step_name(a) for a in steps] == [
+        "check", "dead-code", "pytest", "cov-T0,T1,T2", "cov-T3,T4", "cov_floors-check",
+        "lean_check-hard", "lean_check-enforce", "lean_check-report",
+    ]  # fmt: skip
+
+
+def test_wall_times_keeps_only_the_named_steps() -> None:
+    """WALL-TIMES-STEP-NAMES: a `<word> <n.n>s` line that is no step (`timeout:`) is not a wall time."""
+    log = "check 3.2s\ntimeout: 180.0s\ncov-T3,T4 335.5s\n"
+    assert ci_gates.wall_times(log, ["check", "cov-T3,T4"]) == {"check": 3.2, "cov-T3,T4": 335.5}
+
+
+def test_the_recorded_wall_names_are_step_names() -> None:
+    names = [ci_gates.step_name(a) for g in ci_gates.all_groups() for a in g]
+    assert ci_gates.wall_times("timeout: 180.0s\npytest 15.5s\n", names) == {"pytest": 15.5}

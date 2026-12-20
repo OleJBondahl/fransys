@@ -1,30 +1,29 @@
-"""A coil's contact image entries: what each contact lists, their order, the bare ones.
+"""A contact function's entries: what each contact lists, their order, the bare ones.
 
-`derive.drawing_text` builds the image and `contact_marks` from these.
+`contact_list_key` orders contacts by these.
 """
 
 from typing import TYPE_CHECKING
 
 from fransys_model.derive.contacts import changeover_throws, link_state
+from fransys_model.derive.designation import port_marking
 from fransys_model.derive.facts.part_pins import poles_by_links
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.pole_lists import poles_of
 from fransys_model.vocab.enums import FunctionKind
-from fransys_model.vocab.tables import functions, internal_links, port_templates, ports
+from fransys_model.vocab.tables import functions, internal_links, port_templates, terminals
 lazy from fransys_model.derive.facts.roles import function_role, link_role
 lazy from fransys_model.kernel import Id, Model, NaturalKey, natural_key
-lazy from fransys_model.vocab.core import Function, Port
+lazy from fransys_model.vocab.core import Function, Terminal
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.templates import PortTemplate
+    from fransys_model.vocab.templates import TerminalTemplate
 
-# What a contact image prints where a contact is drawn nowhere
-NO_PLACE = "N/A"
 
 # A contact with up to this many ports is a pair (or one pole), listed after a larger one
 PAIR = 2
 
-# A contact image entry `(main, key, mark)` (`image_order`)
+# A contact entry `(main, key, mark)` (`image_order`)
 type Entry = tuple[bool, str, str]
 
 # An entry's `image_order` key
@@ -71,9 +70,9 @@ def _switch_entries(model: Model, function: Function) -> tuple[list[Entry], list
     return no, nc
 
 
-def _own_templates(model: Model, function: Function) -> dict[Id[PortTemplate] | None, Port]:
+def _own_templates(model: Model, function: Function) -> dict[Id[TerminalTemplate] | None, Terminal]:
     """The function's ports by their port template."""
-    table = ports(model)
+    table = terminals(model)
     return {table[p].template: table[p] for p in build_indexes(model).ports_by_function.get(function.id, ())}
 
 
@@ -89,13 +88,13 @@ def _poles(model: Model, function: Function) -> list[tuple[str, str]]:
     return [(printed_name(model, own[a.id].id), printed_name(model, own[b.id].id)) for a, b in (pole.ends for pole in poles_of(model, templates))]
 
 
-def printed_name(model: Model, port: Id[Port]) -> str:
-    """A contact port's name as a contact image prints it: the "/L1"-style suffix stripped."""
-    return ports(model)[port].name.split("/")[0]
+def printed_name(model: Model, port: Id[Terminal]) -> str:
+    """A contact port's name as a contact list prints it: its terminal marking, else its name."""
+    return port_marking(model, port, list_end=True)
 
 
 def image_order(entry: Entry) -> EntryOrder:
-    """A contact image entry's order: main first, then numbered terminals, then named commons."""
+    """A contact entry's order: main first, then numbered terminals, then named commons."""
     # an entry is `(main, key, text)`; `key` is the printed terminal name: numbers by value, named
     # commons after every numbered one, by name, then by text
     main, key, text = entry

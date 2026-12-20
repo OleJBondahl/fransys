@@ -7,13 +7,13 @@ link is a rectangle of a page's drawing that jumps to the partner's page; nothin
 import dataclasses
 import importlib
 import re
-from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 import pypdfium2
 import pytest
 from _drawn_pages import drawn_pages
+from _factory import salted
 from _model_build_cover import unit_document
 from fransys._link_boxes import link_boxes, where_links
 from fransys._settings_library import library_of
@@ -28,8 +28,8 @@ from fransys_model.derive import (
     function_placements,
     function_role,
     mm_per_division,
-    page_destination,
     page_nav,
+    page_reference_text,
     scope_path,
 )
 from fransys_model.derive import drawn_pages as document_pages
@@ -38,11 +38,12 @@ from fransys_model.derive.marker_text import marker_line_targets
 from fransys_model.derive.page_nav import reference_links
 from fransys_model.derive.page_reference_text import pdf_page
 from fransys_model.derive.sheets import sheets
-from fransys_model.kernel import Origin, evolve, id_namespace
+from fransys_model.kernel import Origin, evolve
 from fransys_model.layout import FrameCell, LinkMarker, Page, layout_of, sheet_format_of
 from fransys_model.vocab import PageKind, aspect_nodes
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
     from fransys_model.derive.page_nav import ReferenceLink
@@ -57,6 +58,17 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[fr.BuildResult, obj
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=root / "c.md")
     result = fr.build(d, doc, *_other_documents(rest, root / "c.md"))
     return result, doc
+
+
+@pytest.fixture(scope="module")
+def written(built: tuple[fr.BuildResult, object], tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[fr.BuildResult, pypdfium2.PdfDocument]]:
+    """The canary build written once, its cabinet PDF opened once (the tests only read it)."""
+    root = tmp_path_factory.mktemp("written")
+    fr.write(built[0], out_dir=root / "out", intermediates=root / "inter")
+    (pdf_path,) = (root / "out").glob("*C1.pdf")  # the cabinet's; the other documents write theirs
+    pdf = pypdfium2.PdfDocument(pdf_path)
+    yield built[0], pdf
+    pdf.close()
 
 
 def _cabinet_document(model):
@@ -83,8 +95,8 @@ def test_a_single_partner_label_links_its_whole_text_to_the_partners_page(built)
     model = built[0].model
     pages = layout_of(model, Page)
     drawn = drawn_pages(model)
-    page, link = next((page, link) for page, link in _all_links(built[0]) if link.target != page_destination(model, pages[page]))
-    assert link.target in {page_destination(model, other) for other in pages.values()}
+    page, link = next((page, link) for page, link in _all_links(built[0]) if link.target != page_reference_text(model, pages[page]))
+    assert link.target in {page_reference_text(model, other) for other in pages.values()}
     (text,) = [t for t in drawn[page].texts if (t.box.x, t.box.y) == (link.x, link.y)]
     assert link.height == text.box.h
     assert link.width <= text.box.w
@@ -95,7 +107,7 @@ def test_a_partner_outside_the_pdf_or_on_the_same_page_gets_no_link(built) -> No
     pages = layout_of(model, Page)
     found = _all_links(built[0])
     assert found
-    here = {page: page_destination(model, pages[page]) for page in pages}
+    here = {page: page_reference_text(model, pages[page]) for page in pages}
     assert not [page for page, link in found if link.target == here[page]]
     assert {link.target for _, link in found} <= set(here.values())
 
@@ -140,28 +152,21 @@ def _sheet_entries(toc) -> list[tuple[int, str, list[str]]]:
     return found
 
 
-def test_the_outline_has_a_sheet_entry_per_sheet_and_no_terminals_or_pins(tmp_path) -> None:
-    result, pdf = _written(tmp_path, 0)
-    try:
-        model = result.model
-        record = _cabinet_document(model)
-        found = sheets(model, record.id, (PageKind.SCHEMATIC,), ())
-        entries = _sheet_entries(_toc(pdf))
-        assert [page for page, _, _ in entries] == [_landing(pdf, page_destination(model, s)) for s in found]
-        assert all(title.split(":")[0] == str(pdf_page(model, s)) for (_, title, _), s in zip(entries, found, strict=True))
-        everything = [name for _, _, names in entries for name in names]
-        assert everything
-        assert not [name for name in everything if ":" in name]
-    finally:
-        pdf.close()
+def test_the_outline_has_a_sheet_entry_per_sheet_and_no_terminals_or_pins(written) -> None:
+    result, pdf = written
+    model = result.model
+    record = _cabinet_document(model)
+    found = sheets(model, record.id, (PageKind.SCHEMATIC,), ())
+    entries = _sheet_entries(_toc(pdf))
+    assert [page for page, _, _ in entries] == [_landing(pdf, page_reference_text(model, s)) for s in found]
+    assert all(title.split(":")[0] == str(pdf_page(model, s)) for (_, title, _), s in zip(entries, found, strict=True))
+    everything = [name for _, _, names in entries for name in names]
+    assert everything
+    assert not [name for name in everything if ":" in name]
 
 
-def test_an_item_on_two_sheets_has_an_entry_under_each_in_designation_order(tmp_path) -> None:
-    _, pdf = _written(tmp_path, 0)
-    try:
-        entries = _sheet_entries(_toc(pdf))
-    finally:
-        pdf.close()
+def test_an_item_on_two_sheets_has_an_entry_under_each_in_designation_order(written) -> None:
+    entries = _sheet_entries(_toc(written[1]))
     with_relays = [names for _, _, names in entries if {"-K1", "-K2", "-K10"} <= set(names)]
     assert len(with_relays) >= 2
     for names in with_relays:
@@ -169,8 +174,10 @@ def test_an_item_on_two_sheets_has_an_entry_under_each_in_designation_order(tmp_
 
 
 @pytest.mark.parametrize("cover_pages", [0, 16])
-def test_the_pdf_outline_nests_designations_under_each_sheet_and_lands_on_its_page(tmp_path: Path, cover_pages: int) -> None:
-    result, pdf = _written(tmp_path, cover_pages)
+def test_the_pdf_outline_nests_designations_under_each_sheet_and_lands_on_its_page(
+    request: pytest.FixtureRequest, tmp_path: Path, cover_pages: int
+) -> None:
+    result, pdf = request.getfixturevalue("written") if cover_pages == 0 else _written(tmp_path, cover_pages)
     try:
         model = result.model
         record = _cabinet_document(model)
@@ -181,12 +188,13 @@ def test_the_pdf_outline_nests_designations_under_each_sheet_and_lands_on_its_pa
         entries = _sheet_entries(toc)
         for start, sheet, (page, title, names) in zip(at, found, entries, strict=True):
             level, _, landing = toc[start]
-            assert (level, landing) == (0, _landing(pdf, page_destination(model, sheet)))
+            assert (level, landing) == (0, _landing(pdf, page_reference_text(model, sheet)))
             assert title.split(":")[0] == str(pdf_page(model, sheet))
             below = toc[start + 1 : start + 1 + len(names)]
             assert below == [(1, name, page) for name in names]
     finally:
-        pdf.close()
+        if cover_pages:
+            pdf.close()
 
 
 def _link_annotations(pdf: pypdfium2.PdfDocument, index: int) -> list[tuple[tuple[Any, ...], int]]:
@@ -216,64 +224,61 @@ def _link_annotations(pdf: pypdfium2.PdfDocument, index: int) -> list[tuple[tupl
     return found
 
 
-def test_each_reference_label_is_a_link_over_its_box_to_the_partners_sheet(tmp_path) -> None:
-    result, pdf = _written(tmp_path, 0)
-    try:
-        model = result.model
-        record = _cabinet_document(model)
-        printed = [p for p in sheets(model, record.id, (PageKind.SCHEMATIC,), ()) if isinstance(p, Page)]
-        total = 0
-        for page in printed:
-            sheet = sheet_format_of(model, page.sheet_format)
-            expected = links_of(result)[page.id]
-            actual = _link_annotations(pdf, _landing(pdf, page_destination(model, page)))
-            total += len(expected)
-            got = sorted(actual)
-            want = sorted(
+def test_each_reference_label_is_a_link_over_its_box_to_the_partners_sheet(written) -> None:
+    result, pdf = written
+    model = result.model
+    record = _cabinet_document(model)
+    printed = [p for p in sheets(model, record.id, (PageKind.SCHEMATIC,), ()) if isinstance(p, Page)]
+    total = 0
+    for page in printed:
+        sheet = sheet_format_of(model, page.sheet_format)
+        expected = links_of(result)[page.id]
+        actual = _link_annotations(pdf, _landing(pdf, page_reference_text(model, page)))
+        total += len(expected)
+        got = sorted(actual)
+        want = sorted(
+            (
                 (
-                    (
-                        float(grid_to_mm(sheet.content_x_mm, link.x, mm_per_division(model, sheet))),
-                        float(grid_to_mm(sheet.content_y_mm, link.y, mm_per_division(model, sheet))),
-                        round(
-                            float(
-                                grid_to_mm(
-                                    sheet.content_x_mm,
-                                    link.x + link.width,
-                                    mm_per_division(model, sheet),
-                                )
-                            ),
-                            1,
+                    float(grid_to_mm(sheet.content_x_mm, link.x, mm_per_division(model, sheet))),
+                    float(grid_to_mm(sheet.content_y_mm, link.y, mm_per_division(model, sheet))),
+                    round(
+                        float(
+                            grid_to_mm(
+                                sheet.content_x_mm,
+                                link.x + link.width,
+                                mm_per_division(model, sheet),
+                            )
                         ),
-                        round(
-                            float(
-                                grid_to_mm(
-                                    sheet.content_y_mm,
-                                    link.y + link.height,
-                                    mm_per_division(model, sheet),
-                                )
-                            ),
-                            1,
-                        ),
+                        1,
                     ),
-                    _landing(pdf, link.target),
-                )
-                for link in expected
+                    round(
+                        float(
+                            grid_to_mm(
+                                sheet.content_y_mm,
+                                link.y + link.height,
+                                mm_per_division(model, sheet),
+                            )
+                        ),
+                        1,
+                    ),
+                ),
+                _landing(pdf, link.target),
             )
-            assert [t for _, t in got] == [t for _, t in want]
-            for (box, _), (spot, _) in zip(got, want, strict=True):
-                assert box == pytest.approx(spot, abs=0.1)
-        assert total >= 2
-    finally:
-        pdf.close()
+            for link in expected
+        )
+        assert [t for _, t in got] == [t for _, t in want]
+        for (box, _), (spot, _) in zip(got, want, strict=True):
+            assert box == pytest.approx(spot, abs=0.1)
+    assert total >= 2
 
 
-def test_the_links_change_no_printed_page(tmp_path, monkeypatch) -> None:
+def test_the_links_change_no_printed_page(written, tmp_path, monkeypatch) -> None:
     """Links are invisible (NV1): every page's text and pixels equal those of a build without."""
     from fransys_pdf import _drawings
 
-    _, with_links = _written(_sub(tmp_path, "with"), 0)
+    with_links = written[1]
     monkeypatch.setattr(_drawings, "page_links", lambda *_: "")
-    _, without = _written(_sub(tmp_path, "without"), 0)
+    _, without = _written(tmp_path, 0)
     try:
         assert len(with_links) == len(without) > 2
         for index in range(len(with_links)):
@@ -283,7 +288,6 @@ def test_the_links_change_no_printed_page(tmp_path, monkeypatch) -> None:
             one.close()
             two.close()
     finally:
-        with_links.close()
         without.close()
 
 
@@ -298,14 +302,8 @@ def _parent(toc: list[tuple[int, str, int]], name: str) -> str:
     return next(title for level, title, _ in reversed(toc[:at]) if level == 0)
 
 
-def test_a_list_pages_designations_sit_under_that_pages_title_never_under_a_sheet(
-    tmp_path: Path,
-) -> None:
-    _, pdf = _written(tmp_path, 0)
-    try:
-        toc = _toc(pdf)
-    finally:
-        pdf.close()
+def test_a_list_pages_designations_sit_under_that_pages_title_never_under_a_sheet(written) -> None:
+    toc = _toc(written[1])
     assert _parent(toc, "-X1") == "Terminal list"
     assert _parent(toc, "-S1") == "Connector list"
 
@@ -423,10 +421,12 @@ def mcc(tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, Path]:
 def across_pages() -> Any:
     """A corpus build with a marker whose partner is on another page, and a third page (mcc has none since PIN-CAP).
 
-    distribution_board has 3 pages since BLOCK-SPAN-ROW (R4515), too few for a third page, so the large board serves.
+    distribution_board has 3 pages since BLOCK-SPAN-ROW (R4515), too few for a third page, so the board at 36 circuits serves
+    (its body, the write of every export, was 41 CPU-s at the large 48; 10 at 36: CPU-CAP-PAGE-NAV, R6086).
     """
     run = importlib.import_module("placement_corpus.run")
-    return run.build("distribution_board_large", run.circuit_named("distribution_board_large"))
+    name, module, _, values = run.circuit_named("distribution_board_large")
+    return run.build(name, (name, module, {"circuits": 36}, values))
 
 
 @pytest.mark.private_input
@@ -477,7 +477,7 @@ def test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page(
 
 def _flags_pdfs(root: Path, salt: str | None) -> dict[str, bytes]:
     """The 12-circuit unit built and written, under the id salt `salt` or the default ids: each PDF's bytes."""
-    with id_namespace(salt) if salt else nullcontext():
+    with salted(salt):
         d = fr.design("demo_parts")
         d.add(_flags, "U1")
         fr.write(fr.build(d, unit_document("demo-flags")), root)

@@ -8,13 +8,14 @@ outward). A subject with no drawn ancestor is left out of that view (overview-00
 from typing import Any, cast
 
 from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.kernel import parent_chain
 from fransys_model.layout import OverviewRef, OverviewRefKind
 from fransys_model.vocab import Aspect, SubjectKind
 from fransys_model.vocab.tables import conductors, functions, items
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Function, Item, Port, Unit
+lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
 
 from .facts.subjects import subject_kind
 from .kinds import item_role
@@ -26,11 +27,11 @@ lazy from .rows_overview_view import ViewBox, ViewRows
 __all__ = ["place_members", "subject_marks", "view_lookup"]
 
 type RefKey = tuple[str, Id[Any] | None]
-type Subject = Id[Item] | Id[Unit] | Id[Port] | Id[Function] | Id[Conductor]
+type Subject = Id[Item] | Id[Unit] | Id[Terminal] | Id[Function] | Id[Conductor]
 _ENDS = 2
 
 
-def _ref_key(ref: OverviewRef) -> RefKey:
+def _ref_at(ref: OverviewRef) -> RefKey:
     """A box reference as `(kind, id)`; the id is the item, unit or aspect node it names."""
     if ref.item is not None:
         return (ref.kind.value, ref.item)
@@ -53,7 +54,7 @@ def view_lookup(model: Model, rows: ViewRows) -> dict[RefKey, int]:
     for index, box in enumerate(rows.boxes):
         if box.key.at is not None:
             continue
-        found.setdefault(_ref_key(box.key.ref), index)
+        found.setdefault(_ref_at(box.key.ref), index)
         for member in place_members(model, box) or ():
             found.setdefault((subject_kind(member).value, member), index)
     return found
@@ -68,7 +69,7 @@ def _item_keys(model: Model, item: Id[Item], view_unit: Id[Unit] | None) -> list
     """The boxes that can hold `item`, nearest first; `view_unit` is the unit of the level."""
     chain = list(parent_chain(lambda one: items(model)[one].parent, item))
     keys: list[RefKey] = [("item", one) for one in chain]
-    owner = items(model)[item].unit
+    owner = item_unit(model, item)
     if owner is not None and owner == view_unit:
         if any(item_role(model, one).strip for one in chain):
             keys.append(("strips", None))

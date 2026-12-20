@@ -8,6 +8,7 @@ Neither is ever silent: each is a WARNING naming the net or the set.
 from typing import TYPE_CHECKING
 
 from fransys_model.derive import connected_ports
+from fransys_model.layout import Page, layout_of
 from fransys_model.vocab import FINDING_CODES
 lazy from fransys_model.kernel import Finding, natural_join
 
@@ -20,8 +21,7 @@ if TYPE_CHECKING:
 
     from fransys_layout.core import PlacementProblem
     from fransys_model.kernel import Id, Model
-    from fransys_model.layout import Page
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
     from .drawn_netlist import Netlist
     from .placement_kit import SymbolKit
@@ -38,8 +38,8 @@ def _symbols(problem: PlacementProblem, scope: DrawingScope) -> str:
     return ", ".join(dict.fromkeys(names))
 
 
-def _nets_drawn(model: Model, owners: Mapping[str, Mapping[str, Id[Port]]], net: Netlist, scope: DrawingScope, drawn: Collection[str]) -> bool:
-    """True when the net of each wired port of the set is drawn on some page; a set with no wired port has no net to lose (NO-SILENT-DROP)."""
+def _nets_drawn(model: Model, owners: Mapping[str, Mapping[str, Id[Terminal]]], net: Netlist, scope: DrawingScope, drawn: Collection[str]) -> bool:
+    """True when the net of each wired port of the set is drawn on some page; a set with no wired port has no net to lose (LEFT-OUT-LISTED)."""
     mine = {core_symbol_id(s) for s in scope.symbols}
     wired = {p.value for p in connected_ports(model)}
     ports = [p.value for sid, pins in owners.items() if sid in mine for p in pins.values() if p.value in wired]
@@ -68,10 +68,12 @@ def set_without_page_findings(model: Model, kit: SymbolKit, net: Netlist, pagele
     return tuple(found)
 
 
-def read_incomplete_finding(pages: Collection[Id[Page]], ports: Collection[str]) -> Finding:
-    """The DRAWN_READ_INCOMPLETE ERROR: the pages and the count of ports no drawn-page check covered (R3470)."""
+def read_incomplete_finding(model: Model, pages: Collection[Id[Page]], ports: Collection[str]) -> Finding:
+    """The DRAWN_READ_INCOMPLETE ERROR: the pages, their drawing sets and the count of ports no drawn-page check covered (R3470)."""
+    records = layout_of(model, Page)
+    sets = dict.fromkeys(records[page].drawing_set for page in pages)
     return _INFO["DRAWN_READ_INCOMPLETE"].finding(
-        tuple(pages), f"{len(pages)} pages were not read by the drawn-page checks and {len(ports)} ports were skipped"
+        (*pages, *sets), f"{len(pages)} pages were not read by the drawn-page checks and {len(ports)} ports were skipped"
     )
 
 

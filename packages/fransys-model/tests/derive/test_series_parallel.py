@@ -12,11 +12,11 @@ from fransys_model.derive.rows_series_parallel import ParallelRow, SeriesRow
 from fransys_model.derive.series_parallel import series_parallel
 from fransys_model.derive.series_parallel_reduce import SINK, SOURCE, reduce_region
 from fransys_model.layout import Side
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
-    from fransys_model.vocab.core import Port
+    from fransys_model.vocab.core import Terminal
 
 # Hand-written facings (not read from a symbol): the input end N, the output end S.
 _SIDES = {
@@ -36,10 +36,10 @@ def _wire(_d: fr.Design, a: Any, b: Any) -> None:
     fr.series(a, b, wire=(BU, 0.5))
 
 
-def _ends(model: fr.Model, tags: set[str]) -> dict[Id[Port], tuple[str, Side]]:
+def _ends(model: fr.Model, tags: set[str]) -> dict[Id[Terminal], tuple[str, Side]]:
     """Each port of the items tagged `tags`: its tag as the symbol key, its side by name."""
     out = {}
-    for port in ports(model).values():
+    for port in terminals(model).values():
         function = functions(model)[port.function]
         tag = items(model)[function.item].key[-1].rsplit("/", 1)[-1]
         side = _SIDES.get(function.name) or _SIDES.get(port.name)
@@ -60,9 +60,9 @@ def _psus(d: fr.Design) -> tuple[Any, Any, Any]:
 
 @pytest.fixture(scope="module")
 def plants() -> dict[str, fr.Model]:
-    """One model per plant: the I3 plant, a control circuit, a hub and a bridge."""
+    """One model per plant: the I3 plant, a control circuit, a hub and a non-series-parallel region."""
     found = {}
-    authors = (("i3", _i3), ("control", _control), ("hub", _hub), ("bridge", _bridge))
+    authors = (("i3", _i3), ("control", _control), ("hub", _hub), ("region", _region))
     for name, author in (*authors, ("pair", _pair), ("rails", _rails), ("two_rails", _two_rails), ("rail_open", _rail_open)):
         d = fr.design("demo_parts")
         d.location("L0", "Workshop")
@@ -147,7 +147,7 @@ def _rail_open(d: fr.Design) -> None:
         _wire(d, a, b)
 
 
-def _bridge(d: fr.Design) -> None:
+def _region(d: fr.Design) -> None:
     """A Wheatstone shape: S4 joins the middles of S2-S5 and S3-S6."""
     s = dict(zip("123456", _buttons(d, "S1", "S2", "S3", "S4", "S5", "S6"), strict=True))
     h1 = d.device("H1", "DEMO-LAMP-24", location=_l0(d)).lamp
@@ -165,7 +165,7 @@ def test_two_supplies_into_a_redundancy_module_are_a_parallel_then_the_module(pl
     found = series_parallel(plants["i3"], _ends(plants["i3"], {"T1", "T2", "U1"}))
     pair = ParallelRow(parts=("T1", "T2"))
     assert found.regions == (SeriesRow(parts=(pair, "U1")),)
-    assert found.bridges == ()
+    assert found.non_series_parallel == ()
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
@@ -198,7 +198,7 @@ def test_a_rail_ends_a_region_and_joins_nothing(plants) -> None:
     model = plants["rails"]
     found = series_parallel(model, _ends(model, {"T1", "S1", "H1", "H2"}))
     assert found.regions == (SeriesRow(parts=("S1", "H2")),)
-    assert found.bridges == ()
+    assert found.non_series_parallel == ()
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
@@ -207,26 +207,26 @@ def test_a_parallel_never_holds_legs_that_end_on_two_rails(plants) -> None:
     model = plants["two_rails"]
     found = series_parallel(model, _ends(model, {"T1", "H1", "H2", "H3"}))
     assert found.regions == ()
-    assert found.bridges == (("H1", "H2"),)
+    assert found.non_series_parallel == (("H1", "H2"),)
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
-def test_a_rail_leg_and_an_open_end_leg_are_a_bridge_for_the_open_end_is_no_second_member_at_the_rail_node(plants) -> None:
+def test_a_rail_leg_and_an_open_end_leg_are_a_non_series_parallel_region_for_the_open_end_is_no_second_member_at_the_rail_node(plants) -> None:
     """Catches the open end read as the rail's node: H2 hangs on no node of H1's, so the pair is not joined at the same two nodes (R3711)."""
     model = plants["rail_open"]
     found = series_parallel(model, _ends(model, {"H1", "H2", "H3"}))
     assert found.regions == ()
-    assert found.bridges == (("H1", "H2"),)
+    assert found.non_series_parallel == (("H1", "H2"),)
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
-def test_a_bridge_gives_no_series_and_names_its_symbols(plants) -> None:
-    """Catches a bridge forced into a tree, or its symbols dropped."""
-    model = plants["bridge"]
+def test_a_non_series_parallel_region_gives_no_series_and_names_its_symbols(plants) -> None:
+    """Catches a region forced into a tree, or its symbols dropped."""
+    model = plants["region"]
     tags = {"S1", "S2", "S3", "S4", "S5", "S6", "H1"}
     found = series_parallel(model, _ends(model, tags))
     assert found.regions == ()
-    assert found.bridges == (("H1", "S1", "S2", "S3", "S4", "S5", "S6"),)
+    assert found.non_series_parallel == (("H1", "S1", "S2", "S3", "S4", "S5", "S6"),)
 
 
 @pytest.mark.rule("SERIES-PARALLEL")

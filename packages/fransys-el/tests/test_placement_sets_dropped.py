@@ -9,6 +9,7 @@ import pytest
 from _factory import built, folded
 from _model_build_cover import unit_document
 from conventions_fixtures import house
+from cross_unit_fixtures import cross_load, cross_src
 from fransys_el import build, symbol_kit
 from fransys_el.placement_env import make_env, pin_ref
 from fransys_el.restrict import restriction
@@ -23,36 +24,6 @@ from fransys_model import derive
 from fransys_model.vocab.tables import functions
 
 
-def _split():
-    problem = _problem()
-    ids = [s.id for s in problem.symbols]
-    scope = DrawingScope(None, None, frozenset(ids[:2]))
-    crossing = [n for n in problem.nets if {p.sym for p in n.pins} & scope.symbols and {p.sym for p in n.pins} - scope.symbols]
-    return problem, scope, crossing
-
-
-def test_a_cut_net_with_a_carrier_is_cut_and_not_dropped() -> None:
-    problem, scope, crossing = _split()
-    assert len(crossing) == 2  # the ring: K2-K3 and K3-K1
-    result = restriction(problem, scope, options=house().options, tags={})
-    assert result.dropped == frozenset()
-    assert [n.id for n in result.problem.nets if n.cut] == [n.id for n in crossing]
-
-
-def test_a_cut_net_whose_inside_pins_are_bare_is_dropped_and_not_cut() -> None:
-    problem, scope, crossing = _split()
-    bare = [p for p in crossing[0].pins if p.sym in scope.symbols]
-    result = restriction(problem, scope, bare, options=house().options, tags={})
-    assert result.dropped == {crossing[0].id}
-    assert crossing[0].id not in {n.id for n in result.problem.nets}
-
-
-def test_a_scope_holding_every_symbol_cuts_and_drops_nothing() -> None:
-    problem = _problem()
-    result = restriction(problem, DrawingScope(None, None, frozenset(s.id for s in problem.symbols)), options=house().options, tags={})
-    assert result.dropped == frozenset()
-
-
 @folded
 def _cached_problem() -> Any:
     return _problem()
@@ -63,7 +34,8 @@ def test_a_scope_keeps_every_net_it_touches_cut_exactly_when_it_crosses_or_names
     """SG-EL C2 half 2: each net with a pin in the scope is kept or dropped, never both nor neither."""
     problem = _cached_problem()
     ids = [s.id for s in problem.symbols]
-    scope = DrawingScope(None, None, frozenset(data.draw(st.sets(st.sampled_from(ids), min_size=1))))
+    drawn = data.draw(st.sets(st.sampled_from(ids), min_size=1))
+    scope = DrawingScope(None, None, frozenset(ids if data.draw(st.booleans()) else drawn))
     inside = [(n, [p for p in n.pins if p.sym in scope.symbols]) for n in problem.nets]
     bare = data.draw(st.sets(st.sampled_from([p for _, ins in inside for p in ins])))
     result = restriction(problem, scope, bare, options=house().options, tags={})
@@ -76,6 +48,8 @@ def test_a_scope_keeps_every_net_it_touches_cut_exactly_when_it_crosses_or_names
         if net.id in result.dropped:
             assert crosses is True  # 3 a dropped net crosses, its inside pins all bare
             assert set(ins) <= bare
+        if ins and crosses and set(ins) <= bare:
+            assert net.id in result.dropped  # 5 the converse: a crossing net with every inside pin bare is dropped
     if scope.symbols == frozenset(ids):
         assert result.dropped == frozenset()  # 4 the whole scope cuts and drops nothing
         assert not any(n.cut for n in result.problem.nets)
@@ -166,7 +140,7 @@ def _groups(model: Any, env: Any) -> list[tuple[tuple[Any, ...], frozenset[Any]]
 
 
 class _Rail(NamedTuple):
-    terminals: tuple[fr.Terminal, ...]
+    terminals: tuple[fr.TerminalBlock, ...]
 
 
 @fr.unit("demo-rail-box", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
@@ -175,7 +149,7 @@ def _rail_box(u: fr.Design) -> _Rail:
     psu = u.device("T1", "DEMO-PSU-24")
     lamp = u.device("P1", "DEMO-LAMP-24")
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
-    plus, minus = x1.run("24V", 2, bridged=True, rail=True), x1.run("GND", 2, bridged=True, rail=True)
+    plus, minus = x1.run("24V", 2, bridged=True, rail=fr.L_PLUS), x1.run("GND", 2, bridged=True, rail=fr.M)
     dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
     fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
     fr.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
@@ -194,6 +168,18 @@ def _rail_model() -> Any:
         for terminal, lamp in zip(pair, lamps, strict=True):
             fr.series(terminal.outer, lamp.lamp[pole], wire=("RD", 0.75))
     return built(d, unit_document("demo-rail-box")).model
+
+
+def _split_model() -> Any:
+    """Two units' interface strips wired to each other: no drawing set holds both ends of a power wire, so `power_ends_split` is two groups."""
+    d = fr.design("demo_parts", location="PLANT")
+    plant = d.location("PLANT", "Plant room")
+    one, two = d.add(cross_src, "U1", location=None), d.add(cross_load, "U2", location=None)
+    for end in (1, 2):
+        fr.series(one.strip[end].outer, two.strip[end].outer, wire=("RD", 0.5))
+    model = built(d, unit_document("demo-cross-src"), unit_document("demo-cross-load"), unit_document(plant)).model
+    assert len(derive.power_ends_split(model)) == 2  # the groups the third case is for
+    return model
 
 
 def _built(model: Any) -> tuple[Any, Any, Any, Any]:
@@ -215,7 +201,13 @@ def rail_build() -> tuple[Any, Any, Any, Any]:
     return _built(_rail_model())
 
 
-@pytest.mark.parametrize("which", ["bank_build", "rail_build"])
+@pytest.fixture(scope="module")
+def split_build() -> tuple[Any, Any, Any, Any]:
+    """One build of the model whose power wires span sets: the split groups the other two have none of."""
+    return _built(_split_model())
+
+
+@pytest.mark.parametrize("which", ["bank_build", "rail_build", "split_build"])
 def test_every_required_end_is_a_pin_of_one_net_or_named_by_a_skip(which: str, request: pytest.FixtureRequest) -> None:
     """SG-EL C2 half 1: a group of drawn ends is exactly one net, or a net skip names it; no pin is in two nets."""
     problem, skipped, env, groups = request.getfixturevalue(which)

@@ -1,6 +1,6 @@
 """Fransys facade: pipeline, findings policy, file writing.
 
-Documentation: https://olejbondahl.github.io/fransys/ (the site is the official copy,
+Documentation: https://fransys.bondahl.no/ (the site is the official copy,
 not the installed files). Look a name or a finding code up with `python -m fransys help KEY`.
 """
 
@@ -33,10 +33,10 @@ from fransys_author.surface import (
     Fn,
     Layout,
     Location,
-    Pin,
     Run,
     SupplyRail,
     Terminal,
+    TerminalBlock,
     TerminalStrip,
     Throw,
     TypedDevice,
@@ -76,6 +76,16 @@ from .settings import Settings, SettingsError, settings
 __doc__ += f"\nThis install, {__version__}: {version_url(__version__)} (agents: {version_url(__version__)}llms.txt)."
 
 
+L1 = elecdef.ConductorMark.L1
+L2 = elecdef.ConductorMark.L2
+L3 = elecdef.ConductorMark.L3
+N = elecdef.ConductorMark.N
+L_PLUS = elecdef.ConductorMark.L_PLUS
+L_MINUS = elecdef.ConductorMark.L_MINUS
+M = elecdef.ConductorMark.M
+PE = elecdef.ConductorMark.PE
+
+
 def __getattr__(name: str) -> NoReturn:
     """Refuse a missing name of `fr`: a removed one names its new spelling (deleted at the 0.23 tag)."""
     refuse("fr", name)
@@ -98,6 +108,12 @@ __all__ = [
     "DI",
     "DO",
     "GENERIC",
+    "L1",
+    "L2",
+    "L3",
+    "L_MINUS",
+    "L_PLUS",
+    "PE",
     "SIGNAL",
     "AcSupply",
     "AuthorError",
@@ -115,11 +131,12 @@ __all__ = [
     "FreezeError",
     "Layout",
     "Location",
+    "M",
     "MergeConflictError",
     "Model",
+    "N",
     "PageKind",
     "PartLibraryError",
-    "Pin",
     "Release",
     "Run",
     "Settings",
@@ -127,6 +144,7 @@ __all__ = [
     "Severity",
     "SupplyRail",
     "Terminal",
+    "TerminalBlock",
     "TerminalStrip",
     "Throw",
     "TypedDevice",

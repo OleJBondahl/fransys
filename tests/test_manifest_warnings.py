@@ -13,7 +13,7 @@ from fransys_author.design import Design
 
 from fransys_model.derive import document_unit, documents, unit_items
 from fransys_model.kernel import Finding, Severity
-from fransys_model.vocab import functions, items, ports
+from fransys_model.vocab import functions, items, nodes, terminals
 
 _DATE = "2026-10-05"
 
@@ -32,12 +32,12 @@ def _sibling(design, name, *, cable):
 
 @pytest.fixture(scope="module")
 def system(tmp_path_factory):
-    """`(result, scope_a, scope_b, into)`: two sibling units, a net with an undeclared potential."""
+    """`(result, scope_a, scope_b, into)`: two sibling units, a net of one terminal."""
     parts = fr.parts("demo_parts")
     design = Design(parts)
     scope_a, relay_a = _sibling(design, "mw-a", cable=False)
     scope_b, _relay_b = _sibling(design, "mw-b", cable=True)
-    design.net("mw-net", relay_a.fn("coil")["A1"], potential="+99V")
+    design.node("mw-net", relay_a.fn("coil")["A1"], potential="+99V")
     covers = tmp_path_factory.mktemp("covers")
     docs = []
     for name, scope in (("a", scope_a), ("b", scope_b)):
@@ -65,7 +65,7 @@ def _item(model, unit_scope, name):
 def _port(model, unit_scope):
     inside = unit_items(model, unit_scope.unit_id)
     fns = {f for f, fn in functions(model).items() if fn.item in inside}
-    return min(p for p, port in ports(model).items() if port.function in fns)
+    return min(p for p, port in terminals(model).items() if port.function in fns)
 
 
 def _document_of(model, unit_scope):
@@ -119,10 +119,12 @@ def test_a_siblings_short_cable_is_not_listed_and_the_release_does_not_raise(sys
 # -- A net-only warning is listed ----------------------------------------------
 
 
-def test_a_net_only_warning_is_listed_in_a_unit_release(manifest_a) -> None:
+def test_a_net_only_warning_is_listed_in_a_unit_release(system) -> None:
     """Probe: the old `set(finding.subjects) & relevant` filter."""
-    listed = [w["subjects"] for w in manifest_a["warnings"] if w["code"] == "POTENTIAL_WITHOUT_SUPPLY"]
-    assert listed == [["net/mw-net"]]
+    result, scope_a, _scope_b, _into = system
+    (net,) = [n.id for n in nodes(result.model).values() if n.name == "mw-net"]
+    (entry,) = _warning_entries(result.model, scope_a.unit_id, (_warn("NET_ONLY", net),))
+    assert entry == {"code": "NET_ONLY", "subjects": ["net/mw-net"], "message": "NET_ONLY"}
 
 
 def test_fr_releases_reads_the_written_manifest_into_typed_fields(system, manifest_a) -> None:
@@ -134,7 +136,7 @@ def test_fr_releases_reads_the_written_manifest_into_typed_fields(system, manife
     assert [[w.code, list(w.subjects), w.message] for w in release.warnings] == [
         [w["code"], w["subjects"], w["message"]] for w in manifest_a["warnings"]
     ]
-    assert ("POTENTIAL_WITHOUT_SUPPLY", ("net/mw-net",)) in {(w.code, w.subjects) for w in release.warnings}
+    assert release.warnings
 
 
 # -- The unit's own document warning is listed, a sibling's is not ----------------

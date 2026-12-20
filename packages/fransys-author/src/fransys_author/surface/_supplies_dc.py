@@ -3,14 +3,15 @@
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
+from fransys_author._catalogue import part_pair
 from fransys_author.errors import AuthorError
 from fransys_author.surface._handles import Fn
 from fransys_author.surface._supply_rails import SupplyRail
-from fransys_model.derive import figure, rail_row
+from fransys_model.derive import figure, quantity_text, rail_row
 from fransys_model.elecdef import ConductorMark, Current, Unit
 from fransys_model.kernel import natural_join
 from fransys_model.vocab import RAIL_DEFAULTS
-lazy from fransys_author.handles import Port
+lazy from fransys_author.handles import Terminal
 lazy from fransys_author.surface._device import Device
 
 if TYPE_CHECKING:
@@ -23,7 +24,7 @@ _ZERO = RAIL_DEFAULTS["dc_zero"]
 _TWO_OR_THREE = (2, 3)  # names= is (plus, minus) or (plus, minus, mid)
 
 
-def _marked(design: Ledger, fn: EngineFn, mark: ConductorMark, given: Port | None) -> Port | None:
+def _marked(design: Ledger, fn: EngineFn, mark: ConductorMark, given: Terminal | None) -> Terminal | None:
     """The pin `given`, else the one pin of `fn` with `mark`; two such pins raise."""
     if given is not None:
         return given
@@ -35,7 +36,7 @@ def _marked(design: Ledger, fn: EngineFn, mark: ConductorMark, given: Port | Non
     return found[0] if found else None
 
 
-def _source(design: Ledger, source: Device | Fn, given: dict[ConductorMark, Port | None]) -> tuple[str, EngineFn]:
+def _source(design: Ledger, source: Device | Fn, given: dict[ConductorMark, Terminal | None]) -> tuple[str, EngineFn]:
     """The label and engine function a `dc_supply` source stands for."""
     if isinstance(source, Fn):
         return source._label, source._fn
@@ -52,7 +53,7 @@ def _source(design: Ledger, source: Device | Fn, given: dict[ConductorMark, Port
 def _nominal(design: Ledger, fn: EngineFn) -> Decimal | None:
     template = design._pairing_facts.function_template(fn)
     part = cast("Part", design.library.record_of(template.part))
-    operating = design._engine.operating((part.manufacturer, part.mpn), template.name)
+    operating = design._engine.operating(part_pair(part), template.name)
     if operating is None:
         return None
     dc = figure(operating.voltage, Current.DC, Unit.V)
@@ -63,7 +64,7 @@ def _forbid_voltage(design: Ledger, label: str, fn: EngineFn, voltage: str | int
     """A source whose part states its nominal voltage takes no `voltage=`."""
     nominal = _nominal(design, fn)
     if nominal is not None and voltage is not None:
-        msg = f"{label} states {format(nominal.normalize(), 'f')} V: drop voltage="
+        msg = f"{label} states {quantity_text(nominal, Unit.V.symbol)}: drop voltage="
         raise AuthorError(msg)
 
 
@@ -71,9 +72,9 @@ def _dc_facts(
     design: Ledger,
     where: str,
     fn: EngineFn,
-    given: dict[ConductorMark, Port | None],
+    given: dict[ConductorMark, Terminal | None],
     voltage: str | int | Decimal | None,
-) -> tuple[Port, Port, Port | None, Decimal]:
+) -> tuple[Terminal, Terminal, Terminal | None, Decimal]:
     """The L+, L- and M pins and the voltage of `fn`; a missing one raises by name."""
     plus, minus = (_marked(design, fn, mark, given.get(mark)) for mark in (PLUS, MINUS))
     mid = _marked(design, fn, MID, given.get(MID))
@@ -87,7 +88,9 @@ def _dc_facts(
     return plus, minus, mid, volts
 
 
-def _bare_facts(name: str, given: dict[ConductorMark, Port | None], voltage: str | int | Decimal | None) -> tuple[Port, Port, Port | None, Decimal]:
+def _bare_facts(
+    name: str, given: dict[ConductorMark, Terminal | None], voltage: str | int | Decimal | None
+) -> tuple[Terminal, Terminal, Terminal | None, Decimal]:
     """The facts of a `dc_supply` with no source: `plus=`, `minus=` and `voltage=` all given."""
     plus, minus = given[PLUS], given[MINUS]
     facts = (("plus=", plus), ("minus=", minus), ("voltage=", voltage))
@@ -98,13 +101,15 @@ def _bare_facts(name: str, given: dict[ConductorMark, Port | None], voltage: str
     return plus, minus, given.get(MID), Decimal(str(voltage))
 
 
-def _dc_rails(volts: Decimal, pins: tuple[Port, Port, Port | None], names: tuple[str, ...] | None) -> list[tuple[SupplyRail, str | Decimal]]:
+def _dc_rails(
+    volts: Decimal, pins: tuple[Terminal, Terminal, Terminal | None], names: tuple[str, ...] | None
+) -> list[tuple[SupplyRail, str | Decimal]]:
     """Without a mid, minus is 0 V; with one, mid is 0 V and minus is -volts."""
     if names is not None and len(names) not in _TWO_OR_THREE:
         msg = f"names= is (plus, minus) or (plus, minus, mid), not {names!r}"
         raise AuthorError(msg)
     plus, minus, middle = pins
-    label = f"{format(volts.normalize(), 'f')}V"
+    label = quantity_text(volts, Unit.V.symbol, "")
     up, down, *rest = names or ((label, _ZERO) if middle is None else (label, f"-{label}"))
     mid = middle is not None
     rails: list[tuple[SupplyRail, str | Decimal]] = [

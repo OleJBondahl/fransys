@@ -18,7 +18,7 @@ LANDS = {"F5": 6, "F6": 4, "F7": 5}  # contact -> the channel it feeds, fed from
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.group("G0", "PLC inputs"):
+    with d.group("G1", "PLC inputs"):
         card = d.device("K1", "DEMO-PLC-DI-16")
     with d.group("F", "Feed"):
         strip = d.terminal_strip("XD2", "DEMO-TB-2.5", 4)
@@ -42,5 +42,5 @@ def test_the_contacts_stand_in_the_order_of_the_channel_pins_they_feed() -> None
 
 def test_no_wire_crosses_on_the_way_to_the_card() -> None:
     result = _built()
-    assert {f.code for f in fr.check(result)} & {"FUNCTION_NOT_DRAWN", "NET_NOT_DRAWN"} == set()
+    assert {f.code for f in fr.check(result)} & {"FUNCTION_NOT_DRAWN", "NODE_NOT_DRAWN"} == set()
     assert sum(wire_crossings(d.wires) for d in drawn_pages(result.model).values()) == 0

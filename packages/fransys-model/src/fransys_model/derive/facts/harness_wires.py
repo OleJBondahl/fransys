@@ -11,10 +11,10 @@ from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.tables import conductors
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Item, Port
+lazy from fransys_model.vocab.core import Item, Terminal
 
 
-def port_harness(model: Model, port: Id[Port]) -> Id[Item] | None:
+def port_harness(model: Model, port: Id[Terminal]) -> Id[Item] | None:
     """The nearest harness at or above the item that owns `port`, or `None`."""
     item = item_of_port(model, port)
     return next((node for node in item_chain(model, item) if is_harness(model, node)), None)

@@ -7,8 +7,8 @@ from fransys_layout.engines.overview.sizes import marker_reach
 from fransys_layout.symbols import frame_cell
 from fransys_model.derive import DiagramSheet
 from fransys_model.derive.block_diagram import diagram_marker_text
-from fransys_model.layout.tables import sheet_for
-from fransys_model.vocab.enums import PageKind
+from fransys_model.layout import sheet_for
+from fransys_model.vocab import PageKind
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts, PlacedDiagram
 lazy from fransys_layout.symbols import SymbolLibrary
 lazy from fransys_model.kernel import Model

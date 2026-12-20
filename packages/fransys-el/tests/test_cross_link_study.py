@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 def _row(name: str) -> Any:
     @pytest.fixture(scope="module", name=name)
     def fixture() -> Model:
-        if name == "pilot":  # the study's board with SIG realised by its wire: a declared net with no conductor is NET_UNREALISED
+        if name == "pilot":  # the study's board with SIG realised by its wire: a declared net with no conductor is NODE_UNREALISED
             return cast("Model", field_case("test_net_contact_is_not_a_spare")._built(hide=False, wired=True).model)
         return study_model(name)
 

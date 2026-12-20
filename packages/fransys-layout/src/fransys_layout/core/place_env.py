@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from .cut_drawn import cut_stands
+from .cut_drawn import cut_splits, cut_stands
 from .errors import CoreError
 from .hang_build import fold_page, page_owners
 from .pack import Attached, Faces, PlacedColumn, attachments, placed_columns
@@ -15,7 +15,7 @@ from .values import RefKind
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from .flow_values import Block, Column, CutResult, FlowGraph
+    from .flow_values import Block, Column, CutResult, Fan, FlowGraph
     from .hangings import Hanging
     from .sym_values import Sym
     from .values import Options, Orientation, PagePlan, PlacementProblem, Ref
@@ -34,6 +34,7 @@ class PageEnv:
     flow: FlowGraph
     problem: PlacementProblem
     columns: Mapping[str, Column]
+    fans: Mapping[str, Fan]
     refs: tuple[Ref, ...] = ()
     reserves: Mapping[tuple[str, str], int] = field(default_factory=dict)
     under: frozenset[tuple[str, str, str]] = frozenset()  # (fan, card, pin): an anchored pin the fan's trunk runs over (R510)
@@ -63,12 +64,12 @@ def _env(plan: PagePlan, cut: CutResult, problem: PlacementProblem, options: Opt
     plain = {s.id: s for s in problem.symbols}
     columns = {c.id: c for c in cut.flow.columns}
     blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
-    owners = page_owners(plan, placed_columns(plan, columns, attach, Faces(blocks, plain, options.card_edges[1])), blocks)
+    owners = page_owners(plan, placed_columns(plan, columns, attach, Faces(blocks, plain, options.card_edges[1], options.flip_turn)), blocks)
     refs = cut.spec.reference_plan
     stands = cut_stands(problem, cut)
-    hangings, syms = fold_page(plain, refs, problem, (plan.page, owners, stands), (cut.spec.leads, options))
+    hangings, syms = fold_page(plain, refs, problem, (plan.page, owners, stands, cut_splits(stands, cut)), (cut.spec.leads, options))
     page = replace(problem, symbols=tuple(syms[s.id] for s in problem.symbols))
-    pcs = placed_columns(plan, columns, attach, Faces(blocks, syms, options.card_edges[1]))
+    pcs = placed_columns(plan, columns, attach, Faces(blocks, syms, options.card_edges[1], options.flip_turn))
     return PageEnv(
         plan,
         pcs,
@@ -79,6 +80,7 @@ def _env(plan: PagePlan, cut: CutResult, problem: PlacementProblem, options: Opt
         cut.flow,
         page,
         columns,
+        {f.id: f for f in cut.flow.fans},
         refs,
         hangings=hangings,
         bare=plain,

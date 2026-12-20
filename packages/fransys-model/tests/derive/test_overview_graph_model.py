@@ -9,7 +9,7 @@ from fransys_model.derive import OverviewLinkKind, natural_key, overview_graph
 from fransys_model.kernel import Id, make_id
 from fransys_model.vocab.core import Item
 
-_WIRE, _CABLE, _MATE = OverviewLinkKind.WIRE, OverviewLinkKind.CABLE, OverviewLinkKind.MATE
+_WIRE, _CABLE = OverviewLinkKind.WIRE, OverviewLinkKind.CABLE
 
 
 def _ids(*keys: str) -> list[Id[Item]]:
@@ -40,3 +40,12 @@ def test_links_list_by_the_natural_designations_of_their_ends_not_item_id() -> N
     keys = [(natural_key(label[link.a] or ""), natural_key(label[link.b] or "")) for link in graph.links]
     assert keys == sorted(keys)
     assert len(keys) == 12
+
+
+def test_nodes_that_tie_on_every_printed_key_list_in_item_id_order() -> None:
+    """Without an id tail the node sort is stable, and the item table is in id order."""
+    plant = Plant()
+    for key in ("c", "a", "b"):
+        make_pin(plant, key, "X1")
+    graph = overview_graph(plant.model())
+    assert [node.item for node in graph.nodes] == sorted(_ids("a", "b", "c"))

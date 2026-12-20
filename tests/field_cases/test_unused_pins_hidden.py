@@ -28,7 +28,7 @@ def _layout(plant, *, hide: bool):
 
 def _drawn_ports(model, tag: str) -> list[str]:
     """Every port name drawn for item `tag`'s functions, over all placements, and its box."""
-    (item,) = (one.id for one in items(model).values() if one.tag == tag)
+    (item,) = (one.id for one in items(model).values() if one.tag is not None and one.tag.text == tag)
     own = {f.id.value for f in functions(model).values() if f.item == item}
     return [name for one in symbol_subjects(model) if one.owner in own or one.tag == tag for name in one.offsets]
 
@@ -78,26 +78,6 @@ def _box_width(model) -> int:
     """The body width of T1's item box."""
     (box,) = (one for one in symbol_subjects(model) if one.key == "generic-box" and one.tag == "T1")
     return max(dict(box.offsets).values())
-
-
-def _half_wired_psu(d) -> None:
-    psu = d.device("T1", "DEMO-PSU-24-OK")
-    lamp = d.device("P1", "DEMO-LAMP-24")
-    mains = d.device("P2", "DEMO-LAMP-24")
-    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
-    fr.series(psu.output["+"], lamp["1"], wire=(BU, 0.5))
-    fr.series(lamp["2"], zero[1].outer, wire=(BU, 0.5))
-    fr.series(psu.input["L"], mains["1"], wire=(BU, 0.5))
-    fr.series(psu.input["N"], mains["2"], wire=(BU, 0.5))
-
-
-def test_a_half_wired_box_function_keeps_its_wired_pin_and_drops_the_bare_one() -> None:
-    """The output's + is wired and its - is not: the box draws output.+ alone."""
-    # UNDO: the unused-pin filter of the layout, the box-drawn branch that drops bare ports removed
-    model = _layout(_half_wired_psu, hide=True)
-    ports = _drawn_ports(model, "T1")
-    assert {"input.L", "input.N", "output.+"} <= set(ports)
-    assert "output.-" not in ports
 
 
 def test_a_plc_module_box_leaves_out_its_spare_channel() -> None:

@@ -15,7 +15,7 @@ from fransys_model.vocab import Item
 _CABLE = make_id(Item, ("item", "cable"))
 _OTHER = make_id(Item, ("item", "other"))
 _BOX = make_id(Item, ("item", "box"))
-_PEN = Pen(LIBRARY, module_mm=Decimal("2.5"), text_height_mm=Decimal("2.5"), pad_g=2, font_g=11)
+_PEN = Pen(LIBRARY, module_mm=Decimal("2.5"), text_height_mm=Decimal("2.5"), pad_g=2, font_g=11, ink="black")
 
 
 def _mm(g: int) -> str:

@@ -14,7 +14,7 @@ import typst
 from _build import document, drawing_set, layout_page, location, model, source, unit
 
 from electrical_symbols import LIBRARY, font_dir
-from fransys_model.derive import document_sheets_of, page_destination
+from fransys_model.derive import document_sheets_of, page_reference_text
 from fransys_model.kernel import render_id
 from fransys_model.vocab import DocumentPreset
 
@@ -41,7 +41,7 @@ def _compiled(notes: str | None) -> tuple[bytes, list[str]]:
     compiler = typst.Compiler(font_paths=[font_dir()], ignore_system_fonts=True)
     compiled = compiler.compile(input=source(m, doc.id, svgs, fransys_render.sheets(document_sheets_of(m, ()), LIBRARY), diagrams=()).encode("utf-8"))
     assert isinstance(compiled, bytes)
-    return compiled, [page_destination(m, page) for page in pages]
+    return compiled, [page_reference_text(m, page) for page in pages]
 
 
 def _landing(pdf: pdfium.PdfDocument, name: str) -> int:

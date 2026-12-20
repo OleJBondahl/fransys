@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout, Placed, Sym
     from fransys_model.kernel import Id, Model
     from fransys_model.layout import Page
-    from fransys_model.vocab import Conductor, Port
+    from fransys_model.vocab import Conductor, Terminal
 
     from .placement_kit import PickKey, SymbolKit
     from .write_pages import Written
@@ -70,8 +70,8 @@ class _Ctx:
     kit: SymbolKit
     syms: Mapping[str, Sym]
     leads: Mapping[str, list[PickKey]]
-    pins: Mapping[str, list[tuple[Id[Port], str]]]
-    ends: Mapping[Id[Port], tuple[Id[Conductor], ...]]
+    pins: Mapping[str, list[tuple[Id[Terminal], str]]]
+    ends: Mapping[Id[Terminal], tuple[Id[Conductor], ...]]
     layout: CoreLayout
     number: int
 
@@ -82,7 +82,7 @@ def _context(w: Written) -> _Ctx:
     leads: dict[str, list[PickKey]] = defaultdict(list)
     for lead in kit:
         leads[ids[lead]].append(lead)
-    pins: dict[str, list[tuple[Id[Port], str]]] = defaultdict(list)
+    pins: dict[str, list[tuple[Id[Terminal], str]]] = defaultdict(list)
     for port, ref in pin_names(model, kit, ids).items():
         pins[ref.sym].append((port, ref.pin))
     ends = build_indexes(model).conductors_by_port

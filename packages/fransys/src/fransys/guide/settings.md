@@ -1,6 +1,6 @@
 # Settings
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 This page holds the settings of one build: `fr.settings`, the consumer's TOML file, the paper per drawing type, and the `SettingsError` a wrong key raises. Every build uses our defaults until you pass `settings=`.
 
@@ -154,6 +154,27 @@ with tempfile.TemporaryDirectory() as folder:
 bom = s.table("lists")["bom"]
 assert isinstance(bom, Mapping)
 assert [row["field"] for row in bom["columns"]] == ["mpn"]
+```
+
+A BOM column of the supplier's own part number is the field `supplier_part_number`, headed by the words `head_supplier_part_number` and `csv_supplier_part_number`. The default BOM does not print it.
+
+`[lists.bom] supplier` names the supplier whose `[[supply]]` number each line takes. The default `""` names none. A part with no `[[supply]]` of that supplier prints an empty cell.
+
+A project that wants the column lists its columns, this one included, because its list replaces the default as a whole.
+
+```toml title="fransys.toml"
+[lists.bom]
+supplier = "Demo Supply"
+
+[[lists.bom.columns]]
+field = "mpn"
+pdf = "head_mpn"
+csv = "csv_mpn"
+
+[[lists.bom.columns]]
+field = "supplier_part_number"
+pdf = "head_supplier_part_number"
+csv = "csv_supplier_part_number"
 ```
 
 ## The export files

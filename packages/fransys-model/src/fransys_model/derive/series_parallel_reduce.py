@@ -17,7 +17,7 @@ type Edge = tuple[int, int, SeriesRowPart]
 
 
 def reduce_region(edges: list[Edge]) -> SeriesRowPart | None:
-    """The one part from `SOURCE` to `SINK` the edges reduce to, else `None` (a bridge)."""
+    """The one part from `SOURCE` to `SINK` the edges reduce to, else `None` (a non-series-parallel region)."""
     while True:
         merged = _merge_parallel(edges)
         joined = _contract_one(merged)

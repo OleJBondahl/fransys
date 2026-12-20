@@ -1,6 +1,6 @@
 """Field case: two pins of a box wired to each other, or both wired to one coil pin, beside a coil on two other pins.
 The bug: the net had no path and drew no wire.
-Fixed by layout-0440 (CROSS-HALF-TAGS): a net across the halves of a box is a tag pair."""
+Fixed by layout-0440 (REFERENCE-PAIR): a net across the halves of a box is a tag pair."""
 
 import fransys as fr
 import pytest
@@ -12,7 +12,7 @@ def _build(*, to_box: bool) -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("PLC", "Controller"):
-        box = d.device("A1", None, pins=("P1", "P2", "P3", "P4"), external=True)
+        box = d.device("A1", None, terminals=("P1", "P2", "P3", "P4"), external=True)
     with d.group("B", "Relays"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")

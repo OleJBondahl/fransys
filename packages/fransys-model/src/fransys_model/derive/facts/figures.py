@@ -6,7 +6,7 @@ decides units and conditions, this decides which end of a figure a check reads.
 
 lazy from decimal import Decimal
 
-from fransys_model.elecdef import Block, CircuitBreaker, Current, Fuse, Quantity, Range, Unit, Utilisation
+from fransys_model.elecdef import Block, CircuitBreaker, Current, Fuse, Range, Unit, Utilisation
 
 
 def value(item: Range, unit: Unit) -> Decimal | None:
@@ -21,12 +21,6 @@ def figure(ranges: tuple[Range, ...], current: Current | None, unit: Unit, utili
     No utilisation reads the figure with none; a category reads only its own figure.
     """
     return next((value(i, unit) for i in ranges if i.at.get(Current) is current and i.at.get(Utilisation) is utilisation), None)
-
-
-def condition(item: Range, unit: Unit) -> Decimal | None:
-    """The condition of `item.at` of `unit`'s kind, in `unit`; `None` when it has none."""
-    found = item.at.get(unit.kind)
-    return found.to(unit).value if isinstance(found, Quantity) else None
 
 
 def breaking(block: Block | None) -> tuple[Range, ...]:

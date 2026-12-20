@@ -42,8 +42,8 @@ def test_a_terminal_wired_to_relays_on_two_pages_is_drawn_on_each() -> None:
 
 
 def test_the_far_page_of_x1_1_is_counted() -> None:
-    """KI-647: X1:1.outer feeds K36 on page 2 where no terminal point stands, so TERMINAL_OFF_PAGE counts it."""
+    """KI-647: X1:1.outer feeds K36 on page 2 where no terminal point stands, so TERMINAL_BLOCK_OFF_PAGE counts it."""
     d = fr.design("demo_parts")
     d.add(_bank, "U1")
-    found = [f for f in fr.build(d, unit_document("demo-two-pages")).findings if f.code == "TERMINAL_OFF_PAGE"]
+    found = [f for f in fr.build(d, unit_document("demo-two-pages")).findings if f.code == "TERMINAL_BLOCK_OFF_PAGE"]
     assert found

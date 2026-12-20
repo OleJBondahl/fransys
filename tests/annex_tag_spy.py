@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from fransys_el import draw_layout
-from fransys_el.placement_tables import is_table_spot
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -17,7 +16,7 @@ def tags_with_annexes(run: Callable[[], Any]) -> tuple[Any, list[tuple[Any, Any,
 
     def spy(w: Any, keys: Any) -> Any:
         got = labels(w, keys)
-        annexes = (a for a in w.layout.annotations.annexes if not is_table_spot(a.spot))
+        annexes = w.layout.annotations.annexes
         seen.extend((page, text, a) for a, (page, text) in zip(annexes, got, strict=True))
         return got
 

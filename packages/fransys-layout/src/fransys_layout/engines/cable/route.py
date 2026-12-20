@@ -9,12 +9,11 @@ from dataclasses import dataclass
 from itertools import pairwise
 lazy from collections.abc import Mapping, Sequence
 
+from fransys_layout.core.values import Box
 from fransys_layout.engines.overview.lanes.plan_channel import Net, Plan, rise
-from fransys_layout.geometry import WIRING_GRID, Box, Direction, Point
+from fransys_layout.geometry import Direction, Point
 from fransys_layout.routing.grid_path import Field, axes_of, grid_path
-from fransys_layout.routing.space import Cell, End, Obstacle
-
-G = WIRING_GRID
+from fransys_layout.routing.space import Cell, End
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,7 +21,7 @@ class Band:
     """The lower band: its top edge, the boxes that close it, and the search's penalties."""
 
     top: int
-    obstacles: tuple[Obstacle, ...]
+    obstacles: tuple[Box, ...]
     turn_penalty: int
     crossing_penalty: int
     head: int = 0  # the room a link track has above it for its text
@@ -64,7 +63,7 @@ def _along(start: Point, goal: Point, band: Band, axes: Mapping[Cell, frozenset[
     """One track piece from `start` to `goal`, drawn by `grid_path` among the foreign wires."""
     east = goal.x > start.x
     field = Field(
-        region=Box(x=min(start.x, goal.x), y=start.y, width=abs(goal.x - start.x), height=0),
+        region=Box(x=min(start.x, goal.x), y=start.y, w=abs(goal.x - start.x), h=0),
         obstacles=band.obstacles,
         free=frozenset(),
         busy=frozenset(),

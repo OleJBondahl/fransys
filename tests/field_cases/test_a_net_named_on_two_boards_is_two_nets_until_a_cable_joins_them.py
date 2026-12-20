@@ -1,5 +1,5 @@
 """Field case: two boards (two unit scopes) each name net "Q1_AUX_A" from their netlist, and a harness cable may join them.
-The bug: `d.series` had no `net=`, so a pin's net name could not be stated at all.
+The bug: `d.series` had no `node=`, so a pin's net name could not be stated at all.
 Fixed by SERIES-NET (R3827, R3999): a name is one net in a scope; across scopes it stays two and joins only through a cable core."""
 
 from typing import NamedTuple
@@ -10,7 +10,7 @@ from _model_build_cover import unit_document
 from fransys.colours import BK
 
 from fransys_model.derive import net_of
-from fransys_model.vocab.tables import nets
+from fransys_model.vocab.tables import nodes
 
 
 class Io(NamedTuple):
@@ -20,7 +20,7 @@ class Io(NamedTuple):
 def _board(u):
     x7 = u.device("X7", "DEMO-HSG-4F", interface=True, contacts="DEMO-CRIMP-F")
     k1 = u.device("K1", "DEMO-LAMP-24")
-    fr.series(x7[1], k1["1"], wire=(BK, 0.5), net="Q1_AUX_A")
+    fr.series(x7[1], k1["1"], wire=(BK, 0.5), node="Q1_AUX_A")
     fr.series(x7[2], k1["2"], wire=(BK, 0.5))
     return Io(x7)
 
@@ -51,7 +51,7 @@ def _built(*, cable: bool):
 
 
 def _ends(model):
-    named = [n for n in nets(model).values() if n.name == "Q1_AUX_A"]
+    named = [n for n in nodes(model).values() if n.name == "Q1_AUX_A"]
     return named, [n.ports[0] for n in named]
 
 

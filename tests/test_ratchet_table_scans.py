@@ -9,7 +9,7 @@ import ast
 import pytest
 from gate_scan import check_stock, src_modules, stock
 
-FIELD_OF = {"ports": "function", "items": "unit", "units": "parent", "units_table": "parent"}
+FIELD_OF = {"terminals": "function", "items": "unit", "units": "parent", "units_table": "parent"}
 
 
 def _walked_table(iterable: ast.expr) -> str | None:
@@ -72,7 +72,7 @@ def test_table_scans_stock():
 
 
 def test_synthetic_comprehension_filtering_ports_on_function_counts_one():
-    assert table_scans("x = [p.id for p in ports(m).values() if p.function == f]\n") == [1]
+    assert table_scans("x = [p.id for p in terminals(m).values() if p.function == f]\n") == [1]
 
 
 def test_synthetic_for_loop_filtering_units_on_parent_counts_one():
@@ -83,7 +83,7 @@ def test_synthetic_for_loop_filtering_units_on_parent_counts_one():
 @pytest.mark.parametrize(
     "source",
     [
-        "x = [ports(m)[p] for p in idx.ports_by_function.get(f, ())]\n",
+        "x = [terminals(m)[p] for p in idx.ports_by_function.get(f, ())]\n",
         "x = [i for i in items(m).values() if i.unit == 'a']\n",
     ],
     ids=["index-read", "constant-comparand"],

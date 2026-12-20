@@ -8,7 +8,7 @@ import pytest
 
 from fransys_layout.core import route_loop
 from fransys_layout.core.anchors import _fit, _marker_keeps, anchor_misses, anchor_pages
-from fransys_layout.core.outputs import Anchored, Marker, PagePlacement, PinXY, Placed, Placement, Routes
+from fransys_layout.core.outputs import Anchored, Marker, PagePlacement, PinXY, Placed, Placements, Routes
 from fransys_layout.core.route_fixed import Laid
 from fransys_layout.core.values import Anchor, Box, Net, PinRef, PlacementProblem, Pose, RefKind
 
@@ -18,7 +18,7 @@ OPTIONS = _options(0)
 FRAME = Box(-200, -200, 800, 800)
 PAGE = PagePlacement(1, (), (), (), (), ())
 # R0 marker at (100, 40): the box (100, 32, 48, 16)
-STUB = Marker("N1", RefKind.COPY, 1, 100, 40, PinRef("K1", "A1"))
+STUB = Marker("N1", RefKind.COPY, 1, 100, 40, PinRef("K1", "A1"), ref=0)
 ON_STUB = Pose("R90", (0, 0), Box(96, 28, 16, 28), (0, 0))
 BESIDE = Pose("R270", (0, 0), Box(148, 28, 16, 28), (0, 0))  # touches the stub's right edge
 
@@ -42,7 +42,7 @@ def _item(outline: Box) -> Anchored:
 
 
 def test_an_outline_on_a_marker_box_is_a_miss_and_a_touching_one_is_not() -> None:
-    placement = Placement((PAGE,))
+    placement = Placements((PAGE,))
     on = anchor_misses(placement, (_item(Box(96, 28, 16, 28)),), _problem(), OPTIONS, [STUB])
     off = anchor_misses(placement, (_item(Box(148, 28, 16, 28)),), _problem(), OPTIONS, [STUB])
     assert [h for _, h in on] == [["marker"]]
@@ -56,11 +56,11 @@ def _placed(sym: str, y: int) -> Placed:
     return Placed(sym, 1, 100, y, "R0", Box(100, y, 16, 32), Box(100, y, 16, 32), (PinXY("1", 108, y),))
 
 
-def _anchors_over(*ys: tuple[str, int], outline: Box = NEAR) -> tuple[PlacementProblem, Placement]:
+def _anchors_over(*ys: tuple[str, int], outline: Box = NEAR) -> tuple[PlacementProblem, Placements]:
     pose = Pose("R90", (0, -40), outline, (0, -40))
     problem = replace(_problem(), anchors=tuple(Anchor(PinRef(sym, "1"), (("N", pose),)) for sym, _ in ys))
     page = PagePlacement(1, tuple(_placed(sym, y) for sym, y in ys), (), (), (), ())
-    return problem, Placement((page,))
+    return problem, Placements((page,))
 
 
 @pytest.mark.rule("G08-POWER")

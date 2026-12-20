@@ -6,7 +6,7 @@ A lookup reads by grid row or column, never scans the runs. The index over-selec
 lazy from collections.abc import Iterable
 
 from fransys_layout.geometry import WIRING_GRID as G
-from fransys_layout.geometry import Box
+lazy from fransys_layout.core.values import Box
 lazy from fransys_layout.routing.space import Run
 
 
@@ -24,5 +24,5 @@ class TrackIndex[T]:
 
     def near(self, box: Box) -> list[tuple[Run, T]]:
         """The entries on a row or column the closed `box` reaches."""
-        spans = ((True, box.y, box.height), (False, box.x, box.width))
+        spans = ((True, box.y, box.h), (False, box.x, box.w))
         return [e for horizontal, at, size in spans for k in range(at // G, (at + size) // G + 1) for e in self._by.get((horizontal, k), ())]

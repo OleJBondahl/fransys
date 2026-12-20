@@ -1,7 +1,7 @@
 """The room a terminal's where-text takes under its tag, reserved before any page exists (R1397, R1883).
 
-A terminal placed more than once prints, under its tag, one line per other placement. The pages are
-unknown when the tag is measured, so a terminal in two or more scopes reserves, once per other scope, its own widest position text:
+A terminal placed more than once prints, under its tag, one line per other placement and per stand it names. The pages are
+unknown when the tag is measured, so a terminal reserves, once per `where_targets` entry but its own, its widest position text:
 the far form (the printing document's prefix) for a placement in another PDF, the highest frame cell
 of the formats and a page number of `digits` digits (KI-541).
 """
@@ -9,7 +9,7 @@ of the formats and a page number of `digits` digits (KI-541).
 from typing import TYPE_CHECKING
 
 from fransys_layout.symbols import text_width_g
-from fransys_model.derive import function_abroad, function_role, function_scopes, position_room, printing_document
+from fransys_model.derive import function_abroad, function_role, position_room, printing_document, where_targets
 from fransys_model.layout import sheet_for
 from fransys_model.vocab import PageKind
 
@@ -40,14 +40,14 @@ def _widest_line(env: Env, digits: int, frame: tuple[int, int], digit: str, far:
 
 
 def where_room(env: Env, function: Id[Function], digits: int = 1) -> str:
-    """The tag slot's extra lines: the widest position text of any scope, once per other scope; empty for any other function."""
-    others = len(function_scopes(env.model, function)) - 1
-    if others < 1 or not function_role(env.model, function).terminal:
+    """The tag slot's extra lines: the widest position text of any target, once per `where_targets` entry but its own (R5652); else empty."""
+    targets = where_targets(env.model, function)
+    if not targets[1:] or not function_role(env.model, function).terminal:
         return ""
     sheets = [sheet_for(env.model, kind) for kind in PageKind]
     frame = (max(s.frame_columns for s in sheets), max(s.frame_rows for s in sheets))
-    abroad = function_abroad(env.model, function)
-    documents = (printing_document(env.model, *scope) for scope in function_scopes(env.model, function))
-    far = [d for d in documents if d] if abroad else []  # a line may name any scope's document: each viewer sees the others as far
+    documents = (printing_document(env.model, *scope) for _, scope in targets)
+    # a line may name any target's document: each viewer sees the others as far
+    far = [d for d in documents if d] if function_abroad(env.model, function) else []
     sample = len(position_room(env.model, digits, frame, "1", far=far))
-    return ("\n" + _widest_line(env, digits, frame, widest_digit(env.library, sample), far)) * others
+    return ("\n" + _widest_line(env, digits, frame, widest_digit(env.library, sample), far)) * (len(targets) - 1)

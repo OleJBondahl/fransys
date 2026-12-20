@@ -1,4 +1,4 @@
-"""`refuse`: the error for a missing attribute of `fr`, Design, Detail, Layout, Fn or Terminal."""
+"""`refuse`: the error for a missing attribute of `fr`, Design, Detail, Layout, Fn or TerminalBlock."""
 
 from typing import Final, NoReturn
 

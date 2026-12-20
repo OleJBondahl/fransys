@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import re
 
-from gate_scan import load_script
+from gate_scan import PACKAGES_ROOT, load_script
 
 lean_api = load_script("fransys_lean_api_ids", "lean_api.py")
 
+_RULING_ID = r"\b(?:R\d{3,5}|KI-\d+)\b"
 _ID_SHAPES = (
     (
         r"\(\s*(?:(?:baseline |units |facade |root |model )?spec |root )?"
@@ -31,6 +32,7 @@ _ID_SHAPES = (
     r"\bI\d\b",
     r"\bdesign/\w+\.md",
     r"\bboard-unit ruling",
+    _RULING_ID,
 )
 ID_RE = re.compile("|".join(_ID_SHAPES))
 
@@ -50,7 +52,6 @@ def _hits() -> list[str]:
 
 
 def test_surface_docstrings_cite_no_spec_or_decision_id():
-    """No surface docstring holds `decision 0033`, `model-0121` ..."""
     assert _hits() == []
 
 
@@ -76,3 +77,32 @@ def test_the_id_pattern_matches_each_shape_the_sweep_removed():
     ]
     assert [s for s in samples if not ID_RE.search(s)] == []
     assert not ID_RE.search("a Q1 coil on strip -X1, `L1:10` sorts after `L1:2`")
+
+
+_PRIVATE_REF = re.compile(
+    r"(?<!\w)(?:docs/(?!contracts/part-file)|internal[/])|\bENGINEER-API\b"
+    r"|\b(?:designer|orchestrator|implementer|reviewer)\b",
+    re.IGNORECASE,
+)
+
+
+def _public_pages():
+    return (*PACKAGES_ROOT.glob("*/README.md"), *PACKAGES_ROOT.glob("*/src/*/guide/*.md"))
+
+
+def test_guide_pages_and_readmes_cite_no_ruling_or_known_issue_id():
+    assert re.findall(_RULING_ID, "(R1490), KI-521, DO0, DI14, DI3, R2") == ["R1490", "KI-521"]
+    assert [p.name for p in _public_pages() if re.search(_RULING_ID, p.read_text())] == []
+
+
+def test_guide_pages_and_readmes_name_no_private_path_role_word_or_spec():
+    """The public repo holds no `docs/` or `internal`, so a pointer there dangles."""
+    samples = [
+        "see `docs/decisions/x.md`",
+        "run `{}/scripts/y.py`".format("internal"),
+        "the ENGINEER-API spec",
+        "the Designer rules",
+    ]
+    assert [s for s in samples if not _PRIVATE_REF.search(s)] == []
+    assert not _PRIVATE_REF.search("see `docs/contracts/part-file.md`; the docs folder")
+    assert [p.name for p in _public_pages() if _PRIVATE_REF.search(p.read_text())] == []

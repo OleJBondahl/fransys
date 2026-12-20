@@ -56,7 +56,7 @@ def test_a_problem_error_while_writing_a_set_is_one_error_with_the_known_limit_f
     (found,) = (f for f in lay_out_on_core(built.model, LIBRARY)[1] if f.severity is Severity.ERROR and f.code == "PLACEMENT_PROBLEM")
     assert "group label 'C1'" in found.message
     assert "give the two aspect nodes different labels" in found.message
-    assert found.fix.startswith("No call clears this:")
+    assert found.fix == BY_CODE[found.code].fix
 
 
 def test_build_returns_the_error_and_write_refuses(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:

@@ -19,7 +19,7 @@ from fransys_author.design import Design
 
 from fransys_model.kernel import Draft, Severity
 from fransys_model.layout import LinkMarker, layout_of
-from fransys_model.vocab import PortTemplate
+from fransys_model.vocab import TerminalTemplate
 
 _PROJECT: dict[str, Any] = {
     "title": "Duplicate pins",
@@ -28,7 +28,7 @@ _PROJECT: dict[str, Any] = {
     "revision": 1,
     "author": "OJB",
 }
-_CODE = "PORT_DESIGNATION_DUPLICATE"
+_CODE = "TERMINAL_DESIGNATION_DUPLICATE"
 _MPN = "DEMO-DUAL"
 _PART = f"""schema = 2
 
@@ -56,7 +56,7 @@ def _collide(parts: Draft) -> Draft:
     collided = Draft()
     for original in parts.records():
         record = original
-        if isinstance(record, PortTemplate) and record.name == "8":
+        if isinstance(record, TerminalTemplate) and record.name == "8":
             record = dataclasses.replace(record, name="7")
         origin = parts.origin_of(record.id)
         assert origin is not None
@@ -92,7 +92,7 @@ def _build(root: Path, *, collide: bool) -> fr.BuildResult:
 def test_the_build_returns_one_error_naming_the_item_the_functions_and_the_text(
     tmp_path: Path,
 ) -> None:
-    """(a) No `LayoutError`: one `PORT_DESIGNATION_DUPLICATE` `ERROR` says `A1`, `ch1`, `ch2`."""
+    """(a) No `LayoutError`: one `TERMINAL_DESIGNATION_DUPLICATE` `ERROR` says `A1`, `ch1`, `ch2`."""
     # UNDO: fransys_model/derive/passes/numbering.py: `number`'s `findings.extend(
     #   _port_duplicates(...))` call removed (the build raises `LayoutError` in `_build`)
     duplicate = _build(tmp_path, collide=True)

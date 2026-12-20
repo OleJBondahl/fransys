@@ -16,7 +16,6 @@ import pytest
 from _pdf_lists import terminal_list_page
 from fransys._exports import _Export, _exports
 from fransys_pdf._lists import (
-    _connector_rows_for_page,
     terminal_rows_for,
     wire_rows_for,
 )
@@ -24,7 +23,7 @@ from fransys_render import bridge_pieces
 
 from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout
-from fransys_model.derive import cell_text, document_row, pin_lines
+from fransys_model.derive import cell_text
 from fransys_model.kernel import make_id
 from fransys_model.vocab import ConductorKind, DocumentPreset, Mate
 
@@ -161,20 +160,4 @@ def test_a_units_wire_label_csv_equals_the_pdf_wire_label_list_row_for_row(built
     csv_cells = [(r["from"], r["to"], r["label"]) for r in rows]
     pdf_cells = [(r.from_, r.to, r.ends) for r in wire_rows_for(m, doc)]
     assert csv_cells == pdf_cells
-    assert ("+C1-X3:T:1", "+EXT-M1:U1", "-X3:T:1 -M1:U1") in csv_cells  # the fixed end order (V8)
-
-
-def test_a_units_connector_csv_mate_pins_equal_the_pdf_connector_list_cell_for_cell(built):
-    """Both mate pins are outside the board: each prints its whole path."""
-    m, _unit_id, doc, _strip, _board = built
-    rows = _read(_unit_exports(built), "connectors.csv")
-    csv_cells = [(r["designation"], r["marking"], r["mate_port_designation"]) for r in rows]
-    pdf_cells = [(line[0], line[5], line[7]) for line in pin_lines(m, _connector_rows_for_page(m, document_row(m, doc.id)))]
-    assert csv_cells == pdf_cells
-    assert {cell[2] for cell in csv_cells} == {"+EXT-H1:1", "+C1-H2:1"}
-
-
-def test_out_all_connector_csv_prints_every_mate_pin_with_its_full_path(built):
-    """Can-fail: passing the board's context there makes `+C1-H2:1` short."""
-    rows = _read(_all_exports(built), "connectors.csv")
-    assert {r["mate_port_designation"] for r in rows} == {"+EXT-H1:1", "+C1-H2:1"}
+    assert ("+EXT-M1:U1", "+C1-X3:T:1", "-M1:U1 -X3:T:1") in csv_cells  # lower designation first (OL-7, R4302; supersedes V8 terminal-first)

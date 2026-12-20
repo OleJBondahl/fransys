@@ -15,9 +15,10 @@ from fransys_author.design import Design
 
 _BUILD_STEPS = [
     "merge and freeze",
+    "numbering",
     "wire rows",
     "PLC allocation",
-    "numbering",
+    "numbering findings",
     "validators",
     "front pages",
     "diagram layout",

@@ -13,17 +13,20 @@ from fransys_model.derive.designation import (
     port_designation,
     printed_designation,
 )
+from fransys_model.derive.document_sets import set_unit
 from fransys_model.derive.drawing_text import outline_title, release_title, tag_text, wire_text
 from fransys_model.derive.facts.house_settings import revision_form_of
 from fransys_model.derive.facts.subjects import subject_kind
 from fransys_model.derive.instance_tag import instance_name, unit_tag
 from fransys_model.derive.kinds import item_kind
+from fransys_model.derive.page_reference_text import page_reference_text
 from fransys_model.derive.plc_channel_text import plc_channel_text
 from fransys_model.derive.wire_ends import ordered_wire_ends
 from fransys_model.kernel import Finding, Id, Model, Record, SchemaError
+from fransys_model.layout import DrawingSet, Page, layout_of
 from fransys_model.vocab.enums import SubjectKind
 from fransys_model.vocab.finding_ref import REF
-from fransys_model.vocab.tables import conductors, nets, unit_releases
+from fransys_model.vocab.tables import conductors, nodes, unit_releases
 from fransys_model.vocab.tables import units as units_table
 
 if TYPE_CHECKING:
@@ -52,7 +55,7 @@ def _release(model: Model, target: Id[Any]) -> str:
 
 
 def _net(model: Model, target: Id[Any]) -> str:
-    return (nets(model)[target].name or "net") if target in nets(model) else "net"
+    return (nodes(model)[target].name or "net") if target in nodes(model) else "net"
 
 
 def _wire(model: Model, target: Id[Any]) -> str:
@@ -78,6 +81,19 @@ def _function(model: Model, target: Id[Any]) -> str:
         return "function"
 
 
+def _page(model: Model, target: Id[Any]) -> str:
+    pages = layout_of(model, Page)
+    return page_reference_text(model, pages[target]) if target in pages else "page"
+
+
+def _drawing_set(model: Model, target: Id[Any]) -> str:
+    sets = layout_of(model, DrawingSet)
+    if target not in sets:
+        return "drawing set"
+    unit = set_unit(sets[target])
+    return "the top-level drawings" if unit is None else _unit(model, unit)
+
+
 _NAMERS: dict[str, Callable[[Model, Id[Any]], str]] = {
     "item": _item,
     "port": _port,
@@ -86,6 +102,8 @@ _NAMERS: dict[str, Callable[[Model, Id[Any]], str]] = {
     "unit": _unit,
     "unit_release": _release,
     "net": _net,
+    "layout.page": _page,
+    "layout.drawing_set": _drawing_set,
 }
 
 

@@ -23,6 +23,7 @@ __all__ = (
     "SymbolLibrary",
     "library_symbol",
     "ports_at_one_node",
+    "repeated",
     "stretched_body",
     "symbol_shape",
 )
@@ -67,7 +68,12 @@ def library_symbol(library: Library, key: str, repeats: int = 1) -> LibrarySymbo
     if repeats < 1 or not any(path.through for path in base.paths):
         msg = f"symbol {key!r} cannot be repeated {repeats} times; it has no through path"
         raise CoreError(msg)
-    return repeat(base, repeats, port_format=library.port_format)
+    return repeated(base, repeats, library)
+
+
+def repeated(symbol: LibrarySymbol, poles: int, library: Library) -> LibrarySymbol:
+    """`symbol` repeated `poles` times (one pole is the symbol itself): the one call Fransys makes to symdef's `repeat`."""
+    return repeat(symbol, poles, port_format=library.port_format) if poles > 1 else symbol
 
 
 def symbol_shape(symbol: LibrarySymbol, library: Library) -> Shape:

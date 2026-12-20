@@ -8,7 +8,7 @@ from itertools import count, pairwise
 
 import pytest
 
-from fransys_layout.core import Annex, Box, Placement, PlacementProblem, Size, Spot
+from fransys_layout.core import Annex, Box, PlacementProblem, Placements, Size, Spot
 from fransys_layout.core.cut_measured import Measured
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import FlowGraph
@@ -53,10 +53,6 @@ def run(prob: PlacementProblem, demand: int = 0, gap: int = 1):
     return (cut, placement, rnd), (cut2, placement2, rnd2, over)
 
 
-def crossings(routes: Routes) -> int:
-    return sum(p.counts.crossings for p in routes.pages)
-
-
 def test_a_widened_row_that_no_longer_fits_puts_the_third_column_on_a_new_row() -> None:
     prob = replace(three_columns(), area=Size(96, 854))
     (_, before, _), (cut2, after, _, found) = run(prob, demand=2)
@@ -99,7 +95,7 @@ def test_a_page_over_its_room_gets_page_overflow_naming_page_overflow_and_fix() 
     assert found[0].page == 1
     assert found[0].subject == cut2.blocks[0].blocks[0].id
     assert "5 G wide" in found[0].text
-    assert "enlarge the page" in found[0].text
+    assert "the page is over by" in found[0].text
     assert (found[0].unit, found[0].row) == (cut2.spec.pages[0].unit or None, 0)
     assert len(after.pages) == 1
 
@@ -129,7 +125,7 @@ def test_a_page_the_placement_gave_too_tall_is_cut_again_into_room() -> None:
     cut = cut_of(prob, OPTS)
     placement = placed_from(cut, prob, OPTS)
     page = replace(placement.pages[0], bands=((16, 5000),))
-    tall = Placement((page,), placement.findings)
+    tall = Placements((page,), placement.findings)
     routes = routed_from(cut, prob, OPTS)
     cut2, after, _, _, found = widen(cut, tall, Round((), (), routes, ()), prob, OPTS)
     assert len(cut2.spec.pages[0].rows) > len(cut.spec.pages[0].rows)  # the recorded 4984 G window is refused: the rows split (R2000)
@@ -160,6 +156,22 @@ def test_the_extent_of_a_fan_block_holds_its_trunk_and_lanes() -> None:
     assert measured_of(cut, placement, routes, prob, OPTS).heights["fan:c:k1"] == 88
 
 
+def test_a_block_and_column_wrapped_over_pages_keep_their_tallest_span_not_the_last_pages() -> None:
+    prob = fan_legs()
+    cut = cut_of(prob, OPTS)
+    placement = placed_from(cut, prob, OPTS)
+    routes = routed_from(cut, prob, OPTS)
+    page = placement.pages[0]
+    keys = {b.id for lst in cut.blocks for b in lst.blocks} | {c.id for c in cut.flow.columns}
+    tall = replace(page, spans={k: (t, b + 40) if k in keys else (t, b) for k, (t, b) in page.spans.items()})
+    wrapped = replace(placement, pages=(tall, page))  # the tallest page comes first, the last page is shorter
+    two_cut = replace(cut, spec=replace(cut.spec, pages=(cut.spec.pages[0], cut.spec.pages[0])))
+    one = measured_of(cut, placement, routes, prob, OPTS)
+    two = measured_of(two_cut, wrapped, routes, prob, OPTS)
+    assert two.heights["fan:c:k1"] == one.heights["fan:c:k1"] + 40
+    assert any(two.columns[c.id] > one.columns[c.id] for c in cut.flow.columns)
+
+
 def test_widened_of_runs_the_pipeline_to_stage_7() -> None:
     placement, routes, found = widened_of(three_columns(), OPTS)
     assert placement.pages
@@ -171,7 +183,7 @@ def test_an_over_page_keeps_its_markers_and_a_cross_page_pair_both_ends() -> Non
     prob = PLANTS["page_wrapped_fan"]()
     cut = cut_of(prob, OPTS)
     placement = placed_from(cut, prob, OPTS)
-    tall = Placement((placement.pages[0], replace(placement.pages[1], bands=((16, 5000),))), placement.findings)
+    tall = Placements((placement.pages[0], replace(placement.pages[1], bands=((16, 5000),))), placement.findings)
     assert [f.page for f in overflows(tall, cut, prob, OPTS)] == [2]
     fixed = fixed_wires(tall, cut, prob, OPTS)
     assert sorted(m.page for m in placed_marks(cut, tall, prob, OPTS, fixed)[0]) == [1, 2]
@@ -253,7 +265,7 @@ def _wide_prob() -> PlacementProblem:
     return replace(prob, annexes=sets[0], wider=tuple(sets[1:]))
 
 
-def _pages_of(prob: PlacementProblem, count: int) -> Placement:
+def _pages_of(prob: PlacementProblem, count: int) -> Placements:
     placement = placed_from(cut_of(prob, OPTS), prob, OPTS)
     return replace(placement, pages=placement.pages * count)
 
@@ -289,7 +301,7 @@ def _grants_for(monkeypatch, rounds: int) -> int:
     placement = placed_from(cut, prob, OPTS)
     rnd = Round((), (), routed_from(cut, prob, OPTS), ())
     ran: list[int] = []
-    monkeypatch.setattr(widen_module, "roomed", lambda p, _asked, _room: replace(p) if len(ran) < rounds else p)
+    monkeypatch.setattr(widen_module, "roomed", lambda p, _asked, _step, _room: replace(p) if len(ran) < rounds else p)
     monkeypatch.setattr(widen_module, "_widened", lambda c, pl, *_: (ran.append(1), (c, pl, ()))[1])
     monkeypatch.setattr(widen_module, "route_round", lambda *_: rnd)
     widen(cut, placement, rnd, prob, OPTS)

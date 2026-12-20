@@ -3,8 +3,9 @@
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from fransys_author.errors import AuthorError
+from fransys_author.errors import AuthorError, AuthorTypeError
 from fransys_author.surface._runs import is_range
+from fransys_model.elecdef import ConductorMark
 
 if TYPE_CHECKING:
     from fransys_author.surface._strip import TerminalStrip
@@ -85,20 +86,27 @@ def bridge_ranges(strip: TerminalStrip, bridged: Bridged) -> None:
             strip._claim(*numbers)
 
 
-def rail_numbers(tag: str, count: int | None, bridged: Bridged, *, rail: bool) -> range | None:
-    """The terminal numbers `rail=True` flags: the one bridged group, else a lone terminal; `None` for no flag.
+def _check_mark(tag: str, rail: object) -> None:
+    if not isinstance(rail, ConductorMark):
+        msg = f"{tag}: rail= takes a conductor mark such as fr.L_PLUS, not {rail!r}"
+        raise AuthorTypeError(msg)
+
+
+def rail_numbers(tag: str, count: int | None, bridged: Bridged, *, rail: ConductorMark | None) -> range | None:
+    """The terminal numbers `rail=` flags: the one bridged group, else a lone terminal; `None` for no flag.
 
     Raises `AuthorError` when the call names no one group: several ranges, an unbridged
     group of more than one terminal, or a strip with no count.
     """
-    if not rail:
+    if rail is None:
         return None
+    _check_mark(tag, rail)
     if count is None:
-        msg = f"{tag}: rail=True flags the terminals by number, so give it a count"
+        msg = f"{tag}: rail= flags the terminals by number, so give it a count"
         raise AuthorError(msg)
     ranges = _ranges(tag, count, bridged)
     if len(ranges) > 1:
-        msg = f"{tag}: rail=True flags one group, and bridged names {len(ranges)} ranges: flag each group with run(..., rail=True)"
+        msg = f"{tag}: rail= flags one group, and bridged names {len(ranges)} ranges: flag each group with run(..., rail=...)"
         raise AuthorError(msg)
     if ranges:
         return range(ranges[0][0], ranges[0][1] + 1)

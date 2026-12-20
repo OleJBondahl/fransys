@@ -15,9 +15,9 @@ from fransys_model.derive.contact_entries import contact_entries
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import make_id
 from fransys_model.vocab import FunctionKind, OperatedBy, PartCategory
-from fransys_model.vocab.enums import PortBoundary
+from fransys_model.vocab.enums import TerminalBoundary
 from fransys_model.vocab.tables import functions
-from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, PortTemplate
+from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, TerminalTemplate
 
 CLOSED, OPEN = True, False
 
@@ -43,12 +43,12 @@ def _part(plant: Plant, key: str, operated: OperatedBy | None, kind: FunctionKin
     )
     names = sorted({n for a, b, _ in poles for n in (a, b)})
     pins = {
-        n: PortTemplate(
-            id=make_id(PortTemplate, (key, "fn", n)),
+        n: TerminalTemplate(
+            id=make_id(TerminalTemplate, (key, "fn", n)),
             key=(key, "fn", n),
             function=template.id,
             name=n,
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         )
         for n in names
     }
@@ -68,10 +68,10 @@ def _part(plant: Plant, key: str, operated: OperatedBy | None, kind: FunctionKin
 
 def _switch(plant, key, part, parent=None, *, wired=True):
     """An item of `part` with its one switch function and ports; wired to a bus when `wired`."""
-    item = plant.item(key, part=part.id, parent=parent)
+    item = plant.item(key, part=part.id, parent=parent, designation=key.upper())
     template = make_id(FunctionTemplate, (part.key[0], "fn"))
     function = plant.function(item, "fn", template=template, kind=FunctionKind.SWITCH)
-    for pin in (p for p in plant.records if isinstance(p, PortTemplate) and p.function == template):
+    for pin in (p for p in plant.records if isinstance(p, TerminalTemplate) and p.function == template):
         port = plant.port(function, pin.name, template=pin.id)
         if wired:
             plant.wire(port, plant.pin("bus", "bus", f"{key}-{pin.name}"), key=f"w-{key}-{pin.name}")
@@ -79,7 +79,7 @@ def _switch(plant, key, part, parent=None, *, wired=True):
 
 
 def _head(plant: Plant):
-    return plant.item("head", part=_part(plant, "head", OperatedBy.MUSHROOM, FunctionKind.GENERIC, []).id)
+    return plant.item("head", designation="Q1", part=_part(plant, "head", OperatedBy.MUSHROOM, FunctionKind.GENERIC, []).id)
 
 
 def _three_blocks(plant: Plant, wired=(True, True, True)):
@@ -129,7 +129,7 @@ def test_a_two_pole_switch_lists_each_pole_by_its_rest_and_is_a_group_of_one() -
 def test_a_switch_with_no_operator_and_a_contact_have_no_group() -> None:
     plant = Plant()
     sw = _switch(plant, "plain", _part(plant, "plain", None, FunctionKind.SWITCH, [("1", "2", CLOSED)]))
-    contact = plant.function(plant.item("k"), "no", kind=FunctionKind.CONTACT_MAKE)
+    contact = plant.function(plant.item("k", designation="K1"), "no", kind=FunctionKind.CONTACT_MAKE)
     model = plant.model()
     assert operating_item(model, sw) is None
     assert actuated_group(model, sw) == ()

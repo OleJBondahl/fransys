@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import fransys
-from fransys_el.ref_tints import REF_TINTS
 
 import fransys_layout
 from fransys_layout.core import Options
@@ -29,6 +28,7 @@ LEFT_OUT = {
     "tag_table",
     "marker_vertical",
     "marker_facing",
+    "marker_moved",
 }
 # The general `[layout]` keys the el conventions take: text values (R338 phase 2).
 GENERAL = {"step", "pad", "end_bias", "label"}
@@ -36,7 +36,12 @@ LAYOUT_VALUES = {
     "step": 8,
     "pad": 2,
     "end_bias": {"SUPPLY": -1, "GROUND": 1, "PE": 1},
-    "label": {"far_rung": False, "group": {"terminal": {"far_rung": True}}},
+    "label": {
+        "far_rung": False,
+        "beside_upright": False,
+        "group": {"terminal": {"far_rung": True}},
+        "special": {"point_text": {"beside_upright": True}},
+    },
     "margin": [16, 16],
     "wire_min": 8,
     "box_gap": 8,
@@ -47,7 +52,6 @@ LAYOUT_VALUES = {
     "min_fill": 0.25,
     "exact_order_limit": 12,
     "exact_order_nodes": 50000,
-    "tag_stagger": True,
     "card_edges": ["N", "S"],
     "w_tag": 1.0,
     "w_arrow": 0.5,
@@ -74,7 +78,6 @@ LAYOUT_VALUES = {
     "widen_rounds_limit": 50,
     "corner_order": ["TL", "BL", "TR", "BR"],
     "label_gap": 8,
-    "box_columns": True,
     "top_headroom_lanes": 3,
     "bottom_headroom_lanes": 1,
     "end_bias_weight": 3,
@@ -88,7 +91,16 @@ def test_layout_toml_holds_todays_values() -> None:
     path = Path(fransys_layout.__file__).parent / "layout.toml"
     assert tomllib.loads(path.read_text(encoding="utf-8")) == {
         "layout": LAYOUT_VALUES,
-        "profile": {"marker_padding": 2, "route_turn_penalty": 4, "route_crossing_penalty": 16},
+        "profile": {
+            "marker_padding": 2,
+            "route_turn_penalty": 4,
+            "route_crossing_penalty": 16,
+            "cable_end_row": 2,
+            "cable_box_least": 4,
+            "overview_row_gap": 3,
+            "overview_track_pitch": 2,
+            "page_pad": 2,
+        },
     }
 
 
@@ -102,11 +114,6 @@ def test_layout_toml_keys_are_options_fields() -> None:
     assert names - keys == LEFT_OUT
 
 
-def test_settings_toml_ref_tints_match_constants() -> None:
-    path = Path(fransys.__file__).parent / "settings.toml"
-    assert tomllib.loads(path.read_text(encoding="utf-8"))["look"] == {"ref_tints": list(REF_TINTS)}
-
-
 def _table(name: str) -> dict[str, Any]:
     """One table of the shipped `settings.toml`."""
     path = Path(fransys.__file__).parent / "settings.toml"
@@ -117,7 +124,6 @@ def test_reference_toml_holds_todays_values() -> None:
     expected = {
         "page_prefix": "p",
         "cell_sep": ":",
-        "width_sample": "/99.99",
     }
     assert _table("reference") == expected
 
@@ -135,11 +141,6 @@ def test_stub_toml_holds_todays_values() -> None:
 def test_wire_label_toml_holds_todays_values() -> None:
     expected = {"separator": " ", "show_ends": True}
     assert _table("wire_label") == expected
-
-
-def test_harness_toml_holds_todays_values() -> None:
-    expected = {"branch_sep": "."}
-    assert _table("harness") == expected
 
 
 def test_title_block_toml_holds_todays_values() -> None:
@@ -208,7 +209,6 @@ def test_words_toml_holds_todays_values() -> None:
         "side_b": "Side B",
         "wire_from": "from",
         "pin": "Pin",
-        "mate": "Mate",
         "designation": "Designation",
         "mpn": "MPN",
         "description": "Description",
@@ -251,7 +251,7 @@ def test_words_toml_holds_todays_values() -> None:
         "wire_label_list": "Wire label list",
         "designation_list": "Designation list",
         "cable_list": "Cable list",
-        "bom": "BOM",
+        "parts_list": "Parts list",
         "cabinet_schematic": "Cabinet schematic",
         "system": "System",
         "continued": "(cont.)",
@@ -295,6 +295,7 @@ def test_words_toml_holds_todays_values() -> None:
         "csv_external_ends": "side_b",
         "head_bridged_run": "Bridged run",
         "csv_bridged_run": "bridged_run",
+        "csv_feed_through": "feed_through",
         "csv_pin": "pin",
         "head_channel_name": "Channel name",
         "csv_channel_name": "channel_name",
@@ -317,6 +318,8 @@ def test_words_toml_holds_todays_values() -> None:
         "csv_count": "count",
         "head_designations": "Designations",
         "csv_designations": "designations",
+        "head_supplier_part_number": "Supplier part number",
+        "csv_supplier_part_number": "supplier_part_number",
         "head_from": "From",
         "head_to": "To",
         "csv_to": "to",
@@ -334,12 +337,9 @@ def test_words_toml_holds_todays_values() -> None:
         "csv_pincount": "pincount",
         "head_gender": "Gender",
         "csv_gender": "gender",
-        "head_mate_designation": "Mate designation",
-        "csv_mate_designation": "mate_designation",
         "csv_marking": "marking",
         "head_net": "Net",
         "csv_net": "net",
-        "csv_mate_port_designation": "mate_port_designation",
         "csv_ends": "ends",
         "head_core_count": "Core count",
         "csv_core_count": "core_count",
@@ -391,7 +391,7 @@ def test_lists_toml_holds_the_ruled_lists_and_pdf_columns() -> None:
             "from_label",
             "to_label",
         ],
-        "connectors": ["marking", "net", "mate_port_designation", "ends"],
+        "connectors": ["marking", "net", "ends"],
     }
 
 

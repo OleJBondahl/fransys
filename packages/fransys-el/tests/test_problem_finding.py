@@ -24,12 +24,12 @@ from fransys_model.vocab import functions, items
 
 def test_a_kit_without_the_cards_pick_names_the_cards_function() -> None:
     d = fr.design("demo_parts")
-    card = d.device("A1", None, pins=("CH01-", "CH02-"), external=True)
+    card = d.device("A1", None, terminals=("CH01-", "CH02-"), external=True)
     lamp = d.device("P1", "DEMO-LAMP-24")
     fr.series(card["CH01-"], lamp.lamp["1"], wire=(BU, 0.5))
     fr.series(card["CH02-"], lamp.lamp["2"], wire=(BU, 0.5))
     model = built(d).model
-    card_function = next(f for f in functions(model).values() if items(model)[f.item].tag == "A1")
+    card_function = next(f for f in functions(model).values() if getattr(items(model)[f.item].tag, "text", None) == "A1")
     kit = symbol_kit(model, LIBRARY)
     short: SymbolKit = frozendict({f: p for f, p in kit.items() if f != card_function.id})
     with pytest.raises(ProblemError) as raised:
@@ -77,7 +77,7 @@ def test_a_problem_error_text_names_the_designation_not_the_id() -> None:
     fr.series(k1.coil["A2"], k2.coil["A1"], wire=(BU, 0.75))
     fr.series(k1.coil["A1"], k2.coil["A2"], wire=(BU, 0.75))
     model = built(d).model
-    gone = next(f for f in functions(model).values() if items(model)[f.item].tag == "K2" and f.name == "coil")
+    gone = next(f for f in functions(model).values() if getattr(items(model)[f.item].tag, "text", None) == "K2" and f.name == "coil")
     kit = symbol_kit(model, LIBRARY)
     short: SymbolKit = frozendict({f: p for f, p in kit.items() if f != gone.id})
     with pytest.raises(ProblemError) as raised:

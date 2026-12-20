@@ -12,12 +12,12 @@ from derive_helpers import with_house
 from harness_board import build_harness_board
 
 from fransys_model.derive import (
+    assign,
     board_netlist,
     bom_lines,
     cable_rows,
     designation_list,
     harness_cables,
-    number,
     overview_graph,
     plc_channel_rows,
     terminal_rows,
@@ -72,7 +72,7 @@ def main() -> None:
         repr(board_netlist(harness, item_by_designation(harness, "JB1"))),
     )
     _write("harness_board.overview_graph.json", repr(overview_graph(harness)))
-    numbered, _ = number(with_house(harness))
+    numbered, _ = assign(with_house(harness))
     _write(
         "harness_board.harness_cables.wh1.json",
         repr(harness_cables(numbered, item_by_designation(numbered, "WH1"))),

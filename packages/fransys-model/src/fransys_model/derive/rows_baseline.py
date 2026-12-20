@@ -102,7 +102,7 @@ class BaselineMate:
 
 @value
 class BaselineNet:
-    """One `nets` entry: a `Net` with a member port on an item of the listed unit itself."""
+    """One `nets` entry: a `Node` with a member port on an item of the listed unit itself."""
 
     name: str | None
     net_class: str

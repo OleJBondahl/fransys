@@ -19,7 +19,7 @@ def test_ext_usage_counts_top_level_keys_per_kind_sorted_with_subjects_in_id_ord
     """One row per `(kind, key)`; nested keys are not walked; nothing in `ext` means no row."""
     plant = Plant()
     plant.item("clean", designation="K1")
-    made = [plant.item(key, designation=key.upper()) for key in ("i-a", "i-b", "i-c")]
+    made = [plant.item(key, designation=key.upper().replace("-", "")) for key in ("i-a", "i-b", "i-c")]
     more = [plant.item(f"i-{n}", designation=f"M{n}") for n in range(8)]
     for item_id in more:
         with_ext(plant, item_id, {"beta": "x"})
@@ -47,8 +47,6 @@ def test_ext_usage_counts_top_level_keys_per_kind_sorted_with_subjects_in_id_ord
 
 
 # -- schematic_functions and is_sole_unit_root (board-unit ruling, model-0041) --
-
-_BOARD_UNIT_FUNCTION_COUNT = 2  # the board's own edge connector plus the relay coil
 
 
 # -- effective_placement (model-0040) ------------------------------

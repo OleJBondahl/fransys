@@ -20,7 +20,7 @@ from ring_cases import bank_model, box_kit, built, channels_model
 from symdef import repeat
 
 from electrical_symbols import LIBRARY
-from fransys_layout.core import LONE_KINDS, PinRef, solve
+from fransys_layout.core import LONE_KINDS, PinRef, solve, stub_bundles
 from fransys_layout.core.geometry import marker_box
 from fransys_layout.drawing import struck_texts
 from fransys_model.derive import function_item, printed_tag
@@ -89,7 +89,7 @@ def _marking_slots(fixture):
         (s.key, slot, text)
         for d in fixture[4].values()
         for s in d.symbols
-        if s.key != "generic-box"
+        if s.key not in {"generic-box", "ground", "power-supply", "protective-earth"}  # a power symbol prints its rail's name
         for slot, text in s.slots
         if slot.startswith("marking.")
     )
@@ -157,7 +157,7 @@ def test_every_written_marker_is_drawn_with_its_text() -> None:
 
 def test_the_channels_23_page_draws_its_forty_three_marker_boxes(channels23) -> None:
     """Measured: channels 23 is the smallest with 2+ markers: 40 since its cut card sends the S columns that share a net
-    with the kept N ones to later pages, each joined by a tag pair (CROSS-HALF-TAGS): 17 numbered nets,
+    with the kept N ones to later pages, each joined by a tag pair (REFERENCE-PAIR): 17 numbered nets,
     no arrow (the R1266 cap on a twin point re-cuts the card), and 3 more since three planned stubs that no leg carries stay at their pins
     (layout-0527: K12, K13, K15). R1581: a pin with several undrawn conductors draws one box with a line each, so the count stays."""
     page = channels23
@@ -168,13 +168,13 @@ def test_the_channels_23_page_draws_its_forty_three_marker_boxes(channels23) -> 
 
 
 def test_a_marker_carries_the_tint_of_its_reference_number(fixture) -> None:
-    """`#n` takes tint `(n - 1) % 8` of `REF_TINTS`: both ends of a net share it (REF-COLOURS)."""
-    from fransys_el.ref_tints import REF_TINTS
+    """`#n` takes tint `(n - 1) % 8` of `[look] ref_tints`: both ends of a net share it (REF-COLOURS)."""
+    from conventions_fixtures import TINTS
 
     drawn = _drawn_markers(fixture)
     for s in drawn:
         number = int(dict(s.slots)["ref"].partition("-")[0].removeprefix("#"))
-        assert s.tint == REF_TINTS[(number - 1) % len(REF_TINTS)]
+        assert s.tint == TINTS[(number - 1) % len(TINTS)]
 
 
 def test_the_nets_of_the_channels_23_page_that_draw_markers_have_one_tint_each(channels23) -> None:
@@ -194,7 +194,7 @@ def test_a_stub_text_wider_than_the_plain_flag_gets_a_fitted_box_for_the_core_to
     kit = box_kit(model)
     problem, _ = build(model, kit, house(), LIBRARY)
     pins = [PinRef(s.id, p.id) for s in problem.symbols for p in s.pins]
-    boxes, _, _ = marker_boxes_value(model, kit, (None, LIBRARY), pins)
+    boxes, _, _ = marker_boxes_value(model, kit, (None, LIBRARY), pins, stub_bundles(problem))
     plain = boxes[None, "stub"].footprint
     assert any(b.footprint != plain for (pin, kind), b in boxes.items() if pin is not None and kind in LONE_KINDS)
 
@@ -233,8 +233,8 @@ def _fan_out(count=39, *, fresh=False):
     cabinet = d.location("CAB", "Cabinet")
     with d.group("G", "Group"):
         relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, count + 1)]
-        live = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=True)
-        zero = d.terminal_strip("X1", "DEMO-TB-2.5", count).run("0V", count, bridged=True, rail=True)
+        live = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=fr.L_PLUS)
+        zero = d.terminal_strip("X1", "DEMO-TB-2.5", count).run("0V", count, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     coils = [relay.coil["A2"] for relay in relays]
     for n, relay in enumerate(relays, 1):

@@ -13,6 +13,7 @@ import pickle
 import shutil
 import subprocess
 import time
+import warnings
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -27,8 +28,9 @@ ENV = "FRANSYS_BUILD_STORE"  # the store directory; `off` turns the store off
 ROOT = Path(__file__).resolve().parents[1]
 TREES = ("packages/*/src", "examples")  # the source trees; the corpus adds its own through `source_key(trees)` (placement_corpus.run)
 REGISTER_FILE = "register.jsonl"  # one line per ask of the run, appended by every worker (tests/_factory.py `_note_ask`)
-LAST_RUN = "shared-build-register-last.jsonl"  # the last run's lines; `shared-build-scout` reads them
+LAST_RUN = "shared-build-register-last.jsonl"  # the last run's lines
 WAIT_SECONDS = 900  # a lock older than this is a dead builder: raise, never build beside it
+STORE_PREFIX = "build-store-"  # the run's store directory is `<prefix><pid>` under `.fransys/`
 
 _MADE: list[Path] = []  # the directory this process made
 
@@ -144,12 +146,43 @@ def stored(key: str, make: Callable[[], Obj], where: Path | None = None, *, labe
     return load(path)
 
 
+def _alive(pid: int) -> bool:
+    """Whether PID names a live process; another user's live process counts as alive."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
+def _remove(where: Path) -> None:
+    """Delete WHERE; one that cannot go is named in a warning with its fix, and the run goes on."""
+    try:
+        shutil.rmtree(where)
+    except OSError as error:
+        msg = f"could not remove the build store {where}: {error}; remove it by hand: `just scratch-rm --apply {where}`"
+        warnings.warn(msg, RuntimeWarning, stacklevel=2)
+
+
+def reap(root: Path) -> None:
+    """Delete the store directories under ROOT whose process is gone: a crash or a kill skips pytest_unconfigure."""
+    for where in root.glob(f"{STORE_PREFIX}*"):
+        pid = where.name.removeprefix(STORE_PREFIX)
+        if pid.isdigit() and not _alive(int(pid)):
+            _remove(where)
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """Plugin: the controller (or a lone process) makes the run's store directory; workers inherit it."""
     if os.environ.get(ENV) or hasattr(config, "workerinput"):
         return
-    where = config.rootpath / ".fransys" / f"build-store-{os.getpid()}"
-    where.mkdir(parents=True)
+    reap(config.rootpath / ".fransys")
+    where = config.rootpath / ".fransys" / f"{STORE_PREFIX}{os.getpid()}"
+    if where.exists():  # our own pid names no store of ours yet: a dead process's leftover
+        _remove(where)
+    where.mkdir(parents=True, exist_ok=True)
     os.environ[ENV] = str(where)
     _MADE.append(where)
 
@@ -159,6 +192,6 @@ def pytest_unconfigure() -> None:
     for where in _MADE:
         if (asked := where / REGISTER_FILE).exists():
             shutil.copy(asked, where.parent / LAST_RUN)
-        shutil.rmtree(where, ignore_errors=True)
+        _remove(where)
         os.environ.pop(ENV, None)
     _MADE.clear()

@@ -16,9 +16,9 @@ from fransys_model.derive.power import drawn_conductors, is_rail_terminal, port_
 from fransys_model.derive.structure import schematic_functions
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab.enums import PowerKind
-from fransys_model.vocab.tables import conductors, functions, nets, ports
+from fransys_model.vocab.tables import conductors, functions, nodes, terminals
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Function, Port
+lazy from fransys_model.vocab.core import Function, Terminal
 
 __all__ = ["boundary_rail_wires", "connected_ports"]
 
@@ -29,16 +29,16 @@ def _undrawn(model: Model, drawn: frozenset[Id[Function]]) -> frozenset[Id[Funct
     return frozenset(f for f in drawn if function_role(model, f).terminal and is_rail_terminal(model, table[f].item))
 
 
-def _live(model: Model, port: Id[Port]) -> bool:
+def _live(model: Model, port: Id[Terminal]) -> bool:
     return port_power_kind(model, port) is not PowerKind.NONE
 
 
-def _rail_ends(model: Model, conductor: Conductor, sets: tuple[frozenset[Id[Function]], frozenset[Id[Function]]]) -> frozenset[Id[Port]] | None:
+def _rail_ends(model: Model, conductor: Conductor, sets: tuple[frozenset[Id[Function]], frozenset[Id[Function]]]) -> frozenset[Id[Terminal]] | None:
     """The drawn ends of a rail wire, `None` when the conductor is no rail wire."""
     specs, undrawn = sets
     strips = terminal_items(model)
     ends = (conductor.a, conductor.b)
-    function = [ports(model)[p].function for p in ends]
+    function = [terminals(model)[p].function for p in ends]
     pins = {f for f in specs if functions(model)[f].item not in strips}
     if not any(f in undrawn for f in function):
         is_wire = all(f in pins and _live(model, p) for f, p in zip(function, ends, strict=True))
@@ -56,17 +56,17 @@ def _wires(model: Model) -> tuple[Conductor, ...]:
     return tuple(c for c in conductors(model).values() if c.id in drawn)
 
 
-def _stand_ends(model: Model, specs: frozenset[Id[Function]]) -> frozenset[Id[Port]]:
+def _stand_ends(model: Model, specs: frozenset[Id[Function]]) -> frozenset[Id[Terminal]]:
     """The pins of drawn parts that stand their potential's symbol: each is connected by its stand."""
     strips, table = terminal_items(model), functions(model)
     return frozenset(
-        p for p, record in ports(model).items() if record.function in specs and table[record.function].item not in strips and _live(model, p)
+        p for p, record in terminals(model).items() if record.function in specs and table[record.function].item not in strips and _live(model, p)
     )
 
 
-def _split(model: Model, sets: tuple[frozenset[Id[Function]], frozenset[Id[Function]]]) -> tuple[set[Id[Port]], list[Conductor]]:
+def _split(model: Model, sets: tuple[frozenset[Id[Function]], frozenset[Id[Function]]]) -> tuple[set[Id[Terminal]], list[Conductor]]:
     """The rail ends (rail wires and stands) and the conductors left as connections."""
-    rail: set[Id[Port]] = set()
+    rail: set[Id[Terminal]] = set()
     kept: list[Conductor] = []
     for conductor in _wires(model):
         found = None if conductor.id in boundary_rail_wires(model) else _rail_ends(model, conductor, sets)
@@ -77,11 +77,11 @@ def _split(model: Model, sets: tuple[frozenset[Id[Function]], frozenset[Id[Funct
     return rail | _stand_ends(model, sets[0]), kept
 
 
-def _group_ends(model: Model, undrawn: frozenset[Id[Function]], rail: set[Id[Port]]) -> set[Id[Port]]:
+def _group_ends(model: Model, undrawn: frozenset[Id[Function]], rail: set[Id[Terminal]]) -> set[Id[Terminal]]:
     """The kept net groups' ports, less removed rail terminals and rail ends."""
-    found: set[Id[Port]] = set()
-    for net in nets(model).values():
-        left = [p for p in net.ports if ports(model)[p].function not in undrawn and p not in rail]
+    found: set[Id[Terminal]] = set()
+    for net in nodes(model).values():
+        left = [p for p in net.ports if terminals(model)[p].function not in undrawn and p not in rail]
         whole = len(left) == len(net.ports)
         held = list(net.ports) if whole else left
         if whole or len(held) > 1:
@@ -107,14 +107,14 @@ def boundary_rail_wires(model: Model) -> frozenset[Id[Conductor]]:
     return frozenset(
         c.id
         for c in _wires(model)
-        if any(ports(model)[p].function in edge for p in (c.a, c.b))
+        if any(terminals(model)[p].function in edge for p in (c.a, c.b))
         and crosses_unit(model, *(item_of_port(model, p) for p in (c.a, c.b)))
         and _rail_ends(model, c, sets) is not None
     )
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def connected_ports(model: Model) -> frozenset[Id[Port]]:
+def connected_ports(model: Model) -> frozenset[Id[Terminal]]:
     """Every port a kept connection or net group ends on, a stranded end, or a rail end.
 
     A net group loses the ports of removed rail terminals and rail ends first.

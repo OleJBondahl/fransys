@@ -1,17 +1,10 @@
 """One page model of space (layout-0083): the three edge predicates over a page's shapes."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from fransys_layout.geometry import (
-    Box,
-    Direction,
-    Point,
-    contains,
-    meets,
-    port_exit,
-)
-from fransys_model.kernel import Id, value
+from fransys_layout.geometry import Direction, Point, meets
+lazy from fransys_layout.core.values import Box
 
 from .cell_index import CellIndex
 
@@ -41,61 +34,6 @@ class Run:
     to_y: int
 
 
-@dataclass(frozen=True, slots=True)
-class Lane:
-    """A port's exit: the port's end, and the extent of the wire that leaves through a box."""
-
-    end: End
-    extent: Box
-
-    @property
-    def run(self) -> Run:
-        """The extent as a `Run`: the extent has no width, so it is a run of its own."""
-        one = self.extent
-        return Run(x=one.x, y=one.y, to_x=one.x + one.width, to_y=one.y + one.height)
-
-
-@dataclass(frozen=True, slots=True)
-class Obstacle:
-    """A box no step may touch, with the endpoint lanes it is not allowed to block."""
-
-    box: Box
-    lanes: tuple[Lane, ...]
-
-
-@value
-class Shape:
-    """A placed box and the handle whose own lane may cross it.
-
-    A `net` marks ink that no wire of that physical net keeps off (layout-0243).
-    """
-
-    owner: Id[Any] | None
-    box: Box
-    net: Id[Any] | None = None
-
-
-def span(one: Point, other: Point) -> Box:
-    """The box two points span: a segment when they share a coordinate."""
-    return Box(
-        x=min(one.x, other.x),
-        y=min(one.y, other.y),
-        width=abs(one.x - other.x),
-        height=abs(one.y - other.y),
-    )
-
-
-def lane(end: End, box: Box) -> Lane:
-    """The wire lane of `end` through `box`, the box its port leaves through."""
-    far = {
-        Direction.N: Point(x=end.at.x, y=box.y),
-        Direction.S: Point(x=end.at.x, y=box.y + box.height),
-        Direction.W: Point(x=box.x, y=end.at.y),
-        Direction.E: Point(x=box.x + box.width, y=end.at.y),
-    }[end.facing]
-    return Lane(end=end, extent=span(end.at, port_exit(far, end.facing)))
-
-
 def run_of(first: Point, second: Point) -> Run:
     """The run between two points that share exactly one coordinate."""
     return Run(
@@ -106,27 +44,24 @@ def run_of(first: Point, second: Point) -> Run:
     )
 
 
-def obstacle_index(obstacles: Iterable[Obstacle]) -> CellIndex[Obstacle]:
-    """The obstacles keyed by the wiring-grid cells their boxes meet, for `step_admitted`."""
-    return CellIndex((one.box, one) for one in obstacles)
+def obstacle_index(obstacles: Iterable[Box]) -> CellIndex[Box]:
+    """The obstacle boxes keyed by the wiring-grid cells they meet, for `step_admitted`."""
+    return CellIndex((one, one) for one in obstacles)
 
 
-def step_admitted(first: Cell, second: Cell, obstacles: CellIndex[Obstacle], ends: frozenset[Cell]) -> bool:
-    """A route step admitted closed: no obstacle touches it, but at an end cell or on a lane."""
-    for obstacle in obstacles.meeting(first[0], first[1], second[0], second[1]):
-        if _touches(obstacle.box, first, second, ends) and not _in_a_lane(obstacle, first, second):
-            return False
-    return True
+def step_admitted(first: Cell, second: Cell, obstacles: CellIndex[Box], ends: frozenset[Cell]) -> bool:
+    """A route step admitted closed: no obstacle box touches it, but at an end cell."""
+    return not any(_touches(box, first, second, ends) for box in obstacles.meeting(first[0], first[1], second[0], second[1]))
 
 
 def crosses(box: Box, run: Run) -> bool:
     """An interior crossing: `run` passes through the interior of `box`, both axes strict."""
-    return meets((run.x, run.to_x), (box.x, box.x + box.width), closed=False) and meets((run.y, run.to_y), (box.y, box.y + box.height), closed=False)
+    return meets((run.x, run.to_x), (box.x, box.x + box.w), closed=False) and meets((run.y, run.to_y), (box.y, box.y + box.h), closed=False)
 
 
 def runs_along(box: Box, run: Run) -> bool:
     """Whether `run` lies on a side of `box` for a positive length; a crossing does not."""
-    right, bottom = box.x + box.width, box.y + box.height
+    right, bottom = box.x + box.w, box.y + box.h
     if run.x == run.to_x and run.x in (box.x, right):
         return min(run.to_y, bottom) > max(run.y, box.y)
     if run.y == run.to_y and run.y in (box.y, bottom):
@@ -134,22 +69,16 @@ def runs_along(box: Box, run: Run) -> bool:
     return False
 
 
-def _in_a_lane(obstacle: Obstacle, first: Cell, second: Cell) -> bool:
-    """Whether the step lies wholly inside one of the obstacle's lanes."""
-    step = span(Point(x=first[0], y=first[1]), Point(x=second[0], y=second[1]))
-    return any(contains(one.extent, step) for one in obstacle.lanes)
-
-
 def _touches(box: Box, first: Cell, second: Cell, ends: frozenset[Cell]) -> bool:
     """Whether the closed `box` meets the step, with an end that is an endpoint left out."""
     open_ends = (first in ends, second in ends)
     if first[0] == second[0]:
-        if not box.x <= first[0] <= box.x + box.width:
+        if not box.x <= first[0] <= box.x + box.w:
             return False
-        return _meets((first[1], second[1]), open_ends, box.y, box.y + box.height)
-    if not box.y <= first[1] <= box.y + box.height:
+        return _meets((first[1], second[1]), open_ends, box.y, box.y + box.h)
+    if not box.y <= first[1] <= box.y + box.h:
         return False
-    return _meets((first[0], second[0]), open_ends, box.x, box.x + box.width)
+    return _meets((first[0], second[0]), open_ends, box.x, box.x + box.w)
 
 
 def _meets(reach: tuple[int, int], open_ends: tuple[bool, bool], low: int, high: int) -> bool:

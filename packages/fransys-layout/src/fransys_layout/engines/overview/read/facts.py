@@ -15,7 +15,7 @@ from fransys_layout.engines.overview.sheet_values import DiagramFacts
 from fransys_layout.engines.overview.sizes import TEXT_PAD, marker_reach, measured_box, measured_line
 from fransys_layout.geometry import WIRING_GRID, text_width_g
 from fransys_layout.symbols import text_room_on
-from fransys_model.layout.tables import sheet_format_of, tuning_of
+from fransys_model.layout import sheet_format_of, tuning_of
 lazy from fransys_model.kernel import Id, Model
 
 if TYPE_CHECKING:
@@ -51,6 +51,9 @@ def view_facts(
         text_height=height,
         turn_penalty=tuning.route_turn_penalty,
         crossing_penalty=tuning.route_crossing_penalty,
+        row_gap=tuning.overview_row_gap * WIRING_GRID,
+        track_pitch=tuning.overview_track_pitch * WIRING_GRID,
+        page_pad=tuning.page_pad * WIRING_GRID,
         width=NO_SHEET,
         height=NO_SHEET,
         column=column,

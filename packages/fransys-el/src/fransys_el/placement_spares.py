@@ -1,4 +1,4 @@
-"""A spare terminal: a terminal none of whose nets has a second end (R356, SPARE-TERMINALS)."""
+"""A spare terminal: a terminal none of whose nets has a second end (R356, LEFT-OUT-LISTED)."""
 
 from typing import TYPE_CHECKING
 
@@ -10,14 +10,14 @@ from .placement_skips import SPARE_TERMINAL
 if TYPE_CHECKING:
     from fransys_layout.core import PinRef
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
     from .placement_kit import PickKey, SymbolKit
 
 __all__ = ["earthed_or_hidden_symbols", "spare_leads"]
 
 
-def earthed_or_hidden_symbols(model: Model, pins: frozendict[Id[Port], PinRef]) -> frozenset[str]:
+def earthed_or_hidden_symbols(model: Model, pins: frozendict[Id[Terminal], PinRef]) -> frozenset[str]:
     """The symbols with a pin `d.earth` lists or whose wire `hide_pe` leaves out: connected though not drawn so (R5044, R5046)."""
     return frozenset(pin.sym for port, pin in pins.items() if is_earthed_or_hidden(model, port))
 
@@ -26,7 +26,7 @@ def spare_leads(
     model: Model,
     kit: SymbolKit,
     ids: frozendict[PickKey, str],
-    pins: frozendict[Id[Port], PinRef],
+    pins: frozendict[Id[Terminal], PinRef],
     connected: frozenset[str],
 ) -> frozendict[PickKey, str]:
     """Each kit key left off the page, with its reason (R356, R364).
@@ -44,7 +44,7 @@ def spare_leads(
     return frozendict(out)
 
 
-def _wired_symbols(model: Model, pins: frozendict[Id[Port], PinRef]) -> frozenset[str]:
+def _wired_symbols(model: Model, pins: frozendict[Id[Terminal], PinRef]) -> frozenset[str]:
     """The symbols a drawn wire reaches past."""
     met: set[str] = set()  # a symbol with a net that reaches past it
     for ports in (net.ports for net in drawn_physical_nets(model)):  # a bridge is no wire (R705)

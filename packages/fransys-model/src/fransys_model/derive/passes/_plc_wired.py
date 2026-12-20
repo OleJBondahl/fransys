@@ -16,22 +16,17 @@ from fransys_model.derive.facts.plc_wiring import (
     requested_signal,
     wired_functions,
 )
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import boundary, standalone
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.lookups import unit_chain
-from fransys_model.vocab.tables import items
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab.core import Function, Port, Unit
+    from fransys_model.vocab.core import Function, Terminal
     from fransys_model.vocab.facets.plc import PlcChannelFacet, PlcRequestFacet
-
-
-def unit_of(model: Model, function: Function) -> Id[Unit] | None:
-    """The unit that owns `function`: its item's `Item.unit` (`None` is the top level)."""
-    return items(model)[function.item].unit
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -72,9 +67,9 @@ class _Wiring:
     """The lookups one run reads: the net walk, the serving order and the direct conductors."""
 
     model: Model
-    by_function: Mapping[Id[Function], tuple[Id[Port], ...]]
-    channel_owner: Mapping[Id[Port], Id[Function]]
-    request_owner: Mapping[Id[Port], Id[Function]]
+    by_function: Mapping[Id[Function], tuple[Id[Terminal], ...]]
+    channel_owner: Mapping[Id[Terminal], Id[Function]]
+    request_owner: Mapping[Id[Terminal], Id[Function]]
     ranked: Mapping[Id[Function], tuple[int, PlcChannelFacet]]
     neighbours: Mapping[Id[Function], frozenset[Id[Function]]]
 
@@ -165,7 +160,7 @@ def reaches_open_boundary(model: Model, function: Function) -> bool:
     A standalone unit has an open outside, so a request wired out through it is served: no error.
     A boundary function wired to nothing else does not reach one; the top level has no boundary.
     """
-    home = unit_of(model, function)
+    home = item_unit(model, function.item)
     if home is None:
         return False
     by_function = build_indexes(model).ports_by_function

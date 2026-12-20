@@ -36,6 +36,8 @@ def test_a_two_lane_column_taller_than_the_page_is_cut_into_columns() -> None:
         ),
         flow,
         core_options(marker_boxes=MARKERS),
+        prob.symbols,
+        ("row_group", "net"),
     )
     result = cut_pages(
         lists,

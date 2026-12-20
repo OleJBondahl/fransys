@@ -1,34 +1,34 @@
-"""The ports each scope collects per net key; the draft gets each `Net` on hand-over (model-0236)."""
+"""The ports each scope collects per net key; the draft gets each `Node` on hand-over (model-0236)."""
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from fransys_model.kernel import make_id
-from fransys_model.vocab import Net
+from fransys_model.vocab import Node
 
 from ._earth_net import earth_net
 from .errors import AuthorError
 
 if TYPE_CHECKING:
     from fransys_model.kernel import AuthoringKey, Draft, Id, Origin
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
 _WITH_NET = "a PE net beside fr.earth in one scope: fr.earth is the scope's one PE net, so join every PE pin with fr.earth"
 
 
 class _Entry:
-    """One net: its prototype `Net` (no ports), its ports in call order without repeats, and the origin of its first call."""
+    """One net: its prototype `Node` (no ports), its ports in call order without repeats, and the origin of its first call."""
 
-    def __init__(self, proto: Net, origin: Origin, *, earth: bool) -> None:
+    def __init__(self, proto: Node, origin: Origin, *, earth: bool) -> None:
         self.proto = proto
         self.origin = origin
         self.earth = earth
-        self.ports: dict[Id[Port], None] = {}
+        self.ports: dict[Id[Terminal], None] = {}
         self.written = False
 
 
-class Nets:
-    """Per net key, the ports of every `net=` of a series and `fr.earth` naming it: one `Net`, built when the draft is given out.
+class Nodes:
+    """Per net key, the ports of every `node=` of a series and `fr.earth` naming it: one `Node`, built when the draft is given out.
 
     A later call that adds a pin to a given-out net, or any `fr.earth`, would be lost, so it raises.
     A scope's `PE` net comes from `fr.earth` or is declared, never both.
@@ -41,8 +41,8 @@ class Nets:
 
     def collect(
         self,
-        proto: Net,
-        ports: tuple[Id[Port], ...],
+        proto: Node,
+        ports: tuple[Id[Terminal], ...],
         origin: Origin,
         *,
         earth: bool = False,
@@ -70,13 +70,13 @@ class Nets:
         if key in self._entries:
             raise AuthorError(_WITH_NET)
 
-    def earth(self, key: AuthoringKey, ports: tuple[Id[Port], ...], origin: Origin, draft: Draft) -> None:
+    def earth(self, key: AuthoringKey, ports: tuple[Id[Terminal], ...], origin: Origin, draft: Draft) -> None:
         """Add `fr.earth` ports to the scope's PE net `key`; raises when a PE net was declared in the scope."""
-        if key not in self._entries and draft.record_of(make_id(Net, key)) is not None:
+        if key not in self._entries and draft.record_of(make_id(Node, key)) is not None:
             raise AuthorError(_WITH_NET)
         self.collect(earth_net(key, ()), ports, origin, earth=True)
 
-    def nets(self) -> tuple[tuple[Net, Origin], ...]:
+    def nodes(self) -> tuple[tuple[Node, Origin], ...]:
         """Each net with the origin of its first call, its id fixed when its first call made it; closes the set."""
         self.closed = True
         found = []

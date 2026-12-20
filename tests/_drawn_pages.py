@@ -13,7 +13,7 @@ lazy from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText
 if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
 
-__all__ = ["drawn_pages", "markers_in", "note", "reads_tag", "ref_texts", "tag_texts"]
+__all__ = ["drawn_pages", "markers_in", "note", "printed_by", "reads_tag", "ref_texts", "tag_texts"]
 
 RUN_TAG_REACH = 16  # G: a run's tag may stand this far right of the first point of its run (a tag above or below it)
 
@@ -76,3 +76,8 @@ def reads_tag(sym: DrawnSymbol, drawing: Drawing, tag: str) -> bool:
     """Whether `sym` prints `tag`: its nearest TAG text reads it, or (a strip terminal `-X1:2`) its own point text stands under the run tag `-X1`."""
     near = _nearest(sym, [t for t in drawing.texts if t.kind == "TAG" and t.text[:2] == tag[:2]])
     return (near is not None and near.text == tag) or any(t.owner == sym.id for t in tag_texts(drawing, tag))
+
+
+def printed_by(model: Model, key: str) -> list[tuple[str, ...]]:
+    """The marking texts of each drawn symbol of `key`, read from the pages; `()` for a symbol that prints none (R5530)."""
+    return [tuple(t for slot, t in s.slots if slot.startswith("marking.")) for d in drawn_pages(model).values() for s in d.symbols if s.key == key]

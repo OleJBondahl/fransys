@@ -12,17 +12,18 @@ from .cut_account_check import end_carriers, unaccounted
 from .fallback import announced, handed
 from .order import order_blocks
 from .outline import framed
-from .outputs import CoreLayout
+from .outputs import CoreLayout, Marker, Placements, Routes
 from .place import place_pages
 from .route_loop import route_round
 from .row_measure import row_measures
 from .solve_steps import annotate, scored
 from .topology import build_flow
 from .topology_elements import netted_pins
-from .widen import widen
+from .values import PinRef
+from .widen import HOST_KEYS, widen
 
 if TYPE_CHECKING:
-    from .values import Options, PinRef, PlacementProblem
+    from .values import Options, PlacementProblem
 
 __all__ = ("solve",)
 
@@ -73,7 +74,7 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
     """
     problem = framed(reserved(problem), options)
     flow = build_flow(problem, options)
-    lists = order_blocks(assign_blocks(flow, problem, options), flow, options)
+    lists = order_blocks(assign_blocks(flow, problem, options), flow, options, problem.symbols, HOST_KEYS)
     cut = cut_pages(lists, flow, problem, options)
     placement = place_pages(cut, problem, options)
     cut, placement, rnd, problem, over = widen(cut, placement, route_round(cut, placement, problem, options), problem, options)
@@ -97,7 +98,7 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
         routes,
         notes,
         (*cut.spec.reference_plan, *rnd.refs),
-        _wired(problem),
+        _wired(problem, placement, routes, markers),
         None,
         found,
         row_measures(placement, cut, problem, options),
@@ -106,6 +107,16 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
     return scored(layout, problem, cut.flow)
 
 
-def _wired(problem: PlacementProblem) -> frozenset[tuple[PinRef, str]]:
-    """Each pin a lead or a wire reaches, with its net: a pin that only an anchored lead reaches has the empty net."""
-    return frozenset({**{a.pin: "" for a in problem.anchors}, **netted_pins(problem)}.items())
+def _wired(problem: PlacementProblem, placement: Placements, routes: Routes, markers: tuple[Marker, ...]) -> frozenset[tuple[PinRef, str]]:
+    """Each pin a wire, a marker or an anchored lead reaches, with its net: an anchored lead alone gives the empty net (V1)."""
+    nets = netted_pins(problem)
+    reached = {*(p for r in routes.pages for piece in r.pieces for p in piece), *(m.end for m in markers)}
+    ends = {(r.page, w.net, xy) for r in routes.pages for w in r.wires for xy in (w.points[0], w.points[-1])}
+    reached |= {
+        ref
+        for pg in placement.pages
+        for p in pg.placed
+        for q in p.pin_xy
+        if (ref := PinRef(p.sym, q.pin)) in nets and (pg.page, nets[ref], (q.x, q.y)) in ends
+    }
+    return frozenset({**{a.pin: "" for a in problem.anchors}, **{p: n for p, n in nets.items() if p in reached}}.items())

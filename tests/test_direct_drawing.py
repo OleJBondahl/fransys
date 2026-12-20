@@ -1,4 +1,4 @@
-"""The page Drawings built straight from the CoreLayout (FLIP-NOW F7, el-0039). (known: DRAWING_SHORTS_NETS KI-417)
+"""The page Drawings built straight from the CoreLayout (FLIP-NOW F7, el-0039). (known: DRAWING_SHORTS_NODES KI-417)
 
 Checked on the demo skid, the corpus DI panel (10 channels), remote IO (several sets, each with a
 page 1) and an eight-starter motor feeder (cross-page markers and links): the pages come in print

@@ -1,0 +1,13 @@
+schema = 2
+
+[part]
+description = "Cable, 2 twisted pairs, 0.5 mm2, not screened"
+category = "cable"
+class_code = "W"
+
+[cable_product]
+core_count = 4
+core_colours = ["WH", "BN", "GN", "YE"]
+cross_section_mm2 = "0.5"
+shielded = false
+pairs = [{ cores = [1, 2] }, { cores = [3, 4] }]

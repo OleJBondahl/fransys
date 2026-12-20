@@ -10,14 +10,14 @@ from typing import Any
 from library_records import freeze
 
 from fransys_model.kernel import Draft, Id, Model, Origin, make_id
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.aspects import AspectNode, Placement
-from fransys_model.vocab.connectivity import Conductor, Mate, Net
-from fransys_model.vocab.core import Function, Item, Port, Unit, UnitRelease
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary
+from fransys_model.vocab.connectivity import Conductor, Mate, Node
+from fransys_model.vocab.core import Function, Item, Terminal, Unit, UnitRelease
+from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PartCategory, TerminalBoundary
 from fransys_model.vocab.facets.pcb import PcbFacet
 from fransys_model.vocab.revision import Revision
-from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, PortTemplate
+from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, TerminalTemplate
 from fransys_model.vocab.units import Boundary, UnusedBoundary
 lazy from fransys_model.elecdef import LinkKind
 
@@ -57,7 +57,7 @@ class Plant:
             part=part,
             parent=parent,
             position=None,
-            tag=designation,
+            tag=None if designation is None else level_of(Aspect.PRODUCT, designation),
             description=description,
             installed=installed,
             unit=unit,
@@ -99,7 +99,7 @@ class Plant:
     ) -> Id[Unit]:
         """Add a unit keyed `(key,)`, an instance of the release `(name, version, revision)`."""
         release = self.release(name, revision, interface, version)
-        unit = Unit(id=make_id(Unit, (key,)), key=(key,), release=release, parent=parent, tag=tag)
+        unit = Unit(id=make_id(Unit, (key,)), key=(key,), release=release, parent=parent, tag=None if tag is None else level_of(Aspect.PRODUCT, tag))
         self.add(unit)
         return unit.id
 
@@ -172,24 +172,24 @@ class Plant:
         function: Id[Function],
         name: str,
         *,
-        template: Id[PortTemplate] | None = None,
+        template: Id[TerminalTemplate] | None = None,
         marking: str | None = None,
-    ) -> Id[Port]:
+    ) -> Id[Terminal]:
         """Add a generic port called `name`."""
         key = (*self._key_of(function), name)
-        port = Port(
-            id=make_id(Port, key),
+        port = Terminal(
+            id=make_id(Terminal, key),
             key=key,
             function=function,
             template=template,
             name=name,
             marking=marking,
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         )
         self.add(port)
         return port.id
 
-    def pin(self, item: str, function: str, port: str) -> Id[Port]:
+    def pin(self, item: str, function: str, port: str) -> Id[Terminal]:
         """A port by three names, making the item and function on first use."""
         item_id = make_id(Item, (item,))
         if not self.has(item_id):
@@ -197,7 +197,7 @@ class Plant:
         function_id = make_id(Function, (item, function))
         if not self.has(function_id):
             self.function(item_id, function)
-        port_id = make_id(Port, (item, function, port))
+        port_id = make_id(Terminal, (item, function, port))
         if not self.has(port_id):
             self.port(function_id, port)
         return port_id
@@ -209,8 +209,8 @@ class Plant:
 
     def wire(
         self,
-        a: Id[Port],
-        b: Id[Port],
+        a: Id[Terminal],
+        b: Id[Terminal],
         *,
         key: str,
         kind: ConductorKind = ConductorKind.WIRE,
@@ -227,7 +227,7 @@ class Plant:
         self.add(conductor)
         return conductor.id
 
-    def core(self, a: Id[Port], b: Id[Port], *, key: str, carrier: Id[Item]) -> Id[Conductor]:
+    def core(self, a: Id[Terminal], b: Id[Terminal], *, key: str, carrier: Id[Item]) -> Id[Conductor]:
         """Add a core conductor carried by the cable item `carrier`."""
         conductor = Conductor(
             id=make_id(Conductor, (key,)),
@@ -243,15 +243,15 @@ class Plant:
     def net(
         self,
         key: str,
-        ports: tuple[Id[Port], ...],
+        ports: tuple[Id[Terminal], ...],
         *,
         potential: str | None = None,
         name: str | None = None,
         net_class: NetClass = NetClass.GENERIC,
-    ) -> Id[Net]:
+    ) -> Id[Node]:
         """Add a declared net."""
-        net = Net(
-            id=make_id(Net, (key,)),
+        net = Node(
+            id=make_id(Node, (key,)),
             key=(key,),
             name=name,
             net_class=net_class,
@@ -279,7 +279,7 @@ class Plant:
         self.add(unused)
         return unused.id
 
-    def relay_part(self) -> tuple[Part, FunctionTemplate, PortTemplate, PortTemplate]:
+    def relay_part(self) -> tuple[Part, FunctionTemplate, TerminalTemplate, TerminalTemplate]:
         """Add a part with one function template of two ports; the caller adds links."""
         part = Part(
             id=make_id(Part, ("relay",)),
@@ -298,19 +298,19 @@ class Plant:
             kind=FunctionKind.GENERIC,
         )
         pins = tuple(
-            PortTemplate(
-                id=make_id(PortTemplate, ("relay", "fn", name)),
+            TerminalTemplate(
+                id=make_id(TerminalTemplate, ("relay", "fn", name)),
                 key=("relay", "fn", name),
                 function=template.id,
                 name=name,
-                boundary=PortBoundary.GENERIC,
+                boundary=TerminalBoundary.GENERIC,
             )
             for name in ("1", "2")
         )
         self.add(part, template, *pins)
         return part, template, pins[0], pins[1]
 
-    def link(self, a: PortTemplate, b: PortTemplate, kind: LinkKind, *, key: str = "link") -> InternalLink:
+    def link(self, a: TerminalTemplate, b: TerminalTemplate, kind: LinkKind, *, key: str = "link") -> InternalLink:
         """Add an internal link between two port templates."""
         link = InternalLink(id=make_id(InternalLink, (key,)), key=(key,), a=a.id, b=b.id, kind=kind)
         self.add(link)
@@ -353,7 +353,11 @@ class Plant:
         """A LOCATION node, added on first use."""
         node_id = make_id(AspectNode, (key,))
         if not self.has(node_id):
-            self.add(AspectNode(id=node_id, key=(key,), aspect=Aspect.LOCATION, parent=None, label=label, description="Invented"))
+            self.add(
+                AspectNode(
+                    id=node_id, key=(key,), aspect=Aspect.LOCATION, parent=None, label=level_of(Aspect.LOCATION, label), description="Invented"
+                )
+            )
         return node_id
 
     def place(self, item: Id[Item], node: Id[AspectNode]) -> None:

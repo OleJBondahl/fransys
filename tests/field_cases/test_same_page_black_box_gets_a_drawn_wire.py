@@ -1,6 +1,6 @@
 """Field case: a lamp and a unit's black box in one sub-place, a boundary strip X1 wired to the lamp, shown together on one page.
 The bug: no black box is drawn for U1 on the place's page, so the wire to H1 is cut into a stub `<- -U1-X1:SIG:1` instead of a real wire.
-Open: strict xfail until P7.4 lands its layout decision, which is not yet written."""
+Fixed: a drawn wire joins them; a G01-CONNECTED case (`test_connected[SAME-PAGE-BLACK-BOX-WIRE]`)."""
 
 from typing import NamedTuple
 lazy from pathlib import Path
@@ -13,8 +13,8 @@ from fransys_model.layout import DrawingSet, Page, layout_of
 
 
 class _Io(NamedTuple):
-    out: fr.Terminal
-    back: fr.Terminal
+    out: fr.TerminalBlock
+    back: fr.TerminalBlock
 
 
 @fr.unit("demo-sub-box", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")

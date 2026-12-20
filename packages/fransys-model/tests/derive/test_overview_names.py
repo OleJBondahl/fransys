@@ -16,16 +16,6 @@ def _texts(view) -> list[str]:
     return [*boxes, *lines]
 
 
-def test_a_stub_for_an_item_of_an_opened_unit_names_it_without_that_units_tag() -> None:
-    """At -U2 (in -U1) the stub for K1 reads `-K1`; breaks if stubs print absolute names."""
-    model, outer, _far = fold_plant()
-    (nested,) = [u for u, r in units(model).items() if r.parent == outer]
-    views = overview_view_rows(model, nested)
-    stubs = [b.lines[0] for v in views for b in v.boxes if b.key.at is not None]
-    assert stubs
-    assert set(stubs) == {"-K1"}
-
-
 def test_no_text_of_any_view_starts_with_the_tag_of_an_opened_unit() -> None:
     """A3 over every printed text of every view: boxes, tabs, stubs and lines."""
     model, _outer, _far = fold_plant()

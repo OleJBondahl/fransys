@@ -1,16 +1,16 @@
 """Devices: `d.device("Q1", part)` and the checked references on what it returns."""
 
-from typing import TYPE_CHECKING, Any, Literal, Never, overload, override
+from typing import TYPE_CHECKING, Any, Literal, Never, cast, overload, override
 lazy from collections.abc import Mapping
 lazy from types import EllipsisType
 
+from fransys_author._catalogue import part_pair
 from fransys_author.errors import AuthorAttributeError, AuthorError
 from fransys_author.surface._box import check_box, with_box
-from fransys_author.surface._drawn_with import UnitHandle, drawn_with_unit
-from fransys_author.surface._handles import Fn, Pin, attribute_pin, pick
+from fransys_author.surface._handles import Fn, Terminal, attribute_pin, pick
 from fransys_author.surface._tags import bare
 lazy from fransys_author.design import Scope
-lazy from fransys_author.handles import Item, Location, Strip, Terminal
+lazy from fransys_author.handles import Item, Location, Strip, TerminalBlock
 lazy from fransys_author.surface import _contacts
 lazy from fransys_author.surface._mount import mount
 lazy from fransys_author.surface._parent import parent_item
@@ -28,7 +28,7 @@ class Device[K: str | int = Any, R = Fn]:
     """One device: `Q1`. A function by name (`Q1.coil`), a pin by `[ ]` (`Q1[2]`, `Q1["A1"]`).
 
     `K` is the names it accepts and `R` what a name gives: any and `Fn` by default; none on `TypedDevice`, whose stub names them;
-    a pin on `BoxDevice`, which is then a `Device[Any, Pin]`, not a bare `Device`.
+    a pin on `BoxDevice`, which is then a `Device[Any, Terminal]`, not a bare `Device`.
 
     Does not guess: an unknown function or pin raises and lists the candidates.
     """
@@ -53,7 +53,7 @@ class Device[K: str | int = Any, R = Fn]:
         """
         return self._item.id
 
-    def _pins(self) -> list[tuple[str, Pin]]:
+    def _pins(self) -> list[tuple[str, Terminal]]:
         return [(f.name, pin) for f in self._item.functions for pin in f.ports]
 
     @override
@@ -63,7 +63,7 @@ class Device[K: str | int = Any, R = Fn]:
         pins = {identifier(pin.name) for _, pin in self._pins()} if boxed else set()
         return sorted({*super().__dir__(), *pins})
 
-    def __getitem__(self, m: K) -> Pin:
+    def __getitem__(self, m: K) -> Terminal:
         """The pin marked `m` on any function; an integer needs no quotes.
 
         Does not guess: an unknown or doubled marking raises and names the candidates.
@@ -80,7 +80,7 @@ class Device[K: str | int = Any, R = Fn]:
 
     else:
 
-        def __getattr__(self, name: str) -> Fn | Pin:
+        def __getattr__(self, name: str) -> Fn | Terminal:
             """The function `name` (`Q1.coil`), else the one pin of that name (`Q1.A1`).
 
             Does not guess: an unknown name raises an `AttributeError` that lists the functions.
@@ -119,11 +119,13 @@ class TypedDevice[N: str = str, S = Any](Device[Never]):
         """Use `N` contravariantly, so the checker rejects a name outside the part's functions."""
 
 
-def _one_maker(design: Design, mpn: str) -> None:
-    """Raise when `mpn` is made by more than one manufacturer in the catalogue."""
+def _one_maker(design: Design, mpn: str | tuple[str, str]) -> None:
+    """Raise when `mpn` is made by more than one manufacturer in the catalogue; a key names one part."""
+    if isinstance(mpn, tuple):
+        return
     parts = design._engine._design._catalogue.by_mpn.get(mpn, ())
     if len(parts) > 1:
-        makers = natural_join(part.manufacturer for part in parts)
+        makers = natural_join(part_pair(part)[0] for part in parts)
         msg = f"MPN {mpn!r} is ambiguous across manufacturers ({makers}); the engineer API takes one part per MPN"
         raise AuthorError(msg)
 
@@ -136,15 +138,15 @@ def _check_tag(tag: str | None, name: str | None) -> None:
         raise AuthorError(msg)
 
 
-def part_mpn(part: str | type[Device]) -> str:
-    """The MPN a `part` argument stands for: a string, or a part class's `mpn`."""
+def part_ref(part: str | type[Device]) -> str | tuple[str, str]:
+    """What a `part` argument stands for: a string MPN, a part class's `mpn`, or its `key` when it has no MPN."""
     if isinstance(part, str):
         return part
-    mpn = getattr(part, "mpn", None)
-    if not (isinstance(part, type) and issubclass(part, Device) and isinstance(mpn, str)):
-        msg = f"part must be an MPN string or a part class with an mpn, not {part!r}"
+    ref = getattr(part, "mpn", None) or getattr(part, "key", None)
+    if not (isinstance(part, type) and issubclass(part, Device) and isinstance(ref, (str, tuple))):
+        msg = f"part must be an MPN string or a part class with an mpn or key, not {part!r}"
         raise AuthorError(msg)
-    return mpn
+    return cast("str | tuple[str, str]", ref)
 
 
 def _checked_mpn(
@@ -153,9 +155,9 @@ def _checked_mpn(
     tag: str | None,
     name: str | None,
     contacts: str | Mapping[str, str] | None,
-) -> str | None:
-    """The MPN of `part` after the tag and one-maker checks; `None` for a part-less box."""
-    mpn = None if part is None else part_mpn(part)
+) -> str | tuple[str, str] | None:
+    """The MPN (or key) of `part` after the tag and one-maker checks; `None` for a part-less box."""
+    mpn = None if part is None else part_ref(part)
     _check_tag(tag, name)
     if mpn is not None:
         _one_maker(design, mpn)
@@ -163,7 +165,7 @@ def _checked_mpn(
     return mpn
 
 
-def _named(item: Item | Terminal, what: str, *, spec: bool | tuple[str, ...]) -> list[Any]:
+def _named(item: Item | TerminalBlock, what: str, *, spec: bool | tuple[str, ...]) -> list[Any]:
     """The functions of `item` that `spec` names: `True` is every one, a tuple the named ones."""
     if spec is False or spec == ():
         return []
@@ -181,7 +183,7 @@ def _named(item: Item | Terminal, what: str, *, spec: bool | tuple[str, ...]) ->
 
 def _mark_boundary(
     design: Design,
-    item: Item | Terminal,
+    item: Item | TerminalBlock,
     *,
     interface: bool | tuple[str, ...],
     unused: bool | tuple[str, ...],
@@ -227,7 +229,6 @@ class Devices:
         position: int | None = None,
         installed: bool = True,
         external: bool = False,
-        drawn_with: UnitHandle | None = None,
         contacts: str | Mapping[str, str] | None = None,
     ) -> S: ...
     @overload
@@ -246,7 +247,6 @@ class Devices:
         position: int | None = None,
         installed: bool = True,
         external: bool = False,
-        drawn_with: UnitHandle | None = None,
         contacts: str | Mapping[str, str] | None = None,
     ) -> D: ...
     @overload
@@ -255,9 +255,8 @@ class Devices:
         designation: str,
         part: None,
         *,
-        pins: tuple[str, ...],
+        terminals: tuple[str, ...],
         external: Literal[True],
-        drawn_with: UnitHandle | None = None,
         location: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
@@ -280,7 +279,6 @@ class Devices:
         position: int | None = None,
         installed: bool = True,
         external: bool = False,
-        drawn_with: UnitHandle | None = None,
         contacts: str | Mapping[str, str] | None = None,
     ) -> Any: ...  # noqa: ANN401 -- the string-MPN path is untyped by design; a Device return breaks the tuple[Device, ...] flows of the tests
     def device(  # noqa: PLR0913 -- the call's own spec signature [public keyword API kept, decision 0444]
@@ -288,7 +286,7 @@ class Devices:
         designation: str | None,
         part: str | type[Device] | None,
         *,
-        pins: tuple[str, ...] | None = None,
+        terminals: tuple[str, ...] | None = None,
         location: Location | EllipsisType | None = ...,
         parent: "Device | TerminalStrip | None" = None,
         name: str | None = None,
@@ -299,20 +297,16 @@ class Devices:
         position: int | None = None,
         installed: bool = True,
         external: bool = False,
-        drawn_with: UnitHandle | None = None,
         contacts: str | Mapping[str, str] | None = None,
     ) -> Any:
         """Add device `designation` (printed `-tag`) of `part`, a part class or an MPN string.
 
         Does not take a prefixed tag or mount by name. `interface`, `unused`: `True` or names.
-        `part=None` makes an `external=True` box of `pins=`, with a tag and no BOM line.
+        `part=None` makes an `external=True` box of `terminals=`, with a tag and no BOM line.
         """
-        check_box(part, tag=designation, external=external, pins=pins)
+        check_box(part, tag=designation, external=external, terminals=terminals)
         mpn = _checked_mpn(self, part, designation, name, contacts)
         holder = _parent_handle(self, parent)
-        unit = drawn_with_unit(
-            self._engine, drawn_with, external=external, who=("d.device", name or designation or ""), parent=None if holder is None else holder.id
-        )
         key = self._claim(name or designation or "", per_group=True)
         item = self._engine.item(
             mpn,
@@ -325,10 +319,9 @@ class Devices:
             description=description,
             installed=installed,
             external=external,
-            drawn_with=unit,
         )
         if mpn is None:
-            item = with_box(self._engine, item, pins or ())
+            item = with_box(self._engine, item, terminals or ())
         _mark_boundary(
             self,
             item,

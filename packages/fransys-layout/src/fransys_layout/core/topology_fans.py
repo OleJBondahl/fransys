@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from .errors import CoreError
 from .flow_values import Attach, Cell, Fan
+from .sides import DRIVE_SIDE
 from .values import PinRef
 lazy from .sym_values import Sym
 
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Set as AbstractSet
 
     from .topology_elements import Elem, NetEnd
+    from .values import Orientation
 
 PAIR = 2
 Slot = dict[tuple[str, str], tuple["LaneDraft", str]]
@@ -63,7 +65,7 @@ def attached_pin(ends: tuple[NetEnd, ...]) -> PinRef | None:
 
 
 def _south(pins: Iterable[PinRef], syms: Mapping[str, Sym]) -> set[PinRef]:
-    return {p for p in pins if next(q.side for q in syms[p.sym].pins if q.id == p.pin) == "S"}
+    return {p for p in pins if next(q.side for q in syms[p.sym].pins if q.id == p.pin) == DRIVE_SIDE}
 
 
 def plumbed(fans: Sequence[Fan], attached: Mapping[tuple[str, int, str], PinRef], syms: Mapping[str, Sym]) -> dict[tuple[str, int, str], PinRef]:
@@ -122,7 +124,7 @@ def _att_of(end: NetEnd, slot: Slot, syms: Mapping[str, Sym]) -> tuple[bool, Att
     """(is a leg, the attachment) of one end, or None when it is off a lane end."""
     if end.site == "boxpin":
         side = next(p.side for p in syms[end.pin.sym].pins if p.id == end.pin.pin)
-        return side != "S", Att(None, "boxpin", end.pin)
+        return side != DRIVE_SIDE, Att(None, "boxpin", end.pin)
     hit = slot.get((end.elem or "", end.pin.pin))
     if hit is None:
         return None
@@ -152,7 +154,7 @@ def deal(
         return ()
     if cells and (hub := _hub_at_head(fan, cells, far)):
         cells.remove(hub)
-    elif cells and fan.drivers and not fan.legs and _hub_at_foot(fan, cells[0]):
+    elif cells and fan.drivers and not fan.legs and _hub_at_foot(fan, cells[0], far[cells[0].sym]):
         cells.pop(0)
     rest = [*_deal_to_legs(fan, cells, far), *own]
     made = tuple(LaneDraft(f"{col_prefix}{cell.sym}", 0, [cell]) for cell in rest)
@@ -160,12 +162,12 @@ def deal(
     return made
 
 
-def turn_foot_hub(fan: FanDraft, facing: Mapping[str, str]) -> None:
+def turn_foot_hub(fan: FanDraft, facing: Mapping[str, str], turn: Orientation) -> None:
     """Turn a free-sided hub at a lane's foot, or dealt to a leg's head, to meet the fan on its `facing` pin (by symbol; R924)."""
     for lane, i in ((a.lane, -(a.where == "hub-foot")) for a in fan.legs if a.lane and a.where in ("hub-foot", "head")):  # -1 foot hub, 0 leg head
         c = lane.cells[i]
         if facing.get(c.sym, "") == c.bottom_pin:
-            lane.cells[i] = Cell(c.sym, "R180", c.bottom_pin, c.top_pin, hold=c.hold)
+            lane.cells[i] = Cell(c.sym, turn, c.bottom_pin, c.top_pin, hold=c.hold)
 
 
 def _own_symbols(fan: FanDraft, throughs: Sequence[Elem], elems: Mapping[str, Elem], apart: frozenset[str]) -> frozenset[str]:
@@ -225,18 +227,18 @@ def _hub_at_head(fan: FanDraft, cells: Sequence[Cell], far: Mapping[str, Abstrac
     return None
 
 
-# KI-1124
-def _hub_at_foot(fan: FanDraft, hub: Cell) -> bool:
-    """Stand the hub under the first driver that has a lane; False when every driver is a box pin."""
-    for i, first in enumerate(fan.drivers):
-        if first.lane is None:
-            continue
-        first.lane.cells.append(hub)
-        fan.drivers[i] = Att(first.lane, "before-hub")
-        fan.legs.append(Att(first.lane, "hub-foot"))
-        fan.hub = hub.sym
-        return True
-    return False
+def _hub_at_foot(fan: FanDraft, hub: Cell, reach: AbstractSet[PinRef]) -> bool:
+    """Stand the hub under the first driver with a lane and a conductor to it, else the first with a lane; False when every driver is a box pin."""
+    lanes = [(i, d.lane) for i, d in enumerate(fan.drivers) if d.lane is not None]
+    wired = (t for t in lanes if PinRef(t[1].cells[-1].sym, t[1].cells[-1].bottom_pin or "") in reach)
+    if not (pick := next(wired, lanes[0] if lanes else None)):
+        return False
+    i, lane = pick
+    lane.cells.append(hub)
+    fan.drivers[i] = Att(lane, "before-hub")
+    fan.legs.append(Att(lane, "hub-foot"))
+    fan.hub = hub.sym
+    return True
 
 
 def resolve(att: Att) -> Attach:

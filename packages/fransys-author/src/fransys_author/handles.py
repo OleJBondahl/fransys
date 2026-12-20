@@ -14,8 +14,8 @@ from fransys_model.vocab import (
     Function,
     FunctionKind,
     PlcRequestFacet,
-    PortBoundary,
     ScalingFacet,
+    TerminalBoundary,
     TerminalFacet,
 )
 from fransys_model.vocab import Function as ModelFunction
@@ -23,11 +23,11 @@ from fransys_model.vocab import (
     Item as ModelItem,
 )
 from fransys_model.vocab import (
-    Port as ModelPort,
+    Terminal as ModelTerminal,
 )
 from fransys_model.vocab import Unit as ModelUnit
 lazy from fransys_author.surface._removed import refuse
-lazy from fransys_model.elecdef import PinRole
+lazy from fransys_model.elecdef import TerminalRole
 
 from ._decimal import as_decimal
 from ._enums import member
@@ -88,7 +88,7 @@ class Group:
 
 
 @dataclass(frozen=True, slots=True)
-class Port:
+class Terminal:
     """One port of one `Fn`, reached by its marking or role.
 
     Attributes:
@@ -99,11 +99,11 @@ class Port:
         pin_role: The pin role the part states, `None` if none.
     """
 
-    id: Id[ModelPort]
+    id: Id[ModelTerminal]
     key: AuthoringKey
     name: str
-    boundary: PortBoundary
-    pin_role: PinRole | None = None
+    boundary: TerminalBoundary
+    pin_role: TerminalRole | None = None
     _scope: Any = field(kw_only=True, compare=False, repr=False)  # the engine Scope that made it: an `fr` verb reads its home
     _terminal: Any = field(
         default=None, init=False, compare=False, repr=False
@@ -119,10 +119,10 @@ class Fn:
     item: Id[ModelItem]
     name: str
     kind: FunctionKind
-    ports: tuple[Port, ...]
+    ports: tuple[Terminal, ...]
     _recorder: _Recorder = field(compare=False, repr=False)
 
-    def __getitem__(self, marking: str) -> Port:
+    def __getitem__(self, marking: str) -> Terminal:
         """The port marked `marking` on this function.
 
         Raises `AuthorError` when no port of this function carries `marking`.
@@ -213,7 +213,7 @@ class Item:
         msg = f"this item has no function named {name!r}; it has: {names}"
         raise AuthorError(msg)
 
-    def __getitem__(self, marking: str) -> Port:
+    def __getitem__(self, marking: str) -> Terminal:
         """The port marked `marking` on any function of this item.
 
         Raises `AuthorError` when no port carries `marking`, or two functions do: then
@@ -244,7 +244,7 @@ class Item:
 
 
 @dataclass(frozen=True, slots=True)
-class Terminal:
+class TerminalBlock:
     """One terminal of a `Strip`: one function, ports `inner`/`outer`.
 
     Attributes:
@@ -265,10 +265,10 @@ class Terminal:
 
         def __getattr__(self, name: str) -> None:
             """Raise the AttributeError for a missing name."""
-            refuse("Terminal", name)
+            refuse("TerminalBlock", name)
 
     @property
-    def inner(self) -> Port:
+    def inner(self) -> Terminal:
         """The `internal` (panel-wiring side) port.
 
         Returns:
@@ -277,10 +277,10 @@ class Terminal:
         Raises:
             AuthorError: this terminal's function has no `internal` port.
         """
-        return _side_of(self, PortBoundary.INTERNAL)
+        return _side_of(self, TerminalBoundary.INTERNAL)
 
     @property
-    def outer(self) -> Port:
+    def outer(self) -> Terminal:
         """The `external` (field-cable side) port.
 
         Returns:
@@ -289,12 +289,12 @@ class Terminal:
         Raises:
             AuthorError: this terminal's function has no `external` port.
         """
-        return _side_of(self, PortBoundary.EXTERNAL)
+        return _side_of(self, TerminalBoundary.EXTERNAL)
 
 
-def as_port(value: Port | Terminal) -> Port:
-    """`value` as a port; a `Terminal` has two, so it is refused with the choice named."""
-    if isinstance(value, Terminal):
+def as_port(value: Terminal | TerminalBlock) -> Terminal:
+    """`value` as a port; a `TerminalBlock` has two, so it is refused with the choice named."""
+    if isinstance(value, TerminalBlock):
         msg = f"terminal '{'/'.join(value.key)}' is not a port: use `.inner` (a wire inside the cabinet) or `.outer` (a cable core to the field)"
         raise AuthorError(msg)
     return value
@@ -318,7 +318,7 @@ class Strip:
         *,
         index: int | None = None,
         group: Group | None = None,
-    ) -> Terminal:
+    ) -> TerminalBlock:
         """One terminal on this strip; returns the new terminal.
 
         `mpn` is the part's MPN or `None`; terminals sharing `group_text` count up together.
@@ -345,7 +345,7 @@ class Strip:
         self._recorder._add(facet, origin)
         if group is not None:
             _write_placement(self._recorder, item.id, item.key, group, origin)
-        return Terminal(id=item.id, key=item.key, function=item.as_function(), _scope=self._scope)
+        return TerminalBlock(id=item.id, key=item.key, function=item.as_function(), _scope=self._scope)
 
     def _stamp(self, mpn: str | tuple[str, str] | None, key: AuthoringKey) -> tuple[Record, ...]:
         """The records of one terminal: the part's, or the part-less terminal's, in this strip's unit."""
@@ -362,13 +362,13 @@ class Strip:
 def _item_from_stamped(key: AuthoringKey, stamped: tuple[Record, ...], recorder: _Recorder, scope: object) -> Item:
     """Build an `Item` handle from the records `instantiate()` (or a part-less item) gave."""
     functions_by_id: dict[Id[ModelFunction], ModelFunction] = {}
-    ports_by_function: dict[Id[ModelFunction], list[Port]] = {}
+    ports_by_function: dict[Id[ModelFunction], list[Terminal]] = {}
     for record in stamped:
         if isinstance(record, Function):
             functions_by_id[record.id] = record
-        elif isinstance(record, ModelPort):
+        elif isinstance(record, ModelTerminal):
             ports_by_function.setdefault(record.function, []).append(
-                Port(id=record.id, key=record.key, name=record.name, boundary=record.boundary, pin_role=record.pin_role, _scope=scope)
+                Terminal(id=record.id, key=record.key, name=record.name, boundary=record.boundary, pin_role=record.pin_role, _scope=scope)
             )
     functions = tuple(
         Fn(
@@ -385,7 +385,7 @@ def _item_from_stamped(key: AuthoringKey, stamped: tuple[Record, ...], recorder:
     return Item(id=make_id(ModelItem, key), key=key, functions=functions)
 
 
-def _port_by_marking(ports: Sequence[Port], marking: str, *, owner: str) -> Port:
+def _port_by_marking(ports: Sequence[Terminal], marking: str, *, owner: str) -> Terminal:
     matches = [port for port in ports if port.name == marking]
     if not matches:
         markings = natural_join({port.name for port in ports}) or "none"
@@ -397,14 +397,14 @@ def _port_by_marking(ports: Sequence[Port], marking: str, *, owner: str) -> Port
     return matches[0]
 
 
-def _side_of(terminal: Terminal, boundary: PortBoundary) -> Port:
+def _side_of(terminal: TerminalBlock, boundary: TerminalBoundary) -> Terminal:
     """The port of `terminal` with `role`, remembering the terminal it is a side of."""
     side = replace(_port_by_role(terminal, boundary))
     object.__setattr__(side, "_terminal", terminal)  # frozen, init=False field
     return side
 
 
-def _port_by_role(terminal: Terminal, boundary: PortBoundary) -> Port:
+def _port_by_role(terminal: TerminalBlock, boundary: TerminalBoundary) -> Terminal:
     matches = [port for port in terminal.function.ports if port.boundary is boundary]
     if not matches:
         strip, number = "/".join(terminal.key[:-2]), terminal.key[-1]

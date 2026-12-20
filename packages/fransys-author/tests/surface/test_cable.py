@@ -211,7 +211,7 @@ def test_a_cable_parent_is_the_items_parent(lib: Draft) -> None:
     h1 = d.harness("W5")
     d.cable("W1", FOUR, parent=h1)
     d.cable("W2", FOUR)
-    parents = {i.tag: i.parent for i in d.draft().records() if isinstance(i, ModelItem)}
+    parents = {getattr(i.tag, "text", None): i.parent for i in d.draft().records() if isinstance(i, ModelItem)}
     assert parents["W1"] == h1._item.id
     assert parents["W2"] is None
 

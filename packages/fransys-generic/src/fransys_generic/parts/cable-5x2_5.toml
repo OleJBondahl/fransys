@@ -1,0 +1,12 @@
+schema = 2
+
+[part]
+description = "Cable, 5 numbered cores, no PE, 2.5 mm2"
+category = "cable"
+class_code = "W"
+
+[cable_product]
+core_count = 5
+core_colours = ["BK1", "BK2", "BK3", "BK4", "BK5"]
+cross_section_mm2 = "2.5"
+shielded = false

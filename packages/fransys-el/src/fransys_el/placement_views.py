@@ -7,16 +7,17 @@ the flag with horizontal text. Both are measured here once, so every box comes f
 
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, get_args
 
 from electrical_symbols import MARKER_SLOT, MARKER_TURNED
+from fransys_layout.core import Orientation
 from fransys_layout.symbols import fitted_marker_views, library_symbol, marker_views
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from electrical_symbols import Library
-    from fransys_layout.core import Box, Orientation
+    from fransys_layout.core import Box
 
 __all__ = ["MARKER", "MARKER_KEYS", "marker_boxes"]
 
@@ -27,7 +28,9 @@ MARKER = "reference-marker"
 MARKER_KEYS = frozenset({MARKER, MARKER_TURNED})
 
 # Core orientation (R90 faces south, R270 north; M is the mirrored one) -> the turned symbol's turn.
-_TURNED = {"R90": "R0", "MR270": "R0", "R270": "R180", "MR90": "R180"}
+_TURNED: dict[Orientation, Orientation] = {"R90": "R0", "MR270": "R0", "R270": "R180", "MR90": "R180"}
+_FLAG = tuple(o for o in get_args(Orientation) if o not in _TURNED)  # the orientations read off the flag
+_ALONG = tuple(dict.fromkeys(_TURNED.values()))  # the turned symbol's orientations read
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,16 +41,17 @@ class _Held:
     library: Library = field(compare=False)
 
 
+# kept: removing it cost +85% CPU on corpus panel_di16p, +67% on remote_io (A/B 2026-12-10, R5082)
 @lru_cache(maxsize=4096)  # the boxes depend on the frozen library and the text alone; an entry holds its library, so its id is never reused
 def _measured(held: _Held, text: str | None) -> Mapping[Orientation, Box]:
     library = held.library
     flag, turned = library_symbol(library, MARKER), library_symbol(library, MARKER_TURNED)
     if text is None:
-        across, along = marker_views(flag, library), marker_views(turned, library)
+        across, along = marker_views(flag, library, _FLAG), marker_views(turned, library, _ALONG)
     else:
-        across = fitted_marker_views(flag, MARKER_SLOT, text, library)
-        along = fitted_marker_views(turned, MARKER_SLOT, text, library)
-    return frozendict({o: along[cast("Orientation", _TURNED[o])] if o in _TURNED else box for o, box in across.items()})
+        across = fitted_marker_views(flag, MARKER_SLOT, text, library, _FLAG)
+        along = fitted_marker_views(turned, MARKER_SLOT, text, library, _ALONG)
+    return frozendict({o: along[_TURNED[o]] if o in _TURNED else across[o] for o in get_args(Orientation)})
 
 
 def marker_boxes(library: Library, text: str | None = None) -> Mapping[Orientation, Box]:

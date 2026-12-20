@@ -5,7 +5,7 @@ from fransys_el import ProblemError, skipped_findings
 from fransys_el.drawn_identity import net_text
 from fransys_el.placement_skips import (
     FUNCTION_WITHOUT_SYMBOL,
-    NET_UNDER_TWO_DRAWN_PINS,
+    NODE_UNDER_TWO_DRAWN_PINS,
     NOT_SERIES_PARALLEL,
     Skipped,
 )
@@ -13,27 +13,27 @@ from placement_fixtures import planted_model
 
 from fransys_model.derive import function_designation, port_designation
 from fransys_model.kernel import Severity, render_id
-from fransys_model.vocab import functions, ports
+from fransys_model.vocab import functions, terminals
 
 
 def test_a_function_without_symbol_is_an_error_and_a_net_under_two_pins_an_error() -> None:
     model = planted_model()
     function = next(iter(functions(model)))
-    port = next(iter(ports(model)))
+    port = next(iter(terminals(model)))
     found = skipped_findings(
         model,
         [
             Skipped("function", render_id(function), FUNCTION_WITHOUT_SYMBOL),
-            Skipped("net", net_text(model, port), NET_UNDER_TWO_DRAWN_PINS),
+            Skipped("net", net_text(model, port), NODE_UNDER_TWO_DRAWN_PINS),
         ],
     )
     assert [(f.code, f.severity) for f in found] == [
         ("FUNCTION_NOT_DRAWN", Severity.ERROR),
-        ("NET_NOT_DRAWN", Severity.ERROR),
+        ("NODE_NOT_DRAWN", Severity.ERROR),
     ]
     assert [f.subjects for f in found] == [(function,), (port,)]
     assert FUNCTION_WITHOUT_SYMBOL in found[0].message
-    assert NET_UNDER_TWO_DRAWN_PINS in found[1].message
+    assert NODE_UNDER_TWO_DRAWN_PINS in found[1].message
     assert port_designation(model, port) in found[1].message
     assert "second drawn pin" in found[1].fix
 
@@ -44,8 +44,8 @@ def test_a_skipped_the_model_does_not_hold_is_refused() -> None:
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
-def test_a_bridge_is_one_note_naming_each_of_its_functions() -> None:
-    """Catches a bridge dropped silently, or named by its first function only."""
+def test_a_non_series_parallel_region_is_one_note_naming_each_of_its_functions() -> None:
+    """Catches a region dropped silently, or named by its first function only."""
     model = planted_model()
     first, second = list(functions(model))[:2]
     skipped = Skipped("region", render_id(first), NOT_SERIES_PARALLEL, (render_id(second),))

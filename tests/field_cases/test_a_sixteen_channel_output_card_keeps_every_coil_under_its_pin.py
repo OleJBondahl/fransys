@@ -9,7 +9,7 @@ from _model_build_cover import unit_document
 from fransys.colours import BU
 
 from fransys_model.layout import LinkMarker, layout_of
-from fransys_model.vocab.tables import functions, ports
+from fransys_model.vocab.tables import functions, terminals
 
 COUNT = 16
 
@@ -18,12 +18,12 @@ COUNT = 16
 def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.group("G0", "PLC outputs"):
+    with d.group("G2", "PLC outputs"):
         module = d.device("K1", f"DEMO-PLC-DO-{COUNT}")
     with d.group("G1", "Relays and lamps"):
-        live = d.terminal_strip("X1", "DEMO-TB-2.5", COUNT + 1).run("L", COUNT + 1, bridged=True, rail=True)
+        live = d.terminal_strip("X1", "DEMO-TB-2.5", COUNT + 1).run("L", COUNT + 1, bridged=True, rail=fr.L_PLUS)
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2 * COUNT + 1)
-        rail = rail.run("R", 2 * COUNT + 1, bridged=True, rail=True)
+        rail = rail.run("R", 2 * COUNT + 1, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)
         for i in range(1, COUNT + 1):
             relay = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
@@ -59,7 +59,9 @@ def test_every_coil_hangs_under_its_own_channel_pin() -> None:
 def test_no_channel_wire_leaves_by_a_marker() -> None:
     """No coil reference back to the card: no marker stands on a card pin or a coil's A1."""
     model = _built().model
-    marked = [(functions(model)[ports(model)[m.port].function].name, ports(model)[m.port].name) for m in layout_of(model, LinkMarker).values()]
+    marked = [
+        (functions(model)[terminals(model)[m.port].function].name, terminals(model)[m.port].name) for m in layout_of(model, LinkMarker).values()
+    ]
     assert [one for one in marked if one[1] == "A1" or one[0] == "box"] == []
 
 

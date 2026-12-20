@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from electrical_symbols import Library
     from fransys_layout.core import PinRef
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Function, Item, Port
+    from fransys_model.vocab import Function, Item, Terminal
 
     from .placement_kit import SymbolKit
     from .placement_options import Conventions
@@ -52,9 +52,9 @@ class Env:
     library: Library
     ids: frozendict[PickKey, str]
     owner: frozendict[PickKey, str]
-    pins: frozendict[Id[Port], PinRef]
+    pins: frozendict[Id[Terminal], PinRef]
     parents: frozendict[Id[Item], Id[Item]]
-    undrawn: frozenset[Id[Port]]
+    undrawn: frozenset[Id[Terminal]]
     spare: frozendict[PickKey, str] = frozendict()
     ranks: frozendict[PickKey, int] = frozendict()
     boundary: frozenset[Id[Function]] = frozenset()
@@ -96,12 +96,12 @@ def make_env(model: Model, kit: SymbolKit, conventions: Conventions, library: Li
     )
 
 
-def drawn_pins(env: Env, ports: Iterable[Id[Port]]) -> tuple[PinRef, ...]:
+def drawn_pins(env: Env, ports: Iterable[Id[Terminal]]) -> tuple[PinRef, ...]:
     """The `PinRef` of each of `ports` a symbol draws: an undrawn connector pin has none."""
     return tuple(pin_ref(env, p) for p in ports if p not in env.undrawn)
 
 
-def _wired_out_of_its_board(env: Env, port: Id[Port], owner: Id[Function]) -> bool:
+def _wired_out_of_its_board(env: Env, port: Id[Terminal], owner: Id[Function]) -> bool:
     """Whether `port`, a pin of a board's own function that is no interface pin, has a conductor to a port outside the board."""
     item = item_of_port(env.model, port)
     if not enclosing_boards(env.model, item) or owner in schematic_functions(env.model):
@@ -109,15 +109,16 @@ def _wired_out_of_its_board(env: Env, port: Id[Port], owner: Id[Function]) -> bo
     return any(board_of_ports(env.model, pair) is None for pair in far_pins(env.model, [port]))
 
 
-def refuse_inside_board(env: Env, ports: Iterable[Id[Port]]) -> None:
+def refuse_inside_board(env: Env, ports: Iterable[Id[Terminal]]) -> None:
     """`ProblemError` when a pin of a board's own function is wired out of the board: a board is a black box (R2627)."""
     for port in ports:
         owner = function_of(env.model, port)
         if _wired_out_of_its_board(env, port, owner):
-            refuse(f"port {port_designation(env.model, port)}", "wire a connector of its board: a board is a black box", symbol_key(env.model, owner))
+            text = "wire a connector of its board: a board is a black box; to put a card in a rack, make the rack with d.rack, not a board part"
+            refuse(f"port {port_designation(env.model, port)}", text, symbol_key(env.model, owner))
 
 
-def pin_ref(env: Env, port: Id[Port]) -> PinRef:
+def pin_ref(env: Env, port: Id[Terminal]) -> PinRef:
     """The `PinRef` of `port`; `ProblemError` when its function has no pick in the kit."""
     found = env.pins.get(port)
     if found is None:

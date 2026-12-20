@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 
 from electrical_symbols import LIBRARY
 
-_PEN = Pen(LIBRARY, module_mm=Decimal("2.5"), text_height_mm=Decimal("2.5"), pad_g=2, font_g=11)
+_PEN = Pen(LIBRARY, module_mm=Decimal("2.5"), text_height_mm=Decimal("2.5"), pad_g=2, font_g=11, ink="black")
 _MM = 2.5 / 8  # one grid unit
 _FONT = float(_PEN.font_mm)
 _ASCENT = LIBRARY.font.ascent / LIBRARY.font.units_per_em

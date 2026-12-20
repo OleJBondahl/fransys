@@ -4,17 +4,15 @@ Field case (KI-412, KI-537, closed): a supply cabled to a cabinet whose three ph
 # The repro is valid (X1 marks the supply only, the pumps' PE points sit on X5): no 3-piece net at six salts.
 
 from collections import Counter
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import Any, NamedTuple
 
 import fransys as fr
+import pytest
 from _model_build_cover import cabinet_document, unit_document
 from fransys.colours import BK, BN, GNYE, GY, RD
 from fransys_el.drawing_invariants import page_overlaps
 
 from fransys_layout.core import widen
-
-if TYPE_CHECKING:
-    import pytest
 
 
 class _Io(NamedTuple):
@@ -67,7 +65,9 @@ def _supply_fan(u: Any, *, motors_inside: bool, flagged: bool = False) -> _FanIo
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         l1, l2, l3 = (x1.run(k, 1) for k in ("L1", "L2", "L3"))
         pe_in = x1.run("PE", 1)
-        pe = u.terminal_strip("X5", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", _PUMPS, bridged=True, rail=flagged)  # one point a pump (R1266)
+        pe = u.terminal_strip("X5", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run(
+            "PE", _PUMPS, bridged=True, rail=fr.PE if flagged else None
+        )  # one point a pump (R1266)
         u.ac_supply("mains", 230, l1[1], l2[1], l3[1])
         q1 = u.device("Q1", "DEMO-MCB-3P")
         for run, pin, colour in ((l1, "1", BN), (l2, "3", BK), (l3, "5", GY)):
@@ -176,3 +176,36 @@ def test_a_flagged_pe_run_wired_to_the_supply_pe_draws_without_no_cell() -> None
     """KI-1614, closed: X5 flagged as a rail plus the X1-X5 PE:1 wire (the shape that raised NO_CELL) draws with no NO_CELL and no error."""
     findings = _built(motors_inside=True, flagged=True).findings
     assert not [f"{f.code}: {f.message}" for f in findings if f.severity.name == "ERROR" or f.code in ("NO_CELL", "CONNECTION_NOT_DRAWN")]
+
+
+def test_a_cut_fans_width_is_its_current_columns_row_width(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R5490: the wrap test reads the width of the block's columns as the cut left them (a 6-column piece was priced as 464, its row is 648)."""
+    from fransys_layout.core import cut
+    from fransys_layout.core.arrow_reserve import legs_x
+    from fransys_layout.core.pack_row import row_width
+    from fransys_layout.core.rowspec import one_row
+
+    read: list[tuple[int, int]] = []
+    plan_unit = cut.plan_unit
+
+    def spy(unit: Any, env: Any, *args: Any) -> Any:
+        result = plan_unit(unit, env, *args)
+        flow, problem, options = env
+        read.extend(
+            (w, row_width(one_row(b.columns, (b,), flow, problem, options)) + legs_x(result[0].arrows, b.anchor or b.id, b.columns))
+            for b in unit.blocks
+            if (w := result[0].widths.get(b.id))
+        )
+        return result
+
+    monkeypatch.setattr(cut, "plan_unit", spy)
+    _built(motors_inside=True)
+    assert read
+    assert all(width == row for width, row in read)
+
+
+@pytest.mark.rule("ROW-ON-GRID")
+def test_every_wire_point_of_the_recut_fan_stands_on_the_wiring_grid() -> None:
+    """R5646: a footprint is whole cells, so no wire point of the recut fan with its motors inside lies between two grid lines."""
+    drawings = _built(motors_inside=True).drawings.values()
+    assert [pt for d in drawings for w in d.wires for pt in w.points if pt[0] % 8 or pt[1] % 8] == []

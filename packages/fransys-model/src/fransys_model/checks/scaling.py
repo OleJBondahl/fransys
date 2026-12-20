@@ -2,14 +2,13 @@
 
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.plc_wiring import plc_requests
 from fransys_model.derive.facts.roles import function_channel
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.facets.scaling import ScalingFacet
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import facets_of
-lazy from fransys_model.kernel import Finding
+lazy from fransys_model.kernel import Finding, findings_sorted
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
@@ -45,4 +44,4 @@ def check_scaling(model: Model) -> tuple[Finding, ...]:
         request = requests.get(scale.subject)
         signal = channel.signal if channel is not None else None if request is None else request.signal
         found += _findings(scale, analogue=signal is not None and signal.analogue)
-    return ordered(found)
+    return findings_sorted(found)

@@ -6,22 +6,25 @@ this module runs them per unit and writes the page plans.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from .blocks_hints import together_sets
 from .blocks_members import make_env
 from .cut_costs import boundaries, column_items, positions
 from .cut_dp import Cut, page_findings, pages
 from .cut_ends import ref_pins
 from .cut_guard import unplaced
 from .cut_ledger import account, copies
-from .cut_measured import Measured, measured_blocks, row_key, with_legs
+from .cut_loss import arrowed
+from .cut_measured import Measured, block_widths, measured_blocks, row_key
 from .cut_pack import left_pack
 from .cut_refs import across, copyable_fans, head_off_legs, on_pages, references, row_tags, spilled, tag_links, with_copies
 from .cut_tall import split_tall
 from .flow_values import CutResult
 from .geometry import page_room
 from .order import pin_keys
+from .ref_ids import allotted
 from .values import PagePlan, PageSpec, RowPlan
 
 if TYPE_CHECKING:
@@ -43,6 +46,7 @@ class Done:
     tags: set[str]
     findings: list[Finding]
     where: dict[str, int]
+    widths: dict[str, int] = field(default_factory=dict)
 
 
 def cut_pages(
@@ -57,7 +61,6 @@ def cut_pages(
     measured (stage 7): reserves and block heights read off a placement, in place of estimates.
     """
     flow, blocks, folds = split_tall(flow, blocks, problem, options)
-    blocks = with_legs(blocks, measured.arrows) if measured else blocks
     copyable = copyable_fans(flow, problem)
     done = Done([], [], set(), [], {})
     for unit in blocks:
@@ -73,16 +76,16 @@ def cut_pages(
         copies(flow, where, copyable, pin_keys(problem)),
     )
     ledger = account(problem, flow, where, planned, done.pages)
-    refs = [*planned, *ledger.refs]
+    refs = arrowed([*planned, *ledger.refs], flow.fans, done.pages, ledger.carried)
     findings = (
         *done.findings,
         *head_off_legs(flow, where),
-        *unplaced(blocks, done.pages, problem.area.w - 2 * options.margin.w, options),
+        *unplaced(blocks, done.pages, problem.area.w - 2 * options.margin.w, options, done.widths),
     )
     return CutResult(
         PageSpec(
             tuple(done.pages),
-            tuple(refs),
+            allotted(refs),
             findings,
             drawn=ledger.ink,
             carried=ledger.carried,
@@ -98,26 +101,28 @@ def cut_pages(
 def plan_unit(
     unit: BlockList,
     env: tuple[FlowGraph, PlacementProblem, Options],
-    copyable: frozenset[str],
     measured: Measured | None = None,
 ) -> tuple[Cut, Plan]:
     """The unit's DP input and its page plan."""
     flow, problem, options = env
     room = page_room(problem.area, options)
     reserves = measured.reserves if measured else None
-    seq = column_items(unit, flow, options, left_pack(unit, flow, problem, options, reserves))
+    together = together_sets(problem, options)
+    seq = column_items(unit, flow, options, left_pack(unit, flow, problem, options, reserves), together)
     by_id = {b.id: b for b in unit.blocks}
     if measured:
         seq, by_id = measured_blocks(seq, by_id, measured)
     cut = Cut(
         seq,
-        boundaries(seq, flow, by_id, copyable),
+        boundaries(seq, flow, by_id),
         by_id,
         room.w,
         room.h,
         options,
         measured.arrows if measured else {},
         measured.rows if measured else {},
+        block_widths(unit.blocks, flow, problem, options, measured.arrows if measured else {}),
+        frozenset(problem.hints.keep_together),
     )
     return cut, pages(cut) or []
 
@@ -129,7 +134,8 @@ def _cut_unit(
     done: Done,
     measured: Measured | None = None,
 ) -> None:
-    cut, plan = plan_unit(unit, env, copyable, measured)
+    cut, plan = plan_unit(unit, env, measured)
+    done.widths.update(cut.widths)
     first = len(done.pages) + 1
     page_of = {q: first + p for p, (i, k, _) in enumerate(plan) for q in range(i, k + 1)}
     done.pages.extend(_page_plans(unit, cut, plan, first, make_env(*env)))

@@ -1,11 +1,11 @@
 import pytest
 from fransys_kicad import check, netlist
 
-from fransys_model.checks.connectivity import NET_SHORTED, check_connectivity
+from fransys_model.checks.connectivity import NODE_SHORTED, check_connectivity
 from fransys_model.derive import board_netlist
 from fransys_model.derive.designation import item_designation
 from fransys_model.derive.designation_label import item_label
-from fransys_model.derive.passes.numbering import number
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.kernel import SchemaError, Severity
 
 
@@ -28,8 +28,8 @@ def _board_with(new_design, functions, footprint=None):
 
 def test_the_demo_board_has_one_open_pin_and_one_part_without_a_footprint(demo_board):
     findings = check(demo_board.freeze(), demo_board.board.item)
-    assert _codes(findings) == ["PART_WITHOUT_FOOTPRINT", "UNCONNECTED_PIN"]
-    finding = _only(findings, "UNCONNECTED_PIN")
+    assert _codes(findings) == ["PART_WITHOUT_FOOTPRINT", "UNCONNECTED_TERMINAL"]
+    finding = _only(findings, "UNCONNECTED_TERMINAL")
     assert finding.severity is Severity.INFO
     assert finding.subjects == (demo_board.header.pin("4"),)
     assert "J1:4" in finding.message
@@ -54,16 +54,16 @@ def test_an_unknown_board_is_refused_not_reported(demo_board):
 def test_a_net_with_one_pin(demo_board):
     demo_board.design.net("lone", (demo_board.header.pin("4"),), name="LONE")
     findings = check(demo_board.freeze(), demo_board.board.item)
-    finding = _only(findings, "NET_SINGLE_PIN")
+    finding = _only(findings, "NODE_SINGLE_TERMINAL")
     assert finding.severity is Severity.INFO
     assert finding.subjects == (demo_board.header.pin("4"),)
     assert "LONE" in finding.message
     assert "J1:4" in finding.message
-    assert "UNCONNECTED_PIN" not in _codes(findings)
+    assert "UNCONNECTED_TERMINAL" not in _codes(findings)
 
 
 def test_a_net_of_two_pins_is_not_single_pin(demo_board):
-    assert "NET_SINGLE_PIN" not in _codes(check(demo_board.freeze(), demo_board.board.item))
+    assert "NODE_SINGLE_TERMINAL" not in _codes(check(demo_board.freeze(), demo_board.board.item))
 
 
 def test_a_part_with_no_functions_and_a_function_with_no_ports_give_no_unconnected_pin(new_design):
@@ -149,7 +149,7 @@ def test_a_footprinted_link_under_a_footprinted_holder_is_no_duplicate_reference
     footprint = ("FuseLib", "Fuse_Holder")
     holder = design.item(design.part("h", "SIM-H", "H", footprint=footprint), "jb1-f11", "F11", parent=board)
     design.item(design.part("f", "SIM-F", "F", footprint=footprint), "jb1-link", None, parent=holder)
-    model, _ = number(design.freeze())
+    model, _ = assign(design.freeze())
     assert "REFERENCE_DUPLICATE" not in _codes(check(model, board.item))
 
 
@@ -160,7 +160,7 @@ def test_distinct_references_are_not_duplicates(demo_board):
 def test_two_nets_with_one_name(demo_board):
     demo_board.design.net("vcc-again", (demo_board.header.pin("4"),), name="VCC")
     findings = check(demo_board.freeze(), demo_board.board.item)
-    finding = _only(findings, "NET_NAME_DUPLICATE")
+    finding = _only(findings, "NODE_NAME_DUPLICATE")
     assert finding.severity is Severity.ERROR
     assert set(finding.subjects) == {
         demo_board.header.pin("1"),
@@ -171,13 +171,13 @@ def test_two_nets_with_one_name(demo_board):
 
 
 def test_distinct_net_names_are_not_duplicates(demo_board):
-    assert "NET_NAME_DUPLICATE" not in _codes(check(demo_board.freeze(), demo_board.board.item))
+    assert "NODE_NAME_DUPLICATE" not in _codes(check(demo_board.freeze(), demo_board.board.item))
 
 
 def test_one_port_in_two_nets_no_longer_reaches_this_check(demo_board):
     """`board_netlist` now merges a group holding two declared nets' ports into one row,
     under the smaller net name (decision model-0042): a port in `GND` and `GND2` is one pad
-    in one net row, not two, so `PAD_ON_MULTIPLE_NETS` does not fire. Proven positively, not
+    in one net row, not two, so `PAD_ON_MULTIPLE_NODES` does not fire. Proven positively, not
     by absence alone: the merged row still carries `R2:2` under the one name `GND`, and
     """
     demo_board.design.net("gnd2", (demo_board.resistor_2.pin("2"),), name="GND2")
@@ -185,7 +185,7 @@ def test_one_port_in_two_nets_no_longer_reaches_this_check(demo_board):
     board = demo_board.board.item
 
     findings = check(model, board)
-    assert "PAD_ON_MULTIPLE_NETS" not in _codes(findings)
+    assert "PAD_ON_MULTIPLE_NODES" not in _codes(findings)
 
     rows = board_netlist(model, board)
     merged = [net for net in rows.nets if demo_board.resistor_2.pin("2") in net.pins]
@@ -193,7 +193,7 @@ def test_one_port_in_two_nets_no_longer_reaches_this_check(demo_board):
     assert merged[0].name == "GND"
     assert set(merged[0].pins) == {demo_board.resistor_2.pin("2"), demo_board.header.pin("3")}
 
-    shorted = [f for f in check_connectivity(model) if f.code == NET_SHORTED]
+    shorted = [f for f in check_connectivity(model) if f.code == NODE_SHORTED]
     assert len(shorted) == 1
     assert shorted[0].severity is Severity.ERROR
 
@@ -203,7 +203,7 @@ def test_two_ports_with_one_pad_name_in_two_nets_is_a_pad_on_two_nets(new_design
     u1 = design.item(part, "jb1-u1", "U1", parent=board)
     design.net("one", (u1.pin("1", "a"),), name="ONE")
     design.net("two", (u1.pin("1", "b"),), name="TWO")
-    finding = _only(check(design.freeze(), board.item), "PAD_ON_MULTIPLE_NETS")
+    finding = _only(check(design.freeze(), board.item), "PAD_ON_MULTIPLE_NODES")
     assert set(finding.subjects) == {u1.pin("1", "a"), u1.pin("1", "b")}
     assert "U1:1" in finding.message
     assert finding.severity is Severity.ERROR
@@ -214,14 +214,14 @@ def test_two_ports_with_one_pad_name_in_one_net_is_one_pad(new_design):
     u1 = design.item(part, "jb1-u1", "U1", parent=board)
     design.net("both", (u1.pin("1", "a"), u1.pin("1", "b")), name="BOTH")
     codes = _codes(check(design.freeze(), board.item))
-    assert "PAD_ON_MULTIPLE_NETS" not in codes
-    assert "UNCONNECTED_PIN" not in codes
+    assert "PAD_ON_MULTIPLE_NODES" not in codes
+    assert "UNCONNECTED_TERMINAL" not in codes
 
 
 def test_two_pins_of_one_part_with_one_pad_name_are_a_pin_id_collision_wired_or_not(new_design):
     design, board, part = _board_with(new_design, {"a": ("1", "6"), "b": ("1", "6")}, footprint=("Lib", "U"))
     u1 = design.item(part, "jb1-u1", "U1", parent=board)
-    found = [f for f in check(design.freeze(), board.item) if f.code == "PIN_ID_COLLISION"]
+    found = [f for f in check(design.freeze(), board.item) if f.code == "TERMINAL_ID_COLLISION"]
     assert len(found) == 2
     assert {f.severity for f in found} == {Severity.ERROR}
     assert {frozenset(f.subjects) for f in found} == {
@@ -234,11 +234,11 @@ def test_two_pins_of_one_part_with_one_pad_name_are_a_pin_id_collision_wired_or_
 def test_pins_with_unique_names_are_no_pin_id_collision(new_design):
     design, board, part = _board_with(new_design, {"a": ("1", "6"), "b": ("2", "7")}, footprint=("Lib", "U"))
     design.item(part, "jb1-u1", "U1", parent=board)
-    assert "PIN_ID_COLLISION" not in _codes(check(design.freeze(), board.item))
+    assert "TERMINAL_ID_COLLISION" not in _codes(check(design.freeze(), board.item))
 
 
 def test_a_pin_in_no_net(demo_board):
-    finding = _only(check(demo_board.freeze(), demo_board.board.item), "UNCONNECTED_PIN")
+    finding = _only(check(demo_board.freeze(), demo_board.board.item), "UNCONNECTED_TERMINAL")
     assert finding.subjects == (demo_board.header.pin("4"),)
 
 
@@ -246,7 +246,7 @@ def test_a_pad_shared_by_two_ports_is_connected_when_one_is_in_a_net(new_design)
     design, board, part = _board_with(new_design, {"a": ("1",), "b": ("1",)}, footprint=("Lib", "U"))
     u1 = design.item(part, "jb1-u1", "U1", parent=board)
     design.net("one", (u1.pin("1", "a"),), name="ONE")
-    assert "UNCONNECTED_PIN" not in _codes(check(design.freeze(), board.item))
+    assert "UNCONNECTED_TERMINAL" not in _codes(check(design.freeze(), board.item))
 
 
 def test_every_pin_in_a_net_is_not_unconnected(new_design):
@@ -283,7 +283,7 @@ def test_a_numbered_untagged_part_without_a_footprint_is_named_by_its_number(new
     unnumbered = design.freeze()
     assert item_label(unnumbered, stray.item) == "jb1-stray"
 
-    model, _ = number(unnumbered)
+    model, _ = assign(unnumbered)
     assert item_label(model, stray.item) == "U1"
     finding = _only(check(model, board.item), "PART_WITHOUT_FOOTPRINT")
     assert finding.subjects == (stray.item,)

@@ -1,0 +1,14 @@
+schema = 2
+
+[part]
+description = "Protective conductor terminal block, two clamping points"
+category = "terminal"
+class_code = "X"
+
+[[function]]
+name = "terminal"
+kind = "terminal"
+potential = "PE"
+symbol = "terminal"
+ports = [{ name = "internal", role = "internal", symbol_port = "n" }, { name = "external", role = "external", symbol_port = "s" }]
+links = [{ a = "internal", b = "external", kind = "conductive" }]

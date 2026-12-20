@@ -11,7 +11,7 @@ from hypothesis.internal.conjecture import providers
 from hypothesis.internal.constants_ast import Constants
 from kind_registry import restored_kind_registry
 
-from fransys_kernel import AuthoringKey, Id, Model, Origin, Record, Value, record, value
+from fransys_kernel import AuthoringKey, Id, Model, Origin, Record, Value, record
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -36,13 +36,6 @@ class Link:
     a: Id[Thing]
     b: Id[Thing]
     ext: frozendict[str, Value] = frozendict()
-
-
-@value
-class Label:
-    """Toy value record: a nested value with no identity of its own."""
-
-    text: str
 
 
 @pytest.fixture

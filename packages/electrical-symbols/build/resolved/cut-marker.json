@@ -6,7 +6,7 @@
       -1
     ],
     [
-      6,
+      1.75,
       1
     ]
   ],
@@ -24,11 +24,11 @@
           -1
         ],
         [
-          6,
+          1.75,
           -1
         ],
         [
-          6,
+          1.75,
           1
         ],
         [
@@ -46,14 +46,14 @@
       -1
     ],
     [
-      6,
+      1.75,
       1
     ]
   ],
   "kind": "element",
   "lint_allow": [
     {
-      "reason": "the reference text box does not rotate and is wider than the flag is tall; the marker is drawn unrotated and the text stays inside the outline",
+      "reason": "the reference text sits inside the flag outline; the marker is drawn unrotated and the outline stretches on x to hold the text",
       "rule": "slot-overlap-body"
     }
   ],
@@ -73,7 +73,7 @@
         0
       ],
       "box": [
-        4.5,
+        0.25,
         1
       ],
       "side": "E"
@@ -82,7 +82,7 @@
   "status": "unverified",
   "stretch": [
     {
-      "at": 3.5,
+      "at": 1.375,
       "axis": "x"
     },
     {

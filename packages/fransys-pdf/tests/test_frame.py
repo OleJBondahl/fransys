@@ -172,7 +172,7 @@ def _harness_with_one_cable():
         notes=None,
     )
     m = model(harness, demo_part, demo_product, cable, cf, doc)
-    return m, doc, cable
+    return m, doc, harness
 
 
 def test_harness_table_page_keeps_the_content_box_margin():
@@ -181,11 +181,11 @@ def test_harness_table_page_keeps_the_content_box_margin():
     to protect the frame border from -- the house text-page padding, not a bare content-box
     fit.
     """
-    m, doc, cable = _harness_with_one_cable()
+    m, doc, harness = _harness_with_one_cable()
     text = source(
         m,
         doc.id,
-        {cable_block_key(None, cable.id): "<svg>block</svg>"},
+        {cable_block_key(None, harness.id): "<svg>block</svg>"},
         fransys_render.sheets(document_sheets_of(m, ()), LIBRARY),
         diagrams=(),
     )
@@ -200,17 +200,27 @@ def test_harness_table_page_keeps_the_content_box_margin():
     assert 'fit: "contain"' not in text  # no image anywhere on this page any more
     # The page body is the cable's block image; the per-cable heading line is gone (pdf-0022).
     (found,) = harness_cables_for(m, doc.id, (K.HARNESS_DRAWING,))
-    assert found.cable == cable.id
+    assert found.cable == item("w1", description="Cable one").id
     assert "<svg>block</svg>" in text
     assert "#strong(text(" not in text
 
 
 def test_a_cable_run_page_reads_its_margin_and_header_from_the_pdf_table():
     """`[pdf] page_margin_mm` and `cable_run_header_mm` reach the run page: 7 and 13 move the margin and the top."""
-    m, doc, cable = _harness_with_one_cable()
+    m, doc, harness = _harness_with_one_cable()
     sheets = fransys_render.sheets(document_sheets_of(m, ()), LIBRARY)
-    svgs = {cable_block_key(None, cable.id): "<svg>block</svg>"}
+    svgs = {cable_block_key(None, harness.id): "<svg>block</svg>"}
     text = source(m, doc.id, svgs, sheets, diagrams=(), pdf={**PDF, "page_margin_mm": 7, "cable_run_header_mm": 13})
     house = a3()
     assert f"left: {house.content_x_mm + 7}mm, top: {house.content_y_mm + 7}mm" in text
     assert "top: m.top + 13mm" in text
+
+
+def test_a_cable_run_page_reads_its_block_gap_and_header_ascent_from_the_pdf_table():
+    """`[pdf] cable_block_gap_mm` and `cable_header_ascent_mm` reach the run page: 6 and 3 replace the 4 and 4."""
+    m, doc, harness = _harness_with_one_cable()
+    sheets = fransys_render.sheets(document_sheets_of(m, ()), LIBRARY)
+    svgs = {cable_block_key(None, harness.id): "<svg>block</svg>"}
+    text = source(m, doc.id, svgs, sheets, diagrams=(), pdf={**PDF, "cable_block_gap_mm": 6, "cable_header_ascent_mm": 3})
+    assert "header-ascent: 3mm" in text
+    assert ", 6mm)" in text

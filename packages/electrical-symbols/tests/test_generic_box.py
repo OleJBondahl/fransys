@@ -1,13 +1,15 @@
 """`generic_box`: the labelled-box placeholder as a real toolkit symbol."""
 
+from dataclasses import replace
+
 import pytest
-from symdef import Orientation
+from symdef import Orientation, Port, Reference, Slot, Status, Stretch, Symbol, measure, repeat, stretch
 from symdef.boxes import body_box, slot_box
 from symdef.geometry import Box, Direction, Point, Polyline
 from symdef.lint import lint
 from symdef.model import SymbolKind
 
-from electrical_symbols import GENERIC_BOX_KEY, box_pitch, generic_box
+from electrical_symbols import G_PER_MODULE, GENERIC_BOX_KEY, LIBRARY, box_marking_widths, box_pitch, generic_box
 
 
 def _widths(names: tuple[str, ...]) -> tuple[int, ...]:
@@ -78,8 +80,10 @@ def test_a_marking_slot_sits_beside_each_port():
     symbol = _box(("a", "b", "function.longmarking"))
     markings = symbol.slots[1:]
     assert [marking.id for marking in markings] == ["marking.a", "marking.b", "marking.function.longmarking"]
-    # CAN-FAIL: generic_box.py `_marks`: `width / G_PER_MODULE` -> a fixed 1.5 gives 1.5, not 41/8, for the long one
-    assert [marking.box for marking in markings] == [(0.5, 1), (0.5, 1), (41 / 8, 1)]
+    # CAN-FAIL: the pole data's `marking.a` at another x or side moves it off its wire; the text sets the width (TEXT-BOX-MEASURED)
+    assert [(m.position.x, m.side) for m in markings[:2]] == [(0.25, Direction.E)] * 2
+    reach, *_ = _measured(symbol, ("1", "1", "LONGNAME12"))
+    assert [(b.max.x - b.min.x) for b in map(reach.get, ("marking.a", "marking.b", "marking.function.longmarking"))] == [5, 5, 51]
     for marking, port in zip(markings, symbol.ports, strict=True):
         assert marking.side is Direction.E
         offset_y = 0.75 if port.direction is Direction.N else -0.75
@@ -214,3 +218,57 @@ def test_turned_markings_stand_beside_their_wires_inside_a_body_that_holds_them(
     assert body_box(symbol).max.y - body_box(symbol).min.y >= 2 * long.box[1]
     assert [p.position.x for p in symbol.ports] == [0.0, 0.0]
     assert [p.position.x for p in generic_box(("a", "b", "c", "d"), marking_widths=(41,) * 4, turn=True).ports] == [0.0, 0.0, 2.0, 2.0]
+
+
+def _before(widths: tuple[int, ...]):
+    """The box as it was built before the pole data: ports one pole apart, each marking as wide as its measured text (set per slot)."""
+    slot = lambda id_, y, w: Slot(f"marking.{id_}", Point(0.25, y), Direction.E, (w / G_PER_MODULE, 1.0))  # noqa: E731 -- a one-line positional closure used twice below
+    pole = Symbol(
+        "pole",
+        SymbolKind.SYMBOL,
+        Status.UNVERIFIED,
+        Reference("generic", "pole"),
+        (),
+        pole_pitch=int(box_pitch(widths)),
+        ports=(Port("a", Point(0, -2), Direction.N), Port("b", Point(0, 2), Direction.S)),
+        slots=(slot("a", -1.25, 0), slot("b", 1.25, 0)),
+    )
+    frame = Symbol(
+        "frame",
+        SymbolKind.SYMBOL,
+        Status.UNVERIFIED,
+        Reference("generic", "frame"),
+        stretch=(Stretch("x", 0),),
+        elements=(Polyline((Point(-2, -2), Point(2, -2), Point(2, 2), Point(-2, 2)), closed=True),),
+        slots=(Slot("tag", Point(2.5, 0), Direction.E, (6.0, 1.0)),),
+    )
+    count = (len(widths) + 1) // 2
+    ports = repeat(pole, count, port_format="{port}{k}")
+    body = stretch(frame, "x", max(4, box_pitch(widths) * (count + 1)))
+    marks = [replace(s, box=(w / G_PER_MODULE, 1.0)) for s, w in zip(ports.slots, widths, strict=True)]
+    return replace(body, ports=ports.ports[: len(widths)], slots=(*body.slots, *marks))
+
+
+def _measured(symbol: Symbol, marks: tuple[str, ...]):
+    """What layout reads: the marking slots measured around their texts, and the keep-out (TEXT-BOX-MEASURED)."""
+    names = [p.id for p in symbol.ports]
+    found = measure(symbol, Orientation.R0, LIBRARY, {f"marking.{n}": m for n, m in zip(names, marks, strict=True) if m}, 1.0)
+    return found.slots, found.keepout, [(s.id, s.position, s.side) for s in symbol.slots if s.id == "tag"]
+
+
+@pytest.mark.parametrize("marks", [("1", "A1"), ("1", "A1", "PE", "13"), ("1", "A1", "LONGNAME12", "13"), ("1", "", "PE", "")])
+def test_the_pole_data_gives_the_ports_tag_slots_and_keepout_the_box_had_before(marks):
+    """CAN-FAIL: a pole pitch off `box_pitch`, an id not the caller's, or a marking read off the wrong pole moves one of the five."""
+    names = tuple(f"p{i}" for i in range(len(marks)))
+    widths = box_marking_widths(LIBRARY, marks)
+    made = generic_box(names, marking_widths=widths)
+    before = _before(widths)
+    assert [p.id for p in made.ports] == list(names)
+    assert [(p.position, p.direction) for p in made.ports] == [(p.position, p.direction) for p in before.ports]
+    renamed = replace(
+        before,
+        ports=made.ports,
+        slots=tuple(replace(s, id=f"marking.{n}") if s.id != "tag" else s for s, n in zip(before.slots, ("tag", *names), strict=True)),
+    )
+    assert _measured(made, marks) == _measured(renamed, marks)
+    assert body_box(made) == body_box(before)

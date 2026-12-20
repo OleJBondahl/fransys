@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
-from .hang_build import fold_page
+from .hang_build import anchor_folded
 from .pack_row import extent, join_gap, reserve_extra, row_width, segments
 from .pack_sep import separation
 from .rowspec import one_row
@@ -50,7 +50,7 @@ def left_pack(
     reserves (stage 7): a column pair to the tracks its gap holds; each adds its grids.
     """
     cols = tuple(c for b in unit.blocks for c in b.columns)
-    problem = _folded(problem, options)
+    problem = anchor_folded(problem, options)
     spec = replace(one_row(cols, unit.blocks, flow, problem, options), reserves=dict(reserves or {}))
     out: dict[str, Pack] = {}
     edge: Edge | None = None
@@ -65,13 +65,6 @@ def left_pack(
             packs, edge = _card(spec, here or [block.anchor or ""], width, edge)
         out.update(packs)
     return out
-
-
-def _folded(problem: PlacementProblem, options: Options) -> PlacementProblem:
-    """The problem whose symbols hold the anchor hangings, as the placement folds them (layout-0420)."""
-    plain = {s.id: s for s in problem.symbols}
-    _, syms = fold_page(plain, (), problem, (0, frozenset(plain)), ((), options))
-    return replace(problem, symbols=tuple(syms[s.id] for s in problem.symbols))
 
 
 def _start(edge: Edge | None, left_reach: int, spec: RowSpec) -> int:

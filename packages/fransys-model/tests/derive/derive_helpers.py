@@ -21,6 +21,7 @@ from fransys_model.layout import (
     Shown,
 )
 from fransys_model.layout import house_records as house_records_of
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.core import Item
 
 if TYPE_CHECKING:
@@ -164,7 +165,7 @@ def tagged_item(new_id: Callable[[str], Id[Any]], *, designation: str) -> Item:
         part=None,
         parent=None,
         position=None,
-        tag=designation,
+        tag=level_of(Aspect.PRODUCT, designation),
         description="an invented item",
     )
 

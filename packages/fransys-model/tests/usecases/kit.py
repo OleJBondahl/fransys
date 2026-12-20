@@ -10,12 +10,14 @@ from typing import TYPE_CHECKING, Any, Protocol, override
 
 from fransys_author.instantiate import instantiate
 
-from fransys_model.elecdef import Current, PinRole
+from fransys_model.elecdef import Current, TerminalRole
 from fransys_model.kernel import Draft, Id, Origin, make_id
-from fransys_model.vocab import Aspect, ConductorKind, NetClass, PartBundle, PortBoundary
+from fransys_model.refdef import level_of
+from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, NetClass, PartBundle, TerminalBoundary
 from fransys_model.vocab.aspects import AspectNode, Placement
-from fransys_model.vocab.connectivity import Conductor, Mate, Net
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.connectivity import Conductor, Junction, Mate
+from fransys_model.vocab.connectivity import Node as DeclaredNode
+from fransys_model.vocab.core import Function, Item, Terminal
 from fransys_model.vocab.facets.cable import CoreFacet
 from fransys_model.vocab.facets.wire import WireFacet
 from fransys_model.vocab.supply_system import Rail, SupplySystem
@@ -24,15 +26,15 @@ from fransys_model.vocab.templates import (
     InternalLink,
     Part,
     PartLibrary,
-    PortTemplate,
+    TerminalTemplate,
 )
 
 if TYPE_CHECKING:
     from fransys_model.elecdef import LinkKind
     from fransys_model.kernel import Record
-    from fransys_model.vocab.enums import FunctionKind, PartCategory
+    from fransys_model.vocab.enums import PartCategory
 
-type Pins = tuple[tuple[str, PortBoundary | PinRole], ...]
+type Pins = tuple[tuple[str, TerminalBoundary | TerminalRole], ...]
 type Functions = dict[str, tuple[FunctionKind, Pins]]
 type Links = tuple[tuple[tuple[str, str], tuple[str, str], LinkKind], ...]
 
@@ -75,19 +77,19 @@ class Ref:
     key: tuple[str, ...]
     functions: dict[str, Id[Function]]
     function_keys: dict[str, tuple[str, ...]]
-    ports: dict[tuple[str, str], Id[Port]]
+    ports: dict[tuple[str, str], Id[Terminal]]
 
     def function(self, name: str) -> Id[Function]:
         """The function called `name`."""
         return self.functions[name]
 
-    def port(self, function: str, pin: str) -> Id[Port]:
+    def port(self, function: str, pin: str) -> Id[Terminal]:
         """The port called `pin` of the function called `function`."""
         return self.ports[function, pin]
 
 
 def _supplies() -> tuple[SupplySystem, ...]:
-    """The two invented supplies every design's net potentials name (POTENTIAL_WITHOUT_SUPPLY)."""
+    """The two invented supplies every design's net potentials name (a net potential no supply declares)."""
     dc = {name: Rail(max_v=Decimal(volts), phase=None) for name, volts in (("+24V", 24), ("+5V", 5), ("0V", 0))}
     ac = {f"L{n}": Rail(max_v=Decimal(230), phase=(n - 1) * 120) for n in (1, 2, 3)}
     return tuple(
@@ -127,7 +129,7 @@ class Builder:
         """Add a facet of type `cls`, whose id is derived from `key`."""
         self.add(cls(id=make_id(cls, key), key=key, **fields))
 
-    def core(self, cable: _Carrier, index: int, ends: tuple[Id[Port], Id[Port]]) -> None:
+    def core(self, cable: _Carrier, index: int, ends: tuple[Id[Terminal], Id[Terminal]]) -> None:
         """Core `index` of `cable` between `ends`; its colour is the cable product's."""
         key = (*cable.key, "core", str(index))
         conductor = self._conductor(key, ends, ConductorKind.CORE, cable.item)
@@ -136,7 +138,7 @@ class Builder:
     def _conductor(
         self,
         key: tuple[str, ...],
-        ends: tuple[Id[Port], Id[Port]],
+        ends: tuple[Id[Terminal], Id[Terminal]],
         kind: ConductorKind,
         carrier: Id[Item] | None,
     ) -> Id[Conductor]:
@@ -191,13 +193,13 @@ class Kit(Builder):
             )
             function_templates.append(template)
             port_templates.extend(
-                PortTemplate(
-                    id=make_id(PortTemplate, (spec.key, name, pin)),
+                TerminalTemplate(
+                    id=make_id(TerminalTemplate, (spec.key, name, pin)),
                     key=(spec.key, name, pin),
                     function=template.id,
                     name=pin,
-                    boundary=role if isinstance(role, PortBoundary) else PortBoundary.GENERIC,
-                    pin_role=role if isinstance(role, PinRole) else None,
+                    boundary=role if isinstance(role, TerminalBoundary) else TerminalBoundary.GENERIC,
+                    pin_role=role if isinstance(role, TerminalRole) else None,
                 )
                 for pin, role in pins
             )
@@ -230,7 +232,7 @@ class Kit(Builder):
         stamped = instantiate(
             bundle,
             key,
-            tag=slot.designation,
+            tag=None if slot.designation is None else level_of(Aspect.PRODUCT, slot.designation),
             parent=slot.parent,
             position=slot.position,
             description=bundle.part.description,
@@ -243,7 +245,7 @@ class Kit(Builder):
             key=key,
             functions={name: function for function, name in names.items()},
             function_keys={r.name: r.key for r in stamped if isinstance(r, Function)},
-            ports={(names[r.function], r.name): r.id for r in stamped if isinstance(r, Port)},
+            ports={(names[r.function], r.name): r.id for r in stamped if isinstance(r, Terminal)},
         )
 
     def container(self, key: tuple[str, ...], designation: str) -> Ref:
@@ -254,17 +256,25 @@ class Kit(Builder):
             part=None,
             parent=None,
             position=None,
-            tag=designation,
+            tag=level_of(Aspect.PRODUCT, designation),
             description="Invented container",
             installed=True,
         )
         self.add(item)
         return Ref(item=item.id, key=key, functions={}, function_keys={}, ports={})
 
+    def junction(self, key: tuple[str, ...], at: Id[Terminal]) -> Id[Terminal]:
+        """A junction of the device terminal `at`: a part-less, tag-less item with one template-less terminal."""
+        item = Item(id=make_id(Item, key), key=key, part=None, parent=None, position=None, tag=None, description="Invented junction", installed=True)
+        function = Function(id=make_id(Function, key), key=key, item=item.id, template=None, name="j", kind=FunctionKind.GENERIC)
+        terminal = Terminal(id=make_id(Terminal, key), key=key, function=function.id, template=None, name="1", boundary=TerminalBoundary.GENERIC)
+        self.add(item, function, terminal, Junction(id=make_id(Junction, key), key=key, item=item.id, at=at))
+        return terminal.id
+
     def wire(
         self,
-        a: Id[Port],
-        b: Id[Port],
+        a: Id[Terminal],
+        b: Id[Terminal],
         key: tuple[str, ...],
         kind: ConductorKind = ConductorKind.WIRE,
     ) -> Id[Conductor]:
@@ -288,15 +298,15 @@ class Kit(Builder):
     def net(
         self,
         key: str,
-        ports: tuple[Id[Port], ...],
+        ports: tuple[Id[Terminal], ...],
         *,
         net_class: NetClass,
         potential: str | None = None,
     ) -> None:
         """A declared net named `key`."""
         self.add(
-            Net(
-                id=make_id(Net, (key,)),
+            DeclaredNode(
+                id=make_id(DeclaredNode, (key,)),
                 key=(key,),
                 name=key,
                 net_class=net_class,
@@ -312,7 +322,7 @@ class Kit(Builder):
             key=(key,),
             aspect=aspect,
             parent=None,
-            label=label,
+            label=level_of(aspect, label),
             description=description,
         )
         self.add(node)

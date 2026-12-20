@@ -5,6 +5,7 @@ from _model_build_cover import layout_trigger_document
 
 from fransys_model.derive import unit_racks
 from fransys_model.kernel import Draft, Origin, make_id
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.core import Item
 from fransys_model.vocab.enums import PartCategory
 from fransys_model.vocab.templates import Part
@@ -31,7 +32,7 @@ def _item(key: str, part: Part | None, parent: Item | None) -> Item:
         part=None if part is None else part.id,
         parent=None if parent is None else parent.id,
         position=None,
-        tag=key.upper(),
+        tag=level_of(Aspect.PRODUCT, key.upper().replace("-", "")),
         description=key,
     )
 

@@ -7,7 +7,7 @@ import pytest
 from fransys.colours import BU
 
 from fransys_model.derive.pole_lists import poles_of
-from fransys_model.vocab.tables import functions, port_templates, ports
+from fransys_model.vocab.tables import functions, port_templates, terminals
 
 
 @pytest.fixture(scope="module")
@@ -24,6 +24,6 @@ def built() -> fr.Model:
 
 def test_the_poles_are_u_v_and_w_alone(built: fr.Model) -> None:
     (motor,) = [f for f in functions(built).values() if f.name == "motor"]
-    own = [p.template for p in ports(built).values() if p.function == motor.id and p.template]
+    own = [p.template for p in terminals(built).values() if p.function == motor.id and p.template]
     poles = [tuple(port_templates(built)[t.id].name for t in pole.ends) for pole in poles_of(built, own)]
     assert poles == [("U", "U"), ("V", "V"), ("W", "W")]

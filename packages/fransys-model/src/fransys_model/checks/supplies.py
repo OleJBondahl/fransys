@@ -2,7 +2,6 @@
 
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.supply_sources import (
     declarations_by_name,
     supplies_by_potential,
@@ -10,7 +9,7 @@ from fransys_model.derive.facts.supply_sources import (
 )
 from fransys_model.kernel import natural_sorted
 from fransys_model.vocab.codes import finding
-lazy from fransys_model.kernel import Finding
+lazy from fransys_model.kernel import Finding, findings_sorted
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
@@ -58,4 +57,4 @@ def check_supplies(model: Model) -> tuple[Finding, ...]:
     `SUPPLY_DIFFERS`, `POTENTIAL_IN_TWO_SUPPLIES`: `ERROR`. Declarations agreeing in `current`
     and `rails` are one supply; a potential in two supplies is reported once.
     """
-    return ordered([*_supply_differs(model), *_potential_in_two_supplies(model)])
+    return findings_sorted([*_supply_differs(model), *_potential_in_two_supplies(model)])

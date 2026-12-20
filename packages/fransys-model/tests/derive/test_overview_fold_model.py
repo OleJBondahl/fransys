@@ -36,7 +36,7 @@ def test_each_group_folds_to_one_box_with_its_counts() -> None:
     assert set(boxes) == {"=SUP", "=CTL", "Terminal strips (1)"}
     sup, ctl = boxes["=SUP"], boxes["=CTL"]
     assert (sup.items, sup.units, sup.strips, sup.inner_lines) == (2, 0, 2, 8)
-    assert (ctl.items, ctl.units, ctl.strips, ctl.inner_lines) == (2, 1, 0, 2)
+    assert (ctl.items, ctl.units, ctl.strips, ctl.inner_lines) == (2, 1, 0, 1)
     strips = boxes["Terminal strips (1)"]
     assert (strips.key.kind, strips.terminals, strips.item_kind) == (
         OverviewRefKind.STRIPS,

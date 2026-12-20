@@ -6,7 +6,8 @@ The router asks it per step (`_crosses_cleanly`), the coherence lint of what was
 
 import pytest
 
-from fransys_layout.geometry import Box, Direction
+from fransys_layout.core.values import Box
+from fransys_layout.geometry import Direction
 from fransys_layout.routing.grid_path import Field, _crosses_cleanly, clean_crossing
 
 H, V, BOTH = frozenset("h"), frozenset("v"), frozenset("hv")
@@ -32,7 +33,7 @@ def test_two_wires_cross_cleanly_only_one_h_against_one_v(mine, other, clean) ->
 
 def _field(axes) -> Field:
     return Field(
-        region=Box(x=0, y=0, width=80, height=80),
+        region=Box(x=0, y=0, w=80, h=80),
         obstacles=(),
         free=frozenset(),
         busy=frozenset(),

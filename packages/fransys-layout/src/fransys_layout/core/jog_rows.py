@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .clearance import through_keeps
+from .clearance import KeepKind, Own, room
 from .values import Box
 
 if TYPE_CHECKING:
@@ -44,9 +44,10 @@ def _free(y: int, span: Span, taken: Sequence[Taken], hard: Hard, grid: int) -> 
             ends = ()
     keeps, pins = hard
     legs = (Box(x, min(y, py), 0, abs(py - y)) for x, py in ends)
-    bodies = tuple(k for k in keeps if k.kind == "body")
+    bodies = tuple(k for k in keeps if k.kind == KeepKind.BODY)
     return not any(t[0] // grid == y // grid and t[1] <= x1 and x0 <= t[2] for t in taken) and not (
-        through_keeps(Box(x0, y, x1 - x0, 0), keeps, ends, own, pins) or any(through_keeps(leg, bodies, ends, own, pins) for leg in legs)
+        room(Box(x0, y, x1 - x0, 0), keeps, own=Own(own, wire=(ends, pins)))
+        or any(room(leg, bodies, own=Own(own, wire=(ends, pins))) for leg in legs)
     )
 
 

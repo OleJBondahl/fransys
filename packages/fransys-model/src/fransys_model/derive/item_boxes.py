@@ -6,9 +6,9 @@ lazy from collections.abc import Set as AbstractSet
 from fransys_model.derive.order_box_ports import box_port_ranks
 from fransys_model.derive.rows_item_boxes import BoxCandidate, BoxPort, ItemBoxView
 from fransys_model.vocab.tables import functions as functions_table
-from fransys_model.vocab.tables import ports as ports_table
+from fransys_model.vocab.tables import terminals as ports_table
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Item, Port
+lazy from fransys_model.vocab.core import Item, Terminal
 
 __all__ = ["box_port_text", "item_box_views"]
 
@@ -20,7 +20,7 @@ def box_port_text(function: str, port: str) -> str:
     return f"{function}.{port}"
 
 
-def item_box_views(model: Model, candidates: Sequence[BoxCandidate], wired: AbstractSet[Id[Port]]) -> tuple[ItemBoxView, ...]:
+def item_box_views(model: Model, candidates: Sequence[BoxCandidate], wired: AbstractSet[Id[Terminal]]) -> tuple[ItemBoxView, ...]:
     """One row per item of `candidates` drawn as an item box, in candidate order.
 
     An item's boxed functions form its box when two or more; the rest stand `apart`. A box is
@@ -52,7 +52,7 @@ def _named(group: list[BoxCandidate]) -> bool:
     return len(mapped) == len(set(mapped))
 
 
-def _kind(group: list[BoxCandidate], wired: AbstractSet[Id[Port]]) -> str:
+def _kind(group: list[BoxCandidate], wired: AbstractSet[Id[Terminal]]) -> str:
     """The kind the wired members share unless it is a PLC channel, else "item"."""
     on_wire = [c for c in group if any(p in wired for p in c.ports)]
     shared = len({c.band for c in on_wire}) == 1 and not on_wire[0].plc_channel
@@ -75,7 +75,7 @@ def _box_ports(model: Model, group: list[BoxCandidate]) -> tuple[BoxPort, ...]:
     )
 
 
-def _view(model: Model, item: Id[Item], whole: list[BoxCandidate], wired: AbstractSet[Id[Port]]) -> ItemBoxView | None:
+def _view(model: Model, item: Id[Item], whole: list[BoxCandidate], wired: AbstractSet[Id[Terminal]]) -> ItemBoxView | None:
     """The item's row, or `None` when its functions stay as they are."""
     group, apart = _split(whole)
     first = group[0]

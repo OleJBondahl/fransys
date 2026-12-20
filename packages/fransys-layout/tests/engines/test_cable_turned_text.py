@@ -58,7 +58,7 @@ def test_the_box_holds_the_core_text_turned_under_the_heading():
     assert block is not None
     box = block.boxes[0].box
     length = text_width_g("3 A VERY LONG CORE TEXT", height=_H)
-    assert box.height >= length + 2 * 2
+    assert box.h >= length + 2 * 2
     for wire in block.wires:
         assert wire.text_y - length / 2 >= box.y + 2 * 2 + _H  # clear of the heading
-        assert wire.text_y + length / 2 <= box.y + box.height  # inside the box
+        assert wire.text_y + length / 2 <= box.y + box.h  # inside the box

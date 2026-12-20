@@ -101,3 +101,13 @@ def test_a_wire_of_another_conductor_kind_is_refused() -> None:
     _, j1, h1, _ = _devices()
     with pytest.raises(AuthorError, match=r"fr\.BUSBAR"):
         fr.series(j1["1"], h1["1"], wire=ConductorKind.MOUNT)
+
+
+def test_a_series_naming_one_terminal_twice_is_refused_naming_the_fix(lib: Any) -> None:
+    d = design(lib, location="C1")
+    a, b, c = (d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(3))
+    for call in ((a, b, a), (a, b, c, a)):
+        with pytest.raises(AuthorError, match=r"stands twice in fr\.series\(.*name each terminal once"):
+            fr.series(*call)
+    fr.series(a, b)
+    fr.series(b, c)

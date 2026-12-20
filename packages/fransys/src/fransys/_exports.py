@@ -150,21 +150,23 @@ def _compile_pdf(drawn: _Drawn, document_id: Id[Any], settings: Settings) -> byt
     return cast("bytes", compiled)
 
 
-def _resolve_unit(model: Model, unit: object) -> Id[ModelUnit] | None:
-    """`unit=` (`None` or a release name) as a unit id or `None`.
+def _resolve_unit(model: Model, unit: object) -> tuple[Id[ModelUnit] | None, bool]:
+    """`unit=` (`None` or a release name) as `(unit id or None, design)`: the one home of the design rule.
 
-    `unit_design_of` is the one home of name matching; its message is used verbatim.
+    `design` is true for the release name of a unit placed several times: its set is the unit alone
+    (`unit_placed_once`). `unit_design_of` is the one home of name matching; its message is used verbatim.
     """
     unit = engine_subject(unit)
     if unit is None:
-        return None
+        return None, False
     if isinstance(unit, str):
         try:
-            return unit_design_of(model, unit)
+            found = unit_design_of(model, unit)
         except ModelError as error:
             raise FransysError(str(error)) from error
+        return found, not unit_placed_once(model, found)
     if isinstance(unit, Id | _args.Scope):
-        return _subjects.unit_of(unit, "write()'s unit=", "a unit Id instead")
+        return _subjects.unit_of(unit, "write()'s unit=", "a unit Id instead"), False
     msg = f"unit= must be a release name or None, not {type(unit).__name__}"
     raise FransysError(msg)
 
@@ -191,7 +193,7 @@ def _producers(job: _Export) -> dict[str, Callable[[Id[Any]], Callable[[], str |
     model, unit = job.drawn.model, job.within
     return {
         "bom": lambda _s: partial(bom_csv, model, unit),
-        "plc": lambda _s: partial(plc_csv, model, unit=unit),
+        "plc": lambda _s: partial(plc_csv, model, unit=unit, design=job.design),
         "wires": lambda _s: partial(wires_csv, model, unit=unit),
         "designations": lambda _s: partial(designations_csv, model, unit=unit, design=job.design),
         "cables": lambda _s: partial(cables_csv, model, unit=unit),
@@ -200,21 +202,26 @@ def _producers(job: _Export) -> dict[str, Callable[[Id[Any]], Callable[[], str |
             overview_html,
             model,
             _overview(_Read(model, job.drawn.library))[0],
-            text_height=text_room_on(model, sheet_format_of(model, None), job.drawn.library),
+            look={
+                **cast("Mapping[str, Any]", job.settings.table("overview")),
+                "text_height": text_room_on(model, sheet_format_of(model, None), job.drawn.library),
+            },
             findings=job.findings,
             changes=job.changes,
         ),
-        "terminals": lambda _s: partial(terminal_csv_of, model, unit=unit),
-        "connectors": lambda _s: partial(connectors_csv_of, model, unit=unit),
+        "terminals": lambda _s: partial(terminal_csv_of, model, unit=unit, design=job.design),
+        "connectors": lambda _s: partial(connectors_csv_of, model, unit=unit, design=job.design),
         "wago": lambda s: partial(modules_xml_of, model, s, unit=unit),
-        "ring_out": lambda s: partial(ring_out_xlsx, model, s),
+        "ring_out": lambda s: partial(ring_out_xlsx, model, s, *_ring_out_look(job.settings)),
         "pdf": lambda s: partial(_compile_pdf, job.drawn, s, job.settings),
     }
 
 
-def _design(model: Model, unit: object, resolved: Id[ModelUnit] | None) -> bool:
-    """True when `unit=` is the release name of a unit placed several times: its set is the unit alone (`unit_placed_once`)."""
-    return isinstance(engine_subject(unit), str) and resolved is not None and not unit_placed_once(model, resolved)
+def _ring_out_look(settings: Settings) -> tuple[tuple[int, ...], tuple[str, str]]:
+    """The ring-out sheet's column widths and its two Status fills, from `[reports]`."""
+    table = settings.table("reports")
+    fills = (table["ring_out_ok_fill"], table["ring_out_wrong_fill"])
+    return cast("tuple[int, ...]", table["ring_out_widths"]), cast("tuple[str, str]", fills)
 
 
 def _ledger(job: _Export, *, names_only: bool = False) -> _ExportLedger:
@@ -250,8 +257,8 @@ def export_names(result: BuildResult, *, unit: object = None) -> dict[tuple[str,
     """
     model = result.model
     drawn = _Drawn(model, {}, DiagramLayout(diagrams=(), keys=()), result.library, {})
-    resolved = _resolve_unit(model, unit)
-    names = _ledger(_Export(drawn, result.settings, resolved, design=_design(model, unit, resolved)), names_only=True).names
+    resolved, design = _resolve_unit(model, unit)
+    names = _ledger(_Export(drawn, result.settings, resolved, design=design), names_only=True).names
     if unit is None:
         for name in unit_list_names(model):
             names |= {(f"units/{name}/{kind}", subject): f"units/{name}/{path}" for (kind, subject), path in export_names(result, unit=name).items()}
@@ -307,7 +314,7 @@ def write(
     Does not write when `check` finds an ERROR; does not touch files in `out_dir` it does not own.
     """
     model = result.model
-    resolved_unit = _resolve_unit(model, unit)
+    resolved_unit, design = _resolve_unit(model, unit)
     svgs = _result_svgs(result)
     out_dir.mkdir(parents=True, exist_ok=True)
     _write_result_intermediates(result, svgs, intermediates)
@@ -323,7 +330,7 @@ def write(
             raw,
             _changes_since(model, releases, resolved_unit),
             timer,
-            _design(model, unit, resolved_unit),
+            design,
         )
     )
     if intermediates is not None:

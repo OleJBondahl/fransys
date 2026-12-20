@@ -8,8 +8,8 @@ arguments. An identity argument that is not a record of that kind in the model r
 from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.item_predicates import terminal_items
-from fransys_model.derive.facts.unit_index import descendants, unit_index
-from fransys_model.derive.facts.units import item_chain, require
+from fransys_model.derive.facts.unit_index import descendants, require, unit_index
+from fransys_model.derive.facts.units import item_chain
 from fransys_model.derive.placement_reads import node_label
 from fransys_model.kernel import (
     DIGEST_CACHE_SIZE,
@@ -31,7 +31,7 @@ from fransys_model.vocab.tables import (
     units,
 )
 lazy from fransys_model.vocab.aspects import AspectNode
-lazy from fransys_model.vocab.core import Item, Port, Unit
+lazy from fransys_model.vocab.core import Item, Terminal, Unit
 lazy from fransys_model.vocab.templates import FunctionTemplate
 
 from .facts.roles import port_boundary
@@ -39,9 +39,9 @@ from .facts.strips import strip_of
 from .indexes import build_indexes
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.connectivity import Conductor, Net
+    from fransys_model.vocab.connectivity import Conductor, Node
     from fransys_model.vocab.core import Function
-    from fransys_model.vocab.enums import PortBoundary
+    from fransys_model.vocab.enums import TerminalBoundary
 
     from .indexes import Indexes
 
@@ -82,8 +82,8 @@ __all__ = [
 ]
 
 
-def net_name(net: Net) -> str:
-    """The name a net goes by in a netlist: `Net.name`, else its authoring key joined by `/`."""
+def net_name(net: Node) -> str:
+    """The name a net goes by in a netlist: `Node.name`, else its authoring key joined by `/`."""
     return net.name if net.name is not None else key_text(net)
 
 
@@ -236,7 +236,7 @@ def channel_devices(model: Model) -> dict[Id[Function], Id[Function]]:
     return bound
 
 
-def no_conductor_at(model: Model, port: Id[Port]) -> bool:
+def no_conductor_at(model: Model, port: Id[Terminal]) -> bool:
     """Whether no conductor (wire, bridge, cable core or link) ends at `port`.
 
     Unlike `unconnected_ports`, a mate or a declared net does not count.
@@ -249,9 +249,9 @@ def terminal_strip(model: Model, item: Id[Item]) -> Id[Item] | None:
     return strip_of(model, item)
 
 
-def conductors_by_role(model: Model, idx: Indexes, terminal: Id[Item]) -> dict[PortBoundary, set[Id[Conductor]]]:
+def conductors_by_role(model: Model, idx: Indexes, terminal: Id[Item]) -> dict[TerminalBoundary, set[Id[Conductor]]]:
     """The conductors on `terminal`'s ports, by the boundary of the port they land on."""
-    by_role: dict[PortBoundary, set[Id[Conductor]]] = {}
+    by_role: dict[TerminalBoundary, set[Id[Conductor]]] = {}
     for function in idx.functions_by_item.get(terminal, ()):
         for port in idx.ports_by_function.get(function, ()):
             role = port_boundary(model, port)

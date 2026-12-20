@@ -6,7 +6,7 @@ from fransys_author.errors import AuthorError
 from fransys_author.surface._device import Device
 from fransys_author.surface._fixed import FixedTerminals
 from fransys_author.surface._strip import TerminalStrip
-lazy from fransys_author.handles import Terminal
+lazy from fransys_author.handles import TerminalBlock
 lazy from fransys_author.surface._handles import Fn
 
 
@@ -21,9 +21,9 @@ def _handles(value: object) -> list[Any]:
     return list(value) if isinstance(value, tuple) else [value]
 
 
-def _terminals(handle: Terminal | TerminalStrip | FixedTerminals) -> list[Terminal]:
+def _terminals(handle: TerminalBlock | TerminalStrip | FixedTerminals) -> list[TerminalBlock]:
     """The terminals one handle holds: the terminal, a span's, or a strip's made ones."""
-    if isinstance(handle, Terminal):
+    if isinstance(handle, TerminalBlock):
         return [handle]
     return list(handle._terminals if isinstance(handle, FixedTerminals) else handle._made.values())
 
@@ -34,7 +34,7 @@ def _own(handle: object, who: str, only: str | None) -> list[Any]:
         functions = list(handle._item.functions)
     elif isinstance(handle, Fn):
         functions = [handle._fn]
-    elif isinstance(handle, Terminal | TerminalStrip | FixedTerminals):
+    elif isinstance(handle, TerminalBlock | TerminalStrip | FixedTerminals):
         if only is not None:
             msg = f"{who} names {handle!r}, but a terminal has one function: drop the suffix"
             raise AuthorError(msg)

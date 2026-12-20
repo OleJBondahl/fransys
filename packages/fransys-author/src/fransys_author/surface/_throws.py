@@ -10,15 +10,15 @@ from fransys_author.errors import AuthorAttributeError, AuthorError
 from fransys_author.surface._fixed import fixed_count
 from fransys_author.surface._pairing import End, Ends, SeriesElement
 from fransys_model.derive import contact_kind_of, template_throws
-from fransys_model.elecdef import PinRole, Side
+from fransys_model.elecdef import Side, TerminalRole
 lazy from fransys_author.handles import Fn as EngineFn
 
 if TYPE_CHECKING:
-    from fransys_author.handles import Port
+    from fransys_author.handles import Terminal
     from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._pairing import PartFacts
 
-THROWS = {"make": PinRole.MAKE, "brk": PinRole.BREAK}
+THROWS = {"make": TerminalRole.MAKE, "brk": TerminalRole.BREAK}
 
 
 def whole_changeover(label: str, fn: EngineFn) -> AuthorError:
@@ -34,14 +34,14 @@ def not_a_changeover(label: str, fn: EngineFn, name: str) -> AuthorAttributeErro
     return AuthorAttributeError(msg)
 
 
-def _poles(facts: PartFacts, fn: EngineFn, role: PinRole) -> list[tuple[Port, Port]]:
+def _poles(facts: PartFacts, fn: EngineFn, role: TerminalRole) -> list[tuple[Terminal, Terminal]]:
     """Each common of `fn` with its throw of `role`, as (common, throw), in common order."""
     by_template = {facts.port_template(port).id: port for port in fn.ports}
     found = template_throws(facts.templates, facts.links(fn))
-    return [(by_template[common], by_template[throw]) for common, throw, closed in found if closed is (role is PinRole.BREAK)]
+    return [(by_template[common], by_template[throw]) for common, throw, closed in found if closed is (role is TerminalRole.BREAK)]
 
 
-def _is_selector(facts: PartFacts, poles: list[tuple[Port, Port]]) -> bool:
+def _is_selector(facts: PartFacts, poles: list[tuple[Terminal, Terminal]]) -> bool:
     """A changeover whose throws state the line side and commons the load side (S8)."""
     sides = [(facts.port_template(t).side, facts.port_template(c).side) for c, t in poles]
     return bool(sides) and all(side == (Side.A, Side.B) for side in sides)
@@ -60,7 +60,7 @@ class Throw(SeriesElement):
         """The throw `name` (`make` or `brk`) of the changeovers `fns`."""
         self._fns, self._role = fns, THROWS[name]
         self._turned = False  # entered at the throw, left at the common (`turn_throws`)
-        self._commons = tuple(p for fn in fns for p in fn.ports if p.pin_role is PinRole.COMMON)
+        self._commons = tuple(p for fn in fns for p in fn.ports if p.pin_role is TerminalRole.COMMON)
 
     @override
     def _series_width(self) -> int:

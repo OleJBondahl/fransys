@@ -19,7 +19,7 @@ from fransys_model.layout import (
     layout_of,
 )
 lazy from fransys_model.kernel import Id, Model, ModelError
-lazy from fransys_model.vocab.core import Item, Port, Unit
+lazy from fransys_model.vocab.core import Item, Terminal, Unit
 
 
 def off_stub_line(form: StubText, cable: str, *, north: bool, far: str, ports: Iterable[str]) -> str:
@@ -48,7 +48,7 @@ def line_stub_line(form: StubText, line: str, *, north: bool, far: Sequence[tupl
     return off_stub_line(form, line, north=north, far=devices, ports=())
 
 
-def _cable_and_head(model: Model, unit: Id[Unit] | None, carrier: Id[Item] | None, far: Id[Port], port: Id[Port]) -> tuple[str, str, str]:
+def _cable_and_head(model: Model, unit: Id[Unit] | None, carrier: Id[Item] | None, far: Id[Terminal], port: Id[Terminal]) -> tuple[str, str, str]:
     """The printed carrier (`""` for none), the far device and the far port's tail in `unit`."""
     cable = "" if carrier is None else printed_designation(model, carrier, unit=unit)
     head, tail = stub_far_end(model, far, port, unit=unit)
@@ -58,7 +58,7 @@ def _cable_and_head(model: Model, unit: Id[Unit] | None, carrier: Id[Item] | Non
 def stub_text_at(
     model: Model,
     unit: Id[Unit] | None,
-    ends: tuple[Id[Port], Id[Port], Id[Item] | None],
+    ends: tuple[Id[Terminal], Id[Terminal], Id[Item] | None],
     *,
     north: bool,
     whole: bool,
@@ -78,16 +78,21 @@ def stub_text_at(
 def stub_texts(
     model: Model,
     unit: Id[Unit] | None,
-    ends: Sequence[tuple[Id[Port], Id[Port], Id[Item] | None]],
+    ends: Sequence[tuple[Id[Terminal], Id[Terminal], Id[Item] | None]],
     *,
     north: bool,
+    places: Sequence[str] = (),
 ) -> tuple[str, ...]:
     """The lines one off stub ending `ends` prints, one each; layout sizes its box from them.
+
+    `places` is each end's drawn place, `position_at`'s text, in `ends`' order: the placed form ends each line with its place.
+    None gives the text without places.
 
     A stub ending every conductor of a line prints `-W14 → -M1`; one ending fewer names each far port.
     """
     carriers = [carrier for _, _, carrier in ends]
-    return tuple(stub_text_at(model, unit, end, north=north, whole=end[2] is not None and ends_whole_line(model, end[2], carriers)) for end in ends)
+    lines = [stub_text_at(model, unit, end, north=north, whole=end[2] is not None and ends_whole_line(model, end[2], carriers)) for end in ends]
+    return tuple(f"{line} {place}" if place else line for line, place in zip(lines, places or [""] * len(lines), strict=True))
 
 
 def off_stub_text(model: Model, marker: LinkMarker) -> tuple[str, ...]:

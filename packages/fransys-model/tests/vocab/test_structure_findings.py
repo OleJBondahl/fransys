@@ -15,12 +15,13 @@ from fransys_model.checks.structure import (
     ASPECT_CROSS_PARENT,
     check_structure,
 )
-from fransys_model.checks.terminal_two_pins import TERMINAL_MORE_THAN_TWO_PINS, check_terminal_two_pins
+from fransys_model.checks.terminal_two_pins import TERMINAL_BLOCK_MORE_THAN_TWO_TERMINALS, check_terminal_two_pins
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Draft, Finding, FreezeError, Id, Model, Origin, Severity, freeze, make_id
-from fransys_model.vocab import Aspect, FunctionKind, PortBoundary
-from fransys_model.vocab.aspects import AspectNode, Placement
-from fransys_model.vocab.core import Function, Item, Port, Unit
+from fransys_model.refdef import level_of
+from fransys_model.vocab import Aspect, FunctionKind, TerminalBoundary
+from fransys_model.vocab.aspects import AspectNode
+from fransys_model.vocab.core import Function, Item, Terminal, Unit
 from fransys_model.vocab.facets import ScalingFacet
 from fransys_model.vocab.facets.plc import PlcRequestFacet
 
@@ -39,7 +40,7 @@ def _node(key: str, aspect: Aspect = Aspect.LOCATION, *, parent: str | None = No
         key=(key,),
         aspect=aspect,
         parent=None if parent is None else make_id(AspectNode, (parent,)),
-        label=key.upper(),
+        label=level_of(aspect, key.upper()),
         description="Invented",
     )
 
@@ -54,10 +55,6 @@ def _item(key: str, *, parent: str | None = None) -> Item:
         tag=None,
         description="Invented",
     )
-
-
-def _place(item: Item, node: AspectNode, key: str) -> Placement:
-    return Placement(id=make_id(Placement, (key,)), key=(key,), item=item.id, node=node.id)
 
 
 def _of(model: Model, code: str) -> list[Finding]:
@@ -137,13 +134,13 @@ def _terminal(pins: int) -> Model:
     item = _item("x1")
     function = Function(id=make_id(Function, ("x1", "t")), key=("x1", "t"), item=item.id, template=None, name="t", kind=FunctionKind.TERMINAL)
     ports = [
-        Port(
-            id=make_id(Port, ("x1", "t", str(n))),
+        Terminal(
+            id=make_id(Terminal, ("x1", "t", str(n))),
             key=("x1", "t", str(n)),
             function=function.id,
             template=None,
             name=str(n),
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         )
         for n in range(pins)
     ]
@@ -154,7 +151,7 @@ def _terminal(pins: int) -> Model:
 @pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("REFUSE-MULTI-PIN-TERMINAL"), id="REFUSE-MULTI-PIN-TERMINAL")])
 def test_a_terminal_with_three_ports_is_refused_with_its_fix_and_two_ports_pass(_rule: None) -> None:
     (finding,) = check_terminal_two_pins(_terminal(3))
-    assert (finding.code, finding.severity) == (TERMINAL_MORE_THAN_TWO_PINS, Severity.ERROR)
+    assert (finding.code, finding.severity) == (TERMINAL_BLOCK_MORE_THAN_TWO_TERMINALS, Severity.ERROR)
     assert "has 3 ports" in finding.message
     assert "use a two-pin terminal part" in finding.message
     assert check_terminal_two_pins(_terminal(2)) == ()

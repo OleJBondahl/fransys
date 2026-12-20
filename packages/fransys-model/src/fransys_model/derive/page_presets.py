@@ -26,7 +26,7 @@ PRESET_PAGES: frozendict[DocumentPreset, tuple[PageKind, ...]] = frozendict(
             _K.PLC_LIST,
             _K.TERMINAL_LIST,
             _K.CONNECTOR_LIST,
-            _K.BOM,
+            _K.PARTS_LIST,
         ),
         DocumentPreset.SYSTEM: (
             _K.COVER,
@@ -36,7 +36,7 @@ PRESET_PAGES: frozendict[DocumentPreset, tuple[PageKind, ...]] = frozendict(
             _K.NOTES,
             _K.PAGE_INDEX,
             _K.CABLE_LIST,
-            _K.BOM,
+            _K.PARTS_LIST,
         ),
     }
 )
@@ -66,7 +66,7 @@ def page_preset(kind: PageKind) -> PagePreset:
     Pure data from `vocab.page_forms`; `fransys_pdf` builds each page from it. A kind with no
     entry raises a `ModelError` naming the kind, never a default.
 
-    Example: `page_preset(PageKind.BOM)` has form `LIST` and list key `BOM`.
+    Example: `page_preset(PageKind.PARTS_LIST)` has form `LIST` and list key `BOM`.
     """
     if kind not in PAGE_FORMS:
         msg = f"no page preset for {kind!r}"

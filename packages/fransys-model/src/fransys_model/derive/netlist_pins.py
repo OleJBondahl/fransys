@@ -1,10 +1,10 @@
 """A board's pins resolved once: reference, pad and the spelling `ref:pad` (decision model-0275)."""
 
 from fransys_model.derive.facts.item_of_port import item_of_port
-from fransys_model.vocab import ports
-from fransys_model.vocab.tables import unused_boundaries
+from fransys_model.derive.facts.unit_reach import unused_functions
+from fransys_model.vocab import terminals
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Item, Port
+lazy from fransys_model.vocab.core import Item, Terminal
 
 from .designation import item_designation
 from .indexes import build_indexes
@@ -29,13 +29,13 @@ def pin_text(pin: NetlistPin) -> str:
 def _pin(
     model: Model,
     designations: dict[Id[Item], str],
-    port: Id[Port],
+    port: Id[Terminal],
     board: Id[Item],
 ) -> NetlistPin:
     """`port`'s item, reference and pad by ids; no part row: board-relative (model-0040)."""
     item = item_of_port(model, port)
     ref = designations[item] if item in designations else item_designation(model, item, relative_to=board)
-    return NetlistPin(port=port, item=item, ref=ref, pad=ports(model)[port].name)
+    return NetlistPin(port=port, item=item, ref=ref, pad=terminals(model)[port].name)
 
 
 def board_pins(model: Model, board: Id[Item]) -> BoardPins:
@@ -65,8 +65,8 @@ def board_pins(model: Model, board: Id[Item]) -> BoardPins:
     )
     connected = {(pin.ref, pin.pad) for net in nets for pin in net.pins}
     idx = build_indexes(model)
-    all_ports = ports(model)
-    quiet = {unused.function for unused in unused_boundaries(model).values()}
+    all_ports = terminals(model)
+    quiet = unused_functions(model)
     quiet_ports = {port for function in quiet for port in idx.ports_by_function.get(function, ())}
     part_pins = tuple(
         NetlistPin(port=port, item=part.item, ref=part.designation, pad=all_ports[port].name)

@@ -31,12 +31,10 @@ from ._data_heads import heads_data
 from ._data_order import reading_order
 from ._data_places import (
     holds_of,
-    place_label,
     place_title,
     unit_place_label,
     unit_system_label,
 )
-from ._palette import palette_data
 from ._splits import classes_of
 from ._tabs import tab_texts
 
@@ -127,7 +125,7 @@ def _classes(tables: _Tables, ref: OverviewRef, unit: Id[Any] | None) -> list[st
             location=None,
         )
     if ref.kind is OverviewRefKind.PLACE:
-        where = None if ref.node is None else place_label(model, ref.node)
+        where = None if ref.node is None else node_label(model, ref.node)
         return classes_of(unit=None, group=None, kind="place", location=where)
     kind = {"unit": "unit", "fields": "field devices", "strips": "strip"}[ref.kind.value]
     place = unit_place_label(model, ref.unit) if kind == "unit" and ref.unit is not None else None
@@ -241,7 +239,6 @@ def page_data(model: Model, layout: OverviewLayout, text_height: int, findings: 
         "own_drawings": [own_drawing_line(model, u) for u in tables.unit_ix],
         "unit_systems": [unit_system_label(model, u, one) for u, one in zip(tables.unit_ix, labels, strict=True)],
         "units": labels,
-        "palette": palette_data(),
         "views": views,
     }
 

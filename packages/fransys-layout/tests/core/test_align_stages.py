@@ -1,4 +1,4 @@
-"""Stage 5 end to end with bands, mates and trunks: the placed pins, read from the Placement."""
+"""Stage 5 end to end with bands, mates and trunks: the placed pins, read from the Placements."""
 
 from __future__ import annotations
 
@@ -12,14 +12,14 @@ from .pipeline_fixtures import placed_of
 from .place_fixtures import all_pins
 
 if TYPE_CHECKING:
-    from fransys_layout.core import Placement
+    from fransys_layout.core import Placements
 
 GRID = core_options(
     marker_boxes=MARKERS,
 ).wiring_grid
 
 
-def _origins(pl: Placement) -> dict[str, int]:
+def _origins(pl: Placements) -> dict[str, int]:
     return {p.sym: p.y for page in pl.pages for p in page.placed}
 
 

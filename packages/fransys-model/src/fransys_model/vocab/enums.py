@@ -65,7 +65,7 @@ class ItemKind(Enum):
     """What an item is, as the overview colours and filters it.
 
     One value per item. `TERMINAL` is a strip's terminal, `STRIP` the item holding terminals.
-    `DEVICE` is everything the other eight do not name.
+    `DEVICE` is everything the other nine do not name.
     """
 
     TERMINAL = "terminal"
@@ -75,6 +75,7 @@ class ItemKind(Enum):
     CABLE = "cable"
     HARNESS = "harness"
     BOARD = "board"
+    JUNCTION = "junction"
     DEVICE = "device"
 
 
@@ -95,8 +96,8 @@ class SubjectKind(Enum):
 
 
 @register_enum
-class PortBoundary(Enum):
-    """Which side of a unit boundary a `Port` is on.
+class TerminalBoundary(Enum):
+    """Which side of a unit boundary a `Terminal` is on.
 
     Example: a terminal's two ports are `INTERNAL` (panel wiring side) and `EXTERNAL`
     (field cable side); which side a wire lands on is this boundary, not a drawing side.
@@ -134,7 +135,7 @@ class ProtectionType(Enum):
 
 @register_enum
 class NetClass(Enum):
-    """What kind of potential or signal a `Net` carries.
+    """What kind of potential or signal a `Node` carries.
 
     Example: a 24V supply rail is `POWER`; a 4-20mA transmitter loop is `SIGNAL`.
     """
@@ -212,7 +213,7 @@ class PageKind(Enum):
     WIRE_LABEL_LIST = "wire_label_list"
     DESIGNATION_LIST = "designation_list"
     CABLE_LIST = "cable_list"
-    BOM = "bom"
+    PARTS_LIST = "parts_list"
 
 
 @register_enum

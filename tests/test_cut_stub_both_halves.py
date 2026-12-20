@@ -19,8 +19,11 @@ WRAPS = {  # census 2026-10-25: the 7 builds of R847
     # R4001: was 5; KI-1130 (R2646): was 2; R1730: ARROW wraps of f:U1-F1, cuts 4 and 16
     "distribution_board": 3,
     # PIN-CAP (R4288, R4289): same corpus change, one more ARROW wrap of f:U1-F1 (p4 rows 1-2), was 9.
-    "distribution_board_large": 9,  # R4001: was 10; KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
-    "skid_v48_m6": 1,  # R5150: the incoming supply -X1 adds one same-page wrap (looks), was 0; PIN-CAP-P1 R4289: was 3
+    # SEAT-BARE-CIRCUIT (R5143, looks): PE strip columns stand after the block of their strip; two more ARROW wraps on p1, was 9.
+    # R4001: was 10; KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
+    # WIDEN-TALLEST (R5453): correct block heights move the cut, two ARROW wraps fall, was 11.
+    "distribution_board_large": 9,
+    "skid_v48_m6": 0,  # KI-283-DEMO-FLAG (R6062, looks): X12 rail flag repages, the -X1 wrap is a cross-page pair, was 1; R5150: was 0; R4289: was 3
     "demo-skid": 0,  # PIN-CAP-P1 (R4289): was 1
 }
 SIZES = {"machine_panel": {"channels": 32}}
@@ -57,9 +60,9 @@ def test_a_crossing_net_has_a_stub_in_every_unit_it_touches(solved) -> None:
     assert missing == [], name
 
 
-@pytest.mark.rule("ROW-WRAP")
+@pytest.mark.rule("REFERENCE-PAIR")
 def test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag(solved) -> None:
-    """Only ROW-WRAP (an arrow pair between two bands), CROSS-HALF-TAGS (one box's halves) and a lone copy join one page (R847)."""
+    """Only an arrow pair between two bands (a row wrap), a tag pair of one box's halves and a lone copy join one page (R847)."""
     name, runs = solved
     odd, wraps = [], 0
     for _, layout in runs:
@@ -71,6 +74,16 @@ def test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag(solved) -> Non
             copy = ref.kind.value == "copy" and len(ref.ends) == 1  # mcc copy (looks, KI-1591): R4396, a lone end whose hub stands on the next page
             wraps += wrap
             if not (wrap or halves or copy):
-                odd.append((ref.net[:8], ref.kind.value, ref.cut))
+                odd.append((ref.net[:8], ref.kind.value, ref.id))
     assert odd == [], name
     assert wraps == WRAPS[name], name
+
+
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(
+    "case",
+    [pytest.param(test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag, marks=pytest.mark.rule("REFERENCE-PAIR"), id="REFERENCE-PAIR")],
+)
+def test_reference_pair(case, solved) -> None:
+    """Class test of REFERENCE-PAIR: every same-page reference on every corpus build is a row wrap, a card half or a lone copy."""
+    case(solved)

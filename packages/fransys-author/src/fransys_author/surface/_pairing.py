@@ -5,20 +5,20 @@ from typing import TYPE_CHECKING, NamedTuple, cast
 
 from fransys_author.errors import AuthorError
 from fransys_model.derive import Pole, poles_of_template
-from fransys_model.elecdef import ConductorMark, PinRole
+from fransys_model.elecdef import ConductorMark, TerminalRole
 from fransys_model.vocab import (
     FunctionTemplate,
     InternalLink,
     PlcChannelFacet,
     PlcRequestFacet,
-    PortTemplate,
+    TerminalTemplate,
 )
-from fransys_model.vocab import Port as ModelPort
+from fransys_model.vocab import Terminal as ModelTerminal
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-    from fransys_author.handles import Fn, Port
+    from fransys_author.handles import Fn, Terminal
     from fransys_author.surface._ledger import Ledger
     from fransys_model.kernel import Draft, Id
     from fransys_model.vocab import Function
@@ -51,7 +51,7 @@ class End(NamedTuple):
     Does not read a marking or a name: the mark is the part's `conductor_mark` fact.
     """
 
-    port: Port
+    port: Terminal
     mark: ConductorMark | None
 
 
@@ -63,7 +63,7 @@ class Ends(NamedTuple):
 
     line: tuple[End, ...]
     load: tuple[End, ...]
-    pe: Port | None = None
+    pe: Terminal | None = None
 
 
 class SeriesPart:
@@ -104,11 +104,11 @@ class PartFacts:
     def __init__(self, library: Draft, design: Draft) -> None:
         """Index `library`; `design` is the engine draft the handles' records live in."""
         self._design = design
-        self.templates: dict[Id[PortTemplate], PortTemplate] = {}
+        self.templates: dict[Id[TerminalTemplate], TerminalTemplate] = {}
         self._functions: dict[Id[FunctionTemplate], FunctionTemplate] = {}
         self._channels: dict[Id[FunctionTemplate], PlcChannelFacet] = {}
         for record in library.records():
-            if isinstance(record, PortTemplate):
+            if isinstance(record, TerminalTemplate):
                 self.templates[record.id] = record
             elif isinstance(record, FunctionTemplate):
                 self._functions[record.id] = record
@@ -120,12 +120,12 @@ class PartFacts:
                 owner = self.templates[record.a].function
                 self._links.setdefault(owner, []).append(record)
 
-    def port_template(self, port: Port) -> PortTemplate:
+    def port_template(self, port: Terminal) -> TerminalTemplate:
         """The template of the engine `port`.
 
         Raises `AuthorError` for a port made without a part: it has no template.
         """
-        record = cast("ModelPort", self._design.record_of(port.id))
+        record = cast("ModelTerminal", self._design.record_of(port.id))
         if record.template is None:
             raise AuthorError(PARTLESS_FIX.format(what=f"pin {port.name!r}"))
         return self.templates[record.template]
@@ -144,12 +144,12 @@ class PartFacts:
         """Whether `fn` belongs to a device made without a part (`template` is `None`)."""
         return cast("Function", self._design.record_of(fn.id)).template is None
 
-    def protective(self, port: Port) -> bool:
+    def protective(self, port: Terminal) -> bool:
         """Whether the engine `port` is a pin of a function whose part states a protection type.
 
         A fuse or breaker part states one; a port made without a part is not protective.
         """
-        record = cast("ModelPort", self._design.record_of(port.id))
+        record = cast("ModelTerminal", self._design.record_of(port.id))
         if record.template is None:
             return False
         function = self.templates[record.template].function
@@ -178,12 +178,12 @@ class PartFacts:
         """
         return self._links.get(self.function_template(fn).id, [])
 
-    def mark(self, port: Port) -> ConductorMark | None:
+    def mark(self, port: Terminal) -> ConductorMark | None:
         """The conductor mark of `port`, `None` when the part does not state one.
 
         Does not infer a mark from the pin's name or marking.
         """
-        if cast("ModelPort", self._design.record_of(port.id)).template is None:
+        if cast("ModelTerminal", self._design.record_of(port.id)).template is None:
             return None
         return self.port_template(port).conductor_mark
 
@@ -208,10 +208,10 @@ def template_poles(facts: PartFacts, fn: Fn) -> tuple[Pole, ...]:
     return poles_of_template(facts.function_template(fn).kind, templates, facts.links(fn), sideless=True)
 
 
-def split_pe(ports: Iterable[Port], owner: str) -> tuple[tuple[Port, ...], Port | None]:
+def split_pe(ports: Iterable[Terminal], owner: str) -> tuple[tuple[Terminal, ...], Terminal | None]:
     """`ports` without the PE-role ones, and the one PE-role port, the protective end of `owner`."""
     ports = tuple(ports)
-    kept = tuple(p for p in ports if p.pin_role is not PinRole.PE)
+    kept = tuple(p for p in ports if p.pin_role is not TerminalRole.PE)
     pe = tuple(p for p in ports if p not in kept)
     if len(pe) > 1:
         msg = (
@@ -222,7 +222,7 @@ def split_pe(ports: Iterable[Port], owner: str) -> tuple[tuple[Port, ...], Port 
     return kept, next(iter(pe), None)
 
 
-def poles(facts: PartFacts, fn: Fn, *, partless_ok: bool = False) -> list[tuple[Port, Port]]:
+def poles(facts: PartFacts, fn: Fn, *, partless_ok: bool = False) -> list[tuple[Terminal, Terminal]]:
     """The poles of `fn` as (line port, load port), in the model's pole order.
 
     Does not read a name or guess a side: `poles_of_template` does. `partless_ok`: pins are poles.
@@ -247,7 +247,7 @@ def ends_of(facts: PartFacts, fn: Fn, *, partless_ok: bool = False) -> Ends:
     return Ends(line, load, pe)
 
 
-def _by_mark(source: Sequence[End], load: Sequence[End], names: tuple[str, str]) -> list[tuple[Port, Port]]:
+def _by_mark(source: Sequence[End], load: Sequence[End], names: tuple[str, str]) -> list[tuple[Terminal, Terminal]]:
     first, second = sorted(source, key=_phase), sorted(load, key=_phase)
     a, b = [_PHASE[_phase(e)].marking for e in first], [_PHASE[_phase(e)].marking for e in second]
     if a != b:
@@ -262,7 +262,7 @@ def _ends_text(ends: Sequence[End]) -> str:
     return f"{len(ends)} pole{'' if len(ends) == 1 else 's'} ({named})"
 
 
-def pair(source: Sequence[End], load: Sequence[End], names: tuple[str, str] = ("the source", "the load")) -> list[tuple[Port, Port]]:
+def pair(source: Sequence[End], load: Sequence[End], names: tuple[str, str] = ("the source", "the load")) -> list[tuple[Terminal, Terminal]]:
     """Pair `source` ends with `load` ends: by conductor mark when all have one, else by position.
 
     Does not pair unequal counts: the message names both elements, their poles and the call.
@@ -275,6 +275,10 @@ def pair(source: Sequence[End], load: Sequence[End], names: tuple[str, str] = ("
     if same := next((a.port for a, b in zip(source, load, strict=True) if a.port.id == b.port.id), None):
         msg = f"{names[0]} and {names[1]} are joined at the same pin {same.name}: a wire joins two different pins, so name another pin"
         raise AuthorError(msg)
+    for side, name in ((source, names[0]), (load, names[1])):
+        if (bare := [e.port.name for e in side if e.mark is None]) and len(bare) < len(side):
+            msg = f"{name} has pins with no conductor mark ({', '.join(bare)}) beside marked ones: name the pins, {_BY_HAND}"
+            raise AuthorError(msg)
     ends = (*source, *load)
     if ends and all(end.mark is not None for end in ends):
         return _by_mark(source, load, names)

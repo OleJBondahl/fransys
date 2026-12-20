@@ -2,7 +2,7 @@
 
 Per page: lane wires and joins, jogs nested by E6, trunks with drops, then cross-links by A*
 (`negotiate`: soft rounds that price R391, a final check, a hard repair of what failed). Every conductor
-no path was found for is a `Refused` the reference loop draws as a reference (ROUTE-FALLBACK-REFERENCE).
+no path was found for is a `Refused` the reference loop draws as a reference (REFERENCE-PAIR).
 """
 
 from __future__ import annotations
@@ -12,16 +12,15 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .band import lane_offset
-from .cut_pieces import joined, key, through
+from .cut_pieces import joined, key
 from .flow_values import CrossLink
 from .geometry import row_of
 from .jog_rows import taken_rows
 from .junctions import page_junctions
-from .net_keys import net_of_key
 from .occupancy import Occupancy
 from .outputs import PageRoutes, Refused, Routes, Wire
 from .route_counts import counts, demand
-from .route_env import Drawn, body_hit, hard_keeps, lost_key, pin_point, route_envs, withheld
+from .route_env import Drawn, hard_keeps, ink_parts, lost_key, pin_point, route_envs, withheld
 from .route_fixed import Fixed, Laid, fixed_page, fixed_wires
 from .route_guard import guard, hand_rise
 from .route_labels import page_labels
@@ -36,10 +35,12 @@ from .values import Box, Finding
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from fransys_model.kernel import UnionFind
+
     from .clearance import Keep
     from .flow_values import Attach, CutResult
     from .jog_rows import Taken
-    from .outputs import Placement, StripRun
+    from .outputs import Placements, StripRun
     from .route_env import RouteEnv
     from .values import Options, PlacementProblem
 
@@ -125,7 +126,7 @@ def _grid(env: RouteEnv, fixed: Sequence[Wire], texts: Sequence[Keep] = ()) -> O
     _mark_fixed(env, grid)
     for w in fixed:
         grid.mark_wire(w.net, w.points)
-    for k in texts:  # a label's interior: touching its side is clear, as it is for the label (layout-0472)
+    for k in texts:  # a label's box, edges too: a wire along its edge is an OVERLAP (REF-AT-SPLIT)
         grid.mark_text(k.box)
     return grid
 
@@ -145,18 +146,18 @@ def _row_wrapped(env: RouteEnv, linked: frozenset[str]) -> list[CrossLink]:
     return out
 
 
-def _drawn_partner(env: RouteEnv, end: Attach, drawn: Sequence[Attach]) -> Attach | None:
-    """The first attach a trunk draws that the ink joins to `end` directly, on another symbol (a wire never joins two pins of one)."""
-    return next((x for x in drawn if x.pin.sym != end.pin.sym and ((end.pin, x.pin) in env.ink or (x.pin, end.pin) in env.ink)), None)
+def _drawn_partner(ink: UnionFind[str], net: str, end: Attach, drawn: Sequence[Attach]) -> Attach | None:
+    """The first attach a trunk draws of `net` the ink joins to `end` on another symbol (a wire never joins two pins of one)."""
+    return next((x for x in drawn if x.net == net and x.pin.sym != end.pin.sym and ink.find(key(end.pin)) == ink.find(key(x.pin))), None)
 
 
 def _links_here(env: RouteEnv) -> list[CrossLink]:
     """Each link's ends here that the cut's ink and a cell's through pins join, one wire per ink part (layout-0634).
 
-    A tag pair joins its ends (layout-0440); a part already lost is withheld, its pins carry a reference (ROUTE-FALLBACK-REFERENCE).
+    A tag pair joins its ends (layout-0440); a part already lost is withheld, its pins carry a reference (REFERENCE-PAIR).
     An end alone in its part, whose ink conductor reaches a pin a trunk draws, joins that pin: the trunk lacks the end.
     """
-    ink = joined((*env.ink, *(p for col in env.columns for lane in col.lanes for p in through(lane.cells, env.net_of))))
+    ink = ink_parts(env)
     todo = _row_wrapped(env, frozenset(ln.net for ln in env.cross_links))
     trunked = {t.fan for t in env.trunks}
     drawn = [a for f in env.fans.values() if f.id in trunked for a in (*f.drivers, *f.legs) if a.pin.sym in env.placed]
@@ -165,7 +166,7 @@ def _links_here(env: RouteEnv) -> list[CrossLink]:
         for a in (a for a in link.ends if a.pin.sym in env.placed):
             parts.setdefault(ink.find(key(a.pin)), []).append(a)
         for p in parts.values():
-            if len(p) == 1 and (x := _drawn_partner(env, p[0], drawn)):
+            if len(p) == 1 and (x := _drawn_partner(ink, link.net, p[0], drawn)):
                 p.append(x)
             if len(p) > 1 and lost_key(link.net, tuple(a.pin for a in p)) not in env.lost:
                 todo.append(CrossLink(link.net, tuple(p)))
@@ -197,20 +198,6 @@ def _span(env: RouteEnv, link: CrossLink) -> int:
     return int(max(xs) - min(xs) + max(ys) - min(ys))
 
 
-def through_bodies(env: RouteEnv, wires: Sequence[Wire]) -> list[Finding]:
-    """WIRE_THROUGH_BODY (an error, layout-0480, layout-0541): one finding per wire with a run through a drawn body or along its outline.
-
-    The outline is the symdef body_box, closed; a point touch is looks (R1164).
-    """
-    out: list[Finding] = []
-    for w in wires:
-        if hit := body_hit(env, w.net, w.points):
-            net = net_of_key(w.net)
-            text = f"net {net} draws a {w.kind} wire from {w.points[0]} to {w.points[-1]} through the body of {hit.owner}"
-            out.append(Finding("WIRE_THROUGH_BODY", text, env.page, net))
-    return out
-
-
 def route_page(env: RouteEnv, fixed: Fixed | None = None) -> PageResult:
     """One page's routes, the nets it gave up on, and its findings; `fixed` is stage 6a's, laid before the markers."""
     drawn = guard(env, _grid(env, ()), _fixed_wires(env, fixed or fixed_page(env)))
@@ -227,24 +214,10 @@ def route_page(env: RouteEnv, fixed: Fixed | None = None) -> PageResult:
     wanted = drawn.wires + nego.risen + tuple(w for ws in bare for w in ws)
     dots, pieces = page_junctions(env, wires)
     page = PageRoutes(env.page, wires, demand(wanted, env.gaps), counts(wires, bundles(env.fans.values())), dots, labels, needs, pieces)
-    return page, tuple(lost.values()), (*drawn.findings, *through_bodies(env, wires), *unplaced)
+    return page, tuple(lost.values()), (*drawn.findings, *unplaced)
 
 
 PageResult = tuple[PageRoutes, tuple[Refused, ...], tuple[Finding, ...]]
-RouteMemo = dict[int, list[tuple["RouteEnv", Fixed, PageResult]]]
-
-
-def _memoised(env: RouteEnv, fixed: Fixed, memo: RouteMemo | None) -> PageResult:
-    """`route_page` once per equal (env, fixed): a page's route is a pure function of them, so a pass that leaves it as it was reuses it."""
-    if memo is None:
-        return route_page(env, fixed)
-    seen = memo.setdefault(env.page, [])
-    key = replace(env, lost=frozenset(k for k in env.lost if any(p.sym in env.placed for p in k[1])))  # a lost key with no pin here is never asked
-    for e, f, result in seen:
-        if e == key and f == fixed:
-            return result
-    seen.append((key, fixed, route_page(env, fixed)))
-    return seen[-1][2]
 
 
 def _laid_on(env: RouteEnv, problem: PlacementProblem, laid: Laid, runs: Sequence[StripRun]) -> RouteEnv:
@@ -257,14 +230,14 @@ def _laid_on(env: RouteEnv, problem: PlacementProblem, laid: Laid, runs: Sequenc
         env,
         markers=tuple(m for m in laid.markers if m.page == env.page),
         annexes=(*alone_annexes([a for a in problem.annexes if a.owner in env.placed], runs), *tags),
-        runs=stood,
+        runs=frozendict(stood),
         anchor_leads=tuple(w for w in laid.leads if w.page == env.page),
         labels=(laid.fixed or {}).get(env.page, Fixed(Drawn())).labels,
     )
 
 
 def route_pages(
-    placement: Placement,
+    placement: Placements,
     cut: CutResult,
     problem: PlacementProblem,
     options: Options,
@@ -279,7 +252,7 @@ def route_pages(
     fixed = fixed_wires(placement, cut, problem, options) if laid.fixed is None else laid.fixed
     envs = withheld(route_envs(placement, cut, problem, options, laid.keeps), laid.lost)
     runs = {p.page: p.runs for p in placement.pages}
-    results = [_memoised(env, fixed[env.page], laid.memo) for env in (_laid_on(e, problem, laid, runs[e.page]) for e in envs)]
+    results = [route_page(env, fixed[env.page]) for env in (_laid_on(e, problem, laid, runs[e.page]) for e in envs)]
     return Routes(
         tuple(r[0] for r in results),
         tuple(n for r in results for n in r[1]),

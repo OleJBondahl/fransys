@@ -1,7 +1,8 @@
 """The side of each pin of a generic box (BOX-SIDES): one pin over the other.
 
-Rules in order: a part's `box_side` for each pin of its function; item functions of different V1 rank split (the first rank on N); a power pin keeps
-the side `derive.pinned_box_sides` gives; the rest take the first half in marking order on N, the
+Rules in order: a part's `box_side` for each pin of its function; a pass-through box's stated line/load pair; item
+functions of different V1 rank split (the first rank on N); a power pin keeps the side
+`derive.pinned_box_sides` gives; the rest take the first half in marking order on N, the
 other half on S. A bundle stays together.
 """
 
@@ -22,14 +23,14 @@ if TYPE_CHECKING:
     from collections.abc import Hashable, Sequence
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Function, Port
+    from fransys_model.vocab import Function, Terminal
 
     from .placement_kit import Pick
 
 __all__ = ["box_sides", "half_split"]
 
 
-def _by_rank(model: Model, ports: Sequence[Id[Port]]) -> dict[Id[Port], str]:
+def _by_rank(model: Model, ports: Sequence[Id[Terminal]]) -> dict[Id[Terminal], str]:
     """The ports N when their function ranks first, else S; `{}` when every function ties, as when there are no ports."""
     fn = {p: cast("Id[Function]", port_function(model, p)) for p in ports}  # a box port has one
     rank = {p: side_order_key(model, fn[p]) for p in ports}
@@ -63,7 +64,7 @@ def half_split(wired: Sequence[bool], bundles: Sequence[Hashable | None]) -> tup
     return tuple(sides)
 
 
-def _halves(model: Model, ports: Sequence[Id[Port]]) -> dict[Id[Port], str]:
+def _halves(model: Model, ports: Sequence[Id[Terminal]]) -> dict[Id[Terminal], str]:
     """`ports` in marking order on the sides `half_split` gives, read off the model."""
     wired = connected_ports(model)
     bundles = [(b[0] if (b := bundle_of(model, p, DRAWN_FORMS)) else None) for p in ports]
@@ -71,7 +72,7 @@ def _halves(model: Model, ports: Sequence[Id[Port]]) -> dict[Id[Port], str]:
 
 
 def box_sides(model: Model, pick: Pick, names: Sequence[str]) -> tuple[str, ...]:
-    """The side of each box port in `names` (marking order): a part's box_side, rank split, power, halves."""
+    """The side of each box port in `names` (marking order): a part's box_side or line/load pair, rank split, power, halves."""
     port_of = {name: port for port, name in pick.ports.items()}
     ports = [port_of[name] for name in names]
     split = _by_rank(model, ports)

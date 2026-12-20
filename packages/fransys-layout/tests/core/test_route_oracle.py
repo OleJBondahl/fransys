@@ -66,9 +66,10 @@ def test_a_piece_that_ends_in_a_planned_ref_counts_as_joined() -> None:
             "x",
             RefKind.ARROW,
             (RefEnd(1, None, PinRef("a", "p")), RefEnd(1, None, PinRef("z", "p"))),
+            0,
         ),
     )
-    only_a = (Ref("x", RefKind.ARROW, (RefEnd(1, None, PinRef("a", "p")),)),)
+    only_a = (Ref("x", RefKind.ARROW, (RefEnd(1, None, PinRef("a", "p")),), 0),)
     assert connected_or_referenced(routes, placement, both, net, 1)
     assert not connected_or_referenced(routes, placement, only_a, net, 1)
     assert not connected_or_referenced(routes, placement, (), net, 1)

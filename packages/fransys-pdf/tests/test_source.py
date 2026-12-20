@@ -55,11 +55,11 @@ from fransys_model.elecdef import Signal
 from fransys_model.kernel import make_id, render_id
 from fransys_model.vocab import (
     DocumentPreset,
-    Net,
     NetClass,
+    Node,
     PageKind,
 )
-from fransys_model.vocab.core import Port
+from fransys_model.vocab.core import Terminal
 
 K = PageKind
 _PRESET = DocumentPreset.CABINET_SCHEMATIC
@@ -88,7 +88,7 @@ def test_cover_and_notes_pages_are_separated_by_a_page_break():
 
 
 def _cover(m, doc):
-    return _cover_page(m, doc, REVISION_HEADERS, 120.0)
+    return _cover_page(m, doc, REVISION_HEADERS, 120.0, 5.0)
 
 
 def test_cover_has_no_facts_table_but_keeps_its_own_heading_and_text():
@@ -678,8 +678,8 @@ def _boards_model(keys, *, on_net):
         if on_net:
             net_key = ("net", key)
             records += (
-                Net(
-                    id=make_id(Net, net_key),
+                Node(
+                    id=make_id(Node, net_key),
                     key=net_key,
                     name=f"N-{key}",
                     net_class=NetClass.SIGNAL,
@@ -739,7 +739,7 @@ def test_plc_list_page_keeps_each_channel_in_one_span():
     channels = []
     for number in range(1, 5):
         module_part, template, fn, facet, first = plc_channel(f"ch{number}", module=module.id, name=f"ch{number}", signal=Signal.DI, channel=number)
-        extra = tuple(dataclasses.replace(first, id=make_id(Port, (*first.key, str(i))), key=(*first.key, str(i)), name=str(i)) for i in (2, 3))
+        extra = tuple(dataclasses.replace(first, id=make_id(Terminal, (*first.key, str(i))), key=(*first.key, str(i)), name=str(i)) for i in (2, 3))
         channels += [module_part, template, fn, facet, first, *extra]
         module = dataclasses.replace(module, part=module_part.id)
     m = model(c1, doc, module, *channels, place("p-m", item=module.id, node=c1.id))

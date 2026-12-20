@@ -62,6 +62,7 @@ def lay_out_on_core(model: Model, library: Library, layout: Mapping[str, object]
             library,
             text_height=text_room_on(model, sheet_format_of(model, None), library),
             sheet=sheet_for(model, PageKind.SCHEMATIC),
+            tints=cast("tuple[str, ...]", settings().look["ref_tints"]),
         )
         problem, skipped = build(model, kit, conventions, library)
     except ProblemError as error:
@@ -80,7 +81,7 @@ def lay_out_on_core(model: Model, library: Library, layout: Mapping[str, object]
 
 def page_svgs(model: Model, drawn: Mapping[Id[Page], Drawing], library: Library) -> tuple[dict[str, str], dict[Id[DrawingSet], DrawError]]:
     """Page key to the one SVG of each page `drawn` on its sheet, and each set's first error."""
-    look = style(library)
+    look = style(library, muted=cast("str", settings().look["muted"]))
     pages = layout_of(model, Page)
     svgs: dict[str, str] = {}
     failed: dict[Id[DrawingSet], DrawError] = {}

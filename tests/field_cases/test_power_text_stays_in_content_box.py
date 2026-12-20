@@ -36,9 +36,9 @@ def _build():
     plus = [psu.output["+"], *(pin for di, lamp in loads for pin in (di.di_1["1"], lamp["1"]))]
     zeros = [psu.output["-"], *(lamp["2"] for _, lamp in loads)]
     live = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run(
-        "24V", -(-len(plus) // 2), bridged=True, rail=True
+        "24V", -(-len(plus) // 2), bridged=True, rail=fr.L_PLUS
     )  # flagged, bridged runs hold the fans (R4289)
-    zero = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN").run("0V", -(-len(zeros) // 2), bridged=True, rail=True)
+    zero = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN").run("0V", -(-len(zeros) // 2), bridged=True, rail=fr.M)
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     for n, pin in enumerate(plus):
         fr.series(live[n // 2 + 1].inner, pin, wire=(BU, 0.5))
@@ -49,15 +49,15 @@ def _build():
 
 
 def _two_rails(tmp_path: Path, *, names: tuple[str, str] = ("5V", "GND5"), loads: int = 1):
-    """The 24 V and the 5 V rail, each with `loads` lamps (R1368 S6)."""
+    """The 24 V and the 5 V rail, each with `loads` lamps (R1368 S6); `names` are the second rail pair's run names."""
     d = fr.design("demo_parts", location="CAB")
-    with d.group("G0", "Supply"):
-        p24 = d.terminal_strip("X10", "DEMO-TB-2.5", 4).run("P", 4, bridged=True, rail=True)
-        p5 = d.terminal_strip("X12", "DEMO-TB-2.5", 4).run("V", 4, bridged=True, rail=True)
-        g24 = d.terminal_strip("X11", "DEMO-TB-2.5", 4).run("M", 4, bridged=True, rail=True)
-        g5 = d.terminal_strip("X13", "DEMO-TB-2.5", 4).run("N", 4, bridged=True, rail=True)
+    with d.group("G1", "Supply"):
+        p24 = d.terminal_strip("X10", "DEMO-TB-2.5", 4).run("24V", 4, bridged=True, rail=fr.L_PLUS)
+        p5 = d.terminal_strip("X12", "DEMO-TB-2.5", 4).run(names[0], 4, bridged=True, rail=fr.L_PLUS)
+        g24 = d.terminal_strip("X11", "DEMO-TB-2.5", 4).run("0V", 4, bridged=True, rail=fr.M)
+        g5 = d.terminal_strip("X13", "DEMO-TB-2.5", 4).run(names[1], 4, bridged=True, rail=fr.M)
         d.dc_supply("S24", plus=p24[1], minus=g24[1], voltage=24)
-        d.dc_supply("S5", plus=p5[1], minus=g5[1], voltage=5, names=names)
+        d.dc_supply("S5", plus=p5[1], minus=g5[1], voltage=5, names=("5V", "GND5"))
         for i in range(loads):
             fr.series(p24, d.device(f"H{3 + 2 * i}", "DEMO-LAMP-24").lamp, g24, wire=(BU, 0.5))
             fr.series(p5, d.device(f"H{4 + 2 * i}", "DEMO-LAMP-24").lamp, g5, wire=(BU, 0.5))
@@ -138,12 +138,11 @@ def test_two_flagged_rails_of_different_potential_print_their_potential(tmp_path
             )
 
 
-def test_ground_and_pe_print_no_text(tmp_path: Path) -> None:
-    """G08-POWER: only the supply bar prints; a ground or a protective earth carries no slot string."""
+def test_a_flagged_ground_rail_prints_its_run_name(tmp_path: Path) -> None:
+    """R5143: a ground rail declared `rail=fr.M` prints its run name, as a supply bar does."""
     model = _two_rails(tmp_path).model
-    others = [s for _, s in _supplies(model) if s.key != "power-supply"]
-    assert others
-    assert all(s.slots == () for s in others)
+    grounds = [s for _, s in _supplies(model) if s.key == "ground"]
+    assert {t for s in grounds for _, t in s.slots} == {"0V", "GND5"}
 
 
 @pytest.mark.rule("TEXT-BOX-MEASURED")

@@ -3,8 +3,10 @@
 from itertools import combinations, pairwise
 lazy from collections.abc import Iterable
 
+from fransys_layout.core import overlaps
+from fransys_layout.core.values import Box
 from fransys_layout.fix_text import finding
-from fransys_layout.geometry import Box, Point, contains_point, overlaps
+from fransys_layout.geometry import Point, contains_point
 from fransys_layout.routing.space import crosses, run_of, runs_along
 from fransys_layout.routing.track_index import TrackIndex
 lazy from fransys_model.kernel import Finding, findings_sorted
@@ -64,7 +66,7 @@ def check_line_through_box(scene: Scene, tracks: Tracks) -> tuple[Finding, ...]:
 
 
 def _on_outline(point: Point, rect: Box) -> bool:
-    interior = rect.x < point.x < rect.x + rect.width and rect.y < point.y < rect.y + rect.height
+    interior = rect.x < point.x < rect.x + rect.w and rect.y < point.y < rect.y + rect.h
     return contains_point(rect, point.x, point.y) and not interior
 
 
@@ -103,7 +105,7 @@ def check_collinear_overlap(scene: Scene, tracks: Tracks) -> tuple[Finding, ...]
     pairs = {
         (a, b)
         for run, a in tracks.entries
-        for box in (Box(x=run.x, y=run.y, width=run.to_x - run.x, height=run.to_y - run.y),)
+        for box in (Box(x=run.x, y=run.y, w=run.to_x - run.x, h=run.to_y - run.y),)
         for other, b in tracks.near(box)
         if a < b and runs_along(box, other)
     }

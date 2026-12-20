@@ -76,18 +76,6 @@ def _end_node(a: Attach, nodes: tuple[Nodes, Boxes]) -> str:
     return boxes.get(a.pin.sym, f"box:{a.pin.sym}")
 
 
-def bundle_conflicts(columns: Sequence[Column], fans: Sequence[Fan]) -> list[tuple[Fan, tuple[str, ...], tuple[Attach, ...]]]:
-    """Each bundle whose driver and leg stand on one y node: the bundle, the nodes, the drivers."""
-    nodes = _nodes(columns)
-    out = []
-    for fan in (f for f in fans if f.lanes > 1):
-        legs = {_end_node(a, nodes) for a in fan.legs}
-        hit = [(a, n) for a in fan.drivers if (n := _end_node(a, nodes)) in legs]
-        if hit:
-            out.append((fan, tuple(dict.fromkeys(n for _, n in hit)), tuple(a for a, _ in hit)))
-    return out
-
-
 def _owner(fan: Fan, a: Attach) -> str:
     """What a cut takes out for one attachment: its net, or its whole bundle."""
     return fan.id if fan.lanes > 1 else a.net

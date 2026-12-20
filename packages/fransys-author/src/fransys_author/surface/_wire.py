@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port, Terminal
+from fransys_author.handles import Terminal, TerminalBlock
 from fransys_author.surface._strip import TerminalStrip
 from fransys_author.surface._unit_strip import is_unit_strip
 from fransys_author.wiring import BUSBAR
@@ -107,13 +107,13 @@ def read_wire(design: Ledger, wire: WireArg) -> Wiring | RowWire | PoleWire | Li
     raise AuthorError(msg)
 
 
-def _port(design: Ledger, pin: object) -> Port:
+def _port(design: Ledger, pin: object) -> Terminal:
     """The port a pin argument stands for; a nested unit's terminal is its outer side (0023)."""
     if isinstance(pin, TerminalStrip):
-        pin = pin._take(1)[0]  # the step `fr.series` takes: the strip's next free terminal
-    if isinstance(pin, Terminal):
+        pin = pin._land(design, ("inner", "outer"))  # the side the fill gives: internal first
+    if isinstance(pin, TerminalBlock):
         return pin.outer if is_unit_strip(pin, design) else pin.inner
-    if isinstance(pin, Port):
+    if isinstance(pin, Terminal):
         return pin
     msg = f"a pin argument is one pin: name one pin, got {type(pin).__name__}"
     raise AuthorError(msg)

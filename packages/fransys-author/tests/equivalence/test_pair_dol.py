@@ -30,7 +30,7 @@ def engine(lib: Draft) -> Draft:
     rails = {"L1": ("230", 0), "L2": ("230", 120), "L3": ("230", 240)}
     e.supply("400V", current="ac", rails=rails, pins=[x.inner for x in t])
     for rail, term in zip(rails, t, strict=True):
-        e.net(rail, term.inner, cls="power", potential=rail)
+        e.node(rail, term.inner, cls="power", potential=rail)
     i = {tag: e.item(mpn, name=tag, designation=tag, at=c1) for tag, mpn in PARTS.items()}
     w1 = e.cable("TEST-CBL-4", name="W1", designation="W1", at=c1)
     m1 = e.item("TEST-MOTOR-3P", name="M1", designation="M1", at=None)
@@ -41,8 +41,8 @@ def engine(lib: Draft) -> Draft:
         rails={"24V": ("24", None), "0V": ("0", None)},
         pins=[out["+"], out["-"]],
     )
-    e.net("24V", out["+"], cls="power", potential="24V")
-    e.net("0V", out["-"], cls="power", potential="0V")
+    e.node("24V", out["+"], cls="power", potential="24V")
+    e.node("0V", out["-"], cls="power", potential="0V")
     power = e.wiring(colour="BK", cross_section="2.5")
     for a, b in zip(t, [i["Q2"].fn("main")[p] for p in "135"], strict=True):
         power(a.inner, b)

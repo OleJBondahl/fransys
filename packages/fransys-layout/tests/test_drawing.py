@@ -40,9 +40,8 @@ def _drawing() -> drawing.Drawing:
 
 def _style() -> drawing.Style:
     return drawing.Style(
-        tints=("#000000",) * 8,
-        wires=(("wire", drawing.WireStyle(width_mm=0.25, dash_mm=(4.0, 1.0))),),
-        texts=(("label", drawing.TextStyle(1.8, "Font")),),
+        label_height_mm=1.8,
+        label_family="Font",
         dashes=(("symbol", (1.25, 0.625)),),
         line_thin_mm=0.25,
         line_thick_mm=0.5,

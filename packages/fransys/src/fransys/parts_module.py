@@ -85,7 +85,7 @@ def _literal(names: list[str]) -> tuple[str, list[_Node], str, bool]:
 
 def _getitem(names: list[str]) -> list[str]:
     params: list[_Node] = ["self", ("m: Literal[", _literal(names)[1], "]", True)]
-    node: _Node = ("def __getitem__(", params, ") -> Pin: ...", True)
+    node: _Node = ("def __getitem__(", params, ") -> Terminal: ...", True)
     return ["    if TYPE_CHECKING:", "", "        @override", *_wrap(node, 8)]
 
 
@@ -94,7 +94,7 @@ def _function_class(cls: str, fn: str, pins: list[str], *, changeover: bool) -> 
     if changeover:  # a pin named make/brk wins at run time (_handles), so the stub declares the pin
         taken = {identifier(pin) for pin in pins}
         lines += [f"    {throw}: Throw" for throw in ("make", "brk") if throw not in taken]
-    lines += [f"    {identifier(pin)}: Pin" for pin in pins]
+    lines += [f"    {identifier(pin)}: Terminal" for pin in pins]
     lines += _getitem(pins)
     return [*lines, "", ""]
 
@@ -108,11 +108,17 @@ def _part_class(cls: str, part: Part, functions: list[tuple[str, list[str]]]) ->
     device: _Node = ("TypedDevice[", [names, _q(cls)], "]", True)
     lines = [
         *_wrap((f"class {cls}(", [device], "):", False), 0),
-        f"    mpn: ClassVar[str] = {_q(part.mpn)}",
     ]
+    # a part with no MPN is found by its key (library, file stem); one with an MPN, by the MPN
+    ref = (
+        ("mpn: ClassVar[str]", _q(part.mpn))
+        if part.mpn is not None
+        else ("key: ClassVar[tuple[str, str]]", _flat(("(", [_q(part.key[1]), _q(part.key[2])], ")", False)))
+    )
+    lines.append(f"    {ref[0]} = {ref[1]}")
     idents = [identifier(fn) for fn, _ in functions]
     lines += [f"    {ident}: {cls}__{ident}" for ident in idents]
-    lines += [f"    {identifier(pin)}: Pin" for pin in unique if identifier(pin) not in idents]
+    lines += [f"    {identifier(pin)}: Terminal" for pin in unique if identifier(pin) not in idents]
     return [*lines, *(_getitem(unique) if unique else []), ""]
 
 
@@ -136,15 +142,15 @@ def _check_identifiers(mpn: str, functions: list[tuple[str, list[str]]]) -> None
 
 def _named_parts(model: Model) -> list[tuple[str, Part]]:
     named = sorted(
-        ((_ident(part.mpn), part) for part in part_records(model)),
-        key=lambda item: (item[1].mpn, item[1].manufacturer),
+        ((_ident(part.key[-1]), part) for part in part_records(model)),
+        key=lambda item: (item[1].key[-1], item[1].key[1]),
     )
     seen: dict[str, str] = {}
     for name, part in named:
         if name in seen:
-            msg = f"parts {seen[name]!r} and {part.mpn!r} map to one class name {name}"
+            msg = f"parts {seen[name]!r} and {part.key[-1]!r} map to one class name {name}"
             raise AuthorError(msg)
-        seen[name] = part.mpn
+        seen[name] = part.key[-1]
     return named
 
 
@@ -155,7 +161,7 @@ def _header(sources: tuple[str, ...], digest: str) -> list[str]:
         "",
         "from typing import TYPE_CHECKING, ClassVar, Literal, Never, override",
         "",
-        "from fransys import Pin, Throw, TypedDevice, TypedFn",
+        "from fransys import Terminal, Throw, TypedDevice, TypedFn",
         "",
         f"SOURCES = ({', '.join(map(_q, sources))},)",
         f"LIBRARY_DIGEST = {_q(digest)}",
@@ -176,7 +182,7 @@ def parts_module(*sources: str) -> str:
     body: list[str] = []
     for cls, part in _named_parts(model):
         fns = functions.get(part.id, [])
-        _check_identifiers(part.mpn, fns)
+        _check_identifiers(part.key[-1], fns)
         for fn, pins in fns:
             body += _function_class(cls, fn, pins, changeover=(part.id, fn) in changeovers)
         body += [*_part_class(cls, part, fns), ""]

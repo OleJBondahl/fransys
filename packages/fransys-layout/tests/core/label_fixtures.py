@@ -18,14 +18,14 @@ from fransys_layout.core import (
     Facts,
     Options,
     PinRef,
-    Placement,
     PlacementProblem,
+    Placements,
     Size,
     Sym,
 )
 from fransys_layout.core.anchors import HELD, ROUTED, Stood, page_keeps
 from fransys_layout.core.annex import place_labels
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.outputs import (
     Anchored,
     Counts,
@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 class LabelCase:
     """The inputs of place_labels, all on page 1; the annexes are el's, one per symbol."""
 
-    placement: Placement
+    placement: Placements
     routes: Routes
     markers: tuple[Marker, ...]
     anchored: tuple[Anchored, ...]
@@ -61,14 +61,14 @@ class LabelCase:
         problem = with_annexes(self.problem, opts)
         wires = tuple(w for r in self.routes.pages for w in r.wires)
         page = self.placement.pages[0]
-        keeps = page_keeps(page, Stood(self.markers, self.anchored, wires=wires), problem, opts, (*HELD, *ROUTED, "wire"))
+        keeps = page_keeps(page, Stood(self.markers, self.anchored, wires=wires), problem, opts, (*HELD, *ROUTED, KeepKind.WIRE))
         labels, found, _ = place_labels(problem.annexes, {p.sym: p for p in page.placed}, keeps, (1, problem.area, opts.label_gap, opts.label_moves))
         return tuple(labels), tuple(found)
 
 
 def keeps_of(placed: Mapping[str, Placed], boxes: Sequence[Box] = ()) -> list[Keep]:
     """The ledger of a hand-built page: each placed body and each `boxes` solid, as `page_keeps` gives them."""
-    return [*(Keep("", p.body, "body", p.sym) for p in placed.values()), *(Keep("", b, "text", "") for b in boxes)]
+    return [*(Keep("", p.body, KeepKind.BODY, p.sym) for p in placed.values()), *(Keep("", b, KeepKind.TEXT, "") for b in boxes)]
 
 
 def house_options(*, label_gap: int = 8, **fields: Any) -> Options:
@@ -98,6 +98,7 @@ def sym(sym_id: str, *, keepout: Box | None = None) -> Sym:
         pins=(),
         nodes=(),
         views=views_of(body, keepout, body, (), ("R0",)),
+        rank=0,
     )
 
 
@@ -125,7 +126,7 @@ def _case(
     page = PagePlacement(1, placed_all, (), (), (), ())
     routes = Routes((PageRoutes(1, wires, (), Counts(0, 0, 0, 0), (), (), ()),))
     problem = PlacementProblem(Size(400, 300), syms, (), facts=Facts(far_ends=()))
-    return LabelCase(Placement((page,)), routes, markers, anchored, problem)
+    return LabelCase(Placements((page,)), routes, markers, anchored, problem)
 
 
 def lone() -> LabelCase:
@@ -158,5 +159,5 @@ def dense() -> LabelCase:
 
 def marker_over_candidate() -> LabelCase:
     """lone() plus a COPY marker at (88, 116): its box overlaps the first candidate."""
-    marker = Marker("n1", RefKind.COPY, 1, 88, 116, PinRef("S1", "p"))
+    marker = Marker("n1", RefKind.COPY, 1, 88, 116, PinRef("S1", "p"), ref=0)
     return _case((sym("S1"),), (("S1", 88, 96),), markers=(marker,))

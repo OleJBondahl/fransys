@@ -8,11 +8,13 @@ from typing import TYPE_CHECKING, Any
 
 from fransys_model.kernel import natural_join
 from fransys_model.layout import Profile as ModelProfile
+from fransys_model.refdef import Aspect, Level
 from fransys_model.vocab import Item as ModelItem
 from fransys_model.vocab import Unit as ModelUnit
 
+from ._level import written_level
 from .errors import AuthorError
-from .handles import Fn, Item, Terminal
+from .handles import Fn, Item, TerminalBlock
 
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
@@ -40,36 +42,34 @@ _PROFILE_REQUIRED, _PROFILE_DEFAULTS = _required_and_defaults(ModelProfile, excl
 @dataclasses.dataclass(frozen=True, slots=True)
 class _Identity:
     name: str
-    tag: str | None
+    tag: Level | None
 
 
 def _identity(name: str | None, tag: str | None) -> _Identity:
     """Resolve `name=`/`tag=` into the key segment and the designation."""
+    level = None if tag is None else written_level("tag", Aspect.PRODUCT, tag)
     if name is not None:
-        return _Identity(name=name, tag=tag)
-    if tag is not None:
-        return _Identity(name=tag, tag=tag)
+        return _Identity(name=name, tag=level)
+    if level is not None:
+        return _Identity(name=level.text, tag=level)
     msg = "give name=, designation=, or both -- one is required"
     raise AuthorError(msg)
 
 
-def _as_function(value: Fn | Item | Terminal) -> Fn:
+def _as_function(value: Fn | Item | TerminalBlock) -> Fn:
     if isinstance(value, Fn):
         return value
     if isinstance(value, Item):
         return value.as_function()
-    if isinstance(value, Terminal):
+    if isinstance(value, TerminalBlock):
         return value.function
     msg = f"expected a function, an item with one function, or a terminal, not {type(value).__name__}"
     raise AuthorError(msg)
 
 
-def _stamped(records: tuple[Record, ...], *, unit: Id[ModelUnit] | None, external: bool, drawn_with: Id[ModelUnit] | None) -> tuple[Record, ...]:
-    """Stamp `unit`, `external` and `drawn_with` onto the `Item` record `instantiate()` made."""
-    return tuple(
-        dataclasses.replace(record, unit=unit, external=external, drawn_with=drawn_with) if isinstance(record, ModelItem) else record
-        for record in records
-    )
+def _stamped(records: tuple[Record, ...], *, unit: Id[ModelUnit] | None, external: bool) -> tuple[Record, ...]:
+    """Stamp `unit` and `external` onto the `Item` record `instantiate()` made."""
+    return tuple(dataclasses.replace(record, unit=unit, external=external) if isinstance(record, ModelItem) else record for record in records)
 
 
 def _validated_fields(given: dict[str, Any], required: tuple[str, ...], defaults: dict[str, Any], *, what: str) -> dict[str, Any]:

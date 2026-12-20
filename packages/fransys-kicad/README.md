@@ -5,15 +5,15 @@ Fransys output: KiCad netlist. Dev tool: KiCad symbol to part-file skeleton.
 Output contract: pure function of a Model returning str, bytes or a tuple of pages. No file I/O, no clock, no randomness. Same model digest, same bytes.
 
 - `netlist(model, board) -> str`: the KiCad 9.0 s-expression netlist of one board, formatted from `board_netlist`: one net per connected group of the board's own conductors and board-only declared nets (decision model-0042). Format and what it leaves out: decision kicad-0001.
-- `check(model, board) -> tuple[Finding, ...]`: what the importer would otherwise leave to chance, as findings. The rules read the rows `netlist` writes and repeat nothing the model's validators report (`NET_SHORTED`, `FUNCTION_HALF_CONNECTED`, `DESIGNATION_DUPLICATE`). The codes:
+- `check(model, board) -> tuple[Finding, ...]`: what the importer would otherwise leave to chance, as findings. The rules read the rows `netlist` writes and repeat nothing the model's validators report (`NODE_SHORTED`, `FUNCTION_HALF_CONNECTED`, `DESIGNATION_DUPLICATE`). The codes:
   - `PART_WITHOUT_FOOTPRINT` (info): a part of the board with no footprint, an accessory excepted (kicad-0003); the netlist omits it.
-  - `NET_SINGLE_PIN` (warning): a net of one pin.
+  - `NODE_SINGLE_TERMINAL` (warning): a net of one pin.
   - `NODE_WITHOUT_COMPONENT` (error): a net pin of an item with no footprint, or of the board itself; KiCad drops the node.
   - `REFERENCE_DUPLICATE` (error): two parts of the board with one designation.
-  - `NET_NAME_DUPLICATE` (error): two nets with one name; KiCad merges them.
-  - `PAD_ON_MULTIPLE_NETS` (error): one component and pad name in more than one net.
-  - `PIN_ID_COLLISION` (error): two pins of one part that would write one KiCad pin id, wired or not (kicad-0006).
-  - `UNCONNECTED_PIN` (info): a pin of a part of the board that is in no net.
+  - `NODE_NAME_DUPLICATE` (error): two nets with one name; KiCad merges them.
+  - `PAD_ON_MULTIPLE_NODES` (error): one component and pad name in more than one net.
+  - `TERMINAL_ID_COLLISION` (error): two pins of one part that would write one KiCad pin id, wired or not (kicad-0006).
+  - `UNCONNECTED_TERMINAL` (info): a pin of a part of the board that is in no net.
 
   Not checked: output conflicts from the pin role and explicit no-connects, since the model has neither an input or output role nor a no-connect record.
 - How an engineer imports the netlist into a board, with the standard import settings: the guide's KiCad page, `fransys/guide/kicad.md`.

@@ -12,25 +12,25 @@ from rating_plant import rail, rated, supply
 
 from fransys_model.derive import rail_pairs
 from fransys_model.derive.facts import closure
-from fransys_model.elecdef import LinkKind, PinRole
+from fransys_model.elecdef import LinkKind, TerminalRole
 from fransys_model.kernel import make_id
 from fransys_model.vocab import PartRatingFacet
 from fransys_model.vocab.core import Function
-from fransys_model.vocab.enums import FunctionKind, PartCategory, PortBoundary
+from fransys_model.vocab.enums import FunctionKind, PartCategory, TerminalBoundary
 from fransys_model.vocab.tables import items
-from fransys_model.vocab.templates import FunctionTemplate, Part, PortTemplate
+from fransys_model.vocab.templates import FunctionTemplate, Part, TerminalTemplate
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab.core import Port
+    from fransys_model.vocab.core import Terminal
 
-_GENERIC = PortBoundary.GENERIC
-_PROPER_ROLES = (PinRole.COMMON, PinRole.BREAK, PinRole.MAKE)
+_GENERIC = TerminalBoundary.GENERIC
+_PROPER_ROLES = (TerminalRole.COMMON, TerminalRole.BREAK, TerminalRole.MAKE)
 _AB = frozenset({("A", "B")})
 # A pole: function name, kind, its (pin, role) pairs, its (from pin, to pin) switched links.
-type _Pole = tuple[str, FunctionKind, tuple[tuple[str, PortBoundary | PinRole], ...], tuple[tuple[str, str], ...]]
+type _Pole = tuple[str, FunctionKind, tuple[tuple[str, TerminalBoundary | TerminalRole], ...], tuple[tuple[str, str], ...]]
 _NO: _Pole = ("no", FunctionKind.CONTACT_MAKE, (("13", _GENERIC), ("14", _GENERIC)), (("13", "14"),))
 _NC: _Pole = ("nc", FunctionKind.CONTACT_BREAK, (("21", _GENERIC), ("22", _GENERIC)), (("21", "22"),))
 
@@ -39,7 +39,7 @@ _DEFAULT_NAMES = ("11", "12", "14")
 
 
 def _co(
-    roles: tuple[PortBoundary | PinRole, PortBoundary | PinRole, PortBoundary | PinRole],
+    roles: tuple[TerminalBoundary | TerminalRole, TerminalBoundary | TerminalRole, TerminalBoundary | TerminalRole],
     names: tuple[str, str, str] = _DEFAULT_NAMES,
 ) -> _Pole:
     """A changeover pole: pins `names` (11, 12, 14 by default) with `roles`, in that order; the
@@ -64,7 +64,7 @@ class _Relay:
         plant.add(part)
         item = plant.item(key, part=part.id)
         self.functions: dict[str, Id[Function]] = {}
-        self.pins: dict[str, Id[Port]] = {}
+        self.pins: dict[str, Id[Terminal]] = {}
         for name, kind, pins, links in poles:
             template = FunctionTemplate(
                 id=make_id(FunctionTemplate, (key, name)),
@@ -75,13 +75,13 @@ class _Relay:
             )
             plant.add(template)
             ends = {
-                pin: PortTemplate(
-                    id=make_id(PortTemplate, (key, name, pin)),
+                pin: TerminalTemplate(
+                    id=make_id(TerminalTemplate, (key, name, pin)),
                     key=(key, name, pin),
                     function=template.id,
                     name=pin,
-                    boundary=role if isinstance(role, PortBoundary) else PortBoundary.GENERIC,
-                    pin_role=role if isinstance(role, PinRole) else None,
+                    boundary=role if isinstance(role, TerminalBoundary) else TerminalBoundary.GENERIC,
+                    pin_role=role if isinstance(role, TerminalRole) else None,
                 )
                 for pin, role in pins
             }
@@ -96,8 +96,8 @@ class _Relay:
 
 class _Load(NamedTuple):
     function: Id[Function]
-    p0: Id[Port]
-    p1: Id[Port]
+    p0: Id[Terminal]
+    p1: Id[Terminal]
 
 
 def _plant() -> Plant:
@@ -142,7 +142,7 @@ def _no_nc(*, same_item: bool, ac: str | None = None) -> tuple[Model, _Load]:
 
 
 def _changeover(
-    roles: tuple[PortBoundary | PinRole, PortBoundary | PinRole, PortBoundary | PinRole],
+    roles: tuple[TerminalBoundary | TerminalRole, TerminalBoundary | TerminalRole, TerminalBoundary | TerminalRole],
     names: tuple[str, str, str] = _DEFAULT_NAMES,
 ) -> tuple[Model, _Relay, _Load]:
     """A on the make end (third pin), B on the break end (second), the common (first) to both
@@ -184,7 +184,7 @@ def _plain() -> tuple[Model, _Load]:
     return plant.model(), load
 
 
-def _two_routes(*, second_route: bool) -> tuple[Model, _Load, dict[str, Id[Port]]]:
+def _two_routes(*, second_route: bool) -> tuple[Model, _Load, dict[str, Id[Terminal]]]:
     """A reaches `p0` through K1's NO contact and, when `second_route`, K2's NC contact; B
     reaches `p1` through K1's NC contact. B needs K1 at rest, so only K2's route agrees."""
     plant = _plant()
@@ -217,7 +217,7 @@ def _one_item_both_ways(*, same_item: bool) -> tuple[Model, _Load]:
     return plant.model(), load
 
 
-def _conditions(model: Model, port: Id[Port], rail_name: str) -> set[frozenset[tuple[str, str]]]:
+def _conditions(model: Model, port: Id[Terminal], rail_name: str) -> set[frozenset[tuple[str, str]]]:
     """The conditions of `rail_name` at `port`, an item shown by its key."""
     found = closure._rail_states(model).at_port[port][rail_name]
     return {frozenset((items(model)[item].key[0], state) for item, state in c) for c in found}

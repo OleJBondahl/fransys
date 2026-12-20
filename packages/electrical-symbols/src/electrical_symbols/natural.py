@@ -16,9 +16,7 @@ Axis = Literal["x", "y"]
 TABLE_ROW_AXIS: dict[str, Axis] = {
     "pin-cell": "y",
     "pin-cell-wide": "y",
-    "mating-cell": "y",
     "cable-column": "x",
-    "contact-row": "y",
 }
 
 
@@ -28,16 +26,13 @@ class Natural:
 
     `body` is (width, height) of the body box, leads included. `keepout` is the margin beyond
     that box (left, top, right, bottom) that the slot text boxes need. `step` is the body extent
-    along the table axis `axis`, 0 and None for a symbol that is not a table row. `cut_x` and
-    `cut_y` are the stretch cuts, None where the symbol has none.
+    along the table axis `axis`, 0 and None for a symbol that is not a table row.
     """
 
     body: tuple[int, int]
     keepout: tuple[int, int, int, int]
     step: int
     axis: Axis | None
-    cut_x: int | None
-    cut_y: int | None
 
 
 def _g(modules: float) -> int:
@@ -57,5 +52,4 @@ def natural(key: str) -> Natural:
     )
     axis = TABLE_ROW_AXIS.get(key)
     step = 0 if axis is None else (width if axis == "x" else height)
-    cuts = {s.axis: _g(s.at) for s in symbol.stretch}
-    return Natural((width, height), margins, step, axis, cuts.get("x"), cuts.get("y"))
+    return Natural((width, height), margins, step, axis)

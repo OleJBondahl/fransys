@@ -1,0 +1,19 @@
+schema = 1
+name = "Wire marking"
+kind = "element"
+status = "unverified"
+# A wire's marking text (colour and size, "BK 1") and nothing else: it draws no ink, and each
+# string is drawn at its slot point, so under measured ink the box reserves no room. A horizontal
+# run takes `mark`; a vertical run takes `mark_turned`, whose text reads bottom-up (a slot's `turn`
+# is fixed to the page, so one slot cannot serve both directions).
+reference = { standard = "IEC 60617", number = "wire-marking" }
+
+elements = []
+
+lint_allow = [
+  { rule = "degenerate", reason = "the marking is text only: its slot is a point the layout puts the string at, and measured ink gives the room" },
+]
+
+[slots]
+mark        = { at = [0, 0], side = "C", box = [0, 0] }
+mark_turned = { at = [0, 0], side = "C", box = [0, 0], turn = true }

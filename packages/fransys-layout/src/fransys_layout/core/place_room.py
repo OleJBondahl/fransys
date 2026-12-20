@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from fransys_model.kernel import natural_key
 
-from .flow_values import facing, hop_wires, one_net
+from .flow_values import hop_wires, lane_pair
 from .geometry import cell_anchor, pin_xy, stair_room
 from .intervals import levels
 from .node_names import col_node
@@ -57,7 +57,7 @@ def _wires(
     """The wires between consecutive cells of a column: each lane's own, and the chain hops (route draws the same, `hop_wires`)."""
     for li, cells in enumerate(pc.lanes):
         for i, (a, b) in enumerate(pairwise(cells)):
-            if (ends := facing(a, b)) and one_net(ends, net_of):
+            if not isinstance(ends := lane_pair(a, b, net_of), str):
                 yield (pc.id, li, i), a, ends[0].pin, b, ends[1].pin, net_of[ends[0]]
     for i, _, _, net, pa, pb in hop_wires(env.columns[pc.id], net_of, pins):
         if pa and pb:

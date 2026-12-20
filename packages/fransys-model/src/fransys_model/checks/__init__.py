@@ -13,11 +13,8 @@ from .name_keys import check_equal_names
 from .part_conformance import check_part_conformance
 from .part_library import check_part_library
 from .plc import check_plc, check_plc_names, check_plc_wiring
-from .potential_without_supply import check_potential_without_supply
-from .rails import check_rails
 from .revisions import check_revisions
 from .scaling import check_scaling
-from .strip_without_tag import check_strip_without_tag
 from .structure import check_structure
 from .supplies import check_supplies
 from .terminal_two_pins import check_terminal_two_pins
@@ -39,7 +36,6 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
     check_harness_without_tag,
     check_harness_holds_plc_module,
     check_wire_on_two_harnesses,
-    check_strip_without_tag,
     check_plc,
     check_plc_wiring,
     check_plc_names,
@@ -50,8 +46,6 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
     check_documents,
     check_export_names,
     check_equal_names,
-    check_potential_without_supply,
-    check_rails,
     check_mates_disabled,
     check_terminal_two_pins,
 )
@@ -72,11 +66,8 @@ __all__ = [
     "check_plc",
     "check_plc_names",
     "check_plc_wiring",
-    "check_potential_without_supply",
-    "check_rails",
     "check_revisions",
     "check_scaling",
-    "check_strip_without_tag",
     "check_structure",
     "check_supplies",
     "check_terminal_two_pins",

@@ -7,6 +7,7 @@ from typing import Any, NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
+from _expected_codes import DECLARED
 from fransys.colours import BK
 
 fc_unit = functools.partial(fr.unit, revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")  # `@fc_unit(name, **override)`
@@ -62,7 +63,7 @@ def board(u: fr.Design) -> BoardIo:
 
 
 def bridged_feeder() -> tuple[Any, Any, Any, Any]:
-    d = fr.design("demo_parts")
+    d = fr.design("demo_parts", location="C1")
     x0 = d.terminal_strip("X3", "DEMO-TB-2.5", 4)
     ac = d.ac_supply("400V", 230, x0[1], x0[2], x0[3], n=x0[4])
     return d, ac, d.device("Q90", "DEMO-MCB-3P"), d.terminal_strip("X1", "DEMO-TB-2.5")
@@ -72,8 +73,8 @@ def plc_di_design(feeds: int = 16) -> tuple[fr.Design, Any, Any]:
     """A design with a flagged 24 V rail of one point per feed (a point takes one conductor), and a 16-channel input card."""
     d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
-    live = d.terminal_strip("X1", "DEMO-TB-2.5", feeds + 1).run("P", feeds + 1, bridged=True, rail=True)
-    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("M", 2, bridged=True, rail=True)
+    live = d.terminal_strip("X1", "DEMO-TB-2.5", feeds + 1).run("P", feeds + 1, bridged=True, rail=fr.L_PLUS)
+    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("M", 2, bridged=True, rail=fr.M)
     d.dc_supply("24VDC", plus=live[1], minus=zero[1], voltage=24)
     return d, live, d.device("A1", "DEMO-PLC-DI-16")
 
@@ -90,7 +91,16 @@ def wire_crossings(wires: tuple[Any, ...]) -> int:
     return int(found)
 
 
+def drawn_findings(result: fr.BuildResult) -> tuple[fr.Finding, ...]:
+    """`fr.check(result)` once the build drew pages and shows no undeclared ERROR: a 0 counted from 0 drawings counts nothing (R5037)."""
+    assert result.page_svgs, "the build drew no page, so a count of 0 proves nothing"
+    found = fr.check(result)
+    stray = {f.code for f in found if f.severity.name == "ERROR"} - DECLARED
+    assert not stray, f"the build shows ERROR {sorted(stray)} before any count: declare it with expect_codes or fix it"
+    return found
+
+
 def assert_every_connection_drawn(result: fr.BuildResult) -> None:
     """The read-back of the drawn netlist: no conductor end undrawn, no two nets drawn as one (R4915)."""
-    found = Counter(f.code for f in fr.check(result))
-    assert (found["CONNECTION_NOT_DRAWN"], found["DRAWING_SHORTS_NETS"]) == (0, 0)
+    found = Counter(f.code for f in drawn_findings(result))
+    assert (found["CONNECTION_NOT_DRAWN"], found["DRAWING_SHORTS_NODES"]) == (0, 0)

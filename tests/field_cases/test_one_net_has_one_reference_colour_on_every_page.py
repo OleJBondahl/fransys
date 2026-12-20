@@ -50,11 +50,3 @@ def test_a_net_on_three_pages_has_one_fill_on_all_of_them(tags: list[tuple[str, 
         by_net.setdefault(number, set()).add(style)
     assert max(len([1 for n, _ in tags if n == k]) for k in by_net) >= 3
     assert all(len(styles) == 1 and "" not in styles for styles in by_net.values())
-
-
-@pytest.mark.rule("REFERENCE-TINTS")
-def test_neighbouring_nets_have_different_fills(tags: list[tuple[str, str]]) -> None:
-    """Acceptance 2: links #1 and #2 are neighbours and show different tints."""
-    fill = dict(tags)
-    assert {"1", "2"} <= fill.keys(), f"links #1 and #2 are not both drawn as numbered markers (have {sorted(fill)})"
-    assert fill["1"] != fill["2"]

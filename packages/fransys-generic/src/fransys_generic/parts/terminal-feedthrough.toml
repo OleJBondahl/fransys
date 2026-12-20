@@ -1,0 +1,13 @@
+schema = 2
+
+[part]
+description = "Feed-through terminal block, two clamping points"
+category = "terminal"
+class_code = "X"
+
+[[function]]
+name = "terminal"
+kind = "terminal"
+symbol = "terminal"
+ports = [{ name = "internal", role = "internal", symbol_port = "n" }, { name = "external", role = "external", symbol_port = "s" }]
+links = [{ a = "internal", b = "external", kind = "conductive" }]

@@ -206,7 +206,7 @@ def test_rest_on_an_unswitched_link_is_refused(tmp_path):
 )
 def test_demo_protection_parts_carry_their_type(part, expected):
     model = freeze(fransys_parts.load("demo_parts"))
-    (part_id,) = (p.id for p in parts(model).values() if p.mpn.lower().endswith(part))
+    (part_id,) = (p.id for p in parts(model).values() if p.key[-1].lower().endswith(part))
     types = {f.protection_type for f in function_templates(model).values() if f.part == part_id}
     assert expected in types
 

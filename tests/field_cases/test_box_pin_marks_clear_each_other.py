@@ -41,7 +41,7 @@ def _built(tmp_path: Path, count: int) -> fr.BuildResult:
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
 
 
-def _clear(result: fr.BuildResult, count: int) -> None:
+def _assert_clear(result: fr.BuildResult, count: int) -> None:
     """The ink of the box's `2 * count` markings, turned ones as drawn, meets no other, and no OVERLAP is found (R2076 D1, D2)."""
     marks = [i for svg in result.page_svgs.values() for i in page_ink(svg) if i.text.startswith(("SIGNAL_CHANNEL_", "RET_"))]
     assert len(marks) == 2 * count
@@ -55,7 +55,7 @@ def _clear(result: fr.BuildResult, count: int) -> None:
 
 def test_no_two_pin_markings_of_the_box_overlap(tmp_path: Path) -> None:
     """The ink of the ten markings meets no other: neighbours on one side stand a measured marking apart."""
-    _clear(_built(tmp_path, 5), 5)
+    _assert_clear(_built(tmp_path, 5), 5)
 
 
 def test_a_box_wider_than_the_row_when_widened_turns_its_markings_at_the_base_pitch(tmp_path: Path) -> None:
@@ -66,7 +66,7 @@ def test_a_box_wider_than_the_row_when_widened_turns_its_markings_at_the_base_pi
     xs = sorted({x for _, x in box.offsets})
     assert min(b - a for a, b in itertools.pairwise(xs)) == 16  # the base pitch, not the 88 G the markings would need
     assert [f.code for f in result.findings if f.severity is fr.Severity.ERROR] == []
-    _clear(result, 20)
+    _assert_clear(result, 20)
 
 
 def test_that_box_is_recut_at_most_recut_limit_times_per_call(tmp_path: Path, monkeypatch) -> None:

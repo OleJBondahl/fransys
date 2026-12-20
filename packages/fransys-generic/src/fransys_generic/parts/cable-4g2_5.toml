@@ -1,0 +1,12 @@
+schema = 2
+
+[part]
+description = "Cable, 4 cores including PE, 2.5 mm2"
+category = "cable"
+class_code = "W"
+
+[cable_product]
+core_count = 4
+core_colours = ["BN", "BK", "GY", "GNYE"]
+cross_section_mm2 = "2.5"
+shielded = false

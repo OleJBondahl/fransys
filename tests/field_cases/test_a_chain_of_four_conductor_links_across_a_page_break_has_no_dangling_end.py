@@ -1,4 +1,4 @@
-"""Field case: 11 clamp devices in one function block, each one's last 4 pins wired to the next one's first 4 by one 4-colour series.
+"""Field case: 12 clamp devices in one function block, each one's last 4 pins wired to the next one's first 4 by one 4-colour series.
 The bug: the chain crosses a page break, and each cut net kept a drop to a trunk that has no line, so 8 wire ends dangle (ten devices are fine).
 Fixed by order DANGLING-0223 (consumer N4): a page-cut two-pin net is wrapped by routing like a row-cut one, with no trunk."""
 
@@ -18,7 +18,7 @@ def _findings(devices: int, links: int) -> set[str]:
     with d.group("CHAIN", "Chain"):
         chain = [d.device(f"A{k}", "DEMO-IO-CLAMPS") for k in range(1, devices + 1)]
         for a, b in pairwise(chain):
-            fr.series(a.clamps.pins[8 - links :], b.clamps.pins[:links], wire=_COLOURS[:links])
+            fr.series(a.clamps.terminals[8 - links :], b.clamps.terminals[:links], wire=_COLOURS[:links])
     try:
         found = fr.build(d, unit_document(cab)).findings
     except fr.BuildFailedError as error:
@@ -27,7 +27,7 @@ def _findings(devices: int, links: int) -> set[str]:
 
 
 def test_a_chain_of_four_conductor_links_across_a_page_break_has_no_dangling_end() -> None:
-    assert "DANGLING_WIRE_END" not in _findings(11, 4)
+    assert "DANGLING_WIRE_END" not in _findings(12, 4)
 
 
 def test_a_chain_of_four_links_with_a_marker_at_one_cut_fills_two_pages_not_one_per_device() -> None:
@@ -35,7 +35,7 @@ def test_a_chain_of_four_links_with_a_marker_at_one_cut_fills_two_pages_not_one_
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("CHAIN", "Chain"):
-        chain = [d.device(f"A{k}", "DEMO-IO-CLAMPS") for k in range(1, 12)]
+        chain = [d.device(f"A{k}", "DEMO-IO-CLAMPS") for k in range(1, 13)]
         for a, b in pairwise(chain):
-            fr.series(a.clamps.pins[4:], b.clamps.pins[:4], wire=_COLOURS)
+            fr.series(a.clamps.terminals[4:], b.clamps.terminals[:4], wire=_COLOURS)
     assert len(drawn_pages(fr.build(d, unit_document(cab)).model)) == 2

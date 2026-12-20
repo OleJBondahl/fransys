@@ -1,6 +1,6 @@
 # Use the detail calls
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 Each call here is for a case no core call writes. Try the core call first (`authoring.md`): a
 series pairs poles and takes the next free terminal or core, and layout reads its structure.
@@ -59,7 +59,7 @@ from fransys.colours import BK
 
 d = fr.design("demo_parts")
 x8 = d.terminal_strip("X8", None, 4, external=True)
-q8 = d.device("Q8", None, external=True, pins=("L1", "L2", "L3", "N", "PE"))
+q8 = d.device("Q8", None, external=True, terminals=("L1", "L2", "L3", "N", "PE"))
 d.ac_supply("S", 400, q8["L1"], q8["L2"], q8["L3"], n=q8["N"])
 fr.series(x8[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))
 ```
@@ -81,13 +81,32 @@ with d.group("FEED", "Lamp feed"):
 fr.series(x1[2].outer, h1[2], wire=(BU, 0.75))
 ```
 
+Two conductors on one terminal side are two series to the same side: `fr.series(x1[1].outer, h1[1])` and `fr.series(x1[1].outer, h2[1])` give one terminal whose outer cell prints both far ends. A bridged run takes a new terminal per connection and does not fill points; one terminal per point waits for the junction and harness work (0.24).
+
+An inline splice is a one-terminal strip off any rail: one series to `s1[1].inner` and one from `s1[1].outer`.
+
+```python title="design.py"
+import fransys as fr
+from fransys.colours import RD
+
+d = fr.design("demo_parts")
+psu = d.device("PSU1", "DEMO-PSU-24-PM")
+h1 = d.device("H1", "DEMO-LAMP-24")
+s1 = d.terminal_strip("X1", "DEMO-TB-2.5").run("S1", 1)
+fr.series(psu.output["P"], s1[1].inner, wire=(RD, 1.5))
+fr.series(s1[1].outer, h1[1], wire=(RD, 1.5))
+fr.series(h1[2], psu.output["M"], wire=(RD, 1.5))
+```
+
+Both wires print in the connection table and the strip prints in the terminal list; the part is a terminal strip, class X (IEC 81346-2, as in `parts.md`). A splice line in the BOM waits for the junction and harness work.
+
 ### A device's connection to PE
 
 Declare it with `fr.earth(m1.motor["PE"])`. The pin draws its earth symbol with no designation; the mechanical drawing or the electrician decides where the wire lands. Author a PE terminal strip only when one is really built.
 
 ### One wire to a PE terminal
 
-A cable's green-yellow core is the core way (`series.md`, Earth pins). A single wire is a detail. The wire draws to an unflagged terminal with no earth symbol on it; flag the strip (`rail=True`) to draw the rail symbols.
+A cable's green-yellow core is the core way (`earth.md`). A single wire is a detail. The wire draws to an unflagged terminal with no earth symbol on it; flag the strip (`rail=fr.PE`) to draw the rail symbols.
 
 ```python title="design.py"
 import fransys as fr
@@ -131,7 +150,7 @@ heading. A screen cannot be connected for now: `w2.core(5, pe[1])` is refused wi
 (an ERROR), and a screen you leave open needs no call. A part with `pairs` in its `[cable_product]` table gets a bracket
 and a P1, P2 label over each pair's rows.
 
-`fn.pins` gives a function's pins as a tuple, in the order the connector list prints (`1, 2, 10, A1`).
+`fn.terminals` gives a function's pins as a tuple, in the order the connector list prints (`1, 2, 10, A1`).
 To land a cable's cores on two connectors pin by pin, loop over it. The pairing rule stays yours.
 
 ```python title="design.py"
@@ -141,7 +160,7 @@ d = fr.design("demo_parts")
 a = d.device("J1", "DEMO-CONN-4P")
 b = d.device("J2", "DEMO-CONN-4P")
 w3 = d.cable("W3", "DEMO-CBL-4G1.5", length_m=2)
-for core, (pin_a, pin_b) in enumerate(zip(a.x1.pins, b.x1.pins, strict=True), start=1):
+for core, (pin_a, pin_b) in enumerate(zip(a.x1.terminals, b.x1.terminals, strict=True), start=1):
     w3.core(core, pin_a, pin_b)
 ```
 

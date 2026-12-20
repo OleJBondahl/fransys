@@ -15,6 +15,3 @@ ports = [
     { name = "external", role = "external" },
 ]
 links = [{ a = "internal", b = "external", kind = "protective" }]
-
-[connection]
-conductors_per_clamp = 2

@@ -6,32 +6,31 @@ when a printed unit does (R4078, R652).
 A terminal wired to functions of other sets in its own document is drawn in each of them.
 """
 
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.connectivity import Mate
-lazy from fransys_model.vocab.core import Function, Port, Unit
+lazy from fransys_model.vocab.core import Function, Terminal, Unit
 
 from .document_fed import printed_feeders
 from .document_sets import ScopeKey, printing_document, scope_context
 from .facts.roles import function_role
 from .facts.unit_index import boundary_owners, item_unit
-from .facts.units import drawn_with, item_root, unit_encloses
+from .facts.units import item_root, unit_encloses
 from .far_pins import far_pins
 from .lookups import item_location
 from .placement_reads import function_item, function_ports
 from .power import is_rail_terminal
 
-__all__ = ["ScopeKey", "function_abroad", "function_replicas", "function_scopes", "mate_carried_by_copy", "scope_context"]
+__all__ = ["ScopeKey", "function_abroad", "function_replicas", "function_scopes", "scope_context"]
 
 
-def port_scopes(model: Model, port: Id[Port]) -> frozenset[Id[Unit] | None]:
+def port_scopes(model: Model, port: Id[Terminal]) -> frozenset[Id[Unit] | None]:
     """The units of the drawing sets that draw `port`'s function: the scopes a reader reads its symbol in."""
-    return frozenset(scope_context(key) for key in function_scopes(model, ports(model)[port].function))
+    return frozenset(scope_context(key) for key in function_scopes(model, terminals(model)[port].function))
 
 
 def _own(model: Model, function: Id[Function]) -> ScopeKey:
     item = function_item(model, function)
-    if unit := item_unit(model, item) or drawn_with(model, item):
+    if unit := item_unit(model, item):
         return unit, None
     place = item_location(model, item)
     return next(iter(printed_feeders(model, item_root(model, item))), None), place
@@ -45,7 +44,7 @@ def _filed(model: Model, function: Id[Function]) -> tuple[tuple[ScopeKey, ...], 
     printer = printing_document(model, *own)
     owners = boundary_owners(model).get(function, ())
     bounds = own[0] if own[0] in owners else next(iter(owners), None)
-    keys = [_own(model, ports(model)[far].function) for _, far in far_pins(model, function_ports(model, function))]
+    keys = [_own(model, terminals(model)[far].function) for _, far in far_pins(model, function_ports(model, function))]
     replicas = frozenset(k for k in keys if bounds is not None and unit_encloses(model, scope_context(k), bounds))
     reached = [k for k in keys if k in replicas or (printer is not None and printing_document(model, *k) == printer)]
     found = dict.fromkeys([own, *reached])
@@ -77,9 +76,3 @@ def function_abroad(model: Model, function: Id[Function]) -> frozenset[ScopeKey]
     A conductor into another document stays a stub; a same-document end draws no reference.
     """
     return _filed(model, function)[2]
-
-
-def mate_carried_by_copy(model: Model, mate: Mate) -> bool:
-    """True when the halves of `mate` have different own sets and both print in one document: one half is drawn as a copy beside the other."""
-    own_a, own_b = _own(model, mate.a), _own(model, mate.b)
-    return own_a != own_b and printing_document(model, *own_a) == printing_document(model, *own_b)

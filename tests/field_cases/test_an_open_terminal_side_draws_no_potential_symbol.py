@@ -22,14 +22,14 @@ def test_a_plc_card_fed_from_a_rail_strip_draws_no_ground_on_the_open_return_pin
     d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     psu = d.device("G1", "DEMO-PSU-24")
-    live = d.terminal_strip("X1", "DEMO-TB-2.5", BUTTONS + 1).run("P", BUTTONS + 1, bridged=True, rail=True)
+    live = d.terminal_strip("X1", "DEMO-TB-2.5", BUTTONS + 1).run("P", BUTTONS + 1, bridged=True, rail=fr.L_PLUS)
     fr.series(psu.output["+"], live, wire=(BU, 0.75))
     d.dc_supply("24VDC", psu)
     card = d.device("A1", "DEMO-PLC-DI-16")
     for n in range(1, BUTTONS + 1):
         button = d.device(f"S{n}", "DEMO-PB-NC")
         button.sw.plc(fr.DI, f"Button {n}")
-        fr.series(live, button.sw, card, wire=(BU, 0.75))
+        fr.series(live, button.sw, getattr(card, f"di_{n}"), wire=(BU, 0.75))
     model = fr.build(d, cabinet_document(cabinet)).model
     assert _kinds(model) == {"power-supply": BUTTONS + 1}
     assert {port_designation(model, p) for p in stands(model) - drawn_stands(model).keys()} == {"-G1:-"}, (

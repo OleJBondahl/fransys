@@ -36,8 +36,11 @@ definition = "A terminal strip is a row of terminals under one designation, moun
 
 [[term]]
 term = "Rail"
-definition = "A rail is a [terminal strip] that the engineer flags as carrying one potential, such as 24 V, and that draws as that potential's [power symbol]."
-compatible = "IEV 151-12-30 (busbar)"
+definition = "A rail is a [terminal strip] that the engineer flags with `rail=` as carrying one potential, such as 24 V, and that draws as that potential's [power symbol]."
+
+[[term]]
+term = "Flagged terminal"
+definition = "A flagged terminal is a terminal of a [rail], marked by `rail=`; it is not drawn, and the pin wired to it takes the rail's [power symbol]."
 
 [[term]]
 term = "Power symbol"
@@ -45,7 +48,7 @@ definition = "A power symbol is a drawn mark for one potential, such as 24 V or 
 
 [[term]]
 term = "Bridge"
-definition = "A bridge is a link between two adjacent terminals of a [terminal strip] that joins their potentials and is shown in the terminal table only."
+definition = "A bridge is a link between two adjacent terminals of a [terminal strip] that joins their potentials, listed in the terminal table and never drawn, even between two [flagged terminal]s."
 
 [[term]]
 term = "Ground"
@@ -61,7 +64,7 @@ definition = "A reference is a pair of matching marks on two places of a drawing
 
 [[term]]
 term = "Spare"
-definition = "A spare is a declared unused function or terminal of a device that draws no symbol and is named in one information finding."
+definition = "A spare is a terminal that no conductor reaches, which the terminal table lists, which draws no symbol and which one information finding names."
 
 [[term]]
 term = "Part file"
@@ -98,3 +101,39 @@ elecdef = "PowerSupply"
 [[term]]
 term = "Terminal block"
 elecdef = "TerminalBlock"
+
+[[term]]
+term = "Connection point"
+definition = "A connection point is the place on a device where a conductor is attached, such as a terminal, and each wire of a drawing ends at one."
+
+[[term]]
+term = "Conductor"
+definition = "A conductor is a wire or bar of conducting material that carries current between two [connection point]s, and its ends are always at one [potential]."
+
+[[term]]
+term = "Potential"
+definition = "A potential is the electric level of a point measured against a reference, such as 24 V against the zero-volt [ground], and all points joined by a [conductor] share it."
+
+[[term]]
+term = "Current path"
+definition = "A current path is the chain of [conductor]s and devices through which one current flows from a source and back to it."
+
+[[term]]
+term = "Series"
+definition = "Devices are in series when one [current path] runs through them one after another, so the same current flows through each."
+
+[[term]]
+term = "Parallel"
+definition = "Devices are in parallel when each is connected between the same two [potential]s, so the current divides among them."
+
+[[term]]
+term = "PE"
+definition = "PE is the protective earth [conductor], which joins exposed metal parts to earth so that a fault current can flow and trip a protective device."
+
+[[term]]
+term = "Cable"
+definition = "A cable is an assembly of insulated [core]s inside one sheath, run between devices or units and listed as one item."
+
+[[term]]
+term = "Core"
+definition = "A core is one insulated [conductor] inside a [cable], identified by its colour or number."

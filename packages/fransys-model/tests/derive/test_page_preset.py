@@ -25,7 +25,7 @@ EXPECTED = {
     PageKind.WIRE_LABEL_LIST: (_F.LIST, _L.WIRE_LABEL, False),
     PageKind.DESIGNATION_LIST: (_F.LIST, _L.DESIGNATION, False),
     PageKind.CABLE_LIST: (_F.CABLE_LIST, _L.CABLE, False),
-    PageKind.BOM: (_F.LIST, _L.BOM, False),
+    PageKind.PARTS_LIST: (_F.LIST, _L.BOM, False),
 }
 
 
@@ -43,16 +43,16 @@ def test_preset_equals_the_inventory(kind: PageKind) -> None:
 
 def test_list_key_is_set_exactly_for_the_list_kinds() -> None:
     with_key = {kind for kind in PageKind if page_preset(kind).list_key is not None}
-    assert with_key == {kind for kind in PageKind if kind.name.endswith("LIST") or kind.name == "BOM"}
+    assert with_key == {kind for kind in PageKind if kind.name.endswith("LIST") or kind.name == "PARTS_LIST"}
     assert len({page_preset(kind).list_key for kind in with_key}) == len(with_key)
 
 
 def test_page_preset_is_pure() -> None:
-    assert page_preset(PageKind.BOM) == page_preset(PageKind.BOM)
+    assert page_preset(PageKind.PARTS_LIST) == page_preset(PageKind.PARTS_LIST)
     assert isinstance(page_preset(PageKind.COVER), PagePreset)
 
 
 def test_a_kind_with_no_preset_raises_naming_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delitem(forms.PAGE_FORMS, PageKind.BOM)
-    with pytest.raises(ModelError, match="BOM"):
-        page_preset(PageKind.BOM)
+    monkeypatch.delitem(forms.PAGE_FORMS, PageKind.PARTS_LIST)
+    with pytest.raises(ModelError, match="PARTS_LIST"):
+        page_preset(PageKind.PARTS_LIST)

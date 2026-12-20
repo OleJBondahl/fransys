@@ -19,29 +19,35 @@ from typing import TYPE_CHECKING
 
 from fransys_model.kernel import natural_key
 
+from .blocks_card import pin_order
 from .order_bare import seat_bare_cards
-from .order_search import exact_search
+from .order_search import exact_search, order_cost
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
-    from .flow_values import Block, BlockList, Column, FlowGraph
+    from .flow_values import Block, BlockList, FlowGraph
+    from .order_bare import HostKey
     from .order_search import Before, Span
+    from .sym_values import Sym
     from .values import Options, PinRef, PlacementProblem
 
 SWEEP_PASSES = 24
 MIN_SPAN = 2  # a span of one column costs nothing
 
 
-def order_blocks(blocks: tuple[BlockList, ...], flow: FlowGraph, options: Options) -> tuple[BlockList, ...]:
-    """Every block with its columns ordered, then each column-less card seated (layout-0288)."""
-    return tuple(seat_bare_cards(replace(bl, blocks=tuple(order_columns(b, flow, options) for b in bl.blocks)), flow) for bl in blocks)
+def order_blocks(
+    blocks: tuple[BlockList, ...], flow: FlowGraph, options: Options, symbols: Sequence[Sym], host_keys: Sequence[HostKey]
+) -> tuple[BlockList, ...]:
+    """Every block with its columns ordered, then each block with no host of its own seated (layout-0288)."""
+    ordered = [replace(bl, blocks=tuple(order_columns(b, flow, options) for b in bl.blocks)) for bl in blocks]
+    return tuple(seat_bare_cards(bl, flow, symbols, host_keys) for bl in ordered)
 
 
 def order_columns(block: Block, flow: FlowGraph, options: Options) -> Block:
     """A card keeps its pin order and a chain-fixed block its columns; the rest is searched."""
     if block.holds_box:
-        cols = _pin_order(block, flow)
+        cols = pin_order(block.columns, {c.id: c for c in flow.columns}, [p for p, _ in block.pin_edges])
     elif block.fixed_order:
         cols = list(block.columns)
     else:
@@ -60,7 +66,7 @@ def _search(block: Block, flow: FlowGraph, options: Options) -> list[str]:
     sweep = _sweep(start, spans, before)
     if len(start) > options.exact_order_limit:
         return sweep
-    seed = (sweep, _cost(sweep, spans))
+    seed = (sweep, order_cost(sweep, spans))
     return exact_search(natural, spans, before, seed, options.exact_order_nodes)
 
 
@@ -72,31 +78,16 @@ def _spans(cols: Sequence[str], flow: FlowGraph) -> list[Span]:
     return [s for s in found if len(s[0]) >= MIN_SPAN]
 
 
-def _cost(order: Sequence[str], spans: Sequence[Span]) -> int:
-    pos = {c: i for i, c in enumerate(order)}
-    cost = 0
-    reach = []
-    for members, link in spans:
-        at = [pos[c] for c in members]
-        lo, hi = min(at), max(at)
-        cost += hi - lo + 1 - len(members) + (hi - lo - 1 if link else 0)
-        reach.append((lo, hi))
-    for i, (a0, a1) in enumerate(reach):
-        for b0, b1 in reach[i + 1 :]:
-            cost += int(a0 < b0 <= a1 < b1 or b0 < a0 <= b1 < a1)
-    return cost
-
-
 def _sweep(start: Sequence[str], spans: Sequence[Span], before: Before) -> list[str]:
     """Median passes between spans and columns, the best order kept, then swaps of two columns."""
     order = start
-    best, best_cost = start, _cost(start, spans)
+    best, best_cost = start, order_cost(start, spans)
     for _ in range(SWEEP_PASSES):
         nxt = _median_pass(order, spans, before)
         if nxt == order:
             break
         order = nxt
-        cost = _cost(order, spans)
+        cost = order_cost(order, spans)
         if cost < best_cost:
             best, best_cost = order, cost
     return _swap_pairs(best, spans, before)
@@ -125,7 +116,7 @@ def _median_pass(order: Sequence[str], spans: Sequence[Span], before: Before) ->
 
 def _swap_pairs(order: Sequence[str], spans: Sequence[Span], before: Before) -> list[str]:
     """Swap any two columns while the cost falls: scan i < j, keep a swap that lowers it."""
-    order, best = list(order), _cost(order, spans)
+    order, best = list(order), order_cost(order, spans)
     improved = True
     while improved:
         improved = False
@@ -134,7 +125,7 @@ def _swap_pairs(order: Sequence[str], spans: Sequence[Span], before: Before) -> 
                 if not _swappable(order, i, j, before):
                     continue
                 order[i], order[j] = order[j], order[i]
-                cost = _cost(order, spans)
+                cost = order_cost(order, spans)
                 if cost < best:
                     best, improved = cost, True
                 else:
@@ -192,21 +183,11 @@ def _pole_pairs(cols: Sequence[str], flow: FlowGraph) -> list[tuple[str, str]]:
 
 
 def sym_ranks(problem: PlacementProblem) -> dict[str, int]:
-    """Each symbol's authored rank, the unranked after them in problem order: never its id text (RANK-INVARIANCE R3)."""
-    return {s.id: s.rank if s.rank is not None else len(problem.symbols) + i for i, s in enumerate(problem.symbols)}
+    """Each symbol's rank: never its id text (RANK-INVARIANCE R3)."""
+    return {s.id: s.rank for s in problem.symbols}
 
 
 def pin_keys(problem: PlacementProblem) -> dict[PinRef, tuple[int, int]]:
     """Each pin's tie key: its symbol's rank, then its place among the pins of the nets in the order given."""
     ranks = sym_ranks(problem)
     return {p: (ranks[p.sym], i) for i, p in enumerate(dict.fromkeys(p for n in problem.nets for p in n.pins))}
-
-
-def _pin_order(block: Block, flow: FlowGraph) -> list[str]:
-    rank = {pin: i for i, (pin, _) in enumerate(block.pin_edges)}
-    columns = {c.id: c for c in flow.columns}
-    return sorted(block.columns, key=lambda c: (_pin_rank(columns[c], rank), natural_key(c)))
-
-
-def _pin_rank(column: Column, rank: Mapping[str, int]) -> int:
-    return rank.get(column.box_pins[0].pin.pin, len(rank))

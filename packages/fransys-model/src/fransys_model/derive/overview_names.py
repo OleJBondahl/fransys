@@ -4,7 +4,8 @@ A thing prints relative to the innermost unit of the view's chain that holds it,
 System / -U1 / -U2 a stub for an item of -U1 reads `-J1`, not `-U1-J1`. Reached through `derive`.
 """
 
-from fransys_model.vocab.tables import aspect_nodes, items
+from fransys_model.derive.facts.unit_index import item_unit
+from fransys_model.vocab.tables import aspect_nodes
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Item, Unit
@@ -21,7 +22,7 @@ def display_unit(model: Model, item: Id[Item], unit: Id[Unit] | None) -> Id[Unit
     `unit` is the unit whose level the view draws, `None` for the system. An item no opened unit
     holds, or in no unit, prints as the view's own unit does.
     """
-    owner = items(model)[item].unit
+    owner = item_unit(model, item)
     if unit is None or owner is None:
         return unit
     held = set(unit_chain(model, owner))

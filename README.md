@@ -10,7 +10,7 @@ always gives the same bytes.
 **Beta.** Fransys is in beta until 1.0.0. The API may change between minor versions, and each
 release's guide says what changed.
 
-[![A schematic page drawn by Fransys](https://olejbondahl.github.io/fransys/latest/assets/home.png)](https://olejbondahl.github.io/fransys/)
+[![A schematic page drawn by Fransys](https://fransys.bondahl.no/latest/assets/home.png)](https://fransys.bondahl.no/)
 
 ## What it does
 
@@ -110,7 +110,7 @@ import fransys as fr
 
 ## Documentation
 
-- [The documentation site](https://olejbondahl.github.io/fransys/): the guide, the part-file
+- [The documentation site](https://fransys.bondahl.no/): the guide, the part-file
   contract, the examples gallery with every export, the API reference and the roadmap.
 - The guide also ships inside the installed package, in `fransys/guide/`, so it always matches
   the version you pinned. A coding agent reads `AGENTS.md` there first.

@@ -37,8 +37,9 @@ GUIDE_NAME_SLUGS = {
     "Operating device, general symbol; relay coil, general symbol": "operating-device",
 }
 GUIDE_PART_SLUGS = {"contact": "make-contact", "actuator": "actuator-push"}
-# The one line a file may add to its guide example.
-GUIDE_EXTRA_LINE = {"push-button": "pole_pitch = 8\n"}
+# The lines a file may add to its guide example: a pitch that fits, the follower and the link (es-0096).
+LINK_W = 'anchors = [{ id = "link", at = [-0.5, 0], dir = "W" }]\n'
+GUIDE_EXTRA_LINES = {"push-button": ("pole_pitch = 8\n", 'follower = "contact"\n', LINK_W)}
 # Guide examples the file draws mirrored top to bottom, by owner ruling: the file is checked
 # against the guide's block mirrored (`check_mirrored`), not compared verbatim.
 GUIDE_MIRRORED = {"change-over-contact"}
@@ -155,8 +156,7 @@ def guide_blocks():
 
 def check_verbatim(number, text, block):
     lines = text.splitlines(keepends=True)
-    extra = GUIDE_EXTRA_LINE.get(number)
-    if extra:
+    for extra in GUIDE_EXTRA_LINES.get(number, ()):
         if lines.count(extra) != 1:
             return [f"{number} lacks exactly one line {extra!r}"]
         lines.remove(extra)
@@ -425,10 +425,12 @@ def test_verbatim_check_flags_altered_blocks():
     assert check_verbatim("make-contact", block.replace("\n", "\r\n"), block) != []
     assert check_verbatim("make-contact", "pole_pitch = 8\n" + block, block) != []
     push_button = GUIDE_BLOCKS["push-button"]
-    with_pitch = push_button.replace("\n\n", "\npole_pitch = 8\n\n", 1)
+    with_pitch = push_button.replace("\n\n", '\npole_pitch = 8\nfollower = "contact"\n\n', 1) + LINK_W
     assert check_verbatim("push-button", with_pitch, push_button) == []
     assert check_verbatim("push-button", push_button, push_button) != []
     assert check_verbatim("push-button", with_pitch.replace("8", "12"), push_button) != []
+    assert check_verbatim("push-button", with_pitch.replace('"contact"', '"actuator"'), push_button) != []
+    assert check_verbatim("push-button", with_pitch.replace("-0.5, 0", "-1, 0"), push_button) != []
 
 
 def test_guide_ids_are_replaced_by_slugs_only_in_number_and_use():
@@ -496,7 +498,7 @@ def test_variant_check_flags_a_base_that_gained_a_key_or_a_node():
     assert any("nodes" in problem for problem in check_variant(with_node, good))
 
 
-VALUE_BEARING = {"resistor", "capacitor", "diode", "led", "zener", "inductor", "crystal", "capacitor-polarised"}
+VALUE_BEARING = {"resistor", "thermistor", "capacitor", "diode", "led", "zener", "inductor", "crystal", "capacitor-polarised"}
 
 
 def test_exactly_the_value_bearing_symbols_declare_a_two_line_tag():
@@ -512,12 +514,46 @@ PCB_SYMBOLS = {
 }  # fmt: skip
 
 
-def test_the_symbol_set_holds_the_ten_pcb_symbols_and_its_count_is_96():
-    """PCB-SYMBOLS (R4104, R4381): ten new symbols take the set from 86 files to 96, each with a tag slot and no rating key."""
+def test_the_symbol_set_holds_the_ten_pcb_symbols_and_its_count_is_95():
+    """PCB-SYMBOLS (R4104, R4381): ten symbols join the set, each with a tag slot and no rating key;
+    with SYMBOLS-FIRE-GAS (R5951) 95, the box pole (GBS-2) 96, the thermistor (R5893) 97; the name stays (rules.toml gate)."""
     stems = {p.stem for p in SYMBOL_FILES}
-    assert len(SYMBOL_FILES) == 96
+    assert len(SYMBOL_FILES) == 97
     assert stems >= PCB_SYMBOLS
     for stem in PCB_SYMBOLS:
         doc = load_toml(ROOT / "symbols" / f"{stem}.toml")
         assert "tag" in doc["slots"]
         assert not {"rating", "max_voltage", "max_current"} & set(doc)
+
+
+def _thermistor_is_one_symbol_on_the_resistor_body():
+    doc = load_toml(ROOT / "symbols" / "thermistor.toml")
+    assert doc["parts"] == [{"as": "body", "use": "resistor"}]
+    assert doc["ports"] == {"in": "body.in", "out": "body.out"}
+    assert doc["slots"]["tag"]["box"] == [6, 2]
+    assert not {"thermistor-ntc", "thermistor-ptc", "thermistor-pt"} & {p.stem for p in SYMBOL_FILES}
+
+
+@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.parametrize(
+    "case",
+    [pytest.param(_thermistor_is_one_symbol_on_the_resistor_body, marks=pytest.mark.rule("THERMISTOR-SYMBOL"), id="THERMISTOR-SYMBOL")],
+)
+def test_a_symbol_family_is_one_key_and_the_variant_is_the_value_text(case):
+    """THERMISTOR-SYMBOL (R5893): one key for NTC, PTC and Pt100 on the resistor body; no variant keys exist."""
+    case()
+
+
+FIRE_GAS_PORTS = {
+    "detector-loop-point": ["in_plus", "in_minus", "out_plus", "out_minus"],
+    "call-point-manual": ["in_plus", "in_minus", "out_plus", "out_minus"],
+    "transmitter-3-wire": ["supply_plus", "zero_volt", "signal"],
+}
+
+
+def test_the_fire_and_gas_symbols_carry_their_role_ports_and_a_marking_slot_each():
+    """SYMBOLS-FIRE-GAS (R5951): each port is a role, and its marking slot prints the maker's terminal number."""
+    for stem, ports in FIRE_GAS_PORTS.items():
+        doc = load_toml(ROOT / "symbols" / f"{stem}.toml")
+        assert [p["id"] for p in doc["ports"]] == ports, stem
+        assert {f"marking.{p}" for p in ports} | {"tag"} == set(doc["slots"]), stem

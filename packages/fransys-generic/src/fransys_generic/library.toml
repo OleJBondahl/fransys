@@ -1,0 +1,4 @@
+schema = 2
+name = "fransys-generic"
+version = "0.1.0"
+description = "Generic parts shipped with Fransys, to use as they are or to copy as a template."

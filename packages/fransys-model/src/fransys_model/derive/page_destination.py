@@ -20,12 +20,7 @@ from .frame_position import position_text
 from .page_reference_text import page_reference_text, pdf_page
 lazy from .rows_sheet import DiagramSheet
 
-__all__ = ["ItemPage", "cell_destination", "item_pages", "page_destination", "sheet_title_text"]
-
-
-def page_destination(model: Model, sheet: Page | DiagramSheet) -> str:
-    """`p<n>`: the destination label of a page, `n` its place in its PDF."""
-    return page_reference_text(model, sheet)
+__all__ = ["ItemPage", "cell_destination", "item_pages", "sheet_title_text"]
 
 
 def cell_destination(model: Model, page: Page, cell: FrameCell) -> str:
@@ -63,7 +58,7 @@ def item_pages(model: Model) -> dict[Id[Item], tuple[ItemPage, ...]]:
         name = document_export_name(model, None, record)
         for page in drawn_pages(model, record.id):
             rows = sheet_format_of(model, page.sheet_format).frame_rows
-            destination = page_destination(model, page)
+            destination = page_reference_text(model, page)
             for member in page_members(model, page):
                 if member.function is None:
                     continue

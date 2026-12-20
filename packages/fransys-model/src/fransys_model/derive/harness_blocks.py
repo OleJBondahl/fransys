@@ -1,20 +1,24 @@
 """The cable blocks a harness document draws: its cables, and the block each draws at (pdf-0015)."""
 
+from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.vocab import PageKind
 from fransys_model.vocab.tables import items, parts
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import Document, Item
 
 from .cable_drawing import cable_block_key, cable_subject
+from .cable_runs import cable_runs
 from .document_scope import document_scope
 from .facts.system_document import is_system_document
-from .rows_cable_run import CableBlockRef
+from .rows_cable_run import CableBlockRef, CableRun
 lazy from .rows import HarnessCable
 
 __all__ = [
     "cable_blocks",
     "harness_cables_for",
+    "harness_runs",
     "requests_harness_pages",
+    "run_label",
     "system_has_no_top_level_cables",
 ]
 
@@ -65,7 +69,7 @@ def _harness_block(model: Model, subject: Id[Item], key: str) -> CableBlockRef:
     if part_id is None:
         return CableBlockRef(key=key, mpn="", line="")
     part = parts(model)[part_id]
-    return CableBlockRef(key=key, mpn=part.mpn, line=_join_part_line(part.mpn, part.description))
+    return CableBlockRef(key=key, mpn=mpn_text(part.mpn), line=_join_part_line(part.mpn, part.description))
 
 
 def cable_blocks(model: Model, document: Id[Document], cables: tuple[HarnessCable, ...]) -> tuple[CableBlockRef, ...]:
@@ -85,9 +89,26 @@ def cable_blocks(model: Model, document: Id[Document], cables: tuple[HarnessCabl
         if key in blocks:
             continue
         blocks[key] = (
-            CableBlockRef(key=key, mpn=cable.mpn or "", line=_part_line(cable)) if subject == cable.cable else _harness_block(model, subject, key)
+            CableBlockRef(key=key, mpn=mpn_text(cable.mpn), line=_part_line(cable)) if subject == cable.cable else _harness_block(model, subject, key)
         )
     for wired in scope.harnesses:
         key = cable_block_key(unit, wired)
         blocks.setdefault(key, _harness_block(model, wired, key))
     return tuple(blocks.values())
+
+
+def harness_runs(model: Model, document: Id[Document], pages: tuple[PageKind, ...]) -> tuple[CableRun, ...] | None:
+    """The document's cable runs, the one home of "which cable pages does it print".
+
+    `None`: a SYSTEM document with no top-level cable prints no cable page. `()`: cables
+    but no block, so one no-drawings page. `document` is the document's id.
+    """
+    cables = harness_cables_for(model, document, pages)
+    if system_has_no_top_level_cables(model, document, cables):
+        return None
+    return cable_runs(cable_blocks(model, document, cables))
+
+
+def run_label(index: int) -> str:
+    """The Typst label of cable run `index`: its page's anchor and its page index row's link."""
+    return f"run-{index}"

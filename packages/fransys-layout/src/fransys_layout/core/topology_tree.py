@@ -63,14 +63,14 @@ def tree_folds(
 ) -> tuple[Ends, tuple[TreeFold, ...]]:
     """The ends without the joined lanes' poles, and one fold per joined lane, tree by tree.
 
-    A tree stands so when it holds a Parallel, every leaf is a drawn single pole on no net with a
-    through end, and every leaf under a Parallel is wired at both pins (a one-pin leaf leaves its partner's far net unrouted).
+    A tree stands so when it holds a Parallel, every leaf is a drawn single pole on no net with a through end, and each fold's ends share
+    two nets with its span's (`_folds`); every leaf under a Parallel is wired at both pins (a one-pin leaf leaves its far net unrouted).
     """
-    poles, wired = _poles(ends, elems)
+    poles, wired, nets = _poles(ends, elems)
     folds: list[TreeFold] = []
     for tree in series:
         if has_parallel(tree) and all(x in poles for x in leaves_of(tree)) and all(wired[poles[x]] for x in parallel_leaves(tree)):
-            folds.extend(_folds(tree, poles, drawn, len(folds)))
+            folds.extend(_folds(tree, poles, nets, drawn, len(folds)))
     members = {m for f in folds for m in f.members}
     out: Ends = {}
     for net, es in ends.items():
@@ -80,21 +80,27 @@ def tree_folds(
     return out, tuple(folds)
 
 
-def _poles(ends: Ends, elems: Mapping[str, Elem]) -> tuple[dict[str, str], dict[str, bool]]:
-    """Each symbol of one pole element on no net with a through end to it; each, wired at both."""
+def _poles(ends: Ends, elems: Mapping[str, Elem]) -> tuple[dict[str, str], dict[str, bool], dict[str, set[str]]]:
+    """Each symbol of one pole element on no net with a through end to it; each, wired at both; each element's nets."""
     per_sym = Counter(e.sym for e in elems.values())
     roles: dict[str, set[str]] = {}
-    for es in ends.values():
+    nets: dict[str, set[str]] = {}
+    for net, es in ends.items():
         through = any(e.site == "through" for e in es)
         for e in es:
             if e.elem and e.site in ("top", "bottom"):
                 roles.setdefault(e.elem, set()).add("through" if through else e.site)
+                nets.setdefault(e.elem, set()).add(net)
     poles = {e.sym: e.key for e in elems.values() if e.form in _FORMS and per_sym[e.sym] == 1 and "through" not in roles.get(e.key, set())}
-    return poles, {k: roles.get(k) == {"top", "bottom"} for k in poles.values()}
+    return poles, {k: roles.get(k) == {"top", "bottom"} for k in poles.values()}, nets
 
 
-def _folds(tree: Series, poles: Mapping[str, str], sized: tuple[Mapping[str, Sym], int], base: int) -> list[TreeFold]:
-    """One fold per joined lane of `tree`; `base` is the number of folds before it."""
+def _folds(tree: Series, poles: Mapping[str, str], nets: Mapping[str, set[str]], sized: tuple[Mapping[str, Sym], int], base: int) -> list[TreeFold]:
+    """One fold per joined lane of `tree`, none unless each shares nets with its span; `base` counts the folds before it.
+
+    A fold's first and last member share a net with the first and last pole of its span, two nets in all:
+    a joint drawn in another set would join members on no common net, and the join would wire two nets.
+    """
     drawn, wire_min = sized
     heights = {leaf: drawn[leaf].footprint.h for leaf in leaves_of(tree)}
     lanes = tree_lanes(tree, heights)
@@ -108,6 +114,10 @@ def _folds(tree: Series, poles: Mapping[str, str], sized: tuple[Mapping[str, Sym
         members = tuple(poles[x] for x in lane.leaves)
         after = None if left is None else base + left - 1
         out.append(TreeFold(members, tuple(poles[x] for x in span), after, source, holds))
+    for f in out:
+        first, last = (nets.get(f.members[i], set()) & nets.get(f.span[i], set()) for i in (0, -1))
+        if not any(a != b for a in first for b in last):
+            return []
     return out
 
 

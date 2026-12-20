@@ -33,7 +33,7 @@ from ._marks import list_mark
 from ._page_index import page_index_page
 from ._pages import cover_page, notes_page
 from ._schematic_yield import schematic_yields
-from ._sizes import sizes_of
+from ._sizes import rule_of, sizes_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -83,7 +83,7 @@ def _text_page(kind: PageKind, doc: Doc, texts: _Texts) -> str:
     if preset.form is PageForm.COVER:
         return cover(model, record)
     if preset.form is PageForm.NOTES:
-        return notes_page(cast("str", record.notes), words["notes"])
+        return notes_page(cast("str", record.notes), words["notes"], rule_of(model))
     if preset.form is PageForm.PAGE_INDEX:
         headers = (words["title"], words["page"])
         return page_index_page(doc, headers, **flow)
@@ -147,7 +147,7 @@ def source(  # noqa: PLR0913 -- the document's inputs, the facade's `[pdf]` tabl
     pages = document_page_kinds(model, document)
     kept = tuple(kind for kind in pages if not front_only or page_preset(kind).form is PageForm.COVER)
     doc = (model, record, kept, document_sheet(model, record.id, pages), sheets, diagrams, pdf)
-    cover = partial(cover_page, headers=revision_headers, description_mm=description_mm)
+    cover = partial(cover_page, headers=revision_headers, description_mm=description_mm, gap_mm=pdf["cover_gap_mm"])
     texts = (cover, words, bridges)
     head = document_metadata(model, record) + "\n" + preamble(sizes_of(model), doc[3], font_family(model))
     body = "\n#pagebreak()\n".join(_page_bodies(kept, doc, texts, svgs, links))

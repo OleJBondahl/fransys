@@ -4,7 +4,7 @@ Seven groups on four pages, wired relay to relay across groups, so routes are cu
 Imported by `test_dd_shuffle.py` and `test_dd_stability.py`.
 """
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 import fransys_parts
@@ -27,6 +27,7 @@ PROJECT: dict[str, Any] = {
 
 GROUPS = "ABCDEF"
 CROWD = 8
+FILL = 4  # filler relays per group: the cabinet then takes two pages and link markers stand
 BRANCH_TAG = "KV"  # its coil's port id sorts before the PLC output's: an earlier branch (D9)
 
 
@@ -35,6 +36,16 @@ def _terminals_on(strip, group, port) -> list[Any]:
     first = strip.terminal("DEMO-TB-2.5-TWIN", "T", group=group).inner
     second = strip.terminal("DEMO-TB-2.5-TWIN", "T", group=group).inner
     return [(first, port), (second, first)]
+
+
+def _fillers(d, location, group, t, order) -> list[Any]:
+    """`FILL` relays in each group, each coil wired between two terminals of its group."""
+    links = []
+    for name in order:
+        for n in range(FILL):
+            coil = d.item("DEMO-RLY-2CO-24", designation=f"KF{name}{n + 1}", at=location, group=group[name]).fn("coil")
+            links += [(t[name][2].inner, coil["A1"]), (t[name][0].inner, coil["A2"])]
+    return links
 
 
 def _within_capacity(links: list[Any], points: list[Any]) -> list[Any]:
@@ -62,7 +73,7 @@ def build(
     terminal: str | None = None,
 ) -> Model:
     """The model of `build_result`, with the same options."""
-    return cast("fr.BuildResult", build_result(extra=extra, reverse=reverse, crowd=crowd, branch=branch, terminal=terminal)).model
+    return build_result(extra=extra, reverse=reverse, crowd=crowd, branch=branch, terminal=terminal).model
 
 
 @folded
@@ -111,6 +122,7 @@ def build_result(
             links.append((k[name].fn("co_2")["24"], t[name][1].inner))
             links.append((q[name].fn("aux")["14"], t[name][1].inner))
             links.append((q[name].fn("aux")["13"], t[name][0].inner))
+    links += _fillers(d, c1, group, t, order)
     links.append((do.fn("do_1")["1"], k["A"].fn("coil")["A1"]))
     links.append((k["A"].fn("coil")["A2"], t["A"][1].inner))
     if extra is not None:

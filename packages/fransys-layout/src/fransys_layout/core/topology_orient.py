@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
+from .sides import DRIVE_SIDE
 from .topology_chains import Facts, Node, flipped, group_columns
 from .values import Pin, PinRef
 lazy from .sym_values import Sym
@@ -48,7 +49,7 @@ def _boxpin_bias(ref: PinRef, facts: Facts) -> int:
     if ref.sym in facts.anchor_of:
         return facts.anchor_of[ref.sym] * facts.anchor_weight
     box = box_ends[0].pin
-    return facts.boxpin_weight if _pin_of(facts.syms[box.sym], box.pin).side == "S" else -facts.boxpin_weight
+    return facts.boxpin_weight if _pin_of(facts.syms[box.sym], box.pin).side == DRIVE_SIDE else -facts.boxpin_weight
 
 
 def orient_chain(path: tuple[Node, ...], facts: Facts, *, turn: bool | None = None) -> tuple[Node, ...]:

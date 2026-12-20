@@ -1,8 +1,8 @@
-"""`fransys_el.REF_TINTS`: eight distinct light tints that keep black text legible (el-0001)."""
+"""`[look] ref_tints` of settings.toml: eight distinct light tints that keep black text legible (el-0001)."""
 
 import re
 
-from fransys_el.ref_tints import REF_TINTS
+from conventions_fixtures import TINTS
 
 from fransys_model.derive.marker_text import REF_SLOTS
 
@@ -33,19 +33,19 @@ def _oklab_lightness(tint: str) -> float:
 
 
 def test_there_are_eight_tints():
-    assert len(REF_TINTS) == 8
+    assert len(TINTS) == 8
 
 
 def test_every_tint_is_a_lowercase_hex_colour():
-    assert all(_HEX.fullmatch(t) for t in REF_TINTS)
+    assert all(_HEX.fullmatch(t) for t in TINTS)
 
 
 def test_no_two_tints_are_the_same():
-    assert len(set(REF_TINTS)) == len(REF_TINTS)
+    assert len(set(TINTS)) == len(TINTS)
 
 
 def test_every_tint_keeps_black_text_at_seven_to_one():
-    assert min(_contrast_with_black(t) for t in REF_TINTS) >= 7
+    assert min(_contrast_with_black(t) for t in TINTS) >= 7
 
 
 def test_contrast_check_sees_a_black_tint():
@@ -53,7 +53,7 @@ def test_contrast_check_sees_a_black_tint():
 
 
 def test_every_tint_is_light_enough():
-    assert min(_oklab_lightness(t) for t in REF_TINTS) >= _MIN_LIGHTNESS
+    assert min(_oklab_lightness(t) for t in TINTS) >= _MIN_LIGHTNESS
 
 
 def test_lightness_check_sees_a_dark_tint():
@@ -61,4 +61,4 @@ def test_lightness_check_sees_a_dark_tint():
 
 
 def test_the_count_equals_the_slot_count():
-    assert len(REF_TINTS) == REF_SLOTS
+    assert len(TINTS) == REF_SLOTS

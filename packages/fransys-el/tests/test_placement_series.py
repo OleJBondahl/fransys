@@ -3,7 +3,7 @@
 import fransys as fr
 import pytest
 from _factory import built as built_once
-from conventions_fixtures import SHEET, drawn_options
+from conventions_fixtures import SHEET, TINTS, drawn_options
 from fransys.colours import BU
 from fransys_el import build, house_conventions, symbol_kit
 from fransys_el.placement_series import within
@@ -29,7 +29,7 @@ def test_a_scope_with_one_leaf_of_a_series_keeps_none_of_it() -> None:
     assert within(_TREE, set()) is None
 
 
-def _bridge_model() -> fr.Model:
+def _region_model() -> fr.Model:
     """A Wheatstone shape: S4 joins the middles of S2-S5 and S3-S6, all into H1."""
     d = fr.design("demo_parts")
     l0 = d.location("L0", "Workshop")
@@ -46,13 +46,18 @@ def _bridge_model() -> fr.Model:
 
 
 @pytest.mark.rule("SERIES-PARALLEL")
-def test_a_bridge_in_a_build_is_skipped_once_and_its_symbols_stay_drawn() -> None:
-    """Catches the bridge's warning dropped on the way out of el, or a bridge symbol left out."""
-    model = _bridge_model()
-    problem, skipped = build(model, symbol_kit(model, LIBRARY), house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET), LIBRARY)
-    bridges = [s for s in skipped if s.reason == NOT_SERIES_PARALLEL]
-    assert len(bridges) == 1
-    assert len(bridges[0].more) == len(problem.symbols) - 1 == 6
+def test_a_non_series_parallel_region_in_a_build_is_skipped_once_and_its_symbols_stay_drawn() -> None:
+    """Catches the region's warning dropped on the way out of el, or a region symbol left out."""
+    model = _region_model()
+    problem, skipped = build(
+        model,
+        symbol_kit(model, LIBRARY),
+        house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS),
+        LIBRARY,
+    )
+    regions = [s for s in skipped if s.reason == NOT_SERIES_PARALLEL]
+    assert len(regions) == 1
+    assert len(regions[0].more) == len(problem.symbols) - 1 == 6
     assert problem.facts.series == ()
 
 
@@ -69,7 +74,7 @@ def _control_build() -> fr.BuildResult:
         pairs = ((s["1"]["B"], s["2"]["A"]), (s["1"]["B"], s["3"]["A"]), (s["3"]["B"], s["4"]["A"]))
         for a, b in (*pairs, (s["2"]["B"], h1["1"]), (s["4"]["B"], h1["1"])):
             fr.series(a, b, wire=(BU, 0.5))
-    plus, minus = d.terminal_strip("X24", "DEMO-TB-2.5", 1), d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=True)
+    plus, minus = d.terminal_strip("X24", "DEMO-TB-2.5", 1), d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=fr.M)
     d.dc_supply("S", plus=plus[1], minus=minus[1], voltage=24)
     with d.group("P", "Supply"):
         fr.series(plus[1].outer, s["1"]["A"], wire=(BU, 0.5))
@@ -83,7 +88,7 @@ def test_a_nested_control_circuit_stands_as_one_column_source_first() -> None:
     built = _control_build()
     assert [f for f in built.findings if f.code == "FUNCTION_HALF_CONNECTED"] == []  # a valid fixture: no open end (KI-657)
     model = built.model
-    conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET)
+    conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS)
     kit = symbol_kit(model, LIBRARY)
     problem, _ = build(model, kit, conventions, LIBRARY)
     laid = solve(problem, drawn_options(model, kit, problem, conventions))

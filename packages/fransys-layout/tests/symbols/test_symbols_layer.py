@@ -17,7 +17,6 @@ from fransys_layout.symbols import (
     Ask,
     LibrarySymbol,
     Shape,
-    TableAsk,
     frame_cell,
     frame_extent,
     ink_boxes,
@@ -106,72 +105,10 @@ def test_a_strip_row_footprint_leaves_the_text_slot_out() -> None:
     assert row.row_footprint.w < row.footprint.w
 
 
-def _table(*texts: dict[str, str], at=(-56, 16)) -> TableAsk:
-    return TableAsk(library_symbol(LIBRARY, "contact-row"), library_symbol(LIBRARY, "contact-head"), texts, at)
-
-
-def _coil_with(table: TableAsk | None, orients=("R0", "R180")):
-    symbol, shape = _coil()
-    kw = {"order": list(shape.pins), "text_slot": "tag", "text": "K1", "text_height": 8}
-    return views(symbol, orients, table=table, **kw)
-
-
-def test_the_table_is_not_part_of_any_footprint() -> None:
-    """R327: the table is an Anchor's outline; the coil's views are the same with or without it."""
-    bare = _coil_with(None).views
-    drawn = _coil_with(_table({"no": "13 /1.1", "nc": "21 /1.1"})).views
-    assert drawn == bare
-
-
-def test_the_table_is_as_wide_as_its_longest_text_and_its_head_is_always_set() -> None:
-    short = _coil_with(_table({"no": "13 /1.1"})).table
-    rows = [{"no": "13 /1.1"}] * 5 + [{"no": "13 /1.1 and a much longer text"}]
-    long = _coil_with(_table(*rows)).table
-    assert long.w > short.w
-    assert short.h == 8 + 12 + 2  # a row, the titles and rule, the closing pad
-    assert long.h == 6 * 8 + 12 + 2
-
-
-def test_no_table_gives_no_table_view() -> None:
-    assert _coil_with(None).table is None
-
-
-def test_the_table_top_left_is_put_at_the_asked_point() -> None:
-    table = _coil_with(_table({"no": "13 /1.1"}, at=(-56, 40))).table
-    assert (table.x, table.y) == (-56, 40)
-
-
 def test_no_r0_is_refused() -> None:
     symbol, _shape = _coil()
     with pytest.raises(CoreError, match="no R0"):
         views(symbol, ("R180",), order=[], text_slot="tag", text="K", text_height=8)
-
-
-def _headed(*texts: dict[str, str], heading: str | None) -> TableAsk:
-    head = "contact-head" if heading is None else "contact-head-headed"
-    return TableAsk(
-        library_symbol(LIBRARY, "contact-row"),
-        library_symbol(LIBRARY, head),
-        texts,
-        (-56, 16),
-        heading,
-    )
-
-
-def test_a_heading_makes_the_table_one_module_higher_and_wider_when_it_is_the_widest_text() -> None:
-    cells = {"no": "13 /1.1", "nc": "21 /1.1"}
-    plain = _coil_with(_headed(cells, heading=None)).table
-    short = _coil_with(_headed(cells, heading="-K1")).table
-    long = _coil_with(_headed(cells, heading="-U1-K1234567890123")).table
-    assert short.h == plain.h + 8
-    assert (short.w, short.x, short.y) == (plain.w, plain.x, plain.y)
-    assert long.w > short.w
-    assert long.h == short.h
-
-
-def test_a_table_without_a_heading_is_the_unheaded_table() -> None:
-    cells = {"no": "13 /1.1", "nc": "21 /1.1"}
-    assert _coil_with(_headed(cells, heading=None)).table == _coil_with(_table(cells)).table
 
 
 def test_the_text_room_is_the_label_height_over_one_g_rounded_up() -> None:
@@ -240,3 +177,19 @@ def test_symdef_orientation_covers_the_eight_orientations(orient):
 
 def test_the_eight_core_orientations_are_all_of_symdefs() -> None:
     assert {symdef_orientation(o) for o in get_args(Orientation)} == set(symdef.Orientation)
+
+
+def test_the_marker_box_is_measured_only_at_the_orientations_asked_for() -> None:
+    symbol = library_symbol(LIBRARY, "reference-marker")
+    asked = marker_views(symbol, LIBRARY, ("R0", "MR90"))
+    assert list(asked) == ["R0", "MR90"]
+    assert asked == {o: marker_views(symbol, LIBRARY)[o] for o in asked}
+
+
+def test_no_orientation_asked_measures_the_text_alone_at_the_label_the_views_give() -> None:
+    symbol, shape = _coil()
+    kw = {"order": list(shape.pins), "text_slot": "tag", "text": "K1234567.12345", "text_height": 8}
+    alone = views(symbol, (), **kw)
+    assert alone.views == {}
+    assert alone.label == views(symbol, ("R0",), **kw).label
+    assert alone.label.w > 0

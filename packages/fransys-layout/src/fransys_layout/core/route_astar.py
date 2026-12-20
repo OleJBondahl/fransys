@@ -31,7 +31,7 @@ class Leg:
     """One search: net, start and goal cells; `free` cells are enterable though blocked.
 
     `targets` are further goal cells (the net's tree); `own` are the symbols whose port cell it
-    may enter.
+    may enter. `turn_on_foreign` lifts R391: the path may turn on another net's wire.
     """
 
     net: str
@@ -40,6 +40,8 @@ class Leg:
     free: AbstractSet[XY] = frozenset()
     targets: AbstractSet[XY] = frozenset()
     own: frozenset[str] = frozenset()
+    turn_on_foreign: bool = False
+    apart: bool = False  # the path keeps off its own net's wires but at its free cells
 
 
 def tidy(points: Sequence[XY]) -> tuple[XY, ...]:
@@ -92,6 +94,8 @@ def _step_cost(grid: Occupancy, leg: Leg, cell: XY, axis: str, options: Options)
     net, soft = leg.net, grid.share_cost
     price = grid.step + grid.history.get((cell, axis), 0)
     probe = grid.probe(cell, axis, net)
+    if leg.apart and cell not in leg.free and grid.own(cell, net):
+        return None
     if cell in leg.free or cell == leg.goal or cell in leg.targets:
         if probe.foreign:
             if not soft:
@@ -111,7 +115,7 @@ def _inside(grid: Occupancy, cell: XY) -> bool:
 def _moves(grid: Occupancy, leg: Leg, state: State, options: Options) -> list[tuple[XY, str, int, int]]:
     """Steps from a state; a path turns only off another net's wire (R391)."""
     cell, arrived = state
-    on_foreign = bool(arrived) and grid.foreign(cell, leg.net)
+    on_foreign = bool(arrived) and not leg.turn_on_foreign and grid.foreign(cell, leg.net)
     out = []
     for dx, dy, axis in MOVES:
         nxt = (cell[0] + dx, cell[1] + dy)

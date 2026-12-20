@@ -3,6 +3,8 @@
 import ast
 from pathlib import Path
 
+import pytest
+
 from fransys_layout import drawing_reads
 from fransys_layout.core.values import Box, Size
 from fransys_layout.drawing import (
@@ -72,8 +74,17 @@ def test_struck() -> None:
     beside = _text(5, 0, 5, 10)
     assert struck_texts([wire], [beside]) == [(wire, beside)]
     assert struck_texts([_wire("a", (0, 20), (20, 20))], [beside]) == []
-    edge = _wire("a", (0, 0), (20, 0))
-    assert struck_texts([edge], [text]) == [(edge, text)]  # along the top edge
+
+
+@pytest.mark.parametrize(("a", "b"), [((-5, 0), (20, 0)), ((-5, 4), (20, 4)), ((0, -5), (0, 20)), ((10, -5), (10, 20))])
+def test_a_wire_along_a_texts_edge_is_no_strike(a: tuple[int, int], b: tuple[int, int]) -> None:
+    assert struck_texts([_wire("a", a, b)], [_text(0, 0)]) == []
+
+
+def test_a_wire_through_a_texts_interior_strikes_even_one_unit_in() -> None:
+    text = _text(0, 0)
+    for a, b in [((-5, 1), (20, 1)), ((9, -5), (9, 20)), ((-5, -5), (20, 20))]:
+        assert len(struck_texts([_wire("a", a, b)], [text])) == 1
 
 
 def test_struck_negatives() -> None:
@@ -83,9 +94,8 @@ def test_struck_negatives() -> None:
     assert len(struck_texts([_wire("a", (-4, 8), (0, 4))], [text])) == 0  # a diagonal touching one corner only
 
 
-def test_struck_by_an_edge_run_and_a_diagonal() -> None:
+def test_struck_by_a_diagonal() -> None:
     text = _text(0, 0)
-    assert len(struck_texts([_wire("a", (-5, 4), (20, 4))], [text])) == 1  # along the bottom edge
     assert len(struck_texts([_wire("a", (-5, -5), (15, 9))], [text])) == 1  # a diagonal across it
 
 
@@ -119,3 +129,23 @@ def test_drawing_reads_defines_no_protocol_class() -> None:
     tree = ast.parse(Path(drawing_reads.__file__).read_text())
     bases = [ast.unparse(b).rsplit(".", 1)[-1] for n in ast.walk(tree) if isinstance(n, ast.ClassDef) for b in n.bases]
     assert "Protocol" not in bases
+
+
+def test_needless_bends_counts_bends_beyond_what_the_ends_need() -> None:
+    needless = drawing_reads.needless_bends
+    assert needless([(0, 0), (10, 0), (10, 10)]) == 0
+    assert needless([(0, 0), (5, 0), (5, 5), (10, 5)]) == 0
+    assert needless([(0, 0), (0, 5), (5, 5), (5, 0)]) == 0
+    assert needless([(0, 0), (10, 0), (10, 5), (20, 5), (20, 0), (30, 0)]) == 4
+    assert needless([(0, 0), (10, 0)]) == 0
+    assert needless([(0, 0), (5, 0), (10, 0)]) == 0
+
+
+def test_a_text_is_struck_as_the_placers_open_room_says() -> None:
+    from fransys_layout.core.clearance import Keep, KeepKind, room
+
+    text = _text(0, 0)
+    keep = Keep("", text.box, KeepKind.ANCHOR, "t")
+    for a, b in [((-5, y), (20, y)) for y in range(-2, 13)] + [((x, -5), (x, 20)) for x in range(-2, 13)]:
+        probe = Box(min(a[0], b[0]), min(a[1], b[1]), abs(b[0] - a[0]), abs(b[1] - a[1]))
+        assert bool(struck_texts([_wire("a", a, b)], [text])) == bool(room(probe, [keep], edge="open")), (a, b)

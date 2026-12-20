@@ -229,7 +229,7 @@ def loads(text: str) -> Listing:
 
     Raises:
         SchemaError: the text is not valid canonical JSON, or its envelope is malformed.
-        SchemaVersionError: `text`'s `listing_version` is not 6 to 17, the versions this build reads (one shape:
+        SchemaVersionError: `text`'s `listing_version` is not 6 to 18, the versions this build reads (one shape:
             keyed rows with `rating` and `operating` in the kernel's canonical form).
     """
     data = _mapping(read_json(text))
@@ -259,7 +259,7 @@ def _version_of(data: Mapping[str, object]) -> int:
 
 
 def stored_version(text: str) -> int:
-    """The `listing_version` of stored listing `text`, whatever it is; `loads` refuses all but 6 to 17."""
+    """The `listing_version` of stored listing `text`, whatever it is; `loads` refuses all but 6 to 18."""
     return _version_of(_mapping(read_json(text)))
 
 

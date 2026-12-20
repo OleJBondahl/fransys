@@ -59,7 +59,6 @@ def block(
         fan_id,
         None,
         100,
-        100,
         keep_whole=False,
         forced_break_before=False,
         seat="none",

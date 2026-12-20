@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from .flow_values import Attach, CrossLink, Fan
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from .sym_values import Sym
     from .topology_chains import Link
     from .topology_elements import Elem, NetEnd
-    from .values import Bundle
+    from .values import Bundle, Orientation
 
 MIN_ATTS = 2
 
@@ -38,6 +38,7 @@ class FanEnv:
     apart: frozenset[str] = frozenset()  # symbols dealt to their own column, not a leg lane
     cut: frozenset[str] = frozenset()  # nets with an end outside the set: a bundled one fans alone
     tag_across: bool = False  # Options.tag_across_body: a pin on the other side of the column's body is a tag pair
+    flip_turn: Orientation = field(kw_only=True)  # Options.flip_turn: the turn of a flipped cell
 
 
 def fans_of(
@@ -94,7 +95,7 @@ def _side(syms: Mapping[str, Sym], pin: PinRef) -> str:
 
 def _terminal(ends: Sequence[NetEnd], syms: Mapping[str, Sym]) -> bool:
     """Whether the net has a terminal end: a terminal copies per page, never a tag (TERMINAL-COPIES)."""
-    return any(syms[e.pin.sym].row_group is not None for e in ends)
+    return any(syms[e.pin.sym].in_row for e in ends)
 
 
 def _spans(ends: Sequence[NetEnd], syms: Mapping[str, Sym]) -> tuple[str, ...]:
@@ -190,7 +191,7 @@ def _fan_net(net: str, ends: tuple[NetEnd, ...], parts: Parts, env: FanEnv) -> b
     one = FanDraft(f"f:{key}", [net], drivers, legs)
     rest = _stand_hubs(one, ends, env)
     env.lanes.extend(deal(one, rest, env.elems, "c:", env.apart))
-    turn_foot_hub(one, _facing(ends, env.elems))
+    turn_foot_hub(one, _facing(ends, env.elems), env.flip_turn)
     _register_hubs(one, rest, env)
     one.drivers = [replace(a, net=net) for a in one.drivers]  # each attach carries its net
     one.legs = [replace(a, net=net) for a in one.legs]
@@ -199,14 +200,21 @@ def _fan_net(net: str, ends: tuple[NetEnd, ...], parts: Parts, env: FanEnv) -> b
 
 
 def _stand_hubs(one: FanDraft, ends: tuple[NetEnd, ...], env: FanEnv) -> list[NetEnd]:
-    """Through elements with no cell yet; one already standing is this net's driver, at the pin the net uses."""
+    """Through elements with no cell yet; one already standing is a leg when the net uses its top pin, else this net's driver at the pin it uses.
+
+    One that ends a lane at this net's own pin is the driver there, whichever pin is its top (R5523).
+    """
     rest: list[NetEnd] = []
     for e in ends:
         if e.site != "through" or not e.elem:
             continue
         hit = env.slot.get((e.elem, env.elems[e.elem].n_pin or ""))
-        if hit is None:
+        if hit is None and (foot := env.slot.get((e.elem, e.pin.pin))) is not None and foot[1] == "foot":
+            one.drivers.append(Att(foot[0], "foot", e.pin))
+        elif hit is None:
             rest.append(e)
+        elif hit[0].cells[0].top_pin == e.pin.pin:
+            one.legs.append(Att(hit[0], "head"))
         else:
             one.drivers.append(Att(hit[0], "hub-head", e.pin))
     return rest

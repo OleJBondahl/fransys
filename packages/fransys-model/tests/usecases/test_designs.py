@@ -14,10 +14,10 @@ from harness_board import build_harness_board
 from fransys_model.checks import ALL_VALIDATORS, check_cables
 from fransys_model.derive import (
     allocate_plc,
+    assign,
     bom_lines,
     designation_list,
-    net_of,
-    number,
+    numbering_findings,
     terminal_rows,
 )
 from fransys_model.derive.designation_label import own_designation_or_none
@@ -26,10 +26,10 @@ from fransys_model.vocab.enums import ConductorKind
 from fransys_model.vocab.facets.cable import CoreFacet
 from fransys_model.vocab.facets.plc import PlcBindingFacet
 from fransys_model.vocab.facets.scaling import ScalingFacet
-from fransys_model.vocab.tables import conductors, facets_of, items, ports
+from fransys_model.vocab.tables import conductors, facets_of, items, terminals
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.core import Item, Port
+    from fransys_model.vocab.core import Item, Terminal
 
 
 _GOLDEN_DIR = Path(__file__).resolve().parent.parent / "golden"
@@ -55,8 +55,8 @@ def _item(model: Model, designation: str) -> Item:
     return found
 
 
-def _port(model: Model, *key: str) -> Id[Port]:
-    (found,) = (p.id for p in ports(model).values() if p.key == key)
+def _port(model: Model, *key: str) -> Id[Terminal]:
+    (found,) = (p.id for p in terminals(model).values() if p.key == key)
     return found
 
 
@@ -120,15 +120,17 @@ def test_allocation_reproduces_the_authored_bindings() -> None:
 def test_the_cabinet_fixtures_module_pins_are_distinct_and_number_reports_none() -> None:
     """Each channel's pins are numbered distinctly, so numbering finds no duplicate (0077)."""
     # MUTATION: a module's channel pins repeat again (e.g. drop the per-channel numbering,
-    # giving two channels the same pin text): this test fails with PORT_DESIGNATION_DUPLICATE
-    _, findings = number(_design("cabinet"))
+    # giving two channels the same pin text): this test fails with TERMINAL_DESIGNATION_DUPLICATE
+    assigned, reserved = assign(_design("cabinet"))
+    findings = numbering_findings(assigned, reserved)
     assert findings == ()
 
 
 def test_numbering_counts_the_fan_out_cable_within_its_harness_not_beside_the_cabinet() -> None:
     """The sibling group is the scope: under harness `WH1` the cable is `W1` in either design."""
     for name in ("harness_board", "merged"):
-        numbered, findings = number(_design(name))
+        numbered, reserved = assign(_design(name))
+        findings = numbering_findings(numbered, reserved)
         assert findings == ()
         fan_out = next(i for i in items(numbered).values() if i.key == ("w-fanout",))
         assert own_designation_or_none(numbered, fan_out) == "W1"
@@ -143,7 +145,8 @@ def test_the_two_f1_fuses_sit_under_different_parents_and_numbering_accepts_both
     merged = _design("merged")
     fuses = [i for i in items(merged).values() if own_designation_or_none(merged, i) == "F1"]
     assert {i.parent is None for i in fuses} == {True, False}
-    _, findings = number(merged)
+    assigned, reserved = assign(merged)
+    findings = numbering_findings(assigned, reserved)
     assert findings == ()
 
 
@@ -168,13 +171,3 @@ def test_the_l1_terminals_share_a_bridged_run_and_the_others_have_none() -> None
     ]
     jumpers = [c for c in conductors(cabinet).values() if c.kind is ConductorKind.BRIDGE]
     assert len(jumpers) == 1
-
-
-def test_a_sensor_is_on_the_board_net_through_the_harness_core_and_the_mate() -> None:
-    """From `B10`, through core 1 and the mate, to the
-    board-edge pin `J1:1`."""
-    model = _design("harness_board")
-    net = net_of(model, _port(model, "b10", "signal", "signal"))
-    assert net is not None
-    assert _port(model, "jb1", "fn", "J1", "port", "1") in net.ports
-    assert _port(model, "h1", "fn", "P1", "port", "1") in net.ports

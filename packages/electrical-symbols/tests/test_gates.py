@@ -14,14 +14,6 @@ ROOT = Path(__file__).parent.parent
 SOURCE = load_library(ROOT)  # a broken file is a loud collection error
 
 
-def numbers(library):
-    return sorted(s.reference.number for s in library)
-
-
-def ids(symbols):
-    return [s.reference.number for s in symbols]
-
-
 def test_the_symbol_set_passes_symdef_check():
     """Files load, lint clean (also repeated), the build is not stale, the bundle matches."""
     assert check(ROOT) == ()

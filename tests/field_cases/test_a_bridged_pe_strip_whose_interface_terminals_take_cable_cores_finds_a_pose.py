@@ -1,14 +1,12 @@
 """Field case: a bridged five-terminal PE strip in a nested unit, terminals 4 and 5 on its interface taken by cable cores to two motors.
 The build places every terminal copy (consumer 0.22.3 item 3a, KI-691)."""
 
-from contextlib import nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
+from _factory import salted
 from _model_build_cover import unit_document
 from fransys.colours import GNYE
-
-from fransys_model.kernel import id_namespace
 
 _PE, _TB, _MOTOR, _CABLE = "DEMO-TB-PE-2.5", "DEMO-TB-2.5", "DEMO-MOTOR-4KW", "DEMO-CBL-4G1.5"
 
@@ -41,6 +39,6 @@ def test_a_bridged_pe_strip_whose_interface_terminals_take_cable_cores_finds_a_p
     d = fr.design("demo_parts")
     d.add(_outer, "U1")
     for salt in ("-", "a", "b", "c", "d", "e"):
-        with id_namespace(salt) if salt != "-" else nullcontext():
+        with salted(salt):
             result = fr.build(d, unit_document("demo-pe-outer"))
         assert [f.message for f in result.findings if f.code == "PLACEMENT_PROBLEM"] == [], salt

@@ -11,13 +11,11 @@ from typing import Any, cast
 
 from fransys_layout.core import Box, Orientation, Side, Size
 from fransys_layout.core.outputs import Scene, SceneBox, SceneMarker, ScenePin, SceneWire
-from fransys_layout.core.values import MarkerKind, RefKind
+from fransys_layout.core.values import RefKind
 
 CORPUS = Path(__file__).parent.parent / "corpus" / "placement"
-KIND: dict[str, MarkerKind] = {
+KIND: dict[str, RefKind] = {
     "-": RefKind.TAG,
-    "REF": RefKind.STAR,
-    "BRANCH": RefKind.STAR,
     "OFF": RefKind.STUB,
 }
 TURN = {"R0": (1, 1), "R180": (-1, -1), "MR180": (1, -1)}  # orientation -> (sx, sy) on R0 offsets

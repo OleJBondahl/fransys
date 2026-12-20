@@ -5,17 +5,24 @@ Value formatters: they read no model and take no `PrintContext`.
 
 lazy from decimal import Decimal
 
+from fransys_model.kernel import decimal_text
+
 
 def join_words(*words: str | None) -> str:
     """The set words, space-joined."""
     return " ".join(word for word in words if word)
 
 
-def cross_section_text(mm2: Decimal | None, unknown: str = "", *, with_unit: bool = True) -> str:
-    """A cross section as printed: `1.5 mm²`, or `1.5` without the unit; `None` prints `unknown` (R2547)."""
-    if mm2 is None:
+def quantity_text(value: Decimal | None, symbol: str = "", sep: str = " ", unknown: str = "") -> str:
+    """A quantity as printed: `decimal_text` of the number, `sep`, the unit `symbol` (none for a bare number); `None` prints `unknown`."""
+    if value is None:
         return unknown
-    return f"{mm2} mm²" if with_unit else str(mm2)
+    return f"{decimal_text(value)}{sep}{symbol}" if symbol else decimal_text(value)
+
+
+def marking_text(colour: str, mm2: Decimal | None) -> str:
+    """A wire's marking: its colour then its size, `BK 1`; an unknown size prints the colour alone (WM4)."""
+    return join_words(colour, quantity_text(mm2))
 
 
 def core_text(index: int, colour: str, label: str | None, mark: str = "") -> str:

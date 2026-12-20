@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from fransys_model.kernel import natural_key
 
-from .clearance import pin_points, through_keeps
+from .clearance import KeepKind, Own, pin_points, room
 from .errors import CoreError
-from .flow_values import facing, hop_wires, one_net
+from .flow_values import hop_wires, lane_pair
 from .geometry import stair_room
 from .intervals import levels
 from .jog_rows import bend_rows, taken_rows
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from typing import NoReturn
 
     from .clearance import Keep
-    from .flow_values import Cell, Column, End
+    from .flow_values import BoxEnd, Cell, Column, End
     from .jog_rows import Taken
     from .route_env import RouteEnv
     from .values import XY
@@ -71,8 +71,8 @@ def _box_pair(env: RouteEnv, net: str, box: PinRef, cell: PinRef) -> Drawn | Non
 
 def _column_clear_of_bodies(env: RouteEnv, pb: XY, pc: XY, bottom: int) -> int:
     """The x of the long vertical: the box pin's column, moved one grid past each body outline it would lie on (R1146, layout-0480)."""
-    bodies, x = tuple(k for k in hard_keeps(env) if k.kind == "body"), pb[0]
-    while hit := through_keeps(Box(x, pb[1], 0, bottom - pb[1]), bodies, (pb, pc), frozenset(), pin_points(env.placed)):
+    bodies, x = tuple(k for k in hard_keeps(env) if k.kind == KeepKind.BODY), pb[0]
+    while hit := room(Box(x, pb[1], 0, bottom - pb[1]), bodies, own=Own(wire=((pb, pc), pin_points(env.placed)))):
         x = hit[0].box.x + hit[0].box.w + env.options.wiring_grid
     return x
 
@@ -92,19 +92,14 @@ def _dropped(env: RouteEnv, col: Column, i: int, cells: tuple[Cell, Cell], why: 
 def _between(env: RouteEnv, col: Column, i: int, cells: tuple[Cell, Cell]) -> Drawn:
     """The wire between two consecutive cells of lane i, joined at their facing pins."""
     a, b = cells
-    if not (pins := facing(a, b)):
-        return _dropped(env, col, i, cells, "has no pin facing the other")
-    net, other = (env.net_of.get(p) for p in pins)
-    if net is None or other is None:
-        return _dropped(env, col, i, cells, "has a facing pin on no net")
-    if not one_net(pins, env.net_of):
-        text = (
-            f"cells {a.sym} and {b.sym} of lane {i} in column {col.id} are on different nets at "
-            f"{a.bottom_pin} and {b.top_pin}, so no wire is drawn between them: put both pins "
-            "on one net"
+    if isinstance(pins := lane_pair(a, b, env.net_of), str):
+        if pins != "different nets":
+            return _dropped(env, col, i, cells, f"has {pins}")
+        return _refused(
+            f"cells {a.sym} and {b.sym} of lane {i} in column {col.id} are on different nets at {a.bottom_pin} and {b.top_pin}, "
+            "so no wire is drawn between them: put both pins on one net"
         )
-        return _refused(text)
-    if (net, *pins) in env.dealt:
+    if (net := env.net_of[pins[0]], *pins) in env.dealt:
         return Drawn()  # the fan's trunk draws this connection (R1519)
     return _pair(env, net, *pins) or Drawn()
 
@@ -126,13 +121,11 @@ def _lane(env: RouteEnv, col: Column, i: int) -> Drawn:
     return out
 
 
-def _box_wire(env: RouteEnv, col: Column, slot: tuple[bool, int], end: End) -> Drawn:
+def _box_wire(env: RouteEnv, col: Column, end: BoxEnd) -> Drawn:
     """The wire from an attached box pin to the lane's first (head) or last (foot) cell pin."""
-    head, pos = slot
-    i = end.lane if end.lane is not None else pos
-    box = end.pin
-    if box is None or i >= len(col.lanes):
-        return _refused(f"column {col.id} has a box end for no lane: {pos}")
+    i, box, head = end.lane, end.pin, not end.foot
+    if i >= len(col.lanes):
+        return _refused(f"column {col.id} has a box end for no lane: {i}")
     cells = col.lanes[i].cells
     cell = cells[0] if head else cells[-1]
     pin = cell.top_pin if head else cell.bottom_pin
@@ -153,10 +146,9 @@ def _box_wire(env: RouteEnv, col: Column, slot: tuple[bool, int], end: End) -> D
 def _end_wires(env: RouteEnv, col: Column) -> Drawn:
     """The wires of the ends: a box pin's wire to its lane."""
     out = Drawn()
-    for head, ends in ((True, col.heads), (False, col.feet)):
-        for pos, end in enumerate(ends):
-            if end.kind == "boxpin" and not end.under_trunk:
-                out += _box_wire(env, col, (head, pos), end)
+    for end in col.box_pins:
+        if not end.trunk:
+            out += _box_wire(env, col, end)
     return out
 
 

@@ -20,8 +20,8 @@ from fransys_model.vocab.tables import (
     items,
     parts,
     port_templates,
-    ports,
     projects,
+    terminals,
     unit_releases,
     units,
 )
@@ -38,6 +38,7 @@ __all__ = [
     "has_project",
     "listing_interface",
     "listing_revision_text",
+    "mpn_text",
     "part_function_pins",
     "part_records",
     "release_names",
@@ -93,7 +94,7 @@ def unit_owned_ids(model: Model, unit: Id[Unit]) -> frozenset[Id[Record]]:
     """Every id `unit` owns: its subtree's items, functions, ports, units and its documents."""
     item_ids = unit_items(model, unit)
     function_ids = {fid for fid, fn in functions(model).items() if fn.item in item_ids}
-    port_ids = {pid for pid, port in ports(model).items() if port.function in function_ids}
+    port_ids = {pid for pid, port in terminals(model).items() if port.function in function_ids}
     owned_documents = {i for i, r in documents(model).items() if document_unit(model, r.id) == unit}
     return frozenset(item_ids) | function_ids | port_ids | unit_subtree(model, unit) | owned_documents
 
@@ -103,14 +104,19 @@ def release_names(model: Model) -> tuple[str, ...]:
     return tuple(release.name for release in unit_releases(model).values())
 
 
+def mpn_text(mpn: str | None) -> str:
+    """The printed MPN: "" for a part with none (the one spelling of "no MPN" on a page)."""
+    return mpn or ""
+
+
 def subject_part_mpn(model: Model, subject: Id[Record]) -> str | None:
-    """The mpn of the part of an item, or of a function's item; `None` when it has no part."""
+    """The printed mpn of the part of an item, or of a function's item; `None` when it has no part."""
     if subject_kind(subject) is SubjectKind.ITEM:
         item = items(model)[cast("Id[Item]", subject)]
     else:
         item = items(model)[functions(model)[cast("Id[Function]", subject)].item]
     part = parts(model).get(item.part) if item.part is not None else None
-    return part.mpn if part is not None else None
+    return None if part is None else mpn_text(part.mpn)
 
 
 def part_records(model: Model) -> tuple[Part, ...]:

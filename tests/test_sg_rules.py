@@ -108,3 +108,15 @@ def test_a_rule_without_a_table_or_a_table_without_a_rule_fails() -> None:
     assert "no sg-counts.toml table" in check({}, {"r"}, {})[0]
     table = {"stock": 0, "mark": "forbid", "home": "H"}
     assert "no rule file" in check({"r": table}, set(), {})[0]
+
+
+@pytest.mark.private_input  # reads rules/ (R462)
+def test_a_power_literal_in_all_is_no_site_but_one_elsewhere_is(tmp_path: Path) -> None:
+    """Can-fail (R5180): r11 skips an `__all__` export name and still counts the same string elsewhere."""
+    (tmp_path / "sgconfig.yml").write_text("ruleDirs:\n  - rules\n")
+    (tmp_path / "rules").mkdir()
+    (tmp_path / "rules" / "r11.yml").write_text((RULES / "r11-power-literal.yml").read_text())
+    module = tmp_path / "packages" / "x" / "src" / "m.py"
+    module.parent.mkdir(parents=True)
+    module.write_text('A = "PE"\n__all__ = ["PE"]\n__all__: list[str] = ["PE"]\n')
+    assert scan(tmp_path)["r11-power-literal"] == ["packages/x/src/m.py:1"]

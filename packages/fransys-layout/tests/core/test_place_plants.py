@@ -89,3 +89,15 @@ def test_a_row_group_the_cut_spread_over_two_rows_is_not_dropped() -> None:
         core_options(),
     ).findings
     assert [f for f in found if f.code == "ALIGN_DROPPED"] == []
+
+
+@pytest.mark.rule("ALIGN-PARALLEL")
+def test_a_one_cell_column_of_a_row_group_levels_at_its_head_only() -> None:
+    """A taller column beside two one-cell columns of its row group: the one-cell ones are in the head line only, so nothing is dropped (R5882)."""
+    tall = [replace(elem(n, 300), row_group="R1") for n in ("a1", "a3")]
+    ones = [replace(elem(f"r{i}", 300), row_group="R1") for i in (2, 3)]
+    syms = [*tall, elem("m", 300), *ones]
+    nets = [net("n1", "a1.s", "m.n"), net("n2", "m.s", "a3.n")]
+    prob = PlacementProblem(AREA, tuple(syms), tuple(nets), facts=Facts(far_ends=()))
+    found = place_pages(cut_of(prob), prob, core_options()).findings
+    assert [f for f in found if f.code == "ALIGN_DROPPED"] == []

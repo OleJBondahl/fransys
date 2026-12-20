@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class _Io(NamedTuple):
-    rail: tuple[fr.Terminal, ...]
+    rail: tuple[fr.TerminalBlock, ...]
 
 
 @fr.unit("demo-rail-inner", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
@@ -20,7 +20,7 @@ def _inner(u: fr.Design) -> _Io:
     psu = u.device("T1", "DEMO-PSU-24")
     lamp = u.device("P1", "DEMO-LAMP-24")
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
-    plus, minus = x1.run("24V", 2, bridged=True, rail=True), x1.run("GND", 2, bridged=True, rail=True)
+    plus, minus = x1.run("24V", 2, bridged=True, rail=fr.L_PLUS), x1.run("GND", 2, bridged=True, rail=fr.M)
     dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
     fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
     fr.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))

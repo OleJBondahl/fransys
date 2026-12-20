@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 import fransys_parts
 from author_catalogue import _ORIGIN, _function, _library, _link, _part, build_test_catalogue
 
-from fransys_model.elecdef import ConductorMark, LinkKind, PinRole, Range, Role, Side, Unit
+from fransys_model.elecdef import ConductorMark, LinkKind, Range, Role, Side, TerminalRole, Unit
 from fransys_model.kernel import Draft, make_id, merge
 from fransys_model.vocab import (
     CableProductFacet,
@@ -23,9 +23,9 @@ from fransys_model.vocab import (
     OperatingFacet,
     Part,
     PartCategory,
-    PortBoundary,
-    PortTemplate,
     ProtectionType,
+    TerminalBoundary,
+    TerminalTemplate,
 )
 
 if TYPE_CHECKING:
@@ -42,16 +42,16 @@ def _pin(  # noqa: PLR0913, PLR0917 -- test builder: one pin with every fact `_p
     name: str,
     side: Side | None = None,
     mark: ConductorMark | None = None,
-    role: PortBoundary | PinRole = PortBoundary.GENERIC,
-) -> PortTemplate:
+    role: TerminalBoundary | TerminalRole = TerminalBoundary.GENERIC,
+) -> TerminalTemplate:
     key = (*function.key, "port", name)
-    port = PortTemplate(
-        id=make_id(PortTemplate, key),
+    port = TerminalTemplate(
+        id=make_id(TerminalTemplate, key),
         key=key,
         function=function.id,
         name=name,
-        boundary=role if isinstance(role, PortBoundary) else PortBoundary.GENERIC,
-        pin_role=role if isinstance(role, PinRole) else None,
+        boundary=role if isinstance(role, TerminalBoundary) else TerminalBoundary.GENERIC,
+        pin_role=role if isinstance(role, TerminalRole) else None,
         side=side,
         conductor_mark=mark,
     )
@@ -149,7 +149,7 @@ def _loads(draft: Draft, lib) -> None:
     load = _function(draft, motor, "load", FunctionKind.LOAD)
     for name, mark in (("U", L1), ("V", L2), ("W", L3)):
         _pin(draft, load, name, None, mark)
-    _pin(draft, load, "PE", None, None, PinRole.PE)
+    _pin(draft, load, "PE", None, None, TerminalRole.PE)
     coil = _part(
         draft, lib, manufacturer="TestCo", mpn="TEST-COIL",
         category=PartCategory.ELECTROMECHANICAL, letter="K",
@@ -193,8 +193,8 @@ def _terminals_and_cables(draft: Draft, lib) -> None:
             category=PartCategory.TERMINAL, letter="X",
         )  # fmt: skip
         fn = _function(draft, part, "terminal", FunctionKind.TERMINAL)
-        inner = _pin(draft, fn, "internal", role=PortBoundary.INTERNAL)
-        outer = _pin(draft, fn, "external", role=PortBoundary.EXTERNAL)
+        inner = _pin(draft, fn, "internal", role=TerminalBoundary.INTERNAL)
+        outer = _pin(draft, fn, "external", role=TerminalBoundary.EXTERNAL)
         _link(draft, fn, inner, outer, LinkKind.CONDUCTIVE)
     for mpn, colours in (
         ("TEST-CBL-4", ("BN", "BU", "BK", "GNYE")),

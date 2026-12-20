@@ -17,8 +17,6 @@ if TYPE_CHECKING:
 
 from series_parts import pair_library
 
-_CONTAINER_BAD = {"BOUNDARY_UNCONNECTED", "UNIT_BOUNDARY_BYPASSED"}
-
 
 class _Strip(NamedTuple):
     X2: Any
@@ -151,30 +149,30 @@ def test_rail_flags_one_group_per_flagged_run_and_none_for_an_unflagged_one() ->
     """Can-fail: dropping the `rail_numbers` call in `Run.__init__` leaves no group and fails the first assert."""
     d = design(pair_library())
     x = d.terminal_strip("X4", "DEMO-TB-2.5", 8)
-    x.run("L1", 3, bridged=True, rail=True)
+    x.run("L1", 3, bridged=True, rail=fr.L1)
     x.run("L2", 3, bridged=True)
-    x.run("L3", 1, rail=True)
+    x.run("L3", 1, rail=fr.L1)
     sizes = sorted(len(r.terminals) for r in _rails(d))
     assert sizes == [1, 3]
 
 
 def test_rail_on_a_strip_flags_its_one_bridged_range() -> None:
     d = design(pair_library())
-    d.terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=(2, 4), rail=True)
+    d.terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=(2, 4), rail=fr.L_PLUS)
     (group,) = _rails(d)
     assert len(group.terminals) == 3
 
 
 def test_rail_on_several_bridged_ranges_is_refused_with_the_fix() -> None:
-    with pytest.raises(AuthorError, match=r"flag each group with run\(\.\.\., rail=True\)"):
-        design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=((1, 2), (4, 5)), rail=True)
+    with pytest.raises(AuthorError, match=r"flag each group with run\(\.\.\., rail=\.\.\.\)"):
+        design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=((1, 2), (4, 5)), rail=fr.L_PLUS)
 
 
 def test_rail_on_an_unbridged_group_of_more_than_one_terminal_is_refused() -> None:
     with pytest.raises(AuthorError, match="a rail is one bridged group"):
-        design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", 3).run("L1", 2, rail=True)
+        design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", 3).run("L1", 2, rail=fr.L1)
 
 
 def test_rail_on_a_run_with_no_count_is_refused() -> None:
     with pytest.raises(AuthorError, match="give it a count"):
-        design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", 3).run("L1", bridged=True, rail=True)
+        design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", 3).run("L1", bridged=True, rail=fr.L1)

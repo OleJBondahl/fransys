@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 
 from kit import Kit, PartSpec, Ref, Slot, template_of
 
-from fransys_model.elecdef import LinkKind, PinRole, Signal
-from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary
+from fransys_model.elecdef import LinkKind, Signal, TerminalRole
+from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, NetClass, PartCategory, TerminalBoundary
 from fransys_model.vocab.facets.cable import CableProductFacet
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
 from fransys_model.vocab.facets.scaling import ScalingFacet
@@ -33,8 +33,8 @@ _MODULES: tuple[_ModuleRow, ...] = (
 )
 
 
-def _pins(*names: str) -> tuple[tuple[str, PortBoundary | PinRole], ...]:
-    return tuple((name, PortBoundary.GENERIC) for name in names)
+def _pins(*names: str) -> tuple[tuple[str, TerminalBoundary | TerminalRole], ...]:
+    return tuple((name, TerminalBoundary.GENERIC) for name in names)
 
 
 def _channel_pin(base: str, number: int) -> str:
@@ -53,7 +53,7 @@ def _channel_pin(base: str, number: int) -> str:
 def _catalogue(kit: Kit) -> Catalogue:
     """Every part of the cabinet, declared once."""
     coil = (FunctionKind.COIL, _pins("A1", "A2"))
-    terminal_side = (("internal", PortBoundary.INTERNAL), ("external", PortBoundary.EXTERNAL))
+    terminal_side = (("internal", TerminalBoundary.INTERNAL), ("external", TerminalBoundary.EXTERNAL))
     specs = (
         PartSpec(
             "psu",
@@ -67,7 +67,7 @@ def _catalogue(kit: Kit) -> Catalogue:
             "SIM-FUSE-2A",
             "F",
             PartCategory.PROTECTION,
-            {"element": (FunctionKind.PROTECTION, (("1", PinRole.LINE), ("2", PinRole.LOAD)))},
+            {"element": (FunctionKind.PROTECTION, (("1", TerminalRole.LINE), ("2", TerminalRole.LOAD)))},
             ((("element", "1"), ("element", "2"), LinkKind.CONDUCTIVE),),
         ),
         PartSpec(
@@ -234,7 +234,7 @@ def _module(kit: Kit, rack: Ref, row: _ModuleRow) -> Ref:
             channel=number,
         )
     key = (*rack.key, f"m{position}")
-    return kit.stamp(bundle, key, Slot(f"A1-{position}", parent=rack.item, position=position))
+    return kit.stamp(bundle, key, Slot(f"A1{position}", parent=rack.item, position=position))
 
 
 def _rack(kit: Kit, catalogue: Catalogue, things: Things, *, cpu: bool = False) -> None:
@@ -244,7 +244,7 @@ def _rack(kit: Kit, catalogue: Catalogue, things: Things, *, cpu: bool = False) 
         things[f"a1-{row[0]}"] = _module(kit, rack, row)
     if cpu:
         part = kit.part(PartSpec("module-cpu", "SIM-CPU", "A", PartCategory.PLC_MODULE))
-        slot = Slot("A1-4", parent=rack.item, position=4)
+        slot = Slot("A14", parent=rack.item, position=4)
         things["a1-cpu"] = kit.stamp(part, (*rack.key, "m4"), slot)
 
 

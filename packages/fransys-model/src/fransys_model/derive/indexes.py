@@ -18,13 +18,13 @@ from fransys_model.vocab.tables import (
     facet_subject,
     functions,
     items,
-    nets,
+    nodes,
     placements,
-    ports,
+    terminals,
 )
 lazy from fransys_model.vocab.aspects import AspectNode, Placement
-lazy from fransys_model.vocab.connectivity import Conductor, Net
-lazy from fransys_model.vocab.core import Function, Item, Port
+lazy from fransys_model.vocab.connectivity import Conductor, Node
+lazy from fransys_model.vocab.core import Function, Item, Terminal
 lazy from fransys_model.vocab.templates import Part
 
 
@@ -44,9 +44,9 @@ class Indexes:
     """
 
     functions_by_item: frozendict[Id[Item], tuple[Id[Function], ...]]
-    ports_by_function: frozendict[Id[Function], tuple[Id[Port], ...]]
-    conductors_by_port: frozendict[Id[Port], tuple[Id[Conductor], ...]]
-    nets_by_port: frozendict[Id[Port], tuple[Id[Net], ...]]
+    ports_by_function: frozendict[Id[Function], tuple[Id[Terminal], ...]]
+    conductors_by_port: frozendict[Id[Terminal], tuple[Id[Conductor], ...]]
+    nets_by_port: frozendict[Id[Terminal], tuple[Id[Node], ...]]
     items_by_part: frozendict[Id[Part], tuple[Id[Item], ...]]
     children_by_item: frozendict[Id[Item], tuple[Id[Item], ...]]
     facets_by_subject: frozendict[Id[Any], tuple[Id[Any], ...]]
@@ -65,9 +65,9 @@ def build_indexes(model: HasTables) -> Indexes:
     """
     return Indexes(
         functions_by_item=index_ids((f.item, f.id) for f in functions(model).values()),
-        ports_by_function=index_ids((p.function, p.id) for p in ports(model).values()),
+        ports_by_function=index_ids((p.function, p.id) for p in terminals(model).values()),
         conductors_by_port=index_ids((end, c.id) for c in conductors(model).values() for end in (c.a, c.b)),
-        nets_by_port=index_ids((port, n.id) for n in nets(model).values() for port in n.ports),
+        nets_by_port=index_ids((port, n.id) for n in nodes(model).values() for port in n.ports),
         items_by_part=index_ids((i.part, i.id) for i in items(model).values() if i.part is not None),
         children_by_item=children_index(model),
         facets_by_subject=index_ids(

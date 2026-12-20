@@ -1,0 +1,38 @@
+schema = 1
+name = "Transmitter, 3-wire"
+kind = "symbol"
+status = "unverified"
+# our own symbol, after the IEC 60617 conventions: supply on top, 0 V straight below, so it stands in
+# a supply column; the signal leaves beside 0 V, the way the arrow inside points
+reference = { standard = "IEC 60617", number = "transmitter-3-wire" }
+pole_pitch = 8
+
+ports = [
+  { id = "supply_plus", at = [0, -3], dir = "N", description = "supply, positive" },
+  { id = "zero_volt",   at = [0, 3],  dir = "S", description = "supply and signal reference, 0 V" },
+  { id = "signal",      at = [2, 3],  dir = "S", description = "signal output" },
+]
+
+paths = [
+  { from = "supply_plus", to = "zero_volt", kind = "impedance", through = true },
+  { from = "zero_volt", to = "signal", kind = "source" },
+]
+
+elements = [
+  { line = [[0, -3], [0, -2]] },
+  { line = [[0, 3], [0, 2]] },
+  { line = [[2, 3], [2, 2]] },
+  { polyline = [[-3, -2], [3, -2], [3, 2], [-3, 2]], closed = true },
+  { line = [[2, -1], [2, 1]] },
+  { polyline = [[1.5, 0.5], [2, 1], [2.5, 0.5]] },
+]
+
+lint_allow = [
+  { rule = "slot-overlap-body", reason = "the marking boxes are wide so a maker's terminal number reads outward from its pin (as transformer-box); the text boxes do not rotate, so in a turned orientation a box crosses the outline; the box is drawn upright" },
+]
+
+[slots]
+tag                   = { at = [-3.5, 0],     side = "W", box = [6, 1] }
+"marking.supply_plus" = { at = [0.25, -2.75], side = "E", box = [2.5, 1] }
+"marking.zero_volt"   = { at = [-0.25, 2.75], side = "W", box = [2.5, 1] }
+"marking.signal"      = { at = [2.25, 2.75],  side = "E", box = [2.5, 1] }

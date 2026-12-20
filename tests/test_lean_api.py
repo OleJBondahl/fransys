@@ -188,7 +188,7 @@ def test_a_group_over_the_limit_splits_into_titled_parts_in_name_order():
 def test_md_entry_has_signature_in_code_block():
     """A function's entry is its heading, then its `def` line in a python code block."""
     page = _one_page("fransys")
-    assert re.search(r"### write\n\n```python\ndef write\(.*\)", page)
+    assert re.search(r'### write\n\n```python title="Signature"\ndef write\(.*\)', page)
 
 
 def test_md_page_groups_names_by_kind_each_group_sorted():

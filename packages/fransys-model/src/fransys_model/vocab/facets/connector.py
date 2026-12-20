@@ -17,7 +17,7 @@ class ConnectorFacet:
     (decision model-0080); only `CONNECTOR_WIRED_WITHOUT_MATE` reads it, and only a `MALE` or
     `FEMALE` gender (decision model-0116). `connector.family` stays `None`: the free `style` has no family.
 
-    `marking` is the label printed on the part ("X1"), read like `Port.marking`: `None` means
+    `marking` is the label printed on the part ("X1"), read like `Terminal.marking`: `None` means
     the function's name, `""` no label (a shell or earth stud). Derive reads that rule
     (decision model-0071). `mates` names the MPNs it mates with, data only (decision parts-0016).
     """

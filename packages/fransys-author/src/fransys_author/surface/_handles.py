@@ -1,13 +1,13 @@
-"""Surface handles over the engine's: `Fn` and `Pin`, with every pin access checked at the line."""
+"""Surface handles over the engine's: `Fn` and `Terminal`, with every pin access checked at the line."""
 
 from typing import Any, Literal, overload
 lazy from collections.abc import Sequence
 lazy from decimal import Decimal
 
 from fransys_author.errors import AuthorAttributeError, AuthorError
-from fransys_author.handles import Port
 lazy from fransys_author.design import Scope
 lazy from fransys_author.handles import Fn as EngineFn
+lazy from fransys_author.handles import Terminal
 lazy from fransys_author.surface import _fn_pole, _throws
 lazy from fransys_author.surface._removed import refuse
 lazy from fransys_model.derive.order import pin_rungs
@@ -16,15 +16,13 @@ lazy from fransys_model.kernel import Id, natural_join
 lazy from fransys_model.vocab import Function as ModelFunction
 lazy from fransys_model.vocab import identifier
 
-Pin = Port
-
 
 def pick(
     owner: str,
     name: str,
-    found: Sequence[tuple[str, Pin]],
+    found: Sequence[tuple[str, Terminal]],
     error: type[AuthorError] = AuthorError,
-) -> Pin:
+) -> Terminal:
     """The one pin named `name` among `found` (function name, pin); none or two raise `error`."""
     hits = [(function, pin) for function, pin in found if pin.name == name]
     if len(hits) == 1:
@@ -38,7 +36,7 @@ def pick(
     raise error(msg)
 
 
-def attribute_pin(name: str, found: Sequence[tuple[str, Pin]]) -> str:
+def attribute_pin(name: str, found: Sequence[tuple[str, Terminal]]) -> str:
     """The pin name that attribute `name` stands for: `P_1_L1` for the pin `1/L1`.
 
     Does not guess: a name that matches no pin, or several, stays as written for `pick` to report.
@@ -75,17 +73,17 @@ class Fn[P: str | int = Any]:
         return self._fn.id
 
     @property
-    def pins(self) -> tuple[Pin, ...]:
+    def terminals(self) -> tuple[Terminal, ...]:
         """The function's pins in the connector list's order: `1, 2, 10, A1`.
 
-        Does not follow the part file's order. `a.pins[i]` is the i-th pin, counted from 0.
+        Does not follow the part file's order. `a.terminals[i]` is the i-th pin, counted from 0.
         """
         return tuple(sorted(self._fn.ports, key=lambda pin: pin_rungs(pin.name, pin.key)))
 
-    def _pins(self) -> list[tuple[str, Pin]]:
+    def _pins(self) -> list[tuple[str, Terminal]]:
         return [(self._fn.name, pin) for pin in self._fn.ports]
 
-    def __getitem__(self, m: P) -> Pin:
+    def __getitem__(self, m: P) -> Terminal:
         """The pin marked `m`; an integer needs no quotes.
 
         Does not guess: an unknown marking raises and lists the pins.
@@ -95,8 +93,8 @@ class Fn[P: str | int = Any]:
     @overload
     def __getattr__(self, name: Literal["make", "brk"]) -> _throws.Throw: ...
     @overload
-    def __getattr__(self, name: P) -> Pin: ...
-    def __getattr__(self, name: str) -> Pin | _throws.Throw:
+    def __getattr__(self, name: P) -> Terminal: ...
+    def __getattr__(self, name: str) -> Terminal | _throws.Throw:
         """The pin named `name` (`K1.coil.A1`); a changeover's throw `make` or `brk`.
 
         Does not guess: an unknown name raises an `AttributeError` that lists the pins.

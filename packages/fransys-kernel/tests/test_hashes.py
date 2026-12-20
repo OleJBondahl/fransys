@@ -13,7 +13,6 @@ from fransys_kernel import Id, SchemaError
 from fransys_kernel.hashes import namespace_digests, record_hash
 
 _ONE = "canon_owner_probe:" + "1" * 32
-_TWO = "canon_owner_probe:" + "2" * 32
 
 
 def test_a_lone_surrogate_in_a_record_does_not_break_hashing() -> None:

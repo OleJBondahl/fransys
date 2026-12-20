@@ -4,13 +4,13 @@ from typing import cast
 
 from fransys_model.vocab.tables import functions, items, parts, port_templates
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab import Function, Item, Part, PortTemplate
+lazy from fransys_model.vocab import Function, Item, Part, TerminalTemplate
 
 __all__ = ["symbol_port_subject"]
 
 
-def symbol_port_subject(model: Model, function: Id[Function] | Id[Item], port_name: str) -> Id[PortTemplate] | Id[Part] | Id[Function] | Id[Item]:
-    """The `PortTemplate` of `function`'s template named `port_name`, else its `Part`, else itself.
+def symbol_port_subject(model: Model, function: Id[Function] | Id[Item], port_name: str) -> Id[TerminalTemplate] | Id[Part] | Id[Function] | Id[Item]:
+    """The `TerminalTemplate` of `function`'s template named `port_name`, else its `Part`, else itself.
 
     `function` is a Function of the model, or the whole Item of a one-view draw (no template).
     """

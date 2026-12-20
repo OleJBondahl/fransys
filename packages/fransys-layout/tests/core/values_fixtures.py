@@ -4,7 +4,7 @@ import dataclasses
 
 from turn_fixtures import views_of
 
-from fransys_layout.core import Annex, AnnexBox, Spot, outputs, values
+from fransys_layout.core import Annex, AnnexBox, Spot, values
 from fransys_layout.core.flow_values import (
     Attach,
     BiasedEnd,
@@ -26,14 +26,14 @@ from fransys_layout.core.outputs import (
     CoreLayout,
     Counts,
     Demand,
+    Dot,
     Gap,
-    Junction,
     Outline,
     PagePlacement,
     PageRoutes,
     PinXY,
     Placed,
-    Placement,
+    Placements,
     Refused,
     Routes,
     RowMeasure,
@@ -61,6 +61,7 @@ from fransys_layout.core.values import (
     Finding,
     Hints,
     Net,
+    OutlineRoom,
     PagePlan,
     PageSpec,
     PinRef,
@@ -75,7 +76,7 @@ from fransys_layout.core.values import (
 )
 
 BOX = Box(0, 0, 16, 32)
-PIN = values.Pin("1", "N", 8, 0, 0, -1, 1, "m")
+PIN = values.Pin("1", "N", 8, 0, 0, -1, 1)
 
 
 def problem() -> PlacementProblem:
@@ -94,6 +95,7 @@ def problem() -> PlacementProblem:
         box=BoxSpec(("1", "2"), 8, 8),
         row_group="RG",
         far_rung=True,
+        beside_upright=True,
         band=1,
         item="I1",
         child_of="K0",
@@ -129,8 +131,6 @@ def problem() -> PlacementProblem:
         facts=Facts(
             keep_whole=(frozenset({"K1", "K2"}),),
             units=(Unit("U1", "U0", (PinRef("K1", "1"),)),),
-            mates=((PinRef("K1", "1"), PinRef("K2", "1")),),
-            mated_out=((PinRef("K2", "2"), PinRef("K9", "1")),),
             far_ends=((PinRef("K1", "2"), PinRef("K2", "2")),),
             groups=((PinRef("K1", "2"), PinRef("K2", "2")),),
             series=(
@@ -142,6 +142,8 @@ def problem() -> PlacementProblem:
         hints=Hints(
             group_order=("G1",),
             order_pairs=(("K1", "K2"),),
+            break_before=("G1",),
+            keep_together=("G1",),
             frames=(("u", frozenset({"K1"})),),
         ),
         annexes=(
@@ -164,7 +166,7 @@ def layout() -> CoreLayout:
     return CoreLayout(
         area=Size(800, 600),
         pages=(plan,),
-        placement=Placement(
+        placement=Placements(
             (
                 PagePlacement(
                     1,
@@ -203,14 +205,14 @@ def layout() -> CoreLayout:
                     (Wire("N1", 1, ((0, 0), (8, 0)), "routed", lane=1),),
                     (Demand("g1", 2),),
                     Counts(0, 1, 2, 8),
-                    (Junction("N1", 1, 8, 0),),
+                    (Dot("N1", 1, 8, 0),),
                     (AnnexBox("K1", 1, BOX, "TL", turned=True),),
                     (Demand("g1", 5, 16, "K1", box=Box(0, -16, 8, 8), side="S"),),
                     ((PinRef("K1", "1"), PinRef("K2", "1")),),
                 ),
             ),
             (Refused("N2", (PinRef("K1", "1"), PinRef("K2", "1"))),),
-            (Finding("WIRE_THROUGH_BODY", "N2"),),
+            (Finding("NO_CELL", "N2"),),
         ),
         annotations=Annotations(
             (AnnexBox("K1", 1, BOX, "TL", turned=True),),
@@ -223,13 +225,13 @@ def layout() -> CoreLayout:
                     4,
                     PinRef("K1", "1"),
                     "R90",
-                    1,
                     (PinRef("K1", "2"),),
                     (PinRef("K2", "1"),),
                     values.StandClass.TRUNK_END,
                     8,
                     (("N1", (2, 4)), ("N2", (2, 12))),
                     2,
+                    ref=1,
                 ),
             ),
             (Anchored("K1", "1", 1, 24, 8, "R90", BOX, (24, 8), ((16, 8), (24, 8))),),
@@ -260,7 +262,6 @@ def flow_values() -> tuple[object, ...]:
         "K1",
         "F1",
         "G1",
-        64,
         32,
         keep_whole=True,
         forced_break_before=True,
@@ -268,6 +269,7 @@ def flow_values() -> tuple[object, ...]:
         pin_edges=(("1", "N"),),
         fixed_order=True,
         rise=8,
+        row=1,
     )
     finding = Finding("FILL_UNDER_MIN", "thin", 1, "p1")
     return (
@@ -283,7 +285,7 @@ def flow_values() -> tuple[object, ...]:
         BlockList("U1", (block,), (finding,)),
         PageSpec(
             (PagePlan(1, "U1", (RowPlan(("C1",), ("b1",)),), groups=("G1",)),),
-            (Ref("N1", RefKind.TAG, (RefEnd(1, "C1", None),)),),
+            (Ref("N1", RefKind.TAG, (RefEnd(1, "C1", None),), 0),),
             (finding,),
             drawn=frozenset({(PinRef("K1", "1"), PinRef("K2", "1"))}),
             carried=frozenset({PinRef("K1", "1")}),
@@ -312,8 +314,4 @@ def scene_value() -> Scene:
 
 
 def all_values() -> tuple[object, ...]:
-    return (problem(), layout(), *flow_values(), scene_value())
-
-
-def modules() -> tuple[object, object]:
-    return values, outputs
+    return (problem(), layout(), *flow_values(), scene_value(), OutlineRoom(4, BOX, Size(64, 48), (("u", 90),)))

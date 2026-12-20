@@ -137,7 +137,7 @@ def export_set(model: Model, unit: Id[Unit] | None, *, design: bool = False) -> 
     all strips and boards, one WAGO XML per rack, then one PDF per document, each followed by its per-document kinds
     (`ring_out`, for a document with drawings and a preset not in `ring_out_skip`).
     `design` is true when `unit` stands for a unit design written by release name and placed several times
-    (`unit_placed_once` false): it has no per-document rows yet (KI-1452, R3687).
+    (`unit_placed_once` false): it has no per-document rows yet.
     Names are unplaced: the caller puts CSV and XML into `data/`. Two rows may share a name; the caller refuses that.
     """
     return (*_report_rows(model, unit), *_list_rows(model, unit), *_item_rows(model, unit), *_document_rows(model, unit, design=design))

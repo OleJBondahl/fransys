@@ -15,7 +15,7 @@ from fransys_model.layout import (
     layout_of,
 )
 from fransys_model.layout.page_slices import page_members
-from fransys_model.vocab import aspect_nodes, functions, ports
+from fransys_model.vocab import aspect_nodes, functions, terminals
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import AspectNode, Function, Unit
 
@@ -26,6 +26,7 @@ from .drawing_text import page_title_groups
 from .facts.house_settings import word
 from .lookups import black_box_unit, unit_chain
 from .order_groups import function_groups_in_order
+from .page_headings import continued_heading
 from .tag_text import strip_tag_text, tag_text
 from .unit_nodes import own_nodes_by_unit
 
@@ -34,7 +35,7 @@ _RANGE_ENTRIES = 2  # a range needs two entries
 
 def _member_functions(model: Model, page: Page) -> tuple[Id[Function], ...]:
     """The functions `page` draws, in reading order: its function rows and drawn port rows."""
-    owner = {port: one.function for port, one in ports(model).items()}
+    owner = {port: one.function for port, one in terminals(model).items()}
     found: list[Id[Function]] = []
     for row in page_members(model, page):
         if row.function is not None:
@@ -83,10 +84,21 @@ def _block_entries(model: Model, page: Page) -> tuple[tuple[str, Id[Unit] | None
     return tuple(found.items())
 
 
+def _continued_entries(model: Model, page: Page, blocks: tuple[tuple[str, Id[Unit] | None], ...]) -> list[tuple[str, Id[Unit] | None]]:
+    """`blocks`, a text an earlier page of the set already printed given as `continued_heading` (PAGE-TITLE)."""
+    earlier = {
+        text
+        for other in layout_of(model, Page).values()
+        if other.drawing_set == page.drawing_set and other.number < page.number
+        for text, _ in _block_entries(model, other)
+    }
+    return [(continued_heading(model, text) if text in earlier else text, unit) for text, unit in blocks]
+
+
 def _entries(model: Model, page: Page) -> tuple[tuple[str, Id[Unit] | None], ...]:
     """The title's entries, each text once, with its unit (`None`: the set's own, or no unit)."""
     if (blocks := _block_entries(model, page)) or set_context(layout_of(model, DrawingSet)[page.drawing_set]) is not None:
-        found = list(blocks)
+        found = _continued_entries(model, page, blocks)
     else:
         found = [(text, None) for text in page_designations(model, page)]
     once: dict[str, Id[Unit] | None] = {}

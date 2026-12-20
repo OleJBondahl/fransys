@@ -10,7 +10,7 @@ from _factory import built
 from fransys_model.derive import check_unprinted_sets, function_scopes, printing_document
 from fransys_model.derive.designation import unit_location
 from fransys_model.derive.function_scopes import port_scopes
-from fransys_model.vocab.tables import documents, functions, items, ports
+from fransys_model.vocab.tables import documents, functions, items, terminals
 
 PRESET = fr.DocumentPreset.CABINET_SCHEMATIC
 
@@ -68,7 +68,7 @@ def _build(tmp_path, **kwargs):
 
 
 def _scope(model, tag):
-    item = next(i.id for i in items(model).values() if i.tag == tag)
+    item = next(i.id for i in items(model).values() if i.tag is not None and i.tag.text == tag)
     function = next(f.id for f in functions(model).values() if f.item == item)
     return function_scopes(model, function)[0]
 
@@ -149,8 +149,9 @@ def test_a_fed_device_port_is_read_in_no_unit_while_its_set_is_owned_by_the_feed
     unit, place = _scope(model, "M1")
     assert unit is not None
     assert place is not None
-    function = next(f.id for f in functions(model).values() if f.item == next(i.id for i in items(model).values() if i.tag == "M1"))
-    port = next(p.id for p in ports(model).values() if p.function == function)
+    m1 = next(i.id for i in items(model).values() if i.tag is not None and i.tag.text == "M1")
+    function = next(f.id for f in functions(model).values() if f.item == m1)
+    port = next(p.id for p in terminals(model).values() if p.function == function)
     assert port_scopes(model, port) == {None}
 
 

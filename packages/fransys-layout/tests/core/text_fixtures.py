@@ -52,7 +52,7 @@ def tag_chain() -> PlacementProblem:
     ids = [f"k{i:02d}" for i in range(3)]
     return PlacementProblem(
         AREA,
-        tuple(elem(i, 40, 300) for i in ids),
+        tuple(replace(elem(i, 40, 300), rank=n) for n, i in enumerate(ids)),
         tuple(chain(ids)),
         facts=Facts(far_ends=()),
     )
@@ -153,8 +153,7 @@ def spilled_pair() -> PlacementProblem:
 def star_three() -> PlacementProblem:
     """Net m joins three 40 G elements x, y, z on one page, all three pins at the unit boundary.
 
-    No planner in the cut makes a star (RefKind.STAR is read, never planned), so this plants the
-    stub the boundary pins plan: one reference, three ends on one page, in one row.
+    The boundary pins plan one stub: one reference, three ends on one page, in one row.
     """
     ids = ("x", "y", "z")
     pins = tuple(PinRef(i, "n") for i in ids)
@@ -164,14 +163,15 @@ def star_three() -> PlacementProblem:
 
 
 def star_two_tied() -> Ref:
-    """A star of exactly two ends in one page, one row and one column, listed in reverse id order.
+    """A tag of exactly two ends in one page, one row and one column, listed in reverse id order.
 
     Nothing but the pin's id parts them, so the id's natural order (p2 before p10) decides.
     """
     return Ref(
         "m",
-        RefKind.STAR,
+        RefKind.TAG,
         (RefEnd(1, "c", PinRef("S", "p10"), 0), RefEnd(1, "c", PinRef("S", "p2"), 0)),
+        0,
     )
 
 

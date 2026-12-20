@@ -5,7 +5,8 @@ Its own values, not the engine's: lint may not import `engines`, and the checks 
 
 from typing import Any
 
-from fransys_layout.geometry import Box, Point
+from fransys_layout.core.values import Box
+from fransys_layout.geometry import Point
 from fransys_model.kernel import Id, value
 
 type Ident = Id[Any]

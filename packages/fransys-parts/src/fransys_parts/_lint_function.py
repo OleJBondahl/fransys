@@ -1,4 +1,4 @@
-"""Checks of the `[[function]]` entries of one part file and their facets (`FUNCTION_*`, `PORT_NAME_SHARED`, `CONNECTOR_*`, `PLC_*`)."""
+"""Checks of the `[[function]]` entries of one part file and their facets (`FUNCTION_*`, `TERMINAL_NAME_SHARED`, `CONNECTOR_*`, `PLC_*`)."""
 
 import re
 from dataclasses import dataclass
@@ -94,6 +94,9 @@ def _check_name_and_symbol(entry: _toml.Table, path: str, line: int, state: _Fun
         if name in state.names_seen:
             findings.append(_toml.finding("FUNCTION_NAME_DUPLICATE", path, line, f"function name {name!r} repeats within this part"))
         state.names_seen.add(name)
+        if "." in name:
+            text = f'function name {name!r} holds a ".": a link end is spelled "<function>.<port>", so write a name without one'
+            findings.append(_toml.finding("FIELD_TYPE", path, line, text))
     symbol = entry.get("symbol")
     if type(symbol) is str and _SYMBOL_SLUG.fullmatch(symbol) is None:
         findings.append(_toml.finding("SYMBOL_SLUG", path, line, f"symbol {symbol!r} must be a lowercase, hyphenated slug"))
@@ -116,7 +119,7 @@ def _connector_label(entry: _toml.Table) -> str | None:
 
 
 def _check_port_names_shared(entry: _toml.Table, path: str, line: int, state: _FunctionState, index: int) -> list[Finding]:
-    """`PORT_NAME_SHARED`: same-named ports of two functions print one designation (parts-0005).
+    """`TERMINAL_NAME_SHARED`: same-named ports of two functions print one designation (parts-0005).
 
     A port prints `<item><segment>:<name>`; `derive.connector_segments` decides the segment.
     """
@@ -134,7 +137,7 @@ def _check_port_names_shared(entry: _toml.Table, path: str, line: int, state: _F
         if clash is not None:
             findings.append(
                 _toml.finding(
-                    "PORT_NAME_SHARED",
+                    "TERMINAL_NAME_SHARED",
                     path,
                     line,
                     f"port name {port_name!r} is on both function {clash!r} and function "

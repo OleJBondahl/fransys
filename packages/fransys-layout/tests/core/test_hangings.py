@@ -5,12 +5,15 @@ from __future__ import annotations
 from dataclasses import replace
 from types import SimpleNamespace
 
+import pytest
 from options_fixtures import core_options
+from turn_fixtures import marker_views
 
 from fransys_layout.core import Facts, PlacementProblem
-from fransys_layout.core.cut_drawn import cut_stands, mating_stands, stand_pins
+from fransys_layout.core.band import arrow_box, split_stand
+from fransys_layout.core.cut_drawn import cut_stands, stand_pins
 from fransys_layout.core.flow_values import Attach, Fan
-from fransys_layout.core.geometry import marker_box, marker_box_at, shift, tagged
+from fransys_layout.core.geometry import marker_box, marker_box_at, shift, sized, tagged, union
 from fransys_layout.core.hang_build import page_hangings
 from fransys_layout.core.hangings import hanging_keep
 from fransys_layout.core.outputs import Marker
@@ -60,7 +63,7 @@ def _kind_boxes(kind: RefKind, options: Options) -> dict[tuple[str, str, str], t
     """For a free symbol's pins n and e: (sym, pin, orient) -> (side, box_rel) of its hanging."""
     prob = PlacementProblem(AREA, (free("H"),), (), facts=Facts(far_ends=()))
     ends = tuple(RefEnd(1, None, PinRef("H", p)) for p in ("n", "e"))
-    found = page_hangings([Ref("n1", kind, ends)], prob, options, (1, frozenset()))
+    found = page_hangings([Ref("n1", kind, ends, 0)], prob, options, (1, frozenset(), {}, {}))
     return {key: (hs[0].side, hs[0].box_rel) for key, hs in found.items()}
 
 
@@ -91,27 +94,26 @@ def _b2_hangings(options: Options = OPTIONS):
     page = 1
 
     def ref(kind: RefKind, *ends: RefEnd) -> Ref:
-        return Ref("n1", kind, ends)
+        return Ref("n1", kind, ends, 0)
 
     refs = [
         ref(RefKind.TAG, RefEnd(page, None, pin["n"]), RefEnd(2, None, pin["n"])),
         ref(RefKind.TAG, RefEnd(page, None, pin["n"])),
         ref(RefKind.COPY, RefEnd(page, None, pin["e"])),
-        ref(RefKind.STAR, RefEnd(page, None, pin["s"])),
         ref(RefKind.STUB, RefEnd(page, None, pin["w"])),
         ref(RefKind.ARROW, RefEnd(page, None, pin["e"])),
     ]
     prob = PlacementProblem(AREA, (free("H"),), (), facts=Facts(far_ends=()), anchors=(Anchor(pin["n"], POSES),))
-    return prob, refs, page_hangings(refs, prob, options, (page, frozenset({"H"})))
+    return prob, refs, page_hangings(refs, prob, options, (page, frozenset({"H"}), {}, {}))
 
 
 def test_every_drawn_thing_has_exactly_one_hanging() -> None:
     prob, _, found = _b2_hangings()
     sides = pin_sides(prob)
-    kinds = {"n": ["tag", "tag", "anchor"], "e": ["copy"], "s": ["star"], "w": ["stub"]}
+    kinds = {"n": ["tag", "tag", "anchor"], "e": ["copy"], "s": [], "w": ["stub"]}
     for (sym, pin, orient), side in sides.items():
         assert [h.kind for h in found.get((sym, pin, orient), ())] == kinds[pin], (pin, orient)
-        assert all(h.side == side and h.pin == PinRef(sym, pin) for h in found[(sym, pin, orient)])
+        assert all(h.side == side and h.pin == PinRef(sym, pin) for h in found.get((sym, pin, orient), ()))
 
 
 def test_each_box_is_its_marker_box_or_its_pose_outline_and_keeps_at_the_pin() -> None:
@@ -158,7 +160,7 @@ def test_a_tags_hanging_box_is_the_route_obstacle_box_of_the_marker_standing_the
     for (sym, pin, _), (side, box) in boxes.items():
         end = PinRef(sym, pin)
         stand = abut(tagged(options, 1), side, 0, 0, (end, "tag"))
-        tag = Marker("n1", RefKind.TAG, 1, stand.x, stand.y, end, stand.orient, lines=1)
+        tag = Marker("n1", RefKind.TAG, 1, stand.x, stand.y, end, stand.orient, lines=1, ref=0)
         assert box == marker_box(tag, options, drawn=True)
         assert box == marker_box(tag, options)
 
@@ -167,15 +169,15 @@ def test_a_mixed_pins_hanging_stands_at_a_vertical_sibling_and_stays_at_a_horizo
     """R548, R829: `Hanging.pin` is the xy pin; `stand_pins` keeps the sibling's side only where it is vertical."""
     pin = {k: PinRef("H", k) for k in "news"}
     far = {k: PinRef("F", k) for k in "news"}
-    refs = [Ref("n1", RefKind.STUB, (RefEnd(1, None, pin["w"]),))]
+    refs = [Ref("n1", RefKind.STUB, (RefEnd(1, None, pin["w"]),), 0)]
     prob = PlacementProblem(AREA, (free("H"),), (), facts=Facts(far_ends=()))
     undrawn = [(pin["w"], far["w"])]
     vertical = stand_pins([*undrawn, (pin["w"], far["e"])], ([(pin["w"], far["e"])], (), ()), prob.symbols)
-    placed = page_hangings(refs, prob, OPTIONS, (1, frozenset({"H"})), vertical)
+    placed = page_hangings(refs, prob, OPTIONS, (1, frozenset({"H"}), vertical, {}))
     assert {(k[1], h.pin.pin, h.side in "NS") for k, hs in placed.items() for h in hs} == {("n", "n", True)}
     pairs = [(pin[k], far[k]) for k in "nsw"]
     horizontal = stand_pins([*pairs, (pin["w"], far["e"])], (pairs, (), ()), prob.symbols)
-    placed = page_hangings(refs, prob, OPTIONS, (1, frozenset({"H"})), horizontal)
+    placed = page_hangings(refs, prob, OPTIONS, (1, frozenset({"H"}), horizontal, {}))
     assert {(k[1], h.pin.pin) for k, hs in placed.items() for h in hs} == {("w", "w")}
 
 
@@ -187,6 +189,17 @@ def test_a_mixed_pin_stands_at_the_first_free_vertical_pin_though_a_horizontal_o
     pairs = [(pin["n"], far["n"]), (pin["w"], far["w"])]
     got = stand_pins([*pairs, (pin["w"], far["e"])], (pairs, (), ()), prob.symbols)
     assert got[pin["w"]]["R0"] == pin["s"]
+
+
+def test_stand_pins_takes_the_sibling_sides_as_an_option() -> None:
+    """CCO-1: the vertical sibling is the default option value; `sides` names another set and the stand follows it."""
+    pin = {k: PinRef("H", k) for k in "news"}
+    far = {k: PinRef("F", k) for k in "news"}
+    prob = PlacementProblem(AREA, (free("H"),), (), facts=Facts(far_ends=()))
+    pairs = [(pin["n"], far["n"]), (pin["w"], far["w"])]
+    args = ([*pairs, (pin["w"], far["e"])], (pairs, (), ()), prob.symbols)
+    assert stand_pins(*args)[pin["w"]]["R0"] == pin["s"]
+    assert stand_pins(*args, sides=frozenset("E"))[pin["w"]]["R0"] == pin["e"]
 
 
 def test_a_fan_wired_pin_with_a_stub_is_mixed_on_every_symbol_free_sided_or_plain() -> None:
@@ -220,23 +233,58 @@ def test_cut_stands_stands_a_fan_pin_on_the_cuts_carried_pins() -> None:
     assert stands(frozenset({attach.pin}))[attach.pin]["R0"] == PinRef("H", "s")
 
 
-def test_a_stub_naming_the_mate_partner_hangs_at_the_pins_mating_port() -> None:
-    """`mating_stands` names the port only when the stub's conductor goes to the mate partner; the stub hangs there, any other at the pin."""
-    sym = free("H")
-    sym = replace(sym, pins=tuple(replace(p, mating="s") if p.id == "w" else p for p in sym.pins))
-    mate = PinRef("H", "w")
-
-    def hung(far: PinRef) -> set[str]:
-        prob = PlacementProblem(AREA, (sym,), (), facts=Facts(mates=((mate, PinRef("F", "w")),), far_ends=((mate, far),)))
-        refs = [Ref("n1", RefKind.STUB, (RefEnd(1, None, mate),))]
-        return {h.pin.pin for hs in page_hangings(refs, prob, OPTIONS, (1, frozenset({"H"}))).values() for h in hs}
-
-    assert (hung(PinRef("F", "w")), hung(PinRef("F", "e"))) == ({"s"}, {"w"})
+def _split_options(lines: int) -> Options:
+    """`OPTIONS` where a stub of the far pins `P1` and `P2` is `lines` lines of one width tall, the box it prints."""
+    box = Box(0, -8 * lines, 48, 16 * lines)
+    return replace(OPTIONS, stub_lines={(_SPLIT, f): (1,) for f in _FAR}, stub_table={(1, 2): marker_views(box)}) if lines > 1 else OPTIONS
 
 
-def test_an_off_page_mate_partner_still_stands_the_stub_at_the_mating_port() -> None:
-    sym = replace(elem("S"), pins=tuple(replace(p, mating="s") if p.id == "n" else p for p in elem("S").pins))
-    here, there = PinRef("S", "n"), PinRef("T", "n")
-    facts = Facts(far_ends=((here, there),), mated_out=((here, there),))
-    problem = PlacementProblem(AREA, (sym,), (), facts=facts)
-    assert mating_stands(problem) == {here: PinRef("S", "s")}
+_SPLIT, _FAR = PinRef("H", "s"), (PinRef("F", "1"), PinRef("F", "2"))
+_GRID = OPTIONS.wiring_grid
+
+
+@pytest.mark.rule("MARKER-FREE-SIDE")
+def test_a_wire_that_turns_at_the_dot_lets_the_reference_stand_straight_on_two_grids_out() -> None:
+    assert split_stand(OPTIONS, "S", (_SPLIT, "stub"), turns=True) == (None, (0, 2 * _GRID))
+
+
+@pytest.mark.parametrize("lines", [1, 2])
+@pytest.mark.rule("MARKER-FREE-SIDE")
+def test_a_wire_that_runs_on_sends_the_reference_aside_by_the_fewest_grids_that_clear_its_box(lines: int) -> None:
+    options = _split_options(lines)
+    corner, stand = split_stand(sized(options, (_SPLIT, "stub"), (), _FAR), "S", (_SPLIT, "stub"), turns=False)
+    box = arrow_box(sized(options, (_SPLIT, "stub"), (), _FAR), "S", *stand, (_SPLIT, "stub"))
+    assert corner == (stand[0], _GRID)  # sideways, then one grid on
+    assert stand[1] == 2 * _GRID
+    assert box.x >= 0  # clear of the wire
+    assert stand[0] == _GRID or box.x < _GRID  # one grid less would not clear
+    assert stand[0] == lines * _GRID  # one line: 1 grid; two lines: 2 grids
+
+
+@pytest.mark.rule("MARKER-FREE-SIDE")
+def test_two_split_pins_16_g_apart_keep_their_references_off_each_others_wire() -> None:
+    fit = sized(OPTIONS, (_SPLIT, "stub"), (), _FAR)
+    corner, stand = split_stand(fit, "S", (_SPLIT, "stub"), turns=False)
+    box = arrow_box(fit, "S", *stand, (_SPLIT, "stub"))
+    assert corner is not None
+    pins = (0, 16)  # each S pin's wire runs straight down at its x, and each pin has its own one-line reference
+    for x, other in ((a, b) for a in pins for b in pins if a != b):
+        assert not min(x, x + corner[0]) <= other <= max(x, x + corner[0]), "the leg from the dot to its corner stays off the next pin's line"
+        assert not x + box.x < other < x + box.x + box.w, "the box stays off the next pin's line"
+    assert box.x + box.w <= pins[1] + box.x, "the two references' boxes do not overlap"
+
+
+@pytest.mark.parametrize("lines", [1, 2])
+@pytest.mark.parametrize("turns", [True, False])
+@pytest.mark.rule("MARKER-FREE-SIDE")
+def test_the_hung_box_of_a_split_holds_the_box_drawn_at_its_stand(lines: int, *, turns: bool) -> None:
+    options, prob = _split_options(lines), PlacementProblem(AREA, (free("H"),), (), facts=Facts(far_ends=()))
+    stands = {_SPLIT: {o: None for _, _, o in pin_sides(prob)}}
+    end = RefEnd(1, None, _SPLIT, far=_FAR)
+    found = page_hangings([Ref("n1", RefKind.STUB, (end,), 0)], prob, options, (1, frozenset(), stands, {_SPLIT: turns}))
+    hung = [h for hs in found.values() for h in hs]
+    assert hung
+    fit = sized(options, (_SPLIT, "stub"), (), _FAR)
+    for h in hung:
+        box = arrow_box(fit, h.side, *split_stand(fit, h.side, (_SPLIT, "stub"), turns=turns)[1], (_SPLIT, "stub"))
+        assert union(h.box_rel, box) == h.box_rel

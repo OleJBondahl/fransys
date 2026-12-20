@@ -1,26 +1,34 @@
-"""Stage 3, seating: a card with no column stands beside the fan block it is wired to (layout-0288).
+"""Stage 3, seating: a block with no host of its own stands beside its circuit (layout-0288).
 
 A box wired by trunks alone is a card block with `columns=()` (layout-0283). It takes the place
 right after the fan block that most trunk ends at the box reach, the smaller natural key of the
 block id breaking a tie. With no such block, and no box-to-box hop, it stands at the unit's end
-in a row of its own, as does a box of a chain that stage 1 refused (CHAIN_REFUSED, 0289, R348):
-a refusal degrades to a drawing plus a finding. Stage 4 cuts only seated cards.
+in a row of its own, as does a box of a chain that stage 1 refused (0289, R348):
+a refusal degrades to a drawing. Stage 4 cuts only seated cards.
+
+A column block of row-group members alone (strip terminals), on no box pin and in no fan, stands
+after the one card or fan block that shares a host key with it (R5143, R5176). The caller names the
+keys in order; a key that none or several hosts share passes to the next, and with none left the
+block keeps its place.
 """
 
 from __future__ import annotations
 
 from collections import Counter
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from fransys_model.kernel import NaturalKey, natural_key
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from .flow_values import Block, BlockList, FlowGraph
+    from .flow_values import Block, BlockList, Column, FlowGraph
+    from .sym_values import Sym
 
 _NO_PIN = natural_key("")
+
+HostKey = Literal["row_group", "net"]
 
 
 def is_bare(block: Block) -> bool:
@@ -37,19 +45,60 @@ def is_chain_box(box: str | None, flow: FlowGraph) -> bool:
     return False
 
 
-def seat_bare_cards(unit: BlockList, flow: FlowGraph) -> BlockList:
-    """The unit with each column-less card moved beside its fan block, after its peer, or to the end.
+def seat_bare_cards(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> BlockList:
+    """The unit with each column-less card and lone column block moved to its place.
 
-    Tag order holds only for cards with no peer; the cards of one peer stand in its pin order.
+    A card stands beside its fan block, after its peer, or at the end; tag order holds only for cards with no peer.
     """
     bare = [b for b in unit.blocks if is_bare(b)]
-    if not bare:
+    lone = _lone_hosts(unit, flow, symbols, host_keys)
+    if not bare and not lone:
         return unit
-    rest = [b for b in unit.blocks if not is_bare(b)]
+    rest = [b for b in unit.blocks if not is_bare(b) and b.id not in lone]
     fan, peer = _hosts(bare, rest, unit, flow)
     pin = {c.id: _pin_key(c, peer[c.id], flow) for c in bare if c.id in peer}
     ordered = sorted(bare, key=lambda b: (pin.get(b.id, _NO_PIN), natural_key(b.id)))
-    return replace(unit, blocks=_stand(rest, ordered, fan, peer, flow))
+    columns = [(b, lone[b.id]) for b in unit.blocks if b.id in lone]
+    return replace(unit, blocks=_stand(rest, ordered, columns, {**fan, **peer}, flow))
+
+
+def _lone_hosts(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> dict[str, Block]:
+    """Each lone column block to the block it stands beside."""
+    cols = {c.id: c for c in flow.columns}
+    groups = {s.id: s.row_group for s in symbols if s.row_group is not None}
+    lone = [b for b in unit.blocks if b.kind == "column" and _is_lone(b, cols, groups)]
+    if not lone:
+        return {}
+    hosts = [b for b in unit.blocks if b.kind != "column"]
+    shared = [{b.id: _groups(b, cols, groups) if key == "row_group" else _nets(b, cols) for b in unit.blocks} for key in host_keys]
+    return {b.id: h for b in lone if (h := _only_host(b, hosts, shared)) is not None}
+
+
+def _is_lone(block: Block, columns: Mapping[str, Column], groups: Mapping[str, str]) -> bool:
+    """True when the block meets no box pin and every cell of it is a strip terminal."""
+    boxed = any(columns[c].box_pins for c in block.columns)
+    return not boxed and all(sym in groups for sym in _syms(block, columns))
+
+
+def _only_host(block: Block, hosts: Sequence[Block], shared: Sequence[Mapping[str, set[str]]]) -> Block | None:
+    """The one host that shares a key with the block, by the first kind of key that exactly one host shares."""
+    for keys in shared:
+        near = [h for h in hosts if keys[h.id] & keys[block.id]]
+        if len(near) == 1:
+            return near[0]
+    return None
+
+
+def _syms(block: Block, columns: Mapping[str, Column]) -> list[str]:
+    return [x.sym for c in block.columns for lane in columns[c].lanes for x in lane.cells]
+
+
+def _groups(block: Block, columns: Mapping[str, Column], groups: Mapping[str, str]) -> set[str]:
+    return {groups[sym] for sym in _syms(block, columns) if sym in groups}
+
+
+def _nets(block: Block, columns: Mapping[str, Column]) -> set[str]:
+    return {e.net for c in block.columns for e in (*columns[c].heads, *columns[c].feet) if e.net}
 
 
 def _hosts(bare: Sequence[Block], rest: Sequence[Block], unit: BlockList, flow: FlowGraph) -> tuple[dict[str, Block], dict[str, Block]]:
@@ -61,16 +110,18 @@ def _hosts(bare: Sequence[Block], rest: Sequence[Block], unit: BlockList, flow: 
 
 
 def _stand(
-    rest: Sequence[Block], ordered: Sequence[Block], fan: Mapping[str, Block], peer: Mapping[str, Block], flow: FlowGraph
+    rest: Sequence[Block], ordered: Sequence[Block], columns: Sequence[tuple[Block, Block]], hosts: Mapping[str, Block], flow: FlowGraph
 ) -> tuple[Block, ...]:
-    """Each block of `rest`, the cards of its fan after it, each card's peer leaves after it; the rest at the end."""
+    """Each block of `rest`, the cards of its fan and its peer leaves after it, then its lone columns; other cards at the end."""
     after: dict[str, list[Block]] = {}
     end: list[Block] = []
     for card in ordered:
-        if card.id in fan or card.id in peer:
-            after.setdefault((fan.get(card.id) or peer[card.id]).id, []).append(replace(card, seat="beside"))
+        if card.id in hosts:
+            after.setdefault(hosts[card.id].id, []).append(replace(card, seat="beside"))
         else:
             end.append(replace(card, seat="beside" if is_chain_box(card.anchor, flow) else "alone"))
+    for column, host in columns:
+        after.setdefault(host.id, []).append(column)
     out: list[Block] = []
     for b in (*rest, *end):
         out += _with_cards(b, after)

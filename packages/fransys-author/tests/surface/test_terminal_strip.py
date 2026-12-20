@@ -28,7 +28,7 @@ def test_a_strip_is_an_item_with_its_description_and_terminals_by_number(parts: 
     assert isinstance(x1, TerminalStrip)
     t3 = x1[3]
     assert x1[3] is t3
-    strip = next(i for i in _records(d, ModelItem) if i.tag == "X1")
+    strip = next(i for i in _records(d, ModelItem) if i.tag is not None and i.tag.text == "X1")
     assert strip.description == "Field terminals"
     (facet,) = _records(d, TerminalFacet)
     assert (facet.index, facet.group) == (3, "")
@@ -73,7 +73,7 @@ def test_place_defaults_and_none(parts: Draft) -> None:
     d = design(parts, location="C1")
     d.terminal_strip("X1", "TEST-TB")
     d.terminal_strip("X2", "TEST-TB", location=None)
-    items = {i.tag: i.id for i in _records(d, ModelItem)}
+    items = {i.tag.text: i.id for i in _records(d, ModelItem)}
     placed = {p.item for p in _records(d, Placement)}
     assert items["X1"] in placed
     assert items["X2"] not in placed

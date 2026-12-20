@@ -1,6 +1,6 @@
 # Release and verify a frozen baseline
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 A release writes a frozen baseline into a folder you commit. This page covers releasing,
 the change list, verifying, listing the releases and fixed designations.
@@ -66,6 +66,8 @@ assert (target / "baseline" / "manifest.json").exists()
 same_target = fr.release(release_result, Path("releases"), unit="demo-io-board")
 assert same_target == target
 ```
+
+A unit placed several times cannot be released by its name: `fr.release` raises and writes nothing, so build the unit alone, with its own document, and release that build.
 
 An unchanged release is a no-op. A released
 revision is frozen: releasing a unit again with different content raises `BuildFailedError` naming

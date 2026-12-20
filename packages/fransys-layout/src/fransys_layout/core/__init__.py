@@ -2,12 +2,13 @@
 
 from .annex_values import Annex, AnnexBox, Spot
 from .clearance import own_end, through
+from .cut_ledger import stub_bundles
 from .errors import CoreError
-from .geometry import inside, overlaps, stub_views
+from .geometry import inside, marker_reach, overlaps, stub_views
 from .jsonform import from_plain, to_plain
 from .order import order_blocks
 from .outline import outline_hull
-from .outputs import Anchored, CoreLayout, Marker, Placed, Placement, Wire
+from .outputs import Anchored, CoreLayout, Marker, Placed, Placements, Wire
 from .page_graph import PageGraph, page_graph
 from .ref_kind import LONE_KINDS
 from .row_extent import grid_out, grid_up
@@ -67,8 +68,8 @@ __all__ = (
     "Pin",
     "PinRef",
     "Placed",
-    "Placement",
     "PlacementProblem",
+    "Placements",
     "Pose",
     "Series",
     "SeriesPart",
@@ -84,12 +85,14 @@ __all__ = (
     "grid_up",
     "inside",
     "leaves_of",
+    "marker_reach",
     "order_blocks",
     "outline_hull",
     "overlaps",
     "own_end",
     "page_graph",
     "solve",
+    "stub_bundles",
     "stub_views",
     "through",
     "to_plain",

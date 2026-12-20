@@ -13,7 +13,7 @@ from fransys_layout.engines.overview.sheet_values import (
     PlacedMarker,
     PlacedSheet,
 )
-from fransys_layout.engines.overview.sizes import tab_text
+from fransys_layout.engines.overview.sizes import TEXT_LEAD, tab_text
 from fransys_layout.geometry.adapter import Direction
 lazy from fransys_layout.engines.overview.lanes.frame_values import Frame, FrameBox
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts
@@ -60,7 +60,7 @@ def _sheet(number: int, frame: Frame, facts: DiagramFacts, halves: Sequence[tupl
     """Sheet `number` with its boxes and the lines and markers of the halves lying on it."""
     boxes = tuple(_box(b, facts) for c in frame.sheets[number - 1].columns for b in c.boxes)
     here = [(facts.lines[i], h) for i, hs in enumerate(halves) for h in hs if h.sheet == number]
-    lines = label_lines([(ln, h.points) for ln, h in here], boxes, facts.text_height)
+    lines = label_lines([(ln, h.points) for ln, h in here], boxes, facts.text_height, lead=TEXT_LEAD)
     markers = tuple(
         PlacedMarker(cable=ln.cable, a=ln.a, b=ln.b, at_sheet=h.other, x=h.points[-1].x, y=h.points[-1].y, facing=_facing(h))
         for ln, h in here

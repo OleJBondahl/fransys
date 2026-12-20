@@ -26,10 +26,10 @@ from fransys_model.derive.wiring import (
 )
 from fransys_model.derive.wiring_ends import strip_side_headings
 from fransys_model.kernel import Id, Model, make_id
-from fransys_model.vocab.core import Port
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, PortBoundary
+from fransys_model.vocab.core import Terminal
+from fransys_model.vocab.enums import ConductorKind, FunctionKind, TerminalBoundary
 from fransys_model.vocab.facets.terminal import TerminalFacet
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 EXPECTED_ROWS = [
     ("X", 1, 1, [], ["w1"], (), ("-K1:a",)),
@@ -64,9 +64,9 @@ def _strip_plant() -> tuple[Model, dict[str, Id[Any]]]:
         item = plant.item(key, parent=strip)
         plant.add(TerminalFacet(id=make_id(TerminalFacet, (key,)), key=(key,), subject=item, group="X", index=index))
         function = plant.function(item, key, kind=FunctionKind.TERMINAL)
-        for name, role in (("int", PortBoundary.INTERNAL), ("ext", PortBoundary.EXTERNAL)):
-            port = Port(
-                id=make_id(Port, (key, key, name)),
+        for name, role in (("int", TerminalBoundary.INTERNAL), ("ext", TerminalBoundary.EXTERNAL)):
+            port = Terminal(
+                id=make_id(Terminal, (key, key, name)),
                 key=(key, key, name),
                 function=function,
                 template=None,
@@ -90,7 +90,7 @@ def _names(model: Model, ids: tuple[Any, ...]) -> list[str]:
     """Readable keys of `ids`, whatever table they come from."""
     from fransys_model.vocab.tables import conductors
 
-    table = {**conductors(model), **ports(model), **items(model), **functions(model)}
+    table = {**conductors(model), **terminals(model), **items(model), **functions(model)}
     return [".".join(table[i].key) for i in ids]
 
 
@@ -117,7 +117,7 @@ def test_terminal_rows_bridge_the_jumper_and_keep_the_wires() -> None:
 def test_unused_reached_and_unconnected_pin_the_jumper_exclusion() -> None:
     """A port reached only by a jumper is not reached."""
     model, _ids = _strip_plant()
-    every = tuple(ports(model))
+    every = tuple(terminals(model))
     assert _names(model, unconnected_ports(model)) == EXPECTED_UNCONNECTED
     assert [port_is_unused(model, p) for p in every] == EXPECTED_PORT_UNUSED
     assert [port_is_reached(model, p) for p in every] == EXPECTED_PORT_REACHED

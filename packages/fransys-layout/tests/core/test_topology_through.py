@@ -21,7 +21,6 @@ if TYPE_CHECKING:
 
 POLES = 3
 ON = replace(OPTIONS, bundle_direction=True)
-Shape = "tuple[list[Sym], list[Net], str]"
 
 
 def _box(sym: Sym, order: tuple[str, ...]) -> Sym:

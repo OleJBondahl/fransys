@@ -5,7 +5,9 @@ A new kind goes into exactly one of the tuples: the tests go by them. Each pass 
 
 from .formats import Profile, SheetFormat
 from .hints import (
+    KeepTogether,
     OrderHint,
+    PageBreak,
     SymbolChoice,
 )
 from .house_export import DesignationForm, ExportForm
@@ -13,7 +15,6 @@ from .house_lists import Lists
 from .house_text import (
     FrameForm,
     FrontPages,
-    HarnessText,
     HouseProfile,
     ReferenceText,
     RevisionForm,
@@ -31,7 +32,9 @@ from .results import DrawingSet, LinkMarker, Page, PowerSymbol
 from .sheets import LayoutSheet
 
 AUTHORED_KINDS: tuple[type, ...] = (
+    KeepTogether,
     OrderHint,
+    PageBreak,
     Profile,
     SheetFormat,
     SymbolChoice,
@@ -43,7 +46,6 @@ HOUSE_TEXT_KINDS: tuple[type, ...] = (
     ExportForm,
     FrameForm,
     FrontPages,
-    HarnessText,
     HouseProfile,
     Lists,
     ReferenceText,

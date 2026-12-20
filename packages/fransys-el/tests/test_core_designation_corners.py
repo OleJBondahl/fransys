@@ -14,7 +14,7 @@ from fransys_el.placement_ids import symbol_key
 from electrical_symbols import LIBRARY
 from fransys_layout.core import Box, solve
 from fransys_layout.core.annex import place_labels, spot_box
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.geometry import overlaps
 from fransys_model.derive import printed_tag
 
@@ -58,14 +58,14 @@ def test_each_designations_box_touches_its_symbols_corner_zone(page) -> None:
 
 
 def test_each_annex_passes_the_ladder_a_corner_and_one_step_out_in_the_order_tl_bl_tr_br(page) -> None:
-    """LABEL-PLACE 2: twelve spots (a turned pair left of the body after BL), the turned one centred (R1849), the upright one beside last (R2665)."""
+    """LABEL-PLACE 2: eleven spots, the turned pair left of the body after BL, the turned one centred last (R1849); rung 12 is a point text's."""
     _, _, problem, _ = page
     step = house().options.wiring_grid
     assert problem.annexes
     for annex in problem.annexes:
         for spots in annex.spots.values():
-            assert [s.name for s in spots] == [*(c for c in ("TL", "BL", "TL", "TR", "BR") for _ in (0, 1)), "TL", "TR"]
-            assert [s.turned for s in spots] == [i in (4, 5, 10) for i in range(12)]
+            assert [s.name for s in spots] == [*(c for c in ("TL", "BL", "TL", "TR", "BR") for _ in (0, 1)), "TL"]
+            assert [s.turned for s in spots] == [i in (4, 5, 10) for i in range(11)]
             assert [s.clear - spots[0].clear for s in spots[:2]] == [0, step]
 
 
@@ -115,15 +115,17 @@ def _pin_down(box: Box, keep: Box) -> Box:
 
 
 def test_a_tag_stands_at_the_centred_turned_rung_when_the_ten_before_it_are_blocked(page) -> None:
-    """R1849: rung 11 is the turned tag centred on the body's height on its left; with every other box walled it is where the tag stands."""
+    """R1849: rung 11, the last, is the turned tag centred on the body's height; with every other box walled the tag stands there."""
     _, core, problem, _ = page
     placed = {p.sym: p for pg in core.placement.pages for p in pg.placed}
     annex = max((a for a in problem.annexes if a.turned is not None and a.turned.w), key=lambda a: placed[a.owner].body.h)
     here = placed[annex.owner]
     boxes = [spot_box(here, annex.turned if s.turned else annex.size, s, 0) for s in annex.spots[here.orient]]
-    walls = [_pin_down(b, boxes[-2]) for b in boxes[:-2]]
-    (label,), found, _ = place_labels([annex], {annex.owner: here}, [Keep("", b, "text", "") for b in [here.body, *walls]], (1, problem.area, 0, 2))
-    assert (label.spot, label.turned, label.box) == ("TL", True, boxes[-2])
+    walls = [_pin_down(b, boxes[-1]) for b in boxes[:-1]]
+    (label,), found, _ = place_labels(
+        [annex], {annex.owner: here}, [Keep("", b, KeepKind.TEXT, "") for b in [here.body, *walls]], (1, problem.area, 0, 2)
+    )
+    assert (label.spot, label.turned, label.box) == ("TL", True, boxes[-1])
     assert found == []
     assert label.box.x + label.box.w <= here.body.x
     assert abs((label.box.y + label.box.h / 2) - (here.body.y + here.body.h / 2)) <= 1

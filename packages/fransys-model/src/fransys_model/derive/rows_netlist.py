@@ -1,7 +1,7 @@
 """Row shapes of `derive.netlist_pins`: a board's pins as a netlist writes and checks them."""
 
 from fransys_model.kernel import Id, value
-from fransys_model.vocab.core import Item, Port
+from fransys_model.vocab.core import Item, Terminal
 
 __all__ = ["BoardPins", "NetlistPin", "PinNet"]
 
@@ -10,7 +10,7 @@ __all__ = ["BoardPins", "NetlistPin", "PinNet"]
 class NetlistPin:
     """One pin: its port and item by id, the component reference and the pad name."""
 
-    port: Id[Port]
+    port: Id[Terminal]
     item: Id[Item]
     ref: str
     pad: str

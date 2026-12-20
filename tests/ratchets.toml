@@ -39,8 +39,8 @@ stock = 1
 # BoxKey, DiagramLine, DrawnWire (across fransys_model.derive*/layout/vocab, fransys_layout(.core),
 # fransys_author, fransys_kernel, fransys_render).
 [twin_doors]
-twins = 103  # +model_digest, +record_hash (kernel and fransys_model.kernel, R4345 Q3, R1797), +CodeBook, +findings_sorted (kernel and fransys_model.kernel, R2711 FINDING-KEY, R2935), +OverviewRef (derive door, R2403, R2416), +port_marking (derive door, R1799(2), MARK-DOOR), -ModelDiff, -diff (CL-KER-1), -check_value (DS-1), +value_data, +value_from (kernel and fransys_model.kernel), -Rating: R809, ADOPT-PARTS-3
-clashes = 25  # -natural_key (layout core/keys.py deleted for the kernel key, KEYS-ONE)
+twins = 104  # +register_value_class (kernel and fransys_model.kernel, R5277), +model_digest, +record_hash (kernel and fransys_model.kernel, R4345 Q3, R1797), +CodeBook, +findings_sorted (kernel and fransys_model.kernel, R2711 FINDING-KEY, R2935), +OverviewRef (derive door, R2403, R2416), +port_marking (derive door, R1799(2), MARK-DOOR), -ModelDiff, -diff (CL-KER-1), -check_value (DS-1), +value_data, +value_from (kernel and fransys_model.kernel), -Rating: R809, ADOPT-PARTS-3
+clashes = 22  # +Terminal (fr.Terminal, the connection point, vs the derive row Terminal: FOUNDATION-S1 part 5, T6 table), -natural_key (KEYS-ONE), -Terminal (author strip handle vs refdef Terminal: now TerminalBlock, FOUNDATION-S1), -Placement (layout core result vs the derive door record: now Placements, LIB-TWINS-SYSTEM R5290)
 
 # HOMES-GATES (root-0350): typed setting literals (numeric value bound to a name ending _mm, _pct,
 # _g, _pt, _gap, _pitch, _margin, _height, _penalty or _width), in packages/*/src. Base 47, 45 after Part B,
@@ -51,11 +51,11 @@ stock = 3
 # C3 (spec CONSOLIDATE; root-0356): `# noqa` codes and `# ty: ignore` rules in packages/*/src. The total is
 # the sum of the per-code table. What is left is kept with a reason on its line (decisions 0111, 0414, 0444, KI-125; KI-044).
 [escape_hatches]
-total = 32  # 36 -> 34 batch 1125b (two PLR0913 fell); was: 33 + the two PLR0913 above (R2369, R2420); the five ty overrides fell with R25
+total = 30  # 36 -> 34 batch 1125b (two PLR0913 fell); was: 33 + the two PLR0913 above (R2369, R2420); the five ty overrides fell with R25
 
 [escape_hatches_codes]
 # 30 -> 32: Scope.strip and Scope.harness gain drawn_with, a sixth keyword of a public call (R2369, R2420); stock 32 stays: the scope methods' arguments carry no unit; option (C) does not exist (R2420, R2431)
-PLR0913 = 30  # 32 -> 30: two PLR0913 sites fell in batch 1125b (measured)
+PLR0913 = 28  # 32 -> 30: two PLR0913 sites fell in batch 1125b (measured)
 PLR0917 = 1
 ANN401 = 1
 UP037 = 0
@@ -67,7 +67,7 @@ UP037 = 0
 # class (R387, R388), measured on the merge of DI dfe952a66: page overlaps 22, 26, 31, 6 plus
 # wires through bodies 157, 12, 102, 15. On the merge of frames b9b12623e (MARKER-KEEPS-WIRE R453
 # counts overlap, SHORTS-ROUTE R454, COPY-JOIN R457): page overlaps 23, 26, 31, 6 plus 157, 13, 102,
-# 15. DRAWING_SHORTS_NETS is 0 on every build since ROUTING (R439) and SHORTS-ROUTE, so it is an ERROR.
+# 15. DRAWING_SHORTS_NODES is 0 on every build since ROUTING (R439) and SHORTS-ROUTE, so it is an ERROR.
 # R500 (Covered by: PIN-HANGINGS, which fits each tag marker as a footprint keep by its drawn box, H3): a tag record holds the wide box (TEXT-CANDIDATES), so 3 tags touch a neighbour the plain box cleared: machine_panel 0 to 1, mcc 0 to 1, panel_di16p 8 to 10; placement still reserves the plain box (TAG-FIT lane)
 # XF-UNIT-SCOPE (R497 U3, R510): a trunk now clears the pins of the card row it hangs from, which
 # moves it past unrelated sensors: machine_panel 1 -> 3, panel_di16p 10 -> 12. The R516 sites are
@@ -119,7 +119,7 @@ distribution_board = 0  # R3568 CUT-CONT-D1X: a lane ending on the arrow's flat 
 machine_panel = 9  # R5147 FAR-END-PIN (looks, R1081): per-core stubs name their far port; one straight B2 wire at y=104 crosses all nine longer boxes (KI-457)
 mcc = 0  # R3568 CUT-CONT-D1X: a lane ending on the arrow's flat edge is no wire over it, was 10; before: BLOCK-RESTACK: the merged tree measures 10 (main 9); R2633 CHAIN-FROM-HEAD (looks): was 8; R2408 shared pole turn, KI-1003: two wires over markers, was 6; R2071 OVERLOAD-SERIES: a copy of a bundle stands on its own pole lane, falls from 9; R1957 falls, KI-636: was 10; R1730 (looks class): the cut flags the handed link it plans a tag for; was 16
 # R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_MARKER +1)
-panel_di16p = 0  # R1693 and R1715 (looks falls, KI-636): was 1
+panel_di16p = 1  # R5803 MOW-1 (looks, R5749): one finding per fault, the own-net wire through its marker box (R2101 exemption hole) is WIRE_OVER_MARKER not OVERLAP; was 0 (KI-1456); R1693 and R1715 (KI-636): was 1
 remote_io = 0  # R2101 REF-OFF-OWN-WIRE-A (KI-900): the checker counts the pin's own wire through its marker box, was 2; ONE-PAGE (R1830, looks class): the wider reserved marker meets two wires; was 0
 skid = 0
 
@@ -212,7 +212,7 @@ remote_io = 0
 skid = 0
 
 [drawing_wire_over_pin_tip]
-# WIRE_OVER_PIN_TIP (G06-WIRES, R7): a wire passes over a pin tip with its interior. Target 0 everywhere.
+# WIRE_OVER_TERMINAL_TIP (G06-WIRES, R7): a wire passes over a pin tip with its interior. Target 0 everywhere.
 distribution_board = 0
 machine_panel = 0
 mcc = 0
@@ -221,7 +221,7 @@ remote_io = 0
 skid = 0
 
 [drawing_terminal_off_page]
-# TERMINAL_OFF_PAGE (TPC C0, R2747, KI-647): a terminal conductor end whose far pin is drawn on a page of the terminal's set with no point of the terminal. looks class; target 0 with TPC P1-P6.
+# TERMINAL_BLOCK_OFF_PAGE (TPC C0, R2747, KI-647): a terminal conductor end whose far pin is drawn on a page of the terminal's set with no point of the terminal. looks class; target 0 with TPC P1-P6.
 distribution_board = 1  # EARTH-NEVER-SPARE (R5044): 24 earth-joined PE terminals now draw their symbols, one N6 far end falls on a page with no point; BLOCK-SPAN-ROW (R4515): the block-span cut puts the far pin on a page with a point of the terminal; was 1 (R4288, R4289); KI-647 keeps the root
 machine_panel = 0
 mcc = 0
@@ -246,13 +246,14 @@ stock = 0
 
 [rules-special]
 # RL15 (REGISTER-LAYERED): `layer = "special"` rows of docs/rules.toml, each an owner departure from IEC custom. It only falls; every row cites a clause, an owner date or a decision.
-stock = 0
+stock = 1  # R5151 item 4 (LABEL-LADDER-SPECIAL): LABEL-LADDER-POINT-TEXT, the terminal point text's upright rung
 
 [fallback_property]
 # R4121: failing cases of the lost-pin property (test_drawn_netlist, 143 cases over 8 pool shapes) per finding code; a case counts once per code. Every other code holds 0. It only falls.
-TEXT_HIDES_TEXT = 1  # R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured); +6 plugs=3 lines at (3,2), (3,3), (3,4) revealed by P7E (R4380, KI-1531); 13 to 1 by ANNEX-ONE-LOOP (layout-0671, R4798, measured at d436a9ea): only `(3, 2) U1-J1 ... A2` remains
+CONNECTION_NOT_ACCOUNTED = 0  # BLOCK-FALLBACK-PROPERTY-PLUG-J1 (designer R5725): case (2, 6) fixed in cut_loss.arrowed; was 1 (R5199, KI-1678)
+TEXT_HIDES_TEXT = 2  # HARNESS-DELETE re-merge (R5233 admits 1 -> 2; piece TEXT-HIDES-ROOT acceptance includes case (3,3) and puts the stock back to 1): +1 case (3, 3) B1, found with the plugs wired without a mate; was 1. R4119: revealed by THC-LAND, BLOCK row piece THC-FIX; 74 to 16 by STUB-STAND-CLASS (R4130, measured); +6 plugs=3 lines at (3,2), (3,3), (3,4) revealed by P7E (R4380, KI-1531); 13 to 1 by ANNEX-ONE-LOOP (layout-0671, R4798, measured at d436a9ea): only `(3, 2) U1-J1 ... A2` remains
 
 [law-members]
 # LAW-MEMBERS RF2a (R4960): members of docs/rules.toml with no `pytest.param(..., marks=pytest.mark.rule("ID"), id="ID")` case in their parent's class test, and parents (G02 G03 G04 G05 G07) with no marker of their own id. It only falls; a deleted member case shows as a rise.
-members-uncased = 113
-parents-unmarked = 5
+members-uncased = 96
+parents-unmarked = 4

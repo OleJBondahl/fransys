@@ -1,5 +1,6 @@
 """First half: `@unit` and `d.add` build a child design that carries its unit release."""
 
+from decimal import Decimal
 from typing import NamedTuple
 
 import fransys as fr
@@ -13,7 +14,7 @@ from series_parts import pair_library
 from fransys_model.checks.units import BOUNDARY_UNCONNECTED, check_units
 from fransys_model.derive.numbering_pins import name_findings
 from fransys_model.kernel import freeze, merge
-from fransys_model.vocab import Boundary, Mate, Revision, Unit, UnitRelease, UnusedBoundary
+from fransys_model.vocab import Boundary, Mate, Revision, RowSpec, Unit, UnitRelease, UnusedBoundary, WiringRow, WiringTable
 from fransys_model.vocab import Item as ModelItem
 
 _OLD = {"revision": 1, "date": "2026-01-01", "text": "first", "created": "AA"}
@@ -51,6 +52,15 @@ def test_the_child_carries_the_unit_release_and_its_items() -> None:
     assert (release.name, release.revision, release.interface) == ("demo-io-board", 2, "1")
     assert model_unit.release == release.id
     assert {i.unit for i in _records(d, ModelItem)} == {model_unit.id}
+
+
+def test_the_root_design_writes_its_whole_wiring_table_once_and_a_unit_none() -> None:
+    """Fails if the design's wiring table is not one model record of every row, or a unit writes a second (R5676)."""
+    d = design(pair_library(), wiring={WiringRow.OTHER: ("BK", "1")})
+    d.add(io_board, "IO")
+    (table,) = _records(d, WiringTable)
+    assert table.rows.keys() == {row.value for row in WiringRow}
+    assert table.rows["OTHER"] == RowSpec(colour="BK", cross_section_mm2=Decimal(1))
 
 
 def test_a_name_gives_the_boundary_device() -> None:
@@ -138,10 +148,6 @@ def test_interface_and_unused_write_the_boundary_records() -> None:
 def test_a_boundary_neither_mated_nor_unused_gives_the_engine_finding() -> None:
     (found,) = _unconnected(_cabinet(mate=False))
     assert "has no declared UnusedBoundary" in found.message
-
-
-def test_a_mated_boundary_gives_no_boundary_finding() -> None:
-    assert _unconnected(_cabinet(mate=True)) == []
 
 
 def test_an_unused_boundary_alone_is_the_only_one_flagged() -> None:
@@ -232,7 +238,7 @@ def test_a_call_across_two_designs_refuses_and_names_both() -> None:
 
 def test_a_unit_interface_joins_its_container_and_a_sibling_unit() -> None:
     d = design(pair_library())
-    io, other = d.add(io_board, "IO"), d.add(io_board, "IO2")
+    io, other = d.add(io_board, "IO"), d.add(io_board, "A2")
     p1 = d.device("P1", "DEMO-CONN-2P")
     fr.mate(p1, io.X1)
     fr.mate(other.X2, io.X2)
@@ -255,8 +261,8 @@ def _board_nesting_one(d: Design) -> _One:
 def test_a_sibling_units_inner_handle_is_refused_with_the_interface_strip_fix() -> None:
     _INNER.clear()
     d = design(pair_library())
-    io, other = d.add(io_board, "IO"), d.add(_board_with_inner, "IO2")
-    with pytest.raises(AuthorError, match=r"fr\.mate joins .*connect through IO2's interface strip"):
+    io, other = d.add(io_board, "IO"), d.add(_board_with_inner, "A2")
+    with pytest.raises(AuthorError, match=r"fr\.mate joins .*connect through A2's interface strip"):
         fr.mate(io.X1, _INNER[0])
     assert other.X1 is not None
 

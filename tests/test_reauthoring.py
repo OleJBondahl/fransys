@@ -18,7 +18,7 @@ from fransys_model.vocab import (
     Part,
     PartLibrary,
     PcbFacet,
-    PortTemplate,
+    TerminalTemplate,
     WireFacet,
 )
 
@@ -26,7 +26,7 @@ _CATALOGUE_KINDS = (
     PartLibrary,
     Part,
     FunctionTemplate,
-    PortTemplate,
+    TerminalTemplate,
     InternalLink,
     CableProductFacet,
     PcbFacet,
@@ -102,7 +102,7 @@ def _reauthor(catalogue: Draft) -> Draft:
     cable.core(2, zero1.outer, lamp.fn("lamp")["2"])
 
     spare = d.item("EX-RELAY-1NO", designation="K8", at=c1, group=sup, installed=False)
-    d.net("LATCH", spare.fn("coil")["A1"], spare.fn("no_1")["13"])
+    d.node("LATCH", spare.fn("coil")["A1"], spare.fn("no_1")["13"])
 
     board = d.item("EX-BOARD-A", designation="A1", at=c1, group=sup)
     d.item("EX-FUSE-2A", designation="F10", parent=board, group=sup)
@@ -207,7 +207,7 @@ def _conductor_keys(model, port_key_of):
 
 
 def _aspect_node_keys(model):
-    return {(n.aspect, n.label): n for n in model.tables["aspect_node"].values()}
+    return {(n.aspect, n.label.text): n for n in model.tables["aspect_node"].values()}
 
 
 def _net_keys(model):

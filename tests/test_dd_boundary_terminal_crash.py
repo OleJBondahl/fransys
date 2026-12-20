@@ -17,7 +17,7 @@ from fransys_layout.symbols import text_room_on
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.derive.stub_text import off_stub_text
 from fransys_model.layout import LinkMarker, StarKind, layout_of, sheet_format_of
-from fransys_model.vocab.tables import functions, ports
+from fransys_model.vocab.tables import functions, terminals
 
 _PROJECT: dict[str, Any] = {
     "title": "Boundary terminal crash",
@@ -66,8 +66,8 @@ def _stubs_of_x1(model) -> list[LinkMarker]:
         m
         for m in layout_of(model, LinkMarker).values()
         if m.star is StarKind.OFF
-        and ports(model)[m.port].name == "external"
-        and functions(model)[ports(model)[m.port].function].key[:2] == ("cab", "X1")
+        and terminals(model)[m.port].name == "external"
+        and functions(model)[terminals(model)[m.port].function].key[:2] == ("cab", "X1")
     ]
 
 

@@ -21,10 +21,10 @@ from fransys_model.derive.designation_label import (
     reference_leaves,
     takes_parents_designation,
 )
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import designating_ancestors
 from fransys_model.derive.harness import all_cables, all_unit_cables
 from fransys_model.derive.indexes import build_indexes
-from fransys_model.derive.lone_cable import lone_cable_harness
 from fransys_model.derive.lookups import terminal_items
 from fransys_model.derive.passes.numbering_assigned import assigned_facets
 from fransys_model.derive.passes.numbering_units import unit_tag_duplicates
@@ -46,14 +46,16 @@ from fransys_model.vocab.tables import (
 if TYPE_CHECKING:
     from fransys_model.derive.indexes import Indexes
     from fransys_model.kernel import Id
-    from fransys_model.vocab.core import Item, Port, Unit
+    from fransys_model.vocab.core import Item, Terminal, Unit
     from fransys_model.vocab.facets.assigned_designation import AssignedDesignationFacet
+
+type Reserved = dict[tuple[Id[Unit] | None, Id[Item] | None], frozenset[str]]  # `assign`'s reserved texts, per sibling group
 
 DESIGNATION_DUPLICATE: Final[str] = "DESIGNATION_DUPLICATE"
 REFERENCE_DESIGNATION_DUPLICATE: Final[str] = "REFERENCE_DESIGNATION_DUPLICATE"
 PRODUCT_DESIGNATION_DUPLICATE: Final[str] = "PRODUCT_DESIGNATION_DUPLICATE"
 HARNESS_END_AMBIGUOUS: Final[str] = "HARNESS_END_AMBIGUOUS"
-PORT_DESIGNATION_DUPLICATE: Final[str] = "PORT_DESIGNATION_DUPLICATE"
+TERMINAL_DESIGNATION_DUPLICATE: Final[str] = "TERMINAL_DESIGNATION_DUPLICATE"
 
 
 def _renders_a_segment(model: Model, item: Id[Item]) -> bool:
@@ -97,7 +99,6 @@ def _reference_duplicates(model: Model, terminals: frozenset[Id[Item]]) -> list[
             (own_designation_or_none(model, item) is not None or (item.id in terminals and _terminal_prints(model, item)))
             # guards the shared text; cannot fail on the base, an accessory has no designation
             and not takes_parents_designation(model, item.id)
-            and lone_cable_harness(model, item.id) is None  # model-0148: it prints as its harness
             and _renders_a_segment(model, item.id)
             # an ancestor board or harness with no designation of its own (model-0107, an
             # untagged structural harness) leaves nothing to compare here either
@@ -138,7 +139,6 @@ def _product_duplicates(model: Model, terminals: frozenset[Id[Item]]) -> list[Fi
         if (
             item.id in terminals
             or own_designation_or_none(model, item) is None
-            or lone_cable_harness(model, item.id) is not None  # model-0148: prints as its harness
             # model-0107: an ancestor board or harness with no designation of its own leaves
             # nothing to compare here either
             or not can_print_designation(model, item.id)
@@ -150,7 +150,7 @@ def _product_duplicates(model: Model, terminals: frozenset[Id[Item]]) -> list[Fi
             if located:
                 by_text.setdefault(printed, []).append(item)
             else:
-                by_unit_text.setdefault((item.unit, printed), []).append(item)
+                by_unit_text.setdefault((item_unit(model, item.id), printed), []).append(item)
     findings = [
         finding(
             PRODUCT_DESIGNATION_DUPLICATE,
@@ -203,7 +203,7 @@ def _harness_end_ambiguities(model: Model) -> list[Finding]:
     return findings
 
 
-def _counted_under_header(model: Model, port: Id[Port]) -> bool:
+def _counted_under_header(model: Model, port: Id[Terminal]) -> bool:
     """Whether `port` names a connector pin that has a header port: it is that pin, counted under the header once (model-0448)."""
     function, pin = port_connector(model, port)
     return pin is not None and pin_port(model, function, pin) is not None
@@ -221,7 +221,7 @@ def _port_duplicates(model: Model, terminals: frozenset[Id[Item]]) -> list[Findi
     for item in items(model).values():
         if item.id in terminals or not can_print_designation(model, item.id):
             continue
-        by_text: dict[str, list[tuple[Id[Port], str]]] = {}
+        by_text: dict[str, list[tuple[Id[Terminal], str]]] = {}
         for function in idx.functions_by_item.get(item.id, ()):
             for port in idx.ports_by_function.get(function, ()):
                 if _counted_under_header(model, port):
@@ -229,7 +229,7 @@ def _port_duplicates(model: Model, terminals: frozenset[Id[Item]]) -> list[Findi
                 by_text.setdefault(port_designation(model, port), []).append((port, all_functions[function].name))
         findings.extend(
             finding(
-                PORT_DESIGNATION_DUPLICATE,
+                TERMINAL_DESIGNATION_DUPLICATE,
                 tuple(port for port, _ in group),
                 f"item {ref(item)} prints {text!r} for the ports of functions "
                 f"{natural_join({name for _, name in group})}; the same text names "
@@ -253,7 +253,9 @@ def _reserved_texts(model: Model, unit: Id[Unit] | None, scope: Id[Item] | None)
     release_id = unit_release(model, unit).id
     group_scope = unit_relative_key(model, scope) if scope is not None else None
     return frozenset[str](
-        facet.text for facet in facets_of(model, ReservedDesignationFacet).values() if facet.subject == release_id and facet.scope == group_scope
+        facet.level.text
+        for facet in facets_of(model, ReservedDesignationFacet).values()
+        if facet.subject == release_id and facet.scope == group_scope
     )
 
 
@@ -300,7 +302,7 @@ def _sibling_groups(model: Model, terminals: frozenset[Id[Item]]) -> dict[tuple[
         if item.id not in terminals:
             ancestors = designating_ancestors(model, item.id)
             scope = ancestors[-1] if ancestors else None
-            by_group.setdefault((item.unit, scope), []).append(item)
+            by_group.setdefault((item_unit(model, item.id), scope), []).append(item)
     return by_group
 
 
@@ -324,31 +326,28 @@ def _item_findings(model: Model, terminals: frozenset[Id[Item]]) -> list[Finding
     ]
 
 
-def number(model: Model) -> tuple[Model, tuple[Finding, ...]]:
+def assign(model: Model) -> tuple[Model, Reserved]:
     """Number every item that has no own designation from its `Part.class_code`.
 
     Each such item gets a `facet.assigned_designation` of class code plus a counter, one
     counter per sibling group (unit, nearest designating ancestor, class code).
     A tag or existing facet is kept; terminals, partless items and accessories are skipped.
-    Also reports the `*_DUPLICATE` and `HARNESS_END_AMBIGUOUS` findings (all `ERROR`).
+    Returns `model` itself if nothing was numbered, else evolved with the new facets, and each
+    group's reserved texts for `numbering_findings`. Reads no conductor value.
+    """
+    groups = _sibling_groups(model, terminal_items(model))
+    reserved = {group: _reserved_texts(model, *group) for group in groups}
+    numbered = [facet for group, siblings in groups.items() for facet in assigned_facets(model, siblings, reserved[group])]
+    return _with_facets(model, numbered), reserved
 
-    Args:
-        model: The model to number.
 
-    Returns:
-        `model` itself if nothing was numbered, else evolved with the new facets; and the
-        findings, sorted by `(code, subjects, message)`.
+def numbering_findings(model: Model, reserved: Reserved) -> tuple[Finding, ...]:
+    """The `*_DUPLICATE` and `HARNESS_END_AMBIGUOUS` findings (all `ERROR`) of an assigned `model`.
+
+    `reserved` is `assign`'s value for the same model; it is not recomputed here.
+    The findings are sorted by `(code, subjects, message)`.
     """
     terminals = terminal_items(model)
-    by_group = _sibling_groups(model, terminals)
-    findings: list[Finding] = []
-    numbered: list[AssignedDesignationFacet] = []
-    for (unit, scope), siblings in by_group.items():
-        reserved = _reserved_texts(model, unit, scope)
-        findings.extend(_duplicates(model, siblings, reserved))
-        numbered.extend(assigned_facets(model, siblings, reserved))
-    result = _with_facets(model, numbered)
-    findings.extend(unit_tag_duplicates(result, DESIGNATION_DUPLICATE))
-    findings.extend(_item_findings(result, terminals))
-    ordered = findings_sorted(findings)
-    return result, ordered
+    siblings = _sibling_groups(model, terminals)
+    duplicates = (f for group, items in siblings.items() for f in _duplicates(model, items, reserved[group]))
+    return findings_sorted([*duplicates, *unit_tag_duplicates(model, DESIGNATION_DUPLICATE), *_item_findings(model, terminals)])

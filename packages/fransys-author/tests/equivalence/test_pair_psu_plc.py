@@ -32,8 +32,8 @@ def engine(lib: Draft) -> Draft:
         rails={"P24": ("24", None), "P0": ("0", None)},
         pins=[out["+"], out["-"]],
     )
-    e.net("P24", out["+"], cls="power", potential="P24")
-    e.net("P0", out["-"], cls="power", potential="P0")
+    e.node("P24", out["+"], cls="power", potential="P24")
+    e.node("P0", out["-"], cls="power", potential="P0")
     wire = e.wiring(colour="BU", cross_section="0.75")
     contact, coil = i["S1"].fn("contact"), i["K1"].fn("coil")
     wire(out["+"], contact["13"])

@@ -48,4 +48,4 @@ def test_the_same_release_with_the_child_manifest_intact_does_not_raise(released
     copy = tmp_path / "released"
     shutil.copytree(released, copy)
     result, _scope = build_cabinet()
-    fr.release(result, copy, unit="wb-cabinet")
+    assert fr.release(result, copy, unit="wb-cabinet").relative_to(copy).as_posix() == "wb-cabinet/1.1"

@@ -29,6 +29,6 @@ def test_the_reference_is_never_taken_from_the_designation_text(new_design):
     board_part = design.part("board", "SIM-BOARD-DEMO", "A", board=True)
     odd = design.part("odd", "SIM-ODD", "X", {"a": ("1:2",)}, footprint=("Lib", "X"))
     board = design.item(board_part, "jb1", "JB1")
-    x1 = design.item(odd, "jb1-x1", "X:1.A", parent=board)
+    x1 = design.item(odd, "jb1-x1", "X1", parent=board)
     model = design.freeze()
-    assert _ref_pad(model, board.item, x1.pin("1:2", "a")) == ("X:1.A", "1:2")
+    assert _ref_pad(model, board.item, x1.pin("1:2", "a")) == ("X1", "1:2")

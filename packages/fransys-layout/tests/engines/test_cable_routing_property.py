@@ -60,7 +60,7 @@ def test_every_random_cable_routes_cleanly(case):
     uppers = [w.run_a for w in crossing]
     lowers = [w.run_b[::-1] for w in crossing]
     assert_no_shared_stretch([*uppers, *lowers, *polylines])
-    box = tuple(getattr(block.boxes[0].box, a) for a in ("x", "y", "width", "height"))
+    box = tuple(getattr(block.boxes[0].box, a) for a in ("x", "y", "w", "h"))
     runs = [run for w in block.wires for run in (w.run_a, w.run_b)]
     assert_outside_the_box(runs, box)
     assert_on_the_grid(runs)

@@ -22,7 +22,7 @@ def _listing(*items: BaselineItem) -> Listing:
 
 def _item(mpn: str = "", manufacturer: str = "") -> BaselineItem:
     return BaselineItem(
-        designation="-CU2R",
+        designation="CU2R",
         mpn=mpn,
         manufacturer=manufacturer,
         installed=True,
@@ -33,12 +33,12 @@ def _item(mpn: str = "", manufacturer: str = "") -> BaselineItem:
 
 def test_a_removed_item_with_no_mpn_and_no_manufacturer_prints_no_empty_detail():
     md = changes_markdown(diff(_listing(_item()), _listing()))
-    assert "- Removed `-CU2R`." in md
+    assert "- Removed `CU2R`." in md
 
 
 def test_a_removed_item_with_one_field_set_prints_only_that_field():
     md = changes_markdown(diff(_listing(_item(mpn="M1")), _listing()))
-    assert "- Removed `-CU2R`: M1." in md
+    assert "- Removed `CU2R`: M1." in md
 
 
 def test_a_field_set_from_empty_reads_set_to():

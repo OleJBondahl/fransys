@@ -9,7 +9,7 @@ from plant import Plant
 from fransys_model.derive.facts.energy_flow import gives_energy, takes_energy
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import ModelError, SchemaError, make_id
-from fransys_model.vocab import InternalLink, PortTemplate
+from fransys_model.vocab import InternalLink, TerminalTemplate
 from fransys_model.vocab.enums import Energy, FunctionKind
 from fransys_model.vocab.roles import LINK_ROLES, function_role_of
 from fransys_model.vocab.roles_types import FunctionRole, LinkRole, complete
@@ -62,10 +62,9 @@ def test_one_role_flag_per_structural_kind() -> None:
         FunctionKind.CONNECTOR: "pin_group",
         FunctionKind.PLC_CHANNEL: "channel",
         FunctionKind.PROTECTION: "protects",
-        FunctionKind.COIL: "operator",
     }
     for kind, flag in flags.items():
-        for name in ("terminal", "pin_group", "channel", "protects", "operator"):
+        for name in ("terminal", "pin_group", "channel", "protects"):
             assert getattr(function_role_of(kind), name) is (name == flag)
 
 
@@ -106,6 +105,6 @@ def test_function_role_of_returns_the_row_of_the_kind() -> None:
 
 def test_a_rest_state_on_a_conductive_internal_link_is_refused() -> None:
     """Only a switched link declares `closed_at_rest`; a conductive one with it raises."""
-    ends = sorted(make_id(PortTemplate, ("t", name)) for name in "ab")
+    ends = sorted(make_id(TerminalTemplate, ("t", name)) for name in "ab")
     with pytest.raises(SchemaError, match="only a switched internal link has a rest state"):
         InternalLink(id=make_id(InternalLink, ("t",)), key=("t",), a=ends[0], b=ends[1], kind=LinkKind.CONDUCTIVE, closed_at_rest=False)

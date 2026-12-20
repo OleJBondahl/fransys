@@ -3,7 +3,8 @@
 from typing import TYPE_CHECKING
 
 from fransys_kernel import decimal_text
-from fransys_model.derive.facts.unit_index import unit_index
+from fransys_model.derive.facade_reads import mpn_text
+from fransys_model.derive.facts.unit_index import item_unit, unit_index
 from fransys_model.derive.facts.units import external, is_sole_unit_root, unit_own_roots
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.vocab.facets.wire import WireFacet
@@ -15,16 +16,15 @@ from fransys_model.vocab.tables import (
     facets_of,
     functions,
     items,
-    nets,
+    nodes,
     parts,
-    ports,
+    terminals,
 )
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
 from .baseline_designation import (
-    cross_function_end,
     cross_port_end,
     function_end,
     net_port_end,
@@ -34,8 +34,7 @@ from .baseline_item_order import item_order, num_key
 from .baseline_keys import listing_key
 from .baseline_rules import CURRENT, ListingRules
 from .facts.net_facts import net_class_name, net_potential
-from .lone_cable import lone_cable
-from .mate_rows import mates
+from .order import NaturalKey, natural_key
 from .release_identity import release_identity
 from .report_scope import _conductor_unit, _lowest_common_unit
 from .rows_baseline import (
@@ -43,7 +42,6 @@ from .rows_baseline import (
     BaselineConductor,
     BaselineEnd,
     BaselineItem,
-    BaselineMate,
     BaselineNestedUnit,
     BaselineNet,
     BaselineUnit,
@@ -53,19 +51,14 @@ from .unit_nodes import authored_under
 from .unit_release import unit_release
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.core import Port
+    from fransys_model.vocab.core import Terminal
 
 
 # -- sort keys (None- and non-orderable-safe, in the listing's own field order) ------------
 
 
-def _opt_key(value: str | None) -> tuple[bool, str]:
-    return (value is None, value or "")
-
-
-def _repr_key(value: object) -> tuple[bool, str]:
-    """A None-safe sort key for a nested, non-orderable `@value` (`Rating`, `Operating`)."""
-    return (value is None, "" if value is None else repr(value))
+def _opt_key(value: str | None) -> tuple[bool, NaturalKey]:
+    return (value is None, natural_key(value or ""))
 
 
 # -- listing(model, unit) -------------------------------------------------
@@ -79,15 +72,15 @@ def _listing_designation(model: Model, unit: Id[Unit] | None, item: Id[Item], ru
 def _item_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> tuple[BaselineItem, ...]:
     parts_table = parts(model)
     rows = []
-    for item in items(model).values():
-        if item.unit != unit or lone_cable(model, item.id) is not None:  # model-0150
-            continue
+    all_items = items(model)
+    for item_id in unit_index(model).own_items.get(unit, ()):
+        item = all_items[item_id]
         designation = _listing_designation(model, unit, item.id, rules)
         part = None if item.part is None else parts_table[item.part]
         row = BaselineItem(
             designation=designation,
-            mpn="" if part is None else part.mpn,
-            manufacturer="" if part is None else part.manufacturer,
+            mpn="" if part is None else mpn_text(part.mpn),
+            manufacturer="" if part is None else mpn_text(part.manufacturer),
             installed=item.installed,
             external=external(model, item.id),
             position=item.position,
@@ -114,7 +107,11 @@ def _nested_unit_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) 
     rows = []
     for (name, version, revision), nested_ids in groups.items():
         release = unit_release(model, nested_ids[0])
-        instances = tuple(sorted(min(unit_designation(model, unit, root, rules) for root in unit_own_roots(model, nested)) for nested in nested_ids))
+        instances = tuple(
+            sorted(
+                (min(unit_designation(model, unit, root, rules) for root in unit_own_roots(model, nested)) for nested in nested_ids), key=natural_key
+            )
+        )
         rows.append(
             BaselineNestedUnit(
                 name=name,
@@ -124,7 +121,7 @@ def _nested_unit_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) 
                 instances=instances,
             )
         )
-    rows.sort(key=lambda r: (r.name, r.version, r.revision, r.interface, r.instances))
+    rows.sort(key=lambda r: (natural_key(r.name), r.version, r.revision, r.interface, r.instances))
     return tuple(rows)
 
 
@@ -135,7 +132,7 @@ def _boundary_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> 
             continue
         fn = functions(model)[record.function]
         end = function_end(model, unit, fn, rules)
-        port_names = tuple(sorted(ports(model)[p].name for p in build_indexes(model).ports_by_function.get(record.function, ())))
+        port_names = tuple(sorted(terminals(model)[p].name for p in build_indexes(model).ports_by_function.get(record.function, ())))
         rows.append(
             BaselineBoundary(
                 designation=end.text,
@@ -146,7 +143,7 @@ def _boundary_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> 
                 pin=end.pin,
             )
         )
-    rows.sort(key=lambda r: (r.designation, r.ports, _repr_key(r.rating), _repr_key(r.operating)))
+    rows.sort(key=lambda r: (natural_key(r.designation), r.ports))
     return tuple(rows)
 
 
@@ -181,8 +178,8 @@ def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) ->
     rows.sort(
         key=lambda r: (
             r.kind,
-            r.a,
-            r.b,
+            natural_key(r.a),
+            natural_key(r.b),
             _opt_key(r.carrier),
             _opt_key(r.colour),
             _opt_key(r.cross_section_mm2),
@@ -193,38 +190,17 @@ def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) ->
     return tuple(rows)
 
 
-def _mate_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> tuple[BaselineMate, ...]:
-    all_items = items(model)
-    rows = []
-    for record in mates(model):
-        fn_a, fn_b = functions(model)[record.a], functions(model)[record.b]
-        a_unit, b_unit = all_items[fn_a.item].unit, all_items[fn_b.item].unit
-        if _lowest_common_unit(model, a_unit, b_unit) != unit:
-            continue
-        a_end, b_end = sorted(
-            (
-                cross_function_end(model, unit, record.a, rules),
-                cross_function_end(model, unit, record.b, rules),
-            ),
-            key=lambda end: end.text,
-        )
-        rows.append(BaselineMate(a=a_end.text, b=b_end.text, **_end_keys(a_end, b_end)))
-    rows.sort(key=lambda r: (r.a, r.b))
-    return tuple(rows)
-
-
-def _net_unit(model: Model, port_ids: tuple[Id[Port], ...]) -> Id[Unit] | None:
+def _net_unit(model: Model, port_ids: tuple[Id[Terminal], ...]) -> Id[Unit] | None:
     """The lowest unit whose subtree holds every one of `port_ids`' owning items.
 
     The `_lowest_common_unit` rule folded pairwise over a net's N ports.
     `None` once any port's item has no unit, or two ports' units share no common ancestor.
     """
-    all_items = items(model)
     all_functions = functions(model)
-    all_ports = ports(model)
+    all_ports = terminals(model)
     owner: Id[Unit] | None = None
     for index, port_id in enumerate(port_ids):
-        port_unit = all_items[all_functions[all_ports[port_id].function].item].unit
+        port_unit = item_unit(model, all_functions[all_ports[port_id].function].item)
         owner = port_unit if index == 0 else _lowest_common_unit(model, owner, port_unit)
         if owner is None:
             return None
@@ -234,7 +210,7 @@ def _net_unit(model: Model, port_ids: tuple[Id[Port], ...]) -> Id[Unit] | None:
 def _net_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> tuple[BaselineNet, ...]:
     direct_nested = frozenset(unit_index(model).child_units.get(unit, ()))
     rows = []
-    for record in nets(model).values():
+    for record in nodes(model).values():
         if _net_unit(model, record.ports) != unit or not authored_under(model, unit, record.key):  # a parent's net on the unit's ports is not its own
             continue
         ends = sorted(
@@ -288,6 +264,6 @@ def listing(model: Model, unit: Id[Unit] | None, rules: ListingRules = CURRENT) 
         units=_nested_unit_rows(model, unit, rules),
         boundary=_boundary_rows(model, unit, rules),
         conductors=_conductor_rows(model, unit, rules),
-        mates=_mate_rows(model, unit, rules),
+        mates=(),
         nets=_net_rows(model, unit, rules),
     )

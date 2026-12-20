@@ -13,9 +13,9 @@ from itertools import permutations
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 from .cut_bundle import bundled
-from .cut_drawn import carried_pins, mating_stands, stand_pins
+from .cut_drawn import carried_pins, column_joins, stand_pins
 from .cut_end_rooms import cut_ends, pole_of
-from .cut_pieces import fan_pins, hole_pin, join, joined, key, pairs, split, trunked
+from .cut_pieces import fan_pins, hole_pin, join, joined, key, pairs, split, tied, trunked
 from .net_keys import is_lone_cut
 from .order import pin_keys
 from .values import PinRef, Ref, RefEnd, RefKind, StandClass
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from .outputs import Marker
     from .values import PagePlan, PlacementProblem
 
-__all__ = ("Account", "account", "copies", "standing")
+__all__ = ("Account", "account", "copies", "standing", "stub_bundles")
 
 type Pair = tuple[PinRef, PinRef]
 _PAIR = 2
@@ -66,23 +66,13 @@ def _severed(far_ends: Collection[Pair], planned: Sequence[Ref]) -> set[Pair]:
     return {pair for _, ends in pins for pair in permutations(ends, 2)} | {(a, b) for a, b in far_ends if a in lone or b in lone}
 
 
-def _joins(flow: FlowGraph) -> list[frozenset[PinRef]]:
-    """The pins one column's join wire ties to its fan end, per net: a folded member's join (layout-0482)."""
-    found: list[frozenset[PinRef]] = []
-    for side in (s for col in flow.columns for s in (col.heads, col.feet)):
-        ends = [e for e in side if e.pin and e.kind in {"join", "fan"}]
-        found += [frozenset(e.pin for e in ends if e.net == net and e.pin) for net in dict.fromkeys(e.net for e in ends)]
-    return found
-
-
 def _covered(problem: PlacementProblem, refs: Sequence[Ref], held: tuple[AbstractSet[PinRef], Sequence[AbstractSet[PinRef]]]) -> set[PinRef]:
     """The pins a reference stands at or for: an end or an anchor, a fan lane's pins, and the pins a join wire ties to one of them.
 
-    A harness line covers none (R1157). An anchor covers no pin whose stub stands at its mating port: the pin's own end still needs it.
+    A harness line covers none (R1157).
     """
     laned, joins = held
-    mated = mating_stands(problem)
-    covered = {e.pin for r in refs for e in r.ends if e.pin} | {a.pin for a in problem.anchors if a.pin not in mated} | laned
+    covered = {e.pin for r in refs for e in r.ends if e.pin} | {a.pin for a in problem.anchors} | laned
     return covered.union(*(j for j in joins if not covered.isdisjoint(j)))
 
 
@@ -127,7 +117,7 @@ def copies(flow: FlowGraph, where: Mapping[str, int], copyable: AbstractSet[str]
                     RefEnd(p, hub, _page_pin(fan, p, where, keys, net if fan.lanes == 1 else None), stand=_copy_stand(fan, p, where))
                     for p in sorted(pages - {where[hub or ""]})
                 )
-                out.append(Ref(net, RefKind.COPY, ends))
+                out.append(Ref(net, RefKind.COPY, ends, 0))
     return out
 
 
@@ -156,10 +146,20 @@ def _fan_refs(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, in
                         [a.pin for a in attached if where[a.column or a.pin.sym] == p],
                     ),
                 ),
+                0,
             )
             for p in pages
         ]
     return refs, laned
+
+
+def stub_bundles(problem: PlacementProblem) -> tuple[frozenset[PinRef], ...]:
+    """The pins a bundle's stub may stand for, before solve: each bundle with a lone cut net, its nets' pins (R5959).
+
+    `_fan_refs` gives that bundle's fan one stub a page, listing a subset of these pins; el sizes `Options.stub_table` from them.
+    """
+    lone = dict.fromkeys(n.bundle.id for n in problem.nets if n.bundle and is_lone_cut(is_cut=bool(n.cut), pin_count=len(n.pins)))
+    return tuple(frozenset(p for n in problem.nets if n.bundle and n.bundle.id == b for p in n.pins) for b in lone)
 
 
 def _net_of(problem: PlacementProblem) -> dict[PinRef, str]:
@@ -170,30 +170,36 @@ def _net_of(problem: PlacementProblem) -> dict[PinRef, str]:
 
 
 def _crossing(
-    problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int], held: AbstractSet[PinRef], carried: AbstractSet[PinRef]
+    problem: PlacementProblem,
+    flow: FlowGraph,
+    where: Mapping[str, int],
+    pins: tuple[AbstractSet[PinRef], AbstractSet[PinRef], AbstractSet[PinRef]],
 ) -> list[Ref]:
     """One stub per crossing net at its boundary pins, its page-alone ends in units without one and every pin wired out of the set, not in `held`.
 
-    A pin wired to a far pin that stands in no page of this set has an undrawn conductor whatever its page holds (layout-0338, S4).
+    `pins` is `held`, `carried`, `undrawn`: only an undrawn pin stands; one wired to a far pin in no page of this set is undrawn (layout-0338, S4).
     """
+    held, carried, undrawn = pins
     wired_out = {a for a, b in problem.facts.far_ends if b.sym not in where}
     boundary = {p for u in problem.facts.units for p in u.boundary}
     unit_of = {s.id: s.unit for s in problem.symbols}
     on = {a.pin: _attached_on(f, where) for f in flow.fans for a in (*f.drivers, *f.legs)}
-    mated = mating_stands(problem)  # its stub stands at the mating port, whatever its fan
     out: list[Ref] = []
     for net in (n for n in problem.nets if n.crosses_unit):
         placed = [p for p in net.pins if p.sym in where]
         pages = [where[p.sym] for p in placed]
         in_units = {unit_of[p.sym] for p in placed if p in boundary}
         ends = tuple(
-            RefEnd(where[p.sym], None, p, stand=StandClass.PIN if p in mated else stand_class(on[p][where[p.sym]] if p in on else 0))
+            RefEnd(where[p.sym], None, p, stand=stand_class(on[p][where[p.sym]] if p in on else 0))
             for p in placed
-            if (p in wired_out and p not in carried)
-            or (p not in held and (p in boundary or (pages.count(where[p.sym]) == 1 and unit_of[p.sym] not in in_units)))
+            if p in undrawn
+            and (
+                (p in wired_out and p not in carried)
+                or (p not in held and (p in boundary or (pages.count(where[p.sym]) == 1 and unit_of[p.sym] not in in_units)))
+            )
         )
         if ends:
-            out.append(Ref(net.id, RefKind.STUB, ends))
+            out.append(Ref(net.id, RefKind.STUB, ends, 0))
     return out
 
 
@@ -204,9 +210,8 @@ def _leads(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int])
     """
     wired = {a.pin for f in flow.fans for a in (*f.drivers, *f.legs)} | {e.pin for c in flow.columns for e in (*c.heads, *c.feet) if e.kind == "open"}
     out: dict[PinRef, None] = {}
-    mated = mating_stands(problem)  # a pin whose stub stands at its mating port has no lead
     for net in problem.nets:
-        for pin in (p for p in net.pins if p.sym in where and p not in wired and p not in mated):
+        for pin in (p for p in net.pins if p.sym in where and p not in wired):
             pages = {where.get(q.sym) for q in net.pins if q != pin}
             if where[pin.sym] not in pages and (net.cut or pages):
                 out[pin] = None
@@ -215,7 +220,7 @@ def _leads(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int])
 
 def _lead_stubs(leads: Collection[PinRef], where: Mapping[str, int], net_of: Mapping[PinRef, str], held: AbstractSet[PinRef]) -> list[Ref]:
     """One stub at each lead pin not in `held`."""
-    return [Ref(net_of[p], RefKind.STUB, (RefEnd(where[p.sym], None, p),)) for p in leads if p not in held]
+    return [Ref(net_of[p], RefKind.STUB, (RefEnd(where[p.sym], None, p),), 0) for p in leads if p not in held]
 
 
 class _Held(NamedTuple):
@@ -276,7 +281,7 @@ def _mend(group: Sequence[PinRef], held: _Held, refs: tuple[Sequence[Ref], list[
         part, rest = apart
         if touched.isdisjoint(part) or not rest:
             pin = hole_pin(part, far_ends, held.net_of)
-            made.append(Ref(held.net_of[pin], RefKind.STUB, (RefEnd(held.where[pin.sym], None, pin),)))
+            made.append(Ref(held.net_of[pin], RefKind.STUB, (RefEnd(held.where[pin.sym], None, pin),), 0))
             ended.add(pin)
         else:
             unjoined.append(_chained(join(part, rest, far_ends, held.net_of), held, wired, unjoined))
@@ -296,12 +301,14 @@ def _made(
     `held` is the references planned, the pins a fan lane covers and each symbol's piece (its row); `_mend` stubs or joins its pieces.
     """
     planned, laned, piece = held
-    joins = _joins(leads[1])
+    joins = column_joins(leads[1])
     far_ends = problem.facts.far_ends
     net_of = _net_of(problem)
     covered = _covered(problem, planned, (laned, joins))
     drawn = _drawn(far_ends, ink)
-    made = _crossing(problem, leads[1], where, covered | drawn, _covered(problem, (), (laned, joins)) | drawn)
+    standing = {*ink, *_on_lane(problem, leads[1], where, (ink, planned))}
+    undrawn = {a for a, b in far_ends if (a, b) not in standing}
+    made = _crossing(problem, leads[1], where, (covered | drawn, _covered(problem, (), (laned, joins)) | drawn, undrawn))
     made += _lead_stubs(leads[0], where, net_of, covered | {e.pin for r in made for e in r.ends if e.pin})
     wired = joined([*ink, *pairs(planned, net_of), *trunked(leads[1], where, net_of), *(pair for j in joins for pair in permutations(j, 2))])
     seen = _Held(problem, where, piece, net_of, laned, joins, set(far_ends))
@@ -323,7 +330,7 @@ def account(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int]
     carried = {p for _, (a, b) in unjoined for p in ((a, b), (b, a))}  # a join the loop stands carries its conductor: no leg beside it (KI-710)
     kept, legs = _legs(problem, flow, where, pages, (ink | carried, made, planned))
     refs = _named([*_merged([*kept, *fanned]), *legs], far_ends, ink)
-    return Account(ink, tuple(refs), carried_pins([*planned, *refs], ink, mating_stands(problem)), frozenset(lead), tuple(unjoined))
+    return Account(ink, tuple(refs), carried_pins([*planned, *refs], ink), frozenset(lead), tuple(unjoined))
 
 
 def _named(refs: Sequence[Ref], far_ends: Collection[Pair], ink: Collection[Pair]) -> list[Ref]:
@@ -381,7 +388,7 @@ def _on_lane(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int
     """The conductors whose far pin is on the pin's own fan and in its drawn piece (ink, trunks, arrow pairs): drawn as a lane (C2, R3564)."""
     ink, arrows = wired
     net_of = _net_of(problem)
-    fan_of = fan_pins(flow.fans)
+    fan_of = fan_pins(flow.fans, tied(problem.symbols))
     piece = joined([*ink, *pairs(arrows, net_of), *trunked(flow, where, net_of)])
     return {(a, b) for a, b in problem.facts.far_ends if b in fan_of.get(a, ()) and piece.find(key(a)) == piece.find(key(b))}
 
@@ -407,9 +414,7 @@ def _legs(
     rows = {(plan.page, c): r for plan in pages for r, row in enumerate(plan.rows) for c in row.columns}
     drawn = {*ink, *_on_lane(problem, flow, where, (ink, arrows))}
     undrawn = {a for a, b in problem.facts.far_ends if (a, b) not in drawn}
-    legged = (sided & undrawn) - mating_stands(
-        problem
-    ).keys()  # MARKER-FREE-SIDE (R1308, R1541): a leg stands only at a pin with an undrawn conductor; MATE-STUB-SIDE: a mated pin has none
+    legged = sided & undrawn  # MARKER-FREE-SIDE (R1308, R1541): a leg stands only at a pin with an undrawn conductor
     held = (legged, {p for n in problem.nets for p in n.legless}, arrows, {plan.page: plan for plan in pages})  # legless: no leg line, a trunk end
     legs: list[Ref] = []
     carried: set[PinRef | None] = set()
@@ -418,9 +423,9 @@ def _legs(
         by_page, dropped = _fan_ends(fan, (where, rows), held)
         carried |= dropped
         for ends in by_page.values():
-            legs += [Ref(net_of[pin], RefKind.STUB, (e,)) for e in ends if (pin := e.pin) is not None and pin in net_of]
+            legs += [Ref(net_of[pin], RefKind.STUB, (e,), 0) for e in ends if (pin := e.pin) is not None and pin in net_of]
             carried |= {e.pin for e in ends}
-    return [replace(r, ends=k) for r in made if (k := tuple(e for e in r.ends if e.pin not in carried and e.pin in undrawn))], legs
+    return [replace(r, ends=k) for r in made if (k := tuple(e for e in r.ends if e.pin not in carried))], legs
 
 
 def _merged(kept: Sequence[Ref]) -> list[Ref]:
@@ -429,7 +434,7 @@ def _merged(kept: Sequence[Ref]) -> list[Ref]:
     for r in kept:
         by.setdefault(r.net, []).append(r)
     return [
-        Ref(n, RefKind.STUB, tuple(e for r in rs for e in r.ends))
+        Ref(n, RefKind.STUB, tuple(e for r in rs for e in r.ends), 0)
         if len(rs) > 1 and all(e.stand is StandClass.PIN for r in rs for e in r.ends)
         else rs[0]
         for n, rs in by.items()
@@ -439,4 +444,4 @@ def _merged(kept: Sequence[Ref]) -> list[Ref]:
 def standing(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int], markers: Iterable[Marker]) -> set[PinRef]:
     """The pins a placed marker, an anchor, a fan lane or a join stands at or for: `_covered` over the markers the core placed."""
     ends = tuple(RefEnd(m.page, None, p) for m in markers for p in (m.end, *m.also))
-    return _covered(problem, [Ref("", RefKind.STUB, ends)], (_fan_refs(problem, flow, where)[1], _joins(flow)))
+    return _covered(problem, [Ref("", RefKind.STUB, ends, 0)], (_fan_refs(problem, flow, where)[1], column_joins(flow)))

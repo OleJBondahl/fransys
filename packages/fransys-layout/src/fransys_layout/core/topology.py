@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from fransys_model.kernel import natural_key
 
-from .flow_values import BiasedEnd, Column, CrossLink, End, Fan, FlowGraph, Lane
+from .flow_values import BiasedEnd, Column, CrossLink, End, Fan, FlowGraph, Lane, tagged_pairs
 from .geometry import column_extent, stack_lane
 from .series_tree import anchor_signs
 from .topology_boxchain import box_chains
@@ -35,7 +35,6 @@ from .topology_lanes import lanes_of
 from .topology_nets import Attached, FanEnv, cross_link, fans_split
 from .topology_orient import orient_chains
 from .topology_split import (
-    bundle_conflicts,
     check_acyclic,
     cut_nets,
     split_conflict_ends,
@@ -71,7 +70,7 @@ def build_flow(problem: PlacementProblem, options: Options) -> FlowGraph:
     drawn = {s.id: s for s in problem.symbols}
     elems = {e.key: e for s in drawn.values() for e in elements(s, wired)}
     ends, folds, tree = _folded(problem, _ends_of(problem, wired, drawn, elems), elems, (drawn, options.wire_min))
-    ends, chain_lanes, notes = box_chains(ends, drawn, options, problem.facts.series)
+    ends, chain_lanes = box_chains(ends, drawn, options, problem.facts.series)
     facts = Facts(
         elems,
         drawn,
@@ -98,11 +97,11 @@ def build_flow(problem: PlacementProblem, options: Options) -> FlowGraph:
             options.bundle_direction,
             cut=frozenset(n.id for n in problem.nets if n.cut),
             tag_across=options.tag_across_body,
+            flip_turn=options.flip_turn,
         ),
     )
     cross = (*cross, *_join_links(joins, facts.net_of, lanes))
     env = ColumnEnv(drawn, options, *_nets_of(fans, cross), attached, facts.net_of)
-    env, cross = _unseat_boxes(lanes, env, fans, cross, ends)
     columns, fans, cross = _split_cycles(lanes, env, fans, cross)
     order = tuple(sorted(drawn, key=natural_key))
     return FlowGraph(
@@ -111,7 +110,7 @@ def build_flow(problem: PlacementProblem, options: Options) -> FlowGraph:
         _tagged(cross, problem),
         tuple(BiasedEnd(s.id, p.id, p.end_rank) for s in (drawn[i] for i in order) for p in s.pins if p.end_bias),
         order,
-        (*cell_findings(drawn, elems, columns), *notes, *tagged),
+        (*cell_findings(drawn, elems, columns), *tagged),
         frozenset(frozenset((a.sym, b.sym)) for a, b in joins),
     )
 
@@ -122,7 +121,7 @@ def _tagged(cross: tuple[CrossLink, ...], problem: PlacementProblem) -> tuple[Cr
     The lost link is not `tagged`: the cut plans its pairs from `Net.tagged`, and a link's wire joins only the ends the cut's ink joins
     (layout-0634); only an across-body link is a tag pair never routed (layout-0440).
     """
-    lost = [(n.id, frozenset(t)) for n in problem.nets for t in n.tagged]
+    lost = tagged_pairs(problem.nets)
     out: list[CrossLink] = []
     for c in cross:
         mine = [t for n, t in lost if n == c.net and t <= {a.pin for a in c.ends}]
@@ -147,7 +146,7 @@ def _laid(
     (ends, folds, tree), (options, chain_lanes) = parts, more
     paths = chains(links, facts.elems, _dealt(ends, folds, tree))
     oriented = orient_chains(paths, facts, together=options.bundle_direction)
-    lanes, slot, joins = lanes_of(source_first(oriented, tree, facts), facts.elems, facts.syms, options, _hubs_of(ends))
+    lanes, slot, joins = lanes_of(source_first(oriented, tree, facts), facts, options, _hubs_of(ends))
     joins = [(a, b) for a, b in joins if facts.net_of.get(a) in links]
     found = [*lanes, *_members((folds, tree), lanes, facts, options), *chain_lanes]
     hold_cells(found, tree)
@@ -206,27 +205,6 @@ def _hubs_of(ends: Mapping[str, tuple[NetEnd, ...]]) -> dict[PinRef, set[str]]:
                 if e.site != "through" and e.elem:
                     hubs.setdefault(e.pin, set()).update(through)
     return hubs
-
-
-def _unseat_boxes(
-    lanes: Sequence[LaneDraft],
-    env: ColumnEnv,
-    fans: tuple[Fan, ...],
-    cross: tuple[CrossLink, ...],
-    ends: Ends,
-) -> tuple[ColumnEnv, tuple[CrossLink, ...]]:
-    """A bundle's driver column that stands on a box a leg also stands on leaves the box (BUNDLE).
-
-    Its box-pin net is drawn as a cross-link wire, so the driver is not pinned to the box's node.
-    """
-    stand = {a.column for _, _, drivers in bundle_conflicts(_columns(lanes, env), fans) for a in drivers}
-    drop = {k: pin for k, pin in env.attached.items() if k[0] in stand}
-    if not drop:
-        return env, cross
-    nets = tuple(dict.fromkeys(env.net_of[pin] for pin in drop.values()))  # fans_of walks nets in the order given
-    links = tuple(cross_link(n, [e for e in ends[n] if e.site != "through"], lanes) for n in nets)
-    attached = {k: v for k, v in env.attached.items() if k not in drop}
-    return replace(env, attached=attached, cross_nets=env.cross_nets | set(nets)), cross + links
 
 
 def _split_cycles(

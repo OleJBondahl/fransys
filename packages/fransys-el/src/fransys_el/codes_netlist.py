@@ -1,13 +1,17 @@
 """The codes of the finished-drawing sweep over the drawn netlist (DRAWN-NETLIST, el-0052).
 
 Each starts as a WARNING with a falling stock per example (`tests/ratchets.toml`) and becomes an
-ERROR in the commit that brings its stock to 0: DRAWING_SHORTS_NETS is 0 on
+ERROR in the commit that brings its stock to 0: DRAWING_SHORTS_NODES is 0 on
 all seven builds.
 """
 
 from fransys_model.kernel import CodeInfo, Severity
 
 _REPORT = "No call clears this: send the smallest model that shows it. The message names the page."
+_REPORT_NAMED = (
+    "No call clears this: send the smallest model that shows it. The message names the page, its unit "
+    "or the top-level drawings, and the ports at the point or of its net."
+)
 
 FINDING_CODES: tuple[CodeInfo, ...] = (
     CodeInfo(
@@ -29,7 +33,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-wires",
     ),
     CodeInfo(
-        code="DRAWING_SHORTS_NETS",
+        code="DRAWING_SHORTS_NODES",
         severity=Severity.ERROR,
         stage="render",
         who="Fransys",
@@ -49,7 +53,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "A Fransys drawing defect: a drawn wire ends where no symbol port, junction dot, "
             "reference marker, other wire or joined bundle lane end stands."
         ),
-        fix=_REPORT,
+        fix=_REPORT_NAMED,
         page="findings-wires",
     ),
     CodeInfo(
@@ -67,7 +71,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
     ),
     CodeInfo(
         code="INK_WITHOUT_CONDUCTOR",
-        severity=Severity.WARNING,
+        severity=Severity.ERROR,
         stage="render",
         who="Fransys",
         cause=("Wires or dots join ports that no conductor joins: a run between two pins, or a dot over three or more (CONDUCTOR-INK)."),
@@ -98,16 +102,16 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="Fransys",
         cause="A where-text stands farther from the text before it than one line pitch, the distance the stack guarantees.",
-        fix="No call clears this: a Fransys layout limit, tracked in KI-1516.",
+        fix="No call clears this: a Fransys layout limit.",
         page="findings-render",
     ),
     CodeInfo(
-        code="TERMINAL_OFF_PAGE",
+        code="TERMINAL_BLOCK_OFF_PAGE",
         severity=Severity.WARNING,
         stage="render",
         who="Fransys",
         cause="A terminal's conductor ends at a pin drawn on a page of the terminal's set where no point of the terminal stands.",
-        fix="No call clears this: a Fransys layout limit, tracked in KI-647 (the terminal is drawn once and the far page carries a reference).",
+        fix="No call clears this: a Fransys layout limit (the terminal is drawn once and the far page carries a reference).",
         page="findings-render",
     ),
     CodeInfo(
@@ -143,8 +147,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="Fransys",
         cause=(
-            "A drawn text is not the one the model gives it: a pin marking, a tag, a contact table, "
-            "a where-text or a frame title that differs from its derived text."
+            "A drawn text is not the one the model gives it: a pin marking, a tag, a where-text or a frame title that differs from its derived text."
         ),
         fix=_REPORT,
         page="findings-render",
@@ -168,11 +171,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="consumer",
         cause=("Two unbonded nets of a cabinet print one rail identity (its flagged rail, else the cabinet plus the printed potential)."),
-        fix=(
-            "No call clears this: two nets of one supply print one name in a cabinet. For a supply name with no unique protective device "
-            "between them: put a fuse or breaker between them. For a ground: bond the nets, or declare each supply in its own unit, "
-            "so each prints its declaring unit's tag."
-        ),
+        fix="No call clears this: bond the nets, or give the rails or nets different names.",
         page="findings-wires",
     ),
     CodeInfo(
@@ -196,7 +195,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-wires",
     ),
     CodeInfo(
-        code="WIRE_OVER_PIN_TIP",
+        code="WIRE_OVER_TERMINAL_TIP",
         severity=Severity.ERROR,
         stage="render",
         who="Fransys",

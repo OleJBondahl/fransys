@@ -5,7 +5,7 @@ from typing import Any
 from fransys_layout.engines.overview.sheet_values import DiagramFacts
 from fransys_model.kernel import Id, value
 from fransys_model.layout import BoxKey, OverviewMode, OverviewRef
-from fransys_model.vocab.core import Unit
+from fransys_model.vocab import Unit
 
 Ident = Id[Any]  # a placer box ident made by `box_ident`, or a line carrier
 

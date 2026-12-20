@@ -8,12 +8,12 @@ import fransys as fr
 def test_dir_lists_each_pin() -> None:
     """`dir()` of a part-less device names each of its pins."""
     d = fr.design("demo_parts")
-    ext = d.device("E1", None, external=True, pins=("U", "V", "W"))
+    ext = d.device("E1", None, external=True, terminals=("U", "V", "W"))
     assert {"U", "V", "W"} <= set(dir(ext))
 
 
 def test_attribute_and_item_give_the_same_pin() -> None:
-    """`ext.U` and `ext["U"]` are the same Port, and the attribute can start a series."""
+    """`ext.U` and `ext["U"]` are the same Terminal, and the attribute can start a series."""
     d = fr.design("demo_parts")
-    ext = d.device("E1", None, external=True, pins=("U", "V", "W"))
+    ext = d.device("E1", None, external=True, terminals=("U", "V", "W"))
     assert ext.U is ext["U"]

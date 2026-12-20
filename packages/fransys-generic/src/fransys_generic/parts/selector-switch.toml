@@ -1,0 +1,13 @@
+schema = 2
+
+[part]
+description = "Selector switch, two positions, one make contact"
+category = "electromechanical"
+class_code = "S"
+operated_by = "turn"
+
+[[function]]
+name = "sw"
+kind = "switch"
+ports = [{ name = "13", role = "generic", side = "line" }, { name = "14", role = "generic", side = "load" }]
+links = [{ a = "13", b = "14", kind = "switched", rest = "open" }]

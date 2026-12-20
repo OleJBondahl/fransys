@@ -61,5 +61,5 @@ def test_two_contacts_declared_in_reverse_are_placed(tmp_path: Path) -> None:
 
 
 def test_two_contacts_with_their_commons_unwired_draw_no_wire_along_a_net_they_do_not_join(tmp_path: Path) -> None:
-    """KI-405: WIRE_MEETS_NET shows along Y1 today."""
-    assert "WIRE_MEETS_NET" not in _codes(2, tmp_path)
+    """KI-405: WIRE_MEETS_NODE shows along Y1 today."""
+    assert "WIRE_MEETS_NODE" not in _codes(2, tmp_path)

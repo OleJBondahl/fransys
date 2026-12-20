@@ -8,8 +8,8 @@ from fransys_model.vocab import (
     Document,
     Function,
     Item,
-    Net,
-    Port,
+    Node,
+    Terminal,
     Unit,
     UnitRelease,
 )
@@ -17,9 +17,9 @@ from fransys_model.vocab import (
 type UnitId = Id[Unit]
 type ItemId = Id[Item]
 type FunctionId = Id[Function]
-type PortId = Id[Port]
+type PortId = Id[Terminal]
 type DocumentId = Id[Document]
-type NetId = Id[Net]
+type NetId = Id[Node]
 type ConductorId = Id[Conductor]
 type AspectNodeId = Id[AspectNode]
 type UnitReleaseId = Id[UnitRelease]

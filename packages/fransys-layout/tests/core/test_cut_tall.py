@@ -56,7 +56,7 @@ def test_a_cut_between_cells_with_no_shared_net_is_refused_not_tagged_with_an_em
             _wires(col, 0, 1, apart)
 
 
-@pytest.mark.rule("ROW-WRAP")
+@pytest.mark.rule("REFERENCE-PAIR")
 def test_a_width_cut_joined_column_gives_each_parted_joint_a_tag_pair_on_its_net() -> None:
     """KI-1605: seven lanes joined head to head, cut into four pieces; each joint across a cut is a TAG pair on its net, not an open end."""
     ids = [f"k{i}" for i in range(7)]

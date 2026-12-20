@@ -6,7 +6,7 @@ Its pins are both the line and the load ends, so a pin stands at any position of
 from typing import TYPE_CHECKING, override
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port
+from fransys_author.handles import Terminal
 from fransys_author.surface._fixed import take
 from fransys_author.surface._handles import Fn
 from fransys_author.surface._pairing import End, Ends, SeriesElement
@@ -22,7 +22,7 @@ class PinTuple(SeriesElement):
     Does not read a pin's side: each pin stands as both the line and the load end.
     """
 
-    def __init__(self, pins: tuple[Port, ...]) -> None:
+    def __init__(self, pins: tuple[Terminal, ...]) -> None:
         """Hold `pins`; `pin_tuple` makes these."""
         self._pins = pins
 
@@ -42,7 +42,7 @@ class PinTuple(SeriesElement):
 
 def is_lone_pin(element: object) -> bool:
     """Whether `element` is one pin of a function (a terminal's `.inner` or `.outer` is not)."""
-    return isinstance(element, Port) and element._terminal is None
+    return isinstance(element, Terminal) and element._terminal is None
 
 
 def is_mixed_tuple(element: object) -> bool:
@@ -56,10 +56,10 @@ def is_mixed_tuple(element: object) -> bool:
 
 def is_pin_tuple(element: object) -> bool:
     """Whether `element` is a non-empty tuple whose items are all pins (no terminal among them)."""
-    return isinstance(element, tuple) and bool(element) and all(isinstance(item, Port) for item in element)
+    return isinstance(element, tuple) and bool(element) and all(isinstance(item, Terminal) for item in element)
 
 
-def pin_tuple(element: tuple[Port, ...]) -> PinTuple:
+def pin_tuple(element: tuple[Terminal, ...]) -> PinTuple:
     """`element` as a series element; a pin written twice raises, since it would take two poles."""
     if not any(pin._terminal for pin in element):
         _one_device(element)
@@ -70,7 +70,7 @@ def pin_tuple(element: tuple[Port, ...]) -> PinTuple:
     return PinTuple(element)
 
 
-def _one_device(pins: tuple[Port, ...]) -> None:
+def _one_device(pins: tuple[Terminal, ...]) -> None:
     """Raise when `pins` are on more than one device: a tuple spans the functions of one."""
     owners = {pin.key[0] for pin in pins}
     if len(owners) > 1:

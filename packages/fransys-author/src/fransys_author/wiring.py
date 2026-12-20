@@ -19,7 +19,7 @@ from ._decimal import as_decimal
 from ._keys import scoped, sorted_pair, spliced
 from ._origin import caller_origin
 from .errors import AuthorError
-lazy from .handles import Port, as_port
+lazy from .handles import Terminal, as_port
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 _MINIMUM_RUN_POINTS = 2
 
 
-def _wire_conductor(prefix: AuthoringKey, a: Port, b: Port, n: int | None, block: Id[AspectNode] | None) -> Conductor:
+def _wire_conductor(prefix: AuthoringKey, a: Terminal, b: Terminal, n: int | None, block: Id[AspectNode] | None) -> Conductor:
     """The `wire` conductor between `a` and `b`, keyed by its ports; a parallel one needs `n=2`."""
     ends = sorted_pair(a.key, b.key)
     key = scoped(prefix, "wire", spliced(ends[0]), spliced(ends[1]))
@@ -50,8 +50,8 @@ class WireHints:
 
     def __call__(  # noqa: PLR0913 -- the two ports and the hint's table, size, n and label [public keyword API kept, decision 0444]
         self,
-        a: Port,
-        b: Port,
+        a: Terminal,
+        b: Terminal,
         *,
         rows: Mapping[str, tuple[str, Decimal | None]],
         size: Decimal | None,
@@ -89,8 +89,8 @@ class Wiring:
 
     def __call__(  # noqa: PLR0913 -- the two ports and four per-wire overrides [public keyword API kept, decision 0444]
         self,
-        a: Port,
-        b: Port,
+        a: Terminal,
+        b: Terminal,
         *,
         n: int | None = None,
         colour: str | None = None,
@@ -116,7 +116,7 @@ class Wiring:
 
     def run(
         self,
-        *ports: Port,
+        *ports: Terminal,
         n: int | None = None,
         colour: str | None = None,
         cross_section: str | Decimal | None = None,
@@ -143,7 +143,7 @@ class LinkScope:
 
     __slots__ = ()
 
-    def link(self: Scope, a: Port, b: Port, *, kind: str) -> None:
+    def link(self: Scope, a: Terminal, b: Terminal, *, kind: str) -> None:
         """A link (`mount` or `bus`): closes its net, never a wire (author-0012)."""
         if kind not in _LINK_KINDS:
             msg = f"{kind!r} is not a valid link kind; valid: {', '.join(_LINK_KINDS)}"

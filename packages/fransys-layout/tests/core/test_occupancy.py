@@ -3,6 +3,7 @@
 import pytest
 
 from fransys_layout.core import Box
+from fransys_layout.core.clearance import KeepKind, room
 from fransys_layout.core.occupancy import Occupancy, cells_between
 from fransys_layout.core.outputs import Gap
 
@@ -103,7 +104,7 @@ def test_unmarking_a_wire_leaves_the_nets_other_wire_and_the_pin_ends(grid: Occu
 
 def test_a_box_is_closed_on_its_far_edge_as_clearance_counts_it(grid: Occupancy) -> None:
     """R535 R-C: a wire along the far edge is blocked, one cell outside is free; one predicate."""
-    from fransys_layout.core.clearance import Keep, clear
+    from fransys_layout.core.clearance import Keep
 
     box = Box(16, 8, 16, 8)  # edges on grid lines: x 16..32, y 8..16
     grid.mark_box(box, edge="closed")
@@ -112,11 +113,11 @@ def test_a_box_is_closed_on_its_far_edge_as_clearance_counts_it(grid: Occupancy)
     assert grid.blocked((2, 1), "h", "n"), "near edge"
     assert not grid.blocked((5, 1), "h", "n"), "one cell outside"
     assert not grid.blocked((2, 3), "h", "n"), "one cell outside"
-    keep = [Keep("", box, "footprint", "o")]
+    keep = [Keep("", box, KeepKind.FOOTPRINT, "o")]
     for i in range(12):
         for j in range(8):
             point = Box(i * STEP, j * STEP, 0, 0)
-            if clear(point, keep, {}):
+            if room(point, keep):
                 assert (i, j) in grid.hard, (i, j)
 
 
@@ -207,3 +208,17 @@ def test_one_probe_reads_what_the_separate_questions_answer(crossed: Occupancy) 
     assert crossed.probe((2, 2), "h", "n")[:4] == (True, 0, 2, 1)
     assert crossed.probe((9, 5), "h", "n") == crossed.probe((9, 6), "v", "x")
     assert not any(crossed.probe((9, 5), "h", "n"))
+
+
+def test_own_is_the_net_whose_wire_is_in_the_cell_and_foreign_the_others(crossed: Occupancy) -> None:
+    assert crossed.own((2, 2), "x")
+    assert not crossed.own((2, 2), "y")
+    assert not crossed.own((5, 5), "x")
+    assert crossed.foreign((2, 2), "y")
+
+
+def test_labelled_holds_a_texts_interior_cells_only(grid: Occupancy) -> None:
+    """R4169.1, layout-0654: the far edge is hard for every wire but is no label cell, so an anchor run along it stays no label hit."""
+    grid.mark_text(Box(16, 8, 16, 8))
+    assert (4, 1) in grid.hard
+    assert grid.labelled == {(2, 1), (3, 1)}

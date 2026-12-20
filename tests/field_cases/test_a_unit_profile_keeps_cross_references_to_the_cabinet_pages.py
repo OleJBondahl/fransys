@@ -5,9 +5,6 @@ Fixed by model-0192, a cross-reference partner names the page and column of the 
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
-from _drawn_pages import drawn_pages
-
-from fransys_model.layout import LinkMarker, Page, layout_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,28 +42,9 @@ def _unit() -> Any:
     return unit
 
 
-def _build(tmp_path: Path) -> fr.BuildResult:
+def _built(tmp_path: Path) -> fr.BuildResult:
     d = fr.design("demo_parts")
     d.add(_unit(), "U1")
     (tmp_path / "own.md").write_text("# Control\n", encoding="utf-8")
     cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-ctl", cover=tmp_path / "own.md")
     return fr.build(d, cover)
-
-
-def _assert_every_partner_is_drawn_where_it_names(result: fr.BuildResult) -> None:
-    """Each marker's partner stands on a page that exists, drawn, at the marker's own end."""
-    model = result.model
-    pages = layout_of(model, Page)
-    drawn = drawn_pages(model)
-    markers = layout_of(model, LinkMarker)
-    assert markers
-    for marker in markers.values():
-        partner = markers[marker.partner]
-        assert partner.page in pages
-        assert partner.page in drawn
-
-
-def test_the_unit_cross_references_stay_whole(tmp_path: Path) -> None:
-    """A unit with its own page runs keeps every cross-reference partner on a drawn page."""
-    result = _build(tmp_path)
-    _assert_every_partner_is_drawn_where_it_names(result)

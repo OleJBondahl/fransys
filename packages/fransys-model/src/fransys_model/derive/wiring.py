@@ -8,16 +8,19 @@ Results are `tuple`s (or one `frozendict`), sorted by an explicit key so inserti
 
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.kernel import Id, Model, UnionFind
-from fransys_model.vocab.enums import PortBoundary
+from fransys_model.vocab.enums import TerminalBoundary
 from fransys_model.vocab.facets.terminal import TerminalFacet
-from fransys_model.vocab.tables import conductors, facets_of, items
+from fransys_model.vocab.roles import LINK_ROLES
+from fransys_model.vocab.tables import conductors, facets_of, internal_links, items, terminals
 lazy from fransys_model.vocab.aspects import AspectNode
-lazy from fransys_model.vocab.core import Item, Port, Unit
+lazy from fransys_model.vocab.connectivity import Conductor
+lazy from fransys_model.vocab.core import Item, Terminal, Unit
 
 from .designation import unit_list_context
 from .facts.children import child_items
 from .facts.closure import physical_nets
 from .facts.conductor_facts import is_bridge
+from .facts.part_pins import link_kind
 from .facts.roles import port_boundary
 from .far_ends import far_ends
 from .indexes import build_indexes
@@ -30,6 +33,7 @@ from .texts.context import PrintContext
 from .texts.terminal_text import terminal_text
 
 _GROUP_TERMINALS = 2  # a group needs two terminals
+_SIDES = (TerminalBoundary.INTERNAL, TerminalBoundary.EXTERNAL)
 
 
 def _bridged_runs(model: Model, rows: list[Id[Item]]) -> dict[Id[Item], int]:
@@ -62,7 +66,7 @@ def _bridge_sets(model: Model, rows: list[Id[Item]]) -> UnionFind[Id[Item]]:
     return sets
 
 
-def _near_ports(model: Model, terminal: Id[Item], role: PortBoundary) -> set[Id[Port]]:
+def _near_ports(model: Model, terminal: Id[Item], role: TerminalBoundary) -> set[Id[Terminal]]:
     """`terminal`'s ports of `role`."""
     idx = build_indexes(model)
     return {
@@ -79,6 +83,7 @@ def terminal_rows(
     *,
     unit: Id[Unit] | None = None,
     context: Id[AspectNode] | None = None,
+    design: bool = False,
 ) -> tuple[TerminalRow, ...]:
     """One `TerminalRow` per terminal of `strip`, or of every strip of the scope with `strip=None`.
 
@@ -90,61 +95,57 @@ def terminal_rows(
         strip: The terminal strip item whose rows are built; `None` is every strip of the scope.
         unit: The unit whose own document prints the list, keyword-only; `None` for none.
         context: The location node the list prints for, keyword-only; ignored once `unit` has one.
+        design: True for a unit design set: an end outside `unit` prints empty (`end_outside_nested_unit`).
 
     Raises:
         SchemaError: `strip` is not an item of `model`, or a far end's item has no designation.
     """
     if strip is None:
         strips = terminal_strips(model) if unit is None else unit_strips(model, unit)
-        return tuple(row for each in strips for row in terminal_rows(model, each, unit=unit, context=scope_context(model, each, unit, context)))
+        scoped = ((each, scope_context(model, each, unit, context)) for each in strips)
+        return tuple(row for each, where in scoped for row in terminal_rows(model, each, unit=unit, context=where, design=design))
     require(items(model).get(strip), "item", strip)
-    context = unit_list_context(model, unit, context)
-    idx = build_indexes(model)
+    ctx = PrintContext(reading=unit, location=unit_list_context(model, unit, context), design=design)
     facets = {facet.subject: facet for facet in facets_of(model, TerminalFacet).values()}
     children = list(terminals_in_order(model, {child: facets[child] for child in child_items(model, strip) if child in facets}))
     groups = _bridged_runs(model, children)
-    rows = []
-    for child in children:
-        by_role = conductors_by_role(model, idx, child)
-        ends = {
-            role: far_ends(
-                model,
-                _near_ports(model, child, role),
-                tuple(c for c in by_role.get(role, ()) if not is_bridge(model, c)),
-                unit=unit,
-                context=context,
-            )
-            for role in (PortBoundary.INTERNAL, PortBoundary.EXTERNAL)
-        }
-        internal, internal_ends = ends[PortBoundary.INTERNAL]
-        external, external_ends = ends[PortBoundary.EXTERNAL]
-        rows.append(
-            TerminalRow(
-                terminal=child,
-                designation=terminal_text(model, child, PrintContext(reading=unit)),
-                group=facets[child].group,
-                index=facets[child].index,
-                internal=internal,
-                external=external,
-                internal_ends=(
-                    *internal_ends,
-                    *open_ends_at(model, child, PortBoundary.INTERNAL, unit=unit),
-                ),
-                external_ends=(
-                    *external_ends,
-                    *open_ends_at(model, child, PortBoundary.EXTERNAL, unit=unit),
-                ),
-                bridged_run=groups.get(child),
-            )
-        )
-    return tuple(rows)
+    return tuple(_terminal_row(model, facets[child], groups.get(child), ctx) for child in children)
 
 
-def unconnected_ports(model: Model) -> tuple[Id[Port], ...]:
+def _role_ends(model: Model, terminal: Id[Item], role: TerminalBoundary, ctx: PrintContext) -> tuple[tuple[Id[Conductor], ...], tuple[str, ...]]:
+    """The landed conductors and the far-end texts on `role`'s side of `terminal`, open core ends included."""
+    by_role = conductors_by_role(model, build_indexes(model), terminal)
+    wired = tuple(c for c in by_role.get(role, ()) if not is_bridge(model, c))
+    landed, ends = far_ends(model, _near_ports(model, terminal, role), wired, ctx)
+    return landed, (*ends, *open_ends_at(model, terminal, role, unit=ctx.reading))
+
+
+def _terminal_row(model: Model, facet: TerminalFacet, bridged_run: int | None, ctx: PrintContext) -> TerminalRow:
+    """The `TerminalRow` of the terminal `facet` describes."""
+    terminal = facet.subject
+    own = {terminals(model)[port].template for role in _SIDES for port in _near_ports(model, terminal, role)}
+    internal, internal_ends = _role_ends(model, terminal, TerminalBoundary.INTERNAL, ctx)
+    external, external_ends = _role_ends(model, terminal, TerminalBoundary.EXTERNAL, ctx)
+    kind = link_kind(internal_links(model).values(), own)
+    return TerminalRow(
+        terminal=terminal,
+        designation=terminal_text(model, terminal, PrintContext(reading=ctx.reading)),
+        group=facet.group,
+        index=facet.index,
+        internal=internal,
+        external=external,
+        internal_ends=internal_ends,
+        external_ends=external_ends,
+        bridged_run=bridged_run,
+        feed_through=kind is not None and LINK_ROLES[kind].joins_net,
+    )
+
+
+def unconnected_ports(model: Model) -> tuple[Id[Terminal], ...]:
     """Every port whose physical net is a singleton, in id order (`physical_nets` is sorted).
 
     A conductor, a `conductive` link or a `Mate` reaching a port connects it; a declared
-    `Net` does not, deliberately unlike `FUNCTION_HALF_CONNECTED`, which is about authoring intent.
+    `Node` does not, deliberately unlike `FUNCTION_HALF_CONNECTED`, which is about authoring intent.
 
     Args:
         model: The model to read.

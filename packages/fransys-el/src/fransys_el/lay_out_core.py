@@ -3,11 +3,11 @@
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from fransys_layout.core import CoreError, PinRef, solve
+from fransys_layout.core import CoreError, PinRef, solve, stub_bundles
 
 from .draw_layout import alone_of, finish_drawings
 from .draw_outlines import outline_titles
-from .draw_write import ORIGIN, write_layout_drawn
+from .draw_write import write_layout_drawn
 from .drawn_ids import core_symbol_id
 from .drawn_netlist import drawn_netlist, with_lines
 from .drawn_sweep import drawing_sweep
@@ -16,6 +16,7 @@ from .placement_env import make_env
 from .placement_joins import node_joins
 from .placement_kit import ProblemError, refuse
 from .placement_markers import facing_views, marker_boxes_value, tag_boxes_value
+from .placement_nets import wired_ends
 from .placement_options import options
 from .placement_syms import strip_tags
 from .restrict import restriction
@@ -110,7 +111,7 @@ def _one_set(
     """
     part = cuts.problem
     pins = [PinRef(s.id, p.id) for s in part.symbols for p in s.pins]
-    boxes, lines, table = marker_boxes_value(run.model, run.kit, (scope.of_unit, run.library), pins)
+    boxes, lines, table = marker_boxes_value(run.model, run.kit, (scope.of_unit, run.library), pins, stub_bundles(part))
     turned = facing_views()
     base = replace(run.chosen, untitled=scope.copies, marker_vertical=turned)
     sized = _with_tags(replace(base, marker_boxes=boxes, stub_lines=lines, stub_table=table), run, scope, part)
@@ -138,11 +139,11 @@ def _lay_out(run: _Run) -> tuple[Model, tuple[Finding, ...], Mapping[PinRef, str
     if problem.symbols and not scopes:
         refuse("the kit", "has no function for the problem's symbols: pass the build's kit")
     bare, lines, tags = bare_pins(model, kit), cut_lines(model, kit), strip_tags(make_env(model, kit, run.conventions, run.library))
-    joins = node_joins(kit, run.library)
+    joins, wired = node_joins(kit, run.library), wired_ends(run.model)
     found: list[Finding] = []  # model becomes the laid model set by set
     for number, scope in enumerate(scopes, 1):
         cuts = restriction(
-            problem, scope, bare, lines, scopes, options=run.conventions.options, tags=tags, pieces=piece_names(run.model, kit, scope, joins)
+            problem, scope, bare, lines, scopes, options=run.conventions.options, tags=tags, pieces=piece_names(run.model, kit, scope, joins, wired)
         )
         try:
             model, more = _one_set(run, model, cuts, scope, number)
@@ -169,19 +170,25 @@ def lay_out_drawn(
     The drawings come straight from the layouts (F7).
     """
     sink = _Sink({}, [], [], [], set(), {}, set())
-    run = _Run(model, problem, kit, options(conventions, library), conventions, library, sink)
+    chosen = options(conventions, library, {frame: title for frame, (_, title) in frame_titles(model, kit).items()})
+    run = _Run(model, problem, kit, chosen, conventions, library, sink)
     laid, found, lines = _lay_out(run)
-    drawings = finish_drawings(laid, sink.drawn, sink.markers, ORIGIN, library)
+    drawings = finish_drawings(laid, sink.drawn, sink.markers, library, conventions.tints)
     drawings = place_texts(laid, kit, library, drawings)
     checked = {k: v for k, v in drawings.items() if k not in sink.refused_pages}
     net = with_lines(drawn_netlist(laid, kit, checked, sink.markers, library), laid, kit, lines)
-    net.texted.update(where_joined(laid, net))
-    net.named.update(where_named(laid, net))
-    net.alone.update(sink.alone)
-    net.titles.update(sink.titles)
-    net.skipped.update(skipped_ports(laid, kit, sink.failed))
+    net = replace(
+        net,
+        texted=frozenset(where_joined(laid, net)),
+        named=frozenset(where_named(laid, net)),
+        alone=frozenset(sink.alone),
+        titles=frozendict(sink.titles),
+        skipped=frozenset(skipped_ports(laid, kit, sink.failed)),
+    )
     unread = (
-        (read_incomplete_finding(tuple(k for k in drawings if k in sink.refused_pages), net.skipped),) if sink.failed or sink.refused_pages else ()
+        (read_incomplete_finding(laid, tuple(k for k in drawings if k in sink.refused_pages), net.skipped),)
+        if sink.failed or sink.refused_pages
+        else ()
     )
     return (
         laid,

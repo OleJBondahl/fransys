@@ -7,12 +7,13 @@ component (CLAUDE.md).
 from dataclasses import replace
 from typing import Any
 
-from fransys_model.elecdef import LinkKind
+from fransys_model.elecdef import ConductorMark, LinkKind
 from fransys_model.kernel import Draft, Id, Model, Origin, Record, freeze, make_id
-from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary
+from fransys_model.refdef import level_of
+from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, NetClass, PartCategory, TerminalBoundary
 from fransys_model.vocab.aspects import AspectNode, Placement
-from fransys_model.vocab.connectivity import Conductor, Mate, Net, RailGroup
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.vocab.connectivity import Conductor, Mate, Node, RailGroup
+from fransys_model.vocab.core import Function, Item, Terminal
 from fransys_model.vocab.instantiate import PartBundle
 from fransys_model.vocab.project import Project
 from fransys_model.vocab.templates import (
@@ -20,7 +21,7 @@ from fransys_model.vocab.templates import (
     InternalLink,
     Part,
     PartLibrary,
-    PortTemplate,
+    TerminalTemplate,
 )
 
 
@@ -62,9 +63,9 @@ def relay_part_bundle() -> PartBundle:
         kind=FunctionKind.CONTACT_CHANGEOVER,
     )
 
-    def port(function: FunctionTemplate, name: str, role: PortBoundary = PortBoundary.GENERIC) -> PortTemplate:
+    def port(function: FunctionTemplate, name: str, role: TerminalBoundary = TerminalBoundary.GENERIC) -> TerminalTemplate:
         key = (*function.key, "port", name)
-        return PortTemplate(id=make_id(PortTemplate, key), key=key, function=function.id, name=name, boundary=role)
+        return TerminalTemplate(id=make_id(TerminalTemplate, key), key=key, function=function.id, name=name, boundary=role)
 
     a1, a2 = port(coil, "A1"), port(coil, "A2")
     p13, p14 = port(no_1, "13"), port(no_1, "14")
@@ -118,15 +119,15 @@ def core_model() -> Model:
     relay = _key(Item, "plant", "k1")
     coil = _key(Function, "plant", "k1", "fn", "coil")
     a1, a2 = bundle.port_templates[0], bundle.port_templates[1]
-    port_a1 = _key(Port, "plant", "k1", "coil", "a1")
-    port_a2 = _key(Port, "plant", "k1", "coil", "a2")
+    port_a1 = _key(Terminal, "plant", "k1", "coil", "a1")
+    port_a2 = _key(Terminal, "plant", "k1", "coil", "a2")
     housing = _key(Item, "plant", "housing")
     board = _key(Item, "plant", "board")
     housing_j1 = _key(Function, "plant", "housing", "j1")
     board_j1 = _key(Function, "plant", "board", "j1")
-    housing_pin = _key(Port, "plant", "housing", "j1", "1")
+    housing_pin = _key(Terminal, "plant", "housing", "j1", "1")
     location = _key(AspectNode, "plant", "c1")
-    net = _key(Net, "plant", "24v")
+    net = _key(Node, "plant", "24v")
     library = PartLibrary(
         id=_key(PartLibrary, "part_library", "invented-parts"),
         key=("part_library", "invented-parts"),
@@ -145,7 +146,7 @@ def core_model() -> Model:
             part=bundle.part.id,
             parent=None,
             position=None,
-            tag="-K1",
+            tag=level_of(Aspect.PRODUCT, "K1"),
             description="Invented relay",
         ),
         Item(
@@ -164,7 +165,7 @@ def core_model() -> Model:
             part=None,
             parent=None,
             position=None,
-            tag="A1",
+            tag=level_of(Aspect.PRODUCT, "A1"),
             description="Invented board",
         ),
         Function(
@@ -191,31 +192,31 @@ def core_model() -> Model:
             name="J1",
             kind=FunctionKind.CONNECTOR,
         ),
-        Port(
+        Terminal(
             id=port_a1,
             key=("plant", "k1", "coil", "a1"),
             function=coil,
             template=a1.id,
             name="A1",
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         ),
-        Port(
+        Terminal(
             id=port_a2,
             key=("plant", "k1", "coil", "a2"),
             function=coil,
             template=a2.id,
             name="A2",
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         ),
-        Port(
+        Terminal(
             id=housing_pin,
             key=("plant", "housing", "j1", "1"),
             function=housing_j1,
             template=None,
             name="1",
-            boundary=PortBoundary.EXTERNAL,
+            boundary=TerminalBoundary.EXTERNAL,
         ),
-        Net(
+        Node(
             id=net,
             key=("plant", "24v"),
             name="24V",
@@ -232,13 +233,13 @@ def core_model() -> Model:
             carrier=None,
         ),
         Mate(id=_key(Mate, "plant", "mate"), key=("plant", "mate"), a=housing_j1, b=board_j1),
-        RailGroup(id=_key(RailGroup, "plant", "rail"), key=("plant", "rail"), terminals=(board, housing)),
+        RailGroup(id=_key(RailGroup, "plant", "rail"), key=("plant", "rail"), terminals=(board, housing), mark=ConductorMark.L_PLUS, name="24V"),
         AspectNode(
             id=location,
             key=("plant", "c1"),
             aspect=Aspect.LOCATION,
             parent=None,
-            label="C1",
+            label=level_of(Aspect.LOCATION, "C1"),
             description="Invented enclosure",
         ),
         Placement(

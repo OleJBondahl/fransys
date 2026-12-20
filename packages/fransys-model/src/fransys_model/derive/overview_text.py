@@ -18,7 +18,7 @@ lazy from .rows_overview import FieldJoin, FoldLine, FoldStub, LocationLine, Stu
 
 
 def _count_text(kind: OverviewLinkKind, count: int) -> str:
-    """`x 3` for a wire or mate line that stands for several connections, else empty."""
+    """`x 3` for a wire line that stands for several connections, else empty."""
     return f"x {count}" if count > 1 and kind is not OverviewLinkKind.CABLE else ""
 
 
@@ -26,7 +26,7 @@ def overview_lifted_text(kind: OverviewLinkKind, carriers: Sequence[str], count:
     """The one text of a line for `count` connections carried by cables printed `carriers`.
 
     One carrier prints its designation, several print `x N` for N carriers, none print the count
-    text (`x 3` for a wire or mate line of three, else empty). Every level's lifted lines use it.
+    text (`x 3` for a wire line of three, else empty). Every level's lifted lines use it.
     """
     if not carriers:
         return _count_text(kind, count)

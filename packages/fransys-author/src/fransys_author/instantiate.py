@@ -1,15 +1,16 @@
 """Stamping an `Item`, its functions and ports from a `PartBundle` (author-0070; design/vocabulary.md 7)."""
 
 from fransys_model.kernel import AuthoringKey, Id, Record, make_id
-from fransys_model.vocab import Function, Item, PartBundle, Port, PortTemplate
+from fransys_model.vocab import Function, Item, PartBundle, Terminal, TerminalTemplate
+lazy from fransys_model.refdef import Level
 
 __all__ = ["instantiate"]
 
 
-def _port(function: Function, template: PortTemplate) -> Port:
+def _port(function: Function, template: TerminalTemplate) -> Terminal:
     key = (*function.key, "port", template.name)
-    return Port(
-        id=make_id(Port, key),
+    return Terminal(
+        id=make_id(Terminal, key),
         key=key,
         function=function.id,
         template=template.id,
@@ -26,13 +27,13 @@ def instantiate(  # noqa: PLR0913 -- exact signature fixed by this WP's contract
     bundle: PartBundle,
     item_key: AuthoringKey,
     *,
-    tag: str | None = None,
+    tag: Level | None = None,
     parent: Id[Item] | None = None,
     position: int | None = None,
     description: str = "",
     installed: bool = True,
 ) -> tuple[Record, ...]:
-    """Stamp one `Item`, a `Function` per function template and a `Port` per port template, in id order.
+    """Stamp one `Item`, a `Function` per function template and a `Terminal` per port template, in id order.
 
     Keys are `(*item_key, "fn", name)` and `(*function_key, "port", name)`; `tag` `None` leaves it to numbering.
     Raises `SchemaError` when `item_key` or a template name is not a valid key segment.

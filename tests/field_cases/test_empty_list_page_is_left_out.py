@@ -17,8 +17,8 @@ def _plant(d) -> None:
     with d.group("G", "Group"):
         psus = {tag: d.device(tag, "DEMO-PSU-24") for tag in ("T1", "T2")}
         module = d.device("U1", "DEMO-RED-2IN")
-    live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
-    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
+    live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.L_PLUS)
+    zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.M)
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     fr.series(module.out["+"], live[1].outer, wire=(BU, 0.5))
     fr.series(module.out["-"], zero[1].outer, wire=(BU, 0.5))

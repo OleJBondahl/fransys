@@ -7,18 +7,20 @@ of the grid never show. A wire ending in its own symbol's footprint is not a cro
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
-from fransys_layout.core import Box, PinRef, Size
-from fransys_layout.core.clearance import Keep, own_end
+from fransys_layout.core import Box, PinRef, Size, route_guard
+from fransys_layout.core.clearance import Keep, KeepKind, own_end
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.occupancy import Occupancy
 from fransys_layout.core.outputs import PinXY, Placed, Refused, Trunk, Wire
 from fransys_layout.core.route import route_page
 from fransys_layout.core.route_env import Drawn, Rise, hard_keeps, lost_key
 from fransys_layout.core.route_fixed import Fixed, fixed_page
-from fransys_layout.core.route_guard import _meets, _unfolded, guard
+from fransys_layout.core.route_guard import _meets, guard
+from fransys_layout.core.route_tree import _joined, on_segment
 
 from .route_fixtures import link_env
 from .test_route_guard_off_grid import X, _env_and_grid
@@ -49,7 +51,7 @@ def test_a_fixed_wire_through_a_foreign_footprint_is_rerouted() -> None:
 def _marker_env():
     env, grid, _ = _env_and_grid()
     marker = Box(300, 100, 48, 24)
-    env = replace(env, placed={}, obstacles=(Keep("", marker, "marker", "M"),))
+    env = replace(env, placed={}, obstacles=(Keep("", marker, KeepKind.MARKER, "M"),))
     grid.hard.clear()
     grid.mark_box(marker)
     return env, grid
@@ -76,7 +78,7 @@ def test_a_fixed_wire_through_a_marker_keep_is_returned_unchanged(kind, points) 
 def test_a_wire_ending_at_its_own_markers_port_is_unchanged_and_unflagged() -> None:
     """The marker sits in B's footprint; the wire ends at its port, in B's own box."""
     env, grid, _ = _env_and_grid()
-    marker = Keep("", Box(600, 100, 40, 24), "marker", "B", "n")
+    marker = Keep("", Box(600, 100, 40, 24), KeepKind.MARKER, "B", "n")
     env = replace(env, net_pins={"n": (PinRef("B", "1"),)}, obstacles=(marker,))
     wire = Wire("n", 1, ((496, 112), (620, 112)), "straight")
     assert own_end((620, 112), wire.points[-1])
@@ -105,7 +107,7 @@ def test_the_route_grid_closes_an_obstacle_and_a_footprint_on_the_far_edge() -> 
 
     env, _, (box_fp, _) = _env_and_grid()
     marker = Box(800, 96, 16, 16)  # x 800..816, y 96..112, edges on the 8 grid
-    env = replace(env, obstacles=(Keep("", marker, "marker", "M"),))
+    env = replace(env, obstacles=(Keep("", marker, KeepKind.MARKER, "M"),))
     grid = Occupancy(120, 40, 8)
     _mark_fixed(env, grid)
     assert grid.blocked((102, 12), "h", "n"), "marker far edge column"
@@ -160,11 +162,25 @@ def test_a_met_trunk_is_rerouted_as_one_tree_over_all_its_taps() -> None:
     """KI-731: the inner tap is not dropped; the first-to-last reroute left it on nothing."""
     env, grid, drawn = _trunk_of_three(wall=False)
     out = guard(env, grid, drawn)
-    joined = [w for w in out.wires if w.points[0] == (216, 136) and w.points[-1] != (216, 100)]
-    assert joined, [w.points for w in out.wires]
-    assert any((w.points[0], w.points[-1]) == ((200, 136), (400, 120)) for w in out.wires)
-    assert (400, 120) in [w.points[-1] for w in out.wires if w.kind == "drop"]  # no foot at (400, 136): the tree never runs back along a drop
+    drops = [w for w in out.wires if w.kind == "drop"]
+    assert [d.points for d in drops] == [((200, 100), (200, 120)), ((216, 100), (216, 120)), ((400, 100), (400, 120))]  # bare feet cut to the tree
+    (routed,) = (w for w in out.wires if w.kind == "routed")
+    assert routed.points == ((200, 120), (400, 120))  # the tree meets each drop and runs along none (R5136); the inner tap is on it
+    pins, ends = {(x, 100) for x in (200, 216, 400)}, [(w, p) for w in out.wires for p in (w.points[0], w.points[-1])]
+    held = [p for w, p in ends if p in pins or any(on_segment(p, a, b) for v in out.wires if v is not w for a, b in pairwise(v.points))]
+    assert len(held) == len(ends) == 8  # no DANGLING_WIRE_END: every end is on a pin or another wire of the net
     assert out.lost == ()
+
+
+@pytest.mark.parametrize(("first", "order"), [("trunk", ["trunk", "drop", "drop", "drop"]), ("drop", ["drop", "drop", "drop", "trunk"])])
+def test_the_guard_settles_the_kind_it_is_given_first(monkeypatch: pytest.MonkeyPatch, first: str, order: list[str]) -> None:
+    """The settle order is a value of the caller: trunks by default (R439), any kind named."""
+    env, grid, drawn = _trunk_of_three(wall=False)
+    seen: list[str] = []
+    real = route_guard._meets
+    monkeypatch.setattr(route_guard, "_meets", lambda e, g, w, *a: seen.append(w.kind) or real(e, g, w, *a))
+    guard(env, grid, drawn, first)
+    assert seen[: len(order)] == order
 
 
 def test_a_rerouted_tree_stays_on_a_foot_a_rise_is_aimed_at() -> None:
@@ -175,12 +191,10 @@ def test_a_rerouted_tree_stays_on_a_foot_a_rise_is_aimed_at() -> None:
     assert [w.points[-1] for w in out.wires if w.points[-1] == (400, 136)] == [(400, 136)] * 2  # the tree and the drop
 
 
-def test_a_tree_end_is_not_cut_past_a_point_another_tree_wire_ends_on() -> None:
-    """A further wire stands on the stretch that runs back along a drop: the cut stops at it, so its pin stays on the net."""
-    drop = Wire("n", 1, ((400, 100), (400, 136)), "drop")
-    tree = (Wire("n", 1, ((200, 112), (400, 112), (400, 136)), "routed"), Wire("n", 1, ((384, 128), (400, 128)), "routed"))
-    wires, shorter = _unfolded(tree, {0: drop})
-    assert wires[0].points[-1] == shorter[0].points[-1] == (400, 128)
+def test_a_tree_end_is_cut_where_it_meets_a_held_drop_not_along_it() -> None:
+    """The tree end that ran back along a drop stops where it meets the drop; the drop stays whole, so no pin loses its join (R5136)."""
+    drop = ((400, 100), (400, 136))
+    assert _joined(((200, 112), (400, 112), (400, 136)), [drop]) == ((200, 112), (400, 112))  # not (400, 128): the drop is not shortened
 
 
 def test_a_met_trunk_with_no_tree_hands_every_tap_to_the_reference_loop() -> None:
@@ -192,7 +206,7 @@ def test_a_met_trunk_with_no_tree_hands_every_tap_to_the_reference_loop() -> Non
     own = {"n": (PinRef("A", "p"), PinRef("B", "p")), "m": (PinRef("C", "p"),)}  # KI-947: a pin of another net is no end of this net
     assert guard(replace(env, net_pins=own), grid, drawn).lost == (Refused("n", (PinRef("A", "p"), PinRef("B", "p"))),)
     assert [f.code for f in guard(replace(env, net_pins={"n": ()}), grid, drawn).findings] == [
-        "WIRE_MEETS_NET"
+        "WIRE_MEETS_NODE"
     ] * 4  # none of its own left: one warning per stuck wire
 
 
@@ -285,11 +299,11 @@ def test_a_blocked_riser_on_a_zero_length_trunk_lane_removes_the_opposite_drop()
 def test_a_reroute_that_meets_the_keep_the_first_route_met_is_not_kept() -> None:
     """PIN-EXIT: A* never sees an anchor keep, so `_settle` checks its own output against the hard keeps."""
     env, grid = link_env({}, {}), Occupancy(40, 20, 8)
-    env = replace(env, obstacles=(Keep("", Box(96, 0, 16, 160), "anchor", "T"),))
+    env = replace(env, obstacles=(Keep("", Box(96, 0, 16, 160), KeepKind.ANCHOR, "T"),))
     wire = Wire("n", 1, ((16, 40), (200, 40)), "straight")
     drawn = guard(env, grid, Drawn(wires=(wire,)))
     assert drawn.wires == (wire,)
-    assert [f.code for f in drawn.findings] == ["WIRE_MEETS_NET"]
+    assert [f.code for f in drawn.findings] == ["WIRE_MEETS_NODE"]
 
 
 def _stand_env():
@@ -300,7 +314,7 @@ def _stand_env():
         "Q": Placed("Q", 1, 56, 160, "R0", q_fp, q_fp, (PinXY("p", 64, 160),)),
     }
     sides = {("B", "2", "R0"): "S", ("Q", "p", "R0"): "N"}
-    keep, lead = Keep("", Box(56, 56, 16, 16), "anchor", "B", "n", (64, 56)), Wire("B", 1, ((64, 40), (64, 56)), "straight")
+    keep, lead = Keep("", Box(56, 56, 16, 16), KeepKind.ANCHOR, "B", "n", (64, 56)), Wire("B", 1, ((64, 40), (64, 56)), "straight")
     env = replace(
         link_env({}, {}), placed=placed, sides=sides, obstacles=(keep,), anchor_leads=(lead,), net_pins={"n": (PinRef("B", "2"), PinRef("Q", "p"))}
     )

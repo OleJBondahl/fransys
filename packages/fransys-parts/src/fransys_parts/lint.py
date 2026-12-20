@@ -14,7 +14,7 @@ from fransys_model.refdef import Aspect, Designation, IssueCode, Level, check
 from fransys_model.vocab import SCHEME
 lazy from fransys_model.kernel import Finding
 
-from . import _cable_pairs, _connection, _fields, _lint_function, _ratings, _toml
+from . import _cable_pairs, _fields, _lint_function, _part_links, _ratings, _toml
 
 if TYPE_CHECKING:
     from ._toml import ParsedFile
@@ -24,7 +24,7 @@ SUPPORTED_SCHEMAS: frozenset[int] = frozenset({2})
 _OLD_SCHEMA = 1
 _FILE_NAME = re.compile(r"^[a-z0-9_-]+$")
 
-_PART_FILE_TABLES = frozenset({"part", "function", "supply", "footprint", "cable_product", "pcb", "rating", "block", "connection"})
+_PART_FILE_TABLES = frozenset({"part", "function", "supply", "footprint", "cable_product", "pcb", "rating", "block", "links"})
 
 
 def lint(root: Path) -> tuple[Finding, ...]:
@@ -110,13 +110,13 @@ def _check_part_file(parsed: ParsedFile, library_schema: int | None, seen_parts:
         _check_schema(data, path, library_schema),
         _check_part_section(data, part, path, part_line, seen_parts),
         _lint_function.check_functions(data, path, origins),
+        _part_links.check(data, path, origins),
         _check_supplies(data, path, origins),
         _check_footprint(data, path, origins),
         _check_cable_product_section(data, path, origins, category, part_line),
         _check_pcb_section(data, path, origins, category, part_line),
         _ratings.check_part_rating(data, path, origins),
         _ratings.check_part_block(data, path, origins),
-        _connection.check_part_connection(data, path, origins),
     )
     return [finding for group in groups for finding in group]
 
@@ -166,6 +166,8 @@ def _check_part_section(data: _toml.Table, part: object, path: str, part_line: i
     if type(part) is not dict:
         return findings
     findings.extend(_check_class_code(part.get("class_code"), path, part_line))
+    if ("mpn" in part) != ("manufacturer" in part):
+        findings.append(_toml.finding("FIELD_MISSING", path, part_line, "part has only one of 'mpn' and 'manufacturer'; give both, or neither"))
     findings.extend(_check_part_duplicate(part.get("manufacturer"), part.get("mpn"), path, part_line, seen))
     return findings
 
@@ -216,6 +218,20 @@ def _check_part_duplicate(manufacturer: object, mpn: object, path: str, line: in
     return [_toml.finding("PART_DUPLICATE", path, line, text)]
 
 
+def _check_supplier_duplicates(supplies: list[_toml.Table], mpn: object, path: str, origins: _toml.Origins) -> list[Finding]:
+    """One `SUPPLY_DUPLICATE` per `[[supply]]` whose `supplier` an earlier table of the part already names."""
+    findings: list[Finding] = []
+    seen: set[str] = set()
+    for index, supply in enumerate(supplies):
+        supplier = supply.get("supplier") if type(supply) is dict else None
+        if type(supplier) is str and supplier in seen:
+            text = f"part {mpn!r} has more than one [[supply]] of supplier {supplier!r}"
+            findings.append(_toml.finding("SUPPLY_DUPLICATE", path, _line(origins, ("supply", index)), text, subject=str(mpn), other=supplier))
+        if type(supplier) is str:
+            seen.add(supplier)
+    return findings
+
+
 def _check_supplies(data: _toml.Table, path: str, origins: _toml.Origins) -> list[Finding]:
     if "supply" not in data:
         return []
@@ -226,7 +242,8 @@ def _check_supplies(data: _toml.Table, path: str, origins: _toml.Origins) -> lis
     for index, supply in enumerate(supplies):
         line = _line(origins, ("supply", index))
         findings.extend(_fields.check_fields(supply, _fields.SUPPLY_FIELDS, path=path, line=line, table_name="supply"))
-    return findings
+    part = data.get("part")
+    return [*findings, *_check_supplier_duplicates(supplies, part.get("mpn") if type(part) is dict else "", path, origins)]
 
 
 def _check_footprint(data: _toml.Table, path: str, origins: _toml.Origins) -> list[Finding]:

@@ -1,41 +1,41 @@
 """Every finding code of `check_connectivity`, firing and not firing."""
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 from plant import Plant
 
 from fransys_model.checks.connectivity import (
     FUNCTION_HALF_CONNECTED,
-    NET_SHORTED,
-    NET_UNREALISED,
+    NODE_SHORTED,
+    NODE_UNREALISED,
     check_connectivity,
 )
 from fransys_model.derive import net_of
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import Finding, Id, Severity, make_id
-from fransys_model.vocab.connectivity import Net
+from fransys_model.vocab.connectivity import Node
 from fransys_model.vocab.enums import FunctionKind, NetClass
 from fransys_model.vocab.finding_ref import ref
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.core import Port
+    from fransys_model.vocab.core import Terminal
 
 
 def _of(plant: Plant, code: str) -> list[Finding]:
     return [f for f in check_connectivity(plant.model()) if f.code == code]
 
 
-# ---- NET_UNREALISED -----------------------------------------------------------------------
+# ---- NODE_UNREALISED -----------------------------------------------------------------------
 
 
 def _two_piece_net(net_class: NetClass) -> Plant:
     plant = Plant()
     a, b = plant.pin("a", "f", "1"), plant.pin("b", "f", "1")
     plant.add(
-        Net(
-            id=make_id(Net, ("n",)),
+        Node(
+            id=make_id(Node, ("n",)),
             key=("n",),
             name=None,
             net_class=net_class,
@@ -47,17 +47,17 @@ def _two_piece_net(net_class: NetClass) -> Plant:
 
 
 def test_a_pe_net_in_two_physical_nets_is_not_unrealised() -> None:
-    assert _of(_two_piece_net(NetClass.PE), NET_UNREALISED) == []
+    assert _of(_two_piece_net(NetClass.PE), NODE_UNREALISED) == []
 
 
 def test_a_non_pe_net_in_two_physical_nets_is_unrealised() -> None:
-    assert len(_of(_two_piece_net(NetClass.GENERIC), NET_UNREALISED)) == 1
+    assert len(_of(_two_piece_net(NetClass.GENERIC), NODE_UNREALISED)) == 1
 
 
 # ---- board realisation --------------------------------------------------------------------
 
 
-def _net_over(plant: Plant, *ports: Id[Port]) -> None:
+def _net_over(plant: Plant, *ports: Id[Terminal]) -> None:
     plant.net("n", ports)
 
 
@@ -69,7 +69,7 @@ def test_a_declared_net_joins_nothing_when_unwired() -> None:
     _net_over(plant, a, b)
     model = plant.model()
     assert net_of(model, a) != net_of(model, b)
-    assert len(_of(plant, NET_UNREALISED)) == 1
+    assert len(_of(plant, NODE_UNREALISED)) == 1
 
 
 @pytest.mark.rule("NET-DECLARED")
@@ -79,7 +79,7 @@ def test_a_declared_net_realised_by_a_wire_gives_no_finding() -> None:
     a, b = plant.pin("a", "f", "1"), plant.pin("b", "f", "1")
     _net_over(plant, a, b)
     plant.wire(a, b, key="w")
-    assert _of(plant, NET_UNREALISED) == []
+    assert _of(plant, NODE_UNREALISED) == []
 
 
 @pytest.mark.rule("NET-DECLARED")
@@ -92,7 +92,7 @@ def test_a_declared_net_realised_by_a_link_gives_no_finding() -> None:
     one = plant.port(function, "1", template=first.id)
     two = plant.port(function, "2", template=second.id)
     _net_over(plant, one, two)
-    assert _of(plant, NET_UNREALISED) == []
+    assert _of(plant, NODE_UNREALISED) == []
 
 
 @pytest.mark.rule("NET-DECLARED")
@@ -104,7 +104,7 @@ def test_a_declared_net_realised_by_a_board_gives_no_finding() -> None:
     a = plant.port(plant.function(plant.item("a", parent=board, unit=unit), "f"), "1")
     b = plant.port(plant.function(plant.item("b", parent=board, unit=unit), "f"), "1")
     _net_over(plant, a, b)
-    assert _of(plant, NET_UNREALISED) == []
+    assert _of(plant, NODE_UNREALISED) == []
 
 
 @pytest.mark.rule("NET-DECLARED")
@@ -114,21 +114,16 @@ def test_a_partly_wired_declared_net_still_warns() -> None:
     a, b, c = (plant.pin(name, "f", "1") for name in "abc")
     _net_over(plant, a, b, c)
     plant.wire(a, b, key="w")
-    assert len(_of(plant, NET_UNREALISED)) == 1
+    assert len(_of(plant, NODE_UNREALISED)) == 1
 
 
-# ---- NET_SHORTED and NET_POTENTIAL_CONFLICT -----------------------------------------------
-
-
-def _rails(plant: Plant) -> tuple[Any, ...]:
-    ports = [plant.pin(name, "f", "1") for name in "abcdef"]
-    return tuple(ports)
+# ---- NODE_SHORTED and NODE_POTENTIAL_CONFLICT -----------------------------------------------
 
 
 # ---- FUNCTION_HALF_CONNECTED --------------------------------------------------------------
 
 
-def _two_port(plant: Plant, key: str, kind: FunctionKind) -> tuple[Id[Port], Id[Port]]:
+def _two_port(plant: Plant, key: str, kind: FunctionKind) -> tuple[Id[Terminal], Id[Terminal]]:
     function = plant.function(plant.item(key), "f", kind=kind)
     return plant.port(function, "A1"), plant.port(function, "A2")
 
@@ -147,7 +142,7 @@ def test_a_coil_wired_at_one_port_names_the_open_port() -> None:
     (finding,) = _of(plant, FUNCTION_HALF_CONNECTED)
     assert finding.severity is Severity.ERROR
     assert finding.subjects == (a2,)
-    assert finding.message.endswith(f"open at {ref(ports(plant.model())[a2])}")
+    assert finding.message.endswith(f"open at {ref(terminals(plant.model())[a2])}")
 
 
 def test_a_terminal_wired_at_one_port_gives_no_finding() -> None:
@@ -190,14 +185,26 @@ def _wired_pair(name_a: str | None, name_b: str | None) -> Plant:
 
 
 def test_two_unnamed_declared_nets_joined_are_still_shorted() -> None:
-    assert len(_of(_wired_pair(None, None), NET_SHORTED)) == 1
-    assert len(_of(_wired_pair("BUS", None), NET_SHORTED)) == 1
+    assert len(_of(_wired_pair(None, None), NODE_SHORTED)) == 1
+    assert len(_of(_wired_pair("BUS", None), NODE_SHORTED)) == 1
 
 
 def test_two_differently_named_supplies_on_one_physical_net_are_shorted_naming_both() -> None:
-    """R1973: a printed name is never dropped; two names on one physical net are NET_SHORTED, one shared name is one intent."""
-    (found,) = _of(_wired_pair("24V", "P24"), NET_SHORTED)
+    """R1973: a printed name is never dropped; two names on one physical net are NODE_SHORTED, one shared name is one intent."""
+    (found,) = _of(_wired_pair("24V", "P24"), NODE_SHORTED)
     assert found.severity is Severity.ERROR
     assert "24V" in found.message
     assert "P24" in found.message
-    assert _of(_wired_pair("24V", "24V"), NET_SHORTED) == []
+    assert _of(_wired_pair("24V", "24V"), NODE_SHORTED) == []
+
+
+def test_a_bond_to_pe_is_no_short_but_two_live_nets_with_pe_still_are() -> None:
+    plant = Plant()
+    a, b, c, d, e, f = (plant.pin(name, "f", "1") for name in "abcdef")
+    plant.net("n", (a, b), name="N")
+    plant.net("pe", (c, d), name="PE", net_class=NetClass.PE)
+    plant.wire(a, c, key="bond")
+    assert _of(plant, NODE_SHORTED) == []
+    plant.net("l", (e, f), name="L1")
+    plant.wire(a, e, key="meet")
+    assert len(_of(plant, NODE_SHORTED)) == 1

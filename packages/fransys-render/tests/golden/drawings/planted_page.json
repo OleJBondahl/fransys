@@ -17,8 +17,10 @@
  ],
  "symbols": [
   {
+   "data": [],
    "id": "s1",
    "key": "break-contact",
+   "kind": "",
    "leads": [],
    "muted": false,
    "n": 1,
@@ -39,13 +41,16 @@
    "stretch": [],
    "texts": [],
    "tint": null,
+   "title": "",
    "turn": false,
    "x": 80,
    "y": 16
   },
   {
+   "data": [],
    "id": "s2",
    "key": "card",
+   "kind": "",
    "leads": [
     "c1",
     "c2"
@@ -78,6 +83,7 @@
    ],
    "texts": [],
    "tint": null,
+   "title": "",
    "turn": false,
    "x": 160,
    "y": 16
@@ -86,7 +92,9 @@
  "texts": [],
  "wires": [
   {
+   "data": [],
    "id": "w1",
+   "kind": "",
    "lanes": 1,
    "net": "",
    "points": [
@@ -103,7 +111,8 @@
      48
     ]
    ],
-   "style": "wire"
+   "style": "wire",
+   "title": ""
   }
  ]
 }

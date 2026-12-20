@@ -152,7 +152,7 @@ def lamp_beside_coil() -> PlacementProblem:
 
 
 def _cells_per_column(problem: PlacementProblem) -> list[list[tuple[str, str, str | None, str | None]]]:
-    opts = core_options(flip_turn="R180", tag_stagger=True, label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W"))
+    opts = core_options(flip_turn="R180", label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W"))
     flow = build_flow(problem, opts)
     return [[(c.sym, c.orient, c.top_pin, c.bottom_pin) for lane in column.lanes for c in lane.cells] for column in flow.columns]
 
@@ -181,4 +181,7 @@ def test_a_three_pole_device_stands_in_three_lanes_of_one_column() -> None:
 
 def test_solve_of_the_lamp_beside_its_coil_raises_nothing() -> None:
     """KI-215 RT-LIFT: the router lifts a wire it never marked (KeyError in occupancy.unmark_wire)."""
-    assert solved_of(lamp_beside_coil()).placement.pages
+    layout = solved_of(lamp_beside_coil())
+    assert layout.placement.pages
+    said = [f.text for f in layout.findings if f.code == "WIRE_AS_REFERENCE"]
+    assert len(said) == len(set(said)) == 2  # both of `announced`'s inputs hold the two pairs (KI-1005)

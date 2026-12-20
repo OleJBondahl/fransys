@@ -4,22 +4,22 @@ import pytest
 
 from fransys_model.derive import sideless_pins
 from fransys_model.kernel import make_id
-from fransys_model.vocab import FunctionTemplate, PortBoundary, PortTemplate
+from fransys_model.vocab import FunctionTemplate, TerminalBoundary, TerminalTemplate
 
 
-def _pin(name: str, marking: str | None = None) -> PortTemplate:
+def _pin(name: str, marking: str | None = None) -> TerminalTemplate:
     key = ("part", "fn", "port", name)
-    return PortTemplate(
-        id=make_id(PortTemplate, key),
+    return TerminalTemplate(
+        id=make_id(TerminalTemplate, key),
         key=key,
         function=make_id(FunctionTemplate, ("part", "fn")),
         name=name,
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
         marking=marking,
     )
 
 
-def _names(pins: tuple[PortTemplate, ...]) -> list[str]:
+def _names(pins: tuple[TerminalTemplate, ...]) -> list[str]:
     return [pin.name for pin in pins]
 
 

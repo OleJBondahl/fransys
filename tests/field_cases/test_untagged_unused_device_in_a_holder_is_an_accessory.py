@@ -58,18 +58,18 @@ def test_two_untagged_unused_devices_in_a_holder_are_accessories(tmp_path: Any) 
     model = result.model
     links = _links(model)
     assert len(links) == 2
-    holder = next(i for i in items(model).values() if i.tag == "H2")
+    holder = next(i for i in items(model).values() if i.tag is not None and i.tag.text == "H2")
     for link in links:
         assert derive.takes_parents_designation(model, link.id)
         assert derive.item_designation(model, link.id) == derive.item_designation(model, holder.id)
     rows = derive.designation_list(model)
     assert not {link.id for link in links} & {row.item for row in rows}
-    board = next(i for i in items(model).values() if i.tag == "A1")
+    board = next(i for i in items(model).values() if i.tag is not None and i.tag.text == "A1")
     netlist = derive.board_netlist(model, board.id)
     assert sorted(part.mpn for part in netlist.parts) == sorted([_FUSE, "DEMO-LAMP-24"])  # F1 and the holder H2, no link
     (line,) = [b for b in derive.bom_lines(model) if b.mpn == _FUSE]
     assert line.count == 3
-    assert "UNCONNECTED_PIN" not in [f.code for f in fr.check(result)]
+    assert "UNCONNECTED_TERMINAL" not in [f.code for f in fr.check(result)]
 
 
 def test_a_footprinted_untagged_parent_device_without_unused_stays_an_item(tmp_path: Any) -> None:

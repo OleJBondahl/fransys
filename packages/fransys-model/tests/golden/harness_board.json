@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 42,
+  "schema_version": 45,
   "tables": {
     "aspect_node": [
       {
@@ -11,7 +11,12 @@
         "key": [
           "jb1-product"
         ],
-        "label": "JB1",
+        "label": {
+          "aspect": "PRODUCT",
+          "code": "JB",
+          "label": "",
+          "number": 1
+        },
         "parent": null
       },
       {
@@ -22,7 +27,12 @@
         "key": [
           "c2"
         ],
-        "label": "C2",
+        "label": {
+          "aspect": "LOCATION",
+          "code": "C",
+          "label": "",
+          "number": 2
+        },
         "parent": null
       }
     ],
@@ -515,7 +525,6 @@
     "item": [
       {
         "description": "Invented container",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:10f5f00634785b748bdb82daccbf9ae4",
@@ -526,12 +535,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "WH1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "WH",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-CABLE-4X0.5",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:2bbec2ebd0cc5a49bf68d6133a098df2",
@@ -547,7 +560,6 @@
       },
       {
         "description": "Invented remote sensor",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:5a2e389c34795543a40792299cde926f",
@@ -558,12 +570,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "B12",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "B",
+          "label": "",
+          "number": 12
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-CONN-HOUSING-4P",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:5e3b7f81729a566e8b91d9839136319d",
@@ -574,12 +590,16 @@
         "parent": "item:10f5f00634785b748bdb82daccbf9ae4",
         "part": "part:0ce51594d0795501860200e2803e17c5",
         "position": null,
-        "tag": "H1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "H",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-BOARD-IOEXP",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:ac603be7b7b55cd49200818bbd0ed96d",
@@ -590,12 +610,16 @@
         "parent": null,
         "part": "part:9f2ba5b4cf015d17b6b574bf56e27dbd",
         "position": null,
-        "tag": "JB1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "JB",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-RELAY-SMD-5V",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:cc4324876d665acfbc973199279ae3a3",
@@ -607,12 +631,16 @@
         "parent": "item:ac603be7b7b55cd49200818bbd0ed96d",
         "part": "part:c1f7e875158e5fe597f1d3c8045771c5",
         "position": null,
-        "tag": "K10",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "K",
+          "label": "",
+          "number": 10
+        },
         "unit": null
       },
       {
         "description": "Invented remote sensor",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:e066458d72965a1bbebec6d4c1d3f86a",
@@ -623,12 +651,16 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "B10",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "B",
+          "label": "",
+          "number": 10
+        },
         "unit": null
       },
       {
         "description": "Invented SIM-FUSE-1A-SMD",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:e3e553bf47f35a7fae8b017e9bb9d813",
@@ -640,12 +672,16 @@
         "parent": "item:ac603be7b7b55cd49200818bbd0ed96d",
         "part": "part:a2e3a651f18c547abe52e25bc316deba",
         "position": null,
-        "tag": "F1",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "F",
+          "label": "",
+          "number": 1
+        },
         "unit": null
       },
       {
         "description": "Invented remote sensor",
-        "drawn_with": null,
         "ext": {},
         "external": false,
         "id": "item:fc0f78e344eb5eeb85b80d0a2fff4c69",
@@ -656,7 +692,12 @@
         "parent": null,
         "part": null,
         "position": null,
-        "tag": "B11",
+        "tag": {
+          "aspect": "PRODUCT",
+          "code": "B",
+          "label": "",
+          "number": 11
+        },
         "unit": null
       }
     ],

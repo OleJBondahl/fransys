@@ -37,7 +37,7 @@ def test_a_given_tag_is_the_unit_tag_and_the_key() -> None:
     d = design(pair_library())
     d.add(_board(), "U3")
     (record,) = _records(d, Unit)
-    assert record.tag == "U3"
+    assert record.tag.text == "U3"
     assert record.key == ("U3", "unit")
 
 
@@ -45,7 +45,7 @@ def test_name_keys_a_tagged_instance() -> None:
     d = design(pair_library())
     d.add(_board(), "U1", name="io1")
     (record,) = _records(d, Unit)
-    assert record.tag == "U1"
+    assert record.tag.text == "U1"
     assert record.key == ("io1", "unit")
 
 
@@ -64,4 +64,4 @@ def test_a_tag_twice_in_one_function_raises_but_in_two_functions_is_kept() -> No
             d.add(_board(), "U1")
     with d.group("F2", "Second"):
         d.add(_board(), "U1")
-    assert [r.tag for r in _records(d, Unit)] == ["U1", "U1"]
+    assert [r.tag.text for r in _records(d, Unit)] == ["U1", "U1"]

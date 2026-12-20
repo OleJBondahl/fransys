@@ -10,11 +10,12 @@ from _cabinet_design import cabinet_design
 from _model_build_cover import cabinet_document
 
 from electrical_symbols import G_PER_MODULE
-from fransys_layout.geometry import Box, overlaps
+from fransys_layout.core.geometry import overlaps
+from fransys_layout.core.values import Box
 from fransys_model.layout import LinkMarker, Side, layout_of
 
 _CABLES = 4
-_CONTENT = Box(x=16, y=16, width=1280, height=822)
+_CONTENT = Box(x=16, y=16, w=1280, h=822)
 
 
 @pytest.fixture(scope="module")
@@ -26,7 +27,7 @@ def stubs() -> list[tuple[Any, Box]]:
         if m.pairs[0].carrier is None:
             continue
         y = m.y - G_PER_MODULE - m.height if m.facing is Side.N else m.y + G_PER_MODULE
-        found.append((m.page, Box(x=m.x - m.width // 2, y=y, width=m.width, height=m.height)))
+        found.append((m.page, Box(x=m.x - m.width // 2, y=y, w=m.width, h=m.height)))
     return found
 
 
@@ -44,12 +45,7 @@ def test_every_stub_box_stands_in_the_content_box(stubs: list[tuple[Any, Box]]) 
     out = [
         box
         for _, box in stubs
-        if not (
-            _CONTENT.x <= box.x
-            and _CONTENT.y <= box.y
-            and box.x + box.width <= _CONTENT.x + _CONTENT.width
-            and box.y + box.height <= _CONTENT.y + _CONTENT.height
-        )
+        if not (_CONTENT.x <= box.x and _CONTENT.y <= box.y and box.x + box.w <= _CONTENT.x + _CONTENT.w and box.y + box.h <= _CONTENT.y + _CONTENT.h)
     ]
     assert out == []
 

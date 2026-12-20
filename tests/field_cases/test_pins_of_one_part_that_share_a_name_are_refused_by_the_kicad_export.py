@@ -1,6 +1,6 @@
 """Field case: a board's sensor part with two pads, whose two labelled connector functions each name pins 1 and 6.
 The bug: the KiCad netlist keys a pin by its bare name, so main:1 and voltage:1 wrote one pin 1 of B1 and shorted two signals silently.
-Fixed by kicad-0006 (designer Ruling 19, Q3), the KiCad export refuses a part whose pins would write one pin id with ERROR PIN_ID_COLLISION."""
+Fixed by kicad-0006 (designer Ruling 19, Q3), the KiCad export refuses a part whose pins would write one pin id with ERROR TERMINAL_ID_COLLISION."""
 
 from typing import TYPE_CHECKING
 
@@ -73,7 +73,7 @@ def _write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mpn: str, *, wired: 
 def test_two_pins_that_write_one_kicad_pin_id_are_an_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, wired: bool) -> None:
     with pytest.raises(fr.BuildFailedError) as raised:
         _write(tmp_path, monkeypatch, "PLANT-REPEAT", wired=wired)
-    found = [f for f in raised.value.findings if f.code == "PIN_ID_COLLISION"]
+    found = [f for f in raised.value.findings if f.code == "TERMINAL_ID_COLLISION"]
     assert len(found) == 2  # pad 1 and pad 6, one finding each
     assert {f.severity for f in found} == {fr.Severity.ERROR}
     by_pad = {f.message.rsplit("pin id B1:", 1)[1].split(";")[0]: f for f in found}

@@ -1,11 +1,12 @@
 """Vocabulary: instance-level kinds (design/vocabulary.md 6, "Instance level")."""
 
-from fransys_model.elecdef import PinRole
+from fransys_model.elecdef import TerminalRole
 from fransys_model.kernel import AuthoringKey, Id, Value, record
+from fransys_model.refdef import Level
 
-from .enums import FunctionKind, PortBoundary
+from .enums import FunctionKind, TerminalBoundary
 from .release_version import refuse_below_one
-from .templates import FunctionTemplate, Part, PortTemplate
+from .templates import FunctionTemplate, Part, TerminalTemplate
 from .wiring_rows import WiringRow
 
 
@@ -60,7 +61,7 @@ class Unit:
     key: AuthoringKey
     release: Id[UnitRelease]
     parent: Id[Unit] | None
-    tag: str | None = None
+    tag: Level | None = None
     from_release: bool = False
     ext: frozendict[str, Value] = frozendict()
 
@@ -73,13 +74,13 @@ class Item:
     relay `Part`; terminal strip `X03` is an `Item` whose four terminals are child
     `Item`s via `parent`. `position` is the physical order within the parent (PLC
     slot, place on the rail); it is a fact about the build, not a drawing coordinate.
-    `tag` is the engineer's authored tag; `tag=None` means "number me". The numbered text
+    `tag` is the engineer's authored tag, a `Level`; `tag=None` means "number me". The numbered level
     lives in `facet.assigned_designation`, never here. `installed=False` keeps it in drawings and
     reservations but drops it from the BOM. `unit` is the unit this item belongs to by
     membership, not by key or location; `None` is the integrating
     script's own wiring. `external=True`: someone else supplies and owns it; an item is
-    external if it or any parent-chain ancestor is, see `derive.external`. `drawn_with`: the unit whose
-    document prints a by-others item. Guarded by `part_conformance` and `validators.structure`.
+    external if it or any parent-chain ancestor is, see `derive.external`.
+    Guarded by `part_conformance` and `validators.structure`.
     """
 
     id: Id[Item]
@@ -87,12 +88,11 @@ class Item:
     part: Id[Part] | None
     parent: Id[Item] | None
     position: int | None
-    tag: str | None
+    tag: Level | None
     description: str
     installed: bool = True
     unit: Id[Unit] | None = None
     external: bool = False
-    drawn_with: Id[Unit] | None = None
     ext: frozendict[str, Value] = frozendict()
 
 
@@ -115,7 +115,7 @@ class Function:
 
 
 @record(kind="port")
-class Port:
+class Terminal:
     """A connection point on a `Function`.
 
     Example: the coil `Function` of the relay example has ports `A1` and `A2`.
@@ -125,13 +125,13 @@ class Port:
     part's stated wiring row for the pin, copied from its template, or `None`.
     """
 
-    id: Id[Port]
+    id: Id[Terminal]
     key: AuthoringKey
     function: Id[Function]
-    template: Id[PortTemplate] | None
+    template: Id[TerminalTemplate] | None
     name: str
-    boundary: PortBoundary
+    boundary: TerminalBoundary
     marking: str | None = None
-    pin_role: PinRole | None = None
+    pin_role: TerminalRole | None = None
     source_row: WiringRow | None = None
     ext: frozendict[str, Value] = frozendict()

@@ -6,8 +6,10 @@
 
 from typing import TYPE_CHECKING, Any
 
+from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_cable
+from fransys_model.derive.facts.junctions import junction_pins
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.units import (
     boundary,
@@ -23,10 +25,10 @@ from fransys_model.vocab.tables import (
     conductors,
     functions,
     items,
-    nets,
+    nodes,
     parts,
     placements,
-    ports,
+    terminals,
 )
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
@@ -39,13 +41,13 @@ from .indexes import build_indexes
 from .lookups import board_set, descendants, effective_placement, net_name, require
 from .order import in_designation_order, natural_key
 from .order_ladder import ladder_key
-from .rows import BoardNetlist, ExtUsage, NetlistNet, NetlistPart
+from .rows import BoardNetlist, ExtUsage, NetlistNode, NetlistPart
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from fransys_model.vocab.connectivity import Net
-    from fransys_model.vocab.core import Port
+    from fransys_model.vocab.connectivity import Node
+    from fransys_model.vocab.core import Terminal
 
 __all__ = [
     "board_netlist",
@@ -112,16 +114,16 @@ def _netlist_parts(model: Model, board: Id[Item], below: Iterable[Id[Item]]) -> 
             NetlistPart(
                 item=item_id,
                 designation=item_designation(model, item_id, relative_to=board),
-                mpn=all_parts[item.part].mpn,
+                mpn=mpn_text(all_parts[item.part].mpn),
                 footprint_library=footprint.library,
                 footprint_name=footprint.name,
                 installed=item.installed,
             )
         )
-    return tuple(sorted(listed, key=lambda part: (natural_key(part.designation), part.item))), tuple(without_footprint)
+    return tuple(sorted(listed, key=lambda part: (natural_key(part.designation), ladder_key(model, part.item)))), tuple(without_footprint)
 
 
-def _board_nets(model: Model, board: Id[Item], on_board: set[Id[Item]]) -> tuple[NetlistNet, ...]:
+def _board_nets(model: Model, board: Id[Item], on_board: set[Id[Item]]) -> tuple[NetlistNode, ...]:
     """`board_netlist`'s `nets` (decision model-0042): see its docstring for the rule."""
     conductor_pairs = [
         (conductor.a, conductor.b)
@@ -130,9 +132,9 @@ def _board_nets(model: Model, board: Id[Item], on_board: set[Id[Item]]) -> tuple
         and _port_on_board(model, on_board, conductor.b)
         and (conductor.carrier is None or conductor.carrier in on_board)
     ]
-    on_board_nets = [net for net in nets(model).values() if net.ports and all(_port_on_board(model, on_board, p) for p in net.ports)]
+    on_board_nets = [net for net in nodes(model).values() if net.ports and all(_port_on_board(model, on_board, p) for p in net.ports)]
     declared_groups = [net.ports for net in on_board_nets]
-    declared_by_port: dict[Id[Port], list[Id[Net]]] = {}
+    declared_by_port: dict[Id[Terminal], list[Id[Node]]] = {}
     for net in on_board_nets:
         for port in net.ports:
             declared_by_port.setdefault(port, []).append(net.id)
@@ -149,18 +151,18 @@ def _board_nets(model: Model, board: Id[Item], on_board: set[Id[Item]]) -> tuple
         name = (
             min((net_name(net_by_id[net_id]), net_id) for net_id in declared_ids)[0] if declared_ids else _undeclared_net_name(model, board, pins[0])
         )
-        found.append(NetlistNet(name=name, pins=pins))
+        found.append(NetlistNode(name=name, pins=pins))
     return tuple(sorted(found, key=lambda net: (natural_key(net.name), ladder_key(model, net.pins[0]))))
 
 
-def _port_on_board(model: Model, on_board: set[Id[Item]], port: Id[Port]) -> bool:
+def _port_on_board(model: Model, on_board: set[Id[Item]], port: Id[Terminal]) -> bool:
     return item_of_port(model, port) in on_board
 
 
-def _undeclared_net_name(model: Model, board: Id[Item], first: Id[Port]) -> str:
-    """KiCad's own auto-net form, `Net-(designation-pin)`, from the group's smallest pin."""
+def _undeclared_net_name(model: Model, board: Id[Item], first: Id[Terminal]) -> str:
+    """KiCad's own auto-net form, `Node-(designation-pin)`, from the group's smallest pin."""
     designation = item_designation(model, item_of_port(model, first), relative_to=board)
-    return f"Net-({designation}-{ports(model)[first].name})"
+    return f"Net-({designation}-{terminals(model)[first].name})"
 
 
 def boards(model: Model) -> tuple[Id[Item], ...]:
@@ -174,7 +176,7 @@ def boards(model: Model) -> tuple[Id[Item], ...]:
         model: The model to read.
 
     Returns:
-        Every board item's id, by natural designation, then id.
+        Every board item's id, by natural designation, then authoring key.
     """
     return in_designation_order(model, board_set(model))
 
@@ -199,8 +201,8 @@ def schematic_functions(model: Model) -> tuple[Id[Function], ...]:
 
 
 def _excluded(model: Model, item_id: Id[Item], function: Id[Function]) -> bool:
-    """`schematic_functions`' rule: is `function` left out of the schematic?"""
-    if is_cable(model, item_id):
+    """`schematic_functions`' rule: is `function` left out of the schematic? A junction draws at its pin (R5986)."""
+    if is_cable(model, item_id) or item_id in junction_pins(model):
         return True
     board_chain = enclosing_boards(model, item_id)
     if not board_chain or function_role(model, function).pin_group:

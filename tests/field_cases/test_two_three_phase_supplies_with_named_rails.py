@@ -8,7 +8,7 @@ from _model_build_cover import cabinet_document
 from fransys.colours import BK
 from fransys_author import AuthorError
 
-from fransys_model.vocab.tables import nets, supply_systems
+from fransys_model.vocab.tables import nodes, supply_systems
 
 _STAR_VOLTS = "132.79"  # 230 V line to line is 230 / sqrt(3) from each phase to the star point
 
@@ -35,7 +35,7 @@ def test_second_supply_prints_its_own_rail_names() -> None:
     rails = {s.name: set(s.rails) for s in supply_systems(result.model).values()}
     assert rails["AUX230V"] == {"EL1", "EL2", "EL3"}
     assert rails["400V"] == {"L1", "L2", "L3", "N"}
-    assert {"EL1", "EL2", "EL3"} <= {n.potential for n in nets(result.model).values()}
+    assert {"EL1", "EL2", "EL3"} <= {n.potential for n in nodes(result.model).values()}
 
 
 def test_names_of_the_wrong_length_raise_with_the_expected_count() -> None:

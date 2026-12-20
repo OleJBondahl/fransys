@@ -59,5 +59,5 @@ PAGE_FORMS: dict[PageKind, tuple[PageForm, ListKey | None, bool]] = {
     _K.WIRE_LABEL_LIST: (_F.LIST, _L.WIRE_LABEL, False),
     _K.DESIGNATION_LIST: (_F.LIST, _L.DESIGNATION, False),
     _K.CABLE_LIST: (_F.CABLE_LIST, _L.CABLE, False),
-    _K.BOM: (_F.LIST, _L.BOM, False),
+    _K.PARTS_LIST: (_F.LIST, _L.BOM, False),
 }

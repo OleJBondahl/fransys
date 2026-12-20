@@ -1,103 +1,11 @@
-"""The cable engine's values: the reader's facts of a block and the placer's geometry."""
+"""The cable engine's placed values: a block's geometry in G, as the placer lays it out."""
 
+from decimal import Decimal
 from typing import Any
 
-from fransys_layout.geometry import Box, Point
+from fransys_layout.core.values import Box
+from fransys_layout.geometry import Point
 from fransys_model.kernel import Id, value
-
-
-@value
-class CoreFacts:
-    """One core: its key (core number), conductor, its two ports (`end_a` first), text width.
-
-    `link` is a row link, drawn at the row. An `open` core's `conductor` is its facet, and
-    `end_a` and `end_b` are the port that holds its place (`landed`: its landing, else a place).
-    """
-
-    key: int
-    conductor: Id[Any]
-    end_a: Id[Any]
-    end_b: Id[Any]
-    text_width: int
-    text: str
-    link: bool = False
-    open: bool = False
-    landed: bool = True
-
-
-@value
-class CableFacts:
-    """The block's one cable: whether it is by others, its heading width, its cores in order."""
-
-    cable: Id[Any]
-    external: bool
-    heading_width: int
-    heading: str
-    cores: tuple[CoreFacts, ...]
-
-
-@value
-class PinFacts:
-    """One drawn pin of an end, in drawing order: its port, landed or free, its marking's width.
-
-    `cores` are the conductors landing on it in core-key order, one place each.
-    """
-
-    port: Id[Any]
-    landed: bool
-    marking_width: int
-    marking: str
-    cores: tuple[Id[Any], ...] = ()
-
-    @property
-    def places(self) -> int:
-        """The cell's width in pitches: one per core, one for a free pin."""
-        return max(1, len(self.cores))
-
-
-@value
-class EndFacts:
-    """One end item: dashed (by others), blank, its label's width and its drawn pins."""
-
-    item: Id[Any]
-    dashed: bool
-    blank: bool
-    label_width: int
-    label: str
-    pins: tuple[PinFacts, ...]
-
-    @property
-    def places(self) -> int:
-        """The box's width in pitches: the places of its pins."""
-        return sum(pin.places for pin in self.pins)
-
-
-@value
-class BlockFacts:
-    """What the reader hands the placer for one drawable block.
-
-    `cables` run by designation, then `wires`; `cores` is both, cables' first.
-    `harness_width` is None when the subject is a cable (no dashed box).
-    """
-
-    subject: Id[Any]
-    scope: Id[Any] | None
-    text_height: int
-    turn_penalty: int
-    crossing_penalty: int
-    pad: int
-    cables: tuple[CableFacts, ...]
-    top: tuple[EndFacts, ...]
-    bottom: tuple[EndFacts, ...]
-    harness_width: int | None = None
-    harness_label: str | None = None
-    wires: tuple[CoreFacts, ...] = ()
-    bracket_room: int = 0  # the height above the rows a bracket and its label take
-
-    @property
-    def cores(self) -> tuple[CoreFacts, ...]:
-        """Every core of the block: the cables' cores in print order, then the single wires."""
-        return (*(core for cable in self.cables for core in cable.cores), *self.wires)
 
 
 @value
@@ -168,6 +76,19 @@ class PlacedCable:
 
 
 @value
+class PlacedBracket:
+    """One pair bracket: its line over its two cores' texts with a tick down each (`run`), and its label's centre.
+
+    `label_x` is a Decimal: the two texts may stand an odd distance apart, so the middle can be a half unit (R4261).
+    """
+
+    label: str
+    run: tuple[Point, ...]
+    label_x: Decimal
+    label_y: int
+
+
+@value
 class PlacedBlock:
     """One block's geometry in G from its top-left corner; `harness` is the dashed box, if any."""
 
@@ -181,6 +102,7 @@ class PlacedBlock:
     harness_label: str | None
     ends: tuple[PlacedEnd, ...]
     wires: tuple[PlacedWire, ...]
+    brackets: tuple[PlacedBracket, ...]
 
 
 @value

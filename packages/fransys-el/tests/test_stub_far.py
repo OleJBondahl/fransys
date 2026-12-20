@@ -19,7 +19,7 @@ from fransys_model.derive import build_indexes, conductor_ends, far_pins, stub_f
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.kernel import Origin, evolve
 from fransys_model.layout import LinkMarker, StarKind, layout_of
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 
 def _far(model, port, conductor):
@@ -44,10 +44,10 @@ def w07():
 
 def test_a_pin_none_wires_takes_a_conductor_of_its_function(p02) -> None:
     ix = build_indexes(p02)
-    unwired = [p for p in ports(p02) if p not in ix.conductors_by_port]
+    unwired = [p for p in terminals(p02) if p not in ix.conductors_by_port]
     checked = 0
     for port in unwired:
-        siblings = ix.ports_by_function[ports(p02)[port].function]
+        siblings = ix.ports_by_function[terminals(p02)[port].function]
         expected = _reach(p02, siblings)
         found = stub_far(p02, [port])
         if not expected:

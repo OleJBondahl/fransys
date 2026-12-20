@@ -6,7 +6,7 @@ lazy from collections.abc import Mapping
 from fransys_layout.geometry import Point
 from fransys_model.kernel import Id, value
 from fransys_model.layout import OverviewMode, OverviewRef
-from fransys_model.vocab.core import Unit
+from fransys_model.vocab import Unit
 lazy from fransys_layout.lint._diagram_scene import Scene
 
 if TYPE_CHECKING:
@@ -98,7 +98,7 @@ def _box(placed: DiagramBox, scene: Scene) -> OverviewPlacedBox:
     """The box at its place, its tabs as the lint scene measured them, in the order placed."""
     rects = next(b.tabs for b in scene.boxes if b.box == placed.box)
     tabs = tuple(
-        OverviewPlacedTab(index=i, x=r.x, y=r.y, text_width=t.text_width, width=r.width, height=r.height)
+        OverviewPlacedTab(index=i, x=r.x, y=r.y, text_width=t.text_width, width=r.w, height=r.h)
         for i, (r, t) in enumerate(zip(rects, placed.tabs, strict=True))
     )
     return OverviewPlacedBox(x=placed.x, y=placed.y, width=placed.width, height=placed.height, tabs=tabs)

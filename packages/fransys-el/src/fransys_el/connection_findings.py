@@ -7,7 +7,7 @@ function's own `FUNCTION_NOT_DRAWN` says why; this one names the wire that lost 
 from typing import TYPE_CHECKING
 
 from fransys_layout import FINDING_CODES
-from fransys_model.derive import conductors, is_bridge, ports
+from fransys_model.derive import conductors, is_bridge, terminals
 lazy from fransys_model.kernel import Finding
 
 from .placement_skips import FUNCTION_WITHOUT_SYMBOL
@@ -31,7 +31,7 @@ def undrawn_connection_findings(model: Model, skipped: Iterable[Skipped]) -> tup
     undrawn = {texts[s.id] for s in skipped if s.reason == FUNCTION_WITHOUT_SYMBOL and s.id in texts}
     if not undrawn:
         return ()
-    table = ports(model)
+    table = terminals(model)
     found = []
     for cid, conductor in conductors(model).items():
         if is_bridge(model, cid):

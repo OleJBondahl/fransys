@@ -24,6 +24,7 @@ SUFFIXES = (
     "_height",
     "_penalty",
     "_width",
+    "_grid",
 )
 NUMBER_CALLS = frozenset({"Decimal", "float", "int"})
 
@@ -123,3 +124,7 @@ def test_synthetic_unit_identity_counts_zero_under_any_name():
         assert setting_literals(f"_MM = {value}\nOTHER_PITCH = {value}\n") == []
     assert setting_literals("_MM = Decimal(2)\nB_MM = Decimal('2.5')\n") == [(1, "_MM"), (2, "B_MM")]
     assert setting_literals("X_MM = 1.0\nY_MM = 1\n") == [(1, "X_MM"), (2, "Y_MM")]
+
+
+def test_synthetic_typed_wiring_grid_counts():
+    assert setting_literals("WIRING_GRID = 8\n") == [(1, "WIRING_GRID")]

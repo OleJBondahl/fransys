@@ -9,7 +9,6 @@ or `LIBRARY_KINDS`, which is what the tests go by.
 """
 
 from .enums import (
-    Corner,
     MarkerSide,
     Orientation,
     PageRole,
@@ -25,7 +24,9 @@ from .formats import (
     default_profile,
 )
 from .hints import (
+    KeepTogether,
     OrderHint,
+    PageBreak,
     SymbolChoice,
 )
 from .house_builders import HOUSE_TABLES, front_pages_records, house_records
@@ -33,7 +34,6 @@ from .house_export import CSV_QUOTINGS, DesignationForm, ExportForm
 from .house_lists import Lists
 from .house_text import (
     FrameForm,
-    HarnessText,
     HouseProfile,
     ReferenceText,
     RevisionForm,
@@ -84,15 +84,14 @@ __all__ = [
     "POWER_SLOT",
     "SHEET_KINDS",
     "BoxKey",
-    "Corner",
     "DesignationForm",
     "DrawingLibrary",
     "DrawingSet",
     "ExportForm",
     "FrameCell",
     "FrameForm",
-    "HarnessText",
     "HouseProfile",
+    "KeepTogether",
     "LayoutSheet",
     "LinkMarker",
     "Lists",
@@ -105,6 +104,7 @@ __all__ = [
     "OverviewRef",
     "OverviewRefKind",
     "Page",
+    "PageBreak",
     "PageGroup",
     "PageRole",
     "PaperChoice",

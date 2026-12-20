@@ -12,12 +12,13 @@ import fransys as fr
 import fransys_parts
 from fransys import _exports as export_files
 from fransys_overview import html
+from overview_look import LOOK
 from test_overview_page import _data, _laid
 from test_units_worked_example import _system_design
 
 from fransys_model.derive import overview_graph
 from fransys_model.kernel import Finding, Severity
-from fransys_model.vocab import conductors, ports
+from fransys_model.vocab import conductors, terminals
 
 
 def _finding(severity: Severity, *subjects: Any) -> Finding:
@@ -25,7 +26,7 @@ def _finding(severity: Severity, *subjects: Any) -> Finding:
 
 
 def _page(*findings: Finding) -> dict[str, Any]:
-    found = re.search(r'id="overview-data">(.*?)</script>', html(_laid()[0], _laid()[2], findings=findings, text_height=8))
+    found = re.search(r'id="overview-data">(.*?)</script>', html(_laid()[0], _laid()[2], findings=findings, look=LOOK))
     assert found is not None
     return json.loads(found.group(1))
 
@@ -85,7 +86,7 @@ def test_a_subject_not_drawn_counts_on_its_nearest_drawn_ancestor() -> None:
 def test_a_port_finding_stands_on_the_box_of_its_item() -> None:
     """Breaks if a port subject is not resolved to the item that owns it."""
     model = _laid()[0]
-    port = next(iter(ports(model)))
+    port = next(iter(terminals(model)))
     data = _page(_finding(Severity.WARNING, port))
     assert any(flags for flags in (_flags(data, v) for v in range(len(data["views"]))))
 
@@ -134,7 +135,7 @@ def test_a_large_count_is_printed_in_full() -> None:
 
 def test_the_badge_is_a_pill_that_grows_with_its_label() -> None:
     """Breaks if the badge goes back to a fixed-size ellipse or the count gets a cap."""
-    text = html(_laid()[0], _laid()[2], findings=(_finding(Severity.ERROR, overview_graph(_laid()[0]).nodes[0].item),), text_height=8)
+    text = html(_laid()[0], _laid()[2], findings=(_finding(Severity.ERROR, overview_graph(_laid()[0]).nodes[0].item),), look=LOOK)
     rule = re.search(r"selector: 'node\[role=\"badge\"\]', style: \{(.*?)\} \}", text, re.DOTALL)
     assert rule is not None
     assert "'round-rectangle'" in rule.group(1)

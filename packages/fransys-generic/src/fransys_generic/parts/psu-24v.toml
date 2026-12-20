@@ -1,0 +1,19 @@
+schema = 2
+
+[part]
+description = "Power supply, AC in, 24 V DC out"
+category = "generic"
+class_code = "T"
+
+[[function]]
+name = "input"
+kind = "load"
+ports = [{ name = "L", role = "generic", side = "line" }, { name = "N", role = "generic", side = "load" }, { name = "PE", role = "pe" }]
+
+[[function]]
+name = "output"
+kind = "supply"
+ports = [{ name = "+", role = "generic" }, { name = "-", role = "generic" }]
+
+[function.operating]
+voltage = [{ nom = "24 V" }]

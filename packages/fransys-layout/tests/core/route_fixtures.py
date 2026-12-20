@@ -20,8 +20,8 @@ from fransys_layout.core import (
     Net,
     Options,
     PinRef,
-    Placement,
     PlacementProblem,
+    Placements,
 )
 from fransys_layout.core.flow_values import Attach, CrossLink, CutResult, Fan
 from fransys_layout.core.outputs import PagePlacement, PageRoutes, PinXY, Placed, Routes, Wire
@@ -81,7 +81,7 @@ def net_points(routes: Routes, net_id: str) -> tuple[tuple[XY, ...], ...]:
     return tuple(w.points for w in _wires(routes) if w.net == net_id)
 
 
-def pin_reached(routes: Routes, placement: Placement, problem: PlacementProblem) -> set[tuple[str, str]]:
+def pin_reached(routes: Routes, placement: Placements, problem: PlacementProblem) -> set[tuple[str, str]]:
     """Each (sym, pin) whose placed point is an end point of some wire of its own net.
 
     A bundle's wires carry the fan id `f:<bundle>`; a net of the bundle owns them too.
@@ -189,11 +189,11 @@ def three_end_env(options: Options | None = None) -> RouteEnv:
     return replace(env, bands=((16, 64),))
 
 
-def env_view(env: RouteEnv, page: PageRoutes, net_id: str) -> tuple[Routes, Placement, Net]:
+def env_view(env: RouteEnv, page: PageRoutes, net_id: str) -> tuple[Routes, Placements, Net]:
     """A hand-built env's routes and placement as the oracle reads them, and net `net_id` on it."""
     pins = tuple(PinRef(sym, "p") for sym in env.placed)
     placed = PagePlacement(env.page, tuple(env.placed.values()), env.gaps, env.trunks, (), env.bands)
-    return Routes((page,)), Placement((placed,)), Net(net_id, pins)
+    return Routes((page,)), Placements((placed,)), Net(net_id, pins)
 
 
 def oracle_on(env: RouteEnv, net_id: str) -> bool:

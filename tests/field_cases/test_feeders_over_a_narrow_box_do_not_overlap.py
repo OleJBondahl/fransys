@@ -12,9 +12,9 @@ from _model_build_cover import unit_document
 from fransys.colours import BN, BU
 
 from electrical_symbols import GENERIC_BOX_KEY
-from fransys_layout.geometry import overlaps, translate
+from fransys_layout.core.geometry import overlaps, shift
 
-_LONG = "SUPPLY-PUMP-STATION-NUMBER-ONE-FEEDER-"
+_LONG = "SUPPLYPUMPSTATIONNUMBERONEFEEDER"
 _TAGS = pytest.mark.parametrize("name", ["T", _LONG], ids=["short", "long-tags"])
 
 
@@ -46,7 +46,7 @@ def _keepout(one):
         keepout = box_boxes(names, sides, offsets)[1]
     else:
         keepout = symbol_boxes(one.key, poles=one.poles, orient=one.orient)[1]
-    return translate(keepout, dx=one.x, dy=one.y)
+    return shift(keepout, one.x, one.y)
 
 
 @_TAGS

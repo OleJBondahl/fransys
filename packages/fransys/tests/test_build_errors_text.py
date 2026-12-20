@@ -11,7 +11,7 @@ from fransys.pipeline import BuildFailedError
 
 from fransys_model.kernel import SchemaError
 
-SITE = "https://olejbondahl.github.io/fransys/"
+SITE = "https://fransys.bondahl.no/"
 _DESIGN = fr.design("demo_parts")
 _DESIGN.device("X1", "DEMO-CONN-2P")
 _DESIGN.device("X2", "DEMO-CONN-2P")

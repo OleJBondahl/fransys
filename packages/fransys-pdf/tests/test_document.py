@@ -27,7 +27,7 @@ def test_default_pages_with_notes_text():
         K.PLC_LIST,
         K.TERMINAL_LIST,
         K.CONNECTOR_LIST,
-        K.BOM,
+        K.PARTS_LIST,
     )
 
 

@@ -2,13 +2,12 @@
 
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.item_predicates import has_own_designation
 from fransys_model.derive.facts.units import is_harness
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import items
-lazy from fransys_model.kernel import Finding
+lazy from fransys_model.kernel import Finding, findings_sorted
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
@@ -32,4 +31,4 @@ def check_harness_without_tag(model: Model) -> tuple[Finding, ...]:
         for item in items(model).values()
         if is_harness(model, item.id) and not has_own_designation(model, item)
     ]
-    return ordered(found)
+    return findings_sorted(found)

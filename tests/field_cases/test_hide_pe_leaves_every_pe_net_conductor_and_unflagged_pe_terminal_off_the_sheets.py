@@ -12,7 +12,7 @@ from fransys.colours import GNYE
 
 from fransys_model.derive import terminal_rows, terminal_strips, wire_rows
 from fransys_model.derive.designation import port_designation
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 
 def _built(tmp_path: Path, *, hide: bool) -> fr.BuildResult:
@@ -35,10 +35,10 @@ def _built(tmp_path: Path, *, hide: bool) -> fr.BuildResult:
 def _ink(result: fr.BuildResult) -> tuple[list[str], list[str]]:
     """The PE terminals the sheets draw (by designation) and the nets of the PE wires they draw."""
     model = result.model
-    on_pe = {p.value: port_designation(model, p) for p in ports(model) if ":PE:" in port_designation(model, p)}
+    on_pe = {p.value: port_designation(model, p) for p in terminals(model) if ":PE:" in port_designation(model, p)}
     pages = drawn_pages(model).values()
-    terminals = [on_pe[q] for dr in pages for s in dr.symbols if s.key == "terminal" for q in s.ports if q in on_pe]
-    return sorted(terminals), [w.net for dr in pages for w in dr.wires if "PE" in w.net]
+    drawn = [on_pe[q] for dr in pages for s in dr.symbols if s.key == "terminal" for q in s.ports if q in on_pe]
+    return sorted(drawn), [w.net for dr in pages for w in dr.wires if "PE" in w.net]
 
 
 def test_hide_pe_draws_no_pe_terminal_or_conductor_and_the_lists_keep_them(tmp_path: Path) -> None:

@@ -2,7 +2,7 @@
 
 from fransys_model.kernel import AuthoringKey, Id, Value, record
 
-from .core import Function, Port, Unit
+from .core import Function, Terminal, Unit
 
 
 @record(kind="boundary")
@@ -39,13 +39,13 @@ class UnusedBoundary:
 
 
 @record(kind="unused_port")
-class UnusedPort:
+class UnusedTerminal:
     """A declaration that one port is left open on purpose.
 
     Example: a load's minus pin left open, declared via `d.unused(h1.minus)`.
     """
 
-    id: Id[UnusedPort]
+    id: Id[UnusedTerminal]
     key: AuthoringKey
-    port: Id[Port]
+    port: Id[Terminal]
     ext: frozendict[str, Value] = frozendict()

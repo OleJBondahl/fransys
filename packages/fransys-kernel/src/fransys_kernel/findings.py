@@ -39,13 +39,13 @@ class Severity(Enum):
 class Finding:
     """One reported engineering problem: one shape for every domain validator.
 
-    `code` is a stable `UPPER_SNAKE` string (e.g. `NET_UNREALISED`), listed in the module
+    `code` is a stable `UPPER_SNAKE` string (e.g. `NODE_UNREALISED`), listed in the module
     that emits it. `subjects` names the ids the finding is about, stored in `Id` order so
     that neither the order a validator happened to find them in nor a repeat matters.
 
     Attributes:
         code: A stable `UPPER_SNAKE` string identifying the kind of problem (e.g.
-            `NET_UNREALISED`), listed in the module that emits it.
+            `NODE_UNREALISED`), listed in the module that emits it.
         severity: How much this finding should block a downstream output.
         subjects: The ids this finding is about, stored once each, in `Id` order.
         message: The human-readable text of the finding.

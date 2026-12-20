@@ -19,7 +19,7 @@ lazy from .drawing_reads import (
     wire_crossings,
     wire_length,
 )
-lazy from .geometry.adapter import port_points
+lazy from .geometry.adapter import built_symbol, port_points
 
 __all__ = (
     "Corner",
@@ -32,8 +32,7 @@ __all__ = (
     "RowTerm",
     "SlotText",
     "Style",
-    "TextStyle",
-    "WireStyle",
+    "built_symbol",
     "fill_percent",
     "page_texts",
     "port_points",
@@ -53,7 +52,7 @@ class DrawnText:
 
     `owner` is the id of the drawn item the text annotates, `None` for a free text. `turned` is a text that reads bottom-up in a box
     already turned (its width the text's thickness); its `anchor` corner is where symdef starts the text. `link` is the label of the
-    destination the text jumps to when clicked, `None` for a text that links nowhere.
+    destination the text jumps to when clicked, `None` for a text that links nowhere. `data` is its ordered `data-*` pairs.
     """
 
     text: str
@@ -63,6 +62,7 @@ class DrawnText:
     owner: str | None = None
     turned: bool = False
     link: str | None = None
+    data: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,10 +71,10 @@ class DrawnSymbol:
 
     `stretch` is (axis, length) pairs, `offsets` (port id, units along the stretch axis) pairs,
     `sides` (box port id, `n` or `s`) pairs, `leads` the ports whose bound leads draw (none:
-    no bound lead), `n` the rows of a table
-    symbol, `poles` the pole count (the symbol repeated that many times), `slots` (slot id,
+    no bound lead), `n` the rows of a table symbol, `poles` the pole count (the symbol repeated that many times), `slots` (slot id,
     string) pairs, `texts` the rows of cell strings that size a box or a table (empty for a
-    plain library symbol). A marker and a contact table are DrawnSymbols too.
+    plain library symbol). A marker is a DrawnSymbol too.
+    `kind`, `data` and `title` are the page SVG identity: class, ordered `data-*` pairs, first-child title; core and render ignore them.
     `outline` is the body box in layout units on the page, absolute: the box the core placed, or the
     symbol's own body at its origin; `None` when the producer knew no body. `ports` and `net`
     are identity strings with no meaning to the core or to render: the ports the symbol draws,
@@ -103,6 +103,9 @@ class DrawnSymbol:
     net: str = ""
     slot_ink: tuple[tuple[str, Box], ...] = ()
     turn: bool = False
+    kind: str = ""
+    data: tuple[tuple[str, str], ...] = ()
+    title: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +120,9 @@ class DrawnWire:
     style: str
     lanes: int = 1
     net: str = ""
+    kind: str = ""
+    data: tuple[tuple[str, str], ...] = ()
+    title: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +133,9 @@ class DrawnOutline:
     key: str
     points: tuple[XY, ...]
     label: DrawnText | None
+    kind: str = ""
+    data: tuple[tuple[str, str], ...] = ()
+    title: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,34 +166,17 @@ class Drawing:
 
 
 @dataclass(frozen=True, slots=True)
-class WireStyle:
-    """A wire's stroke width and dash lengths in mm (no dash: an empty tuple)."""
-
-    width_mm: float
-    dash_mm: tuple[float, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class TextStyle:
-    """A text's capital height in mm and its font family."""
-
-    height_mm: float
-    family: str
-
-
-@dataclass(frozen=True, slots=True)
 class Style:
     """Pens, sizes and the grid: everything `svg` needs that a `Drawing` does not carry.
 
-    `tints` are the net-reference fills in slot order; `muted_colour` draws a not-installed thing.
-    `wires`, `texts` and `dashes` are (id, value) pairs in the model's order
-    (no sort); a dash is its lengths in mm.
+    `muted_colour` draws a not-installed thing.
+    `label_height_mm` and `label_family` are the label text's capital height and font family.
+    `dashes` are (id, lengths in mm) pairs in the model's order (no sort).
     `module_mm` is one module (M).
     """
 
-    tints: tuple[str, ...]
-    wires: tuple[tuple[str, WireStyle], ...]
-    texts: tuple[tuple[str, TextStyle], ...]
+    label_height_mm: float
+    label_family: str
     dashes: tuple[tuple[str, tuple[float, ...]], ...]
     line_thin_mm: float
     line_thick_mm: float

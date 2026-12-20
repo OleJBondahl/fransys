@@ -1,0 +1,12 @@
+schema = 2
+
+[part]
+description = "Cable, 3 cores including PE, 1.5 mm2"
+category = "cable"
+class_code = "W"
+
+[cable_product]
+core_count = 3
+core_colours = ["BN", "BU", "GNYE"]
+cross_section_mm2 = "1.5"
+shielded = false

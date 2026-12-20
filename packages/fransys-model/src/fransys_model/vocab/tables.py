@@ -12,14 +12,14 @@ from typing import Any, Protocol, cast
 from fransys_model.kernel import Id, Record, SchemaError, namespace_of
 
 from .aspects import AspectNode, Placement
-from .connectivity import Conductor, Mate, Net, RailGroup
-from .core import Function, Item, Port, Unit, UnitRelease
+from .connectivity import Conductor, Junction, Mate, Node, RailGroup
+from .core import Function, Item, Terminal, Unit, UnitRelease
 from .document import Document
 from .project import Project
 from .revision import Revision
 from .supply_system import SupplySystem
-from .templates import FunctionTemplate, InternalLink, Part, PartLibrary, PortTemplate
-from .units import Boundary, UnusedBoundary, UnusedPort
+from .templates import FunctionTemplate, InternalLink, Part, PartLibrary, TerminalTemplate
+from .units import Boundary, UnusedBoundary, UnusedTerminal
 
 
 class HasTables(Protocol):
@@ -45,6 +45,7 @@ def kind_of(record_type: object) -> str:
     raise SchemaError(msg, kind=repr(record_type))
 
 
+# kept: SIMPLIFY-MEASURE's hit counter has not measured it yet (R5082)
 @functools.cache
 def _kind_of_class(record_type: type) -> str:
     """One class's kind: `@record` sets `__kind__` once, so the answer per class never changes."""
@@ -75,9 +76,9 @@ def function_templates(model: HasTables) -> frozendict[Id[FunctionTemplate], Fun
     return table_of(model, FunctionTemplate)
 
 
-def port_templates(model: HasTables) -> frozendict[Id[PortTemplate], PortTemplate]:
-    """Return every `PortTemplate` in `model`, by id."""
-    return table_of(model, PortTemplate)
+def port_templates(model: HasTables) -> frozendict[Id[TerminalTemplate], TerminalTemplate]:
+    """Return every `TerminalTemplate` in `model`, by id."""
+    return table_of(model, TerminalTemplate)
 
 
 def internal_links(model: HasTables) -> frozendict[Id[InternalLink], InternalLink]:
@@ -111,30 +112,30 @@ def functions(model: HasTables) -> frozendict[Id[Function], Function]:
     return table_of(model, Function)
 
 
-def ports(model: HasTables) -> frozendict[Id[Port], Port]:
-    """Return every `Port` in `model`, by id.
+def terminals(model: HasTables) -> frozendict[Id[Terminal], Terminal]:
+    """Return every `Terminal` in `model`, by id.
 
     Args:
         model: The model to read.
 
     Returns:
-        Every `Port` in `model`, keyed by id; the model's own table, so nothing is
+        Every `Terminal` in `model`, keyed by id; the model's own table, so nothing is
         copied. Empty when the model holds none.
     """
-    return table_of(model, Port)
+    return table_of(model, Terminal)
 
 
-def nets(model: HasTables) -> frozendict[Id[Net], Net]:
-    """Return every `Net` in `model`, by id.
+def nodes(model: HasTables) -> frozendict[Id[Node], Node]:
+    """Return every `Node` in `model`, by id.
 
     Args:
         model: The model to read.
 
     Returns:
-        Every `Net` in `model`, keyed by id; the model's own table, so nothing is
+        Every `Node` in `model`, keyed by id; the model's own table, so nothing is
         copied. Empty when the model holds none.
     """
-    return table_of(model, Net)
+    return table_of(model, Node)
 
 
 def conductors(model: HasTables) -> frozendict[Id[Conductor], Conductor]:
@@ -148,6 +149,11 @@ def conductors(model: HasTables) -> frozendict[Id[Conductor], Conductor]:
         copied. Empty when the model holds none.
     """
     return table_of(model, Conductor)
+
+
+def junctions(model: HasTables) -> frozendict[Id[Junction], Junction]:
+    """Return every `Junction` in `model`, by id."""
+    return table_of(model, Junction)
 
 
 def mates(model: HasTables) -> frozendict[Id[Mate], Mate]:
@@ -213,9 +219,9 @@ def supply_systems(model: HasTables) -> frozendict[Id[SupplySystem], SupplySyste
 
 
 def supply_of_potential(model: HasTables, potential: str) -> SupplySystem | None:
-    """The supply declaring `potential` as a rail (smallest `(name, id)` if two), else `None`."""
+    """The supply declaring `potential` as a rail (smallest `(name, key)` if two), else `None`."""
     declaring = [supply for supply in supply_systems(model).values() if potential in supply.rails]
-    return min(declaring, key=lambda supply: (supply.name, supply.id)) if declaring else None
+    return min(declaring, key=lambda supply: (supply.name, supply.key)) if declaring else None
 
 
 def unused_boundaries(model: HasTables) -> frozendict[Id[UnusedBoundary], UnusedBoundary]:
@@ -223,9 +229,9 @@ def unused_boundaries(model: HasTables) -> frozendict[Id[UnusedBoundary], Unused
     return table_of(model, UnusedBoundary)
 
 
-def unused_ports(model: HasTables) -> frozendict[Id[UnusedPort], UnusedPort]:
-    """Return every `UnusedPort` in `model`, by id."""
-    return table_of(model, UnusedPort)
+def unused_ports(model: HasTables) -> frozendict[Id[UnusedTerminal], UnusedTerminal]:
+    """Return every `UnusedTerminal` in `model`, by id."""
+    return table_of(model, UnusedTerminal)
 
 
 def aspect_nodes(model: HasTables) -> frozendict[Id[AspectNode], AspectNode]:

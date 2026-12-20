@@ -253,6 +253,14 @@ def test_a_soft_round_turns_on_another_nets_wire_and_a_hard_one_does_not() -> No
     assert run(1) == ((0, 0), (1, 0), (2, 0), (2, 1))
 
 
+def test_a_leg_that_lifts_the_turn_rule_turns_on_another_nets_wire_in_a_hard_round() -> None:
+    """R391 is a value of the leg: the same hard map gives the soft round's path once `turn_on_foreign` is set."""
+    grid = Occupancy(3, 2, STEP)
+    grid.hard[1, 1] = frozenset()
+    grid.used[2, 0] = [("x", "v")]
+    assert astar(grid, Leg("n", (0, 0), (2, 1), turn_on_foreign=True), OPTIONS) == ((0, 0), (1, 0), (2, 0), (2, 1))
+
+
 @pytest.mark.rule("ROUTING")
 @pytest.mark.parametrize(("goal", "bend", "cross"), [((6, 2), 1, 34), ((6, 2), 9, 50), ((6, 2), 19, 70), ((6, 3), 1, 17), ((6, 3), 9, 25)])
 def test_at_an_exact_tie_the_path_with_fewer_crossings_wins(goal: tuple[int, int], bend: int, cross: int) -> None:

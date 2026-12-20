@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
 
     from fransys_model.kernel import Finding, Id, Model
-    from fransys_model.vocab import Port, Unit
+    from fransys_model.vocab import Terminal, Unit
 
     from .drawn_netlist import Netlist, PagePart
 
@@ -51,7 +51,7 @@ def _bonded_units(groups: Iterable[set[str]]) -> dict[str, str]:
     return {unit: min(one) for one in merged for unit in one}
 
 
-def _pe_classes(model: Model, keys: dict[str, str], ids: Mapping[str, Id[Port]]) -> dict[str, str]:
+def _pe_classes(model: Model, keys: dict[str, str], ids: Mapping[str, Id[Terminal]]) -> dict[str, str]:
     """The class of each earth-declared PE net: one per cabinet, and one across the cabinets a PE net joins (owner 10-29, R1962, R3940)."""
     pe = {p: one for p, one in ids.items() if port_power_kind(model, one) is PowerKind.PE}
     units = {p: str(item_unit(model, item_of_port(model, one))) for p, one in pe.items()}
@@ -60,7 +60,7 @@ def _pe_classes(model: Model, keys: dict[str, str], ids: Mapping[str, Id[Port]])
     return {keys[p]: f"PE:{bonded.get(units[p], units[p])}" for p in pe}
 
 
-def port_nets(model: Model, ids: Mapping[str, Id[Port]]) -> dict[str, str]:
+def port_nets(model: Model, ids: Mapping[str, Id[Terminal]]) -> dict[str, str]:
     """The physical net of each port, spelled as `Net.id` is (`net_key`), built once; the PE nets of a bonded cabinet are one (R1937)."""
     found = {port: net_of(model, one) for port, one in ids.items()}
     nets = {net.ports[0]: net for net in found.values() if net}  # a net by its first port: one spelling per net
@@ -94,7 +94,7 @@ def page_unit(model: Model, page: Id[Page]) -> Id[Unit] | None:
     return set_context(drawing_set)
 
 
-def _class(model: Model, page: Id[Page], port: Id[Port], key: str, text: str | None) -> RailClass:
+def _class(model: Model, page: Id[Page], port: Id[Terminal], key: str, text: str | None) -> RailClass:
     """The (scope, symbol key, printed identity) a power symbol joins by: the unit of the page's drawing set."""
     scope = page_unit(model, page)
     return scope, key, power_identity(model, port, _KINDS[key], text)

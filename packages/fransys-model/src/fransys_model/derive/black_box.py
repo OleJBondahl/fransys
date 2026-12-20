@@ -4,9 +4,10 @@ Shared by `fransys_render`'s own outline reader and `fransys_pdf`'s replica-only
 check, since neither output package may import the other (DESIGN 4).
 """
 
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.layout import DrawingSet, Page, layout_of
 from fransys_model.layout.page_slices import page_members
-from fransys_model.vocab.tables import functions, items
+from fransys_model.vocab.tables import functions
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
@@ -25,8 +26,8 @@ def is_black_box_item(model: Model, item: Id[Item], drawing_set_unit: Id[Unit] |
     Raises:
         SchemaError: `item` is not an item of `model`.
     """
-    found = require(items(model).get(item), "item", item)
-    return found.unit is not None and found.unit != drawing_set_unit
+    unit = item_unit(model, item)
+    return unit is not None and unit != drawing_set_unit
 
 
 def drawing_set_is_replica_only(model: Model, drawing_set: Id[DrawingSet]) -> bool:

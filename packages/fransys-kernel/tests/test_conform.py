@@ -24,11 +24,6 @@ class _Colour(Enum):
     RED = "red"
 
 
-@register_enum
-class _Other(Enum):
-    BLUE = "blue"
-
-
 @record(kind="conform_target_probe")
 class _Target:
     id: Id[_Target]
@@ -83,31 +78,6 @@ def _subject(**overrides: Any) -> Any:
         "inner": _Inner(owner=_TARGET, tags=("t",)),
     }
     return _Subject(**{**fields, **overrides})
-
-
-_SHAPE_MISMATCHES = {
-    "int-in-str": {"name": 1},
-    "str-in-int": {"count": "1"},
-    "bool-in-int": {"count": True},
-    "int-in-bool": {"flag": 1},
-    "int-in-decimal": {"amount": 1},
-    "float-in-decimal": {"amount": 1.5},
-    "other-enum": {"colour": _Other.BLUE},
-    "str-in-enum": {"colour": "red"},
-    "list-in-tuple": {"tags": ["x"]},
-    "int-in-tuple-of-str": {"tags": (1,)},
-    "str-value-in-int-mapping": {"scores": frozendict({"a": "x"})},
-    "bool-value-in-int-mapping": {"scores": frozendict({"a": True})},
-    "dict-in-frozendict": {"scores": {"a": 1}},
-    "str-in-id": {"target": "x"},
-    "int-in-optional-id": {"maybe": 5},
-    "str-in-tuple-of-ids": {"many": (_TARGET, "x")},
-    "none-in-value-class": {"inner": None},
-    "wrong-value-class": {"inner": _Target(id=_TARGET, key=("a",))},
-    "int-in-optional-str": {"note": 5},
-    "int-in-key": {"key": (1,)},
-    "str-as-key": {"key": "a"},
-}
 
 
 def test_an_id_under_ext_is_a_reference_with_no_declared_kind() -> None:
@@ -245,7 +215,3 @@ def test_owner_threads_through_a_mapping_of_values_to_resolve_its_forward_id() -
 #
 # The remaining row mutates a real, asserted attribute: conform.py:83 (`_check_field`'s
 # `id`-is-not-an-`Id` refusal), `kind=kind` -> `kind=None`.
-
-_ID_REFUSAL_TABLE = {
-    "id-not-an-id": (_Target, "conform_target_probe"),
-}

@@ -5,7 +5,7 @@ import pytest
 from electrical_symbols import LIBRARY, MARKER_FACING, MARKER_SLOT, SymdefError, marker_symbol
 
 
-@pytest.mark.parametrize("kind", ["tag", "arrow", "star", "stub", "copy"])
+@pytest.mark.parametrize("kind", ["tag", "arrow", "stub", "copy"])
 def test_every_kind_names_a_library_symbol_with_the_text_slot(kind: str) -> None:
     symbol = LIBRARY.symbols[marker_symbol(kind)]
     assert MARKER_SLOT in {slot.id for slot in symbol.slots}

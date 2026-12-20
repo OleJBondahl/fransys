@@ -14,7 +14,7 @@ from fransys_model.elecdef import LinkKind
 from fransys_model.vocab import FunctionKind
 
 if TYPE_CHECKING:
-    from fransys_model.vocab import PortTemplate
+    from fransys_model.vocab import TerminalTemplate
 
     from . import _toml
 
@@ -25,7 +25,7 @@ def pole_ports(entry: _toml.Table) -> set[str]:
     return set(pole_pin_names(links))
 
 
-def with_facts(template: PortTemplate, entry: _toml.Table, pole_pins: set[str]) -> PortTemplate:
+def with_facts(template: TerminalTemplate, entry: _toml.Table, pole_pins: set[str]) -> TerminalTemplate:
     """The template with its side and conductor filled in; a stated one wins."""
     side = pin_side(template, FunctionKind(entry["kind"]), pole_pins)
     return replace(template, side=side, conductor_mark=conductor_of(template))

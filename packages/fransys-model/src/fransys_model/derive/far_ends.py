@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING
 
 from fransys_model.vocab.tables import conductors
 lazy from fransys_model.kernel import Id
-lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Port, Unit
+lazy from fransys_model.vocab.core import Terminal
 
 from .order import natural_key
-from .texts.context import PrintContext
+from .order_ladder import ladder_key
 from .texts.end_text import FAR_END, end_text
+lazy from .texts.context import PrintContext
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -23,22 +23,19 @@ if TYPE_CHECKING:
 
 def far_ends(
     model: Model,
-    near: Collection[Id[Port]],
+    near: Collection[Id[Terminal]],
     landed: tuple[Id[Conductor], ...],
-    *,
-    unit: Id[Unit] | None,
-    context: Id[AspectNode] | None,
+    ctx: PrintContext,
 ) -> tuple[tuple[Id[Conductor], ...], tuple[str, ...]]:
     """`landed` and the end each reaches from the `near` ports, by `natural_key`.
 
-    An end is `""` when its item is outside the nested `unit`, so the tuples stay as long as
-    `landed`. Conductor and end stay paired; a tie on the printed end breaks on the conductor id.
+    An end is `""` when its item is outside `ctx.reading` (a nested unit, or any unit with `ctx.design`), so the tuples stay as long as
+    `landed`. Conductor and end stay paired; a tie on the printed end breaks on the conductor's authoring key.
     """
-    ctx = PrintContext(reading=unit, location=context)
     all_conductors = conductors(model)
     far = {c: all_conductors[c].b if all_conductors[c].a in near else all_conductors[c].a for c in landed}
     pairs = sorted(
         ((end_text(model, far[conductor], FAR_END, ctx), conductor) for conductor in landed),
-        key=lambda pair: (natural_key(pair[0]), pair[1]),
+        key=lambda pair: (natural_key(pair[0]), ladder_key(model, pair[1])),
     )
     return tuple(c for _, c in pairs), tuple(text for text, _ in pairs)

@@ -3,9 +3,11 @@
 Which fields of each row shape a list prints stay in `derive.columns`.
 """
 
+from decimal import Decimal
 from enum import Enum
 lazy from collections.abc import Iterable
 
+from fransys_model.kernel import decimal_text
 lazy from fransys_model.elecdef import Gender, Signal
 lazy from fransys_model.kernel import Model
 
@@ -28,7 +30,9 @@ def cell_parts(cell: tuple[object, ...]) -> tuple[str, ...]:
 
 
 def cell_text(cell: object) -> str:
-    """`cell` as the text of one list cell: `None` empty, an enum its value (an elecdef one its lowercase name), a tuple its parts.
+    """`cell` as one list cell's text: `None` empty, a bool `true` or `false`, an enum its value or lowercase name, a tuple its parts.
+
+    A Decimal is its `decimal_text`, so a list size reads as the drawing's.
 
     A tuple's parts are joined by `CELL_SEPARATOR`, empty parts left out (`cell_parts`).
 
@@ -41,6 +45,8 @@ def cell_text(cell: object) -> str:
     match cell:
         case None:
             return ""
+        case bool():
+            return "true" if cell else "false"
         case Gender() | Signal():
             return cell.name.lower()
         case Enum():
@@ -48,7 +54,7 @@ def cell_text(cell: object) -> str:
         case tuple():
             return CELL_SEPARATOR.join(cell_parts(cell))
         case _:
-            return str(cell)
+            return decimal_text(cell) if isinstance(cell, Decimal) else str(cell)
 
 
 def column_values(record: object, columns: tuple[str, ...]) -> tuple[object, ...]:

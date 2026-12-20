@@ -1,0 +1,16 @@
+schema = 2
+
+[part]
+description = "Three-phase motor"
+category = "generic"
+class_code = "M"
+
+[[function]]
+name = "motor"
+kind = "actuator"
+ports = [
+    { name = "U", role = "generic" },
+    { name = "V", role = "generic" },
+    { name = "W", role = "generic" },
+    { name = "PE", role = "pe" },
+]

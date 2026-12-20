@@ -14,10 +14,10 @@ from fransys_model.refdef import Aspect
 from fransys_model.vocab.tables import items
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
-lazy from fransys_model.vocab.core import Item, Port, Unit
+lazy from fransys_model.vocab.core import Item, Terminal, Unit
 
 
-def port_designation_in(model: Model, port: Id[Port], context: Id[AspectNode] | None, *, unit: Id[Unit] | None = None) -> str:
+def port_designation_in(model: Model, port: Id[Terminal], context: Id[AspectNode] | None, *, unit: Id[Unit] | None = None) -> str:
     """`port_designation`, with `+<label>` per location label of `port`'s end below `context`.
 
     An end outside `context`'s location prints its path below the common ancestor.
@@ -57,7 +57,7 @@ def _located(model: Model, node: Id[AspectNode] | None, context: Id[AspectNode] 
 
 def far_end(
     model: Model,
-    port: Id[Port],
+    port: Id[Terminal],
     context: Id[AspectNode] | None = None,
     *,
     unit: Id[Unit] | None = None,
@@ -74,7 +74,7 @@ def far_end(
     return _located(model, node, place, head), tail
 
 
-def stub_far_end(model: Model, port: Id[Port], near: Id[Port] | None = None, *, unit: Id[Unit] | None = None) -> tuple[str, str]:
+def stub_far_end(model: Model, port: Id[Terminal], near: Id[Terminal] | None = None, *, unit: Id[Unit] | None = None) -> tuple[str, str]:
     """`port`'s far end as the off stub at `near` names it, below `near`'s place (layout-0121).
 
     A near end in a unit stands on the unit's page, which states no place: whole path, as for None.

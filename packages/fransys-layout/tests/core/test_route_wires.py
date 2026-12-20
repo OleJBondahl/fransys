@@ -316,7 +316,7 @@ def _marker_env(kind: RefKind, out: int, stand: StandClass = StandClass.PIN) -> 
     env = link_env({"a": (32, 64, "E")}, {})
     pin = PinRef("a", "p")
     st = abut(env.options, "E", 32 + out, 64, (pin, str(kind)))
-    mark = Marker("n", kind, 1, st.x, st.y, pin, st.orient, stand=stand, lines=int(kind is RefKind.TAG))
+    mark = Marker("n", kind, 1, st.x, st.y, pin, st.orient, stand=stand, lines=int(kind is RefKind.TAG), ref=0)
     return replace(env, net_of={pin: "n"}, sides={("a", "p", "R0"): "E"}, markers=(mark,))
 
 
@@ -335,7 +335,7 @@ def test_a_marker_standing_at_a_trunk_end_or_leg_gets_no_pin_lead_though_its_ori
     assert lead_wires(_marker_env(RefKind.STUB, 24, stand)).wires == ()
 
 
-@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+@pytest.mark.rule("MARKER-FREE-SIDE")
 @pytest.mark.parametrize("stand", [StandClass.TRUNK_END, StandClass.LEG])
 def test_a_fed_stub_that_stepped_out_gets_a_straight_lead_from_its_stand_to_its_box(stand: StandClass) -> None:
     """NEXT-SLOT: the lead runs from the stand the wire fed (leads) to the near edge of the stepped marker's box."""
@@ -347,7 +347,7 @@ def test_a_fed_stub_that_stepped_out_gets_a_straight_lead_from_its_stand_to_its_
     assert wire.kind == "straight"
 
 
-@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+@pytest.mark.rule("MARKER-FREE-SIDE")
 def test_a_stepped_bundle_stub_draws_one_lead_per_fed_lane() -> None:
     """R4736: each further lane of the bundle that ended at the old stand gets its own lead, on its own net, to the box."""
     env = _marker_env(RefKind.STUB, 24, StandClass.TRUNK_END)
@@ -358,7 +358,7 @@ def test_a_stepped_bundle_stub_draws_one_lead_per_fed_lane() -> None:
     assert (second.net, second.points) == ("n2", ((mark.x - 24, mark.y + 8), (mark.x, mark.y + 8)))
 
 
-@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+@pytest.mark.rule("MARKER-FREE-SIDE")
 def test_a_stepped_marker_whose_box_does_not_lie_ahead_of_its_stand_raises_naming_it() -> None:
     """No lead can join a stand to a box that is not ahead of it; that is a layout fault, never a silently missing wire."""
     env = _marker_env(RefKind.STUB, 24, StandClass.LEG)

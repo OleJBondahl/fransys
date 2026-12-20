@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 import fransys as fr
 from _demo_board import demo_board
 
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -34,7 +34,7 @@ def _own_texts(result: fr.BuildResult) -> list[tuple[Any, ...]]:
     rows = [(item.key[1:], fr.derive.printed_designation(model, i, unit=unit)) for i, item in items(model).items() if item.unit == unit]
     rows += [
         (("port", p.name), fr.derive.port_designation(model, i, unit=unit))
-        for i, p in ports(model).items()
+        for i, p in terminals(model).items()
         if items(model)[functions(model)[p.function].item].unit == unit
     ]
     return sorted(rows, key=repr)

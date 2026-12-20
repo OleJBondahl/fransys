@@ -205,14 +205,14 @@ def _harness_with_one_cable():
         notes=None,
     )
     m = model(harness, cable, cf, cable_part, cable_product, doc)
-    return m, doc, cable
+    return m, doc, harness
 
 
 def test_no_drawings_finding_for_a_harness_cable_with_no_block_svg():
-    """The cable's block is keyed by `cable_block_key`; with no SVG for it the
+    """The harness's block is keyed by `cable_block_key`; with no SVG for it the
     ERROR names that key, as a missing schematic page key does, and with the SVG it is gone."""
-    m, _doc, cable = _harness_with_one_cable()
-    key = cable_block_key(None, cable.id)
+    m, _doc, harness = _harness_with_one_cable()
+    key = cable_block_key(None, harness.id)
     (finding,) = [f for f in check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_NO_DRAWINGS"]
     assert finding.severity is Severity.ERROR
     assert finding.message == f"HARNESS_DRAWING: missing drawing for {key}"
@@ -372,7 +372,7 @@ def test_no_empty_list_finding_for_bom_when_a_part_linked_item_is_placed():
     demo_item = item("k1", description="Invented relay", part=demo_part.id)
     placement = place("p1", item=demo_item.id, node=c1.id)
     m = model(c1, doc, demo_part, demo_item, placement)
-    findings = [f for f in check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_EMPTY_LIST" and "BOM" in f.message]
+    findings = [f for f in check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_EMPTY_LIST" and "PARTS_LIST" in f.message]
     assert findings == []
 
 

@@ -1,8 +1,8 @@
-"""`connector_pin_views` and `connector_pin_mates`: connector pins drawn as views, and mates."""
+"""`connector_pin_views`: connector pins drawn as views."""
 
 from plant import Plant
 
-from fransys_model.derive import connector_pin_mates, connector_pin_views, template_gender
+from fransys_model.derive import connector_pin_views, template_gender
 from fransys_model.vocab.enums import FunctionKind
 
 
@@ -20,18 +20,7 @@ def test_each_port_of_a_connector_is_one_row_and_a_contact_has_none() -> None:
     rows = connector_pin_views(plant.model(), frozenset())
     assert [row.port for row in rows] == sorted([p1, p2])
     assert [row.name for row in sorted(rows, key=lambda r: r.port)] == [name for _, name in sorted([(p1, "1"), (p2, "2")])]
-    assert all(row.gender == "" and row.mate is None for row in rows)
-
-
-def test_a_pin_is_drawn_when_wired_or_its_mate_is() -> None:
-    plant = Plant()
-    _, f1, (a1, a2) = _connector(plant, "J1", "1", "2")
-    _, f2, (b1, b2) = _connector(plant, "J2", "1", "2")
-    plant.mate(f1, f2)
-    rows = {r.port: r for r in connector_pin_views(plant.model(), frozenset({a1}))}
-    assert {port for port, row in rows.items() if row.drawn} == {a1, b1}
-    assert rows[a1].mate == b1
-    assert rows[a2].mate == b2
+    assert all(row.gender == "" for row in rows)
 
 
 def test_a_boundary_pin_no_wire_inside_reaches_is_kept() -> None:
@@ -57,15 +46,15 @@ def test_an_unused_boundary_function_is_no_boundary_pin() -> None:
     assert not row.drawn
 
 
-def test_mated_pins_pair_by_name_with_the_later_key_lower() -> None:
-    plant = Plant()
-    _, f1, (a1, a2) = _connector(plant, "J1", "1", "2")
-    _, f2, (b1, _) = _connector(plant, "J2", "1", "3")
-    plant.mate(f1, f2)
-    pairs = connector_pin_mates(plant.model(), frozenset({a1, a2, b1}))
-    assert [(p.upper, p.lower) for p in pairs] == [(a1, b1)]
-    assert connector_pin_mates(plant.model(), frozenset({a1, a2})) == ()
-
-
 def test_a_template_without_a_connector_facet_has_no_gender() -> None:
     assert template_gender(Plant().model(), None) is None
+
+
+def test_an_accessorys_connector_pins_have_no_view() -> None:
+    plant = Plant()
+    holder = plant.item("holder", part=plant.part("H"), designation="X9")
+    frame = plant.item("frame", part=plant.part("F"), parent=holder)
+    function = plant.function(frame, "pe", kind=FunctionKind.CONNECTOR)
+    pin = plant.port(function, "pe_1")
+    plant.unused(function)
+    assert connector_pin_views(plant.model(), frozenset({pin})) == ()

@@ -32,8 +32,8 @@ def test_two_requests_wired_to_one_channel_give_one_finding_and_no_binding() -> 
     assert set(found.subjects) == {ch1, first, second}
     (named,) = name_findings(model, findings)
     assert "-U1:1" in named.message
-    assert "B-dev-1" in named.message
-    assert "B-dev-2" in named.message
+    assert "BDEV1" in named.message
+    assert "BDEV2" in named.message
     assert "one channel reads one signal: keep one request, or wire each request" in named.message
 
 

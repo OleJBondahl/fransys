@@ -12,7 +12,7 @@ def test_the_sign_comes_from_the_nodes_own_aspect() -> None:
     with d.group("G", "Group"):
         d.device("K1", "DEMO-RLY-2CO-24")
     model = fr.build(d).model
-    text = {node.aspect: location_node_designation(model, node.id) for node in aspect_nodes(model).values() if node.label in {"CAB", "G"}}
+    text = {node.aspect: location_node_designation(model, node.id) for node in aspect_nodes(model).values() if node.label.text in {"CAB", "G"}}
     assert text == {Aspect.LOCATION: "+CAB", Aspect.FUNCTION: "=G"}
 
 
@@ -24,4 +24,4 @@ def test_the_layout_names_an_unnamed_group_by_that_designation() -> None:
         d.device("K1", "DEMO-RLY-2CO-24")
     model = fr.build(d).model
     (group,) = (node for node in aspect_nodes(model).values() if node.aspect is Aspect.FUNCTION)
-    assert (group.label, location_node_designation(model, group.id)) == ("G", "=G")
+    assert (group.label.text, location_node_designation(model, group.id)) == ("G", "=G")

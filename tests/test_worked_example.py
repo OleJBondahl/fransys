@@ -9,7 +9,7 @@ from fransys_author.design import Design
 from root_library import freeze
 
 from fransys_model.checks import ALL_VALIDATORS
-from fransys_model.derive import allocate_plc, number
+from fransys_model.derive import allocate_plc, assign, numbering_findings
 from fransys_model.kernel import Severity, merge
 
 
@@ -51,8 +51,8 @@ def test_the_worked_example_runs_freezes_numbers_allocates_and_lays_out():
     wire.run(k1["A2"], h1["2"], t2.inner)
     wire(q1["1"], h1["1"])
 
-    d.net("P24", t1.outer, cls="power", potential="+24V")
-    d.net("M24", t2.outer, cls="power", potential="0V")
+    d.node("P24", t1.outer, cls="power", potential="+24V")
+    d.node("M24", t2.outer, cls="power", potential="0V")
 
     w1 = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=12000)
     w1.core(1, l1.outer, m1["U"])
@@ -68,7 +68,8 @@ def test_the_worked_example_runs_freezes_numbers_allocates_and_lays_out():
     frozen_findings = [f for validator in ALL_VALIDATORS for f in validator(model)]
     assert [f for f in frozen_findings if f.severity is Severity.ERROR] == []
 
-    model, number_findings = number(model)
+    model, reserved = assign(model)
+    number_findings = numbering_findings(model, reserved)
     model, allocation_findings = allocate_plc(model)
 
     all_findings = (*number_findings, *allocation_findings)

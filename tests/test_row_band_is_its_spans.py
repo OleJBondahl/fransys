@@ -76,18 +76,8 @@ def misses(request: pytest.FixtureRequest) -> list[tuple[Any, ...]]:
     return found
 
 
-#: R1193 (KI-455, ROW-BAND-TRACE): distinct rows the spans do not fill after the ledger's leg stubs; the same miss in more rounds counts once
-#: (R1899, WHERE-DIGITS-START, KI-758); a looks count, it only falls.
-_LOOKS = {
-    "machine_panel": 5,  # R4522 (looks): page-fill rows stand 8 past the p4 band; ROW-BAND-ANNEX lowers it
-    "panel_di16p": 9,  # designer R4860 (looks rise; plan ROW-BAND-ANNEX)
-    "remote_io": 4,  # R2000 (G09-PAGE): the cut reads the placed rows; a fourth page (looks): p4 row 0 band 112
-    "mcc": 2,  # KI-1130 (R2646, looks): CHAIN-FROM-HEAD leaf lanes add one miss, was 1; R1673/R1675: accepted move (3 -> 4); distinct count 1 (R1899)
-}  # SUPPLY-SLOT (R1605) + ID-TEXT-ORDER (R1628): mcc has 3 rows 8 G short of their spans (power symbol keepout; order-text ids); looks
-
-
 @pytest.mark.daily
 @pytest.mark.rule("PAGE-CUT")
-def test_every_row_band_is_the_extent_of_its_spans(request: pytest.FixtureRequest, misses: list[tuple[Any, ...]]) -> None:
+def test_every_row_band_is_the_extent_of_its_spans(misses: list[tuple[Any, ...]]) -> None:
     distinct = sorted(set(misses))
-    assert len(distinct) <= _LOOKS.get(request.node.callspec.id, 0), distinct[:8]
+    assert not distinct, distinct[:8]

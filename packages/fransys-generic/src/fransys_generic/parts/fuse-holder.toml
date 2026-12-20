@@ -1,0 +1,16 @@
+schema = 2
+
+[part]
+description = "Fuse holder; the fuse link it takes carries the current rating"
+category = "protection"
+class_code = "F"
+
+[[function]]
+name = "element"
+kind = "protection"
+symbol = "fuse"
+ports = [{ name = "1", role = "generic", symbol_port = "in" }, { name = "2", role = "generic", symbol_port = "out" }]
+links = [{ a = "1", b = "2", kind = "protective" }]
+
+[function.block]
+type = "fuse"

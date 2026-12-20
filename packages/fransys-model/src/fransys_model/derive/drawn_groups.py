@@ -7,7 +7,7 @@ from fransys_model.derive.placement_reads import function_item
 from fransys_model.derive.structure import schematic_functions
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab import Aspect
-from fransys_model.vocab.tables import conductors, functions, ports
+from fransys_model.vocab.tables import conductors, functions, terminals
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import AspectNode, Function
 
@@ -25,7 +25,7 @@ def _wired_blocks(model: Model) -> dict[Id[Function], tuple[Id[AspectNode], ...]
     for conductor in conductors(model).values():
         if conductor.block is not None:
             for end in (conductor.a, conductor.b):
-                found.setdefault(ports(model)[end].function, {})[conductor.block] = None
+                found.setdefault(terminals(model)[end].function, {})[conductor.block] = None
     return {function: tuple(blocks) for function, blocks in found.items()}
 
 

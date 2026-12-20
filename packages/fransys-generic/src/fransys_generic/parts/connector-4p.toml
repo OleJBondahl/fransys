@@ -1,0 +1,18 @@
+schema = 2
+
+[part]
+description = "Connector, 4 pins"
+category = "connector"
+class_code = "J"
+
+[[function]]
+name = "x1"
+kind = "connector"
+symbol = "connector-fixed"
+connector = { style = "4-pin", poles = 4 }
+ports = [
+    { name = "1", role = "generic", symbol_port = "in" },
+    { name = "2", role = "generic", symbol_port = "in" },
+    { name = "3", role = "generic", symbol_port = "in" },
+    { name = "4", role = "generic", symbol_port = "in" },
+]

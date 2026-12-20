@@ -5,7 +5,7 @@ from itertools import count
 from typing import Any
 lazy from collections.abc import Iterator, Mapping
 
-from fransys_layout.engines.cable.values import (
+from fransys_layout.engines.cable.read.values import (
     BlockFacts,
     CableFacts,
     CoreFacts,
@@ -17,6 +17,7 @@ from fransys_layout.symbols import text_room_on
 from fransys_model.derive import (
     HarnessCable,
     HarnessCore,
+    end_outside_nested_unit,
     printed_designation,
 )
 from fransys_model.derive.cable_drawing import (
@@ -34,7 +35,6 @@ from fransys_model.derive.cable_drawing import (
     pair_room,
     row_links,
 )
-from fransys_model.derive.designation import end_outside_nested_unit
 from fransys_model.layout import sheet_format_of, tuning_of
 lazy from fransys_layout.symbols import SymbolLibrary
 lazy from fransys_model.kernel import Id, Model
@@ -162,6 +162,7 @@ def block_facts(model: Model, subject: Id[Any], unit: Id[Any] | None, library: S
     top, bottom = end_rows(model, subject, unit)
     keys = count(1)
     harness = _harness_label(model, subject, unit)
+    brackets = block_brackets(model, subject, unit)
     return BlockFacts(
         subject=subject,
         scope=unit,
@@ -169,11 +170,14 @@ def block_facts(model: Model, subject: Id[Any], unit: Id[Any] | None, library: S
         turn_penalty=tuning.route_turn_penalty,
         crossing_penalty=tuning.route_crossing_penalty,
         pad=tuning.marker_padding,
+        end_row=tuning.cable_end_row,
+        box_least=tuning.cable_box_least,
         cables=_cables(model, subject, unit, height, keys),
         top=tuple(_end(model, subject, item, unit, height) for item in top),
         bottom=tuple(_end(model, subject, item, unit, height) for item in bottom),
         harness_width=None if harness is None else text_width_g(harness, height=height),
         harness_label=harness,
         wires=_wires(model, subject, unit, height, keys),
-        bracket_room=pair_room(height, tuning.marker_padding, WIRING_GRID).room if block_brackets(model, subject, unit) else 0,  # 0 with no bracket
+        brackets=brackets,
+        bracket_zone=pair_room(height, tuning.marker_padding, WIRING_GRID) if brackets else None,
     )

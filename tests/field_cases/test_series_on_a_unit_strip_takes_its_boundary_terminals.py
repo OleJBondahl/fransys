@@ -109,7 +109,7 @@ def test_core_on_a_unit_strip_takes_its_boundary_terminal() -> None:
     assert _landed(result) == {("U1", "X1", "terminal", "1")}
 
 
-def _free_after_wiring(pin_of: Callable[[fr.TerminalStrip], Any]) -> None:
+def _assert_free_after_wiring(pin_of: Callable[[fr.TerminalStrip], Any]) -> None:
     d = fr.design("demo_parts", location="C1")
     s = d.add(_strip_unit(4), "U1")
     fr.series(pin_of(s.x1), d.device("M5", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
@@ -126,11 +126,7 @@ def _free_after_wiring(pin_of: Callable[[fr.TerminalStrip], Any]) -> None:
 
 
 def test_free_means_the_outside_end_has_no_conductor() -> None:
-    _free_after_wiring(lambda x1: x1[1].outer)
-
-
-def test_an_explicit_outer_side_is_the_same_outside_end() -> None:
-    _free_after_wiring(lambda x1: x1[1].outer)
+    _assert_free_after_wiring(lambda x1: x1[1].outer)
 
 
 def test_a_fixed_terminal_and_the_whole_strip_in_one_series_do_not_double_take() -> None:

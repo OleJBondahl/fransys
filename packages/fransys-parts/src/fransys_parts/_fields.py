@@ -14,15 +14,15 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import ConductorMark, Connector, Gender, LinkKind, OutputKind, PinRole, Side, Signal, Unit
+from fransys_model.elecdef import ConductorMark, Connector, Gender, LinkKind, OutputKind, Side, Signal, TerminalRole, Unit
 from fransys_model.vocab import (
     Energy,
     FunctionKind,
     OperatedBy,
     PartCategory,
-    PortBoundary,
     PowerKind,
     ProtectionType,
+    TerminalBoundary,
     WiringRow,
 )
 
@@ -42,6 +42,7 @@ class _Field:
     required: bool = True
     enum: type[Enum] | Mapping[str, object] | None = None
     elem_type: type | None = None
+    non_empty: bool = False
 
 
 type Spec = dict[str, _Field]
@@ -63,8 +64,8 @@ LIBRARY_FIELDS = {
     "description": _Field(str),
 }
 PART_FIELDS = {
-    "mpn": _Field(str),
-    "manufacturer": _Field(str),
+    "mpn": _Field(str, required=False, non_empty=True),  # mpn and manufacturer go together or are both omitted (lint)
+    "manufacturer": _Field(str, required=False, non_empty=True),
     "description": _Field(str),
     "category": _Field(str, enum=PartCategory),
     "class_code": _Field(str),
@@ -73,7 +74,7 @@ PART_FIELDS = {
     "value": _Field(str, required=False),
 }
 # The function's `potential` word: the pin role both ports of a terminal state, the boundary staying internal and external
-POTENTIAL_WORDS = {PowerKind.PE.name: PinRole.PE}
+POTENTIAL_WORDS = {PowerKind.PE.name: TerminalRole.PE}
 FUNCTION_FIELDS = {
     "name": _Field(str),
     "kind": _Field(str, enum=FunctionKind),
@@ -97,21 +98,21 @@ GENDER_WORDS = {"male": Gender.MALE, "female": Gender.FEMALE, "genderless": Gend
 
 # The part file's `role` word: the boundary a pin is on and the pin role it states (schema 2)
 ROLE_WORDS = {
-    "generic": (PortBoundary.GENERIC, None),
-    "internal": (PortBoundary.INTERNAL, None),
-    "external": (PortBoundary.EXTERNAL, None),
-    "pe": (PortBoundary.GENERIC, PinRole.PE),
-    "common": (PortBoundary.GENERIC, PinRole.COMMON),
-    "break": (PortBoundary.GENERIC, PinRole.BREAK),
-    "make": (PortBoundary.GENERIC, PinRole.MAKE),
+    "generic": (TerminalBoundary.GENERIC, None),
+    "internal": (TerminalBoundary.INTERNAL, None),
+    "external": (TerminalBoundary.EXTERNAL, None),
+    "pe": (TerminalBoundary.GENERIC, TerminalRole.PE),
+    "common": (TerminalBoundary.GENERIC, TerminalRole.COMMON),
+    "break": (TerminalBoundary.GENERIC, TerminalRole.BREAK),
+    "make": (TerminalBoundary.GENERIC, TerminalRole.MAKE),
 }
 
 
-def port_roles(word: str, entry: _toml.Table) -> tuple[PortBoundary, PinRole | None]:
+def port_roles(word: str, entry: _toml.Table) -> tuple[TerminalBoundary, TerminalRole | None]:
     """The boundary and pin role of a pin whose `role` is `word`, on `entry`'s function: a coil pin is COIL, a `potential` pin its role."""
     boundary, pin_role = ROLE_WORDS[word]
     if word == "generic" and entry["kind"] == FunctionKind.COIL.value:
-        return boundary, PinRole.COIL
+        return boundary, TerminalRole.COIL
     if "potential" in entry:
         return boundary, POTENTIAL_WORDS[entry["potential"]]
     return boundary, pin_role
@@ -141,6 +142,8 @@ LINK_FIELDS = {
     "kind": _Field(str, enum=LinkKind),
     "rest": _Field(str, required=False, enum=REST_WORDS),
 }
+# The part file's top-level `links`: ends spelled "<function>.<port>"; the kind is `conductive` only (`_part_links` checks it)
+PART_LINK_FIELDS = {"a": _Field(str), "b": _Field(str), "kind": _Field(str)}
 SUPPLY_FIELDS = {
     "supplier": _Field(str),
     "supplier_part_number": _Field(str),
@@ -183,8 +186,6 @@ _BREAKING = {
 PLC_CHANNEL_FIELDS = {"signal": _Field(str, enum=Signal), "channel": _Field(int)}
 SIGNAL_FIELDS = {"signal": _Field(str, enum=Signal), "output": _Field(str, required=False, enum=OutputKind)}
 PCB_FIELDS = {"revision": _Field(str)}
-# R1268: `[connection]` states the elecdef `Connection` of a terminal part's one function
-CONNECTION_FIELDS = {"conductors_per_clamp": _Field(int)}
 # parts-0004: `[rating]` holds elecdef figures
 RATING_FIELDS = {
     "voltage": _Field(list, required=False, elem_type=dict),
@@ -245,6 +246,9 @@ def _check_present_field(value: object, name: str, field: _Field, loc: _Loc) -> 
         return _check_enum(value, field.enum, loc, name)
     if type(value) is not field.type_:
         text = f"{loc.table_name}.{name} must be {field.type_.__name__}, not {type(value).__name__}"
+        return [_toml.finding("FIELD_TYPE", loc.path, loc.line, text)]
+    if field.non_empty and not value:
+        text = f"{loc.table_name}.{name} must be a non-empty string; omit the key for none"
         return [_toml.finding("FIELD_TYPE", loc.path, loc.line, text)]
     if field.elem_type is not None and type(value) is list and any(type(item) is not field.elem_type for item in value):
         text = f"{loc.table_name}.{name} entries must all be {field.elem_type.__name__}"

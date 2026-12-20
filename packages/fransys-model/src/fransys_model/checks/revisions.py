@@ -3,13 +3,12 @@
 import re
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.house_settings import revision_form_of
 from fransys_model.derive.facts.revision_label import revision_label
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import projects, revisions, unit_releases
-lazy from fransys_model.kernel import Finding
+lazy from fransys_model.kernel import Finding, findings_sorted
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
@@ -83,4 +82,4 @@ def check_revisions(model: Model) -> tuple[Finding, ...]:
         *_date_format(model),
         *_initials_missing(model),
     ]
-    return ordered(found)
+    return findings_sorted(found)

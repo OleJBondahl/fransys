@@ -7,7 +7,7 @@ groups opens straight to its devices. Reached as `derive.fold_level` (model-0199
 
 from typing import Any, cast
 
-from fransys_model.derive.facts.units import require
+from fransys_model.derive.facts.unit_index import require
 from fransys_model.kernel import SchemaError
 from fransys_model.layout import OverviewRef, OverviewRefKind
 from fransys_model.vocab.enums import ItemKind

@@ -34,3 +34,16 @@ class WireRowHint:
     label: str | None = None
     power: bool = False
     ext: frozendict[str, Value] = frozendict()
+
+
+@record(kind="wiring_table", singleton=True)
+class WiringTable:
+    """The design's wiring table as authored: each `WiringRow` value to its `RowSpec`; one per model (R5676).
+
+    The root design writes it, so a unit's table never moves it; `derive.wire_marking` reads its `OTHER` row.
+    """
+
+    id: Id[WiringTable]
+    key: AuthoringKey
+    rows: frozendict[str, RowSpec]
+    ext: frozendict[str, Value] = frozendict()

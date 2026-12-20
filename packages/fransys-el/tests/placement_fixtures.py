@@ -12,12 +12,12 @@ from fransys_el.placement_kit import Pick, SymbolKit
 lazy from fransys_el.placement_options import Conventions
 
 from electrical_symbols import LIBRARY
-from fransys_layout.core import Placement, build_flow, order_blocks
+from fransys_layout.core import Placements, build_flow, order_blocks
 from fransys_layout.core.blocks import assign_blocks
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.place import place_pages
 from fransys_model.derive import item_designation
-from fransys_model.vocab import functions, ports
+from fransys_model.vocab import functions, terminals
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -55,7 +55,7 @@ def _demo_design() -> fr.Design:
     a1 = d.device("A1", "DEMO-PLC-DI-16")
     with d.group("CTRL", "Relay control"):
         fr.series(dc.plus, s1.sw, k1.coil, dc.minus, wire=(BU, 0.75))
-        fr.series(dc.plus, k1.co_1.make, a1, wire=(BU, 0.75))
+        fr.series(dc.plus, k1.co_1.make, a1.di_1, wire=(BU, 0.75))
     with d.group("POWER", "Motor feed"):
         fr.series(x1, q1.element, m1.motor, wire=(BU, 2.5))
     return d
@@ -192,7 +192,7 @@ def leads[V](kit: Mapping[PickKey, V]) -> dict[Id[Function], V]:
 
 def kit_for(model: Model) -> SymbolKit:
     """The symbol kit of `model`: each function's symbol key, poles and port names."""
-    all_ports = ports(model)
+    all_ports = terminals(model)
     found: dict[PickKey, Pick] = {}
     for function, record in functions(model).items():
         key, poles, names = _SYMBOLS[record.name]
@@ -208,10 +208,10 @@ def sid(model: Model, text: str) -> str:
     return found[0]
 
 
-def placed(model: Model, kit: SymbolKit, conventions: Conventions) -> Placement:
+def placed(model: Model, kit: SymbolKit, conventions: Conventions) -> Placements:
     """Problem, then the five stages in the order of the layout tests' `placed_of`."""
     prob, _ = build(model, kit, conventions, LIBRARY)
     opts = drawn_options(model, kit, prob, conventions)
     flow = build_flow(prob, opts)
-    lists = order_blocks(assign_blocks(flow, prob, opts), flow, opts)
+    lists = order_blocks(assign_blocks(flow, prob, opts), flow, opts, prob.symbols, ("row_group", "net"))
     return place_pages(cut_pages(lists, flow, prob, opts), prob, opts)

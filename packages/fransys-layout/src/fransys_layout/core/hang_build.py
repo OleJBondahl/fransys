@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from .anchors import deepest, folded, posed
-from .band import arrow_box
-from .cut_drawn import mating_stands
-from .geometry import shift, tag_lines_of, tagged, union
+from .band import arrow_box, split_stand
+from .geometry import shift, sized, tag_lines_of, tagged, union
 from .hang_levels import extra
 from .hangings import Hanging
 from .ref_kind import kind_of
 from .route_env import pin_sides
-from .sides import step_out
+from .sides import SIDE_STEP, step_out
 from .values import Box, RefKind, StandClass
 
 if TYPE_CHECKING:
@@ -21,9 +21,10 @@ if TYPE_CHECKING:
     from .flow_values import Block
     from .pack import PlacedColumn
     from .sym_values import Sym
-    from .values import Options, Orientation, PagePlan, PinRef, PlacementProblem, Ref, Side
+    from .values import Options, Orientation, PagePlan, PinRef, PlacementProblem, Ref, RefEnd, Side
 
     Key = tuple[str, str, Orientation]
+    Page = tuple[int, frozenset[str], Mapping[PinRef, Mapping[Orientation, PinRef | None]], Mapping[PinRef, bool]]
 
 
 def page_owners(plan: PagePlan, pcs: Mapping[str, PlacedColumn], blocks: Mapping[str, Block]) -> frozenset[str]:
@@ -38,40 +39,50 @@ def _marker_rel(options: Options, side: Side, pin: PinRef, kind: str) -> Box:
     return arrow_box(options, side, 0, 0, (pin, kind))
 
 
-def _ends(refs: Iterable[Ref], page: int) -> Iterable[tuple[PinRef, str, int]]:
-    """(pin, kind, ends of its ref) of each drawn PIN-class end of the page, not an arrow's (a trunk end and a leg hang at their trunk, CL3)."""
+def _ends(refs: Iterable[Ref], page: int) -> Iterable[tuple[PinRef, str, int, RefEnd]]:
+    """(pin, kind, ends of its ref, the end) of each drawn PIN-class end of the page, not an arrow's: those hang at their trunk (CL3)."""
     for ref in refs:
         if (kind := kind_of(ref)) is not RefKind.ARROW:
             for end in ref.ends:
                 if end.pin is not None and end.page == page and end.stand is StandClass.PIN:
-                    yield end.pin, str(kind), len(ref.ends)
+                    yield end.pin, str(kind), len(ref.ends), end
+
+
+def _split_rel(options: Options, side: Side, pin: PinRef, end: RefEnd, *, turns: bool) -> Box:
+    """The box of a stub at a split pin where it will stand, one grid further out: the room the placement keeps for it."""
+    key = (pin, "stub")
+    fit = sized(options, key, end.also, end.far)
+    box = arrow_box(fit, side, *split_stand(fit, side, key, turns=turns)[1], key)
+    dx, dy = SIDE_STEP[side]
+    grid = options.wiring_grid
+    return union(box, shift(box, dx * grid, dy * grid))
 
 
 def page_hangings(
     refs: Iterable[Ref],
     problem: PlacementProblem,
     options: Options,
-    page_owners: tuple[int, frozenset[str]],
-    stands: Mapping[PinRef, Mapping[Orientation, PinRef | None]] | None = None,
+    page: Page,
 ) -> Mapping[Key, tuple[Hanging, ...]]:
     """Per (symbol, pin, orientation), one Hanging per drawn thing at that pin.
 
-    The plan's ends come first, in plan order, then the anchors of the page's symbols (`owners`, with the page number in `page_owners`).
-    A marker hangs at the pin `stands` names (a mixed pin), or at its mating port (a stub naming the mate partner): `Hanging.pin`.
+    The plan's ends come first, in plan order, then the anchors of the page's symbols (`page`: number, owners, stands, splits).
+    A marker hangs at the pin `stands` names (a mixed pin): `Hanging.pin`; a stub at a pin of `splits` where it will stand.
     """
-    page, owners = page_owners
+    page_no, owners, stands, splits = page
     sides = pin_sides(problem)
     by_pin: dict[tuple[str, str], list[tuple[Orientation, Side]]] = {}
     for (sym, pin, orient), side in sides.items():
         by_pin.setdefault((sym, pin), []).append((orient, side))
     out: dict[Key, list[Hanging]] = {}
-    mating = mating_stands(problem)
-    for end, kind, ends in _ends(refs, page):
+    for end, kind, ends, ref_end in _ends(refs, page_no):
         fit = tagged(options, tag_lines_of(options, ends)) if kind == "tag" else options
         for orient, _ in by_pin.get((end.sym, end.pin), ()):
-            pin = mating[end] if end in mating and kind == "stub" else (stands or {}).get(end, {}).get(orient) or end
+            pin = stands.get(end, {}).get(orient) or end
             at = sides[pin.sym, pin.pin, orient]
-            out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, _marker_rel(fit, at, end, kind), kind))
+            turns = splits.get(end) if kind == "stub" and pin == end else None
+            rel = _marker_rel(fit, at, end, kind) if turns is None else _split_rel(options, at, end, ref_end, turns=turns)
+            out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, rel, kind))
     for anchor in (a for a in posed(problem) if a.pin.sym in owners):
         for orient, side in by_pin.get((anchor.pin.sym, anchor.pin.pin), ()):
             if (rel := deepest(anchor, side)) is not None:
@@ -117,7 +128,7 @@ def stack_extra(sym: Sym, options: Options, wired: Container[str]) -> int:
         for pin, kind in fits:
             turn = view.pins[next(i for i, p in enumerate(sym.pins) if p.id == pin.pin)]
             items.append((turn.dx, Hanging(pin, turn.side, _marker_rel(options, turn.side, pin, kind), kind)))
-        best = max(best, extra(items))
+        best = max(best, extra(items, options.wiring_grid))
     return best
 
 
@@ -125,10 +136,17 @@ def fold_page(
     plain: Mapping[str, Sym],
     refs: Iterable[Ref],
     problem: PlacementProblem,
-    page: tuple[int, frozenset[str]] | tuple[int, frozenset[str], Mapping[PinRef, Mapping[Orientation, PinRef | None]]],
+    page: Page,
     leads: tuple[Container[PinRef], Options],
 ) -> tuple[Mapping[Key, tuple[Hanging, ...]], dict[str, Sym]]:
     """The page's hangings and the symbols that hold them: the one fold chain, read by the cut and the placement."""
     options = leads[1]
-    hangings = led(page_hangings(refs, problem, options, page[:2], *page[2:]), leads[0], options)
-    return hangings, folded(plain, hangings, posed(problem))
+    hangings = led(page_hangings(refs, problem, options, page), leads[0], options)
+    return hangings, folded(plain, hangings, options.wiring_grid, posed(problem))
+
+
+def anchor_folded(problem: PlacementProblem, options: Options) -> PlacementProblem:
+    """The problem whose symbols hold the anchor hangings, as the placement folds them (layout-0420): the one footprint stage 4 and 5 both read."""
+    plain = {s.id: s for s in problem.symbols}
+    _, syms = fold_page(plain, (), problem, (0, frozenset(plain), {}, {}), ((), options))
+    return replace(problem, symbols=tuple(syms[s.id] for s in problem.symbols))

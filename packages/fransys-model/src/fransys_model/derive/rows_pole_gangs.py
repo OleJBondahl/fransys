@@ -2,14 +2,14 @@
 
 from fransys_model.kernel import value
 lazy from fransys_model.kernel import Id
-lazy from fransys_model.vocab.core import Function, Port
+lazy from fransys_model.vocab.core import Function, Terminal
 
 
 @value
 class PolePort:
     """One port of a gang and the pole it is: member k's ports are pole k."""
 
-    port: Id[Port]
+    port: Id[Terminal]
     pole: int
 
 

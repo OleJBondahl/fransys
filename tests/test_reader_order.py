@@ -35,7 +35,7 @@ _CSVS = (
     "wires",
     "terminals",
 )
-_SHARED = ("BOM",)
+_SHARED = ("Parts list",)
 _NOT_LISTS = ("Cover", "Contents", "schematic")
 _PAGES = {
     # C1 is a location document: it draws no cable, so it has no cable list page (pdf-0042)
@@ -142,7 +142,7 @@ def _design_and_rest(salt: str) -> tuple[fr.Design, fr.Location, tuple[Any, ...]
     d.unused(*(boards[n].J1 for n in _NS[2:]))  # the units the link leaves open
     link = d.cable("W9", "DEMO-CBL-4G1.5", location=cabinet, name=f"{salt}w9")
     link.core(1, boards[_NS[0]].J1["1"], boards[_NS[1]].J1["1"])  # the system level holds a line
-    b1 = d.device("B1", None, external=True, pins=("10", "1", "11", "2"), location=cabinet, name=f"{salt}box")
+    b1 = d.device("B1", None, external=True, terminals=("10", "1", "11", "2"), location=cabinet, name=f"{salt}box")
     # layout-0218: a box with nothing connected is drawn nowhere; a lamp across pins 1 and 2
     # keeps B1 drawn
     lamp = d.device("P1", "DEMO-LAMP-24", location=cabinet, name=f"{salt}p1")
@@ -290,6 +290,8 @@ def test_each_csv_prints_its_tags_in_natural_order(first: _Run, name: str) -> No
     text = _file(first, name).decode()
     if name.startswith("connectors"):  # the Ends column names wherever a wire goes (L18)
         text = "\n".join(line.rsplit(",", 1)[0] for line in text.splitlines())
+    if name == "wires":  # rows sort by the lower end, the from column (OL-7); the to column need not ascend
+        text = "\n".join(line.split(",", 1)[0] for line in text.splitlines())
     assert _out_of_order(text) == {}
 
 
@@ -426,19 +428,14 @@ def test_a_rename_leaves_the_overview_positions_identical(first: _Run, second: _
 _ANY_ID = re.compile(r"\b[a-z_]+:[0-9a-f]{32}\b")
 _SUBJECT_KEY = re.compile(r"^(  subject: \S+:\d+) \(.*\)$", re.MULTILINE)
 _VARIANT_CODES = {
-    "STRIP_WITHOUT_TAG",
     "ITEM_WITHOUT_PART",
     "FUNCTION_HALF_CONNECTED",
 }
 
 
 def _variant(salt: str) -> fr.BuildResult:
-    """The canary plus the smallest additions that raise the ERROR and part-conformance codes.
-
-    One floating strip with no terminals (`STRIP_WITHOUT_TAG`).
-    """
+    """The canary plus the smallest addition that raises the ERROR and part-conformance codes."""
     d, cabinet = _design(salt)
-    d.terminal_strip(None, "DEMO-TB-2.5", location=cabinet, name=f"{salt}bare")
     for n in _NS:  # a lamp pair joined at pin 1 only: each lamp is open at pin 2 (FUNCTION_HALF_CONNECTED)
         pair = [d.device(f"{c}{n}", "DEMO-LAMP-24", location=cabinet, name=f"{salt}{c.lower()}{n}") for c in "EG"]
         fr.series(pair[0][1], pair[1][1], wire=(BK, 0.75))

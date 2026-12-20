@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class _Io(NamedTuple):
-    out: fr.Terminal
+    out: fr.TerminalBlock
 
 
 @fr.unit("demo-core-box", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")

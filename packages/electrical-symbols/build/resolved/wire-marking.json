@@ -1,0 +1,66 @@
+{
+  "anchors": [],
+  "body_box": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "elements": [],
+  "keepout_box": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "kind": "element",
+  "lint_allow": [
+    {
+      "reason": "the marking is text only: its slot is a point the layout puts the string at, and measured ink gives the room",
+      "rule": "degenerate"
+    }
+  ],
+  "name": "Wire marking",
+  "nodes": [],
+  "paths": [],
+  "ports": [],
+  "reference": {
+    "number": "wire-marking",
+    "standard": "IEC 60617"
+  },
+  "schema": 1,
+  "slots": {
+    "mark": {
+      "at": [
+        0,
+        0
+      ],
+      "box": [
+        0,
+        0
+      ],
+      "side": "C"
+    },
+    "mark_turned": {
+      "at": [
+        0,
+        0
+      ],
+      "box": [
+        0,
+        0
+      ],
+      "side": "C",
+      "turn": true
+    }
+  },
+  "status": "unverified"
+}

@@ -11,7 +11,7 @@ import fransys as fr
 import pytest
 
 from fransys_model.derive import item_of_port, item_unit, port_designation, printed_designation
-from fransys_model.vocab.tables import conductors, ports, units
+from fransys_model.vocab.tables import conductors, terminals, units
 lazy from fransys_model.vocab.core import Unit
 
 if TYPE_CHECKING:
@@ -125,7 +125,7 @@ def _page_texts(model: Model, container: Id[Unit]) -> list[str]:
     texts: list[str] = []
     for c in conductors(model).values():
         for end in (c.a, c.b):
-            texts.append(ports(model)[end].name)
+            texts.append(terminals(model)[end].name)
             item = item_of_port(model, end)
             if item_unit(model, item) == container:
                 texts.append(port_designation(model, end, unit=container))

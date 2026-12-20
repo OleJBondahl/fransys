@@ -4,7 +4,7 @@ Fixed by author-0061 item 2, a single pin or terminal is a width-one end of d.pa
 
 import fransys as fr
 import pytest
-from _series_ends import cores
+from _series_ends import cores, ends_of, pin_name
 from fransys_author import AuthorError
 
 
@@ -44,4 +44,4 @@ def test_series_takes_a_single_pin_at_each_end() -> None:
     x8 = d.terminal_strip("X8", "DEMO-TB-2.5")
     h1 = d.device("H1", "DEMO-LAMP-24")
     fr.series(x8[1], h1.lamp, x8[2], wire=("BK", 1.0))
-    fr.build(d)
+    assert ends_of(d, pin_name) == {frozenset({("X8", "1"), ("H1", "1")}), frozenset({("X8", "2"), ("H1", "2")})}

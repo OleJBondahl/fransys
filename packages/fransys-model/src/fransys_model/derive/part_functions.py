@@ -1,5 +1,6 @@
 """The functions every part declares, with their effective ratings (decision model-0165)."""
 
+from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.rating_index import RatingSource, rating_source, template_operating
 from fransys_model.derive.facts.roles import template_signals
 from fransys_model.vocab.tables import function_templates, parts
@@ -40,6 +41,6 @@ def part_function_rows(model: Model) -> tuple[PartFunctionRow, ...]:
         own = rating_source(model, None, part_id)
         templates = sorted(by_part[part_id], key=lambda t: t.name)
         if not templates:
-            rows.append(_row(model, part_id, part.mpn, None, own))
-        rows.extend(_row(model, part_id, part.mpn, t, rating_source(model, t.id, part_id)) for t in templates)
+            rows.append(_row(model, part_id, mpn_text(part.mpn), None, own))
+        rows.extend(_row(model, part_id, mpn_text(part.mpn), t, rating_source(model, t.id, part_id)) for t in templates)
     return tuple(sorted(rows, key=lambda r: (r.mpn, r.part, r.name)))

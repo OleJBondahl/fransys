@@ -45,6 +45,7 @@ class Plan:
 
     nets: tuple[Net, ...]
     tracks: tuple[int, ...]
+    pitch: int  # the caller's distance between two tracks
 
     @property
     def count(self) -> int:
@@ -161,6 +162,7 @@ def plan_channel(
     links: AbstractSet[int] = frozenset(),
     *,
     spans: bool = False,
+    pitch: int,
 ) -> Plan | None:
     """The tracks of the bending cores among `columns` (each core's key, top x, bottom x), or None.
 
@@ -177,16 +179,16 @@ def plan_channel(
         nets = split[0]
         taken.add(split[1])
     tracks = (spans and _fill(nets, spans=True)) or _fill(nets)
-    return None if tracks is None else Plan(nets=nets, tracks=tracks)
+    return None if tracks is None else Plan(nets=nets, tracks=tracks, pitch=pitch)
 
 
 def rise(plan: Plan, level: int, head: int) -> int:
-    """The height from the band top to track `level`: a grid unit a track, `head` more a link track.
+    """The height from the band top to track `level`: the plan's pitch a track, `head` more a link track.
 
     A link track has `head` more room above it, for the link's text.
     """
     linked = {t for net, t in zip(plan.nets, plan.tracks, strict=True) if net.link}
-    return G * level + head * sum(1 for t in linked if t <= level)
+    return plan.pitch * level + head * sum(1 for t in linked if t <= level)
 
 
 def plan_links(spans: Sequence[tuple[int, int, int]]) -> tuple[int, ...]:

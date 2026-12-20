@@ -36,12 +36,12 @@ def _svg() -> str:
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, motor[pin])
     result = built(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
-    (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY)).values()
+    (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY, ink="black")).values()
     return svg
 
 
 def test_texts_read_row_by_row_left_to_right():
-    """Probe: `Ink.body` returns its texts in the order they were added (the old emission)."""
+    """Probe: `CableSvg.body` returns its texts in the order they were added (the old emission)."""
     texts = _TEXT.findall(_svg())
     assert texts == [
         "+C1-M1", "U", "V", "W",
@@ -100,6 +100,6 @@ def test_equal_colours_read_number_then_colour_in_core_order(tmp_path_factory, m
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, motor[pin])
     result = built(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER), fresh=True)  # F6: built under a monkeypatched path
-    (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY)).values()
+    (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY, ink="black")).values()
     texts = _TEXT.findall(svg)
     assert texts[texts.index("-W1, 5000 mm") + 1 : -4] == ["1 BK", "2 BK", "3 BK"]

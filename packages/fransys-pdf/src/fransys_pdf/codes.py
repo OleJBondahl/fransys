@@ -8,7 +8,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         severity=Severity.INFO,
         stage="pdf",
         who="note",
-        cause=("A document's list page (PLC, terminal, connector, wire-label, designation, cable or BOM) has no rows and is left out."),
+        cause=("A document's list page (PLC, terminal, connector, wire-label, designation, cable or parts list) has no rows and is left out."),
         fix="Usually nothing to fix (pdf-0019); add records to show it.",
         page="findings-pdf",
     ),

@@ -4,6 +4,7 @@ The unit page draws its own wires as alone and a stub for the conductor that lea
 
 import re
 import tempfile
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -70,6 +71,14 @@ def _connections(wires: list[str]) -> set[tuple[tuple[str, ...], ...]]:
     return {((e[0],), (e[-1].split(",")[0],)) for e in ends}
 
 
+def _without_legs(wires: list[str]) -> list[str]:
+    """The wires that leave a pin: a stub's leg runs from the pin along another wire's segment to its dot, so its first two points lie on it."""
+    pts = [[tuple(map(float, p.split(","))) for p in re.findall(r"[-\d.]+,[-\d.]+", w)] for w in wires]
+    segs = [(i, a, b) for i, p in enumerate(pts) for a, b in pairwise(p)]
+    on = [{j for j, a, b in segs if all(min(a[k], b[k]) <= q[k] <= max(a[k], b[k]) for q in p[:2] for k in (0, 1))} for p in pts]
+    return [w for i, w in enumerate(wires) if not on[i] - {i}]
+
+
 def _alone() -> fr.Design:
     d = fr.design("demo_parts")
     d.add(_supply_cab, "U1", location=None)
@@ -94,7 +103,9 @@ def test_a_boundary_port_wired_inside_and_out_draws_its_own_wires_as_alone_and_a
     wires, texts = _drawing(inside)
     (unit_page,) = (p for p in pages if "-H2" in p)
     unit_wires, unit_texts = _drawing(unit_page)
-    assert _connections(unit_wires) == _connections(wires), "the unit page draws the same connections as the page drawn alone"
+    pin_wires = _without_legs(unit_wires)
+    assert len(unit_wires) - len(pin_wires) == 2, "each of the two stubs leaves its pin's wire by one leg from a dot"
+    assert _connections(pin_wires) == _connections(wires), "without the legs, the unit page draws the same connections as the page drawn alone"
     assert sorted(unit_texts) == sorted([*texts, "→ -C1-H1:1", "→ -C1-H1:2"]), "one stub a boundary pin the container continues, at T1:+ and T1:-"
 
 

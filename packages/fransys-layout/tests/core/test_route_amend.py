@@ -9,7 +9,7 @@ import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import Box, PinRef
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.occupancy import Occupancy, cells_between
 from fransys_layout.core.outputs import Gap, Refused, Trunk, Wire
@@ -56,7 +56,7 @@ def test_route_pages_obstacles_keep_every_wire_cell_out_of_the_boxes() -> None:
     box = Box(64, 24, 16, 32)
     free, held = (
         route_page(env)[0].wires,
-        route_page(replace(env, obstacles=(Keep("", box, "marker", "M"),)))[0].wires,
+        route_page(replace(env, obstacles=(Keep("", box, KeepKind.MARKER, "M"),)))[0].wires,
     )
     inside = {(i, j) for i in range(8, 10) for j in range(3, 7)}
     assert _cells(free) & inside
@@ -71,7 +71,7 @@ def test_route_envs_carry_the_obstacles_of_route_pages() -> None:
         prob,
         core_options(),
     )
-    keep = Keep("", Box(0, 0, 8, 8), "marker", "M")
+    keep = Keep("", Box(0, 0, 8, 8), KeepKind.MARKER, "M")
     assert all(
         e.obstacles == (keep,)
         for e in route_envs(
@@ -142,7 +142,7 @@ def test_wanted_demand_is_what_the_links_want_alone_not_what_the_second_route_le
 
 def test_a_rise_that_finds_no_path_is_lost_and_draws_no_wire() -> None:
     env, trunk = _rise_env()
-    env = replace(env, obstacles=(Keep("", Box(24, 56, 32, 32), "marker", "M"),))
+    env = replace(env, obstacles=(Keep("", Box(24, 56, 32, 32), KeepKind.MARKER, "M"),))
     drawn = trunk_wires(env, trunk)
     assert rise_wire(env, _grid(env, drawn.wires), drawn.rises[0]) is None
     page, nets, findings = route_page(env)
@@ -158,7 +158,7 @@ def test_a_row_wrapped_fan_with_a_trunk_is_not_also_a_routed_link() -> None:
     assert not any(w.kind == "routed" for w in route_page(trunked)[0].wires)
 
 
-@pytest.mark.rule("ROUTE-FALLBACK-REFERENCE")
+@pytest.mark.rule("REFERENCE-PAIR")
 def test_an_inked_two_pin_piece_across_rows_is_wired_though_its_net_is_referenced_elsewhere() -> None:
     """CUTNET-INK-FOLLOW R4985: the ink joins a and z, so a stub on the net's other conductor does not drop their wire."""
     env = replace(row_wrap_env(), referenced=frozenset({"x"}))
@@ -191,15 +191,16 @@ def test_a_drop_ending_on_its_own_pin_at_the_body_edge_is_straight() -> None:
     assert [w.points for w in drawn.wires if w.kind != "trunk"] == [((40, 16), (40, 72))]
 
 
-def test_a_standing_label_closes_its_interior_to_the_router_and_its_sides_stay_open() -> None:
-    """T2: the router's grid holds each label as a keep; touching a label's side is clear, as it is for the label."""
+def test_a_standing_label_closes_its_box_to_the_router_edges_too() -> None:
+    """T2: the grid holds each label as a keep; a wire along its edge is an OVERLAP, so its edge cells are hard (REF-AT-SPLIT)."""
     env, _ = _rise_env()
     box = Box(64, 40, 24, 16)
     inner = Box(box.x + STEP, box.y + STEP, STEP, STEP)
     cell = (inner.x // STEP, inner.y // STEP)
     assert cell not in _grid(env, ()).hard
-    grid = _grid(env, (), (Keep("", box, "text", "S1:text"),))
+    grid = _grid(env, (), (Keep("", box, KeepKind.TEXT, "S1:text"),))
     assert cell in grid.hard
+    assert ((box.x + box.w) // STEP, (box.y + box.h) // STEP) in grid.hard
     assert ((box.x - STEP) // STEP, box.y // STEP) not in grid.hard
 
 
@@ -293,7 +294,12 @@ def test_every_tree_over_random_anchors_and_obstacles_is_one_connected_set_or_no
         rng = Lcg(seed)
         env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
         boxes = tuple(
-            Keep("", Box(rng.randint(5, 22) * STEP, rng.randint(0, 12) * STEP, STEP * rng.randint(1, 3), STEP * rng.randint(1, 4)), "marker", "M")
+            Keep(
+                "",
+                Box(rng.randint(5, 22) * STEP, rng.randint(0, 12) * STEP, STEP * rng.randint(1, 3), STEP * rng.randint(1, 4)),
+                KeepKind.MARKER,
+                "M",
+            )
             for _ in range(rng.randint(0, 4))
         )
         env = replace(env, obstacles=boxes)

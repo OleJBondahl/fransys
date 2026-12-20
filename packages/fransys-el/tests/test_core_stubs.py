@@ -8,7 +8,7 @@ lone markers are those of every drawing set's own solve: a set stubs the nets it
 from dataclasses import replace
 
 import pytest
-from conventions_fixtures import house
+from conventions_fixtures import TINTS, house
 from fransys_el import build, lay_out_drawn, symbol_kit
 from fransys_el.placement_env import make_env
 from fransys_el.placement_markers import facing_views, marker_boxes_value, tag_boxes_value
@@ -21,12 +21,12 @@ from fransys_el.write_stubs import far_port
 from kit_instances import INSTANCES
 
 from electrical_symbols import LIBRARY, MARKER_SLOT
-from fransys_layout.core import PinRef, solve
+from fransys_layout.core import PinRef, solve, stub_bundles
 from fransys_model.derive import build_indexes, conductor_ends, port_function
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.kernel import ModelError
 from fransys_model.layout import LinkMarker, StarKind, layout_of
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 _CORE = ("layout", "core", "link_marker")
 
@@ -34,7 +34,7 @@ _CORE = ("layout", "core", "link_marker")
 def _solved(model, kit, scope, part, chosen):
     """One set's own solve, with the marker boxes `lay_out` fits to its pins (a lead moves them)."""
     pins = [PinRef(s.id, p.id) for s in part.symbols for p in s.pins]
-    boxes, lines, table = marker_boxes_value(model, kit, (scope.of_unit, LIBRARY), pins)
+    boxes, lines, table = marker_boxes_value(model, kit, (scope.of_unit, LIBRARY), pins, stub_bundles(part))
     turned = facing_views()
     tag_lines, tag_table = tag_boxes_value(model, kit, (scope.of_unit, LIBRARY), max((len(n.pins) for n in part.nets), default=2))
     return solve(
@@ -86,7 +86,7 @@ def test_a_stub_names_a_conductors_far_end_prints_an_arrow_and_is_drawn_as_a_mar
         text = marker_text(written, stub)
         assert "←" in text or "→" in text
         assert ":" in text
-        assert dict(drawn_marker(written, stub, LIBRARY).slots)[MARKER_SLOT] == text
+        assert dict(drawn_marker(written, stub, LIBRARY, TINTS).slots)[MARKER_SLOT] == text
 
 
 def test_every_listed_pair_of_a_stub_is_a_conductor_at_its_own_port(built) -> None:
@@ -101,6 +101,6 @@ def test_a_port_no_conductor_leaves_is_refused_not_guessed() -> None:
     model = INSTANCES["p02"]()
     wired = set(build_indexes(model).conductors_by_port)
     wired_functions = {port_function(model, p) for p in wired}
-    free = next(p for p in ports(model) if port_function(model, p) not in wired_functions)
+    free = next(p for p in terminals(model) if port_function(model, p) not in wired_functions)
     with pytest.raises(ModelError, match="no conductor leaves its pin"):
         far_port(model, [free])

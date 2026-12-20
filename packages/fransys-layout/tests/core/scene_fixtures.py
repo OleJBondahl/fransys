@@ -2,7 +2,6 @@
 
 from typing import Any
 
-from options_fixtures import core_options
 from turn_fixtures import ALL_EIGHT, views_of
 
 from fransys_layout.core import AnnexBox, Orientation
@@ -15,7 +14,7 @@ from fransys_layout.core.outputs import (
     PageRoutes,
     PinXY,
     Placed,
-    Placement,
+    Placements,
     Routes,
     Wire,
 )
@@ -36,14 +35,12 @@ def sym(sid: str, pins: tuple[Pin, ...], **kw: Any) -> Sym:
         tuple((p.id,) for p in pins),
         views=views_of(BODY, BODY, BODY, pins, ALL_EIGHT),
         **kw,
+        rank=0,
     )
 
 
 def pin(pid: str, side: Side, dy: int, node: int, end_bias: int = 0) -> Pin:
     return Pin(pid, side, 0, dy, node, end_bias)
-
-
-OPTIONS = core_options()
 
 
 def problem() -> PlacementProblem:
@@ -110,11 +107,11 @@ def layout() -> CoreLayout:
     return CoreLayout(
         Size(100, 100),
         plans,
-        Placement((page1, page2)),
+        Placements((page1, page2)),
         Routes((PageRoutes(2, (wire,), (), Counts(0, 0, 0, 10), (), (), ()),)),
         Annotations(
             annexes=(AnnexBox("K", 1, Box(1, 2, 3, 4), "BR"),),
-            markers=(OutMarker("n1", RefKind.TAG, 2, 40, 46, PinRef("A", "in")),),
+            markers=(OutMarker("n1", RefKind.TAG, 2, 40, 46, PinRef("A", "in"), ref=0),),
         ),
         (),
         frozenset(),

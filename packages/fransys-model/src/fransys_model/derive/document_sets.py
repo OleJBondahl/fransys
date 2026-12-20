@@ -98,7 +98,7 @@ def printed_by_release(model: Model, unit: Id[Unit]) -> bool:
 def printing_document(model: Model, unit: Id[Unit] | None, location: Id[AspectNode] | None) -> Id[Document] | None:
     """The one document printing the set of `unit` at `location`; none if no document does.
 
-    A set keyed by a unit and a place (a device its strips feed, R331 cl.2) takes the place's own document,
+    A set keyed by a unit and a place (a device its strips feed) takes the place's own document,
     else the unit's printer; a unit's own interior set (no place) takes the unit's.
     """
     by_unit, by_location = _subjects_of(model)

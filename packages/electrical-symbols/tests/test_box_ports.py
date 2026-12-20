@@ -7,7 +7,6 @@ from electrical_symbols import (
     GENERIC_BOX_KEY,
     PORT_PITCH_G,
     WIRING_GRID,
-    box_port_name,
     default_order,
     default_sides,
     generic_box,
@@ -19,16 +18,12 @@ from electrical_symbols.box_ports import PORT_PITCH
 
 def test_a_marking_slot_is_marking_dot_the_port():
     assert marking_slot("A1") == "marking.A1"
-    assert marking_slot(box_port_name("K1", "x.y")) == "marking.K1.x.y"
+    assert marking_slot("K1.x.y") == "marking.K1.x.y"
 
 
 def test_only_the_box_key_is_a_generic_box():
     assert is_generic_box(GENERIC_BOX_KEY)
     assert not is_generic_box("circuit-breaker")
-
-
-def test_a_box_port_name_is_the_function_dot_the_port():
-    assert box_port_name("K1", "A1") == "K1.A1"
 
 
 @pytest.mark.parametrize(

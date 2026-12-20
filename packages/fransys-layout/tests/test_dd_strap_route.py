@@ -13,7 +13,7 @@ from dd_chain_fixtures import MCB, TERMINAL, build, design, markers_in, pin_at, 
 
 from fransys_model.derive import port_power_kind
 from fransys_model.vocab import PowerKind
-from fransys_model.vocab.tables import ports as ports_of
+from fransys_model.vocab.tables import terminals as ports_of
 
 K1, K2 = ("-K1", "make-contact", 3), ("-K2", "make-contact", 3)
 CTR = "DEMO-CTR-3P-24"
@@ -49,7 +49,7 @@ def test_a_strap_between_neighbouring_cells_is_drawn_when_a_wire_turns_before_it
     wire(k2["4"], t4.inner)
     result = build(parts, d, prints=c)
     model = result.model
-    # not a power net (Q21): POWER-NET would otherwise decide this shape
+    # not a power net (Q21): G08-POWER would otherwise decide this shape
     assert {port_power_kind(model, p) for p in ports_of(model)} == {PowerKind.NONE}
     one, two = placed(model, *K1), placed(model, *K2)
     # the fault stays reproduced: K2 beside K1, nothing between them

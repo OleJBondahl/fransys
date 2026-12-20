@@ -56,11 +56,11 @@ def own_designation_or_none(model: Model, item: Item) -> str | None:
     `has_own_designation` holds the raw fact but returns no text, so this reads the facet itself.
     """
     if item.tag is not None:
-        return item.tag
+        return item.tag.text
     if not has_own_designation(model, item):
         return None
     assigned = facet_on(model, item.id, AssignedDesignationFacet)
-    return None if assigned is None else assigned.text
+    return None if assigned is None else assigned.level.text
 
 
 def own_label(model: Model, item: Id[Item]) -> str:

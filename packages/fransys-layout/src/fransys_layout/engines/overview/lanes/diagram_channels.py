@@ -10,11 +10,10 @@ lazy from collections.abc import Mapping, Sequence
 from fransys_layout.engines.overview.lanes.frame_values import FrameChannel, FrameCut, FrameTrack
 from fransys_layout.engines.overview.lanes.plan_channel import plan_channel
 from fransys_layout.engines.overview.sizes import (
-    TRACK_PITCH,
     label_room,
     tab_reach,
 )
-from fransys_layout.geometry import PAGE_PAD, Direction
+from fransys_layout.geometry import Direction
 lazy from fransys_layout.engines.overview.lanes.arrange import Joint
 lazy from fransys_layout.engines.overview.lanes.frame_values import FrameEnd
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts, Ident
@@ -38,6 +37,8 @@ class Pair:
     marker: int
     tracks: tuple[FrameTrack, ...]
     count: int
+    pitch: int
+    pad: int
     same_first: bool = False
     stubbed: bool = False
 
@@ -45,9 +46,9 @@ class Pair:
     def width(self) -> int:
         """The channel's width (rule 6): two page pads when nothing is routed in it."""
         if not self.lines and not self.same:
-            return 2 * PAGE_PAD
+            return 2 * self.pad
         last = max([self.count + max(self.same_tracks, default=0), *(t.track for t in self.tracks)])
-        tracks = (last + 1) * TRACK_PITCH + (self.marker if self.stubbed else 0)
+        tracks = (last + 1) * self.pitch + (self.marker if self.stubbed else 0)
         return self.tab_l + self.label + tracks + (self.label + self.tab_r if self.right else 0)
 
     @property
@@ -56,13 +57,13 @@ class Pair:
         if self.right is None:
             return self.width
         if not self.lines and not self.same:
-            return PAGE_PAD
-        return self.tab_l + self.label + max(self.same_tracks, default=0) * TRACK_PITCH + self.marker
+            return self.pad
+        return self.tab_l + self.label + max(self.same_tracks, default=0) * self.pitch + self.marker
 
     @property
     def lead(self) -> int:
         """The room right of a sheet's start before the right column when this pair is cut."""
-        return self.tab_r + self.cut_label + self.marker if self.lines or self.stubbed else PAGE_PAD
+        return self.tab_r + self.cut_label + self.marker if self.lines or self.stubbed else self.pad
 
 
 def tab_room(boxes: Sequence[Ident], ends: Ends, side: Direction) -> int:
@@ -71,11 +72,12 @@ def tab_room(boxes: Sequence[Ident], ends: Ends, side: Direction) -> int:
     return max(reach, default=0)
 
 
-def _tracks(between: Sequence[Joint], line_y: Mapping[tuple[int, Ident], int]) -> tuple[tuple[FrameTrack, ...], int] | None:
+def _tracks(between: Sequence[Joint], line_y: Mapping[tuple[int, Ident], int], *, pitch: int) -> tuple[tuple[FrameTrack, ...], int] | None:
     """The plan of the lines between two columns as tracks and their count, or None."""
     plan = plan_channel(
         [(j.line, line_y[j.line, j.left], line_y[j.line, j.right]) for j in between],
         spans=True,
+        pitch=pitch,
     )
     if plan is None:
         return None
@@ -94,6 +96,8 @@ class Context:
     labels: Sequence[int]
     markers: Sequence[int]
     share: bool
+    pitch: int
+    pad: int
     nest: bool = False
 
 
@@ -171,7 +175,7 @@ def _apart(runs: Sequence[FrameTrack], ys: frozenset[int], first: int) -> tuple[
 
 def _plan(between: Sequence[Joint], same: Sequence[Joint], ctx: Context) -> tuple[tuple[FrameTrack, ...], int, tuple[int, ...]] | None:
     """The between tracks, their count and the same-column tracks of a pair, or None."""
-    planned = _tracks(between, ctx.line_y)
+    planned = _tracks(between, ctx.line_y, pitch=ctx.pitch)
     if planned is None:
         return None
     runs, count = planned
@@ -212,6 +216,8 @@ def _pair(c: int, ctx: Context, jumps: Sequence[int]) -> Pair | None:
         marker=max((ctx.markers[j.line] for j in (*between, *landing, *stubs)), default=0),
         tracks=planned[0],
         count=planned[1],
+        pitch=ctx.pitch,
+        pad=ctx.pad,
         same_first=ctx.nest,
         stubbed=stubbed,
     )
@@ -235,6 +241,8 @@ def build_pairs(
         labels=labels,
         markers=[line.marker_w for line in facts.lines],
         share=facts.share_tracks,
+        pitch=facts.track_pitch,
+        pad=facts.page_pad,
         nest=facts.nest_same,
     )
     pairs = [_pair(c, ctx, jumps) for c in range(len(columns))]
@@ -256,6 +264,7 @@ def to_channel(pair: Pair, start: int) -> FrameChannel:
         tracks=pair.tracks,
         count=pair.count,
         width=pair.width,
+        pitch=pair.pitch,
         same_first=pair.same_first,
     )
 
@@ -273,4 +282,5 @@ def to_cut(pair: Pair, left_sheet: int) -> FrameCut:
         tab_r=pair.tab_r,
         label=pair.label,
         left_zone=pair.trail,
+        pitch=pair.pitch,
     )

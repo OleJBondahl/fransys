@@ -12,9 +12,10 @@ from itertools import pairwise
 lazy from collections.abc import Mapping, Sequence
 
 from fransys_layout.engines.cable.place_rows import landing_map
-from fransys_layout.engines.cable.values import BlockFacts, CoreFacts, PlacedEnd, PlacedWire
+from fransys_layout.engines.cable.values import PlacedEnd, PlacedWire
 from fransys_layout.engines.overview.lanes.plan_channel import plan_links
 from fransys_layout.geometry import WIRING_GRID, Point
+lazy from fransys_layout.engines.cable.read.values import BlockFacts, CoreFacts
 
 G = WIRING_GRID
 

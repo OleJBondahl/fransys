@@ -4,10 +4,10 @@ Each returns what the table walk it replaced gave, in the same order.
 """
 
 from fransys_model.derive.indexes import build_indexes
-from fransys_model.vocab.tables import aspect_nodes, functions, ports
+from fransys_model.vocab.tables import aspect_nodes, functions, terminals
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
-lazy from fransys_model.vocab.core import Function, Item, Port
+lazy from fransys_model.vocab.core import Function, Item, Terminal
 
 __all__ = [
     "function_item",
@@ -38,22 +38,22 @@ def item_functions(model: Model) -> frozendict[Id[Item], frozenset[Id[Function]]
     return frozendict({item: frozenset(each) for item, each in found.items()})
 
 
-def function_ports(model: Model, function: Id[Function]) -> tuple[Id[Port], ...]:
+def function_ports(model: Model, function: Id[Function]) -> tuple[Id[Terminal], ...]:
     """The ports of `function`, in `Id` order."""
     return build_indexes(model).ports_by_function.get(function, ())
 
 
-def port_name(model: Model, port: Id[Port]) -> str:
+def port_name(model: Model, port: Id[Terminal]) -> str:
     """The raw name of `port` on its function, not the printed one (`printed_port_name`)."""
-    return ports(model)[port].name
+    return terminals(model)[port].name
 
 
-def port_function(model: Model, port: Id[Port]) -> Id[Function] | None:
+def port_function(model: Model, port: Id[Terminal]) -> Id[Function] | None:
     """The function `port` belongs to, or `None` when the model has no such port."""
-    found = ports(model).get(port)
+    found = terminals(model).get(port)
     return None if found is None else found.function
 
 
 def node_label(model: Model, node: Id[AspectNode]) -> str:
     """The label of aspect node `node`."""
-    return aspect_nodes(model)[node].label
+    return aspect_nodes(model)[node].label.text

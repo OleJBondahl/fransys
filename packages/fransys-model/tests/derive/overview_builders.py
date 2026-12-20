@@ -33,7 +33,6 @@ def unit_plant(*, project: bool = False) -> tuple[Model, Id[Unit], Id[Unit]]:
     plant.wire(k1, z1, key="w5")
     plant.wire(k1, k2, key="w6")
     plant.wire(k1b, k2, key="w7")
-    plant.mate(plant.function_id("k1", "f"), plant.function_id("z1", "f"), key="m1")
     homes = {"x1": outer, "k1": outer, "k2": outer, "z1": nested}
     plant.records = [dataclasses.replace(r, unit=homes[r.key[0]]) if isinstance(r, Item) and r.key[0] in homes else r for r in plant.records]
     if project:

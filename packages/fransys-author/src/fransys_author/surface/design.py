@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, NoReturn, cast
 lazy from collections.abc import Generator, Mapping
 lazy from types import EllipsisType
 
+from fransys_author._origin import caller_origin
 from fransys_author.design import Design as EngineDesign
 from fransys_author.errors import AuthorError
 lazy from fransys_author.design import Scope
@@ -18,7 +19,7 @@ from ._coverage import Coverage
 from ._device import Devices
 from ._ledger import Ledger
 from ._removed import refuse_moved
-from ._rows import DEFAULT_ROWS, table
+from ._rows import DEFAULT_ROWS, table, wiring_table
 from ._strip import Strips
 from ._supplies import Supplies
 from ._tags import bare
@@ -57,6 +58,8 @@ class Design(Devices, Strips, Supplies, Cables, Coverage, Units):
         self._group: Group | None = None
         self._claimed: set[tuple[str | None, str]] = set()
         self._ledger = Ledger(library, self._engine, table(wiring, DEFAULT_ROWS))
+        if scope is None:  # the root design's table is the model's; a unit's never moves it (R5676)
+            self._engine._add(wiring_table(self._ledger._wiring), caller_origin())
         self._engine._ledger = self._ledger
 
     if not TYPE_CHECKING:

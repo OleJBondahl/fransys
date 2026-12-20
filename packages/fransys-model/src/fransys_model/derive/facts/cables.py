@@ -9,7 +9,7 @@ from fransys_model.vocab.colours import RESERVED_CODES
 from fransys_model.vocab.facets.cable import CableProductFacet, CoreFacet, OpenCoreFacet
 from fransys_model.vocab.tables import conductors, facets_of, items
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Item, Port
+lazy from fransys_model.vocab.core import Item, Terminal
 lazy from fransys_model.vocab.templates import Part
 
 
@@ -40,7 +40,7 @@ def connected_screens(model: Model) -> tuple[OpenCoreFacet, ...]:
     return tuple(f for f in facets_of(model, OpenCoreFacet).values() if f.at is not None and not _conductor_core(model, f.subject, f.index))
 
 
-def open_core_is_spare(model: Model, colour: str, at: Id[Port] | None) -> bool:
+def open_core_is_spare(model: Model, colour: str, at: Id[Terminal] | None) -> bool:
     """Whether an open core of `colour` landing at `at` is a spare: not a screen, not earthed.
 
     A core landing on a port of the PE net is a protective core earthed at that port. The author

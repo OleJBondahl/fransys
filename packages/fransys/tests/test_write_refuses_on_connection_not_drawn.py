@@ -12,7 +12,7 @@ from fransys_el import drawn_nets
 from fransys_el.set_findings import _INFO
 
 from fransys_layout import FINDING_CODES
-from fransys_model.derive import ports
+from fransys_model.derive import terminals
 
 
 def test_write_refuses_on_connection_not_drawn_and_writes_nothing(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
@@ -27,12 +27,12 @@ def test_write_refuses_on_connection_not_drawn_and_writes_nothing(monkeypatch: p
 
 
 @pytest.mark.parametrize(
-    "code", ["DANGLING_WIRE_END", "CONNECTION_TO_UNDRAWN", "WIRE_MEETS_NET", "MARKER_UNPLACED", "OUTLINE_NO_ROOM", "OUT_OF_PAGE", "NO_CELL"]
+    "code", ["DANGLING_WIRE_END", "CONNECTION_TO_UNDRAWN", "WIRE_MEETS_NODE", "MARKER_UNPLACED", "OUTLINE_NO_ROOM", "OUT_OF_PAGE", "NO_CELL"]
 )
 def test_write_refuses_on_each_error_code_that_read_zero(code: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
     """KI284-FLIP (R1669), SEVERITY-FLIP-1 (R3133): each is an ERROR; a forced finding of it makes `fr.write` raise and write nothing."""
     info = {c.code: c for c in FINDING_CODES} | _INFO
-    monkeypatch.setattr("fransys_el.lay_out_core.drawing_sweep", lambda model, _: (info[code].finding(tuple(ports(model))[:1], "forced"),))
+    monkeypatch.setattr("fransys_el.lay_out_core.drawing_sweep", lambda model, _: (info[code].finding(tuple(terminals(model))[:1], "forced"),))
     built = cabinet_build()
     expect_codes(built, code)
     with pytest.raises(fr.BuildFailedError) as raised:

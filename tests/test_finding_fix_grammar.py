@@ -83,12 +83,10 @@ def test_the_checks_can_fail() -> None:
     assert not _fields(bad.fix) <= FIELDS
 
 
-def test_the_word_defect_is_in_only_the_two_info_fixes() -> None:
-    """A consumer-clearable code never calls itself a Fransys defect (API-FINDINGS G)."""
+def test_no_fix_calls_a_code_a_defect() -> None:
+    """No code's fix calls itself a Fransys defect (API-FINDINGS G)."""
     named = {info.code for infos in GROUPS.values() for info in infos if "defect" in info.fix.lower()}
     assert named == set()
-    for code in named:
-        assert _codes.BY_CODE[code].severity is Severity.INFO, code
 
 
 def _unknown_placeholders(template: str) -> set[str]:

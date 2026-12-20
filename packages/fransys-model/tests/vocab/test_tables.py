@@ -31,12 +31,12 @@ from fransys_model.vocab.tables import (
     items,
     kind_of,
     mates,
-    nets,
+    nodes,
     parts,
     placements,
     port_templates,
-    ports,
     projects,
+    terminals,
 )
 
 if TYPE_CHECKING:
@@ -81,8 +81,8 @@ _ACCESSORS: list[tuple[Callable[[Model], Any], str]] = [
     (internal_links, "internal_link"),
     (items, "item"),
     (functions, "function"),
-    (ports, "port"),
-    (nets, "net"),
+    (terminals, "port"),
+    (nodes, "net"),
     (conductors, "conductor"),
     (mates, "mate"),
     (aspect_nodes, "aspect_node"),
@@ -119,7 +119,7 @@ def test_an_accessor_returns_an_empty_table_for_a_model_without_that_kind(access
 def test_facets_of_returns_the_facets_keyed_by_their_own_id() -> None:
     """Keyed by the facet's id, so two facets of one subject would not overwrite each other."""
     model = core_model()
-    (relay,) = (item for item in items(model).values() if own_designation_or_none(model, item) == "-K1")
+    (relay,) = (item for item in items(model).values() if own_designation_or_none(model, item) == "K1")
     facet = TerminalFacet(
         id=make_id(TerminalFacet, ("plant", "k1", "terminal")),
         key=("plant", "k1", "terminal"),

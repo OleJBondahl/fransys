@@ -29,4 +29,4 @@ def test_an_unchanged_unit_released_over_a_listing_v1_does_not_bump_its_interfac
     folder = fr.release(first, tmp_path, unit="demo-io")
     old = baseline.listing(first.model, unit_id(first, "demo-io"))
     cut_old(folder, first, "demo-io", "0.19.6", old)
-    fr.release(_build(_SECOND), tmp_path, unit="demo-io")
+    assert fr.release(_build(_SECOND), tmp_path, unit="demo-io").relative_to(tmp_path).as_posix() == "demo-io/1.2"

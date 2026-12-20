@@ -29,6 +29,7 @@ def link_box(sid: str, wires: int, *, first: bool = False, last: bool = False) -
         nodes=tuple((p.id,) for p in pins),
         views=views_of(body, body, body, pins, ("R0",)),
         box=BoxSpec(tuple(p.id for p in pins), 16, 16),
+        rank=0,
     )
 
 

@@ -14,12 +14,13 @@ from fransys_author.instantiate import instantiate
 
 from fransys_model.kernel import Draft, Origin, evolve, freeze, make_id
 from fransys_model.layout import DesignationForm
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import PartBundle
-from fransys_model.vocab.connectivity import Net
-from fransys_model.vocab.core import Function, Item, Port
-from fransys_model.vocab.enums import FunctionKind, NetClass, PartCategory, PortBoundary
+from fransys_model.vocab.connectivity import Node
+from fransys_model.vocab.core import Function, Item, Terminal
+from fransys_model.vocab.enums import FunctionKind, NetClass, PartCategory, TerminalBoundary
 from fransys_model.vocab.facets.pcb import FootprintFacet, PcbFacet
-from fransys_model.vocab.templates import FunctionTemplate, Part, PortTemplate
+from fransys_model.vocab.templates import FunctionTemplate, Part, TerminalTemplate
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model, Record
@@ -32,9 +33,9 @@ class Placed:
     """A stamped item: its id and its ports by `(function, pin)`."""
 
     item: Id[Item]
-    ports: dict[tuple[str, str], Id[Port]]
+    ports: dict[tuple[str, str], Id[Terminal]]
 
-    def pin(self, pin: str, function: str = "main") -> Id[Port]:
+    def pin(self, pin: str, function: str = "main") -> Id[Terminal]:
         """The port called `pin` of the function called `function`."""
         return self.ports[function, pin]
 
@@ -77,12 +78,12 @@ class Design:
             )
             function_templates.append(template)
             port_templates.extend(
-                PortTemplate(
-                    id=make_id(PortTemplate, (key, name, pin)),
+                TerminalTemplate(
+                    id=make_id(TerminalTemplate, (key, name, pin)),
                     key=(key, name, pin),
                     function=template.id,
                     name=pin,
-                    boundary=PortBoundary.GENERIC,
+                    boundary=TerminalBoundary.GENERIC,
                 )
                 for pin in pins
             )
@@ -127,7 +128,7 @@ class Design:
         stamped = instantiate(
             bundle,
             (key,),
-            tag=designation,
+            tag=None if designation is None else level_of(Aspect.PRODUCT, designation),
             parent=None if parent is None else parent.item,
             description=bundle.part.description,
             installed=installed,
@@ -136,14 +137,14 @@ class Design:
         function_names = {r.id: r.name for r in stamped if isinstance(r, Function)}
         return Placed(
             item=next(r.id for r in stamped if isinstance(r, Item)),
-            ports={(function_names[r.function], r.name): r.id for r in stamped if isinstance(r, Port)},
+            ports={(function_names[r.function], r.name): r.id for r in stamped if isinstance(r, Terminal)},
         )
 
-    def net(self, key: str, ports: tuple[Id[Port], ...], *, name: str | None = None) -> None:
+    def net(self, key: str, ports: tuple[Id[Terminal], ...], *, name: str | None = None) -> None:
         """A declared net called `name`, or named by its key when `name` is `None`."""
         self.records.append(
-            Net(
-                id=make_id(Net, (key,)),
+            Node(
+                id=make_id(Node, (key,)),
                 key=(key,),
                 name=name,
                 net_class=NetClass.GENERIC,

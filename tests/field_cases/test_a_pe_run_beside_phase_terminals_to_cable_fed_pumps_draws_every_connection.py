@@ -2,18 +2,16 @@
 A phase terminal stands beside PE terminals on X1 (the shape of KI-1637, closed: the real shape draws every connection at salts - and a-e, R4908)."""
 
 from collections import Counter
-from contextlib import nullcontext
 from itertools import product
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
+from _factory import salted
 from _field_designs import assert_every_connection_drawn, fc_design
 from _model_build_cover import unit_document
 from fransys.colours import BK, BN, BU, GNYE, GY
-
-from fransys_model.kernel import id_namespace
 
 
 class _Io(NamedTuple):
@@ -34,7 +32,7 @@ def _cabinet(*, rail: bool) -> Any:
         with u.group("SUP", "Supply"):
             x1 = u.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
             ls = tuple(x1.run(f"L{k}", 1) for k in range(1, 4))
-            pe1 = x1.run("PE", 1, rail=True)
+            pe1 = x1.run("PE", 1, rail=fr.PE)
             lamp, n1 = u.device("H1", "DEMO-LAMP-24"), x1.run("N", 1)
             fr.series(ls[0][1].inner, lamp["1"], wire=(BN, 0.5))
             fr.series(lamp["2"], n1[1].inner, wire=(BU, 0.5))
@@ -42,7 +40,7 @@ def _cabinet(*, rail: bool) -> Any:
         out = tuple(x3.run(f"L{k}", 2, bridged=True) for k in range(1, 4))
         for run, feed in zip(out, ls, strict=True):
             fr.series(feed[1].inner, run[1].inner, wire=(BK, 2.5))
-        pe3 = x3.run("PE", 2, bridged=True, rail=rail)
+        pe3 = x3.run("PE", 2, bridged=True, rail=fr.PE if rail else None)
         fr.series(pe1[1].inner, pe3[1].inner, wire=(GNYE, 2.5))
         fr.earth(pe1[1])
         return _Io(ls, n1, pe1, out, pe3)
@@ -51,7 +49,7 @@ def _cabinet(*, rail: bool) -> Any:
 
 
 def _build(salt: str, *, rail: bool) -> fr.BuildResult:
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         return _design(rail=rail)
 
 

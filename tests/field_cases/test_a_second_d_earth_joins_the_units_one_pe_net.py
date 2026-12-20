@@ -7,7 +7,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 from _model_build_cover import unit_document
 
-from fransys_model.vocab.tables import nets, ports
+from fransys_model.vocab.tables import nodes, terminals
 
 
 class _Top(NamedTuple):
@@ -30,8 +30,8 @@ def test_every_d_earth_call_in_a_unit_joins_one_pe_net() -> None:
     d = fr.design("demo_parts")
     placed = d.add(_top, "U1")
     result = fr.build(d, unit_document(placed))
-    top = [n for n in nets(result.model).values() if n.key[:3] == ("U1", "net", "PE")]
+    top = [n for n in nodes(result.model).values() if n.key[:3] == ("U1", "net", "PE")]
     assert not [f for f in result.findings if f.severity.value == "error"]
     assert len(top) == 1
     assert len(top[0].ports) == 4
-    assert {ports(result.model)[p].name for p in top[0].ports} == {"PE"}
+    assert {terminals(result.model)[p].name for p in top[0].ports} == {"PE"}

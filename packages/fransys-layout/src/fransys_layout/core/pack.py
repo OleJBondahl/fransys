@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from .flow_values import Block, Column
     from .sym_values import Sym
-    from .values import PagePlan, RowPlan
+    from .values import Orientation, PagePlan, RowPlan
 
 Attached = dict[str, tuple[str, str, int]]
 LanePins = dict[str, tuple[tuple[str, int], ...]]
@@ -40,19 +40,19 @@ def cell_node(col: str, lane: int, index: int) -> str:
     return f"{CELL}{col}:{lane}:{index}"
 
 
-def _flipped_lane(back: tuple[Cell, ...]) -> tuple[Cell, ...]:
+def _flipped_lane(back: tuple[Cell, ...], turn: Orientation) -> tuple[Cell, ...]:
     """Cells already reversed, each turned; a hold stays with the gap it opens, so it moves up."""
     above = (0, *(c.hold for c in back[:-1]))
-    return tuple(Cell(c.sym, "R180" if c.orient == "R0" else "R0", c.bottom_pin, c.top_pin, hold=h) for c, h in zip(back, above, strict=True))
+    return tuple(Cell(c.sym, turn if c.orient == "R0" else "R0", c.bottom_pin, c.top_pin, hold=h) for c, h in zip(back, above, strict=True))
 
 
-def flip_column(column: Column, *, flip: bool, row: int = 0) -> PlacedColumn:
+def flip_column(column: Column, *, flip: bool, turn: Orientation, row: int = 0) -> PlacedColumn:
     """An attached column on the other edge stands reversed, each cell turned where allowed."""
     offsets = tuple(ln.offset for ln in column.lanes)
     if not flip:
         lanes = tuple(ln.cells for ln in column.lanes)
         return PlacedColumn(column.id, lanes, offsets, row, flipped=False)
-    lanes = tuple(_flipped_lane(tuple(reversed(ln.cells))) for ln in column.lanes)
+    lanes = tuple(_flipped_lane(tuple(reversed(ln.cells)), turn) for ln in column.lanes)
     return PlacedColumn(column.id, lanes, tuple(-o for o in offsets), row, flipped=True)
 
 
@@ -109,11 +109,12 @@ def box_edge(blocks: Mapping[str, Block], row: RowPlan, box: str, pin: str) -> s
 
 
 class Faces(NamedTuple):
-    """Where a box's pin edge is read from, and which edge a foot end meets: the blocks, the symbols and `Options.card_edges[1]`."""
+    """Where a box's pin edge is read from, which edge a foot end meets and how a flipped cell turns."""
 
     blocks: Mapping[str, Block]
     syms: Mapping[str, Sym]
     foot: str
+    turn: Orientation
 
 
 def placed_columns(plan: PagePlan, columns: Mapping[str, Column], attach: Attached, faces: Faces) -> dict[str, PlacedColumn]:
@@ -127,5 +128,5 @@ def placed_columns(plan: PagePlan, columns: Mapping[str, Column], attach: Attach
                 edge = box_edge(faces.blocks, row, box, pin) or pin_of(faces.syms[box], pin).side
                 at_head = any(e.pin == PinRef(box, pin) for e in columns[col].heads)
                 flip = (edge != faces.foot) == at_head  # a head end flips on a north edge, a foot end on a south one
-            out[col] = flip_column(columns[col], flip=flip, row=r)
+            out[col] = flip_column(columns[col], flip=flip, turn=faces.turn, row=r)
     return out

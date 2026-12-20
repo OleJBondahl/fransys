@@ -7,7 +7,7 @@ import pytest
 from fransys_author import AuthorError
 from fransys_author.surface import design
 
-from fransys_model.vocab import Net, SupplySystem
+from fransys_model.vocab import Node, SupplySystem
 
 if TYPE_CHECKING:
     from fransys_author.surface import Design
@@ -31,7 +31,7 @@ def test_dc_supply_on_terminals_needs_no_source(lib: Draft) -> None:
     assert (dc.plus.pin, dc.minus.pin) == (strip[1].inner, strip[2].inner)
     assert (dc.plus.potential, dc.minus.potential) == ("24V", "0V")
     assert _rails(d) == {"24V": Decimal(24), "0V": Decimal(0)}
-    assert {net.name for net in _records(d, Net)} == {"24V", "0V"}
+    assert {net.name for net in _records(d, Node)} == {"24V", "0V"}
 
 
 def test_dc_supply_with_pins_and_no_source_names_the_missing_argument(lib: Draft) -> None:
@@ -63,7 +63,7 @@ def test_free_names_and_two_zero_volt_rails_are_two_supplies(lib: Draft) -> None
     strip = d.terminal_strip("X1", "TEST-TERM")
     d.dc_supply("a", plus=strip[1], minus=strip[2], voltage=24, names=("L+", "0V"))
     d.dc_supply("b", plus=strip[3], minus=strip[4], voltage=24, names=("24V", "GND"))
-    assert {net.name for net in _records(d, Net)} == {"L+", "0V", "24V", "GND"}
+    assert {net.name for net in _records(d, Node)} == {"L+", "0V", "24V", "GND"}
     assert len(_records(d, SupplySystem)) == 2
 
 

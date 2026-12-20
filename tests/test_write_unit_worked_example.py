@@ -343,7 +343,7 @@ def test_write_unit_str_two_instances_of_the_same_name_writes_the_one_design_set
     result = fr.build(fr.parts(), d.draft())
     written = fr.write(result, tmp_path, unit="dup-name")
     (designations,) = (p for p in written if p.name.endswith("designations.csv"))
-    assert designations.read_text(encoding="utf-8").splitlines()[0] == "designation,description"
+    assert designations.read_text(encoding="utf-8").splitlines() == ["designation,reference,description"]
 
 
 def test_the_default_write_of_two_instances_of_one_name_writes_one_set_under_units(tmp_path):
@@ -356,7 +356,7 @@ def test_the_default_write_of_two_instances_of_one_name_writes_one_set_under_uni
         unit.revision(1, date="2026-01-01", text="First release", created="XX")
     written = fr.write(fr.build(fr.parts(), d.draft()), tmp_path)
     (designations,) = (p for p in written if "dup-name" in p.parts and p.name.endswith("designations.csv"))
-    assert designations.read_text(encoding="utf-8").splitlines()[0] == "designation,description"
+    assert designations.read_text(encoding="utf-8").splitlines() == ["designation,reference,description"]
     (system,) = (p for p in written if "units" not in p.parts and p.name.endswith("designations.csv"))
     assert "reference" in system.read_text(encoding="utf-8").splitlines()[0].lower()
 
@@ -385,9 +385,9 @@ def test_write_by_name_of_a_unit_placed_once_keeps_reference_and_its_placed_pdf(
         assert [p for p in written if p.suffix == ".pdf"]
 
 
-def test_write_by_name_of_a_unit_placed_twice_has_no_reference_and_no_placed_pdf(built, tmp_path):
-    """R3698: several placements, no false one: the unit-alone set, no `reference`, no per-document PDF."""
+def test_write_by_name_of_a_unit_placed_twice_has_an_empty_reference_and_no_placed_pdf(built, tmp_path):
+    """R3698: several placements, no false one: the unit-alone set, an empty `reference` (UNIT-DESIGN-TRUTH, R5581), no per-document PDF."""
     written = fr.write(built[0], tmp_path, unit="demo-pump-cabinet")
     (designations,) = (p for p in written if p.name.endswith("designations.csv"))
-    assert "reference" not in designations.read_text(encoding="utf-8").splitlines()[0].lower()
+    assert {line.split(",")[1] for line in designations.read_text(encoding="utf-8").splitlines()[1:]} == {""}
     assert not [p for p in written if p.suffix == ".pdf"]

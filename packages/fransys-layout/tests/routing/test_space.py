@@ -1,49 +1,24 @@
-"""`routing.space`: `lane` and D2's edge predicates (layout-0083).
+"""`routing.space`: D2's edge predicates (layout-0083).
 
 Every value is made by hand: one box, `_BOX`, at x 16..40, y 16..32 on the grid of 8, and
-cells, lanes and runs beside it. Each test states its own UNDO, the one-line change to
+cells and runs beside it. Each test states its own UNDO, the one-line change to
 """
 
 import pytest
 
-from fransys_layout.geometry import Box, Direction, Point
-from fransys_layout.routing.space import (
-    End,
-    Lane,
-    Obstacle,
-    Run,
-    crosses,
-    lane,
-    obstacle_index,
-    runs_along,
-    step_admitted,
-)
+from fransys_layout.core.values import Box
+from fransys_layout.routing.space import Run, crosses, obstacle_index, runs_along, step_admitted
 
-_BOX = Box(x=16, y=16, width=24, height=16)
+_BOX = Box(x=16, y=16, w=24, h=16)
 type _Cell = tuple[int, int]
 
 
-def _admitted(
-    first: _Cell,
-    second: _Cell,
-    obstacles: tuple[Obstacle, ...],
-    ends: frozenset[_Cell] = frozenset(),
-) -> bool:
-    """P1 for a step, asserting that the step read in the other direction agrees."""
-    index = obstacle_index(obstacles)
+def _admitted(first: _Cell, second: _Cell, ends: frozenset[_Cell] = frozenset()) -> bool:
+    """P1 for a step past `_BOX`, asserting that the step read in the other direction agrees."""
+    index = obstacle_index((_BOX,))
     forward = step_admitted(first, second, index, ends)
     assert step_admitted(second, first, index, ends) is forward
     return forward
-
-
-def _in(extent: Box) -> Lane:
-    """A lane with this extent: the router reads only the extent, so the end is a placeholder."""
-    return Lane(end=End(at=Point(x=extent.x, y=extent.y), facing=Direction.N), extent=extent)
-
-
-def _bare(box: Box = _BOX) -> tuple[Obstacle, ...]:
-    """One obstacle with no lane."""
-    return (Obstacle(box=box, lanes=()),)
 
 
 @pytest.mark.parametrize(
@@ -60,7 +35,7 @@ def test_a_step_through_the_interior_is_refused_and_its_clear_twin_admitted(firs
 
     # UNDO: negate the `not` of the x-band test in `_touches`' vertical branch
     """
-    assert _admitted(first, second, _bare()) is expected
+    assert _admitted(first, second) is expected
 
 
 @pytest.mark.parametrize(
@@ -77,66 +52,7 @@ def test_a_step_touching_the_box_only_at_its_own_end_cell_is_admitted(ends: froz
 
     # UNDO: `step_admitted` passes `frozenset()` to `_touches` instead of `ends`
     """
-    assert _admitted((16, 8), (16, 16), _bare(), ends) is expected
-
-
-@pytest.mark.parametrize(
-    ("lane_box", "first", "second"),
-    [
-        (Box(x=28, y=8, width=0, height=16), (28, 24), (28, 16)),
-        (Box(x=28, y=8, width=0, height=16), (28, 16), (28, 8)),
-        (Box(x=24, y=28, width=24, height=0), (24, 28), (32, 28)),
-        (Box(x=24, y=28, width=24, height=0), (40, 28), (48, 28)),
-    ],
-)
-def test_a_step_inside_the_obstacles_own_lane_is_admitted_and_bare_it_is_refused(lane_box: Box, first: _Cell, second: _Cell) -> None:
-    """A vertical and a horizontal lane exempt the steps in them; bare, the same step is refused.
-
-    # UNDO: `step_admitted` never finds a lane (`any(contains(one, step) ...)` becomes `False`)
-    """
-    assert _admitted(first, second, (Obstacle(box=_BOX, lanes=(_in(lane_box),)),)) is True
-    assert _admitted(first, second, _bare()) is False
-
-
-@pytest.mark.parametrize(
-    ("facing", "port", "expected"),
-    [
-        (Direction.N, (28, 24), Box(x=28, y=8, width=0, height=16)),
-        (Direction.S, (28, 24), Box(x=28, y=24, width=0, height=16)),
-        (Direction.W, (24, 24), Box(x=8, y=24, width=16, height=0)),
-        (Direction.E, (24, 24), Box(x=24, y=24, width=24, height=0)),
-        (Direction.N, (28, 16), Box(x=28, y=8, width=0, height=8)),
-        (Direction.S, (28, 32), Box(x=28, y=32, width=0, height=8)),
-        (Direction.W, (16, 24), Box(x=8, y=24, width=8, height=0)),
-        (Direction.E, (40, 24), Box(x=40, y=24, width=8, height=0)),
-    ],
-)
-def test_a_lane_runs_from_the_port_to_one_grid_step_past_the_far_edge(facing: Direction, port: _Cell, expected: Box) -> None:
-    """All four facings, for a port inside its box and for a port on the box's edge.
-
-    # UNDO: in `FACING_STEP`, `Direction.N` steps `(0, WIRING_GRID)` instead of `(0, -WIRING_GRID)`
-    """
-    got = lane(End(at=Point(x=port[0], y=port[1]), facing=facing), _BOX)
-    assert got.extent == expected
-    assert got.end == End(at=Point(x=port[0], y=port[1]), facing=facing)
-
-
-@pytest.mark.parametrize(
-    ("facing", "port", "expected"),
-    [
-        (Direction.N, (28, 24), Run(x=28, y=8, to_x=28, to_y=24)),
-        (Direction.S, (28, 24), Run(x=28, y=24, to_x=28, to_y=40)),
-        (Direction.W, (24, 24), Run(x=8, y=24, to_x=24, to_y=24)),
-        (Direction.E, (24, 24), Run(x=24, y=24, to_x=48, to_y=24)),
-    ],
-)
-def test_a_lane_run_is_the_lane_as_a_run_with_ordered_ends(facing: Direction, port: _Cell, expected: Run) -> None:
-    """`Lane.run` is the extent read as a `Run`: the same span, `x <= to_x` and `y <= to_y`.
-
-    # UNDO: `Lane.run` reads `to_x=one.x + one.width` as `to_x=one.x` (a vertical lane still
-    # agrees, a horizontal one loses its length)
-    """
-    assert lane(End(at=Point(x=port[0], y=port[1]), facing=facing), _BOX).run == expected
+    assert _admitted((16, 8), (16, 16), ends) is expected
 
 
 @pytest.mark.parametrize(

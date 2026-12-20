@@ -8,7 +8,7 @@ from itertools import count
 from typing import TYPE_CHECKING
 
 from fransys_layout.core import Box
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.route import _grid
 from fransys_layout.core.route_tree import mark_anchors, tree
 
@@ -59,7 +59,7 @@ def wall_scene(
 
 def walled_page(env: RouteEnv, gaps: tuple[int, ...]) -> RouteEnv:
     """The same page with the wall as obstacles, so `route_page` meets it."""
-    keeps = tuple(Keep("", box, "wall", "") for box in _wall(_grid(env, ()), gaps))
+    keeps = tuple(Keep("", box, KeepKind.KEEPOUT, "") for box in _wall(_grid(env, ()), gaps))
     return replace(env, obstacles=keeps)
 
 

@@ -12,22 +12,22 @@ from fransys_model.derive.facts.roles import function_channels
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
-from fransys_model.vocab.tables import conductors, facets_of, ports
+from fransys_model.vocab.tables import conductors, facets_of, terminals
 lazy from fransys_model.elecdef import Signal
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab.core import Function, Port
+    from fransys_model.vocab.core import Function, Terminal
 
 
-def owner_of_port(by_function: Mapping[Id[Function], tuple[Id[Port], ...]], owners: Collection[Id[Function]]) -> dict[Id[Port], Id[Function]]:
+def owner_of_port(by_function: Mapping[Id[Function], tuple[Id[Terminal], ...]], owners: Collection[Id[Function]]) -> dict[Id[Terminal], Id[Function]]:
     """Each port of a function in `owners`, mapped to that function."""
     return {port: function for function in owners for port in by_function.get(function, ())}
 
 
-def wired_functions(model: Model, own_ports: Collection[Id[Port]], owner_of: Mapping[Id[Port], Id[Function]]) -> frozenset[Id[Function]]:
+def wired_functions(model: Model, own_ports: Collection[Id[Terminal]], owner_of: Mapping[Id[Terminal], Id[Function]]) -> frozenset[Id[Function]]:
     """The functions of `owner_of` that share a physical net with any of `own_ports`.
 
     A function that owns some of `own_ports` itself is included when a port of it (or another
@@ -46,7 +46,7 @@ def direct_neighbours(model: Model) -> dict[Id[Function], frozenset[Id[Function]
 
     A net also passes terminals, links and mates; this is the single conductor only.
     """
-    all_ports = ports(model)
+    all_ports = terminals(model)
     found: dict[Id[Function], set[Id[Function]]] = {}
     for conductor in conductors(model).values():
         a, b = all_ports[conductor.a].function, all_ports[conductor.b].function
@@ -81,9 +81,9 @@ def channel_functions(model: Model) -> frozenset[Id[Function]]:
 def _owners(
     model: Model,
 ) -> tuple[
-    Mapping[Id[Function], tuple[Id[Port], ...]],
-    dict[Id[Port], Id[Function]],
-    dict[Id[Port], Id[Function]],
+    Mapping[Id[Function], tuple[Id[Terminal], ...]],
+    dict[Id[Terminal], Id[Function]],
+    dict[Id[Terminal], Id[Function]],
 ]:
     """Ports by function, and the port owners among the requests and among the channels."""
     by_function = build_indexes(model).ports_by_function

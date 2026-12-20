@@ -17,10 +17,11 @@ from laws_pool import Pool, pools
 
 from fransys_kernel import Finding, Model, Origin, evolve, make_id
 from fransys_model.derive import item_designation
-from fransys_model.derive.passes.numbering import number
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.derive.passes.plc_allocation import allocate_plc
 from fransys_model.elecdef import Signal
 from fransys_model.layout import DesignationForm
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.core import Function, Item, Unit, UnitRelease
 from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.facets.assigned_designation import AssignedDesignationFacet
@@ -79,7 +80,7 @@ def _numbering_group(draw: st.DrawFn, prefix: str) -> _NumberingGroup:
                 part=_RELAY.id,
                 parent=None,
                 position=None,
-                tag=tag,
+                tag=None if tag is None else level_of(Aspect.PRODUCT, tag),
                 description="",
                 unit=unit.id,
             )
@@ -125,7 +126,7 @@ def _numbering_records(groups: list[_NumberingGroup], extra: Item | None) -> lis
 
 def check_numbering_locality(
     case: tuple[list[_NumberingGroup], Item],
-    number_impl: Callable[[Model], tuple[Model, tuple[Finding, ...]]] = number,
+    number_impl: Callable[[Model], tuple[Model, Any]] = assign,
 ) -> None:
     """Adding `extra` to group 0 changes no designation of any item in another group."""
     groups, extra = case
@@ -136,7 +137,7 @@ def check_numbering_locality(
             assert item_designation(before, item.id) == item_designation(after, item.id)
 
 
-def _number_from_one_shared_counter(model: Model) -> tuple[Model, tuple[Finding, ...]]:
+def _number_from_one_shared_counter(model: Model) -> tuple[Model, Any]:
     """Broken numbering: one global counter, no per-(unit, scope) grouping (law 1's probe)."""
     class_codes = {part.id: part.class_code for part in parts(model).values()}
     facets = []
@@ -151,7 +152,7 @@ def _number_from_one_shared_counter(model: Model) -> tuple[Model, tuple[Finding,
                 id=make_id(AssignedDesignationFacet, key),
                 key=key,
                 subject=item.id,
-                text=f"{code}{counter}",
+                level=level_of(Aspect.PRODUCT, f"{code}{counter}"),
             )
         )
         counter += 1
@@ -224,7 +225,7 @@ def _plc_group(prefix: str) -> _PlcGroup:
         part=module_part.id,
         parent=None,
         position=1,
-        tag="A1",
+        tag=level_of(Aspect.PRODUCT, "A1"),
         description="",
         unit=unit.id,
     )

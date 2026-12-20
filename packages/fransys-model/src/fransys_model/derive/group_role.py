@@ -6,12 +6,12 @@ from fransys_model.derive.drawn_groups import function_moves
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.lookups import effective_placement
 from fransys_model.derive.structure import schematic_functions
-from fransys_model.kernel import parent_chain
+from fransys_model.derive.unit_nodes import chain_up
 from fransys_model.layout import PageRole
 from fransys_model.vocab import Aspect, NetClass
-from fransys_model.vocab.tables import aspect_nodes, functions, items, nets
+from fransys_model.vocab.tables import aspect_nodes, functions, items, nodes
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab import AspectNode, Function, Net, Port
+lazy from fransys_model.vocab import AspectNode, Function, Node, Terminal
 
 __all__ = ["group_role"]
 
@@ -29,13 +29,12 @@ def _groups_of(model: Model, function: Function, hints: Mapping[Id[Function], Id
     if function.id in hints:
         return {hints[function.id]}
     leaf = effective_placement(model, items(model)[function.item].id, Aspect.FUNCTION)
-    nodes = aspect_nodes(model)
-    return set() if leaf is None else set(parent_chain(lambda node: nodes[node].parent, leaf))
+    return set() if leaf is None else set(chain_up(aspect_nodes(model), leaf))
 
 
-def _port_roles(model: Model, port: Id[Port], by_port: Mapping[Id[Port], tuple[Id[Net], ...]]) -> set[PageRole]:
+def _port_roles(model: Model, port: Id[Terminal], by_port: Mapping[Id[Terminal], tuple[Id[Node], ...]]) -> set[PageRole]:
     """The roles `port` votes: its nets' classes bar PE; CONTROL when no net votes."""
-    classes = {nets(model)[n].net_class for n in by_port.get(port, ())} - {NetClass.PE}
+    classes = {nodes(model)[n].net_class for n in by_port.get(port, ())} - {NetClass.PE}
     return {_BY_CLASS[c] for c in classes} or {PageRole.CONTROL}
 
 

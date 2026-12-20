@@ -12,6 +12,7 @@ from fransys_layout.symbols import library_symbol, ports_at_one_node, symbol_sha
 from fransys_model.derive import (
     CarriedReason,
     accessory_functions,
+    box_joined_connectors,
     carried_functions,
     changeover_throws,
     connected_ports,
@@ -29,10 +30,10 @@ from fransys_model.derive import (
     pole_gangs,
     port_name,
     port_templates,
-    ports,
     schematic_functions,
     scope_context,
     template_gender,
+    terminals,
 )
 from fransys_model.derive.drawing_text import pole_prefix
 from fransys_model.kernel import UnionFind
@@ -54,9 +55,9 @@ if TYPE_CHECKING:
     from fransys_layout.symbols import LibrarySymbol
     from fransys_model.derive import Pole, PoleGang
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Function, Port
+    from fransys_model.vocab import Function, Terminal
 
-__all__ = ["drawn_functions", "symbol_kit", "unknown_symbols"]
+__all__ = ["drawn_functions", "hidden_functions", "symbol_kit", "unknown_symbols"]
 
 _PAIR_NAMES = 2  # a pair is two names
 _TWO_MAKES = 2
@@ -112,7 +113,7 @@ def _shape(model: Model, function: Function, found: tuple[Pole, ...]) -> Shape:
 
 def _throws(model: Model, function: Function, found: tuple[Pole, ...]) -> dict[str, tuple[str, int, int]]:
     """Each changeover port name to its throw, the pole of its common and its place among that pole's throws of the role."""
-    names = {pid: p.name for pid, p in ports(model).items()}
+    names = {pid: p.name for pid, p in terminals(model).items()}
     first: dict[str, int] = {}
     for index, pole in enumerate(found):
         for end in pole.ends:
@@ -126,10 +127,10 @@ def _throws(model: Model, function: Function, found: tuple[Pole, ...]) -> dict[s
     return thrown
 
 
-def _bind_part(part: Part, symbol: str, at: tuple[Model, set[str], LibrarySymbol], taken: set[str]) -> dict[Id[Port], str]:
+def _bind_part(part: Part, symbol: str, at: tuple[Model, set[str], LibrarySymbol], taken: set[str]) -> dict[Id[Terminal], str]:
     """The symbol port of each model port of `part`, none already in `taken`."""
     model, symbol_ports, drawn = at
-    names = {pid: ports(model)[pid].name for pid in function_ports(model, part.function)}
+    names = {pid: terminals(model)[pid].name for pid in function_ports(model, part.function)}
     through = {}
     ends = through_ports(drawn, part.shape.poles)
     if ends is not None:
@@ -147,13 +148,13 @@ def _bind_part(part: Part, symbol: str, at: tuple[Model, set[str], LibrarySymbol
     return bound
 
 
-def bind(symbol: str, parts: tuple[Part, ...], model_and_library: tuple[Model, Library]) -> tuple[str, int, frozendict[Id[Port], str]]:
+def bind(symbol: str, parts: tuple[Part, ...], model_and_library: tuple[Model, Library]) -> tuple[str, int, frozendict[Id[Terminal], str]]:
     """The symbol, its pole count and the port binding of every part (one function, or a gang)."""
     model, library = model_and_library
     poles = parts[0].shape.poles
     drawn = library_symbol(library, symbol, poles)
     symbol_ports = {p.id for p in drawn.ports if not is_mating_port(p.id)}
-    bound: dict[Id[Port], str] = {}
+    bound: dict[Id[Terminal], str] = {}
     for part in parts:
         bound.update(_bind_part(part, symbol, (model, symbol_ports, drawn), set(bound.values())))
         refuse_joined(model, part.function, bound, ports_at_one_node(symbol_shape(drawn, library)))
@@ -184,18 +185,14 @@ def _parts(
     return tuple(parts)
 
 
-def _pick(bound: tuple[str, int, frozendict[Id[Port], str]], gang: PoleGang | None) -> Pick:
+def _pick(bound: tuple[str, int, frozendict[Id[Terminal], str]], gang: PoleGang | None) -> Pick:
     """The pick of a bound symbol; a gang's later members ride on its lead."""
     return Pick(*bound, () if gang is None else gang.members[1:])
 
 
-def _hidden(model: Model) -> frozenset[Id[Function]]:
+def hidden_functions(model: Model) -> frozenset[Id[Function]]:
     """The spare functions of a hiding unit, but connectors and terminals (their own views decide), are left off (model-0120)."""
-    spare = (
-        c.symbol.function
-        for c in carried_functions(model, hide_unused_pins=True, wired=connected_ports(model))
-        if c.reason is CarriedReason.SPARE and c.symbol
-    )
+    spare = (c.symbol.function for c in carried_functions(model, wired=connected_ports(model)) if c.reason is CarriedReason.SPARE and c.symbol)
     return frozenset(
         f
         for f in spare
@@ -206,7 +203,7 @@ def _hidden(model: Model) -> frozenset[Id[Function]]:
 
 def drawn_functions(model: Model) -> list[Id[Function]]:
     """The drawn functions in schematic order: an accessory's own and a hiding unit's spare ones are not drawn."""
-    left_off = {*accessory_functions(model), *_hidden(model)}
+    left_off = {*accessory_functions(model), *hidden_functions(model)}
     return [f for f in schematic_functions(model) if f not in left_off]
 
 
@@ -262,10 +259,12 @@ def _alone(
         if symbol is None:
             boxed.append(function)
         else:
-            gang = gangs.get(function.id)
-            parts = _parts(model, table, function, port_map, gang)
-            kit[function.id] = _pick(bind(symbol, parts, (model, library)), gang)
-    pins = {f: c for f, c in chosen.items() if viewed[f] == PIN}
+            kit[function.id] = _pick(
+                bind(symbol, _parts(model, table, function, port_map, gangs.get(function.id)), (model, library)), gangs.get(function.id)
+            )
+    joined = box_joined_connectors(model, frozenset(f.item for f in boxed))
+    boxed.extend(table[f] for f in chosen if f in joined)
+    pins = {f: c for f, c in chosen.items() if viewed[f] == PIN and f not in joined}
     return kit, boxed, [table[f] for f in order if viewed[f] == CHANNEL], pins
 
 

@@ -11,13 +11,12 @@ lazy from collections.abc import Callable, Mapping
 from fransys_layout.core import grid_up
 from fransys_layout.engines.overview.lanes.frame_values import FrameEnd
 from fransys_layout.engines.overview.sizes import (
-    ROW_GAP,
     TEXT_LEAD,
     TEXT_PAD,
     G,
     attach_pitch,
 )
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Direction
+from fransys_layout.geometry import WIRING_GRID, Direction
 lazy from fransys_layout.engines.overview.sheet_values import BoxFacts, DiagramFacts, Ident
 
 
@@ -98,18 +97,18 @@ def heights(facts: DiagramFacts, ends: tuple[RawEnd, ...]) -> dict[Ident, int]:
     return out
 
 
-def stack(columns: tuple[tuple[Ident, ...], ...], height: Mapping[Ident, int], sheet_height: int) -> dict[Ident, int] | None:
+def stack(columns: tuple[tuple[Ident, ...], ...], height: Mapping[Ident, int], facts: DiagramFacts) -> dict[Ident, int] | None:
     """Each box's y, columns centred on the tallest; None when the tallest does not fit."""
-    totals = [sum(height[b] for b in col) + ROW_GAP * (len(col) - 1) for col in columns]
+    totals = [sum(height[b] for b in col) + facts.row_gap * (len(col) - 1) for col in columns]
     tallest = max(totals, default=0)
-    if tallest + 2 * PAGE_PAD > sheet_height:
+    if tallest + 2 * facts.page_pad > facts.height:
         return None
     y: dict[Ident, int] = {}
     for col, total in zip(columns, totals, strict=True):
-        cursor = PAGE_PAD + grid_up((tallest - total) // 2, WIRING_GRID)
+        cursor = facts.page_pad + grid_up((tallest - total) // 2, WIRING_GRID)
         for box in col:
             y[box] = cursor
-            cursor += height[box] + ROW_GAP
+            cursor += height[box] + facts.row_gap
     return y
 
 

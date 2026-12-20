@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Literal
 
 from .errors import CoreError
+from .row_extent import grid_out
 from .values import Box, MarkerBoxes, Options, Orientation, Pin, Size
 
 if TYPE_CHECKING:
@@ -25,6 +26,11 @@ def row_of(bands: Sequence[tuple[int, int]], y: int) -> int:
 def around(box: Box, gap: int) -> Box:
     """The box with `gap` more on every side."""
     return Box(box.x - gap, box.y - gap, box.w + 2 * gap, box.h + 2 * gap)
+
+
+def contains(outer: Box, inner: Box) -> bool:
+    """Whether `inner` lies entirely inside `outer`, edges included."""
+    return outer.x <= inner.x and outer.y <= inner.y and inner.x + inner.w <= outer.x + outer.w and inner.y + inner.h <= outer.y + outer.h
 
 
 def shift(box: Box, x: int, y: int) -> Box:
@@ -50,7 +56,9 @@ def stub_views(
     if not widths:
         return None
     if (max(widths), len(widths)) not in table:
-        msg = f"Options.stub_table has no box for {len(widths)} lines of width {max(widths)} at {pin}; pass a row for every count a stub can hold"
+        msg = (
+            f"Options.stub_table has no box for {len(widths)} lines of width {max(widths)} at {pin}: a Fransys fault, report it with the drawing set"
+        )
         raise CoreError(msg)
     return table[max(widths), len(widths)]
 
@@ -82,10 +90,15 @@ def marker_drawn_at(x: int, y: int, options: Options, orient: Orientation, key: 
     return _box_at(x, y, _boxes(options, key).drawn, orient, key)
 
 
+def marker_reach(drawn: Mapping[Orientation, Box], step: int) -> MarkerBoxes:
+    """A marker kind's boxes: the reach rounded out to whole `step` cells, the outline as drawn (R1704, R5560)."""
+    return MarkerBoxes({o: grid_out(b, step) for o, b in drawn.items()}, drawn)
+
+
 def sized(options: Options, key: tuple[PinRef, str], also: Sequence[PinRef], far: Sequence[PinRef]) -> Options:
     """`options` with the boxes of the stub at `key` for the lines its ledger end holds, else as they were (R1597)."""
     views = stub_views(options.stub_lines, options.stub_table, key[0], also, far)
-    return replace(options, marker_boxes={**options.marker_boxes, key: MarkerBoxes(views, views)}) if views else options
+    return replace(options, marker_boxes={**options.marker_boxes, key: marker_reach(views, options.wiring_grid)}) if views else options
 
 
 def tag_lines_of(options: Options, ends: int) -> int:
@@ -238,11 +251,6 @@ def box_reach(sym: Sym) -> tuple[int, int]:
         msg = f"{sym.id}: footprint {fp} lies inside body {body}; a card's footprint holds its body"
         raise CoreError(msg)
     return left, right
-
-
-def offset_to(box: Box, x: int, y: int) -> tuple[int, int]:
-    """The move that takes `box`'s top-left corner to (`x`, `y`)."""
-    return x - box.x, y - box.y
 
 
 def stair_room(y0: int, y1: int, grid: int) -> int:

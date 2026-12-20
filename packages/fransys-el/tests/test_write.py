@@ -28,11 +28,12 @@ from fransys_model.derive import drawn_designations, drawn_net_of, net_of, pdf_p
 from fransys_model.kernel import Origin, Severity, evolve, make_id
 from fransys_model.layout import (
     DrawingSet,
+    LinkMarker,
     Page,
     PageRole,
     layout_of,
 )
-from fransys_model.vocab import Net, NetClass, ports
+from fransys_model.vocab import NetClass, Node, terminals
 lazy from fransys_layout.drawing import DrawnSymbol
 
 if TYPE_CHECKING:
@@ -80,7 +81,7 @@ def _symbols(written: Written) -> list[DrawnSymbol]:
 def _bodies(written: Written) -> list[DrawnSymbol]:
     """The drawn symbols that stand for a placed function: no junction dot."""
     at = {(p.x, p.y) for pg in written.layout.placement.pages for p in pg.placed}
-    return [s for s in _symbols(written) if s.key != "contact-head" and (s.x, s.y) in at]
+    return [s for s in _symbols(written) if (s.x, s.y) in at]
 
 
 def _placed(written: Written) -> dict[tuple[int, int], Any]:
@@ -170,12 +171,12 @@ def test_a_core_finding_keeps_its_code_text_and_the_registry_severity(written: W
     net = next(iter(net_ports(written.model)))
     found = kernel_findings(
         written.out,
-        [Finding("WIRE_THROUGH_BODY", "no path", min(written.pages), net), Finding("NO_CELL", "nowhere")],
+        [Finding("PAGE_OVERFLOW", "no path", min(written.pages), net), Finding("NO_CELL", "nowhere")],
         {},
         written.pages,
     )
     assert [(f.code, f.message.rpartition(": ")[2]) for f in found] == [
-        ("WIRE_THROUGH_BODY", "no path"),
+        ("PAGE_OVERFLOW", "no path"),
         ("NO_CELL", "nowhere"),
     ]
     assert found[0].message.startswith("page ")
@@ -202,7 +203,7 @@ def test_a_core_symbol_id_maps_to_its_record(written: Written) -> None:
     """A core symbol id maps to the function it draws, so a fix naming `<subject>` gets one.
 
     Open gap: CARD_OVERFULL and NO_BLOCK pass a box (blocks_card.py:125, blocks_check.py:24), and
-    WIRE_MEETS_NET names no subject since R3951 item 6. Covered by SPEC-022 (finding subject
+    WIRE_MEETS_NODE names no subject since R3951 item 6. Covered by SPEC-022 (finding subject
     """
     from typing import get_args
 
@@ -216,7 +217,7 @@ def test_a_core_symbol_id_maps_to_its_record(written: Written) -> None:
     sym = next(iter(symbols))
     net = next(iter(net_ports(written.model)))
     for code in wants:
-        subject = net if code == "WIRE_MEETS_NET" else sym
+        subject = net if code == "WIRE_MEETS_NODE" else sym
         core = Finding(cast("FindingCode", code), "text", None, subject)
         (found,) = kernel_findings(written.model, [core], symbols, {})
         assert [s.kind for s in found.subjects] in (["function"], ["port"]), code
@@ -227,7 +228,7 @@ def test_a_page_overflow_names_the_set_the_page_and_the_designations_of_its_row(
     (first, *_) = (f for f in found if f.code == "PAGE_OVERFLOW")
     assert (first.severity, first.message.partition(", ")[2][:16]) == (Severity.ERROR, "row 0 (devices -")  # R3559: names the row, not the page
     assert "function:" not in first.message
-    assert "enlarge the page" in first.message
+    assert "the page is over by" in first.message
 
 
 def test_a_page_drawing_carries_the_measured_rows_of_its_layout(written: Written) -> None:
@@ -291,8 +292,8 @@ def test_a_head_off_legs_finding_prints_both_converted_pages_and_an_unknown_unit
 def test_a_bundle_is_a_trunk_and_a_single_wire_is_a_wire(written: Written) -> None:
     page = next(iter(layout_of(written.out, Page).values()))
     wires = (
-        Wire("n1", page.number, ((0, 0), (8, 0)), "routed"),
-        Wire("n1", page.number, ((0, 8), (8, 8)), "trunk", lane=2),
+        Wire(next(iter(net_ports(written.model))), page.number, ((0, 0), (8, 0)), "routed"),
+        Wire(next(iter(net_ports(written.model))), page.number, ((0, 8), (8, 8)), "trunk", lane=2),
     )
     drawn = [w for _, w in drawn_wires(wires, written.model, {page.number: page}, 1)]
     assert [(w.style, w.lanes) for w in drawn] == [("wire", 1), ("trunk", 1)]
@@ -311,11 +312,24 @@ def test_a_wire_takes_the_declared_net_of_the_port_its_net_is_named_for(written:
         assert w.net == net_key(model, net.ports)
 
 
+def test_a_wire_of_a_piece_a_set_cuts_off_spells_its_net_as_the_arrow_does(written: Written, monkeypatch: pytest.MonkeyPatch) -> None:
+    """WIRE-NET-NAME: a piece's lead names its wire in the core, but `DrawnWire.net` is `net_text`, the whole net's spelling the arrow prints."""
+    model = written.model
+    net = next(n for n in (drawn_net_of(model, p) for p in terminals(model)) if n and len(n.ports) > 1)
+    other = next(p for p in net.ports if symbol_key(model, p) != net_key(model, net.ports))
+    piece = symbol_key(model, other)
+    monkeypatch.setattr("fransys_el.draw_layout.net_ports", lambda m: {**net_ports(m), piece: other})
+    page = next(iter(written.pages.values()))
+    ((_, wire),) = drawn_wires((Wire(piece, page.number, ((0, 0), (8, 0)), "routed"),), model, {page.number: page}, 1)
+    assert piece != net_text(model, other)
+    assert wire.net == net_text(model, other)
+
+
 def test_a_port_on_two_nets_is_refused(written: Written) -> None:
-    port = next(iter(ports(written.model)))
+    port = next(iter(terminals(written.model)))
     nets = tuple(
-        Net(
-            id=make_id(Net, (name,)),
+        Node(
+            id=make_id(Node, (name,)),
             key=(name,),
             name=None,
             net_class=NetClass.SIGNAL,
@@ -333,8 +347,8 @@ def test_a_port_on_two_nets_is_refused(written: Written) -> None:
 def test_wire_styles_exist(written: Written) -> None:
     page = next(iter(layout_of(written.out, Page).values()))
     wires = (
-        Wire("n", page.number, ((0, 0), (8, 0)), "routed"),
-        Wire("n", page.number, ((0, 8), (8, 8)), "trunk", lane=0),
+        Wire(next(iter(net_ports(written.model))), page.number, ((0, 0), (8, 0)), "routed"),
+        Wire(next(iter(net_ports(written.model))), page.number, ((0, 8), (8, 8)), "trunk", lane=0),
     )
     styles = {w.style for _, w in drawn_wires(wires, written.model, {page.number: page}, 1)}
     assert styles == {"trunk", "wire"}
@@ -342,9 +356,9 @@ def test_wire_styles_exist(written: Written) -> None:
 
 
 def test_a_page_whose_first_group_holds_a_power_net_is_a_power_page(written: Written) -> None:
-    every_port = tuple(ports(written.model))
-    net = Net(
-        id=make_id(Net, ("all",)),
+    every_port = tuple(terminals(written.model))
+    net = Node(
+        id=make_id(Node, ("all",)),
         key=("all",),
         name=None,
         net_class=NetClass.POWER,
@@ -367,7 +381,7 @@ def test_a_page_with_no_group_is_a_control_page(written: Written) -> None:
 
 def test_the_same_net_in_two_drawing_sets_makes_distinct_wires(written: Written) -> None:
     page = next(iter(layout_of(written.out, Page).values()))
-    wires = (Wire("n1", page.number, ((0, 0), (8, 0)), "routed"),)
+    wires = (Wire(next(iter(net_ports(written.model))), page.number, ((0, 0), (8, 0)), "routed"),)
     first = drawn_wires(wires, written.model, {page.number: page}, 1)
     second = drawn_wires(wires, written.model, {page.number: page}, 2)
     assert first[0][1] != second[0][1]
@@ -394,9 +408,9 @@ def test_a_fill_under_min_text_names_the_unit_label_not_its_id(written: Written)
 
 
 def test_the_drawn_net_text_is_the_net_key_of_its_port_not_the_first_port_value(written: Written) -> None:
-    """R1615: `net_text` spells a port's drawn net as `Net.id` does (`net_key`), so power leads and markers name the core's net."""
+    """R1615: `net_text` spells a port's drawn net as `Node.id` does (`net_key`), so power leads and markers name the core's net."""
     model = written.model
-    for port in list(ports(model))[:20]:
+    for port in list(terminals(model))[:20]:
         net = drawn_net_of(model, port)
         assert net is not None
         assert net_text(model, port) == net_key(model, net.ports) != net.ports[0].value
@@ -410,3 +424,8 @@ def test_a_strip_run_tag_owner_maps_to_its_strip(written: Written) -> None:
     owner = next(iter(strips))
     (found,) = kernel_findings(written.model, [Finding("LABEL_NO_ROOM", "text", None, owner)], symbols, {})
     assert list(found.subjects) == [strips[owner]]
+
+
+def test_the_markers_a_set_returns_are_the_records_laid_holds(written: Written) -> None:
+    _, _, _, markers, _ = write_layout_drawn(written.model, None, written.layout, written.problem, written.kit, library=LIBRARY)
+    assert markers == tuple(layout_of(written.out, LinkMarker).values())

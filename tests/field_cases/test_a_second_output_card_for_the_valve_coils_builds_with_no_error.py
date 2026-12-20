@@ -2,17 +2,17 @@
 With two cards the node conflict (R418) leaves two legs of one net on the driver node; they were two cross links of one name,
 so the cut planned two tags per page cut and stage 8a raised `the end names no pin`."""
 
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from itertools import count
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 import pytest
-from _factory import folded
+from _factory import folded, salted
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
-from fransys_model.kernel import Severity, id_namespace
+from fransys_model.kernel import Severity
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -85,7 +85,7 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
             if ovs[k - 1] is not None:
                 fr.series(x24[19 + 3 * (k - 1)].inner, ovs[k - 1].aux, getattr(di, f"di_{next(di_ch)}"), wire=_W)
     with group("VR", "Valve relays"):
-        zero = d.terminal_strip("XV", "DEMO-TB-2.5", 8).run("0V", 8, bridged=True, rail=True)
+        zero = d.terminal_strip("XV", "DEMO-TB-2.5", 8).run("0V", 8, bridged=True, rail=fr.M)
         fr.series(dc.minus, zero[1].inner, wire=_W)
         for k in range(1, 7):
             r = d.device(f"KV{k}", "DEMO-RLY-4CO-24")
@@ -112,14 +112,20 @@ def _skid_hidden(d: Any) -> _Io:
 
 @folded
 def _built(salt: str, *, hide: bool = False) -> fr.BuildResult:
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         d = fr.design("demo_parts")
         d.add(_skid_hidden if hide else _skid, "U1")
         return fr.build(d, unit_document("demo-skid"))
 
 
+@folded
+def _found(salt: str, *, hide: bool) -> tuple[Any, ...]:
+    """The findings of the build at SALT, once for every test of this file that reads them."""
+    return tuple(fr.check(_built(salt, hide=hide)))
+
+
 def _errors(salt: str) -> list[str]:
-    return sorted(f.code for f in fr.check(_built(salt)) if f.severity is Severity.ERROR)
+    return sorted(f.code for f in _found(salt, hide=False) if f.severity is Severity.ERROR)
 
 
 def test_three_starter_outputs_and_six_valve_coils_on_two_output_cards_build_with_no_error() -> None:
@@ -130,5 +136,11 @@ def test_three_starter_outputs_and_six_valve_coils_on_two_output_cards_build_wit
 @pytest.mark.parametrize("salt", SALTS)
 def test_the_cut_row_fits_its_page_with_unused_pins_hidden(salt: str) -> None:
     """KI-777: with `hide_unused_pins` a narrower card joins a row the placement then packs wider than the page (PAGE_OVERFLOW, WIDER_THAN_PAGE)."""
-    codes = {f.code for f in fr.check(_built(salt, hide=True))}
+    codes = {f.code for f in _found(salt, hide=True)}
     assert not codes & {"PAGE_OVERFLOW", "WIDER_THAN_PAGE"}
+
+
+def test_no_reference_marker_hides_another_text_at_any_salt() -> None:
+    """A fed marker never moves, so it is placed before the markers that can: none lands on another's text, with or without hidden pins."""
+    hits = {(salt, hide): sum(f.code == "TEXT_HIDES_TEXT" for f in _found(salt, hide=hide)) for salt in SALTS for hide in (False, True)}
+    assert not {k: n for k, n in hits.items() if n}

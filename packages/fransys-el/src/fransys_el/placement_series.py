@@ -16,16 +16,16 @@ if TYPE_CHECKING:
 
     from .placement_env import Env
 
-__all__ = ["bridges_of", "within"]
+__all__ = ["non_series_parallel_of", "within"]
 
 _MIN_LEAVES = 2  # a series of one symbol orders nothing
 
 
-def bridges_of(env: Env, found: SeriesParallel) -> tuple[Skipped, ...]:
-    """One `Skipped` per bridge of `found`: its symbols' lead functions, as id texts."""
+def non_series_parallel_of(env: Env, found: SeriesParallel) -> tuple[Skipped, ...]:
+    """One `Skipped` per non-series-parallel region of `found`: its symbols' lead functions, as id texts."""
     lead_of = {sym: lead for lead, sym in env.ids.items()}
     out = []
-    for leaves_ in found.bridges:
+    for leaves_ in found.non_series_parallel:
         ids = [render_id(function_of(env.model, lead_of[leaf])) for leaf in leaves_]
         out.append(Skipped("region", ids[0], NOT_SERIES_PARALLEL, tuple(ids[1:])))
     return tuple(out)

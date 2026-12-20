@@ -1,7 +1,7 @@
 """Stage 1: boxes that make one series-parallel tree stand as one column (SERIES-PARALLEL SP4).
 
 `series_tree.tree_lanes` deals the boxes into lanes; the tree's order comes first and each hop of
-a Series must face (N up, S down), else the boxes keep today's flow with a CHAIN_REFUSED. Lane 0
+a Series must face (N up, S down), else the boxes keep today's flow. Lane 0
 is a chain lane; every other lane is a member lane beside it, joined by its first hop net to the
 box after it in the lane it joins, level with the first box it stands beside. The
 caller measures each hop once (`HopFacts`).
@@ -59,12 +59,12 @@ def _same(leaves: Sequence[str], boxes: AbstractSet[str]) -> bool:
     return len(leaves) == len(boxes) and set(leaves) == boxes
 
 
-def tree_column(tree: Series, hops: HopFacts, given: Given) -> Made | str:
-    """The lanes of the tree's column and the hop nets they draw, else why it is no column."""
+def tree_column(tree: Series, hops: HopFacts, given: Given) -> Made | None:
+    """The lanes of the tree's column and the hop nets they draw, or None when it is no column."""
     ends, drawn, _ = given
     lanes = tree_lanes(tree, {b: drawn[b].footprint.h for b in leaves_of(tree)})
-    if (reason := _refusal([p for i in range(len(lanes)) for p in _pairs(lanes, i)], hops)) is not None:
-        return reason
+    if _refused([p for i in range(len(lanes)) for p in _pairs(lanes, i)], hops):
+        return None
     main = BoxChain(lanes[0].leaves, tuple(hops.nets[p] for p in pairwise(lanes[0].leaves)))
     made: list[LaneDraft] = [box_lane(main, ends)]
     gone = {n for hop in main.hops for n in hop}
@@ -94,17 +94,13 @@ def _pairs(lanes: Sequence[TreeLane], i: int) -> list[tuple[str, str]]:
     return out
 
 
-def _refusal(used: Sequence[tuple[str, str]], hops: HopFacts) -> str | None:
-    """Why the tree's boxes make no column: a missing or an extra hop, or a hop not facing."""
-    missing = next(((a, b) for a, b in used if (a, b) not in hops.nets), None)
-    if missing is not None:
-        return f"not one column: {missing[0]} and {missing[1]} of one series share no wire"
-    if {frozenset(p) for p in used} != {frozenset(p) for p in hops.nets}:
-        return "not one column: a box is wired to a box out of its series"
-    bad = next(((a, b) for a, b in used if (a, b) not in hops.faces), None)
-    if bad is not None:
-        return f"not one column: the pins of {bad[0]} and {bad[1]} do not face (N up, S down)"
-    return None
+def _refused(used: Sequence[tuple[str, str]], hops: HopFacts) -> bool:
+    """True when the tree's boxes make no column: a missing or an extra hop, or a hop not facing."""
+    return (
+        any(p not in hops.nets for p in used)
+        or {frozenset(p) for p in used} != {frozenset(p) for p in hops.nets}
+        or any(p not in hops.faces for p in used)
+    )
 
 
 def _member(lanes: Sequence[TreeLane], i: int, at: tuple[HopFacts, Sequence[LaneDraft]], given: Given) -> tuple[MemberDraft, set[str]]:

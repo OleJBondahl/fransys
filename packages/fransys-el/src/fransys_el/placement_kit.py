@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, NoReturn
 lazy from fransys_model.kernel import Id
 
 if TYPE_CHECKING:
-    from fransys_model.vocab import Function, Port
+    from fransys_model.vocab import Function, Terminal
 
 __all__ = ["Pick", "PortMissingError", "ProblemError", "SymbolKit", "refuse"]
 
@@ -23,11 +23,11 @@ class Pick:
 
     key: str
     poles: int
-    ports: frozendict[Id[Port], str]
+    ports: frozendict[Id[Terminal], str]
     members: tuple[Id[Function], ...] = ()
 
 
-type PickKey = Id[Function] | Id[Port]
+type PickKey = Id[Function] | Id[Terminal]
 SymbolKit = frozendict[PickKey, Pick]
 
 
@@ -45,7 +45,7 @@ class ProblemError(ValueError):
 
 
 class PortMissingError(ProblemError):
-    """A model port that has no free port on the symbol chosen for its function (SYMBOL_PORT_MISSING)."""
+    """A model port that has no free port on the symbol chosen for its function (SYMBOL_TERMINAL_MISSING)."""
 
     def __init__(self, function: Id[Function], port_name: str, symbol: str, key: str | None) -> None:
         super().__init__(f"function {function} port {port_name}", f"no free port on symbol {symbol}", key)

@@ -51,11 +51,7 @@ def test_every_cell_gives_a_foreign_keep_of_its_hard_box() -> None:
     cells = _cells(env)
     assert len(keeps) == len(cells) > 1
     for k, cell in zip(keeps, cells, strict=True):
-        hard, _ = hard_soft(
-            env.syms[cell.sym],
-            cell,
-            tag_stagger=env.options.tag_stagger,
-        )
+        hard, _ = hard_soft(env.syms[cell.sym], cell)
         assert (k.kind, k.owner, k.box.y, k.box.w, k.box.h) == (
             "footprint",
             cell.sym,

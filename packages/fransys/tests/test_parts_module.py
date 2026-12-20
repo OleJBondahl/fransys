@@ -4,6 +4,7 @@ import ast
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fransys.parts_module import _q, library_digest, parts_module
@@ -57,7 +58,7 @@ def test_demo_parts_class_names_and_literals() -> None:
         head = f'class {cls}(TypedDevice[Literal[{fns}], "{cls}"]):'
         assert f'{head}\n    mpn: ClassVar[str] = "{mpn}"\n' in text
     assert "    aux: DEMO_OVERLOAD_3P__aux\n    main: DEMO_OVERLOAD_3P__main\n" in text
-    assert 'm: Literal["95", 95, "96", 96]) -> Pin: ...' in text
+    assert 'm: Literal["95", 95, "96", 96]) -> Terminal: ...' in text
 
 
 def test_colliding_class_names_stop_before_emitting(tmp_path, monkeypatch) -> None:
@@ -119,10 +120,10 @@ def test_header_names_sources_and_digest() -> None:
 
 def test_every_pin_gets_an_attribute_named_by_the_one_identifier_rule() -> None:
     text = parts_module("demo_parts")
-    assert "class DEMO_CTR_1P_MARKED__main(TypedFn):\n    P_1_L1: Pin\n    P_2_T1: Pin\n" in text
-    assert "    P_24V1: Pin\n" in text  # unique on the device: on DEMO_PSU_24_MARKED itself
+    assert "class DEMO_CTR_1P_MARKED__main(TypedFn):\n    P_1_L1: Terminal\n    P_2_T1: Terminal\n" in text
+    assert "    P_24V1: Terminal\n" in text  # unique on the device: on DEMO_PSU_24_MARKED itself
     device = text.split("class DEMO_CTR_1P_MARKED(")[1].split("\n\n")[0]
-    assert "    P_1_L1: Pin\n    P_2_T1: Pin\n" in device  # a unique pin is on the device too
+    assert "    P_1_L1: Terminal\n    P_2_T1: Terminal\n" in device  # a unique pin is on the device too
 
 
 def test_two_pins_of_one_function_that_map_to_one_name_stop_the_generator(tmp_path, monkeypatch) -> None:
@@ -160,7 +161,7 @@ def test_a_wrong_attribute_still_raises_and_lists_the_part_names() -> None:
 def test_a_changeover_function_declares_both_throws_and_a_contact_does_not() -> None:
     text = parts_module("demo_parts")
     assert "class DEMO_RLY_2CO_24__co_1(TypedFn):\n    make: Throw\n    brk: Throw\n" in text
-    assert "from fransys import Pin, Throw, TypedDevice, TypedFn" in text
+    assert "from fransys import Terminal, Throw, TypedDevice, TypedFn" in text
     coil = text.split("class DEMO_RLY_2CO_24__coil(")[1].split("\n\n")[0]
     assert "Throw" not in coil
 
@@ -181,3 +182,31 @@ def test_demo_parts_module_is_ruff_formatted(tmp_path: Path) -> None:
 def test_a_quoted_string_is_what_ruff_format_keeps(tmp_path: Path, text: str) -> None:
     assert ast.literal_eval(_q(text)) == text
     _ruff_format_clean(tmp_path, f"X = {_q(text)}\n")
+
+
+def _generic(tmp_path, monkeypatch) -> str:
+    text = _part("X").replace('mpn = "X"\nmanufacturer = "Plant"\n', "")
+    return _plant(tmp_path, monkeypatch, "generic_parts", {"fuse_5a": text})
+
+
+def test_a_part_with_no_mpn_has_a_key_and_the_file_stem_for_its_class(tmp_path, monkeypatch) -> None:
+    text = parts_module(_generic(tmp_path, monkeypatch))
+    device = text.split("class fuse_5a(")[1].split("\n\n")[0]
+    assert '    key: ClassVar[tuple[str, str]] = ("generic_parts", "fuse_5a")' in device
+    assert "mpn:" not in device
+
+
+def test_a_part_with_no_mpn_is_placed_by_its_class_key(tmp_path, monkeypatch) -> None:
+    import fransys as fr
+
+    from fransys_model.kernel import make_id
+    from fransys_model.vocab import Item, Part
+
+    name = _generic(tmp_path, monkeypatch)
+    namespace: dict[str, Any] = {}
+    exec(parts_module(name), namespace)  # noqa: S102 -- the generated module is the thing under test
+    d = fr.design(name, location="C1")
+    d.device("F1", namespace["fuse_5a"])
+    records = d.draft().records()
+    (item,) = (r for r in records if isinstance(r, Item))
+    assert item.part == make_id(Part, ("part", "generic_parts", "fuse_5a"))

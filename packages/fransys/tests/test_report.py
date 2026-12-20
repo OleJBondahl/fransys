@@ -8,7 +8,7 @@ from fransys._finding_text import described_parts, filled_fix
 
 from fransys_model.kernel import SchemaError
 
-_SITE = "https://olejbondahl.github.io/fransys/"
+_SITE = "https://fransys.bondahl.no/"
 
 
 def _patched() -> fr.BuildResult:

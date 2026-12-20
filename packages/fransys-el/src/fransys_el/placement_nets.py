@@ -15,42 +15,38 @@ from fransys_model.derive import (
     port_power_kind,
     power_ends_split,
 )
-from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached, natural_key
+from fransys_model.derive.order import port_designation_key
+from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 
 from .placement_env import drawn_pins, refuse_inside_board
 from .placement_forms import DRAWN_FORMS
 from .placement_ids import net_key, net_lead, symbol_key
-from .placement_skips import NET_UNDER_TWO_DRAWN_PINS, Skipped, in_order
+from .placement_skips import NODE_UNDER_TWO_DRAWN_PINS, Skipped, in_order
 from .scopes import home_unit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from fransys_layout.core import PinRef, Sym
+    from fransys_layout.core import Sym
     from fransys_model.derive import PhysicalNet
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Conductor, Function, Port, Unit
+    from fransys_model.vocab import Conductor, Function, Terminal, Unit
 
     from .placement_env import Env
 
 _TWO_ENDS = 2  # a net needs two ends to be a wire
 
-__all__ = ["net_ports", "nets_of"]
+__all__ = ["net_ports", "nets_of", "wired_ends"]
 
 
-def _pin_key(pin: PinRef) -> tuple[object, ...]:
-    """Natural order of a pin: its symbol, then its name."""
-    return (natural_key(pin.sym), natural_key(pin.pin))
-
-
-def _bundle(env: Env, ports: Sequence[Id[Port]]) -> Bundle | None:
+def _bundle(env: Env, ports: Sequence[Id[Terminal]]) -> Bundle | None:
     """The bundle every port of the net travels in, with its pole; `None` when the ports do not agree (R1623)."""
     rows = {bundle_of(env.model, p, DRAWN_FORMS) for p in ports}
     found = next(iter(rows)) if len(rows) == 1 else None
     return None if found is None else Bundle(net_key(env.model, cast("PhysicalNet", drawn_net_of(env.model, found[0])).ports), found[1], found[2])
 
 
-def _net(env: Env, ports: Sequence[Id[Port]], unit_of: Mapping[str, Id[Unit] | None]) -> Net | Skipped | None:
+def _net(env: Env, ports: Sequence[Id[Terminal]], unit_of: Mapping[str, Id[Unit] | None]) -> Net | Skipped | None:
     """The `Net` of `ports`; `None` for a lone port, a `Skipped` unless two ports are drawn."""
     if all(port_function(env.model, p) in env.spare for p in ports):
         return None  # a spare terminal's own net is listed, not drawn (R356)
@@ -59,16 +55,16 @@ def _net(env: Env, ports: Sequence[Id[Port]], unit_of: Mapping[str, Id[Unit] | N
     refuse_inside_board(env, ports)
     first = net_lead(env.model, ports)  # the lead port by order text names the net, whatever order `ports` comes in (R1615)
     name = symbol_key(env.model, first)
-    pins = sorted(set(drawn_pins(env, ports)), key=_pin_key)
+    pins = tuple(dict.fromkeys(drawn_pins(env, sorted(ports, key=lambda p: port_designation_key(env.model, p)))))
     if len(pins) < _TWO_ENDS:
-        return Skipped("net", name, NET_UNDER_TWO_DRAWN_PINS)
+        return Skipped("net", name, NODE_UNDER_TWO_DRAWN_PINS)
     crosses = len({unit_of[p.sym] for p in pins}) > 1
-    return Net(name, tuple(pins), _bundle(env, ports), crosses)
+    return Net(name, pins, _bundle(env, ports), crosses)
 
 
-def _wired_ends(model: Model) -> list[tuple[Id[Port], ...]]:
+def wired_ends(model: Model) -> list[tuple[Id[Terminal], ...]]:
     """The ends of the boundary rail terminals' wires, the wires of one terminal as one group, then each split power group (R3699)."""
-    groups: dict[Id[Function] | Id[Conductor], set[Id[Port]]] = {}
+    groups: dict[Id[Function] | Id[Conductor], set[Id[Terminal]]] = {}
     for wire in boundary_rail_wires(model):
         ends = conductor_ends(model, wire)
         terminal = next((p for p in ends if is_rail_terminal(model, item_of_port(model, p))), None)  # else the wire is its own group
@@ -78,13 +74,13 @@ def _wired_ends(model: Model) -> list[tuple[Id[Port], ...]]:
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def net_ports(model: Model) -> frozendict[str, Id[Port]]:
+def net_ports(model: Model) -> frozendict[str, Id[Terminal]]:
     """Every net id the core is handed, by the port it names: how a reader goes from a net id back to a record, with no parsing.
 
     A net's id names its lead port; a piece of a net that a set cuts apart names its own (`piece_names`), so every port of a drawn net is read.
     """
     found = {symbol_key(model, port): port for ph in drawn_physical_nets(model) for port in ph.ports}
-    for ports in _wired_ends(model):
+    for ports in wired_ends(model):
         lead = net_lead(model, ports)
         found[symbol_key(model, lead)] = lead
     return frozendict(found)
@@ -98,7 +94,8 @@ def nets_of(env: Env, syms: Sequence[Sym]) -> tuple[tuple[Net, ...], tuple[Skipp
     found = [
         _net(env, ph.ports, unit_of) for ph in drawn_physical_nets(env.model) if any(port_power_kind(env.model, p).name == "NONE" for p in ph.ports)
     ]
-    found += [_net(env, ends, unit_of) for ends in _wired_ends(env.model)]
-    nets = sorted((n for n in found if isinstance(n, Net)), key=lambda n: _pin_key(n.pins[0]))
+    found += [_net(env, ends, unit_of) for ends in wired_ends(env.model)]
+    lead = net_ports(env.model)
+    nets = sorted((n for n in found if isinstance(n, Net)), key=lambda n: port_designation_key(env.model, lead[n.id]))
     # a lone port gives None: neither a Net nor a Skipped
     return tuple(nets), in_order({n for n in found if isinstance(n, Skipped)})

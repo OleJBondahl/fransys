@@ -28,6 +28,7 @@ from fransys_model.derive import SheetKey, document_row, document_sheets_of, doc
 from fransys_model.kernel import Origin, Severity, evolve, make_id
 from fransys_model.layout import front_pages_records, layout_of
 from fransys_model.layout.house_text import FrontPages
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import Document, DocumentPreset, Item, PageKind, PartCategory
 from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet
 from fransys_model.vocab.tables import units as units_table
@@ -220,7 +221,7 @@ def test_adding_one_top_level_cable_draws_the_section_and_clears_the_info():
         part=extra_cable_part.id,
         parent=None,
         position=None,
-        tag="W99",
+        tag=level_of(Aspect.PRODUCT, "W99"),
         description="",
         installed=True,
         unit=None,
@@ -239,7 +240,7 @@ def test_adding_one_top_level_cable_draws_the_section_and_clears_the_info():
     )
 
     cables = lay_out_cables(model, LIBRARY)[0]  # as the facade does after the schematic layout
-    svgs = dict(render_cable_blocks(model, cables, LIBRARY))
+    svgs = dict(render_cable_blocks(model, cables, LIBRARY, ink="black"))
 
     findings = check(model, svgs, diagrams=(), laid=frozendict(), pdf=PDF)
     own_findings = [f for f in findings if doc.id in f.subjects]

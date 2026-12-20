@@ -32,6 +32,7 @@ def _part(
         node_groups,
         views=views_of(body, body, body, pins, ("R0",)),
         box=box,
+        rank=0,
     )
 
 

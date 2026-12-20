@@ -4,6 +4,7 @@ Each test pins what a derive module printed on a planted model when the sites st
 `Id.kind` and the item and function kinds (model-0297). The modules are `kinds`, `view_rollup`,
 """
 
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -26,10 +27,10 @@ lazy from fransys_model.vocab.core import Item
 ROLES_MODEL, ROLES_IDS = roles_plant()
 _PLANT = Plant()
 UNIT = _PLANT.unit("u1", tag="U1")
-ITEM_A = _PLANT.item("a", designation="-K1", unit=UNIT)
+ITEM_A = _PLANT.item("a", designation="K1", unit=UNIT)
 FUNCTION_A = _PLANT.function(ITEM_A, "fa", kind=FunctionKind.COIL)
 PORT_A = _PLANT.port(FUNCTION_A, "A1")
-ITEM_B = _PLANT.item("b", designation="-Q1", unit=UNIT)
+ITEM_B = _PLANT.item("b", designation="Q1", unit=UNIT)
 PORT_B = _PLANT.port(_PLANT.function(ITEM_B, "fb", kind=FunctionKind.GENERIC), "1")
 WIRE = _PLANT.wire(PORT_A, PORT_B, key="w", kind=ConductorKind.WIRE)
 MODEL = _PLANT.model()
@@ -128,20 +129,29 @@ def test_block_diagram_box_lines_and_dash() -> None:
     """A unit box prints its tag then its title; an item box prints its designation."""
     assert box_lines(MODEL, UNIT, None) == ("-U1", "unit rev 1.1")
     assert box_dashed(MODEL, UNIT) is False
-    assert box_lines(MODEL, ITEM_A, None) == ("-U1--K1",)
+    assert box_lines(MODEL, ITEM_A, None) == ("-U1-K1",)
     assert box_dashed(MODEL, ITEM_A) is False
 
 
 def test_finding_names_by_subject_kind() -> None:
     """Each kind with a namer prints its text; a kind without one prints its kind."""
-    assert name_of(MODEL, ITEM_A) == "-U1--K1"
-    assert name_of(MODEL, FUNCTION_A) == "-U1--K1"
-    assert name_of(MODEL, PORT_A) == "-U1--K1:A1"
-    assert name_of(MODEL, WIRE) == "-U1--K1:A1 -U1--Q1:1"
+    assert name_of(MODEL, ITEM_A) == "-U1-K1"
+    assert name_of(MODEL, FUNCTION_A) == "-U1-K1"
+    assert name_of(MODEL, PORT_A) == "-U1-K1:A1"
+    assert name_of(MODEL, WIRE) == "-U1-K1:A1 -U1-Q1:1"
     assert name_of(MODEL, UNIT) == "unit -U1"
-    assert subject_text(MODEL, WIRE) == "wire -U1--K1:A1 to -U1--Q1:1"
-    assert subject_text(MODEL, ITEM_A) == "-U1--K1"
+    assert subject_text(MODEL, WIRE) == "wire -U1-K1:A1 to -U1-Q1:1"
+    assert subject_text(MODEL, ITEM_A) == "-U1-K1"
     assert subject_text(ROLES_MODEL, ROLES_IDS["net_power"]) == name_of(ROLES_MODEL, ROLES_IDS["net_power"])
+
+
+def test_a_drawing_set_prints_its_units_designation_or_the_top_level_and_never_its_id() -> None:
+    """FINDING-SUBJECT-NAMES-UNIT: `layout.drawing_set` has a namer; `render_id` would print `layout.drawing_set:<hex>`."""
+    of_unit, top = Id(kind="layout.drawing_set", value="a"), Id(kind="layout.drawing_set", value="b")
+    sets = {of_unit: SimpleNamespace(unit=UNIT), top: SimpleNamespace(unit=None)}
+    model = cast("Any", SimpleNamespace(tables={**MODEL.tables, "layout.drawing_set": sets}))
+    assert subject_text(model, of_unit) == "unit -U1"
+    assert subject_text(model, top) == "the top-level drawings"
 
 
 def test_finding_order_key_reads_an_item_or_a_port_and_skips_the_rest() -> None:

@@ -13,14 +13,14 @@ from typing import TYPE_CHECKING
 from fransys_model.kernel import UnionFind
 
 from .cut_ledger import standing
-from .cut_pieces import key
+from .cut_pieces import key, tied
 from .values import Carrier, Finding, PinRef, RefKind
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
 
     from .flow_values import CutResult
-    from .outputs import Marker, Placement
+    from .outputs import Marker, Placements
     from .values import PlacementProblem, Ref
     from .widen import Round
 
@@ -40,13 +40,13 @@ def _joined(pieces: Iterable[Sequence[PinRef]]) -> UnionFind[str]:
 def _placed_ends(refs: Iterable[Ref], markers: Collection[Marker]) -> list[list[PinRef]]:
     """The pins of each TAG, ARROW or STUB reference, only for the ends that a placed marker stands for (R4873).
 
-    A marker belongs to an end when it has its Ref's `cut` (-1 for an unplanned Ref: then kind and pin alone) and kind, and names its pin.
+    A marker belongs to an end when it has its Ref's `id` and kind, and names its pin.
     """
     return [
         [
             p
             for e in r.ends
-            if e.pin and any(m.ref == r.cut and m.kind is r.kind and e.pin in (m.end, *m.also) for m in markers)
+            if e.pin and any(m.ref == r.id and m.kind is r.kind and e.pin in (m.end, *m.also) for m in markers)
             for p in (e.pin, *e.also)
         ]
         for r in refs
@@ -126,18 +126,17 @@ def account_findings(
     return tuple(out)
 
 
-def _pieces(cut: CutResult, placement: Placement, rnd: Round, problem: PlacementProblem) -> tuple[list[tuple[PinRef, ...]], set[PinRef]]:
+def _pieces(cut: CutResult, placement: Placements, rnd: Round, problem: PlacementProblem) -> tuple[list[tuple[PinRef, ...]], set[PinRef]]:
     """The pins each drawn piece joins (a symbol's tied ports first) and the pins an anchor, fan lane or join stands at."""
     where = _where(placement)
-    tied = [tuple(PinRef(s.id, p) for p in node) for s in problem.symbols for node in s.nodes if len(node) > 1]
-    return [*tied, *(pc for pr in rnd.routes.pages for pc in pr.pieces)], set(standing(problem, cut.flow, where, ()))
+    return [*tied(problem.symbols), *(pc for pr in rnd.routes.pages for pc in pr.pieces)], set(standing(problem, cut.flow, where, ()))
 
 
-def _where(placement: Placement) -> dict[str, int]:
+def _where(placement: Placements) -> dict[str, int]:
     return {p.sym: pg.page for pg in placement.pages for p in pg.placed}
 
 
-def unaccounted(cut: CutResult, placement: Placement, rnd: Round, problem: PlacementProblem) -> tuple[Finding, ...]:
+def unaccounted(cut: CutResult, placement: Placements, rnd: Round, problem: PlacementProblem) -> tuple[Finding, ...]:
     """CORE-ACCOUNT over the finished layout: the pieces the last round's wires make, and the markers it placed."""
     where = _where(placement)
     pieces, stood = _pieces(cut, placement, rnd, problem)
@@ -146,11 +145,11 @@ def unaccounted(cut: CutResult, placement: Placement, rnd: Round, problem: Place
         pieces,
         stood,
         rnd.markers,
-        ((*cut.spec.reference_plan, *rnd.refs), {p: n.id for n in problem.nets for p in n.pins}, where),
+        (rnd.planned, {p: n.id for n in problem.nets for p in n.pins}, where),
     )
 
 
-def end_carriers(cut: CutResult, placement: Placement, rnd: Round, problem: PlacementProblem) -> tuple[tuple[PinRef, PinRef, Carrier], ...]:
+def end_carriers(cut: CutResult, placement: Placements, rnd: Round, problem: PlacementProblem) -> tuple[tuple[PinRef, PinRef, Carrier], ...]:
     """`carriers` over the finished layout: the value `CoreLayout.carriers` holds."""
     pieces, stood = _pieces(cut, placement, rnd, problem)
-    return carriers(problem.facts.far_ends, pieces, (*cut.spec.reference_plan, *rnd.refs), (stood, rnd.markers, _where(placement)))
+    return carriers(problem.facts.far_ends, pieces, rnd.planned, (stood, rnd.markers, _where(placement)))

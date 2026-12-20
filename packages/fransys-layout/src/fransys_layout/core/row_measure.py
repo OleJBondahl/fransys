@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from .arrow_reserve import RowReserve
     from .flow_values import Block, Column, CutResult
-    from .outputs import PagePlacement, Placement
+    from .outputs import PagePlacement, Placements
     from .values import Box, Options, PagePlan, PlacementProblem
 
 __all__ = ("page_rows", "row_measures", "row_term")
@@ -69,7 +69,7 @@ def page_rows(page: PagePlacement, plan: PagePlan, env: tuple[Mapping[str, Block
     return tuple(out)
 
 
-def row_measures(placement: Placement, cut: CutResult, problem: PlacementProblem, options: Options) -> tuple[RowMeasure, ...]:
+def row_measures(placement: Placements, cut: CutResult, problem: PlacementProblem, options: Options) -> tuple[RowMeasure, ...]:
     """The rows of every page, page by page: `CoreLayout.rows`."""
     blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
     columns = {c.id: c for c in cut.flow.columns}

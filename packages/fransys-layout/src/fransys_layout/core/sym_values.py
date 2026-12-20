@@ -44,7 +44,7 @@ class Sym:
 
     labels is the size of the designation symbol (the symdef layer's) per drawing set, keyed by its unit ("" the whole model); the text stage
     places it after the symbols and the footprint holds no text (R327). Text is the builder's. `rank` is the builder's place for the
-    symbol among those that carry one (layout-0388): they keep to its order, whatever their ids say.
+    symbol among all (layout-0388): ties keep to its order, whatever the ids say.
     `wider` is `labels` again with a where-text page number of 2, 3, ... digits (R1883); empty for a symbol with no where-text.
     """
 
@@ -61,10 +61,12 @@ class Sym:
     row_group: str | None = None
     far_rung: bool = False
     """The builder's resolved `[layout.label]` value: the annex of this symbol has the far rung."""
+    beside_upright: bool = False
+    """The builder's resolved `[layout.label]` value: the annex of this symbol ends its ladder with the upright tag beside the body."""
     band: int | None = None
     item: str | None = None
     child_of: str | None = None
-    rank: int | None = None
+    rank: int = field(kw_only=True)
     wider: tuple[Mapping[str, Size], ...] = ()
     alone: Mapping[str, Size] = field(default_factory=dict)
     """`labels` again for the full-form tag a terminal prints when it stands alone in its run (STRIP-TAG-ONCE); empty for any other symbol."""

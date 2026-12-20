@@ -7,7 +7,7 @@ row (`mate`), so its stub has a column of its own.
 
 from fransys_model.kernel import value
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Item, Port
+lazy from fransys_model.vocab.core import Item, Terminal
 lazy from fransys_model.vocab.facets.cable import OpenCoreFacet
 
 from .open_core_ends import _open_by_cable
@@ -26,14 +26,14 @@ class DrawnOpen:
     core: Id[OpenCoreFacet]
     cable: Id[Item]
     index: int
-    anchor: Id[Port]
+    anchor: Id[Terminal]
     landed: bool
     place: int
     row: OpenCoreRow
-    mate: tuple[Id[Port], ...]
+    mate: tuple[Id[Terminal], ...]
 
 
-def _mate(cable: HarnessCable, row: OpenCoreRow) -> tuple[Id[Port], ...]:
+def _mate(cable: HarnessCable, row: OpenCoreRow) -> tuple[Id[Terminal], ...]:
     """The ends of the cable's core before this one (the first core if none): its neighbour.
 
     A core's stub stands in its neighbour's cell, so the rows keep core index order (CC10).
@@ -42,7 +42,7 @@ def _mate(cable: HarnessCable, row: OpenCoreRow) -> tuple[Id[Port], ...]:
     return (before[-1].end_a, before[-1].end_b) if before else ()
 
 
-def _anchor(row: OpenCoreRow, mate: tuple[Id[Port], ...]) -> Id[Port] | None:
+def _anchor(row: OpenCoreRow, mate: tuple[Id[Terminal], ...]) -> Id[Terminal] | None:
     """The port whose cell holds the core's place: its landing, else its neighbour's end."""
     return row.at if row.at is not None else (mate[0] if mate else None)
 

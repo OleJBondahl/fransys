@@ -1,7 +1,7 @@
 """Row shapes of `derive.bundles`: a trunk of nets and one net's place in it (placement fact 10)."""
 
 from fransys_model.kernel import Id, value
-from fransys_model.vocab.core import Port
+from fransys_model.vocab.core import Terminal
 
 __all__ = ["Bundle", "BundleNet"]
 
@@ -10,7 +10,7 @@ __all__ = ["Bundle", "BundleNet"]
 class BundleNet:
     """One net of a bundle: the net's key (its first port) and its pole index, from 0."""
 
-    net: Id[Port]
+    net: Id[Terminal]
     pole: int
 
 
@@ -22,6 +22,6 @@ class Bundle:
     the nets meet. `form` is "pole" (poles of one device) or "line" (a cable or harness line).
     """
 
-    id: Id[Port]
+    id: Id[Terminal]
     nets: tuple[BundleNet, ...]
     form: str = "pole"

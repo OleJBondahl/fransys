@@ -4,13 +4,13 @@ Its names stay off `fransys_author.__all__` until the facade swap.
 """
 
 from fransys_author.design import Scope
-from fransys_author.handles import Item, Location, Terminal
+from fransys_author.handles import Item, Location, Terminal, TerminalBlock
 from fransys_author.wiring import BUSBAR
 
 from ._added import added_unit
 from ._cable import Cable
 from ._device import Device, TypedDevice, TypedFn
-from ._handles import Fn, Pin
+from ._handles import Fn
 from ._layout import Layout
 from ._removed import refuse
 from ._rows import (
@@ -59,11 +59,11 @@ __all__ = [
     "Item",
     "Layout",
     "Location",
-    "Pin",
     "Run",
     "Scope",
     "SupplyRail",
     "Terminal",
+    "TerminalBlock",
     "TerminalStrip",
     "Throw",
     "TypedDevice",

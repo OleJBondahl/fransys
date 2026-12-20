@@ -21,7 +21,7 @@ def test_a_motor_feeder_with_bundles_draws_within_the_study_counts() -> None:
     refs, crossings = feeder_counts(result)
     assert refs <= MAX_REFERENCES, (refs, crossings)
     assert crossings < CROSSINGS_BELOW, (refs, crossings)
-    style = fransys_el.style(LIBRARY)
+    style = fransys_el.style(LIBRARY, muted="grey")
     trunks = [(drawing, wire) for drawing in page_drawings(result).values() for wire in drawing.wires if wire.style == "trunk"]
     assert trunks, "the feeder has bundle trunks"
     for drawing, wire in trunks:
@@ -31,6 +31,6 @@ def test_a_motor_feeder_with_bundles_draws_within_the_study_counts() -> None:
 
 def test_the_feeder_pages_render_whole() -> None:
     result = fr.build(*motor_feeder_case_drafts())
-    style = fransys_el.style(LIBRARY)
+    style = fransys_el.style(LIBRARY, muted="grey")
     for drawing in page_drawings(result).values():
         assert svg(drawing, LIBRARY, style)

@@ -86,16 +86,6 @@ class PageRole(Enum):
 
 
 @register_enum
-class Corner(Enum):
-    """The corner of a drawn text's box that its position is: a free label is anchored by it."""
-
-    NW = "nw"
-    NE = "ne"
-    SW = "sw"
-    SE = "se"
-
-
-@register_enum
 class SheetKind(Enum):
     """Which family of drawing a `LayoutSheet` holds: a cable drawing or a block diagram."""
 

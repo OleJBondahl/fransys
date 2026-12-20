@@ -40,7 +40,7 @@ class Site:
 
 def _site(plant: Plant, site: Site) -> list[Id[Function]]:
     """Add the rack item and, under it, the module with its channel functions."""
-    rack = plant.item(site.rack, designation=f"R-{site.rack}", unit=site.unit)
+    rack = plant.item(site.rack, designation=f"R{site.rack}".upper().replace("-", ""), unit=site.unit)
     part = Part(
         id=make_id(Part, (site.module, "part")),
         key=(site.module, "part"),
@@ -87,7 +87,7 @@ def _device(
     channel: Id[Function] | None = None,
 ) -> Id[Function]:
     """A field device with a DI request; wired to `channel`'s pin 1 when `channel` is given."""
-    item = plant.item(name, designation=f"B-{name}", unit=unit)
+    item = plant.item(name, designation=f"B{name}".upper().replace("-", ""), unit=unit)
     function = plant.function(item, "signal")
     plant.add(
         PlcRequestFacet(

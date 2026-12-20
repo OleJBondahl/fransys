@@ -83,14 +83,14 @@ def test_clone_groups_stay_at_their_stock(groups: list[list[str]]) -> None:
 
 
 @pytest.fixture(scope="module")
-def test_groups() -> list[list[str]]:
+def groups_of_tests() -> list[list[str]]:
     return clone_groups(_test_sources())
 
 
 @pytest.mark.private_input  # a private-gate count (R462)
-def test_test_clone_groups_stay_at_their_stock(test_groups: list[list[str]]) -> None:
-    listing = "\n".join("  " + " == ".join(sites) for sites in test_groups)
-    found = len(test_groups)
+def test_test_clone_groups_stay_at_their_stock(groups_of_tests: list[list[str]]) -> None:
+    listing = "\n".join("  " + " == ".join(sites) for sites in groups_of_tests)
+    found = len(groups_of_tests)
     assert found <= stock("clones_tests"), f"exact clone groups among tests:\n{listing}"
     check_stock("clones_tests", found, stock("clones_tests"))
 

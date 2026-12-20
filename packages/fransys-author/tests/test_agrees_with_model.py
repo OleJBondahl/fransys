@@ -13,7 +13,7 @@ import fransys as fr
 from fransys_author.surface._pairing import poles
 
 from fransys_model.derive.pole_lists import poles_of
-from fransys_model.vocab import Function, Port
+from fransys_model.vocab import Function, Terminal
 
 SKID = Path(__file__).resolve().parents[3] / "examples" / "demo-skid" / "skid.py"
 
@@ -30,7 +30,7 @@ def _skid() -> tuple[fr.Design, fr.Draft]:
 def _author_functions(d: fr.Design) -> list[Any]:
     """The design's functions that have a part, shaped as `poles` reads them."""
     records = list(d.draft().records())
-    ports = [r for r in records if isinstance(r, Port)]
+    ports = [r for r in records if isinstance(r, Terminal)]
     return [
         SimpleNamespace(
             id=f.id,

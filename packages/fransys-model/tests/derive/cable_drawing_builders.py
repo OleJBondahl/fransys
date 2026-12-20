@@ -12,7 +12,7 @@ from fransys_model.vocab.templates import Part
 if TYPE_CHECKING:
     from plant import Plant
 
-    from fransys_model.vocab.core import Item, Port, Unit
+    from fransys_model.vocab.core import Item, Terminal, Unit
 
 
 def edit(plant: Plant, record_id: Id[Any], **changes: Any) -> None:
@@ -29,7 +29,7 @@ def device(  # noqa: PLR0913 -- one keyword per Item field the tests vary
     unit: Id[Unit] | None = None,
     external: bool = False,
     parent: Id[Item] | None = None,
-) -> tuple[Id[Item], dict[str, Id[Port]]]:
+) -> tuple[Id[Item], dict[str, Id[Terminal]]]:
     """An item `tag` with one function and a port per name, by name."""
     item = plant.item(key, designation=tag, unit=unit, parent=parent)
     if external:

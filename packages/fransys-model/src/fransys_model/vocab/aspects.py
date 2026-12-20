@@ -1,7 +1,7 @@
 """Vocabulary: IEC 81346 aspect structure (design/vocabulary.md 6 "Structure")."""
 
 from fransys_model.kernel import AuthoringKey, Id, Value, record
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, Level
 
 from .core import Item
 
@@ -10,7 +10,7 @@ from .core import Item
 class AspectNode:
     """A node in one IEC 81346 aspect tree.
 
-    Example: `+C1` is a `LOCATION` node with `label="C1"`; a `PRODUCT` tree node
+    Example: `+C1` is a `LOCATION` node with `label=C1` (a `Level`); a `PRODUCT` tree node
     `-K1` groups the relay example under an enclosure. Guarded by
     `validators.structure` (`ASPECT_CROSS_PARENT`); a parent cycle is refused at freeze.
     """
@@ -19,7 +19,7 @@ class AspectNode:
     key: AuthoringKey
     aspect: Aspect
     parent: Id[AspectNode] | None
-    label: str
+    label: Level
     description: str
     ext: frozendict[str, Value] = frozendict()
 

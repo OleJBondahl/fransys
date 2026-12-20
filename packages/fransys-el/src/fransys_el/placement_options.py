@@ -43,10 +43,11 @@ def core_options(layout: Mapping[str, object], wiring_grid: int) -> Options:
         flip_turn=PLAIN[1],  # the turn that flips a chain cell
         driver_first=True,
         bundle_direction=True,
-        tag_across_body=True,  # rule row CROSS-HALF-TAGS
+        tag_across_body=True,  # rule row REFERENCE-PAIR
         trunk_forms=TRUNK_FORMS,
         arrow_sides=("E", "W"),
         marker_facing=cast("Any", MARKER_FACING),
+        marker_moved=frozenset({"footprint", "body", "keepout"}),  # the keeps a room grant moves; every other keep stays where the slot meets it
     )
 
 
@@ -59,15 +60,17 @@ class Conventions:
     area: Size
     end_bias: Mapping[str, int]
     label: Mapping[str, object]
+    tints: tuple[str, ...]
 
 
-def options(conventions: Conventions, library: Library) -> Options:
+def options(conventions: Conventions, library: Library, titles: Mapping[str, str] | None = None) -> Options:
     """The core options of `conventions`: the lane step is `library.grid.wire_pitch` (Ruling 62).
 
-    The unit frame's room is read from `library` (layout-0316, R900).
+    The unit frame's room is read from `library` (layout-0316, R900); `titles` maps each frame to its title text.
     """
     chosen = replace(conventions.options, wiring_grid=library.grid.wire_pitch)
-    return replace(chosen, outline=chosen.outline or outline_room(library))
+    room = chosen.outline or outline_room(library)
+    return replace(chosen, outline=replace(room, titles=outline_room(library, titles).titles) if titles is not None else room)
 
 
 def sheet_area(sheet: SheetFormat) -> Size:
@@ -76,11 +79,11 @@ def sheet_area(sheet: SheetFormat) -> Size:
     return Size(int(sheet.content_width_mm * per_mm), int(sheet.content_height_mm * per_mm))
 
 
-def house_conventions(layout: Mapping[str, object], library: Library, *, text_height: int, sheet: SheetFormat) -> Conventions:
+def house_conventions(layout: Mapping[str, object], library: Library, *, text_height: int, sheet: SheetFormat, tints: tuple[str, ...]) -> Conventions:
     """The house conventions: the text values and core options Fransys draws with.
 
     `text_height` is the profile's text room in G (`text_room_on`) and `sheet` the schematic page's format,
-    whose content box in G is `Conventions.area`; the facade passes both.
+    whose content box in G is `Conventions.area`; the facade passes both. `tints` are the net-reference fills in slot order (`[look] ref_tints`).
 
     `GENERAL` names the table's own keys; the rest are `Options`.
     """
@@ -91,4 +94,5 @@ def house_conventions(layout: Mapping[str, object], library: Library, *, text_he
         area=sheet_area(sheet),
         end_bias=cast("Mapping[str, int]", layout["end_bias"]),
         label=cast("Mapping[str, object]", layout["label"]),
+        tints=tints,
     )

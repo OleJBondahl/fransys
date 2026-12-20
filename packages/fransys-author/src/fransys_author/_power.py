@@ -7,9 +7,9 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from fransys_model.kernel import Id
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
-type PortId = Id[Port]
+type PortId = Id[Terminal]
 
 
 @dataclass(frozen=True, slots=True)

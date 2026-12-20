@@ -5,12 +5,12 @@ The wiring grid is 8: a coordinate `c` is in cell `c // 8`, so x 0..7 is one cel
 
 import random
 
-from fransys_layout.geometry import Box
+from fransys_layout.core.values import Box
 from fransys_layout.routing.cell_index import CellIndex
 
 
 def _box(x: int, y: int, width: int = 0, height: int = 0) -> Box:
-    return Box(x=x, y=y, width=width, height=height)
+    return Box(x=x, y=y, w=width, h=height)
 
 
 def test_negative_coordinates_floor_into_the_cells_below_zero() -> None:
@@ -24,7 +24,7 @@ def _hit(box: Box, first: tuple[int, int], second: tuple[int, int]) -> bool:
     """Brute force: the closed box meets the closed axis-aligned segment."""
     low_x, high_x = sorted((first[0], second[0]))
     low_y, high_y = sorted((first[1], second[1]))
-    return box.x <= high_x and low_x <= box.x + box.width and box.y <= high_y and low_y <= box.y + box.height
+    return box.x <= high_x and low_x <= box.x + box.w and box.y <= high_y and low_y <= box.y + box.h
 
 
 def test_every_box_that_meets_a_segment_is_among_the_candidates() -> None:

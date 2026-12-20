@@ -60,7 +60,7 @@ def _idle(u: Any) -> _Io:
 
 
 def test_a_wholly_unwired_interface_device_of_a_unit_alone_is_drawn_with_open_pins_and_no_finding() -> None:
-    """KI-1519 (designer R3956): a boundary function is no loose function (model-0426), so NO-SILENT-DROP leaves it on the page."""
+    """KI-1519 (designer R3956): a boundary function is no loose function (model-0426), so LEFT-OUT-LISTED leaves it on the page."""
     d = fr.design("demo_parts")
     d.add(_idle, "U1")
     result = fr.build(d, unit_document("idle-interface"))

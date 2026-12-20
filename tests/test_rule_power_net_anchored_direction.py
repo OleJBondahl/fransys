@@ -1,4 +1,4 @@
-"""POWER-NET (R538, owner 2026-10-02 'no 180 bending'): an anchored power symbol continues its pin.
+"""LEAD-STRAIGHT (R538, owner 2026-10-02 'no 180 bending'): an anchored power symbol continues its pin.
 
 Over the seven cases of `test_drawn_symbols_placed_by_core`, each anchored power symbol's lead runs
 from its owner's pin away from the owner's body, on the side the pin stands on (the pin's own
@@ -41,7 +41,7 @@ def _bent(name: str) -> tuple[int, list[str]]:
     return count, found
 
 
-@pytest.mark.rule("POWER-NET")
+@pytest.mark.rule("LEAD-STRAIGHT")
 @pytest.mark.parametrize("name", CASE_PARAMS)
 def test_every_anchored_power_symbol_continues_its_pins_direction(name: str) -> None:
     assert _bent(name)[1] == []

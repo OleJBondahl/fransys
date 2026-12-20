@@ -15,6 +15,7 @@ from fransys_model.derive import (
     function_role,
     port_function,
     position_at,
+    where_targets,
 )
 from fransys_model.derive.page_nav import same_pdf, stand_places
 from fransys_model.layout import FrameCell, Page, layout_of
@@ -22,14 +23,12 @@ from fransys_model.layout import FrameCell, Page, layout_of
 from .drawn_finding import drawn_finding
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from fransys_model.kernel import Finding, Id, Model
     from fransys_model.vocab import Function
 
     from .drawn_netlist import Netlist
 
-__all__ = ["terminal_off_page", "where_joined", "where_link", "where_named", "where_targets", "where_text"]
+__all__ = ["terminal_off_page", "where_joined", "where_link", "where_named", "where_places", "where_text"]
 
 type _Place = tuple[Id[Page], FrameCell]
 
@@ -40,9 +39,10 @@ def where_text(model: Model, here: _Place, there: _Place) -> str:
     return position_at(model, pages[here[0]], pages[there[0]], there[1].column, there[1].row)
 
 
-def where_targets(model: Model, function: Id[Function], rows: Sequence[_Place], page: Id[Page]) -> tuple[_Place, ...]:
-    """The places a terminal's tag on `page` names under it: each other placement of `rows` and each stand it names, once (R1397, R2993)."""
-    return tuple(dict.fromkeys((*(r for r in rows if r[0] != page), *(at for _, at in stand_places(model, function)))))
+def where_places(model: Model, function: Id[Function], page: Id[Page]) -> tuple[_Place, ...]:
+    """The places a terminal's tag on `page` names under it: each placement of a `where_targets` function off `page`, once (R1397, R5652)."""
+    rows = function_placements(model)
+    return tuple(dict.fromkeys(at for f, _ in where_targets(model, function) for at in rows.get(f, ()) if at[0] != page))
 
 
 def where_link(model: Model, here: _Place, there: _Place) -> str | None:
@@ -100,7 +100,9 @@ def terminal_off_page(model: Model, net: Netlist) -> tuple[Finding, ...]:
         if near in railed or far in railed or (_terminal(model, far.value, net) and here & set(pages)):
             continue
         found.extend(
-            drawn_finding("TERMINAL_OFF_PAGE", (near,), f"terminal conductor end drawn off the terminal's page: {far.value} on page {page.value}")
+            drawn_finding(
+                "TERMINAL_BLOCK_OFF_PAGE", (near,), f"terminal conductor end drawn off the terminal's page: {far.value} on page {page.value}"
+            )
             for page in pages
             if page in net.home[near.value] and page not in here
         )

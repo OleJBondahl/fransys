@@ -8,7 +8,7 @@ lazy from collections.abc import Mapping
 import fransys as fr
 import pytest
 from _factory import built
-from conventions_fixtures import house
+from conventions_fixtures import TINTS, house
 from fransys_el import build, lay_out_drawn, symbol_kit
 from fransys_el.placement_ids import symbol_ids
 from fransys_el.placement_markers import marker_boxes_value, tag_boxes_value
@@ -20,7 +20,7 @@ from kit_instances import INSTANCES
 from ring_cases import box_kit, channels_model
 
 from electrical_symbols import LIBRARY, MARKER_FACING, MARKER_TURN_FACING, MARKER_TURNED, marker_symbol
-from fransys_layout.core import LONE_KINDS
+from fransys_layout.core import LONE_KINDS, marker_reach
 from fransys_layout.symbols import library_symbol, marker_rule
 from fransys_model.derive import target_lines
 from fransys_model.derive.drawing_text import marker_text
@@ -31,7 +31,7 @@ lazy from fransys_layout.core import Box, Orientation
 
 def _arrow(model, kit, unit) -> Mapping[Orientation, Box]:
     """The arrow's box at each orientation, as the core is passed it."""
-    return marker_boxes_value(model, kit, (unit, LIBRARY), [])[0][None, "arrow"].drawn
+    return marker_boxes_value(model, kit, (unit, LIBRARY), [], ())[0][None, "arrow"].drawn
 
 
 def _width(count: int) -> int:
@@ -134,7 +134,7 @@ def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_ke
     assert tags
     lengths = set()
     for rec in tags:
-        out = drawn_marker(laid, rec, LIBRARY).outline
+        out = drawn_marker(laid, rec, LIBRARY, TINTS).outline
         assert out is not None
         reserve, _ = _body(rec, (rec.width, rec.height))
         own = marker_boxes(LIBRARY, marker_text(laid, rec))[cast("Orientation", MARKER_FACING[rec.facing.name])]
@@ -149,7 +149,7 @@ def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_ke
     stubs = [r for r in records if r.key[3] in LONE_KINDS]
     assert stubs
     for rec in stubs:
-        out = drawn_marker(laid, rec, LIBRARY).outline
+        out = drawn_marker(laid, rec, LIBRARY, TINTS).outline
         assert out is not None
         want, _ = _body(rec, (rec.width, rec.height))
         assert (out.w, out.h) == (want.w, want.h)
@@ -165,4 +165,4 @@ def test_the_tag_tables_hold_the_lines_the_marker_rule_prints_and_n_widest_lines
     wide = widest_line(model, kit, LIBRARY, None)
     assert set(table) == {1, 2}
     for n, boxes in table.items():
-        assert boxes.footprint == boxes.drawn == marker_boxes(LIBRARY, "\n".join([wide] * n))
+        assert boxes == marker_reach(marker_boxes(LIBRARY, "\n".join([wide] * n)), int(LIBRARY.grid.wire_pitch))

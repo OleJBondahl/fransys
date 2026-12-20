@@ -28,7 +28,7 @@ def bank_unit(count: int) -> Any:
         feed = u.terminal_strip("X1", "DEMO-TB-2.5", 8, interface=True, bridged=True)
         back = u.terminal_strip("X2", "DEMO-TB-2.5", 8 + count, bridged=True)
         with u.group("PLC", "Controller"):
-            controller = u.device("A1", None, pins=_PINS, external=True)
+            controller = u.device("A1", None, terminals=_PINS, external=True)
         coil_ends = []
         ends = {}  # a terminal point takes one conductor (R1266): the bridged feed and back rails chain from relay pin to relay pin
         for i in range(count):

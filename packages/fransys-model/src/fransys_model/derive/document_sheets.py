@@ -11,12 +11,11 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.layout import Page
 lazy from fransys_model.vocab import Document
 
-from .cable_runs import cable_runs
 from .document_pages import drawn_pages
 from .document_sizes import sizes_of
 from .document_subject import scope_path, subject_label
 from .facts.house_settings import frame_form_of
-from .harness_blocks import cable_blocks, harness_cables_for, system_has_no_top_level_cables
+from .harness_blocks import harness_runs
 from .page_headings import diagram_title, harness_drawing_title, page_headings, schematic_title
 from .page_presets import document_page_kinds
 from .page_titles import page_title_forms
@@ -89,11 +88,10 @@ def _schematic_pages(model: Model, record: Document, sheet: SheetFormat) -> list
 
 def _harness_pages(model: Model, record: Document, pages: tuple[PageKind, ...], sheet: SheetFormat) -> list[SheetPage]:
     kind = PageKind.HARNESS_DRAWING
-    cables = harness_cables_for(model, record.id, pages)
-    if system_has_no_top_level_cables(model, record.id, cables):
+    runs = harness_runs(model, record.id, pages)
+    if runs is None:
         return []
-    blocks = cable_blocks(model, record.id, cables)
-    if not blocks:
+    if not runs:
         key = SheetKey(record.id, kind, None)
         fallback = _fields(model, record, (harness_drawing_title(model),))
         return [SheetPage(key=key, kind=kind, sheet=sheet, fields=fallback, where="", group="")]
@@ -107,7 +105,7 @@ def _harness_pages(model: Model, record: Document, pages: tuple[PageKind, ...], 
             where=run.heading,
             group=kind.name,
         )
-        for i, run in enumerate(cable_runs(blocks))
+        for i, run in enumerate(runs)
     ]
 
 

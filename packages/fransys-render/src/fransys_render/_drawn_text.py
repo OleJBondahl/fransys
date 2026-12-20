@@ -16,9 +16,8 @@ __all__ = ["text_tag"]
 
 def text_tag(text: DrawnText, library: symdef.Library, style: Style) -> str:
     """The tag of `text`: font size from the label style's capital height, placed by its corner."""
-    label = dict(style.texts)["label"]
     font = library.font
-    size_mm = float(printed_font_mm(library, Decimal(str(label.height_mm))))
+    size_mm = float(printed_font_mm(library, Decimal(str(style.label_height_mm))))
     g, m = style.g_per_module, style.module_mm
     b = text.box
     box = Box(Point(b.x / g, b.y / g), Point((b.x + b.w) / g, (b.y + b.h) / g))
@@ -28,6 +27,6 @@ def text_tag(text: DrawnText, library: symdef.Library, style: Style) -> str:
         Point(placed.point.x * m, placed.point.y * m),
         size_mm,
         anchor=placed.anchor,
-        font_family=label.family,
+        font_family=style.label_family,
         turn=placed.turned,
     )

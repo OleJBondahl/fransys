@@ -6,7 +6,7 @@ from plant import Plant
 from fransys_model.derive import location_texts, unit_parent
 from fransys_model.derive.unit_nodes import authored_under
 from fransys_model.kernel import make_id
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.aspects import AspectNode
 from fransys_model.vocab.core import Unit
 
@@ -29,7 +29,7 @@ def test_location_texts_prints_the_signed_path_per_label() -> None:
                 key=(key,),
                 aspect=Aspect.LOCATION,
                 parent=parent,
-                label=label,
+                label=level_of(Aspect.LOCATION, label),
                 description="Place",
             )
         )
@@ -46,7 +46,7 @@ def test_authored_under_cuts_a_parents_key_off_the_nested_unit() -> None:
     plant = Plant()
     outer = plant.unit("u", name="cab")
     release = plant.release("brd", 1, "1", 1)
-    nested = Unit(id=make_id(Unit, ("u", "n")), key=("u", "n"), release=release, parent=outer, tag="U2")
+    nested = Unit(id=make_id(Unit, ("u", "n")), key=("u", "n"), release=release, parent=outer, tag=level_of(Aspect.PRODUCT, "U2"))
     plant.add(nested)
     model = plant.model()
     assert authored_under(model, nested.id, ("u", "x1"))

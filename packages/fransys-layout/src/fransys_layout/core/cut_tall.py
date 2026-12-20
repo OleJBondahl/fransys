@@ -3,7 +3,7 @@
 The one Column splitter, on two axes. A column taller than the page: each lane is cut on its own,
 at the first cell that passes the page height, again for each piece (CUT-TALL). A column wider
 than the page: whole lanes go to a piece while it stays within the page width, and each join end
-across a cut becomes a reference (ROW-WRAP, layout-0464). The references returned here have page 0
+across a cut becomes a reference (REFERENCE-PAIR, layout-0464). The references returned here have page 0
 at both ends; `cut_pages` fills the pages in once the DP has run.
 """
 
@@ -12,11 +12,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, cast
 
+from .blocks_hints import spilled_first
 from .cut_costs import with_wires
 from .cut_dp import wide_room
 from .errors import CoreError
-from .flow_values import Attach, Block, Column, End, Lane, block_id, facing, one_net
+from .flow_values import Attach, Block, Column, End, Lane, block_id, lane_pair
 from .geometry import lane_extent, marker_drawn_at, page_room, stack_lane, tag_lines_of, tagged
+from .hang_build import anchor_folded
 from .row_extent import grid_up
 from .topology import build_column
 from .values import PinRef, Ref, RefEnd, RefKind
@@ -76,8 +78,9 @@ def split_tall(
 ) -> tuple[FlowGraph, tuple[BlockList, ...], tuple[Ref, ...]]:
     """The flow and blocks with every tall or wide column cut into pieces, and the planned references."""
     room = page_room(problem.area, options)
+    syms = {s.id: s for s in anchor_folded(problem, options).symbols}
     env = Tall(
-        {s.id: s for s in problem.symbols},
+        syms,
         options,
         room.h - with_wires(0, options),
         room.w,
@@ -101,7 +104,7 @@ def split_tall(
 def _tags(f: Fold) -> tuple[Ref, ...]:
     """One tag pair per wire across each height cut, foot to head (LC1)."""
     return tuple(
-        Ref(net, RefKind.TAG, (RefEnd(0, f.pieces[k].id, a), RefEnd(0, f.pieces[k + 1].id, b)))
+        Ref(net, RefKind.TAG, (RefEnd(0, f.pieces[k].id, a), RefEnd(0, f.pieces[k + 1].id, b)), 0)
         for k, lanes in enumerate(f.tags)
         for wires in lanes
         for net, a, b in wires
@@ -111,7 +114,7 @@ def _tags(f: Fold) -> tuple[Ref, ...]:
 def _fold(c: Column, env: Tall) -> Fold | None:
     """The fold of a column taller or wider than the page, else None."""
     room = env.page_h - env.extra.get(c.id, 0)
-    if c.height <= room:
+    if build_column(c.id, c.lanes, (c.heads, c.feet), env.syms, env.options).height <= room:
         return _fold_wide(c, env)
     tag = _tag_room(env.options)
     cuts = [_cuts(ln.cells, env, room, tag) for ln in c.lanes]
@@ -169,7 +172,7 @@ def _wires(c: Column, lane: int, cut: int, env: Tall) -> tuple[Tag, ...]:
     above, below = c.lanes[lane].cells[cut - 1], c.lanes[lane].cells[cut]
     if c.is_chain:
         return tuple((n, _pin_on(env, n, above.sym), _pin_on(env, n, below.sym)) for n in c.hops[cut - 1])
-    if not ((pins := facing(above, below)) and one_net(pins, env.net_of)):
+    if isinstance(pins := lane_pair(above, below, env.net_of), str):
         msg = f"cells {above.sym} and {below.sym} of lane {lane} in column {c.id} share no net: no tag can carry a cut between them"
         raise CoreError(msg)
     return ((env.net_of[pins[0]], *pins),)
@@ -277,7 +280,7 @@ def _lane_end(c: Column, ends: Sequence[End], *, parted: bool, at: tuple[int, in
 
 
 def _taps(c: Column, piece_of: Sequence[int], env: Tall, pieces: Sequence[Column]) -> tuple[tuple[tuple[Attach, Attach], ...], tuple[Ref, ...]]:
-    """For each parted join end, the root fan's attach and the new one at the lane's own pin, else a TAG pair to its partner (ROW-WRAP)."""
+    """For each parted join end, the root fan's attach and the new one at the lane's own pin, else a TAG pair to its partner (REFERENCE-PAIR)."""
     taps: list[tuple[Attach, Attach]] = []
     joints: list[Ref] = []
     owner = _owner(c)
@@ -291,7 +294,7 @@ def _taps(c: Column, piece_of: Sequence[int], env: Tall, pieces: Sequence[Column
         else:
             far = cast("PinRef", ends[i].pin)  # _parted lists only join ends that carry a pin
             ref_ends = (RefEnd(0, pieces[piece_of[i]].id, _own_pin(c, side, i)), RefEnd(0, pieces[piece_of[owner[far.sym]]].id, far))
-            joints.append(Ref(env.net_of[far], RefKind.TAG, ref_ends))
+            joints.append(Ref(env.net_of[far], RefKind.TAG, ref_ends, 0))
     return tuple(taps), tuple(joints)
 
 
@@ -331,7 +334,7 @@ def _rewrite_blocks(bl: BlockList, folds: Mapping[str, Fold], env: Tall) -> Bloc
         block, loose, spilled = _rewrite_block(b, folds, env)
         out += [block, *loose]
         later += spilled
-    return replace(bl, blocks=(*out, *(replace(x, forced_break_before=i == 0) for i, x in enumerate(later))))
+    return replace(bl, blocks=(*out, *spilled_first(later)))
 
 
 def _column_block(b: Block, p: Column) -> Block:
@@ -344,7 +347,6 @@ def _column_block(b: Block, p: Column) -> Block:
         None,
         None,
         b.group,
-        p.width,
         p.height,
         keep_whole=len(p.lanes) > 1,
         forced_break_before=False,

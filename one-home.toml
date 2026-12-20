@@ -19,7 +19,7 @@
 # `facade_field_reads` has no table: the facade reads no `.unit`, `.parent`, `.kind` or
 # `.installed` (decision 0221), so its gate allows none and a table here would be a failure.
 # [model_doors]: "package::fransys_model.door" = imports of a model door the package may not use
-# (an output: any `vocab` name beyond four). Layout is exempt until P7.7 (KI-065). Only falls (root-0220).
+# (an output: any `vocab` name beyond four). Only falls (root-0220).
 # [vocab_reexports]: "name" = reads of a lowercase `vocab` name outside `fransys_model`. Only
 # falls; a name at zero can leave `vocab` (VOCAB-CLOSE, after P7.7; root-0220).
 # [order_sites]: "module::function" = a sort, `reversed`, keyed `min` or `max`, reverse slice or
@@ -27,8 +27,14 @@
 # [core_order_sites]: the same sites in `fransys_layout.core`. Only refuses a rise.
 # [core_text_keys]: `natural_key`, a `str` method, a `re` call or a string literal in a core sort
 # key. Falls to zero with NS-7.
-# [order_id_reads]: an `Id` read in a key body of `derive/order*.py` (`.id`, `render_id`, a tuple tie by `.value`, `.function` or `[0]`).
-# Only falls; zero after ORDER-LADDER OL-3.
+# [order_id_reads]: an `Id` tail in a sort key of `fransys_model` (a tuple's last element or a lambda's whole body read from `.id`, `.item`,
+# `.cable`, `.conductor`, `.connector`, `.port`, `.via`, `.subject` or `.function`); in `derive/order*.py` also `.id`, `render_id` and a tie by
+# `.value`, `.function` or `[0]`. Only falls. A kept site is the only tie-break of its sort and says why (R5636): overview::_links (the via
+# item, between two cables that join the same ends), overview_stubs::_ordered (the member via, between members that differ only by it),
+# cable_cores::cable_rows (the conductor, because no check refuses two cores of one cable with one index), marker_text::_reading_key (the
+# port, between markers in one frame cell), order_box_ports::box_port_ranks (the function, between functions whose first port names tie;
+# `functions_in_order` needs a designation the box views do not have), instantiate::_by_id (a sort that only sets up the repeated-id
+# refusal: equal ids must stand next to each other).
 # [order_comparison_sites]: `<`, `<=`, `>` or `>=` between two key, order or rank calls outside the homes. Only falls (ORDER-LADDER OL-0).
 # [order_key_defs]: "module::name" = a def named `*_key`, `*_order`, `*_rank` or `*_tie` outside the homes, the core. Only falls (ORDER-LADDER OL-0).
 # [library_twins]: "path" = code lines of a file that copies `symdef`, `elecdef` or `refdef`;
@@ -37,10 +43,10 @@
 # library enum's (library_twins_scan.ENUM_MIN_SHARED). Only falls; lower it in the order that deletes
 # (root-0409, LIB-ADOPT). Waiting rows: enum SignalType (8 of 9 members of elecdef.vocab.Signal) and
 # enum OperatedBy (4 of 8 of elecdef.vocab.ActuatorKind) wait for ADOPT-DES (R2650): the pass must hold
-# Levels and the model's signal rows must move onto elecdef `Signal`. The layout Orientation/Side/Corner
+# Levels and the model's signal rows must move onto elecdef `Signal`. The layout Orientation/Side
 # rows wait for piece LIBRARY-TWIN-ORIENT (R3821 C3).
-# Pole (fransys_model.vocab.markings) is a partial twin of elecdef `Pole`: line plus pins, built from links in
-# poles_by_links; replace with elecdef Pole (piece LIBRARY-TWIN-POLE). Layout Side waits with LIBRARY-TWIN-ORIENT.
+# Pole (fransys_model/derive/rows_poles.py) and elecdef.pins.Pole have different shapes and stay two types; the
+# Fransys Pole is line plus pins, built from links in poles_by_links. Layout Side waits with LIBRARY-TWIN-ORIENT.
 # KI-063 (decision 0423): each field read, table walk, kind read and PageKind branch becomes a fransys_model.derive
 # fact or keyed lookup (NF-2 covers 13 scan sites); the stocks stay at their counts.
 # KI-061 (decision 0423): [order_sites] falls to zero in NS-CLOSE (NS-4); the register row owns the plan.
@@ -90,7 +96,6 @@
 "fransys_layout.engines.overview.read::unit" = 2
 "fransys_model.checks.part_conformance::kind" = 2
 "fransys_model.checks.part_conformance::pin_role" = 1
-"fransys_model.checks.units::kind" = 1
 "fransys_model.derive.accessory_blocks::kind" = 2
 "fransys_model.derive.baseline_ancestry::parent" = 2
 "fransys_model.derive.baseline_codec::kind" = 1
@@ -99,76 +104,57 @@
 "fransys_model.derive.baseline_codec::potential" = 1
 "fransys_model.derive.baseline_codec::unit" = 1
 "fransys_model.derive.baseline_designation::parent" = 2
-"fransys_model.derive.baseline_designation::unit" = 9
 "fransys_model.derive.baseline_diff::unit" = 2
 "fransys_model.derive.baseline_listing::kind" = 2
 "fransys_model.derive.baseline_listing::net_class" = 1
 "fransys_model.derive.baseline_listing::parent" = 3
 "fransys_model.derive.baseline_listing::potential" = 1
-"fransys_model.derive.baseline_listing::unit" = 5
+"fransys_model.derive.baseline_listing::unit" = 1
 "fransys_model.derive.baseline_subjects::parent" = 1
-"fransys_model.derive.baseline_subjects::unit" = 1
-"fransys_model.derive.black_box::unit" = 2
-"fransys_model.derive.block_diagram::unit" = 1
 "fransys_model.derive.bom::kind" = 1
 "fransys_model.derive.cable_cores::kind" = 2
 "fransys_model.derive.cable_drawing::parent" = 1
-"fransys_model.derive.cable_drawing::unit" = 4
-"fransys_model.derive.connectors::unit" = 1
 "fransys_model.derive.contact_entries::kind" = 1
 "fransys_model.derive.contact_lines::kind" = 1
 "fransys_model.derive.core_pairs::core_colours" = 1
 "fransys_model.derive.designation::parent" = 1
-"fransys_model.derive.designation::unit" = 2
 "fransys_model.derive.designation_label::parent" = 2
 "fransys_model.derive.document_sets::unit" = 3
 "fransys_model.derive.document_unit::unit" = 2
-"fransys_model.derive.drawn_wires::unit" = 1
 "fransys_model.derive.facade_reads::unit" = 2
-"fransys_model.derive.facts.figures::kind" = 1
-"fransys_model.derive.facts.keep_whole::unit" = 1
 "fransys_model.derive.facts.part_pins::closed_at_rest" = 2
-"fransys_model.derive.facts.part_pins::kind" = 2
+"fransys_model.derive.facts.part_pins::kind" = 3
 "fransys_model.derive.facts.part_pins::pin_role" = 1
 "fransys_model.derive.facts.part_poles::pin_role" = 1
 "fransys_model.derive.facts.part_throws::closed_at_rest" = 2
-"fransys_model.derive.facts.units::unit" = 7
 "fransys_model.derive.finding_names::kind" = 2
 "fransys_model.derive.group_role::net_class" = 1
-"fransys_model.derive.group_role::parent" = 1
 "fransys_model.derive.harness::unit" = 8
 "fransys_model.derive.harness_blocks::unit" = 1
 "fransys_model.derive.indexes::parent" = 2
 "fransys_model.derive.line_fact::kind" = 1
 "fransys_model.derive.line_fact::parent" = 1
-"fransys_model.derive.lone_cable::parent" = 3
 "fransys_model.derive.lookups::parent" = 2
 "fransys_model.derive.loose::kind" = 2
 "fransys_model.derive.numbering_pins::parent" = 3
-"fransys_model.derive.numbering_pins::unit" = 1
-"fransys_model.derive.numbering_seed::unit" = 1
 "fransys_model.derive.order::parent" = 6
 "fransys_model.derive.overview::kind" = 1
 "fransys_model.derive.overview::parent" = 1
-"fransys_model.derive.overview_conns::kind" = 2
+"fransys_model.derive.overview_conns::kind" = 1
 "fransys_model.derive.overview_conns::parent" = 1
 "fransys_model.derive.overview_field::kind" = 3
-"fransys_model.derive.overview_field::unit" = 1
 "fransys_model.derive.overview_fold::kind" = 8
 "fransys_model.derive.overview_group_view::kind" = 10
 "fransys_model.derive.overview_group_view::unit" = 2
 "fransys_model.derive.overview_groups::kind" = 9
 "fransys_model.derive.overview_lanes::kind" = 2
 "fransys_model.derive.overview_levels::kind" = 13
-"fransys_model.derive.overview_location::parent" = 3
-"fransys_model.derive.overview_names::unit" = 1
+"fransys_model.derive.overview_location::parent" = 1
 "fransys_model.derive.overview_stub_ends::kind" = 3
 "fransys_model.derive.overview_stubs::kind" = 13
 "fransys_model.derive.overview_stubs::parent" = 1
-"fransys_model.derive.overview_stubs::unit" = 2
 "fransys_model.derive.overview_text::kind" = 4
 "fransys_model.derive.overview_tree::parent" = 6
-"fransys_model.derive.overview_tree::unit" = 5
 "fransys_model.derive.overview_view_fold::kind" = 2
 "fransys_model.derive.overview_view_fold::unit" = 4
 "fransys_model.derive.overview_view_plain::kind" = 3
@@ -177,31 +163,22 @@
 "fransys_model.derive.overview_view_rows::unit" = 2
 "fransys_model.derive.page_reference_text::unit" = 1
 "fransys_model.derive.part_functions::kind" = 1
-"fransys_model.derive.passes._plc_wired::unit" = 1
 "fransys_model.derive.passes.numbering::parent" = 2
-"fransys_model.derive.passes.numbering::unit" = 2
-"fransys_model.derive.passes.numbering_assigned::unit" = 1
 "fransys_model.derive.passes.numbering_units::parent" = 1
 "fransys_model.derive.passes.plc_allocation::parent" = 2
-"fransys_model.derive.passes.wire_rows::unit" = 2
-"fransys_model.derive.plc_list::unit" = 1
+"fransys_model.derive.passes.wire_rows::unit" = 1
 "fransys_model.derive.plc_rack::unit" = 1
 "fransys_model.derive.pole_lists::kind" = 1
 "fransys_model.derive.report_scope::kind" = 1
-"fransys_model.derive.report_scope::unit" = 4
 "fransys_model.derive.rows_baseline::unit" = 1
 "fransys_model.derive.rows_document::unit" = 1
 "fransys_model.derive.rows_sheet::kind" = 1
 "fransys_model.derive.rows_sheet::unit" = 2
 "fransys_model.derive.sheets::unit" = 1
-"fransys_model.derive.texts.designation_segments::unit" = 3
 "fransys_model.derive.unit_nodes::parent" = 1
-"fransys_model.derive.unit_nodes::unit" = 4
-"fransys_model.derive.unit_racks::unit" = 1
-"fransys_model.derive.unit_relative_key::unit" = 3
 "fransys_model.derive.view_rollup::kind" = 3
 "fransys_model.derive.view_rollup::parent" = 1
-"fransys_model.derive.view_rollup::unit" = 4
+"fransys_model.derive.view_rollup::unit" = 3
 "fransys_model.derive.wire_list::kind" = 1
 "fransys_model.layout.hints::kind" = 1
 "fransys_model.layout.overview_ref::kind" = 5
@@ -218,22 +195,20 @@
 "fransys_parts._ratings::kind" = 6
 "fransys_parts._ratings::unit" = 1
 "fransys_pdf._lists::unit" = 1
-"fransys_pdf._markdown::kind" = 2
-"fransys_render.cables::unit" = 1
+"fransys_pdf._markdown_typst::kind" = 2
 "fransys_render.diagram::unit" = 1
 "fransys_wago.modules::kind" = 2
 "fransys_wago.modules::unit" = 1
 
 [table_walks]
 "fransys_el.connection_findings::conductors" = 1
-"fransys_el.connection_findings::ports" = 1
+"fransys_el.connection_findings::terminals" = 1
 "fransys_el.symbol_kit::function_templates" = 1
 "fransys_el.symbol_kit::functions" = 1
 "fransys_el.symbol_kit::internal_links" = 1
 "fransys_el.symbol_kit::items" = 1
 "fransys_el.symbol_kit::port_templates" = 1
-"fransys_el.symbol_kit::ports" = 2
-"fransys_layout.engines.overview.read.readings::units" = 1
+"fransys_el.symbol_kit::terminals" = 2
 
 [kind_reads]
 "fransys_kernel.ids::kind==str" = 1
@@ -262,7 +237,7 @@
 "fransys_model.vocab.templates::FunctionKind" = 1
 "fransys_model.vocab.templates::LinkKind" = 1
 "fransys_overview._data_places::kind==str" = 1
-"fransys_pdf._markdown::kind==str" = 2
+"fransys_pdf._markdown_typst::kind==str" = 2
 
 [kind_reads_legacy_layout]
 
@@ -276,8 +251,6 @@
 
 [render_derive_imports]
 "fransys_render._diagram_lines::diagram_marker_text" = 1
-"fransys_render.cables::block_brackets" = 1
-"fransys_render.cables::pair_room" = 1
 
 [render_svg_literals]
 
@@ -310,7 +283,7 @@
 "fransys_author.surface._channels::_take" = 1
 "fransys_author.surface._contacts::fit" = 1
 "fransys_author.surface._device::__dir__" = 1
-"fransys_author.surface._handles::pins" = 1
+"fransys_author.surface._handles::terminals" = 1
 "fransys_author.surface._pairing::_by_mark" = 2
 "fransys_author.surface._strip_marks::bridge_ranges" = 1
 "fransys_author.surface._unit_strip::_reach" = 1
@@ -380,7 +353,6 @@
 "fransys_layout.engines.overview.read.lane_rule::lane_rule" = 1
 "fransys_layout.engines.overview.read.lanes::inner_keys" = 1
 "fransys_layout.engines.overview.read.lanes::reader_rank" = 1
-"fransys_layout.engines.overview.read.readings::readings" = 1
 "fransys_layout.engines.overview.wrap::_cut" = 1
 "fransys_layout.engines.overview.wrap::_leaves_east" = 1
 "fransys_layout.engines.overview.wrap::_oriented" = 1
@@ -395,8 +367,7 @@
 "fransys_model.derive.baseline_listing::_boundary_rows" = 2
 "fransys_model.derive.baseline_listing::_conductor_rows" = 2
 "fransys_model.derive.baseline_listing::_item_rows" = 1
-"fransys_model.derive.baseline_listing::_mate_rows" = 2
-"fransys_model.derive.baseline_listing::_nested_unit_rows" = 2
+"fransys_model.derive.baseline_listing::_nested_unit_rows" = 1
 "fransys_model.derive.baseline_listing::_net_rows" = 2
 "fransys_model.derive.baseline_manifest::_recut_by" = 1
 "fransys_model.derive.baseline_rules::rules_moved_in" = 1
@@ -411,7 +382,7 @@
 "fransys_model.derive.bom::bom_lines" = 1
 "fransys_model.derive.bridge_lanes::bridge_lanes" = 1
 "fransys_model.derive.bundles::_bundle" = 1
-"fransys_model.derive.bundles::_bundles" = 1
+"fransys_model.derive.bundles::bundles" = 1
 "fransys_model.derive.cable_cores::cable_rows" = 1
 "fransys_model.derive.cable_drawing::_colouring" = 1
 "fransys_model.derive.cable_drawing::_cores_by_port" = 1
@@ -422,7 +393,6 @@
 "fransys_model.derive.cable_runs::cable_runs" = 1
 "fransys_model.derive.connectors::_pins" = 1
 "fransys_model.derive.connectors::connector_rows_of" = 1
-"fransys_model.derive.contact_image::_in_image_order" = 1
 "fransys_model.derive.contacts::_contacts_by_device" = 1
 "fransys_model.derive.core_list::_cable_core_rows" = 1
 "fransys_model.derive.designation::unit_location" = 1
@@ -438,7 +408,6 @@
 "fransys_model.derive.facts.harness_wires::wire_harnesses" = 1
 "fransys_model.derive.facts.keep_whole::_item_boxes" = 1
 "fransys_model.derive.facts.keep_whole::_line_units" = 1
-"fransys_model.derive.facts.mates::mate_pairs" = 1
 "fransys_model.derive.facts.part_pins::ordered" = 1
 "fransys_model.derive.facts.part_pins::pair_of" = 1
 "fransys_model.derive.facts.part_poles::poles_of_template" = 1
@@ -455,13 +424,10 @@
 "fransys_model.derive.harness::_sorted_cables" = 1
 "fransys_model.derive.harness::_sorted_rows" = 1
 "fransys_model.derive.harness::harness_cables" = 1
-"fransys_model.derive.harness_line_ends::harness_line_ends" = 1
 "fransys_model.derive.instance_tag::instance_tags" = 1
 "fransys_model.derive.line_fact::line_conductors" = 1
 "fransys_model.derive.marker_text::_own_text" = 1
 "fransys_model.derive.marker_text::_rank_drawing_set" = 1
-"fransys_model.derive.mate_rows::mate_partners" = 1
-"fransys_model.derive.mate_rows::mates" = 1
 "fransys_model.derive.numbering_moves::designation_moves" = 1
 "fransys_model.derive.numbering_moves::gone_or_moved" = 1
 "fransys_model.derive.numbering_pins::pins" = 1
@@ -469,8 +435,7 @@
 "fransys_model.derive.open_core_ends::_open_by_cable" = 1
 "fransys_model.derive.open_core_ends::open_ends_at" = 1
 "fransys_model.derive.order_groups::function_groups_in_order" = 1
-"fransys_model.derive.order_kit::pin_mates_in_order" = 1
-"fransys_model.derive.overview::_links" = 3
+"fransys_model.derive.overview::_links" = 2
 "fransys_model.derive.overview::_nodes" = 1
 "fransys_model.derive.overview::_signals" = 2
 "fransys_model.derive.overview::unit_links" = 1
@@ -526,6 +491,7 @@
 "fransys_model.derive.structure::ext_usage" = 2
 "fransys_model.derive.texts.designation_scope::common_location" = 1
 "fransys_model.derive.texts.designation_segments::node_segments" = 1
+"fransys_model.derive.wire_ends::ordered_wire_ends" = 1
 "fransys_model.derive.wire_list::_all_wire_rows" = 1
 "fransys_model.layout.order::by_index" = 1
 "fransys_model.vocab.connectivity::__post_init__" = 1
@@ -556,6 +522,7 @@
 "fransys_layout.core.blocks_members::column_group" = 1
 "fransys_layout.core.blocks_members::members" = 1
 "fransys_layout.core.cut::_rows_of" = 1
+"fransys_layout.core.cut_dp::_split_groups" = 2
 "fransys_layout.core.cut_dp::_unwind" = 1
 "fransys_layout.core.cut_ends::end_at" = 1
 "fransys_layout.core.cut_ends::row_starts" = 1
@@ -568,7 +535,6 @@
 "fransys_layout.core.jsonform::_plain" = 1
 "fransys_layout.core.order::_median2" = 1
 "fransys_layout.core.order::_median_pass" = 3
-"fransys_layout.core.order::_pin_order" = 1
 "fransys_layout.core.order::_search" = 1
 "fransys_layout.core.order_bare::_host" = 1
 "fransys_layout.core.order_bare::seat_bare_cards" = 1
@@ -598,6 +564,7 @@
 "fransys_layout.core.score_facts::row_broken" = 2
 "fransys_layout.core.score_placement::pair_cut" = 1
 "fransys_layout.core.text_ends::mark_env" = 1
+"fransys_layout.core.text_markers::stagger" = 1
 "fransys_layout.core.text_markers::stand_ref" = 1
 "fransys_layout.core.topology::_columns" = 2
 "fransys_layout.core.topology::build_flow" = 1
@@ -607,7 +574,6 @@
 "fransys_layout.core.topology_boxchain::_other_net" = 1
 "fransys_layout.core.topology_boxchain::_pair" = 1
 "fransys_layout.core.topology_boxchain::_path" = 1
-"fransys_layout.core.topology_boxchain::box_chains" = 2
 "fransys_layout.core.topology_chains::_parallel_groups" = 1
 "fransys_layout.core.topology_chains::_pick_parent" = 1
 "fransys_layout.core.topology_chains::chains" = 1
@@ -636,7 +602,6 @@
 "fransys_layout.core.blocks_members::_member" = 4
 "fransys_layout.core.blocks_members::block_group" = 1
 "fransys_layout.core.blocks_members::members" = 1
-"fransys_layout.core.order::_pin_order" = 1
 "fransys_layout.core.order::_search" = 1
 "fransys_layout.core.order_bare::_host" = 1
 "fransys_layout.core.order_bare::seat_bare_cards" = 1
@@ -657,28 +622,26 @@
 "fransys_layout.core.topology_boxchain::_other_net" = 1
 "fransys_layout.core.topology_boxchain::_pair" = 1
 "fransys_layout.core.topology_boxchain::_path" = 1
-"fransys_layout.core.topology_boxchain::box_chains" = 2
 "fransys_layout.core.topology_chains::_parallel_groups" = 1
 "fransys_layout.core.topology_chains::chains" = 1
 "fransys_layout.core.topology_chains::member_lanes" = 1
 "fransys_layout.core.topology_check::cell_findings" = 1
 "fransys_layout.core.topology_elements::_poles_and_singles" = 1
 "fransys_layout.core.topology_elements::net_ends" = 2
-"fransys_layout.core.topology_lanes::_held" = 1
 "fransys_layout.core.topology_split::check_acyclic" = 1
 "fransys_layout.core.topology_split::split_fans" = 1
 
 [order_id_reads]
-"fransys_model.derive.order::_end_key" = 1
+"fransys_model.derive.cable_cores::cable_rows" = 1
 "fransys_model.derive.order_box_ports::box_port_ranks" = 1
-"fransys_model.derive.order_kit::source_end" = 1
+"fransys_model.derive.overview::_links" = 1
+"fransys_model.derive.overview_stubs::_ordered" = 1
+"fransys_model.vocab.instantiate::_by_id" = 1
 
 [order_comparison_sites]
-"fransys_model.derive.wire_ends::ordered_wire_ends" = 1
 
 [order_key_defs]
 "electrical_symbols.box_ports::default_order" = 1
-"electrical_symbols.box_ports::draw_order" = 1
 "electrical_symbols.power_symbols::power_symbol_key" = 1
 "fransys._release_manifest::_relative_key" = 1
 "fransys._release_reader::_folder_order" = 1
@@ -686,6 +649,7 @@
 "fransys.pipeline::_by_code_in_reader_order" = 1
 "fransys_author._earth_net::pe_key" = 1
 "fransys_author._scope_build::_strip_key" = 1
+"fransys_author.design::_hint_key" = 1
 "fransys_author.surface._bare::_in_pin_order" = 1
 "fransys_author.surface._fixed::_in_order" = 1
 "fransys_el.draw_layout::_in_place_order" = 1
@@ -693,7 +657,6 @@
 "fransys_el.placement_hints::_authored_order" = 1
 "fransys_el.placement_ids::net_key" = 1
 "fransys_el.placement_ids::symbol_key" = 1
-"fransys_el.placement_nets::_pin_key" = 1
 "fransys_el.placement_sides::_by_rank" = 1
 "fransys_el.placement_skips::in_order" = 1
 "fransys_kernel.checks::sort_key" = 1
@@ -706,7 +669,6 @@
 "fransys_layout.engines.overview.lanes.corridor::_order" = 1
 "fransys_layout.engines.overview.lanes.plan::_reader_order" = 1
 "fransys_layout.engines.overview.read.lanes::reader_rank" = 1
-"fransys_layout.engines.overview.read.readings::_sheet_key" = 1
 "fransys_model.checks.name_keys::_key" = 1
 "fransys_model.derive.baseline_diff_wiring::_net_key" = 1
 "fransys_model.derive.baseline_item_order::item_order" = 1
@@ -714,7 +676,6 @@
 "fransys_model.derive.baseline_keys::instance_key" = 1
 "fransys_model.derive.baseline_keys::listing_key" = 1
 "fransys_model.derive.baseline_listing::_opt_key" = 1
-"fransys_model.derive.baseline_listing::_repr_key" = 1
 "fransys_model.derive.baseline_rules::version_key" = 1
 "fransys_model.derive.block_diagram::box_order" = 1
 "fransys_model.derive.bom::_bom_line_key" = 1
@@ -724,7 +685,6 @@
 "fransys_model.derive.cable_end_rank::cable_end_rank" = 1
 "fransys_model.derive.contact_entries::contact_list_key" = 1
 "fransys_model.derive.contact_entries::image_order" = 1
-"fransys_model.derive.contact_image::_in_image_order" = 1
 "fransys_model.derive.designation::_list_key" = 1
 "fransys_model.derive.document_pages::page_order_key" = 1
 "fransys_model.derive.facade_reads::unit_key" = 1
@@ -737,7 +697,6 @@
 "fransys_model.derive.overview_groups::fold_key" = 1
 "fransys_model.derive.overview_levels::_strip_order" = 1
 "fransys_model.derive.overview_stubs::_fold_key" = 1
-"fransys_model.derive.pin_views::_lower_rank" = 1
 "fransys_model.derive.pole_gangs::_in_order" = 1
 "fransys_model.derive.potential::_order_key" = 1
 "fransys_model.derive.potential::port_potential_rank" = 1
@@ -746,8 +705,6 @@
 "fransys_model.derive.revisions::_order" = 1
 "fransys_model.derive.rows_sheet::diagram_sheet_key" = 1
 "fransys_model.derive.unit_relative_key::unit_relative_key" = 1
-"fransys_model.derive.view_rollup::_ref_key" = 1
-"fransys_model.derive.wire_ends::_end_key" = 1
 "fransys_model.vocab.markings::port_order_key" = 1
 "fransys_overview._data_order::reading_order" = 1
 
@@ -762,7 +719,6 @@
 "fransys._release_files::_finding" = 1
 "fransys._times::__str__" = 1
 "fransys.documents::document" = 1
-"fransys.parts_module::_part_class" = 1
 "fransys_author._design_support::_name_clash_message" = 1
 "fransys_author._scope_build::_check_bridge" = 1
 "fransys_author.handles::_handles" = 1
@@ -784,7 +740,6 @@
 "fransys_author.surface._pairing::port_template" = 1
 "fransys_author.surface._runs::check_run" = 1
 "fransys_author.surface._strip::__init__" = 1
-"fransys_author.surface._supplies_dc::_dc_rails" = 1
 "fransys_author.surface._throws::not_a_changeover" = 1
 "fransys_author.surface._throws::whole_changeover" = 1
 "fransys_kicad.check::_single_pin" = 1
@@ -802,8 +757,8 @@
 "fransys_pdf._links::page_links" = 2
 "fransys_pdf._lists::_connector_section" = 2
 "fransys_pdf._markdown::_deep_heading" = 1
-"fransys_pdf._markdown::_element_typst" = 3
-"fransys_pdf._markdown::_run_typst" = 1
+"fransys_pdf._markdown_typst::_element_typst" = 3
+"fransys_pdf._markdown_typst::_run_typst" = 1
 "fransys_pdf._marks::sheet_mark" = 1
 "fransys_pdf._page_index::page_index_page" = 2
 "fransys_pdf.checks::_empty_list_findings" = 1
@@ -818,11 +773,11 @@
 "enum:fransys_model.vocab.enums::OperatedBy" = 1
 "name:electrical_symbols._version::LIBRARY_VERSION" = 1
 "name:fransys.pipeline::check" = 1
+"name:fransys_author.surface._supply_rails::SupplyRail" = 1
 "name:fransys_el.placement_kit::Pick" = 1
 "name:fransys_el.placement_pins::nodes_of" = 1
 "name:fransys_kicad.check::check" = 1
 "name:fransys_layout.core.place_align::Line" = 1
-"name:fransys_layout.core.route_env::pin_side" = 1
 "name:fransys_layout.core.route_trunk::Line" = 1
 "name:fransys_layout.core.score_wiring::Polyline" = 1
 "name:fransys_layout.core.topology_chains::Node" = 1
@@ -832,32 +787,33 @@
 "name:fransys_layout.core.values::Orientation" = 1
 "name:fransys_layout.core.values::Side" = 1
 "name:fransys_layout.drawing::Style" = 1
-"name:fransys_layout.drawing::WireStyle" = 1
 "name:fransys_layout.engines.overview.lanes.arrange::orient" = 1
 "name:fransys_layout.engines.overview.lanes.corridor::Line" = 1
-"name:fransys_layout.geometry.boxes::Box" = 1
-"name:fransys_layout.geometry.boxes::translate" = 1
 "name:fransys_layout.geometry.units::Point" = 1
 "name:fransys_layout.symbols.slots::ink_boxes" = 1
 "name:fransys_model.derive.facts.part_pins::ordered" = 1
-"name:fransys_model.derive.facts.part_poles::pin_side" = 1
 "name:fransys_model.derive.rows_poles::Pole" = 1
 "name:fransys_model.layout.enums::Orientation" = 1
 "name:fransys_model.layout.enums::Side" = 1
+"name:fransys_model.vocab.aspects::AspectNode" = 1
+"name:fransys_model.vocab.aspects::Placement" = 1
+"name:fransys_model.vocab.connectivity::Node" = 1
 "name:fransys_parts._changeover::check" = 1
 "name:fransys_parts._function_facts::check" = 1
 "name:fransys_parts._joins::check" = 1
+"name:fransys_parts._part_links::build" = 1
+"name:fransys_parts._part_links::check" = 1
 "name:fransys_parts._toml::parse" = 1
 "name:fransys_pdf._markdown::parse" = 1
 "name:fransys_pdf.checks::check" = 1
 "name:fransys_render._drawn_text::text_tag" = 1
-"packages/fransys-author/src/fransys_author/surface/_tags.py" = 28
+"packages/fransys-author/src/fransys_author/surface/_tags.py" = 27
 "packages/fransys-author/src/fransys_author/surface/_unit_tags.py" = 10
 "packages/fransys-model/src/fransys_model/derive/contacts.py" = 41
 "packages/fransys-model/src/fransys_model/derive/facts/part_poles.py" = 92
 "packages/fransys-model/src/fransys_model/derive/facts/part_throws.py" = 25
 "packages/fransys-model/src/fransys_model/derive/texts/designation_render.py" = 34
-"packages/fransys-model/src/fransys_model/derive/texts/designation_segments.py" = 88
+"packages/fransys-model/src/fransys_model/derive/texts/designation_segments.py" = 87
 "packages/fransys-model/src/fransys_model/vocab/colours.py" = 14
 "packages/fransys-model/src/fransys_model/vocab/designation_scheme.py" = 31
 "packages/fransys-model/src/fransys_model/vocab/facets/rating.py" = 54

@@ -7,31 +7,31 @@ Can-fail probe: `natural_key` as a plain text sort fails the 9-before-10 and 1/2
 import itertools
 from dataclasses import replace
 
-from fransys_model.derive.facts.part_pins import ordered, pair_of, poles_by_links
+from fransys_model.derive.facts.part_pins import poles_by_links
 from fransys_model.elecdef import LinkKind, Side
 from fransys_model.kernel import Id
-from fransys_model.vocab.enums import PortBoundary
-from fransys_model.vocab.templates import InternalLink, PortTemplate
+from fransys_model.vocab.enums import TerminalBoundary
+from fransys_model.vocab.templates import InternalLink, TerminalTemplate
 
 _FUNCTION = Id(kind="function_template", value="1" * 32)
 _COUNTER = itertools.count(1)
 
 
-def _port(marking: str | None, side: Side | None = None, name: str | None = None) -> PortTemplate:
+def _port(marking: str | None, side: Side | None = None, name: str | None = None) -> TerminalTemplate:
     """A port template named `name` (default: its marking) with a `side` fact."""
     label = name or marking or "x"
-    return PortTemplate(
+    return TerminalTemplate(
         id=Id(kind="port_template", value=f"{next(_COUNTER):032d}"),
         key=("t", "fn", "port", label),
         function=_FUNCTION,
         name=label,
-        boundary=PortBoundary.GENERIC,
+        boundary=TerminalBoundary.GENERIC,
         marking=marking,
         side=side,
     )
 
 
-def _link(a: PortTemplate, b: PortTemplate) -> InternalLink:
+def _link(a: TerminalTemplate, b: TerminalTemplate) -> InternalLink:
     return InternalLink(
         id=Id(kind="internal_link", value=f"{next(_COUNTER):032d}"),
         key=("t", "fn", "link", a.name, b.name),
@@ -39,15 +39,6 @@ def _link(a: PortTemplate, b: PortTemplate) -> InternalLink:
         b=b.id,
         kind=LinkKind.SWITCHED,
     )
-
-
-def _order(*pairs: tuple[PortTemplate, PortTemplate]):
-    ports = {p.id: p for pair in pairs for p in pair}
-    return ordered(pair_of(ports[a.id], ports[b.id]) for a, b in pairs)
-
-
-def _names(poles) -> list[tuple[str, ...]]:
-    return [tuple(p.name for p in pole.ends) for pole in poles]
 
 
 def test_a_conductive_link_is_a_pole_only_from_a_line_pin_to_a_load_pin() -> None:

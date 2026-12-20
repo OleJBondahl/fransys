@@ -42,7 +42,7 @@ def _build():
     wire(f["2"], g["2"])
     m = d.item("DEMO-CONN-2P", name="m", designation="X5", at=at, group=group_t)
     wire(h["2"], m["2"])
-    d.net("n", f["1"], g["1"], h["1"])
+    d.node("n", f["1"], g["1"], h["1"])
     group_u = d.group("GU", "Group U")
     k = d.item("DEMO-CONN-2P", name="k", designation="X4", at=at, group=group_u)
     wire(f["2"], k["2"])

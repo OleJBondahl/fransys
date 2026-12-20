@@ -11,7 +11,7 @@ FREEZE_NAMES = frozenset(["freeze", "merge"])
 FREEZE_PACKAGES = frozenset(["fransys", "fransys_model", "fransys_kernel"])
 
 LAY_OUT_NAMES = frozenset(["lay_out_cables", "lay_out_diagrams", "lay_out_overview", "lay_out_schematic"])
-PASS_NAMES = frozenset(["number", "allocate_plc", "resolve_wire_rows"])
+PASS_NAMES = frozenset(["assign", "numbering_findings", "allocate_plc", "resolve_wire_rows"])
 STAGE_PACKAGES = frozenset(["fransys", "fransys_model", "fransys_layout"])
 
 
@@ -72,7 +72,8 @@ def test_the_stage_gate_can_fail():
     forms = [
         "from fransys_layout import lay_out_schematic",
         "from fransys_layout.engines.cable import lay_out_cables",
-        "from fransys_model.derive import number",
+        "from fransys_model.derive import assign",
+        "from fransys_model.derive import numbering_findings",
         "from fransys_model.derive.passes.wire_rows import resolve_wire_rows",
         "import fransys_layout as fl\nfl.lay_out_overview",
         "from fransys_model import derive\nderive.allocate_plc(1)",

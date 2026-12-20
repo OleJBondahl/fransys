@@ -8,7 +8,7 @@ import fransys as fr
 from _drawn_facts import symbol_subjects
 
 from fransys_model.layout import PowerSymbol, layout_of
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -20,7 +20,7 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     psu = d.device("T1", "DEMO-PSU-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
     d.dc_supply("24V", psu)
-    rail = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 2, bridged=True, rail=True)
+    rail = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 2, bridged=True, rail=fr.L_PLUS)
     plain = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
     fr.series(psu.output["+"], rail[1].inner, wire=("RD", 0.75))
     fr.series(rail[2].inner, plain[1].inner, wire=("RD", 0.75))
@@ -35,7 +35,7 @@ def test_an_unflagged_terminal_wired_to_a_rail_terminal_draws_as_a_terminal(tmp_
     model = result.model
     (item,) = (i for i in items(model) if fr.derive.printed_designation(model, i) == "-X2:1")
     funcs = {f.id for f in functions(model).values() if f.item == item}
-    mine = {p.id for p in ports(model).values() if p.function in funcs}
+    mine = {p.id for p in terminals(model).values() if p.function in funcs}
     drawn = [s for s in layout_of(model, PowerSymbol).values() if s.port in mine]
     assert [s.symbol for s in drawn] == ["power-supply"]
     assert [p.symbol for p in symbol_subjects(model) if p.function in funcs] == ["terminal"]
@@ -51,7 +51,7 @@ def test_a_device_pe_pin_wired_to_a_pe_rail_terminal_draws_protective_earth(tmp_
     PE symbol. A pin joined only by `d.earth` draws it too (model-0236)."""
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=True)
+    bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=fr.PE)
     motor = d.device("M1", "DEMO-MOTOR-4KW")
     fr.series(motor.motor["PE"], bar[1].inner, wire=("GNYE", 2.5))
     fr.earth(motor.motor["PE"], bar[1])
@@ -64,7 +64,7 @@ def test_a_device_pe_pin_wired_to_a_pe_rail_terminal_draws_protective_earth(tmp_
 def _motor_earth(tmp_path: Path, *, wired: bool) -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=True)
+    bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=fr.PE)
     motor = d.device("M1", "DEMO-MOTOR-4KW")
     if wired:
         fr.series(motor.motor["PE"], bar[1].inner, wire=("GNYE", 2.5))
@@ -77,7 +77,7 @@ def _motor_pe_symbols(result: fr.BuildResult) -> list[str]:
     model = result.model
     (item,) = (i for i in items(model) if fr.derive.printed_designation(model, i) == "-M1")
     funcs = {f.id for f in functions(model).values() if f.item == item}
-    pe = {p.id for p in ports(model).values() if p.function in funcs and p.key[-1] == "PE"}
+    pe = {p.id for p in terminals(model).values() if p.function in funcs and p.key[-1] == "PE"}
     return [s.symbol for s in layout_of(model, PowerSymbol).values() if s.port in pe]
 
 
@@ -85,7 +85,7 @@ def test_a_pe_pin_joined_only_by_earth_draws_protective_earth(tmp_path: Path) ->
     """B0 (model-0236): every pin joined by `d.earth` draws the PE symbol, wired or not."""
     result = _motor_earth(tmp_path, wired=False)
     assert _motor_pe_symbols(result) == ["protective-earth"]
-    assert "NET_UNREALISED" not in {f.code for f in fr.check(result)}
+    assert "NODE_UNREALISED" not in {f.code for f in fr.check(result)}
 
 
 def test_a_wire_to_a_pe_terminal_changes_nothing_on_the_pin_symbol(tmp_path: Path) -> None:

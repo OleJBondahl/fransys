@@ -6,14 +6,12 @@ from fransys_layout.core import PinRef, Size
 from fransys_layout.core.flow_values import Fan
 from fransys_layout.core.geometry import marker_box_at
 from fransys_layout.core.outputs import Trunk
-from fransys_layout.core.pack_sep import separation
 from fransys_layout.core.text_ends import MarkEnv, end_stand
 from fransys_layout.core.values import Box, Ref, RefEnd, RefKind, Side
 
 from .conftest import MARKERS, TAGS
 from .flow_builders import OPTIONS
 from .order_fixtures import block, fan, flow, ordered
-from .pack_fixtures import elem, placed
 
 
 def test_driver_first_false_leaves_the_driver_column_in_natural_order() -> None:
@@ -23,18 +21,9 @@ def test_driver_first_false_leaves_the_driver_column_in_natural_order() -> None:
     assert ordered(blk, fl, replace(OPTIONS, driver_first=False)) == ["c1", "c2", "c3", "c4"]
 
 
-def test_tag_stagger_false_counts_the_text_slots_as_hard() -> None:
-    syms = {"e": elem("e", footprint=Box(-20, -16, 40, 32))}
-    a, b = placed("a", "e"), placed("b", "e")
-    on = replace(OPTIONS, tag_stagger=True)
-    off = replace(OPTIONS, tag_stagger=False)
-    assert separation(a, b, syms, on) == 40
-    assert separation(a, b, syms, off) == 48
-
-
 def test_arrow_sides_choose_the_side_each_arrow_end_stands_on() -> None:
     pin = PinRef("S", "p")
-    ref = Ref("f", RefKind.ARROW, (RefEnd(1, "c1", pin, 0), RefEnd(1, "c2", pin, 0)))
+    ref = Ref("f", RefKind.ARROW, (RefEnd(1, "c1", pin, 0), RefEnd(1, "c2", pin, 0)), 0)
     trunks = {(1, "f"): (Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),)),)}
     fans = {"f": Fan("f", ("fa", "fb"), (), (), "H", 1, "S")}
 

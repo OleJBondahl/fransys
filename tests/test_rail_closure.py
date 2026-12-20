@@ -1,7 +1,7 @@
 """RATINGS-1 step 1, model-0075: `port_rails`, the rail closure (spec model-review Q2, Q3).
 
 Built from `examples/demo-parts` only. A rail spreads from its declared nets through conductors,
-mates, `conductive`, `switched` (every contact closed) and `protective` links (a fuse closed in
+`conductive`, `switched` (every contact closed) and `protective` links (a fuse closed in
 """
 
 import dataclasses
@@ -12,14 +12,14 @@ import fransys_parts
 import pytest
 from fransys_author.design import Design
 from root_library import freeze
-lazy from fransys_author.handles import Port
+lazy from fransys_author.handles import Terminal
 
 from fransys_model.derive import PhysicalNet, net_of, physical_nets, port_rails
 from fransys_model.derive.facts import closure
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import Id, Model, evolve, merge
-from fransys_model.vocab.tables import conductors, internal_links, ports
-lazy from fransys_model.vocab import Port as ModelPort
+from fransys_model.vocab.tables import conductors, internal_links, terminals
+lazy from fransys_model.vocab import Terminal as ModelTerminal
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -32,7 +32,7 @@ _RAILS = {
 }
 
 
-def _design() -> tuple[Design, Callable[[Port, Port], None]]:
+def _design() -> tuple[Design, Callable[[Terminal, Terminal], None]]:
     """A design over the demo parts with the 400 V supply declared, and a wire maker."""
     d = Design(fransys_parts.load("demo_parts"))
     d.supply("400V", current="ac", rails=_RAILS)
@@ -43,7 +43,7 @@ def _freeze(d: Design) -> Model:
     return freeze(merge(fransys_parts.load("demo_parts"), d.draft()))
 
 
-def _rails(model: Model, port: Port) -> list[str]:
+def _rails(model: Model, port: Terminal) -> list[str]:
     return sorted(port_rails(model, port.id))
 
 
@@ -57,12 +57,12 @@ def _line_motor(*, named: bool = False, potential: str | None = None) -> tuple[M
     m1 = d.item("DEMO-MOTOR-4KW", name="m1")
     main = q1.fn("main")
     for rail, pole in (("L1", "1"), ("L2", "3"), ("L3", "5")):
-        d.net(rail, main[pole], cls="power", potential=rail)
+        d.node(rail, main[pole], cls="power", potential=rail)
     for out, fuse, motor_pole in (("2", fuses[0], "U"), ("4", fuses[1], "V"), ("6", fuses[2], "W")):
         wire(main[out], fuse["1"])
         wire(fuse["2"], m1[motor_pole])
         if named:
-            d.net(f"M1-{motor_pole}", fuse["2"], m1[motor_pole], cls="power", potential=potential)
+            d.node(f"M1-{motor_pole}", fuse["2"], m1[motor_pole], cls="power", potential=potential)
     return _freeze(d), {"q1": q1, "f": fuses, "m1": m1}
 
 
@@ -71,8 +71,8 @@ def _changeover() -> tuple[Model, dict[Any, Any]]:
     d, _ = _design()
     k1 = d.item("DEMO-RLY-2CO-24", name="k1")
     contact = k1.fn("co_1")
-    d.net("L1", contact["12"], cls="power", potential="L1")
-    d.net("L2", contact["14"], cls="power", potential="L2")
+    d.node("L1", contact["12"], cls="power", potential="L1")
+    d.node("L2", contact["14"], cls="power", potential="L2")
     return _freeze(d), {"contact": contact}
 
 
@@ -90,10 +90,10 @@ def _reversing_starter(*, reverse: bool = False) -> tuple[Model, dict[Any, Any]]
     k1, k2 = items["k1"].fn("main"), items["k2"].fn("main")
     m1, h1 = items["m1"], items["h1"]
     steps: list[Callable[[], None]] = [
-        lambda: d.net("L1", k1["1"], k2["1"], h1["1"], cls="power", potential="L1"),
-        lambda: d.net("L2", k1["3"], k2["3"], cls="power", potential="L2"),
-        lambda: d.net("L3", k1["5"], k2["5"], cls="power", potential="L3"),
-        lambda: d.net("N", h1["2"], cls="power", potential="N"),
+        lambda: d.node("L1", k1["1"], k2["1"], h1["1"], cls="power", potential="L1"),
+        lambda: d.node("L2", k1["3"], k2["3"], cls="power", potential="L2"),
+        lambda: d.node("L3", k1["5"], k2["5"], cls="power", potential="L3"),
+        lambda: d.node("N", h1["2"], cls="power", potential="N"),
         lambda: wire(k1["2"], m1["U"]),
         lambda: wire(k1["4"], m1["V"]),
         lambda: wire(k1["6"], m1["W"]),
@@ -139,7 +139,7 @@ def test_a_part_that_declares_no_link_carries_no_rail_through_it() -> None:
     d, wire = _design()
     lamp = d.item("DEMO-LAMP-24", name="h1")
     motor = d.item("DEMO-MOTOR-4KW", name="m1")
-    d.net("L1", lamp["1"], cls="power", potential="L1")
+    d.node("L1", lamp["1"], cls="power", potential="L1")
     wire(lamp["2"], motor["U"])
     model = _freeze(d)
     assert _rails(model, lamp["1"]) == ["L1"]
@@ -151,8 +151,8 @@ def test_a_potential_in_no_declared_supply_is_not_a_rail() -> None:
     d, wire = _design()
     lamp = d.item("DEMO-LAMP-24", name="h1")
     fuse = d.item("DEMO-MCB-C6", name="f1")
-    d.net("X", lamp["1"], cls="power", potential="X9")
-    d.net("L1", lamp["2"], cls="power", potential="L1")
+    d.node("X", lamp["1"], cls="power", potential="X9")
+    d.node("L1", lamp["2"], cls="power", potential="L1")
     wire(lamp["1"], fuse["1"])
     model = _freeze(d)
     assert [_rails(model, port) for port in (lamp["1"], fuse["1"], fuse["2"])] == [[], [], []]
@@ -186,9 +186,9 @@ def _shuffled(model: Model, seed: int) -> Model:
     return dataclasses.replace(model, tables=tables, hashes=shuffled(model.hashes))
 
 
-def _all_rails(model: Model) -> dict[Id[ModelPort], frozenset[str]]:
+def _all_rails(model: Model) -> dict[Id[ModelTerminal], frozenset[str]]:
     closure._rails.cache_clear()  # the cache answers by digest, so twins would share it
-    return {port: port_rails(model, port) for port in ports(model)}
+    return {port: port_rails(model, port) for port in terminals(model)}
 
 
 def test_the_rails_do_not_depend_on_authoring_order_or_table_order() -> None:
@@ -211,29 +211,18 @@ def test_physical_nets_join_a_conductive_link_and_never_a_switched_or_protective
     q1 = d.item("DEMO-CTR-3P-24", name="q1")
     f1 = d.item("DEMO-MCB-C6", name="f1")
     x1 = d.strip("X1").terminal("DEMO-TB-2.5")
-    d.net("L1", q1.fn("main")["1"], cls="power", potential="L1")
+    d.node("L1", q1.fn("main")["1"], cls="power", potential="L1")
     wire(q1.fn("main")["2"], x1.inner)
     wire(x1.outer, f1["1"])
     model = _freeze(d)
     assert _all_rails(model)
     closure._closure.cache_clear()
     joined = {q1.fn("main")["2"].id, x1.inner.id, x1.outer.id, f1["1"].id}
-    expected = {frozenset(joined)} | {frozenset({port}) for port in ports(model) if port not in joined}
+    expected = {frozenset(joined)} | {frozenset({port}) for port in terminals(model) if port not in joined}
     assert {frozenset(net.ports) for net in physical_nets(model)} == expected
-    assert len(expected) == len(ports(model)) - 3
+    assert len(expected) == len(terminals(model)) - 3
     assert net_of(model, q1.fn("main")["1"].id) == PhysicalNet(ports=(q1.fn("main")["1"].id,))
     assert net_of(model, f1["2"].id) == PhysicalNet(ports=(f1["2"].id,))
-
-
-def test_a_mate_carries_a_rail_into_the_mated_connector_by_port_name() -> None:
-    d, _ = _design()
-    c1 = d.item("DEMO-CONN-2P", name="c1")
-    c2 = d.item("DEMO-CONN-2P", name="c2")
-    d.net("L1", c1["1"], cls="power", potential="L1")
-    d.mate(c1, c2)
-    model = _freeze(d)
-    assert [_rails(model, port) for port in (c1["1"], c2["1"])] == [["L1"], ["L1"]]
-    assert [_rails(model, port) for port in (c1["2"], c2["2"])] == [[], []]
 
 
 def test_a_port_in_two_rail_nets_carries_both_and_neither_enters_the_others_ports() -> None:
@@ -241,8 +230,8 @@ def test_a_port_in_two_rail_nets_carries_both_and_neither_enters_the_others_port
     h1 = d.item("DEMO-LAMP-24", name="h1")
     h2 = d.item("DEMO-LAMP-24", name="h2")
     shared, on_l1, on_l2 = h1["1"], h2["1"], h2["2"]
-    d.net("L1", shared, on_l1, cls="power", potential="L1")
-    d.net("L2", shared, on_l2, cls="power", potential="L2")
+    d.node("L1", shared, on_l1, cls="power", potential="L1")
+    d.node("L2", shared, on_l2, cls="power", potential="L2")
     model = _freeze(d)
     assert _rails(model, shared) == ["L1", "L2"]
     assert _rails(model, on_l1) == ["L1"]
@@ -254,8 +243,8 @@ def test_a_wire_between_two_rail_nets_gives_every_port_on_it_both_rails() -> Non
     d, wire = _design()
     h1 = d.item("DEMO-LAMP-24", name="h1")
     h2 = d.item("DEMO-LAMP-24", name="h2")
-    d.net("L1", h1["1"], cls="power", potential="L1")
-    d.net("L2", h2["1"], cls="power", potential="L2")
+    d.node("L1", h1["1"], cls="power", potential="L1")
+    d.node("L2", h2["1"], cls="power", potential="L2")
     wire(h1["1"], h2["1"])
     model = _freeze(d)
     assert _rails(model, h1["1"]) == _rails(model, h2["1"]) == ["L1", "L2"]
@@ -274,8 +263,8 @@ def test_a_changeover_wired_to_two_supplies_keeps_each_throw_on_its_own_rail() -
         d.item("DEMO-LAMP-24", name="h2"),
     )
     contact = k1.fn("co_1")
-    d.net("L1", h1["1"], cls="power", potential="L1")
-    d.net("L2", h2["1"], cls="power", potential="L2")
+    d.node("L1", h1["1"], cls="power", potential="L1")
+    d.node("L2", h2["1"], cls="power", potential="L2")
     wire(contact["12"], h1["1"])
     wire(contact["14"], h2["1"])
     model = _freeze(d)

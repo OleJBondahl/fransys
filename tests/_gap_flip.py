@@ -6,13 +6,15 @@ from typing import Any
 
 import pytest
 
+from fransys_kernel.errors import SchemaError
+
 __all__ = ["EXCEPTIONS", "GAP_PREFIX", "field_raises", "gaps", "mark_gaps", "other_gaps"]
 
 GAP_FILE = Path(__file__).parent / "field_cases" / "gap_flip.toml"
 OTHER_FILE = Path(__file__).parent / "gap_flip_other.toml"
 GAP_PREFIX = "tests/field_cases/"
 EXCEPTIONS: dict[str, type[BaseException]] = {
-    e.__name__: e for e in (AssertionError, ValueError, KeyError, IndexError, StopIteration, pytest.fail.Exception)
+    e.__name__: e for e in (AssertionError, SchemaError, ValueError, KeyError, IndexError, StopIteration, pytest.fail.Exception)
 }
 
 

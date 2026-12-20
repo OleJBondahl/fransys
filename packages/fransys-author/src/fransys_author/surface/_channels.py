@@ -1,15 +1,17 @@
-"""The PLC channel a series takes for a module passed whole (decision author-0047, C6.5).
+"""The refusal of a PLC module passed whole to a series (decision plc-channel-not-fixed).
 
-A path that ends at the module gives an input, a path that starts at it an output. The kind comes
-from the request on a function of the path, else from the module's only kind for that direction.
+Every PLC channel is a fixed pin. A path that ends at the module wants an input, a path that starts at
+it an output; the kind comes from the request on a function of the path, else from the module's only
+kind for that direction. The refusal names the call and the lowest free pin to write instead.
 """
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, NoReturn, cast
 
+from fransys_author._origin import caller_origin
 from fransys_author.errors import AuthorError
 from fransys_author.surface._device import Device
 from fransys_author.surface._ends import Parallel
-from fransys_author.surface._handles import Fn
+from fransys_author.surface._handles import Fn, fn_label
 from fransys_model.derive import channel_takes, plc_channel_tie, signal_kind
 lazy from fransys_model.elecdef import Signal
 
@@ -63,8 +65,8 @@ def _kind(label: str, way: str, kinds: list[Signal], asked: PlcRequestFacet | No
     raise AuthorError(msg)
 
 
-def _take(design: Ledger, device: Device, elements: tuple[object, ...], index: int) -> Fn:
-    """The lowest free channel of the module at `index`, now taken."""
+def _take(design: Ledger, device: Device, elements: tuple[object, ...], index: int) -> NoReturn:
+    """Refuse the module at `index`: a series picks no channel, it names the lowest free pin."""
     if 0 < index < len(elements) - 1:
         msg = f"{device._label} is in the middle of a path: a PLC module ends a path (an input) or starts one (an output)"
         raise AuthorError(msg)
@@ -81,8 +83,17 @@ def _take(design: Ledger, device: Device, elements: tuple[object, ...], index: i
     if not free:
         msg = f"every {signal.name.lower()} channel of {device._label} is taken: use another module"
         raise AuthorError(msg)
-    design._taken_channels.add(free[0].id)
-    return Fn(device._label, free[0], device._scope)
+    _name_pin(device, free[0])
+
+
+def _name_pin(device: Device, pin: EngineFn) -> NoReturn:
+    """Refuse the series and name `pin`, the lowest free one."""
+    origin = caller_origin()
+    msg = (
+        f"PLC_CHANNEL_NOT_FIXED: {device._label} at {origin.file}:{origin.line} is picked by series order; "
+        f"write the pin: {fn_label(Fn(device._label, pin, device._scope))}"
+    )
+    raise AuthorError(msg)
 
 
 def _fixed(element: object) -> list[Fn]:
@@ -93,9 +104,12 @@ def _fixed(element: object) -> list[Fn]:
 
 
 def take_channels(design: Ledger, elements: tuple[object, ...]) -> tuple[object, ...]:
-    """`elements` with each whole PLC module replaced by its channel; a fixed channel is taken."""
+    """`elements` with each fixed channel taken; a PLC module passed whole raises (`_take`)."""
     facts = design._pairing_facts
     for fn in (fn for element in elements for fn in _fixed(element)):
         if facts.channel(fn._fn) is not None:
             design._taken_channels.add(fn._fn.id)
-    return tuple(_take(design, e, elements, i) if isinstance(e, Device) and _channels(facts, e) else e for i, e in enumerate(elements))
+    for i, e in enumerate(elements):
+        if isinstance(e, Device) and _channels(facts, e):
+            _take(design, e, elements, i)
+    return elements

@@ -10,6 +10,7 @@ members = [
     "fransys",
     "fransys-author",
     "fransys-el",
+    "fransys-generic",
     "fransys-kernel",
     "fransys-kicad",
     "fransys-layout",
@@ -97,33 +98,36 @@ wheels = [
 
 [[package]]
 name = "demo-parts"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "examples/demo-parts" }
 
 [[package]]
 name = "demo-skid"
-version = "0.23.72"
+version = "0.24.1"
 source = { virtual = "examples/demo-skid" }
 
 [[package]]
 name = "elecdef"
-version = "0.9.1"
+version = "0.11.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/82/7d/3993e260ea59ab02644fb196d288d009fd268d01e075e1a3cb2129c2dedc/elecdef-0.9.1.tar.gz", hash = "sha256:64b5a3f39f19e66a310804dfb8b7620493cbcfce798c660900be6fcf9fd14274", size = 206941, upload-time = "2026-12-09T21:41:39.406Z" }
+dependencies = [
+    { name = "refdef" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d0/7c/90e15aceff40944f57202dee8ab538bbaa9493bf8ffb6e72c6690a82bf0b/elecdef-0.11.1.tar.gz", hash = "sha256:f19d70565dcb5cda8f8c0cac41fcc34cff67f7f88b4a2cb0b0ae9a729e372af4", size = 230380, upload-time = "2026-12-17T17:43:39.079Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/27/ee/6a8d0a9817ee9dccdb6f269e1762041f98000b142e894a4cb6d8b562d2ef/elecdef-0.9.1-py3-none-any.whl", hash = "sha256:a8cf939a8c43e641ad1a367fd4dbc1ae95aef4a9e5928ae2f4544e71c3bdaf12", size = 54995, upload-time = "2026-12-09T21:41:38.127Z" },
+    { url = "https://files.pythonhosted.org/packages/ca/0a/7336d806c57b035b09195d46e5b46880af78ae65d0e6af9a0642b189162d/elecdef-0.11.1-py3-none-any.whl", hash = "sha256:934583b7d1c2f2990bd93ef7bfd940303a68cec6d0d4db22410312673a18ef06", size = 66944, upload-time = "2026-12-17T17:43:37.886Z" },
 ]
 
 [[package]]
 name = "electrical-symbols"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/electrical-symbols" }
 dependencies = [
     { name = "symdef" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "symdef", specifier = "==0.40.0" }]
+requires-dist = [{ name = "symdef", specifier = "==0.42.0" }]
 
 [[package]]
 name = "execnet"
@@ -163,12 +167,13 @@ wheels = [
 
 [[package]]
 name = "fransys"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys" }
 dependencies = [
     { name = "electrical-symbols" },
     { name = "fransys-author" },
     { name = "fransys-el" },
+    { name = "fransys-generic" },
     { name = "fransys-kicad" },
     { name = "fransys-layout" },
     { name = "fransys-model" },
@@ -186,6 +191,7 @@ requires-dist = [
     { name = "electrical-symbols", editable = "packages/electrical-symbols" },
     { name = "fransys-author", editable = "packages/fransys-author" },
     { name = "fransys-el", editable = "packages/fransys-el" },
+    { name = "fransys-generic", editable = "packages/fransys-generic" },
     { name = "fransys-kicad", editable = "packages/fransys-kicad" },
     { name = "fransys-layout", editable = "packages/fransys-layout" },
     { name = "fransys-model", editable = "packages/fransys-model" },
@@ -200,7 +206,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-author"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-author" }
 dependencies = [
     { name = "fransys-model" },
@@ -211,7 +217,7 @@ requires-dist = [{ name = "fransys-model", editable = "packages/fransys-model" }
 
 [[package]]
 name = "fransys-el"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-el" }
 dependencies = [
     { name = "electrical-symbols" },
@@ -227,8 +233,13 @@ requires-dist = [
 ]
 
 [[package]]
+name = "fransys-generic"
+version = "0.24.1"
+source = { editable = "packages/fransys-generic" }
+
+[[package]]
 name = "fransys-kernel"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-kernel" }
 dependencies = [
     { name = "elecdef" },
@@ -237,13 +248,13 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "elecdef", specifier = "==0.9.1" },
-    { name = "refdef", specifier = "==0.4.0" },
+    { name = "elecdef", specifier = "==0.11.1" },
+    { name = "refdef", specifier = "==0.5.1" },
 ]
 
 [[package]]
 name = "fransys-kicad"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-kicad" }
 dependencies = [
     { name = "fransys-model" },
@@ -254,7 +265,7 @@ requires-dist = [{ name = "fransys-model", editable = "packages/fransys-model" }
 
 [[package]]
 name = "fransys-layout"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-layout" }
 dependencies = [
     { name = "electrical-symbols" },
@@ -266,12 +277,12 @@ dependencies = [
 requires-dist = [
     { name = "electrical-symbols", editable = "packages/electrical-symbols" },
     { name = "fransys-model", editable = "packages/fransys-model" },
-    { name = "symdef", specifier = "==0.40.0" },
+    { name = "symdef", specifier = "==0.42.0" },
 ]
 
 [[package]]
 name = "fransys-model"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-model" }
 dependencies = [
     { name = "elecdef" },
@@ -281,14 +292,14 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "elecdef", specifier = "==0.9.1" },
+    { name = "elecdef", specifier = "==0.11.1" },
     { name = "fransys-kernel", editable = "packages/fransys-kernel" },
-    { name = "refdef", specifier = "==0.4.0" },
+    { name = "refdef", specifier = "==0.5.1" },
 ]
 
 [[package]]
 name = "fransys-overview"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-overview" }
 dependencies = [
     { name = "fransys-layout" },
@@ -303,7 +314,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-parts"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-parts" }
 dependencies = [
     { name = "fransys-model" },
@@ -314,7 +325,7 @@ requires-dist = [{ name = "fransys-model", editable = "packages/fransys-model" }
 
 [[package]]
 name = "fransys-pdf"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-pdf" }
 dependencies = [
     { name = "fransys-model" },
@@ -325,7 +336,7 @@ requires-dist = [{ name = "fransys-model", editable = "packages/fransys-model" }
 
 [[package]]
 name = "fransys-render"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-render" }
 dependencies = [
     { name = "electrical-symbols" },
@@ -339,12 +350,12 @@ requires-dist = [
     { name = "electrical-symbols", editable = "packages/electrical-symbols" },
     { name = "fransys-layout", editable = "packages/fransys-layout" },
     { name = "fransys-model", editable = "packages/fransys-model" },
-    { name = "symdef", specifier = "==0.40.0" },
+    { name = "symdef", specifier = "==0.42.0" },
 ]
 
 [[package]]
 name = "fransys-reports"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-reports" }
 dependencies = [
     { name = "fransys-model" },
@@ -359,7 +370,7 @@ requires-dist = [
 
 [[package]]
 name = "fransys-wago"
-version = "0.23.72"
+version = "0.24.1"
 source = { editable = "packages/fransys-wago" }
 dependencies = [
     { name = "fransys-model" },
@@ -399,7 +410,7 @@ dev = [
     { name = "symdef" },
     { name = "ty" },
     { name = "typst" },
-    { name = "vulture" },
+    { name = "unref" },
 ]
 site = [
     { name = "zensical" },
@@ -411,7 +422,7 @@ site = [
 dev = [
     { name = "ast-grep-cli", specifier = "==0.51.1" },
     { name = "demo-parts", editable = "examples/demo-parts" },
-    { name = "elecdef", specifier = "==0.9.1" },
+    { name = "elecdef", specifier = "==0.11.1" },
     { name = "electrical-symbols", editable = "packages/electrical-symbols" },
     { name = "fonttools", specifier = "==4.68.0" },
     { name = "fransys", editable = "packages/fransys" },
@@ -426,13 +437,13 @@ dev = [
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-timeout", specifier = "==2.4.0" },
     { name = "pytest-xdist", specifier = "==3.9.0" },
-    { name = "refdef", specifier = "==0.4.0" },
+    { name = "refdef", specifier = "==0.5.1" },
     { name = "ruff", specifier = "==0.17.4" },
     { name = "rust-just", specifier = "==1.59.0" },
-    { name = "symdef", specifier = "==0.40.0" },
+    { name = "symdef", specifier = "==0.42.0" },
     { name = "ty", specifier = "==1.0.0" },
     { name = "typst", specifier = "==0.15.2" },
-    { name = "vulture", specifier = "==2.16" },
+    { name = "unref", specifier = "==0.7.1" },
 ]
 site = [{ name = "zensical", specifier = "==0.1.6" }]
 
@@ -787,11 +798,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/05/8e/961c0007c59b8dd77
 
 [[package]]
 name = "refdef"
-version = "0.4.0"
+version = "0.5.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/78/e2/5c7376e4340f0b1dadc820e32987ceaa296bff8db4d175402f7944f405af/refdef-0.4.0.tar.gz", hash = "sha256:ea8e24d3050c98bdadec17ae22e7a6d3a6834c91509134d4ab8d8432b01a350e", size = 132071, upload-time = "2026-11-24T15:09:52.339Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b3/c2/11d570f193f9b3f4b17d488cd8b1e473ad3bd38ed3742c91f2a4fdeafb37/refdef-0.5.1.tar.gz", hash = "sha256:7a7f869aad3a5eea23641d1dd7e2fed4c8ac474b668a46615421386eb25a82c3", size = 133639, upload-time = "2026-12-17T17:40:32.681Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/55/49/2abb41d827181030345ecce5b4815ddee5095b6aed404d1ecdc8a88226fb/refdef-0.4.0-py3-none-any.whl", hash = "sha256:dbb06914dabe736f06ea70ce476c050d7ea5af0f6990321a047c5c52d5f59623", size = 22680, upload-time = "2026-11-24T15:09:51.175Z" },
+    { url = "https://files.pythonhosted.org/packages/63/e2/40872e70bcdda31037e59fef8edeaff51a0792dc87f6626777d47cf704f0/refdef-0.5.1-py3-none-any.whl", hash = "sha256:7d5bd3426f744e7b8a5eb07ac5c28d1b31fdcb8c1625454c4cae06a13d0045b4", size = 22857, upload-time = "2026-12-17T17:40:31.638Z" },
 ]
 
 [[package]]
@@ -867,14 +878,14 @@ wheels = [
 
 [[package]]
 name = "symdef"
-version = "0.40.0"
+version = "0.42.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fonttools" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/27/a1/1dd0f03922e78d28d7fde27864122a4eea6111721c7ae8814ba85833a2e6/symdef-0.40.0.tar.gz", hash = "sha256:d0f8736e108c90fdc6864767132095de6f5f48f8481778461c9ac323160a505f", size = 1177045, upload-time = "2026-12-01T11:01:49.135Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4d/99/ec4a932093ae3b28d7f9cd99a17e43a5d512d9e6a6a8a83cfc5c9da09a33/symdef-0.42.0.tar.gz", hash = "sha256:fb0fdfb8c8597f893731c22f2fdc828ef973844dbdfca975ca7309f9a9954ca3", size = 1191818, upload-time = "2026-12-18T08:02:29.917Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/40/d3/6fd39d0abfb36daf38e2b0548803ec3889347d6f3d704879e074b9ec1e61/symdef-0.40.0-py3-none-any.whl", hash = "sha256:0a4d594456b4d7bf71edefc84f582c2c535c63bad3a041687e0023211f4f18e4", size = 172722, upload-time = "2026-12-01T11:01:47.636Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/84/38787ebe2eae754d541391dc90cebca66c042cbc3671b25dcc37b5f1b548/symdef-0.42.0-py3-none-any.whl", hash = "sha256:05d2fede8372b030a95bdae4b21f133d1d6ff8fb908aa4aa5e471ed71a8f81fc", size = 179137, upload-time = "2026-12-18T08:02:28.617Z" },
 ]
 
 [[package]]
@@ -950,12 +961,19 @@ wheels = [
 ]
 
 [[package]]
-name = "vulture"
-version = "2.16"
+name = "unref"
+version = "0.7.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/66/3e/4d08c5903b2c0c70cad583c170cc4a663fc6a61e2ad00b711fcda61358cd/vulture-2.16.tar.gz", hash = "sha256:f8d9f6e2af03011664a3c6c240c9765b3f392917d3135fddca6d6a68d359f717", size = 52680, upload-time = "2026-03-25T14:41:27.141Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0b/dd/a616dd1bd9fa5419d2dfd04e8e22723dc07133a1a6753557695433208849/unref-0.7.1.tar.gz", hash = "sha256:478baf9b2eb1769a9852fe8cb179c78f6c4f7231e3bf6225399686b86dded95e", size = 364214, upload-time = "2026-12-10T14:24:38.224Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/be/f935130312330614811dae2ea9df3f395f6d63889eb6c2e68c14507152ee/vulture-2.16-py3-none-any.whl", hash = "sha256:6e0f1c312cef1c87856957e5c2ca9608834a7c794c2180477f30bf0e4cc58eee", size = 26993, upload-time = "2026-03-25T14:41:26.21Z" },
+    { url = "https://files.pythonhosted.org/packages/52/1b/c9820eae301f8e57bc2d538eab32d0097b35b04328a3c08ed62ea5715237/unref-0.7.1-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:8511d95a67af6bdcf1c131df0f1ccc0cff2acb6933879a73c8994f3c9bc6c476", size = 2809637, upload-time = "2026-12-10T14:24:28.437Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/1e/36a3850598eb29630c91325c14d2e4016a93faa51bdba19f94ffeb982803/unref-0.7.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:2d4c751786a6236fb4b94d6037615073b6626e3827c83c91ba009dc1c50c8a8f", size = 2662649, upload-time = "2026-12-10T14:24:29.837Z" },
+    { url = "https://files.pythonhosted.org/packages/12/84/4f88180e4071c1b71bc5150d5e733a3e34fbea36fffe9765e23dbea85607/unref-0.7.1-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:d326afed822fa387a0ed1e46ff8e6a84d563dc2d27451c78d1bb605718bf93e7", size = 2883253, upload-time = "2026-12-10T14:24:31.02Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/e8/d615f6532bbe206f5021eec7f961068860320d5b1613009b87ca037d301e/unref-0.7.1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:3746024717f19ca4fb46532236b1fa1acd5efe0303155a4aef313fdbce415ebe", size = 2886030, upload-time = "2026-12-10T14:24:32.516Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/b6/2570426f71cf6dfdb8a9b8387cb97c236ff4aab7557bdd695927daa4200b/unref-0.7.1-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:0ec95c5140d13300fb288fc46abe958fd67a8bb5d1b4b000beed509bda16f291", size = 2752713, upload-time = "2026-12-10T14:24:33.779Z" },
+    { url = "https://files.pythonhosted.org/packages/68/1e/6fc83f126b4d0b61cbb09257f4bf319446b0ed4d3780bdf5e919db7523d0/unref-0.7.1-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:aac8358ff0e81af12bd733fa472ab2430774139d52df634d8af88a0b8dbb1aab", size = 2960205, upload-time = "2026-12-10T14:24:34.944Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/b1/388d3cf7289189ae0801a502352092e2349367973b175d95a44912ffcb67/unref-0.7.1-py3-none-win_amd64.whl", hash = "sha256:2d3941dda6b10d038c103725f2ce1c2a64bbefcf259b603fc42868ad90079966", size = 2901565, upload-time = "2026-12-10T14:24:36.199Z" },
+    { url = "https://files.pythonhosted.org/packages/08/77/29b2477ae1698f4849067ac0f1e8b6782dc076b23e1ab21bbb85d978a9da/unref-0.7.1-py3-none-win_arm64.whl", hash = "sha256:9a6e00409310bb22f9235548d9eedc8f8791240244807eed54e21a8ee3affb52", size = 2727398, upload-time = "2026-12-10T14:24:37.218Z" },
 ]
 
 [[package]]

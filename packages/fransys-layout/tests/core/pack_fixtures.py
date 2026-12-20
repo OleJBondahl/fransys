@@ -31,6 +31,7 @@ def elem(
         pins,
         (("n",), ("s",)),
         views=views_of(box, keepout, footprint, pins, ("R0", "R180")),
+        rank=0,
     )
 
 
@@ -48,6 +49,7 @@ def card(sym_id: str, pin_count: int, pitch: int = 16, north: int = 0) -> Sym:
         tuple((p.id,) for p in pins),
         views=views_of(body, body, body, pins, ("R0",)),
         box=spec,
+        rank=0,
     )
 
 
@@ -77,7 +79,6 @@ def card_block(box: str, columns: tuple[str, ...], edges: tuple[tuple[str, str],
         None,
         None,
         0,
-        0,
         keep_whole=False,
         forced_break_before=False,
         seat="none",
@@ -94,7 +95,6 @@ def free_block(block_id: str, columns: tuple[str, ...]) -> Block:
         None,
         None,
         None,
-        0,
         0,
         keep_whole=False,
         forced_break_before=False,

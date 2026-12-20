@@ -1,6 +1,6 @@
 # How lists are ordered
 
-> Offline copy. Read the official docs for your version at https://olejbondahl.github.io/fransys/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://olejbondahl.github.io/fransys/X.Y.Z/llms.txt. Use this copy only offline.
+> Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
 Every list a reader sees follows one order. A rule that fixes an order (page flow, authored order, a numbering record, electrical rank) comes first. Where it leaves a place open, a sequence sorts by the ladder, rung by rung:
 
@@ -10,6 +10,8 @@ Every list a reader sees follows one order. A rule that fixes an order (page flo
 4. **L3.** The authoring key, in natural order part by part. No id decides an order.
 
 Digits come before letters in a natural order: `1, 2, 10, A1`. A device's functions run by their least pin marking; no contact rank puts them last. Named and unnamed nets run together by the name each prints.
+
+A wire's two ends run in ladder order, the lower designation first; a terminal end does not come first. A BOM line sorts by its first printed designation, then by its MPN, release and part key.
 
 A script that needs an order reads the rows in the order a row gives them, so it keeps no second order.
 

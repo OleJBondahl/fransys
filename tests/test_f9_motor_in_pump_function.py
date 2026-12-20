@@ -76,7 +76,7 @@ def _cabinet_pages(model):
 
 
 def _labels(model, nodes) -> set[str]:
-    return {aspect_nodes(model)[node].label for node in nodes}
+    return {aspect_nodes(model)[node].label.text for node in nodes}
 
 
 def test_the_cabinets_own_set_titles_the_pump_page_with_the_group_not_the_unit() -> None:

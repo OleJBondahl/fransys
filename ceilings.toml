@@ -13,13 +13,13 @@ module_code_lines = 300
 sentence_words = 30
 statements = 15
 surface_docstring_lines = 15
+test_cpu_seconds = 30
 
 [statements]
 "packages/fransys-layout/src/fransys_layout/core/widen.py::widen" = 21
 
 [module_code_lines]
 "packages/fransys-layout/src/fransys_layout/core/outputs.py" = 302
-"packages/fransys/src/fransys/derive.py" = 329
 
 [surface_types]
 "packages/electrical-symbols/src/electrical_symbols/box_ports.py::default_order" = 1
@@ -47,14 +47,26 @@ surface_docstring_lines = 15
 [md_long_sentences]
 "CLAUDE.md" = 8
 "packages/electrical-symbols/CLAUDE.md" = 5
+"packages/electrical-symbols/symbols/CLAUDE.md" = 3
 "packages/fransys-layout/CLAUDE.md" = 2
 "packages/fransys-model/CLAUDE.md" = 3
+"packages/fransys-model/docs/RULES-DETAIL.md" = 2
+"packages/fransys-model/src/fransys_model/derive/CLAUDE.md" = 4
 
 [authoring_keywords_unused]  # an authoring keyword no field case and no corpus build passes by name; the list only falls (internal-0004, decision 0488)
 "installed" = "CORPUS-REFRESH-FIELDCASE"
 
 [fransys_defects]
 "packages/fransys-layout/tests/layout_cabinet.py::build_cabinet" = 0
+
+[test_cpu]
+"packages/fransys-el/tests/test_drawing_invariants.py::test_a_placed_marker_carries_the_ink_symdef_measures_of_its_text_so_a_wire_across_it_raises_wire_over_marker_alone" = 37
+"packages/fransys-el/tests/test_drawing_invariants.py::test_a_real_build_passes_its_cut_ends_so_a_page_cut_net_is_not_lost" = 37
+"tests/field_cases/test_a_feeder_through_an_overload_pole_has_the_pole_on_its_drawn_path.py::test_the_wires_from_the_contactor_pole_end_where_the_model_conductor_ends" = 600
+"tests/field_cases/test_a_unit_of_a_long_comms_chain_beside_a_partless_strip_built_alone_draws_no_trunk_through_a_terminal.py::test_the_unit_built_alone_draws_every_connection_and_places_every_marker" = 600
+"tests/field_cases/test_a_unit_of_a_long_comms_chain_beside_a_partless_strip_built_alone_draws_no_trunk_through_a_terminal.py::test_the_unit_built_alone_draws_no_trunk_through_a_terminal_and_none_over_another_net" = 600
+"tests/test_corpus_drawing_invariants.py::test_every_cable_the_bom_names_is_in_a_default_cable_list" = 37
+"tests/test_rule_bundle_reference_lane.py::test_a_fan_deals_the_same_lanes_at_every_salt" = 600
 
 [exempt]
 "packages/fransys-overview/src/fransys_overview/_vendor_cytoscape.py" = "generated (overview-0001)"

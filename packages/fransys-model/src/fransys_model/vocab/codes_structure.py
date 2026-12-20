@@ -113,29 +113,11 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="MATE_NOT_CONNECTOR",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A mate end is not a connector or terminal (a relay coil, say).",
-        fix="Mate only connector or terminal functions. Write: fr.mate(plug, connector)",
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="MATE_PORT_MISMATCH",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=("A mate's two functions have different port names, so some ports have no counterpart."),
-        fix=("Mate two connectors whose port names match, so every port has a counterpart. Write: fr.mate(j1, j2)"),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="MATES_DISABLED",
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
-        cause="A mate inside one drawing, a function on two mates or a harness line is refused for now.",
+        cause="A mate or a harness line is refused for now.",
         fix='Use a cable. Write: d.cable("W1", P.CBL)',
         page="findings-validators",
     ),
@@ -176,15 +158,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="STRIP_WITHOUT_TAG",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=("A part-less top-level item, usually a floating strip, has no tag and no class code (no terminals, or disagreeing ones)."),
-        fix=('Give the strip a tag, a part, or terminals of one class code. Write: d.terminal_strip("X1", "DEMO-TB-2.5", 4)'),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="SCALING_RANGE_INVALID",
         severity=Severity.ERROR,
         stage="validators",
@@ -206,7 +179,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="TERMINAL_MORE_THAN_TWO_PINS",
+        code="TERMINAL_BLOCK_MORE_THAN_TWO_TERMINALS",
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
@@ -238,7 +211,11 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause="A function, boundary point or port declared unused (`d.unused` or `unused=`) is wired, or a boundary is connected across its unit.",
-        fix="Drop the pin from d.unused, or its wire; list an interface pin in the carrier, not the unit. Write: d.unused(pc.x3[4])",
+        fix=(
+            "Drop the pin from d.unused, or its wire; list an interface pin in the carrier, not the unit. "
+            "An accessory takes no connection; to earth the frame, declare it without unused=True, "
+            "so it is a device with its own designation, and earth its pins. Write: d.unused(pc.x3[4])"
+        ),
         page="findings-validators",
     ),
     CodeInfo(

@@ -20,6 +20,7 @@ from .cut_ends import (
 )
 from .errors import CoreError
 from .fan_head import fan_head, head_short
+from .flow_values import tagged_pairs
 from .order import pin_keys
 from .topology_elements import is_free_sided
 from .values import Finding, PinRef, Ref, RefEnd, RefKind
@@ -73,7 +74,7 @@ def references(
                 at = tuple((q, cut.seq[q].column) for q in (b, b + 1))
                 lanes = tuple(tuple(x for x in ln if page_of[x[0]] == page_of[b]) for ln in pins[name]) if name in copyable else pins[name]
                 if ends := lane_ends(name, lanes, at, page_of, row_of):
-                    out.append(Ref(name, kind, ends, b))
+                    out.append(Ref(name, kind, ends, 0))
     rows = {n: frozenset((page_of[i], row_of[i]) for p in lanes for i, _ in p) for n, lanes in pins.items()}
     return link_over_pinless(link_over_empty_rows(out, rows))
 
@@ -160,7 +161,7 @@ def spilled(
         for col in (c for b in unit.blocks if b.kind == "column" for c in b.columns):
             for b in columns[col].box_pins:
                 pin = _column_pin(columns[col], nets[b.net], keys)
-                out.append(Ref(b.net, RefKind.TAG, (RefEnd(where[col], col, pin), RefEnd(where[b.pin.sym], None, b.pin))))
+                out.append(Ref(b.net, RefKind.TAG, (RefEnd(where[col], col, pin), RefEnd(where[b.pin.sym], None, b.pin)), 0))
     return out
 
 
@@ -170,7 +171,7 @@ def across(flow: FlowGraph, where: Mapping[str, int], nets: Iterable[Net] = ()) 
     The cut plans the pair, so placement reserves its room; `with_copies` joins it with any ref of its net that shares a pin. An apart pair
     (`Net.apart`, layout-0635) is a tag pair of its own and joins no link.
     """
-    handed = {(n.id, frozenset(t)) for n in nets for t in n.tagged}
+    handed = tagged_pairs(nets)
     column = {a.pin: a.column for ln in flow.cross_links for a in ln.ends}
     cells = {c.sym: col.id for col in flow.columns for lane in col.lanes for c in lane.cells}
     wanted = [
@@ -184,7 +185,7 @@ def across(flow: FlowGraph, where: Mapping[str, int], nets: Iterable[Net] = ()) 
             pairs.append(tuple(dict.fromkeys(p for o in (*hit, ends) for p in o)))
         wanted += [(n.id, ends) for ends in pairs]
     return [
-        Ref(net, RefKind.TAG, tuple(RefEnd(where[col or p.sym], col, p) for p in ends for col in [column[p] if p in column else cells.get(p.sym)]))
+        Ref(net, RefKind.TAG, tuple(RefEnd(where[col or p.sym], col, p) for p in ends for col in [column[p] if p in column else cells.get(p.sym)]), 0)
         for net, ends in dict.fromkeys(wanted)
         if all(p.sym in where for p in ends)
     ]

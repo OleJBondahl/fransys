@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
+from fransys_model.derive.facts.junctions import junction_pins
 from fransys_model.derive.facts.roles import function_role, link_role, port_boundary, port_pin_role
 from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.vocab.codes import finding
@@ -14,7 +15,7 @@ from fransys_model.vocab.tables import (
     items,
     parts,
     port_templates,
-    ports,
+    terminals,
 )
 lazy from fransys_model.kernel import Finding, findings_sorted
 
@@ -22,8 +23,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab.core import Function, Item, Port
-    from fransys_model.vocab.templates import FunctionTemplate, InternalLink, PortTemplate
+    from fransys_model.vocab.core import Function, Item, Terminal
+    from fransys_model.vocab.templates import FunctionTemplate, InternalLink, TerminalTemplate
 
 ITEM_PART_MISMATCH: Final[str] = "ITEM_PART_MISMATCH"
 ITEM_WITHOUT_PART: Final[str] = "ITEM_WITHOUT_PART"
@@ -31,7 +32,7 @@ PART_POLE_WITHOUT_SIDE: Final[str] = "PART_POLE_WITHOUT_SIDE"
 
 
 @dataclass(frozen=True, slots=True)
-class _Pairing[I: Function | Port, T: FunctionTemplate | PortTemplate]:
+class _Pairing[I: Function | Terminal, T: FunctionTemplate | TerminalTemplate]:
     """Instances set against the templates they should come from."""
 
     matched: tuple[tuple[T, I], ...]
@@ -46,8 +47,8 @@ class _Index:
 
     templates_of: frozendict[Id[Any], tuple[FunctionTemplate, ...]]
     functions_of: frozendict[Id[Any], tuple[Function, ...]]
-    pins_of: frozendict[Id[Any], tuple[PortTemplate, ...]]
-    ports_of: frozendict[Id[Any], tuple[Port, ...]]
+    pins_of: frozendict[Id[Any], tuple[TerminalTemplate, ...]]
+    ports_of: frozendict[Id[Any], tuple[Terminal, ...]]
     links_of: frozendict[Id[Any], tuple[InternalLink, ...]]
 
 
@@ -58,7 +59,7 @@ def _group[K, R](records: Iterable[R], key_of: Callable[[R], K]) -> frozendict[K
     return frozendict({key: tuple(found) for key, found in grouped.items()})
 
 
-def _pair_up[I: Function | Port, T: FunctionTemplate | PortTemplate](instances: tuple[I, ...], templates: tuple[T, ...]) -> _Pairing[I, T]:
+def _pair_up[I: Function | Terminal, T: FunctionTemplate | TerminalTemplate](instances: tuple[I, ...], templates: tuple[T, ...]) -> _Pairing[I, T]:
     """Match each template to its instance: the one with the lowest id; later ones are repeats."""
     by_template = _group(instances, lambda i: i.template)
     known = {template.id for template in templates}
@@ -109,7 +110,8 @@ def _sideless_findings(model: Model, item: Item, function: Function, template: F
     """A protecting function's conductive link whose pins state no side is no pole (model-0447, R2051)."""
     if not function_role(model, function.id).protects:
         return []
-    name = parts(model)[template.part].mpn
+    part = parts(model)[template.part]
+    name = part.mpn or part.key[-1]
     message = f"function {function.name!r} of part {name!r} protects, but a conductive link joins pins that state no side"
     sideless = (link for link in index.links_of.get(template.id, ()) if link_role(model, link.id).joins_net and not link_role(model, link.id).pole)
     return [finding(PART_POLE_WITHOUT_SIDE, (item.id, function.id, link.id), message) for link in sideless]
@@ -143,21 +145,21 @@ def _item_findings(model: Model, item: Item, templates: tuple[FunctionTemplate, 
 def check_part_conformance(model: Model) -> tuple[Finding, ...]:
     """Check every `Item` with a `part` has exactly its part's functions and ports.
 
-    `ITEM_PART_MISMATCH` (`ERROR`), one per discrepancy; `ITEM_WITHOUT_PART` (`INFO`): `part=None` and not
-    external; `PART_POLE_WITHOUT_SIDE` (`ERROR`): a protecting function's conductive link has no sides.
+    `ITEM_PART_MISMATCH` (`ERROR`), one per discrepancy; `ITEM_WITHOUT_PART` (`INFO`): `part=None` and neither
+    external nor a junction; `PART_POLE_WITHOUT_SIDE` (`ERROR`): a protecting function's conductive link has no sides.
     """
     index = _Index(
         templates_of=_group(function_templates(model).values(), lambda template: template.part),
         functions_of=_group(functions(model).values(), lambda function: function.item),
         pins_of=_group(port_templates(model).values(), lambda pin: pin.function),
-        ports_of=_group(ports(model).values(), lambda port: port.function),
+        ports_of=_group(terminals(model).values(), lambda port: port.function),
         links_of=_group(internal_links(model).values(), lambda link: port_templates(model)[link.a].function),
     )
     found: list[Finding] = []
     outside = unit_index(model).external_root
     for item in items(model).values():
         if item.part is None:
-            if item.id in outside:
+            if item.id in outside or item.id in junction_pins(model):
                 continue
             found.append(
                 finding(

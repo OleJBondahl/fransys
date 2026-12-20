@@ -5,15 +5,14 @@ from typing import TYPE_CHECKING, override
 lazy from types import EllipsisType
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Location, Port, Terminal
+from fransys_author.handles import Location, Terminal, TerminalBlock
 from fransys_author.surface._carry import earth_pin, element_name, refuse_carried
-from fransys_author.surface._device import part_mpn
-from fransys_author.surface._drawn_with import UnitHandle, drawn_with_unit
+from fransys_author.surface._device import part_ref
 from fransys_author.surface._pairing import Ends, SeriesBridge, label_of, pair
 from fransys_author.surface._parent import cable_parent_item
 from fransys_author.surface._strip import TerminalStrip
-from fransys_author.surface._tags import floating_name
-from fransys_author.surface._unit_strip import take, take_pe
+from fransys_author.surface._tags import required_tag
+from fransys_author.surface._unit_strip import take_pe
 from fransys_author.surface.colours import GNYE
 from fransys_model.derive import core_on_pe_not_gnye, cores_past_product
 from fransys_model.vocab import RESERVED_CODES
@@ -46,14 +45,14 @@ def _length_mm(length_m: float | str | Decimal | None) -> int | None:
     return int(mm)
 
 
-def _outer(end: Port | Terminal | TerminalStrip, design: Ledger | None = None) -> Port:
+def _outer(end: Terminal | TerminalBlock | TerminalStrip, design: Ledger | None = None) -> Terminal:
     """A terminal stands for its field side, `.outer`: a cable core goes to the field.
 
     A strip or run stands for its next free terminal, the step `fr.series` takes.
     """
     if isinstance(end, TerminalStrip):
-        end = take(end, design, 1)[0]
-    return end.outer if isinstance(end, Terminal) else end
+        end = end._land(design, ("outer",))
+    return end.outer if isinstance(end, TerminalBlock) else end
 
 
 class Cable(SeriesBridge):
@@ -86,7 +85,7 @@ class Cable(SeriesBridge):
             raise AuthorError(msg)
         return hits[0]
 
-    def _refuse_pe(self, index: int, ends: tuple[Port, Port]) -> None:
+    def _refuse_pe(self, index: int, ends: tuple[Terminal, Terminal]) -> None:
         """Only the GNYE core may land on a PE-role port."""
         known = not cores_past_product(len(self._colours), index)
         if known and core_on_pe_not_gnye(self._colours[index - 1], [p.pin_role for p in ends]):
@@ -111,8 +110,8 @@ class Cable(SeriesBridge):
     def core(
         self,
         which: str | int,
-        a: Port | Terminal | TerminalStrip,
-        b: Port | Terminal | TerminalStrip | None = None,
+        a: Terminal | TerminalBlock | TerminalStrip,
+        b: Terminal | TerminalBlock | TerminalStrip | None = None,
     ) -> None:
         """Detail: wire core `which` (a colour or a 1-based number) between `a` and `b`.
 
@@ -129,14 +128,14 @@ class Cable(SeriesBridge):
         self._claim(index)
         self._cable.core(index, *ends)
 
-    def _screen_end(self, index: int, a: Port | Terminal | TerminalStrip) -> None:
+    def _screen_end(self, index: int, a: Terminal | TerminalBlock | TerminalStrip) -> None:
         if self._colours[index - 1] != RESERVED_CODES["shield"]:
             msg = f"{self._label} core {index} is not SH: park a spare with spare(..., at=)"
             raise AuthorError(msg)
         self._claim(index)
         self._cable.open_core(index, _outer(a, self._ledger))
 
-    def spare(self, *cores: str | int, at: Port | Terminal | TerminalStrip | None = None) -> None:
+    def spare(self, *cores: str | int, at: Terminal | TerminalBlock | TerminalStrip | None = None) -> None:
         """Core: mark cores spare: `spare(GY)`, `spare(BK, at=x1[7])`, or `spare()`.
 
         `spare()` marks every conductor core not wired or marked so far, so wire first;
@@ -158,7 +157,7 @@ class Cable(SeriesBridge):
         """The core numbers that may carry a conductor: every core but the screens (refused for now)."""
         return [i for i, colour in enumerate(self._colours, 1) if colour != RESERVED_CODES["shield"]]
 
-    def _pe_end(self, design: Ledger, element: object, ends: Ends) -> Port | None:
+    def _pe_end(self, design: Ledger, element: object, ends: Ends) -> Terminal | None:
         """The PE port `element` offers a protective core, `None` when it offers none."""
         if ends.pe is not None:
             return ends.pe
@@ -194,7 +193,7 @@ class Cable(SeriesBridge):
         self._carry(design, sides, found, series)
 
     @staticmethod
-    def _carry(design: Ledger, sides: tuple[_Side, _Side], found: list[Port | None], series: str) -> None:
+    def _carry(design: Ledger, sides: tuple[_Side, _Side], found: list[Terminal | None], series: str) -> None:
         """Remember each load PE port the core landed on, so a later wire there is refused."""
         for (element, ends), port in zip(sides, found, strict=True):
             if ends.pe is not None and port is not None:
@@ -221,7 +220,7 @@ class Cable(SeriesBridge):
                 )
                 raise AuthorError(msg)
 
-    def _core_pairs(self, pairs: list[tuple[Port, Port]], taken: set[int]) -> None:
+    def _core_pairs(self, pairs: list[tuple[Terminal, Terminal]], taken: set[int]) -> None:
         """Wire each pair on the next free core outside `taken`, or refuse when too few remain."""
         free = [i for i in self._conductor_cores() if i not in taken]
         if len(free) < len(pairs):
@@ -255,7 +254,7 @@ class Cables:
 
     def cable(  # noqa: PLR0913 -- the call's own spec signature, keyword-only facts [public keyword API kept, decision 0444]
         self: "Design",
-        designation: str | None,
+        designation: str,
         part: str | type[Device],
         *,
         length_m: float | str | Decimal | None = None,
@@ -263,25 +262,17 @@ class Cables:
         parent: Device | None = None,
         name: str | None = None,
         external: bool = False,
-        drawn_with: UnitHandle | None = None,
     ) -> Cable:
         """Add cable `designation` (printed `-tag`) of `part`; `length_m` is metres, stored as whole mm.
 
-        Does not take a prefixed tag or length_mm. `None` needs `name=`; `external=True` flags it.
+        Does not take a prefixed tag, None or length_mm. `external=True` flags it.
         """
-        name = floating_name(designation, name, "cable")
+        required_tag(designation, "cable")
         mm = _length_mm(length_m)
         parent_id = None if parent is None else cable_parent_item(parent)
-        unit = drawn_with_unit(
-            self._engine,
-            drawn_with,
-            external=external,
-            who=("d.cable", name or designation or ""),
-            parent=None if parent_id is None else parent_id.id,
-        )
-        key = self._claim(name or designation or "", per_group=True)
+        key = self._claim(name or designation, per_group=True)
         engine = self._engine.cable(
-            part_mpn(part),
+            part_ref(part),
             name=key,
             designation=designation,
             length_mm=mm,
@@ -289,8 +280,7 @@ class Cables:
             group=self._group,
             parent=parent_id,
             external=external,
-            drawn_with=unit,
         )
-        made = Cable(name or designation or "", engine)
+        made = Cable(name or designation, engine)
         made._ledger = self._ledger
         return made

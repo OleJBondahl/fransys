@@ -16,7 +16,7 @@ from fransys_el.placement_kit import Pick
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import solve
-from fransys_model.vocab import functions, ports
+from fransys_model.vocab import functions, terminals
 
 if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout
@@ -41,7 +41,7 @@ def built(model, *, generic: bool):
 def box_kit(model: Model) -> Any:
     """`symbol_kit`, and for a function it has no pick for, a generic box on its port names."""
     kit = dict(symbol_kit(model, LIBRARY))
-    named = ports(model)
+    named = terminals(model)
     for function in functions(model):
         if function not in kit:
             names = {p: r.name for p, r in named.items() if r.function == function}
@@ -67,7 +67,7 @@ def drawn_supply_model() -> Model:
     """A supply box with + and - on one edge feeds a coil and a second coil; the loop closes."""
     d = fr.design("demo_parts")
     with d.group("SUP", "Supply"):
-        g1 = d.device("G1", None, pins=("P", "M"), external=True)
+        g1 = d.device("G1", None, terminals=("P", "M"), external=True)
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     with d.group("LOOP", "Supply loop"):
         fr.series(g1["P"], k1.coil["A1"], wire=(BU, 0.75))
@@ -83,7 +83,7 @@ def channels_model(count: int = 2) -> Model:
     pins = tuple(f"CH{n:02d}-" for n in range(1, count + 1))
     d = fr.design("demo_parts")
     with d.group("PLC", "Controller"):
-        plc = d.device("A1", None, pins=pins, external=True)
+        plc = d.device("A1", None, terminals=pins, external=True)
     live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", BANK)
     with d.group("B", "Relay bank"):
         relays = []

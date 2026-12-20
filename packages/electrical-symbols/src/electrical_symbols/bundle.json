@@ -1504,6 +1504,296 @@
         }
       ]
     },
+    "call-point-manual": {
+      "anchors": [],
+      "body_box": [
+        [
+          -2,
+          -3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              -1,
+              -3
+            ],
+            [
+              -1,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1,
+              -3
+            ],
+            [
+              1,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1,
+              3
+            ],
+            [
+              -1,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -2,
+              -2
+            ],
+            [
+              2,
+              -2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              -2,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -1,
+              -1
+            ],
+            [
+              1,
+              -1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              -1,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1,
+              1
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -2,
+          -3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "the marking boxes are wide so a maker's terminal number reads outward from its pin (as transformer-box); the text boxes do not rotate, so in a turned orientation a box crosses the outline; the box is drawn upright",
+          "rule": "slot-overlap-body"
+        },
+        {
+          "reason": "the loop pairs sit at x = -1 and x = 1: no path has its ports at (0, -a) N and (0, a) S, so no path can be the through path",
+          "rule": "through-missing"
+        },
+        {
+          "reason": "the out pair carries the loop on to the next device; whether the unit links it to the in pair, directly or through an isolator, is the maker's, so the symbol joins nothing",
+          "rule": "port-isolated"
+        }
+      ],
+      "name": "Manual call point",
+      "nodes": [
+        {
+          "ports": [
+            "in_plus"
+          ]
+        },
+        {
+          "ports": [
+            "in_minus"
+          ]
+        },
+        {
+          "ports": [
+            "out_plus"
+          ]
+        },
+        {
+          "ports": [
+            "out_minus"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "in_plus",
+          "kind": "impedance",
+          "through": false,
+          "to": "in_minus"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            -1,
+            -3
+          ],
+          "description": "loop in, positive",
+          "dir": "N",
+          "id": "in_plus"
+        },
+        {
+          "at": [
+            1,
+            -3
+          ],
+          "description": "loop in, negative",
+          "dir": "N",
+          "id": "in_minus"
+        },
+        {
+          "at": [
+            -1,
+            3
+          ],
+          "description": "loop out to the next device, positive",
+          "dir": "S",
+          "id": "out_plus"
+        },
+        {
+          "at": [
+            1,
+            3
+          ],
+          "description": "loop out to the next device, negative",
+          "dir": "S",
+          "id": "out_minus"
+        }
+      ],
+      "reference": {
+        "number": "call-point-manual",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.in_minus": {
+          "at": [
+            1.25,
+            -2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.in_plus": {
+          "at": [
+            -1.25,
+            -2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "W"
+        },
+        "marking.out_minus": {
+          "at": [
+            1.25,
+            2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.out_plus": {
+          "at": [
+            -1.25,
+            2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "W"
+        },
+        "tag": {
+          "at": [
+            -2.5,
+            0
+          ],
+          "box": [
+            6,
+            1
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
     "capacitor": {
       "anchors": [],
       "body_box": [
@@ -3025,133 +3315,6 @@
       },
       "status": "unverified"
     },
-    "connector-head": {
-      "anchors": [],
-      "body_box": [
-        [
-          -1,
-          -7
-        ],
-        [
-          3,
-          0
-        ]
-      ],
-      "elements": [
-        {
-          "closed": true,
-          "fill": "none",
-          "polyline": [
-            [
-              -1,
-              -7
-            ],
-            [
-              3,
-              -7
-            ],
-            [
-              3,
-              0
-            ],
-            [
-              -1,
-              0
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          -1,
-          -7
-        ],
-        [
-          3,
-          0
-        ]
-      ],
-      "kind": "element",
-      "lint_allow": [
-        {
-          "reason": "the five lines are one above the other in a head that is drawn unrotated; a turned view is never built",
-          "rule": "slot-overlap-slot"
-        },
-        {
-          "reason": "the text box is wider than the cell is tall; a table cell is drawn unrotated and its text stays inside the outline",
-          "rule": "slot-overlap-body"
-        }
-      ],
-      "name": "Connector head (heading of a connector box)",
-      "nodes": [],
-      "paths": [],
-      "ports": [],
-      "reference": {
-        "number": "connector-head",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "description": {
-          "at": [
-            -0.75,
-            -2.25
-          ],
-          "box": [
-            3.5,
-            1
-          ],
-          "side": "E"
-        },
-        "designation": {
-          "at": [
-            -0.75,
-            -6
-          ],
-          "box": [
-            3.5,
-            1
-          ],
-          "side": "E"
-        },
-        "name": {
-          "at": [
-            -0.75,
-            -3.5
-          ],
-          "box": [
-            3.5,
-            1
-          ],
-          "side": "E"
-        },
-        "part": {
-          "at": [
-            -0.75,
-            -4.75
-          ],
-          "box": [
-            3.5,
-            1
-          ],
-          "side": "E"
-        },
-        "where": {
-          "at": [
-            -0.75,
-            -1
-          ],
-          "box": [
-            3.5,
-            1
-          ],
-          "side": "E"
-        }
-      },
-      "status": "unverified"
-    },
     "contact": {
       "anchors": [],
       "body_box": [
@@ -3427,233 +3590,6 @@
       },
       "status": "unverified"
     },
-    "contact-head": {
-      "anchors": [],
-      "body_box": [
-        [
-          0,
-          -1.5
-        ],
-        [
-          1.25,
-          0
-        ]
-      ],
-      "elements": [
-        {
-          "closed": true,
-          "fill": "none",
-          "polyline": [
-            [
-              0,
-              -1.5
-            ],
-            [
-              1.25,
-              -1.5
-            ],
-            [
-              1.25,
-              0
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        },
-        {
-          "line": [
-            [
-              0,
-              -0.25
-            ],
-            [
-              1.25,
-              -0.25
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          0,
-          -1.5
-        ],
-        [
-          1.25,
-          0
-        ]
-      ],
-      "kind": "element",
-      "name": "Contact head (contact table)",
-      "nodes": [],
-      "paths": [],
-      "ports": [],
-      "reference": {
-        "number": "contact-head",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "nc": {
-          "at": [
-            0.75,
-            -0.75
-          ],
-          "box": [
-            0.25,
-            0.125
-          ],
-          "side": "E"
-        },
-        "no": {
-          "at": [
-            0.25,
-            -0.75
-          ],
-          "box": [
-            0.25,
-            0.125
-          ],
-          "side": "E"
-        }
-      },
-      "status": "unverified",
-      "stretch": [
-        {
-          "at": 0.375,
-          "axis": "x"
-        },
-        {
-          "at": 0.875,
-          "axis": "x"
-        }
-      ]
-    },
-    "contact-head-headed": {
-      "anchors": [],
-      "body_box": [
-        [
-          0,
-          -2.5
-        ],
-        [
-          1.25,
-          0
-        ]
-      ],
-      "elements": [
-        {
-          "closed": true,
-          "fill": "none",
-          "polyline": [
-            [
-              0,
-              -2.5
-            ],
-            [
-              1.25,
-              -2.5
-            ],
-            [
-              1.25,
-              0
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        },
-        {
-          "line": [
-            [
-              0,
-              -0.25
-            ],
-            [
-              1.25,
-              -0.25
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          0,
-          -2.5
-        ],
-        [
-          1.25,
-          0
-        ]
-      ],
-      "kind": "element",
-      "name": "Contact head, headed (contact table)",
-      "nodes": [],
-      "paths": [],
-      "ports": [],
-      "reference": {
-        "number": "contact-head-headed",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "heading": {
-          "at": [
-            0.25,
-            -2
-          ],
-          "box": [
-            0.25,
-            0.125
-          ],
-          "side": "E"
-        },
-        "nc": {
-          "at": [
-            0.75,
-            -0.75
-          ],
-          "box": [
-            0.25,
-            0.125
-          ],
-          "side": "E"
-        },
-        "no": {
-          "at": [
-            0.25,
-            -0.75
-          ],
-          "box": [
-            0.25,
-            0.125
-          ],
-          "side": "E"
-        }
-      },
-      "status": "unverified",
-      "stretch": [
-        {
-          "at": 0.375,
-          "axis": "x"
-        },
-        {
-          "at": 0.875,
-          "axis": "x"
-        }
-      ]
-    },
     "contact-male": {
       "anchors": [],
       "body_box": [
@@ -3802,111 +3738,6 @@
         }
       },
       "status": "unverified"
-    },
-    "contact-row": {
-      "anchors": [],
-      "body_box": [
-        [
-          0,
-          0
-        ],
-        [
-          1.25,
-          1
-        ]
-      ],
-      "elements": [
-        {
-          "closed": true,
-          "fill": "none",
-          "polyline": [
-            [
-              0,
-              0
-            ],
-            [
-              1.25,
-              0
-            ],
-            [
-              1.25,
-              1
-            ],
-            [
-              0,
-              1
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          0,
-          0
-        ],
-        [
-          1.25,
-          1
-        ]
-      ],
-      "kind": "element",
-      "name": "Contact row (contact table)",
-      "nodes": [],
-      "paths": [],
-      "ports": [],
-      "reference": {
-        "number": "contact-row",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "nc": {
-          "at": [
-            0.75,
-            0.5
-          ],
-          "box": [
-            0.25,
-            0.125
-          ],
-          "side": "E"
-        },
-        "no": {
-          "at": [
-            0.25,
-            0.5
-          ],
-          "box": [
-            0.25,
-            0.125
-          ],
-          "side": "E"
-        },
-        "pad": {
-          "at": [
-            0.625,
-            1
-          ],
-          "box": [
-            0.25,
-            0.25
-          ],
-          "side": "S"
-        }
-      },
-      "status": "unverified",
-      "stretch": [
-        {
-          "at": 0.375,
-          "axis": "x"
-        },
-        {
-          "at": 0.875,
-          "axis": "x"
-        }
-      ]
     },
     "converter-dc-dc": {
       "anchors": [],
@@ -4645,7 +4476,7 @@
           -1
         ],
         [
-          6,
+          1.75,
           1
         ]
       ],
@@ -4663,11 +4494,11 @@
               -1
             ],
             [
-              6,
+              1.75,
               -1
             ],
             [
-              6,
+              1.75,
               1
             ],
             [
@@ -4685,14 +4516,14 @@
           -1
         ],
         [
-          6,
+          1.75,
           1
         ]
       ],
       "kind": "element",
       "lint_allow": [
         {
-          "reason": "the reference text box does not rotate and is wider than the flag is tall; the marker is drawn unrotated and the text stays inside the outline",
+          "reason": "the reference text sits inside the flag outline; the marker is drawn unrotated and the outline stretches on x to hold the text",
           "rule": "slot-overlap-body"
         }
       ],
@@ -4712,7 +4543,7 @@
             0
           ],
           "box": [
-            4.5,
+            0.25,
             1
           ],
           "side": "E"
@@ -4721,7 +4552,7 @@
       "status": "unverified",
       "stretch": [
         {
-          "at": 3.5,
+          "at": 1.375,
           "axis": "x"
         },
         {
@@ -4729,6 +4560,276 @@
           "axis": "y"
         }
       ]
+    },
+    "detector-loop-point": {
+      "anchors": [],
+      "body_box": [
+        [
+          -2,
+          -3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              -1,
+              -3
+            ],
+            [
+              -1,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1,
+              -3
+            ],
+            [
+              1,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -1,
+              3
+            ],
+            [
+              -1,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -2,
+              -2
+            ],
+            [
+              2,
+              -2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              -2,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "circle": [
+            0,
+            0
+          ],
+          "fill": "none",
+          "r": 1,
+          "weight": "normal"
+        },
+        {
+          "circle": [
+            0,
+            0
+          ],
+          "fill": "solid",
+          "r": 0.25,
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -2,
+          -3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "the marking boxes are wide so a maker's terminal number reads outward from its pin (as transformer-box); the text boxes do not rotate, so in a turned orientation a box crosses the outline; the box is drawn upright",
+          "rule": "slot-overlap-body"
+        },
+        {
+          "reason": "the loop pairs sit at x = -1 and x = 1: no path has its ports at (0, -a) N and (0, a) S, so no path can be the through path",
+          "rule": "through-missing"
+        },
+        {
+          "reason": "the out pair carries the loop on to the next device; whether a base links it to the in pair, directly or through an isolator, is the maker's, so the symbol joins nothing",
+          "rule": "port-isolated"
+        }
+      ],
+      "name": "Loop point detector",
+      "nodes": [
+        {
+          "ports": [
+            "in_plus"
+          ]
+        },
+        {
+          "ports": [
+            "in_minus"
+          ]
+        },
+        {
+          "ports": [
+            "out_plus"
+          ]
+        },
+        {
+          "ports": [
+            "out_minus"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "in_plus",
+          "kind": "impedance",
+          "through": false,
+          "to": "in_minus"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            -1,
+            -3
+          ],
+          "description": "loop in, positive",
+          "dir": "N",
+          "id": "in_plus"
+        },
+        {
+          "at": [
+            1,
+            -3
+          ],
+          "description": "loop in, negative",
+          "dir": "N",
+          "id": "in_minus"
+        },
+        {
+          "at": [
+            -1,
+            3
+          ],
+          "description": "loop out to the next device, positive",
+          "dir": "S",
+          "id": "out_plus"
+        },
+        {
+          "at": [
+            1,
+            3
+          ],
+          "description": "loop out to the next device, negative",
+          "dir": "S",
+          "id": "out_minus"
+        }
+      ],
+      "reference": {
+        "number": "detector-loop-point",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.in_minus": {
+          "at": [
+            1.25,
+            -2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.in_plus": {
+          "at": [
+            -1.25,
+            -2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "W"
+        },
+        "marking.out_minus": {
+          "at": [
+            1.25,
+            2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.out_plus": {
+          "at": [
+            -1.25,
+            2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "W"
+        },
+        "tag": {
+          "at": [
+            -2.5,
+            0
+          ],
+          "box": [
+            6,
+            1
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
     },
     "diagram-box": {
       "anchors": [],
@@ -5574,7 +5675,16 @@
       "status": "unverified"
     },
     "emergency-stop": {
-      "anchors": [],
+      "anchors": [
+        {
+          "at": [
+            0.5,
+            0
+          ],
+          "dir": "E",
+          "id": "link"
+        }
+      ],
       "body_box": [
         [
           -4.5,
@@ -5810,6 +5920,12 @@
           "style": "solid",
           "weight": "normal"
         }
+      ],
+      "follower": [
+        0,
+        1,
+        2,
+        3
       ],
       "keepout_box": [
         [
@@ -6209,6 +6325,124 @@
           ],
           "box": [
             6,
+            1
+          ],
+          "side": "E"
+        }
+      },
+      "status": "unverified"
+    },
+    "generic-box-pole": {
+      "anchors": [],
+      "body_box": [
+        [
+          0,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              0,
+              -2
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          0,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "a box has no through path: its connections end at the box and none continues across it",
+          "rule": "through-missing"
+        },
+        {
+          "reason": "a box ends its connections at the box; no path of this symbol joins two of them",
+          "rule": "port-isolated"
+        },
+        {
+          "reason": "the box is made per call from these poles, and its tag slot comes from the frame (generic-box-frame.toml)",
+          "rule": "slot-missing"
+        }
+      ],
+      "name": "Generic box pole",
+      "nodes": [
+        {
+          "ports": [
+            "a"
+          ]
+        },
+        {
+          "ports": [
+            "b"
+          ]
+        }
+      ],
+      "paths": [],
+      "ports": [
+        {
+          "at": [
+            0,
+            -2
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "a"
+        },
+        {
+          "at": [
+            0,
+            2
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "b"
+        }
+      ],
+      "reference": {
+        "number": "generic-box-pole",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.a": {
+          "at": [
+            0.25,
+            -1.25
+          ],
+          "box": [
+            0.125,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.b": {
+          "at": [
+            0.25,
+            1.25
+          ],
+          "box": [
+            0.125,
             1
           ],
           "side": "E"
@@ -7577,105 +7811,6 @@
           "axis": "y"
         }
       ]
-    },
-    "mating-cell": {
-      "anchors": [],
-      "body_box": [
-        [
-          -1,
-          0
-        ],
-        [
-          3,
-          2
-        ]
-      ],
-      "elements": [
-        {
-          "closed": true,
-          "fill": "none",
-          "polyline": [
-            [
-              -1,
-              0
-            ],
-            [
-              3,
-              0
-            ],
-            [
-              3,
-              2
-            ],
-            [
-              -1,
-              2
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          -1,
-          0
-        ],
-        [
-          3,
-          2
-        ]
-      ],
-      "kind": "element",
-      "lint_allow": [
-        {
-          "reason": "the text box is wider than the cell is tall; a table cell is drawn unrotated and its text stays inside the outline",
-          "rule": "slot-overlap-body"
-        },
-        {
-          "reason": "a mating cell ends its circuit at the table; no path of this symbol continues it",
-          "rule": "port-isolated"
-        }
-      ],
-      "name": "Mating cell (table row)",
-      "nodes": [
-        {
-          "ports": [
-            "mate"
-          ]
-        }
-      ],
-      "paths": [],
-      "ports": [
-        {
-          "at": [
-            -1,
-            1
-          ],
-          "description": "mating side",
-          "dir": "W",
-          "id": "mate"
-        }
-      ],
-      "reference": {
-        "number": "mating-cell",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "reference": {
-          "at": [
-            -0.75,
-            1
-          ],
-          "box": [
-            3.5,
-            1
-          ],
-          "side": "E"
-        }
-      },
-      "status": "unverified"
     },
     "mosfet-n": {
       "anchors": [],
@@ -10115,7 +10250,16 @@
       "status": "unverified"
     },
     "position-switch-break": {
-      "anchors": [],
+      "anchors": [
+        {
+          "at": [
+            0.5,
+            0
+          ],
+          "dir": "E",
+          "id": "link"
+        }
+      ],
       "body_box": [
         [
           -3.5,
@@ -10206,6 +10350,12 @@
           "style": "dashed",
           "weight": "normal"
         }
+      ],
+      "follower": [
+        0,
+        1,
+        2,
+        3
       ],
       "keepout_box": [
         [
@@ -10303,7 +10453,16 @@
       "status": "unverified"
     },
     "position-switch-make": {
-      "anchors": [],
+      "anchors": [
+        {
+          "at": [
+            -0.5,
+            0
+          ],
+          "dir": "W",
+          "id": "link"
+        }
+      ],
       "body_box": [
         [
           -3.5,
@@ -10380,6 +10539,11 @@
           "r": 0.5,
           "weight": "normal"
         }
+      ],
+      "follower": [
+        0,
+        1,
+        2
       ],
       "keepout_box": [
         [
@@ -11154,7 +11318,16 @@
       "status": "unverified"
     },
     "push-button": {
-      "anchors": [],
+      "anchors": [
+        {
+          "at": [
+            -0.5,
+            0
+          ],
+          "dir": "W",
+          "id": "link"
+        }
+      ],
       "body_box": [
         [
           -3.5,
@@ -11261,6 +11434,11 @@
           "weight": "normal"
         }
       ],
+      "follower": [
+        0,
+        1,
+        2
+      ],
       "keepout_box": [
         [
           -3.5,
@@ -11357,7 +11535,16 @@
       "status": "unverified"
     },
     "push-button-break": {
-      "anchors": [],
+      "anchors": [
+        {
+          "at": [
+            0.5,
+            0
+          ],
+          "dir": "E",
+          "id": "link"
+        }
+      ],
       "body_box": [
         [
           -3.5,
@@ -11477,6 +11664,12 @@
           "style": "dashed",
           "weight": "normal"
         }
+      ],
+      "follower": [
+        0,
+        1,
+        2,
+        3
       ],
       "keepout_box": [
         [
@@ -12742,7 +12935,16 @@
       "status": "unverified"
     },
     "selector-break": {
-      "anchors": [],
+      "anchors": [
+        {
+          "at": [
+            0.5,
+            0
+          ],
+          "dir": "E",
+          "id": "link"
+        }
+      ],
       "body_box": [
         [
           -4,
@@ -12887,6 +13089,12 @@
           "weight": "normal"
         }
       ],
+      "follower": [
+        0,
+        1,
+        2,
+        3
+      ],
       "keepout_box": [
         [
           -4,
@@ -12983,7 +13191,16 @@
       "status": "unverified"
     },
     "selector-make": {
-      "anchors": [],
+      "anchors": [
+        {
+          "at": [
+            -0.5,
+            0
+          ],
+          "dir": "W",
+          "id": "link"
+        }
+      ],
       "body_box": [
         [
           -4,
@@ -13113,6 +13330,11 @@
           "style": "solid",
           "weight": "normal"
         }
+      ],
+      "follower": [
+        0,
+        1,
+        2
       ],
       "keepout_box": [
         [
@@ -14194,6 +14416,186 @@
           "box": [
             6,
             1
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
+    "thermistor": {
+      "anchors": [],
+      "body_box": [
+        [
+          -1.5,
+          -3
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              0,
+              -3
+            ],
+            [
+              0,
+              -1.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              1.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -0.5,
+              -1.5
+            ],
+            [
+              0.5,
+              -1.5
+            ],
+            [
+              0.5,
+              1.5
+            ],
+            [
+              -0.5,
+              1.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              -1.5,
+              1.5
+            ],
+            [
+              -0.5,
+              1.5
+            ],
+            [
+              1,
+              -1.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -1.5,
+          -3
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "kind": "symbol",
+      "name": "Thermistor, general symbol",
+      "nodes": [
+        {
+          "ports": [
+            "in"
+          ]
+        },
+        {
+          "ports": [
+            "out"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "in",
+          "kind": "impedance",
+          "through": true,
+          "to": "out"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            0,
+            -3
+          ],
+          "description": "",
+          "dir": "N",
+          "id": "in"
+        },
+        {
+          "at": [
+            0,
+            3
+          ],
+          "description": "",
+          "dir": "S",
+          "id": "out"
+        }
+      ],
+      "reference": {
+        "number": "thermistor",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.in": {
+          "at": [
+            0.25,
+            -2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.out": {
+          "at": [
+            0.25,
+            2.25
+          ],
+          "box": [
+            1.5,
+            1
+          ],
+          "side": "E"
+        },
+        "tag": {
+          "at": [
+            -1.5,
+            0
+          ],
+          "box": [
+            6,
+            2
           ],
           "side": "W"
         }
@@ -16250,6 +16652,252 @@
       },
       "status": "unverified"
     },
+    "transmitter-3-wire": {
+      "anchors": [],
+      "body_box": [
+        [
+          -3,
+          -3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              0,
+              -3
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -3,
+              -2
+            ],
+            [
+              3,
+              -2
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              -3,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              2,
+              -1
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": false,
+          "fill": "none",
+          "polyline": [
+            [
+              1.5,
+              0.5
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2.5,
+              0.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -3,
+          -3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "the marking boxes are wide so a maker's terminal number reads outward from its pin (as transformer-box); the text boxes do not rotate, so in a turned orientation a box crosses the outline; the box is drawn upright",
+          "rule": "slot-overlap-body"
+        }
+      ],
+      "name": "Transmitter, 3-wire",
+      "nodes": [
+        {
+          "ports": [
+            "supply_plus"
+          ]
+        },
+        {
+          "ports": [
+            "zero_volt"
+          ]
+        },
+        {
+          "ports": [
+            "signal"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "supply_plus",
+          "kind": "impedance",
+          "through": true,
+          "to": "zero_volt"
+        },
+        {
+          "from": "zero_volt",
+          "kind": "source",
+          "through": false,
+          "to": "signal"
+        }
+      ],
+      "pole_pitch": 8,
+      "ports": [
+        {
+          "at": [
+            0,
+            -3
+          ],
+          "description": "supply, positive",
+          "dir": "N",
+          "id": "supply_plus"
+        },
+        {
+          "at": [
+            0,
+            3
+          ],
+          "description": "supply and signal reference, 0 V",
+          "dir": "S",
+          "id": "zero_volt"
+        },
+        {
+          "at": [
+            2,
+            3
+          ],
+          "description": "signal output",
+          "dir": "S",
+          "id": "signal"
+        }
+      ],
+      "reference": {
+        "number": "transmitter-3-wire",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.signal": {
+          "at": [
+            2.25,
+            2.75
+          ],
+          "box": [
+            2.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.supply_plus": {
+          "at": [
+            0.25,
+            -2.75
+          ],
+          "box": [
+            2.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.zero_volt": {
+          "at": [
+            -0.25,
+            2.75
+          ],
+          "box": [
+            2.5,
+            1
+          ],
+          "side": "W"
+        },
+        "tag": {
+          "at": [
+            -3.5,
+            0
+          ],
+          "box": [
+            6,
+            1
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
     "two-make-contact": {
       "anchors": [
         {
@@ -16669,6 +17317,72 @@
           "axis": "y"
         }
       ]
+    },
+    "wire-marking": {
+      "anchors": [],
+      "body_box": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "elements": [],
+      "keepout_box": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "kind": "element",
+      "lint_allow": [
+        {
+          "reason": "the marking is text only: its slot is a point the layout puts the string at, and measured ink gives the room",
+          "rule": "degenerate"
+        }
+      ],
+      "name": "Wire marking",
+      "nodes": [],
+      "paths": [],
+      "ports": [],
+      "reference": {
+        "number": "wire-marking",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "mark": {
+          "at": [
+            0,
+            0
+          ],
+          "box": [
+            0,
+            0
+          ],
+          "side": "C"
+        },
+        "mark_turned": {
+          "at": [
+            0,
+            0
+          ],
+          "box": [
+            0,
+            0
+          ],
+          "side": "C",
+          "turn": true
+        }
+      },
+      "status": "unverified"
     },
     "zener": {
       "anchors": [],

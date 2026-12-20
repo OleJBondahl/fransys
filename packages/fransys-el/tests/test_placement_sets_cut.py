@@ -8,7 +8,7 @@ from _factory import built
 from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el import build, symbol_kit
-from fransys_el.restrict import _carried, _carriers, _facts, restriction
+from fransys_el.restrict import _carried, _carriers, restriction
 from fransys_el.scopes import DrawingScope, drawing_scopes, frame_titles
 
 from electrical_symbols import LIBRARY
@@ -21,7 +21,7 @@ def _problem():
     third = d.device("K3", "DEMO-RLY-2CO-24")
     fr.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
     fr.series(first.coil["A2"], third.coil["A1"], wire=(BU, 0.5))
-    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 3, bridged=True, rail=True)
+    zero = d.terminal_strip("X1", "DEMO-TB-2.5", 3, bridged=True, rail=fr.M)
     rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
     d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
     fr.series(first.coil["A1"], zero[1].outer, wire=(BU, 0.5))
@@ -39,7 +39,7 @@ def _scoped(problem, ids):
     return restriction(problem, DrawingScope(None, None, frozenset(ids)), options=house().options, tags={}).problem
 
 
-def test_a_net_cut_to_two_symbols_keeps_both_pins_and_marks_one_as_cut() -> None:
+def test_a_net_cut_to_two_symbols_one_symbol_or_none_keeps_its_in_set_pins_and_marks_them_cut() -> None:
     problem = _problem()
     net = _shared(problem)
     syms = sorted({p.sym for p in net.pins})
@@ -47,25 +47,14 @@ def test_a_net_cut_to_two_symbols_keeps_both_pins_and_marks_one_as_cut() -> None
     (kept,) = (n for n in _scoped(problem, syms[:2]).nets if n.id == net.id)
     assert {p.sym for p in kept.pins} == set(syms[:2])
     assert [c.pin for c in kept.cut] == list(kept.pins[:1])
-
-
-def test_a_net_cut_to_one_symbol_is_kept_with_its_pin_as_the_cut_end() -> None:
-    problem = _problem()
-    net = _shared(problem)
-    lone = min(p.sym for p in net.pins)
-    scoped = _scoped(problem, [lone])
+    scoped = _scoped(problem, [syms[0]])
     (kept,) = (n for n in scoped.nets if n.id == net.id)
     assert kept.pins == tuple(c.pin for c in kept.cut)
-    assert {p.sym for p in kept.pins} == {lone}
-    assert [s.id for s in scoped.symbols] == [lone]
-
-
-def test_a_net_whole_in_the_set_has_no_cut() -> None:
-    problem = _problem()
-    net = _shared(problem)
-    scoped = _scoped(problem, sorted(s.id for s in problem.symbols))
-    assert all(n.cut == () for n in scoped.nets)
-    assert net in scoped.nets
+    assert {p.sym for p in kept.pins} == {syms[0]}
+    assert [s.id for s in scoped.symbols] == [syms[0]]
+    whole = _scoped(problem, sorted(s.id for s in problem.symbols))
+    assert all(n.cut == () for n in whole.nets)
+    assert net in whole.nets
 
 
 def test_a_net_cut_with_three_in_set_pins_names_one_carrier_the_first() -> None:
@@ -112,7 +101,7 @@ def _ext(u):
     k1 = u.device("K1", "DEMO-RLY-2CO-24")
     x90 = u.terminal_strip("X90", None, 3, external=True)
     fr.series(x90[1].outer, k1.coil["A1"], wire=("WH", 0.5))
-    zero = u.terminal_strip("X91", "DEMO-TB-2.5", 1, rail=True)
+    zero = u.terminal_strip("X91", "DEMO-TB-2.5", 1, rail=fr.M)
     rail = u.terminal_strip("X92", "DEMO-TB-2.5", 1)
     u.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
     fr.series(k1.coil["A2"], zero[1].outer, wire=("BU", 0.5))
@@ -145,10 +134,3 @@ def test_a_copy_pin_whose_only_conductor_stays_in_its_own_unit_carries_no_cut_ne
     scope = DrawingScope(None, None, frozenset({lone}), copies=frozenset({lone}))
     scoped = restriction(inner, scope, options=house().options, tags={}).problem
     assert [n for n in scoped.nets if n.id == net.id] == []
-
-
-def test_a_scopes_mates_hold_only_pairs_with_both_halves_inside_and_the_one_half_pairs_are_mated_out() -> None:
-    a, b, c = PinRef("A", "p"), PinRef("B", "p"), PinRef("C", "p")
-    facts = Facts(mates=((a, b), (b, c)), far_ends=())
-    got = _facts(facts, frozenset({"A", "B"}), (), ())
-    assert (got.mates, got.mated_out) == (((a, b),), ((b, c),))

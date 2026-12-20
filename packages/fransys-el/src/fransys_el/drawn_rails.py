@@ -7,7 +7,6 @@ cabinet plus the printed potential, flagged rail or none.
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from electrical_symbols import power_symbol_key
 from fransys_model.derive import unit_label
 
 from .drawn_finding import drawn_finding
@@ -15,32 +14,33 @@ from .drawn_power import symbol_classes
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Finding, Id, Model
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
     from .drawn_netlist import Netlist
     from .drawn_power import RailClass
 
-__all__ = ["rail_findings"]
+__all__ = ["rail_findings", "rail_groups"]
 
-_GROUND = power_symbol_key("ground")
 _ROOT = "the design root"
-_FUSE = "no unique protective device lies between them to name the second: put a fuse or breaker between them"
-_BOND = "bond the nets, or declare each supply in its own unit so each prints its declaring unit's tag"
+_FIX = "bond the nets, or give the rails or nets different names"
 
 
-def rail_findings(net: Netlist, model: Model) -> tuple[Finding, ...]:
-    """RAIL_IDENTITY_SHARED per identity (class in one cabinet) that two unbonded nets print; the message names its remedy."""
-    nets: dict[RailClass, dict[str, Id[Port]]] = defaultdict(dict)
+def rail_groups(net: Netlist, model: Model) -> dict[RailClass, dict[str, Id[Terminal]]]:
+    """Each identity (class in one cabinet) that two unbonded nets print, with its nets and one port of each."""
+    nets: dict[RailClass, dict[str, Id[Terminal]]] = defaultdict(dict)
     for port, joined, inked in symbol_classes(net, model):
         if inked:
             nets[joined].setdefault(net.net(port), net.ids[port])
+    return {joined: held for joined, held in nets.items() if len(held) > 1}
+
+
+def rail_findings(net: Netlist, model: Model) -> tuple[Finding, ...]:
+    """RAIL_IDENTITY_SHARED per identity that two unbonded nets print; the message names its remedy."""
     return tuple(
         drawn_finding(
             "RAIL_IDENTITY_SHARED",
             tuple(held.values()),
-            f"{_ROOT if joined[0] is None else unit_label(model, joined[0])} prints one rail identity for {len(held)} unbonded nets: "
-            f"{_BOND if joined[1] == _GROUND else _FUSE}",
+            f"{_ROOT if joined[0] is None else unit_label(model, joined[0])} prints one rail identity for {len(held)} unbonded nets: {_FIX}",
         )
-        for joined, held in nets.items()
-        if len(held) > 1
+        for joined, held in rail_groups(net, model).items()
     )

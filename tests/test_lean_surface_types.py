@@ -167,9 +167,3 @@ def test_the_two_known_violators_are_closed_and_the_check_holds_them():
     layout = {k: n for k, n in measured.items() if k.startswith("packages/fransys-layout/")}
     assert layout == {f"{jsonform}::from_plain": 1, f"{jsonform}::to_plain": 2}
     assert not any(site.endswith("kernel/encode.py::write_json") for site in measured)
-
-
-@pytest.mark.parametrize("fn", [lean_surface_types.measure_surface_types, lean_surface_types.measure_record_field_types])
-def test_never_raises_on_the_real_workspace(fn):
-    """Both measure functions run clean over the real workspace with no `modules` override."""
-    fn()

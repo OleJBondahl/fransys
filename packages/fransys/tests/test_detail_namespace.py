@@ -11,6 +11,7 @@ from fransys.colours import BK
 # motor and relay coil draw, model-0232). At the batch merge of each of the last two, the merged
 # tree with that change's part files set back gave the digest from before it (API-BATCH), and
 # COIL-FAN-PINS's `plc-do-16ch.toml` (layout-0208 R1), checked the same way.
+# ELECDEF-PIN-0-11 (R5376): elecdef 0.11.0 adds Connection.clamping_units; SCHEMA_VERSION 42 to 43 re-pinned it.
 # SCHEMA_VERSION 19 to 20 (model-0256) moved it too. LEGACY-SHORTS (2026-10-15) adds the demo
 # parts `actuator-4p-2sw.toml` and `cable-8g0_75.toml`; with those two files removed the digest is
 # the pin before it (2e734886c..., checked at base 121e32099 and at HEAD minus the two files).
@@ -108,7 +109,20 @@ from fransys.colours import BK
 # CONTACT-KIND-WORDS (R4760): the kind values and the demo function names make, brk move it (3b99e241ac6f... before);
 # the pin is measured on the merge with MULTIPOLE-P1 and FOUNDATION-S0 (e3269d4094cf... on the rider alone).
 # IEC-RENAMES-1 (R4819): SCHEMA_VERSION 41 -> 42 and the facet field `cross_section_mm2` move it (05411e7... before, the pin measured on main).
-_DIGEST_BEFORE_THE_MOVE = "ce512b749b001b636f77b93011d8c73de4624a697192ef3c3e2b78067c4993a8"
+# TERMINAL-FEED-THROUGH (R5159, R5188): the terminal CSV column and its [words] key move it (ce512b749b00... before).
+# HARNESS-DELETE (R4649, R5199): the mate records and the `[reference] width_sample` key go
+# (4d497e17dc07... before, the pin measured on the merge with TERMINAL-FEED-THROUGH and PART-OWN-NUMBER (R5223, the `[lists]` key `suppliers`)).
+# PARTS-POLE-NAME (R5343): `contactor-1p-marked.toml` writes `marking` 1 and 2 on its poles (d51e274055ce... before).
+# DRAWN-WITH-DELETE (R5216): SCHEMA_VERSION 43 -> 44 and `Item.drawn_with` go (ac7364bf984c... before).
+# LONG-CHAIN-COLUMN (R5679): `module-2p-com4.toml` states `side` on its IN and OUT pins (59b264d66292... before).
+# POINT-OVERFILL-FIELD (R4912): the three demo parts drop their `[connection]` table (7916489b993a... before).
+# IWC-34 (R5892): the `[words]` default `bom = "BOM"` becomes `parts_list = "Parts list"` (7916489b993a... before).
+# GENERIC-PARTS-P1 (R5962): SCHEMA_VERSION 44 -> 45 (7916489b993a... before).
+# ADOPT-DES-LABELS (R5450, R5868): `Item.tag` is a `Level` (SCHEMA_VERSION stays 45; 0e8a6ae72b8a... before).
+# STYLE-GAPS-CABLE (R5876) adds `cable_end_row` and `cable_box_least` to the `[profile]` house record: it moves again (7916489b993a... before).
+# STYLE-GAPS-OVERVIEW (R5876) adds `overview_row_gap`, `overview_track_pitch` to `[profile]`: it moves again (1924fb5b29c6... before).
+# STYLE-GAPS-PAGE-PAD (R5876) adds `page_pad` to the `[profile]` house record: it moves again (ab829194bce8... before).
+_DIGEST_BEFORE_THE_MOVE = "0d8e3a66210fbb5fd3a4ff9c8b837c01c7f651ce7feaa98c41a33d7faf9dca4d"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():
@@ -126,11 +140,11 @@ def _owner(name: str):
     d = fr.design("demo_parts")
     handles = {"fr": fr, "Design": d, "Layout": d.layout}
     handles["Fn"] = d.device("S1", "DEMO-PB-NC").sw
-    handles["Terminal"] = d.terminal_strip("X4", "DEMO-TB-2.5", 2)[1]
+    handles["TerminalBlock"] = d.terminal_strip("X4", "DEMO-TB-2.5", 2)[1]
     return handles[name]
 
 
-@pytest.mark.parametrize("owner", ["fr", "Design", "Layout", "Terminal"])
+@pytest.mark.parametrize("owner", ["fr", "Design", "Layout", "TerminalBlock"])
 def test_an_unknown_or_private_name_names_no_removal(owner):
     for name in ("no_such_name", "__wrapped__"):
         with pytest.raises(AttributeError) as raised:

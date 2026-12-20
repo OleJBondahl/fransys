@@ -24,7 +24,7 @@ from fransys_model.vocab.tables import facets_of
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab.core import Function, Port, Unit
+    from fransys_model.vocab.core import Function, Terminal, Unit
 
 
 def _request(
@@ -32,11 +32,11 @@ def _request(
     name: str,
     unit: Id[Unit] | None,
     *,
-    to: Id[Port] | None = None,
+    to: Id[Terminal] | None = None,
     signal: Signal = Signal.DI,
 ) -> Id[Function]:
     """A field device `name` with a `signal` request; its port "1" is wired to `to` if given."""
-    item = plant.item(name, designation=f"B-{name}", unit=unit)
+    item = plant.item(name, designation=f"B{name}".upper().replace("-", ""), unit=unit)
     function = plant.function(item, "signal")
     plant.add(
         PlcRequestFacet(
@@ -52,9 +52,9 @@ def _request(
     return function
 
 
-def _plain(plant: Plant, name: str, unit: Id[Unit] | None) -> tuple[Id[Function], Id[Port]]:
+def _plain(plant: Plant, name: str, unit: Id[Unit] | None) -> tuple[Id[Function], Id[Terminal]]:
     """An item with one plain function (no channel, no request) and its port "1"."""
-    item = plant.item(name, designation=f"X-{name}", unit=unit)
+    item = plant.item(name, designation=f"X{name}".upper().replace("-", ""), unit=unit)
     function = plant.function(item, "fn")
     return function, plant.port(function, "1")
 
@@ -273,7 +273,7 @@ def test_same_signal_contacts_on_a_shared_return_each_bind_their_directly_wired_
     ch1, ch2 = _site(plant, Site("rack-u", "mod-u", "U1", 2, unit))
     first = _request(plant, "dev-1", unit, to=plant.port(ch2, "1"))
     second = _request(plant, "dev-2", unit, to=plant.port(ch1, "1"))
-    common = plant.function(plant.item("common", designation="X-common", unit=unit), "return")
+    common = plant.function(plant.item("common", designation="XCOMMON", unit=unit), "return")
     for index, function in enumerate((first, second, ch1, ch2)):
         plant.wire(plant.port(function, "2"), plant.port(common, "r"), key=f"return-{index}")
     model, findings = allocate_plc(plant.model())
@@ -282,7 +282,7 @@ def test_same_signal_contacts_on_a_shared_return_each_bind_their_directly_wired_
     assert check_plc_wiring(model) == ()
 
 
-def _misbound(plant: Plant, name: str, unit: Id[Unit], wired: Id[Port], bound: Id[Function]) -> None:
+def _misbound(plant: Plant, name: str, unit: Id[Unit], wired: Id[Terminal], bound: Id[Function]) -> None:
     """A request wired to port `wired` but hand-bound to channel `bound`: a wiring mismatch."""
     function = _request(plant, name, unit, to=wired)
     key = (name, "signal", "plc_binding")

@@ -87,7 +87,7 @@ def test_the_fourth_contact_draws_as_its_own_symbol_apart_from_the_gang() -> Non
 
 
 def test_the_three_pole_build_shows_no_wire_meets_net() -> None:
-    assert "WIRE_MEETS_NET" not in {f.code for f in _built().findings}
+    assert "WIRE_MEETS_NODE" not in {f.code for f in _built().findings}
 
 
 @pytest.mark.rule("ACTUATOR-PLACEMENT")

@@ -12,7 +12,7 @@ from pathlib import Path
 import fransys_author
 from fransys_author._cable_handles import Cable
 from fransys_author.design import Design, Scope
-from fransys_author.handles import Fn, Group, Item, Location, Port, Strip, Terminal
+from fransys_author.handles import Fn, Group, Item, Location, Strip, Terminal, TerminalBlock
 from fransys_author.wiring import Wiring
 
 _FORBIDDEN_NAMES = frozenset({"x", "y", "page", "column", "row", "page_number", "column_number", "row_number", "points"})
@@ -25,7 +25,7 @@ _FORBIDDEN_ANNOTATION_WORDS = ("point", "coordinate")
 # surfaces reached through operator syntax; every other dunder is implementation detail.
 _DUNDER_ALLOWLIST = frozenset({"__call__", "__getitem__"})
 
-_WALKED_TYPES = (Design, Scope, Cable, Fn, Group, Item, Location, Port, Strip, Terminal, Wiring)
+_WALKED_TYPES = (Design, Scope, Cable, Fn, Group, Item, Location, Terminal, Strip, TerminalBlock, Wiring)
 
 
 def _public_callables(cls: type) -> list[tuple[str, str, inspect.Signature]]:

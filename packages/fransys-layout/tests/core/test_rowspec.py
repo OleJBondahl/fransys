@@ -87,7 +87,7 @@ def test_a_blocks_pin_pitches_are_the_same_in_every_window_of_its_columns() -> N
     cols = [column(f"c{i}", lane("a"), head=boxpin_end("box", f"p{i}")) for i in (1, 3)]
     block = card_block("box", ("c1", "c3"), tuple((f"p{i}", "S") for i in (1, 2, 3)))
     flow, prob = world(syms, cols)
-    options = core_options(flip_turn="R180", tag_stagger=True, label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W"))
+    options = core_options(flip_turn="R180", label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W"))
     whole = one_row(("c1", "c3"), (block,), flow, prob, options).pin_pitch
     assert whole
     assert one_row(("c1",), (block,), flow, prob, options).pin_pitch == whole

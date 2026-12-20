@@ -13,12 +13,12 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Item, Port
+    from fransys_model.vocab import Item, Terminal
 
 __all__ = ["far_port"]
 
 
-def far_port(model: Model, ports: Sequence[Id[Port]]) -> tuple[Id[Port], Id[Port], Id[Item] | None]:
+def far_port(model: Model, ports: Sequence[Id[Terminal]]) -> tuple[Id[Terminal], Id[Terminal], Id[Item] | None]:
     """`(near, far, carrier)` of the stub the `ports` one pin draws (`stub_far`).
 
     `ModelError` when no undrawn conductor leaves the pin or its function (R1539).

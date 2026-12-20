@@ -14,10 +14,11 @@ import fransys as fr
 import pytest
 from _direct_case import SHEET
 from _factory import folded
+from conventions_fixtures import TINTS
 from fransys_el import build, house_conventions, symbol_kit
 from fransys_el.drawn_power import _inked, _symbols
 from fransys_el.placement_env import make_env
-from test_drawn_symbols_placed_by_core import R825_STUBS, _built_with_unlaid, _observed
+from test_drawn_symbols_placed_by_core import _built_with_unlaid, _observed
 
 from electrical_symbols import LIBRARY, marking_slot, power_symbol_key
 from fransys_layout.core.cut_drawn import stand_pins
@@ -48,7 +49,12 @@ def _built(name: str) -> Any:
 def _unlaid(name: str) -> tuple[Any, tuple[tuple[PinRef, PinRef], ...], Any]:
     """(the model the layout step gets, its conductors as pin pairs, its port pins) of corpus build `name`."""
     unlaid = _built_with_unlaid(name)[1]
-    pins = make_env(unlaid, symbol_kit(unlaid, LIBRARY), house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET), LIBRARY).pins
+    pins = make_env(
+        unlaid,
+        symbol_kit(unlaid, LIBRARY),
+        house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS),
+        LIBRARY,
+    ).pins
     return unlaid, model_conductors(unlaid, pins), pins
 
 
@@ -130,16 +136,16 @@ def test_every_undrawn_conductor_of_a_one_sided_mixed_pin_has_a_reference(solved
     assert not found, {name: len(found)}
 
 
-# R825: the r308 stock rises by exactly one per stub at a mixed pin
+# R825, RAIL-FLAG (R885): a mixed pin draws no stub, so the r308 stock does not rise
 @pytest.mark.rule("MARKER-FREE-SIDE")
 @pytest.mark.private_input
 @pytest.mark.parametrize("name", CASES)
-def test_the_r308_rise_is_one_per_mixed_pin_stub(name) -> None:
+def test_a_mixed_pin_draws_no_stub(name) -> None:
     count = 0
     for problem, layout in _solved(name):
         stands = stand_pins(problem.facts.far_ends, (layout.drawn, (), ()), problem.symbols)
         count += sum(1 for r in layout.references if r.kind.value == "stub" for e in r.ends if e.pin in stands and any(stands[e.pin].values()))
-    assert count == R825_STUBS.get(name, 0)
+    assert count == 0
 
 
 # whole class: every conductor end of a corpus build is drawn or reported CONNECTION_NOT_DRAWN by the sweep (R553, R753, R1611)
@@ -222,7 +228,7 @@ def test_no_stub_of_a_fan_wired_pin_is_left_unplaced(solved) -> None:
 def test_env_pins_hold_every_pin_the_planner_has_a_conductor_at() -> None:
     """The checker's pin map is the planner's: a pin of `build`'s own `far_ends` is a value of `Env.pins`."""
     unlaid, _, _ = _unlaid("mcc")
-    conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET)
+    conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS)
     kit = symbol_kit(unlaid, LIBRARY)
     problem, _ = build(unlaid, kit, conventions, LIBRARY)
     planned = {p for pair in problem.facts.far_ends for p in pair}

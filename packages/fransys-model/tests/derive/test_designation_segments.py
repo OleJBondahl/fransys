@@ -5,19 +5,17 @@ from typing import TYPE_CHECKING
 import pytest
 from plant import Plant
 
-from fransys_model.checks import check_strip_without_tag
-from fransys_model.derive.designation import designation_refusal, location_node_designation
+from fransys_model.derive.designation import designation_refusal, function_designation, location_node_designation
 from fransys_model.derive.rows_designation import Segment
 from fransys_model.derive.texts.context import PrintContext
 from fransys_model.derive.texts.designation_render import aspect_text, designation_text, node_text
 from fransys_model.derive.texts.designation_segments import designation_segments, node_segments
 from fransys_model.kernel import SchemaError, make_id
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import DESIGNATION_SCHEME
 from fransys_model.vocab.aspects import AspectNode, Placement
 from fransys_model.vocab.core import Item, Unit
 from fransys_model.vocab.facets.terminal import TerminalFacet
-from fransys_model.vocab.finding_ref import ref
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
@@ -29,7 +27,7 @@ def _node(plant: Plant, key: str, aspect: Aspect, label: str, parent: Id[AspectN
         key=(key,),
         aspect=aspect,
         parent=parent,
-        label=label,
+        label=level_of(aspect, label),
         description="Invented",
     )
     plant.add(node)
@@ -135,5 +133,16 @@ def test_a_terminal_of_an_undesignated_strip_is_refused_naming_the_strip() -> No
     refusal = designation_refusal(model, term)
     assert refusal is not None
     assert str(refusal) == str(designation_refusal(model, strip))
-    (finding,) = check_strip_without_tag(model)
-    assert ref(strip) in finding.message
+
+
+def test_function_designation_of_strip_terminals_names_each_strip() -> None:
+    """FUNCTION-TEXT-NAMES-STRIP: X1-X3 terminal 1 read distinct texts, each naming its strip."""
+    plant = Plant()
+    functions = []
+    for n in (1, 2, 3):
+        strip = plant.item(f"x{n}", designation=f"X{n}")
+        term = plant.item(f"x{n}-t1", parent=strip, part=plant.part("X"), designation="1")
+        plant.add(TerminalFacet(id=make_id(TerminalFacet, (f"x{n}", "1")), key=(f"x{n}", "1"), subject=term, group="", index=1))
+        functions.append(plant.function(term, "1"))
+    model = plant.model()
+    assert [function_designation(model, fn) for fn in functions] == ["X1:1:1", "X2:1:1", "X3:1:1"]

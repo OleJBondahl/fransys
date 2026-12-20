@@ -10,7 +10,7 @@ from fransys_model.kernel import natural_join
 
 if TYPE_CHECKING:
     from fransys_author.handles import Fn as EngineFn
-    from fransys_author.handles import Port
+    from fransys_author.handles import Terminal
     from fransys_author.surface._device import Device
     from fransys_author.surface._ledger import Ledger
     from fransys_author.surface._pairing import PartFacts
@@ -24,7 +24,7 @@ def _fns(thing: Device | Fn) -> list[EngineFn]:
     return [thing._fn] if isinstance(thing, Fn) else list(thing._item.functions)
 
 
-def _poled(facts: PartFacts, fn: EngineFn) -> list[tuple[Port, Port]]:
+def _poled(facts: PartFacts, fn: EngineFn) -> list[tuple[Terminal, Terminal]]:
     """The poles of `fn` that join two pins: a one-port function or a motor has none."""
     found = poles(facts, fn)
     return found if any(a.id != b.id for a, b in found) else []

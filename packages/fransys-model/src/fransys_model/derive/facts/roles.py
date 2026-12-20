@@ -1,4 +1,4 @@
-"""The role readers: the one home of `Function.kind`, `Port.boundary` and the other kind fields.
+"""The role readers: the one home of `Function.kind`, `Terminal.boundary` and the other kind fields.
 
 Each reader is the table row of `vocab/roles.py`, refined by the facets the one site may read
 (EL-2a, model-0288). A drawing decision reads a role, never a kind.
@@ -8,15 +8,14 @@ from dataclasses import replace
 from typing import Any, cast
 lazy from collections.abc import Iterable
 
-from fransys_model.derive.accessory_blocks import operating_item
 from fransys_model.derive.facts.figures import breaking
 from fransys_model.derive.facts.part import function_signal
 from fransys_model.derive.facts.part_pins import poles_by_links
 from fransys_model.derive.facts.rating_index import function_block
 from fransys_model.derive.memo import Memo
-from fransys_model.elecdef import LinkKind, PinRole, Signal
+from fransys_model.elecdef import LinkKind, Signal, TerminalRole
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached, natural_sorted
-from fransys_model.vocab.enums import FunctionKind, PortBoundary
+from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
 from fransys_model.vocab.facets.plc import PlcChannelFacet
 from fransys_model.vocab.facets.signal import SignalFacet
 from fransys_model.vocab.roles import (
@@ -32,10 +31,10 @@ from fransys_model.vocab.tables import (
     functions,
     internal_links,
     port_templates,
-    ports,
+    terminals,
 )
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Function, Port
+lazy from fransys_model.vocab.core import Function, Terminal
 lazy from fransys_model.vocab.roles_types import (
     ConductorRole,
     FunctionRole,
@@ -45,12 +44,12 @@ lazy from fransys_model.vocab.templates import (
     FunctionTemplate,
     InternalLink,
     Part,
-    PortTemplate,
+    TerminalTemplate,
 )
 
 
 def _refined(model: Model, function: Function, channels: frozenset[Id[Any] | None]) -> FunctionRole:
-    """The row of `function.kind`, refined by its template, its rating and its holder."""
+    """The row of `function.kind`, refined by its template and its rating."""
     role = function_role_of(function.kind)
     template = None if function.template is None else function_templates(model)[function.template]
     if template is not None and template.energy is not None:
@@ -59,8 +58,6 @@ def _refined(model: Model, function: Function, channels: frozenset[Id[Any] | Non
         role = replace(role, channel=True)
     if breaking(function_block(model, function.id)):
         role = replace(role, protects=True)
-    if operating_item(model, function.id) == function.item:
-        role = replace(role, operator=True)
     return role
 
 
@@ -145,24 +142,24 @@ def conductor_role(model: Model, conductor: Id[Conductor]) -> ConductorRole:
     return CONDUCTOR_ROLES[conductors(model)[conductor].kind]
 
 
-def port_boundary(model: Model, port: Id[Port]) -> PortBoundary:
-    """The `PortBoundary` of `port`: the one reader of `Port.boundary`."""
-    return ports(model)[port].boundary
+def port_boundary(model: Model, port: Id[Terminal]) -> TerminalBoundary:
+    """The `TerminalBoundary` of `port`: the one reader of `Terminal.boundary`."""
+    return terminals(model)[port].boundary
 
 
-def is_internal_port(model: Model, port: Id[Port]) -> bool:
+def is_internal_port(model: Model, port: Id[Terminal]) -> bool:
     """Whether `port` is on the internal (panel wiring) side of its unit boundary."""
-    return port_boundary(model, port) is PortBoundary.INTERNAL
+    return port_boundary(model, port) is TerminalBoundary.INTERNAL
 
 
-def port_pin_role(model: Model, port: Id[Port]) -> PinRole | None:
-    """The pin role of `port`, `None` if the part states none: the one reader of `Port.pin_role`."""
-    return ports(model)[port].pin_role
+def port_pin_role(model: Model, port: Id[Terminal]) -> TerminalRole | None:
+    """The pin role of `port`, `None` if the part states none: the one reader of `Terminal.pin_role`."""
+    return terminals(model)[port].pin_role
 
 
-def is_pe_port(model: Model, port: Id[Port]) -> bool:
-    """Whether `port` has pin role PE: the one compare of `PinRole.PE`."""
-    return port_pin_role(model, port) is PinRole.PE
+def is_pe_port(model: Model, port: Id[Terminal]) -> bool:
+    """Whether `port` has pin role PE: the one compare of `TerminalRole.PE`."""
+    return port_pin_role(model, port) is TerminalRole.PE
 
 
 def changeover_functions(model: Model) -> set[tuple[Id[Part], str]]:
@@ -170,7 +167,7 @@ def changeover_functions(model: Model) -> set[tuple[Id[Part], str]]:
     return {(template.part, template.name) for template in function_templates(model).values() if template.kind is FunctionKind.CONTACT_CHANGEOVER}
 
 
-def connector_pin_names(functions: Iterable[FunctionTemplate], ports: Iterable[PortTemplate]) -> tuple[str, ...]:
+def connector_pin_names(functions: Iterable[FunctionTemplate], ports: Iterable[TerminalTemplate]) -> tuple[str, ...]:
     """The names of the pins of the connector functions among `functions`, in natural order."""
     held = {f.id for f in functions if function_role_of(f.kind).pin_group}
     return tuple(natural_sorted(p.name for p in ports if p.function in held))

@@ -8,7 +8,8 @@ from fransys_overview import html
 from fransys_overview._app import APP_JS
 from fransys_overview._template import TEMPLATE, fill
 from fransys_overview._vendor_cytoscape import CYTOSCAPE_MIN_JS
-from fransys_overview.html import _json_escape
+from fransys_overview.html import _json_escape, _style_values
+from overview_look import LOOK
 
 from fransys_layout import OverviewLayout
 from fransys_model.derive import overview_graph
@@ -99,7 +100,7 @@ def _labels(model):
 
 
 def test_the_page_is_one_document_with_three_scripts_and_reaches_no_network(demo_cabinet):
-    page = html(demo_cabinet, NO_VIEWS, text_height=8)
+    page = html(demo_cabinet, NO_VIEWS, look=LOOK)
     parsed = _Page(page)
     assert page.startswith("<!DOCTYPE html>\n<html lang=")
     assert page.endswith("</html>\n")
@@ -128,19 +129,19 @@ def test_the_page_is_one_document_with_three_scripts_and_reaches_no_network(demo
     ],
 )
 def test_the_network_check_can_fail(demo_cabinet, spoiler):
-    page = html(demo_cabinet, NO_VIEWS, text_height=8).replace("<body>", "<body>" + spoiler)
+    page = html(demo_cabinet, NO_VIEWS, look=LOOK).replace("<body>", "<body>" + spoiler)
     assert _network_problems(page) != []
 
 
 def test_the_items_table_is_the_rows_in_printed_order(demo_cabinet):
-    data = json.loads(_data_block(html(demo_cabinet, NO_VIEWS, text_height=8)))
+    data = json.loads(_data_block(html(demo_cabinet, NO_VIEWS, look=LOOK)))
     assert [item["label"] for item in data["items"]] == _labels(demo_cabinet)
 
 
 def test_the_demo_plant_covers_what_the_page_shows(demo_cabinet):
-    data = json.loads(_data_block(html(demo_cabinet, NO_VIEWS, text_height=8)))
+    data = json.loads(_data_block(html(demo_cabinet, NO_VIEWS, look=LOOK)))
     assert 20 <= len(data["items"]) <= 40
-    assert {item["location"] for item in data["items"]} == {None, "+C1", "+F2"}
+    assert {item["location"] for item in data["items"]} == {None, "C1", "F2"}
     assert any(not item["installed"] for item in data["items"])
     assert any(item["parent"] is not None for item in data["items"])
     assert data["signals"]
@@ -148,20 +149,20 @@ def test_the_demo_plant_covers_what_the_page_shows(demo_cabinet):
 
 
 def test_the_block_is_written_the_documented_way(demo_cabinet):
-    block = _data_block(html(demo_cabinet, NO_VIEWS, text_height=8))
+    block = _data_block(html(demo_cabinet, NO_VIEWS, look=LOOK))
     assert block == json.dumps(json.loads(block), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     assert block.isascii()
 
 
 def test_things_are_named_by_table_index_never_by_id(demo_cabinet):
-    data = json.loads(_data_block(html(demo_cabinet, NO_VIEWS, text_height=8)))
-    assert "item:" not in html(demo_cabinet, NO_VIEWS, text_height=8)
+    data = json.loads(_data_block(html(demo_cabinet, NO_VIEWS, look=LOOK)))
+    assert "item:" not in html(demo_cabinet, NO_VIEWS, look=LOOK)
     assert all(item["parent"] is None or 0 <= item["parent"] < len(data["items"]) for item in data["items"])
     assert all(0 <= p[0] < len(data["items"]) for signal in data["signals"] for p in signal)
 
 
 def test_an_unnumbered_item_is_labelled_by_its_description(demo_cabinet):
-    items = json.loads(_data_block(html(demo_cabinet, NO_VIEWS, text_height=8)))["items"]
+    items = json.loads(_data_block(html(demo_cabinet, NO_VIEWS, look=LOOK)))["items"]
     assert [i["label"] for i in items if i["label"] == "Spare relay"] == ["Spare relay"]
     assert "-K1" in [i["label"] for i in items]
 
@@ -171,10 +172,10 @@ AWKWARD = '</script><script>alert(1)</script> & &amp; <b>"x"</b> \u00fc\u65e5\u6
 
 def _awkward_plant(plant):
     """Every string of the data block holds text that could end or start a script."""
-    first = plant.item("x", AWKWARD, mpn=AWKWARD, description=AWKWARD)
+    first = plant.item("x", "X1", mpn=AWKWARD, description=AWKWARD)
     second = plant.item("y", None, description=AWKWARD)
-    cable = plant.item("w", AWKWARD, mpn="SIM-CABLE")
-    plant.place(first, AWKWARD)
+    cable = plant.item("w", "W1", mpn="SIM-CABLE")
+    plant.place(first, "C1")
     plant.wire((first, AWKWARD), (second, AWKWARD), "wire")
     plant.core(cable, (first, "1"), (second, "1"), "core")
     return plant.freeze()
@@ -182,14 +183,13 @@ def _awkward_plant(plant):
 
 def test_text_that_could_end_a_script_is_safe_and_comes_back_exactly(plant):
     model = _awkward_plant(plant)
-    page = html(model, NO_VIEWS, text_height=8)
+    page = html(model, NO_VIEWS, look=LOOK)
     block = _data_block(page)
     assert not set("<>&") & set(block)
     assert block.isascii()
     data = json.loads(block)
     assert [item["label"] for item in data["items"]] == _labels(model)
-    assert {item["label"] for item in data["items"]} == {AWKWARD, "-" + AWKWARD}
-    assert AWKWARD in {item["location"] for item in data["items"]}
+    assert {item["label"] for item in data["items"]} == {AWKWARD, "-X1", "-W1"}
     assert AWKWARD in {item["mpn"] for item in data["items"]}
     assert AWKWARD in {p[1] for signal in data["signals"] for p in signal}
     assert page.lower().count("</script") == 3
@@ -198,7 +198,7 @@ def test_text_that_could_end_a_script_is_safe_and_comes_back_exactly(plant):
 
 def test_the_escape_is_a_json_escape_not_an_entity(plant):
     model = _awkward_plant(plant)
-    block = _data_block(html(model, NO_VIEWS, text_height=8))
+    block = _data_block(html(model, NO_VIEWS, look=LOOK))
     backslash = chr(92)
     assert backslash + "u003c" in block
     assert backslash + "u003e" in block
@@ -209,13 +209,13 @@ def test_the_escape_is_a_json_escape_not_an_entity(plant):
 def test_token_looking_text_in_the_data_survives(plant):
     plant.item("t", "@@APP@@", description="@@DATA@@ @@TITLE@@ @@NOPE@@")
     model = plant.freeze()
-    page = html(model, NO_VIEWS, text_height=8)
+    page = html(model, NO_VIEWS, look=LOOK)
     assert json.loads(_data_block(page))["items"][0]["label"] == "-@@APP@@"
     assert page.count(APP_JS) == 1
 
 
 def test_an_empty_model_is_a_valid_page_with_empty_lists(plant):
-    page = html(plant.freeze(), NO_VIEWS, text_height=8)
+    page = html(plant.freeze(), NO_VIEWS, look=LOOK)
     data = json.loads(_data_block(page))
     assert (data["items"], data["views"], data["signals"], data["units"]) == ([], [], [], [])
     assert _Page(page).title == "System overview"
@@ -224,17 +224,17 @@ def test_an_empty_model_is_a_valid_page_with_empty_lists(plant):
 
 @pytest.mark.parametrize("seed", range(6))
 def test_insertion_order_does_not_change_the_bytes(demo_plant, seed):
-    assert html(demo_plant.freeze(seed), NO_VIEWS, text_height=8) == html(demo_plant.freeze(), NO_VIEWS, text_height=8)
+    assert html(demo_plant.freeze(seed), NO_VIEWS, look=LOOK) == html(demo_plant.freeze(), NO_VIEWS, look=LOOK)
 
 
 def test_the_page_has_no_date_time_or_user(demo_cabinet):
-    rest = html(demo_cabinet, NO_VIEWS, text_height=8).replace(CYTOSCAPE_MIN_JS, "")
+    rest = html(demo_cabinet, NO_VIEWS, look=LOOK).replace(CYTOSCAPE_MIN_JS, "")
     assert not re.search(r"\b(19|20)\d\d-\d\d-\d\d\b", rest)
     assert not re.search(r"\b\d\d:\d\d(:\d\d)?\b", rest)
 
 
-def test_the_template_has_exactly_the_four_tokens():
-    assert set(re.findall(r"@@([A-Z]+)@@", TEMPLATE)) == {"TITLE", "CYTOSCAPE", "DATA", "APP"}
+def test_the_template_has_exactly_the_four_tokens_and_the_style_ones():
+    assert set(re.findall(r"@@([A-Z]+)@@", TEMPLATE)) == {"TITLE", "CYTOSCAPE", "DATA", "APP", *_style_values(LOOK)}
 
 
 def test_fill_replaces_every_token_in_one_pass():

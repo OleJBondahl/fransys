@@ -16,6 +16,7 @@ from typing import cast
 
 from fransys_kernel import JsonValue, read_json, write_json
 from fransys_model.derive.facts.item_predicates import item_class_code
+from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.kernel import AuthoringKey, Id, Model, SchemaError, SchemaVersionError
 from fransys_model.vocab.tables import items
 from fransys_model.vocab.tables import units as units_table
@@ -75,7 +76,7 @@ def _unit_rows(model: Model, unit: Id[Unit]) -> list[NumberingItem]:
 def pins(model: Model, unit: Id[Unit]) -> NumberingPins:
     """`unit`'s own numbering pins: every own item that prints a designation.
 
-    The candidate set is `passes.numbering.number`'s own: an item of `unit` itself, not a
+    The candidate set is `passes.numbering.assign`'s own: an item of `unit` itself, not a
     `terminal`, whose `own_designation_or_none` is not `None`. `key`, `scope` and `code` come
     from `item_position`; `text` is the item's OWN label, never the `item_designation` chain
     (a reserved text seeds it); `authored` is whether it carries a tag. Each tagged instance
@@ -84,8 +85,10 @@ def pins(model: Model, unit: Id[Unit]) -> NumberingPins:
     """
     terminals = terminal_items(model)
     rows = []
-    for item in items(model).values():
-        if item.unit != unit or item.id in terminals:
+    all_items = items(model)
+    for item_id in unit_index(model).own_items.get(unit, ()):
+        item = all_items[item_id]
+        if item_id in terminals:
             continue
         text = own_designation_or_none(model, item)
         if text is None:

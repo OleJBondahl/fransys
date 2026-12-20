@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from fransys_layout.core import PinRef
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.outputs import PinXY, Placed, Trunk
@@ -80,7 +80,7 @@ def test_a_lane_whose_net_continues_runs_on_to_the_arrow_end_and_a_branching_lan
 
 def test_an_arrowed_end_moves_out_only_past_the_footprint_its_marker_hits() -> None:
     poles = (frozenset(), frozenset({0}))
-    near, far = Keep("", Box(18, -10, 20, 20), "footprint", "S"), Keep("", Box(60, -10, 20, 20), "footprint", "S")
+    near, far = Keep("", Box(18, -10, 20, 20), KeepKind.FOOTPRINT, "S"), Keep("", Box(60, -10, 20, 20), KeepKind.FOOTPRINT, "S")
     taps = [tap(0, 6), tap(0, 20)]
     assert _ends(fan_of(1), taps, stand=walk_stand(3, 0, (far,), poles)) == ((6, 20),)
     assert _ends(fan_of(1), taps, stand=walk_stand(3, 0, (far, near), poles)) == ((6, 39),)  # R906: the next grid line, the closed edge being a hit
@@ -89,7 +89,7 @@ def test_an_arrowed_end_moves_out_only_past_the_footprint_its_marker_hits() -> N
 
 def test_an_arrowed_end_is_reachable_along_clear_track_or_stays_at_its_own_symbols() -> None:
     poles = (frozenset(), frozenset({0}))
-    own, foreign = Keep("", Box(18, -10, 20, 20), "footprint", "S"), Keep("", Box(40, -10, 20, 20), "footprint", "T")
+    own, foreign = Keep("", Box(18, -10, 20, 20), KeepKind.FOOTPRINT, "S"), Keep("", Box(40, -10, 20, 20), KeepKind.FOOTPRINT, "T")
     taps = [tap(0, 6), tap(0, 20)]
     stand = walk_stand(3, 0, (own, foreign), poles)
     assert _ends(fan_of(1), taps, stand=stand) == ((6, 20),)  # R936: no end past foreign T; the end stays at S
@@ -110,14 +110,14 @@ def test_a_lane_of_a_bundle_stops_its_arrow_step_out_at_the_content_box() -> Non
 
 def test_an_arrowed_end_steps_off_a_foreign_attachment_column() -> None:
     poles = (frozenset(), frozenset({0}))
-    column, taps = Keep("", Box(24, -10, 0, 20), "wire", "T"), [tap(0, 6), tap(0, 20)]
+    column, taps = Keep("", Box(24, -10, 0, 20), KeepKind.WIRE, "T"), [tap(0, 6), tap(0, 20)]
     assert _ends(fan_of(1), taps, stand=walk_stand(3, 0, (), poles)) == ((6, 20),)
     assert _ends(fan_of(1), taps, stand=walk_stand(3, 0, (column,), poles)) == ((6, 27),)  # R1023: crossed by the track, cleared by the marker
 
 
 def test_an_arrowed_end_does_not_walk_past_a_foreign_column_that_ends_on_its_line() -> None:
     poles = (frozenset(), frozenset({0}))
-    ends_on_line = Keep("", Box(24, -10, 0, 10), "wire", "T")  # a T, not a right-angle crossing: the end stays at its own symbols
+    ends_on_line = Keep("", Box(24, -10, 0, 10), KeepKind.WIRE, "T")  # a T, not a right-angle crossing: the end stays at its own symbols
     assert _ends(fan_of(1), [tap(0, 6), tap(0, 20)], stand=walk_stand(3, 0, (ends_on_line,), poles)) == ((6, 20),)
 
 
@@ -134,7 +134,7 @@ def test_a_placed_symbol_without_the_attached_pin_raises() -> None:
 def test_a_lane_walks_on_its_band_row_not_its_index_when_its_run_is_reversed() -> None:
     """R1338 G1: lane 0 ends on lane 1's start, so it stands on row 1 (`lane_rows`); the walk tests that y, not lane 0's."""
     poles = (frozenset(), frozenset({0}))
-    foot = Keep("", Box(22, 5, 10, 10), "footprint", "T")  # meets a marker at y 3, not one at y 0
+    foot = Keep("", Box(22, 5, 10, 10), KeepKind.FOOTPRINT, "T")  # meets a marker at y 3, not one at y 0
     assert _ends(fan_of(2), [tap(0, 6), tap(0, 20), tap(1, 20), tap(1, 40)], (), (0, 0), walk_stand(3, 0, (foot,), poles)) == (
         (6, 33),
         (20, 40),
@@ -150,7 +150,7 @@ def test_no_lane_end_lies_past_its_last_tap_without_a_standing_arrow(area: int, 
     from fransys_layout.core.stand_fit import Limits
 
     taps = [tap(0, 6), tap(0, 20), tap(1, 8), tap(1, 30)][: 2 * lanes]
-    keeps = (Keep("", Box(22, -10, 30, 20), "footprint", "S"), Keep("", Box(2, -10, 4, 20), "footprint", "S"))
+    keeps = (Keep("", Box(22, -10, 30, 20), KeepKind.FOOTPRINT, "S"), Keep("", Box(2, -10, 4, 20), KeepKind.FOOTPRINT, "S"))
     stand = walk_stand(3, 0, keeps, (frozenset({0}), frozenset({0})), limits=Limits(Size(area, 100)))
     got = _lane_ends(fan_of(lanes), taps, {0, 1}, (1, 1), stand)
     hull = {j: (min(v for a, v in taps if a.pole == j), max(v for a, v in taps if a.pole == j)) for j in range(lanes)}
@@ -185,7 +185,7 @@ def test_a_continuing_lane_runs_to_the_marker_lane_x_and_a_branch_only_lane_stop
 
 
 def _stands() -> dict[str, tuple[Any, ...]]:
-    foot = Keep("", Box(22, -10, 30, 20), "footprint", "S")
+    foot = Keep("", Box(22, -10, 30, 20), KeepKind.FOOTPRINT, "S")
     both = (frozenset({0}), frozenset({0}))
     return {
         "bare": ({0}, (0, 0), Stand(3)),

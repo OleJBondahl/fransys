@@ -54,8 +54,8 @@ def built(tmp_path_factory: pytest.TempPathFactory):
 def test_cable_blocks_are_set_in_the_given_font(built) -> None:
     model, other = built
     laid = lay_out_cables(model, LIBRARY)[0]
-    house = "".join(cable_blocks(model, laid, LIBRARY).values())
-    mine = "".join(cable_blocks(model, laid, other).values())
+    house = "".join(cable_blocks(model, laid, LIBRARY, ink="black").values())
+    mine = "".join(cable_blocks(model, laid, other, ink="black").values())
     assert HOUSE_FAMILY in house
     assert HOUSE_FAMILY not in mine
     assert "Other Family" in mine
@@ -73,7 +73,7 @@ def test_the_sheet_backgrounds_are_set_in_the_given_font(built) -> None:
 
 def test_a_diagram_without_sheets_and_the_bridge_pieces_take_the_library(built) -> None:
     model, other = built
-    assert not diagram_sheets(model, other, DiagramLayout(diagrams=(), keys=()))
+    assert not diagram_sheets(model, other, DiagramLayout(diagrams=(), keys=()), ink="black")
     assert set(bridge_pieces(other)) == set(bridge_pieces(LIBRARY))
 
 

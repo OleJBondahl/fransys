@@ -26,7 +26,6 @@ _REVISION_DIR_RE = re.compile(r"[0-9]+\.[0-9]+")
 # Every file a release folder holds beside its exports, by role, as its path in the folder (R07).
 BASELINE_FILES = {
     "listing": "baseline/listing.json",
-    "model": "baseline/model.json",
     "numbering": "baseline/numbering.json",
     "manifest": "baseline/manifest.json",
     "changes_md": "changes.md",

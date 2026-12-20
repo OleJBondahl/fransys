@@ -1,7 +1,7 @@
 """The strings a drawn box carries for symdef to size and mark its symbol (el-0006).
 
 A box has one row per port name, in drawing order: the name and its marking, `derive.port_marking`
-(R4657). A contact table's texts are `derive.coil_table_texts`. A plain library symbol has no texts.
+(R4657). A plain library symbol has no texts.
 """
 
 from typing import TYPE_CHECKING

@@ -1,6 +1,6 @@
 """Field case: a push button feeding 39 relay coils whose A1 pins are chained to each other.
 The bug (KI-1605): a width cut leaves a parted joint whose pieces share a page with no reference: 4 CONNECTION_NOT_ACCOUNTED.
-Fixed by cut_tall: a parted joint whose pieces share a page gets a TAG pair on its net (ROW-WRAP, CUT-WIDE-JOINT)."""
+Fixed by cut_tall: a parted joint whose pieces share a page gets a TAG pair on its net (REFERENCE-PAIR, CUT-WIDE-JOINT)."""
 
 from itertools import pairwise
 
@@ -21,7 +21,7 @@ def test_a_wide_joined_column_cut_on_one_page_keeps_every_join_on_its_net() -> N
     with d.group("G", "Group"):
         s1 = d.device("S1", "DEMO-PB-NO")
         relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, _COILS + 1)]
-    live = d.terminal_strip("X1", "DEMO-TB-2.5", 2, bridged=True, rail=True)
+    live = d.terminal_strip("X1", "DEMO-TB-2.5", 2, bridged=True, rail=fr.L_PLUS)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5", 1)
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     fr.series(live[1].inner, s1.sw["A"], wire=_WIRE)

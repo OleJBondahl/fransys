@@ -7,6 +7,7 @@ from fransys_model.kernel import render_id
 
 from .kit_keys import function_of
 from .placement_skips import Skipped, in_order, unwired_reason
+from .symbol_kit import hidden_functions
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -36,4 +37,6 @@ def without_loose(env: Env, syms: Sequence[Sym], nets: Sequence[Net], anchors: S
         for f, sid in env.owner.items()
         if sid in gone and f not in quiet and not is_rail_terminal(env.model, item[f])
     }
+    for f in hidden_functions(env.model):  # `hide_unused_pins` leaves only the symbol off: the finding is the model's (R5236)
+        lost.add(Skipped("function", render_id(f), unwired_reason(env.model, f, kept_sibling=function_item(env.model, f) in live)))
     return kept, in_order(lost)

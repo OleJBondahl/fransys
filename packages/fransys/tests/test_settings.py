@@ -72,6 +72,9 @@ def test_our_pdf_table_holds_the_list_share_gutter_and_page_numbers() -> None:
         "page_margin_mm": 5,
         "cable_run_header_mm": 11,
         "bridge_column_mm": 15,
+        "cable_block_gap_mm": 4,
+        "cable_header_ascent_mm": 4,
+        "cover_gap_mm": 5,
     }
 
 

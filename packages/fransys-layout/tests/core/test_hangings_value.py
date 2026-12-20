@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import pytest
 
+from fransys_layout.core.clearance import KeepKind
 from fransys_layout.core.hangings import KEEP_KIND, Hanging, hanging_keep
 from fransys_layout.core.values import Box, PinRef
 
-FINE = ("tag", "arrow", "copy", "stub", "star", "lead", "flag", "anchor", "dot", "wire")
+FINE = ("tag", "arrow", "copy", "stub", "lead", "flag", "anchor", "dot", "wire")
 COARSE = {"lead": "lead", "anchor": "anchor", "dot": "dot", "wire": "wire"}
 
 
@@ -20,7 +21,7 @@ def test_every_fine_kind_maps_to_its_coarse_kind() -> None:
     assert set(KEEP_KIND) == set(FINE)
     for kind in FINE:
         keep = hanging_keep(_hanging(kind), (0, 0), "S1", None)
-        assert keep.kind == COARSE.get(kind, "marker"), kind
+        assert keep.kind == COARSE.get(kind, KeepKind.MARKER), kind
 
 
 def test_keep_box_is_shifted_to_the_pin_point_with_absolute_y() -> None:

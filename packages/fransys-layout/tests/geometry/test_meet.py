@@ -1,6 +1,7 @@
 """`geometry.meet`: closed and open meeting of spans, boxes and points (cleanup step 2, F1)."""
 
-from fransys_layout.geometry import Box, contains_point, meets
+from fransys_layout.core.values import Box
+from fransys_layout.geometry import contains_point, meets
 
 
 def test_open_a_leaves_out_exactly_the_named_end() -> None:
@@ -19,7 +20,7 @@ def test_open_a_leaves_out_exactly_the_named_end() -> None:
 
 def test_contains_point_is_closed() -> None:
     """A point on an edge or a corner is inside; one outside is not."""
-    box = Box(x=8, y=8, width=8, height=8)
+    box = Box(x=8, y=8, w=8, h=8)
     assert contains_point(box, 8, 8)
     assert contains_point(box, 16, 16)
     assert not contains_point(box, 17, 12)

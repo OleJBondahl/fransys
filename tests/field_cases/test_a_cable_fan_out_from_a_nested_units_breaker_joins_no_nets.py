@@ -1,5 +1,5 @@
 """Field case: a nested unit's breaker fans out to three eight-core cables whose cores share two nets on one page.
-The bug (v0.19.1): the build gave a DRAWING_SHORTS_NETS finding, 0 in v0.18.7 on the same model.
+The bug (v0.19.1): the build gave a DRAWING_SHORTS_NODES finding, 0 in v0.18.7 on the same model.
 Open: no deciding record is named; the test is a plain regression check."""
 # The real shape (R4908, R4913): one eight-core cable per valve from the cabinet, its power cores from the breaker poles.
 
@@ -58,8 +58,8 @@ def _skid(u: Any) -> _Open:
             c.core(8, cab.X1[i].outer, v.sw_2["8"])
             v.sw_1.plc(fr.DI, f"Pos {i}.1")
             v.sw_2.plc(fr.DI, f"Pos {i}.2")
-            fr.series(v.sw_1, c, cab.A1, wire=WIRE)
-            fr.series(v.sw_2, c, cab.A1, wire=WIRE)
+            fr.series(v.sw_1, c, getattr(cab.A1, f"di_{2 * i - 1}"), wire=WIRE)
+            fr.series(v.sw_2, c, getattr(cab.A1, f"di_{2 * i}"), wire=WIRE)
     return _Open()
 
 
@@ -75,7 +75,7 @@ def _findings() -> list[fr.Finding]:
 
 
 def test_the_fan_out_draws_every_connection_and_no_shorted_nets() -> None:
-    assert [f for f in _findings() if f.code in {"DRAWING_SHORTS_NETS", "CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "TEXT_HIDES_TEXT"}] == []
+    assert [f for f in _findings() if f.code in {"DRAWING_SHORTS_NODES", "CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "TEXT_HIDES_TEXT"}] == []
 
 
 def test_the_fan_out_build_has_no_error() -> None:

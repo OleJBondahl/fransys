@@ -8,11 +8,12 @@ A stub's `members` are the single stubs it opens to (O5). Reached through `deriv
 from dataclasses import replace
 from typing import NamedTuple, cast
 
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.layout import OverviewRef, OverviewRefKind
 from fransys_model.vocab.enums import ItemKind
-from fransys_model.vocab.tables import items, units
+from fransys_model.vocab.tables import units
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Item, Port, Unit
+lazy from fransys_model.vocab.core import Item, Terminal, Unit
 
 from .designation import location_node_designation, printed_designation
 from .drawing_text import stub_far_end
@@ -55,14 +56,14 @@ class RawStub(NamedTuple):
 
 def _far_unit(model: Model, unit: Id[Unit], far: Id[Item]) -> Id[Unit] | None:
     """The unit holding `far`, climbed to the one that is not `unit` or above it, else `None`."""
-    owner = items(model)[far].unit
+    owner = item_unit(model, far)
     if owner is None:
         return None
     outside = [one for one in unit_chain(model, owner) if one not in unit_chain(model, unit)]
     return outside[-1] if outside else None
 
 
-def _far_text(model: Model, unit: Id[Unit], far: Id[Item], ports: tuple[Id[Port] | None, Id[Port] | None]) -> tuple[str, str]:
+def _far_text(model: Model, unit: Id[Unit], far: Id[Item], ports: tuple[Id[Terminal] | None, Id[Terminal] | None]) -> tuple[str, str]:
     """The far end's name and port tails, relative to the innermost opened unit holding it."""
     shown = display_unit(model, far, unit)
     far_port, near_port = ports
@@ -261,5 +262,5 @@ def overview_stub_west(model: Model, unit: Id[Unit], end: OverviewRef) -> bool:
         return False
     if item_kind(model, end.item) is ItemKind.STRIP:
         return True
-    owner = items(model)[end.item].unit
+    owner = item_unit(model, end.item)
     return owner is not None and owner in unit_chain(model, unit)

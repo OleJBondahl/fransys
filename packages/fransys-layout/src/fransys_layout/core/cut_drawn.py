@@ -12,34 +12,27 @@ from .topology_elements import is_free_sided
 from .values import PinRef, RefKind, StandClass
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
-    from .flow_values import CutResult, Fan
+    from .flow_values import CutResult, Fan, FlowGraph
     from .sym_values import Sym
     from .values import Orientation, PlacementProblem, Ref
 
-__all__ = ("carried_pins", "cut_stands", "mating_stands", "stand_pins")
+__all__ = ("carried_pins", "column_joins", "cut_splits", "cut_stands", "stand_pins")
 
 
 type Pair = tuple[PinRef, PinRef]
 
 
-def mating_stands(problem: PlacementProblem) -> dict[PinRef, PinRef]:
-    """Each mated pin whose symbol has a mating port and whose conductor to its mate partner is a stub: that port.
-
-    The one home of "a stub naming the mate partner stands at the mating port"; a wire's tag stays on the wire side.
-    """
-    port = {PinRef(s.id, q.id): PinRef(s.id, q.mating) for s in problem.symbols for q in s.pins if q.mating}
-    far = set(problem.facts.far_ends)
-    return {a: port[a] for x, y in (*problem.facts.mates, *problem.facts.mated_out) for a, b in ((x, y), (y, x)) if a in port and (a, b) in far}
-
-
 def stand_pins(
-    far_ends: Collection[Pair], wired: tuple[Collection[Pair], Collection[Fan], Collection[PinRef]], symbols: Sequence[Sym]
+    far_ends: Collection[Pair],
+    wired: tuple[Collection[Pair], Collection[Fan], Collection[PinRef]],
+    symbols: Sequence[Sym],
+    sides: Collection[str] = VERTICAL,
 ) -> dict[PinRef, dict[Orientation, PinRef | None]]:
     """For each pin with a drawn and an undrawn conductor, the pin its marker stands at, by orientation.
 
-    `wired`: drawn pairs, fans, stub pins. Free-sided symbol: the first pin with no drawn conductor on a vertical side (R829); else none.
+    `wired`: drawn pairs, fans, stub pins. Free-sided symbol: the first pin with no drawn conductor on one of `sides` (R829, vertical); else none.
     A one-sided pin has none (None): its marker stands on a leg (ONE-SIDED-PIN).
     """
     pairs, fans, stubbed = wired
@@ -57,7 +50,7 @@ def stand_pins(
             if is_free_sided(sym)
             else []
         )
-        out[pin] = {o: next((PinRef(pin.sym, sym.pins[i].id) for i in free if view.pins[i].side in VERTICAL), None) for o, view in sym.views.items()}
+        out[pin] = {o: next((PinRef(pin.sym, sym.pins[i].id) for i in free if view.pins[i].side in sides), None) for o, view in sym.views.items()}
     return out
 
 
@@ -66,11 +59,27 @@ def cut_stands(problem: PlacementProblem, cut: CutResult) -> dict[PinRef, dict[O
     return stand_pins(problem.facts.far_ends, (cut.spec.drawn, cut.flow.fans, cut.spec.carried), problem.symbols)
 
 
-def carried_pins(refs: Sequence[Ref], ink: Collection[Pair], mated: Collection[PinRef]) -> frozenset[PinRef]:
+def carried_pins(refs: Sequence[Ref], ink: Collection[Pair]) -> frozenset[PinRef]:
     """The pins whose every conductor leaves by a stub standing at the pin (G06-WIRES): no trunk taps them.
 
     A stub names each undrawn conductor of its pin, so a pair of `ink` at the pin is the one that does not leave. The cut ledger
-    computes this once (`Account.carried`); the router reads it. A `mated` pin is never carried: its stub names the mate, its tap stays.
+    computes this once (`Account.carried`); the router reads it.
     """
-    inked = {p for pair in ink for p in pair} | set(mated)
+    inked = {p for pair in ink for p in pair}
     return frozenset(e.pin for r in refs if r.kind is RefKind.STUB for e in r.ends if e.stand is StandClass.PIN and e.pin and e.pin not in inked)
+
+
+def column_joins(flow: FlowGraph) -> list[frozenset[PinRef]]:
+    """The pins one column's join wire ties to its fan end, per net: a folded member's join (layout-0482)."""
+    found: list[frozenset[PinRef]] = []
+    for side in (s for col in flow.columns for s in (col.heads, col.feet)):
+        ends = [e for e in side if e.pin and e.kind in {"join", "fan"}]
+        found += [frozenset(e.pin for e in ends if e.net == net and e.pin) for net in dict.fromkeys(e.net for e in ends)]
+    return found
+
+
+def cut_splits(stands: Mapping[PinRef, Mapping[Orientation, PinRef | None]], cut: CutResult) -> dict[PinRef, bool]:
+    """Each mixed pin with no free side, off every fan: true where its wire turns one grid out (it is in a join) (REF-AT-SPLIT)."""
+    fanned = {a.pin for f in cut.flow.fans for a in (*f.drivers, *f.legs)}
+    turned = set().union(*column_joins(cut.flow))
+    return {pin: pin in turned for pin, at in stands.items() if pin not in fanned and not any(at.values())}

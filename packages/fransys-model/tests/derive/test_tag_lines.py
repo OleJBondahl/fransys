@@ -6,7 +6,7 @@ import pytest
 from plant import Plant
 
 from fransys_model.derive import printed_tag
-from fransys_model.derive.passes.numbering import number
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.vocab.enums import FunctionKind
 
 
@@ -16,7 +16,7 @@ def _resistor_tag(value: str) -> str:
     plant.records = [replace(r, value=value) if r.id == part_id else r for r in plant.records]
     item = plant.item("r", part=part_id)
     function = plant.function(item, "r", kind=FunctionKind.GENERIC)
-    model, _ = number(plant.model())
+    model, _ = assign(plant.model())
     return printed_tag(model, function)
 
 

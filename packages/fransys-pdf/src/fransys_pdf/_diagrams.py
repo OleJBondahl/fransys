@@ -9,7 +9,7 @@ from fransys_model.derive import (
     document_scope,
     document_unit,
     kind_sheet,
-    page_destination,
+    page_reference_text,
 )
 from fransys_model.derive.block_diagram import diagram_lines
 from fransys_model.derive.page_nav import outline_sheets
@@ -42,7 +42,7 @@ def diagram_source(
     for index, diagram in enumerate(found):
         if (svg := svgs.get(diagram_sheet_key(diagram))) is None:
             continue
-        entry = outline[page_destination(model, diagram)]
+        entry = outline[page_reference_text(model, diagram)]
         image = f'#image(bytes({literal(svg)}), format: "svg")'
         key = SheetKey(record.id, PageKind.BLOCK_DIAGRAM, index)
         back = page_background(model, record, sheets, key)

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fransys_layout.core import Box
 from fransys_layout.core import occupancy as occupancy_module
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.occupancy import Occupancy
 from fransys_layout.core.route import _mark_fixed
 from fransys_layout.core.route_astar import Leg, astar
@@ -19,8 +19,8 @@ from .route_fixtures import link_env
 
 STEP = 8
 ENV = link_env({"a": (8, 8, "E"), "b": (160, 8, "W")}, {})
-MARKER = Keep("", Box(64, 24, 16, 16), "marker", "a", "x", (64, 32))  # cells x 8..10, y 3..5
-OTHER = Keep("", Box(80, 24, 16, 16), "marker", "b", "y", (80, 32))  # cells x 10..12, y 3..5
+MARKER = Keep("", Box(64, 24, 16, 16), KeepKind.MARKER, "a", "x", (64, 32))  # cells x 8..10, y 3..5
+OTHER = Keep("", Box(80, 24, 16, 16), KeepKind.MARKER, "b", "y", (80, 32))  # cells x 10..12, y 3..5
 PORT = (8, 4)  # the marker's port cell, on the box's west edge
 
 

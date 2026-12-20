@@ -59,11 +59,16 @@ def _ends(env: PageEnv) -> dict[tuple[str, int, str], list[tuple[str, str]]]:
 
 
 def row_group_aligns(env: PageEnv) -> tuple[Align, ...]:
-    """Each row group, per page row, with its cells at one end of their columns level, head and foot apart."""
+    """Each row group, per page row, with its cells at one end of their columns level, head and foot apart.
+
+    A column of one cell stands at the head only: at the foot too it would level a taller column's head with its foot.
+    """
     found = _ends(env)
     out = []
     for g, row in sorted({(g, r) for g, r, _ in found}, key=lambda k: (natural_key(k[0]), k[1])):
-        lines = tuple(tuple((n, 0) for n, _ in line) for end in ("head", "foot") if len(line := found.get((g, row, end), [])) > 1)
+        head = found.get((g, row, "head"), [])
+        foot = [m for m in found.get((g, row, "foot"), []) if m not in head]
+        lines = tuple(tuple((n, 0) for n, _ in line) for line in (head, foot) if len(line) > 1)
         if lines:
             subject = f"{g}, row {row}"
             out.append(Align("row_group", subject, lines, _ROW_GROUP.format(subject)))

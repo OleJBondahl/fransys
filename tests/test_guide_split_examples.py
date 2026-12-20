@@ -10,7 +10,7 @@ def _sensors(*, series: bool, colour=BU):
     d = fr.design("demo_parts")
     with d.group("SENS", "Sensors"):
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
-        live = d.terminal_strip("X2", "DEMO-TB-2.5", 16, bridged=True, rail=True)
+        live = d.terminal_strip("X2", "DEMO-TB-2.5", 16, bridged=True, rail=fr.L_PLUS)
         zero = d.terminal_strip("X3", "DEMO-TB-2.5", 1)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         for n in range(16, 0, -1):

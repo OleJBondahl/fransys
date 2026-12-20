@@ -13,7 +13,6 @@ from .clearance import footprint_keeps
 from .flow_values import Lane
 from .geometry import (
     box_reach,
-    cell_anchor,
     cell_footprint,
     column_extent,
     pin_xy,
@@ -27,6 +26,7 @@ from .pack import cell_node
 from .pack_row import row_width
 from .place_align import strip_runs
 from .place_lanes import _hull, _marker_keeps, drawn_lane_ends, stand_of, taps_x
+from .place_room import origins
 from .place_span import solved_spans
 from .place_trunk import box_pin_x, held_room, trunk_node
 from .place_x import row_specs
@@ -67,14 +67,13 @@ def _placed_cell(env: PageEnv, cell: Cell, ox: int, oy: int) -> Placed:
 
 def _cells(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int]) -> dict[str, Placed]:
     """Every cell once: a symbol spanning lanes stands where its first lane puts it."""
+    origin = origins(env, x)
     out: dict[str, Placed] = {}
     for pc in env.pcs.values():
         for lane, cells in enumerate(pc.lanes):
             for i, cell in enumerate(cells):
                 if cell.sym not in out:
-                    ax, _ = cell_anchor(env.syms[cell.sym], cell)
-                    ox = x[col_node(pc.id)] + pc.offsets[lane] - ax
-                    out[cell.sym] = _placed_cell(env, cell, ox, y[cell_node(pc.id, lane, i)])
+                    out[cell.sym] = _placed_cell(env, cell, origin[cell.sym], y[cell_node(pc.id, lane, i)])
     return out
 
 
@@ -132,17 +131,26 @@ def _gaps(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int]) -> tuple[Gap
     return tuple(out)
 
 
-_Ctx = tuple["Sequence[Keep]", "Sequence[tuple[Fan, int, int, Taps]]", "Mapping[str, Placed]", "Mapping[str, int]", "Mapping[str, int]"]
+_Ctx = tuple[
+    "Sequence[Keep]",
+    "Sequence[tuple[Fan, int, int, Taps]]",
+    "Mapping[str, Placed]",
+    "Mapping[str, int]",
+    "Mapping[str, int]",
+    "dict[int, tuple[Keep, ...]]",
+]
 
 
 def _trunk(env: PageEnv, ctx: _Ctx, at: int, drop: int) -> Trunk | None:
-    """The trunk of the `at`th fan and row of `ctx` = (feet, tapped, placed, x, y), its arrow standing at or past the leg `drop` x."""
-    feet, tapped, placed, x, y = ctx
+    """The trunk of the `at`th fan and row of `ctx` = (feet, tapped, placed, x, y, arrows), its arrow at or past x `drop`, clear of `arrows`."""
+    feet, tapped, placed, x, y, arrows = ctx
     fan, r, ty, ts = tapped[at]
     if not (span := _hull([v for _, v, _ in ts])):
         return None
     others = [(f.id, t, c) for f, _, t, c in tapped if f is not fan]
-    lanes = drawn_lane_ends(env, x, fan, r, stand_of(env, (ty, _row_bounds(env, y, r)), feet, placed, others)._replace(drop=drop))
+    seen = (*feet, *(k for i, ks in arrows.items() if i != at for k in ks))
+    lanes = drawn_lane_ends(env, x, fan, r, stand_of(env, (ty, _row_bounds(env, y, r)), seen, placed, others)._replace(drop=drop))
+    arrows[at] = lanes.arrows
     x0, x1 = lanes.ends[0] if fan.lanes == 1 and lanes.ends[0] else span
     return Trunk(
         fan.id,
@@ -163,10 +171,9 @@ def _trunk(env: PageEnv, ctx: _Ctx, at: int, drop: int) -> Trunk | None:
 def _drops(env: PageEnv, trunks: Sequence[Trunk], feet: Sequence[Box]) -> dict[tuple[str, int], int]:
     """Per (fan, row) the x of its last placed leg drop: the legs placed first, as the router draws them (BUNDLE-LEGS)."""
     page, opts = env.plan.page, env.options
-    fans = {f.id: f for f in env.flow.fans}
     around = (feet, arrow_rows(env.refs, [env.plan], env.flow.fans), env.problem.area)
     out: dict[tuple[str, int], int] = {}
-    for (fan, row, _), line in leg_lines(trunks, fans, leg_rows(env.refs, page), leg_fit(opts, env.refs, page), around).items():
+    for (fan, row, _), line in leg_lines(trunks, env.fans, leg_rows(env.refs, page), leg_fit(opts, env.refs, page), around).items():
         out[fan, row] = max(out.get((fan, row), 0), line[1][0])
     return out
 
@@ -183,7 +190,7 @@ def _trunks(
     feet = (*(k for s, p in shown.items() for k in footprint_keeps((("", s),), p.footprint)), *marks)
     rows = range(len(env.plan.rows))
     tapped = [(f, r, y[n], taps_x(env, x, f, r, placed)) for f in env.flow.fans for r in rows if (n := trunk_node(f.id, r)) in y]
-    ctx = (feet, tapped, placed, x, y)
+    ctx = (feet, tapped, placed, x, y, {})
     out = [_trunk(env, ctx, i, 0) for i in range(len(tapped))]
     drops = _drops(env, [t for t in out if t], leg_feet(shown.values(), _hung(marks)))
     return tuple(t for i, t0 in enumerate(out) if (t := _stood(env, ctx, i, t0, drops.get((tapped[i][0].id, tapped[i][1]), 0))))

@@ -6,11 +6,10 @@ the layout and the pages that write produced, read back by number from the drawi
 
 from typing import TYPE_CHECKING
 
-from fransys_model.layout import Page, layout_of
+from fransys_model.layout import LinkMarker, Page, layout_of
 
 from .draw_layout import draw_set
-from .write import _ORIGIN, write_layout
-from .write_markers import link_markers
+from .write import write_layout
 from .write_pages import SetPlace, Written, drawing_set
 
 if TYPE_CHECKING:
@@ -18,14 +17,11 @@ if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout, PlacementProblem
     from fransys_layout.drawing import Drawing
     from fransys_model.kernel import Finding, Id, Model
-    from fransys_model.layout import LinkMarker
     from fransys_model.vocab import Unit
 
     from .placement_kit import SymbolKit
 
-__all__ = ["ORIGIN", "write_layout_drawn"]
-
-ORIGIN = _ORIGIN
+__all__ = ["write_layout_drawn"]
 
 
 def write_layout_drawn(  # noqa: PLR0913 - `write_layout`'s inputs [internal builder of a public call, kept by decision 0414, KI-044]
@@ -55,4 +51,7 @@ def write_layout_drawn(  # noqa: PLR0913 - `write_layout`'s inputs [internal bui
     owner = drawing_set(where)
     pages = {p.number: p for p in layout_of(laid, Page).values() if p.drawing_set == owner.id}
     written = Written(model, layout, problem, kit, library, pages, owner, unit)
-    return laid, found, draw_set(written), () if skipped else link_markers(written), skipped
+    markers = tuple(
+        m for m in layout_of(laid, LinkMarker).values() if m.page in {p.id for p in pages.values()}
+    )  # the records `write_layout` put into `laid`
+    return laid, found, draw_set(written), markers, skipped

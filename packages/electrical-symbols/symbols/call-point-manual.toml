@@ -1,0 +1,41 @@
+schema = 1
+name = "Manual call point"
+kind = "symbol"
+status = "unverified"
+# our own symbol, after the IEC 60617 conventions: the loop box of detector-loop-point with our sign of
+# a hand-operated element inside (a square, struck through); the loop comes in on top and goes on below
+reference = { standard = "IEC 60617", number = "call-point-manual" }
+
+ports = [
+  { id = "in_plus",   at = [-1, -3], dir = "N", description = "loop in, positive" },
+  { id = "in_minus",  at = [1, -3],  dir = "N", description = "loop in, negative" },
+  { id = "out_plus",  at = [-1, 3],  dir = "S", description = "loop out to the next device, positive" },
+  { id = "out_minus", at = [1, 3],   dir = "S", description = "loop out to the next device, negative" },
+]
+
+paths = [
+  { from = "in_plus", to = "in_minus", kind = "impedance" },
+]
+
+elements = [
+  { line = [[-1, -3], [-1, -2]] },
+  { line = [[1, -3], [1, -2]] },
+  { line = [[-1, 3], [-1, 2]] },
+  { line = [[1, 3], [1, 2]] },
+  { polyline = [[-2, -2], [2, -2], [2, 2], [-2, 2]], closed = true },
+  { polyline = [[-1, -1], [1, -1], [1, 1], [-1, 1]], closed = true },
+  { line = [[-1, 1], [1, -1]] },
+]
+
+lint_allow = [
+  { rule = "slot-overlap-body", reason = "the marking boxes are wide so a maker's terminal number reads outward from its pin (as transformer-box); the text boxes do not rotate, so in a turned orientation a box crosses the outline; the box is drawn upright" },
+  { rule = "through-missing", reason = "the loop pairs sit at x = -1 and x = 1: no path has its ports at (0, -a) N and (0, a) S, so no path can be the through path" },
+  { rule = "port-isolated", reason = "the out pair carries the loop on to the next device; whether the unit links it to the in pair, directly or through an isolator, is the maker's, so the symbol joins nothing" },
+]
+
+[slots]
+tag                 = { at = [-2.5, 0],      side = "W", box = [6, 1] }
+"marking.in_plus"   = { at = [-1.25, -2.75], side = "W", box = [3.5, 1] }
+"marking.in_minus"  = { at = [1.25, -2.75],  side = "E", box = [3.5, 1] }
+"marking.out_plus"  = { at = [-1.25, 2.75],  side = "W", box = [3.5, 1] }
+"marking.out_minus" = { at = [1.25, 2.75],   side = "E", box = [3.5, 1] }

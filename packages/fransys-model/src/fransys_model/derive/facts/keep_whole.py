@@ -3,11 +3,10 @@
 import dataclasses
 
 from fransys_model.derive.facts.children import children_index
-from fransys_model.derive.facts.unit_index import unit_index
+from fransys_model.derive.facts.unit_index import item_unit, unit_index
 from fransys_model.derive.facts.units import is_harness
 from fransys_model.derive.line_fact import line_conductors
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
-from fransys_model.vocab.tables import items
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item
 
@@ -30,8 +29,7 @@ def _item_boxes(model: Model) -> tuple[frozenset[Id[Item]], ...]:
 
 def _line_units(model: Model) -> tuple[frozenset[Id[Item]], ...]:
     """The members of each unit that holds a line owner, by `unit_index.items_of`."""
-    table = items(model)
-    held = {table[owner].unit for owner in line_conductors(model)}
+    held = {item_unit(model, owner) for owner in line_conductors(model)}
     members = unit_index(model).items_of
     return tuple(sorted((members[unit] for unit in held if unit is not None), key=sorted))
 

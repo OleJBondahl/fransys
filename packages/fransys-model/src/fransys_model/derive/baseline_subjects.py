@@ -6,8 +6,9 @@ renderer never parses a subject text to find the item, unit, conductor or functi
 
 from typing import Any
 
+from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.derive.facts.units import boundary, is_sole_unit_root, unit_own_roots
-from fransys_model.vocab.tables import conductors, functions, items, units
+from fransys_model.vocab.tables import conductors, functions, units
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Unit
 
@@ -15,7 +16,6 @@ from .baseline_designation import _cross_port_text, function_text, unit_designat
 from .baseline_diff_units import unit_subject_text
 from .baseline_listing import _listing_unit
 from .baseline_rules import CURRENT
-from .lone_cable import lone_cable
 from .report_scope import _conductor_unit
 from .unit_release import unit_release
 
@@ -24,11 +24,9 @@ Subjects = dict[tuple[str, str], "Id[Any]"]
 
 def _item_subjects(model: Model, unit: Id[Unit] | None, whole: str) -> Subjects:
     found: Subjects = {}
-    for item in items(model).values():
-        if item.unit != unit or lone_cable(model, item.id) is not None:
-            continue
-        text = "" if is_sole_unit_root(model, item.id) else unit_designation(model, unit, item.id)
-        found.setdefault(("items", text or whole), item.id)
+    for item in unit_index(model).own_items.get(unit, ()):
+        text = "" if is_sole_unit_root(model, item) else unit_designation(model, unit, item)
+        found.setdefault(("items", text or whole), item)
     return found
 
 

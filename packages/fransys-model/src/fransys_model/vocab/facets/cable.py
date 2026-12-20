@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from fransys_model.kernel import AuthoringKey, Id, Value, record, value
 from fransys_model.vocab.connectivity import Conductor
-from fransys_model.vocab.core import Item, Port
+from fransys_model.vocab.core import Item, Terminal
 from fransys_model.vocab.templates import Part
 
 
@@ -90,5 +90,5 @@ class OpenCoreFacet:
     key: AuthoringKey
     subject: Id[Item]
     index: int
-    at: Id[Port] | None
+    at: Id[Terminal] | None
     ext: frozendict[str, Value] = frozendict()

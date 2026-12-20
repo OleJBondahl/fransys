@@ -3,12 +3,15 @@
 Hand-built facts, no model. Each test names the probe that must make it fail.
 """
 
+from dataclasses import replace
+
 from cable_facts import block_facts
 
-from fransys_layout.engines.cable.place import ROW, place_block, place_tracks
+from fransys_layout.engines.cable.place import place_block, place_tracks
 from fransys_layout.geometry import WIRING_GRID
 
 G = WIRING_GRID
+ROW = 2 * G  # the house end row (`cable_end_row` 2)
 _STRAIGHT = [(0, 0), (0, 0), (0, 0)]
 
 
@@ -21,7 +24,7 @@ def _placed(facts, tracks):
 def _bands(block):
     top = next(e for e in block.ends if e.top)
     bottom = next(e for e in block.ends if not e.top)
-    return top, bottom, bottom.y - (block.boxes[0].box.y + block.boxes[0].box.height)
+    return top, bottom, bottom.y - (block.boxes[0].box.y + block.boxes[0].box.h)
 
 
 def test_one_track_is_the_block_with_a_2g_band_each_side():
@@ -33,7 +36,7 @@ def test_one_track_is_the_block_with_a_2g_band_each_side():
     assert (top.y, lower) == (ROW, 2 * G)
     assert place_block(block_facts(_STRAIGHT)) == _placed(block_facts(_STRAIGHT), 1)
     box = _placed(block_facts(_STRAIGHT), 1).boxes[0].box
-    assert bottom.y == 3 * ROW + box.height + 2 * G
+    assert bottom.y == 3 * ROW + box.h + 2 * G
 
 
 def test_only_the_lower_band_grows():
@@ -51,3 +54,14 @@ def test_only_the_lower_band_grows():
     for a, b in zip(one.wires, three.wires, strict=True):
         assert a.run_a == b.run_a  # the upper run is the same
         assert b.run_b[0].y - a.run_b[0].y == 2 * G  # the lower run's foot moved down
+
+
+def test_the_end_row_and_the_least_box_come_from_the_facts():
+    """The end row sets the end box's height and the box's y; the least box height floors the box.
+
+    Probe: `end_row` or `box_least` ignored by the placer.
+    """
+    wide = replace(block_facts(_STRAIGHT), end_row=3, box_least=14)
+    block = _placed(wide, 1)
+    top, _, _ = _bands(block)
+    assert (top.y, top.height, block.boxes[0].box.y, block.boxes[0].box.h) == (3 * G, 3 * G, 9 * G, 14 * G)

@@ -18,6 +18,7 @@ from .harness import cable_list_rows
 from .report_scope import unit_strips
 from .rows_document_row import document_row
 from .rows_ring_out import RingOutKind, RingOutRow, RingOutWords
+from .texts.core_text import quantity_text
 from .title_block import document_facts
 from .wire_ends import ordered_wire_ends
 from .wire_list import wire_rows
@@ -105,7 +106,7 @@ def _wire_joins(model: Model, document: Id[Document], places: Mapping[tuple[Id[C
                 to=row.to,
                 label=row.ends,
                 colour=row.colour,
-                cross_section=str(row.cross_section_mm2),
+                cross_section=quantity_text(row.cross_section_mm2),
                 drawing=places.get((row.conductor, render_id(first)), ""),
             )
         )

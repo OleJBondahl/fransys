@@ -10,7 +10,7 @@ from fransys_model.vocab import Item as ModelItem
 from ._keys import scoped
 from ._origin import caller_origin
 from .errors import AuthorError
-from .handles import Port, _Recorder, as_port
+from .handles import Terminal, _Recorder, as_port
 
 
 @dataclass(slots=True)
@@ -22,7 +22,7 @@ class Cable:
     key: AuthoringKey
     _core_colours: tuple[str, ...]
 
-    def core(self, index: int, a: Port, b: Port) -> None:
+    def core(self, index: int, a: Terminal, b: Terminal) -> None:
         """Core `index` of this cable, between `a` and `b`; its colour is the part's.
 
         Raises `AuthorError` when `index` is not one of this cable's cores.
@@ -51,7 +51,7 @@ class Cable:
         )
         self._recorder._add(facet, origin)
 
-    def open_core(self, index: int, at: Port | None = None) -> None:
+    def open_core(self, index: int, at: Terminal | None = None) -> None:
         """Core `index` of this cable with one end or none: a spare, or a screen earthed at `at`.
 
         Raises `AuthorError` when `index` is not one of this cable's cores.

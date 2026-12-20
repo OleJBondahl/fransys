@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Set as AbstractSet
 
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Function, Port
+    from fransys_model.vocab import Function, Terminal
 
 __all__ = ["box_picks", "named_picks"]
 
@@ -49,7 +49,7 @@ def box_picks(
     model: Model,
     boxed: Iterable[Function],
     channels: AbstractSet[Id[Function]],
-    wired: AbstractSet[Id[Port]],
+    wired: AbstractSet[Id[Terminal]],
 ) -> dict[Id[Function], Pick]:
     """One generic-box pick per item box (on its lead) and per lone boxed function.
 
@@ -73,7 +73,7 @@ def box_picks(
 
 
 def named_picks(
-    model: Model, table: Mapping[Id[Function], Function], kit: dict[Id[Function], Pick], wired: AbstractSet[Id[Port]]
+    model: Model, table: Mapping[Id[Function], Function], kit: dict[Id[Function], Pick], wired: AbstractSet[Id[Terminal]]
 ) -> dict[Id[Function], Pick]:
     """`kit` with each item whose functions all name one symbol on distinct ports drawn as one view on its lead (stages D5, the PSU)."""
     candidates = [

@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from fransys_author.surface.design import Design
 
 
-def _pins(design: Design, mpn: str) -> tuple[str, ...]:
+def _pins(design: Design, mpn: str | tuple[str, str]) -> tuple[str, ...]:
     """The pin names of the connector functions of housing `mpn`; a refusal when it has none."""
     catalogue = design._engine._design._catalogue
     bundle = catalogue.bundle(catalogue.find(mpn))
@@ -26,7 +26,7 @@ def _pins(design: Design, mpn: str) -> tuple[str, ...]:
     return pins
 
 
-def validate(design: Design, mpn: str, contacts: str | Mapping[str, str] | None) -> None:
+def validate(design: Design, mpn: str | tuple[str, str], contacts: str | Mapping[str, str] | None) -> None:
     """Refuse `contacts` that the housing `mpn` cannot take, before the device is made."""
     if contacts is None:
         return

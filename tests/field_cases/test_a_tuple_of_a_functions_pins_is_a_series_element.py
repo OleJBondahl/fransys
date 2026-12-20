@@ -1,6 +1,6 @@
 """Field case: a sensor function of four pins, pin 3 unused, wired to a terminal strip through a three-core cable.
 The bug: a tuple in a series held fixed terminals only, and a whole function took all four pins, so each core needed a `d.detail.wire`.
-Fixed by author-0055 (API-FRICTION-2 C4), a tuple of pins is an element whose pins pair in order; `Fn.pins` gives them, typed."""
+Fixed by author-0055 (API-FRICTION-2 C4), a tuple of pins is an element whose pins pair in order; `Fn.terminals` gives them, typed."""
 
 from functools import partial
 from typing import Any
@@ -37,7 +37,7 @@ def test_a_tuple_of_pins_pairs_with_a_strip_in_order() -> None:
 
 def test_fn_pins_gives_the_pins_typed_in_order() -> None:
     _, _, s1 = _sensor()
-    assert [pin.name for pin in s1.x1.pins] == ["1", "2", "3", "4"]
+    assert [pin.name for pin in s1.x1.terminals] == ["1", "2", "3", "4"]
 
 
 def test_a_pin_repeated_in_a_tuple_names_the_pin() -> None:

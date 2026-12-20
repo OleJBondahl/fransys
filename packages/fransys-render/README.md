@@ -10,4 +10,4 @@ Output contract: pure function of its input returning str or a mapping of str. N
 - `bridge_pieces()` draws the two bridge mark drawings for pdf.
 - `FINDING_CODES` lists the codes this package emits.
 
-Deleted by DEL-4 (render-0028): the old page drawer `pages` and the modules only it reached. Those modules are outlines, symbols group, routes, junctions, labels, markers, fan-outs, harness boxes, leads, tints and drawn shorts. The `DRAWING_SHORTS_NETS`, `UNKNOWN_SYMBOL_KEY` and `LIBRARY_VERSION_MISMATCH` checks go with them. Their history is in decisions render-0001 to render-0026.
+Deleted by DEL-4 (render-0028): the old page drawer `pages` and the modules only it reached. Those modules are outlines, symbols group, routes, junctions, labels, markers, fan-outs, harness boxes, leads, tints and drawn shorts. The `DRAWING_SHORTS_NODES`, `UNKNOWN_SYMBOL_KEY` and `LIBRARY_VERSION_MISMATCH` checks go with them. Their history is in decisions render-0001 to render-0026.

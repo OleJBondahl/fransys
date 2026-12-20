@@ -14,7 +14,9 @@ from _model_build_cover import cabinet_document
 from electrical_symbols import G_PER_MODULE, LIBRARY, MARKER_TURN_FACING
 from fransys_layout.core import Box as CoreBox
 from fransys_layout.core import through
-from fransys_layout.geometry import Box, overlaps, text_width_g
+from fransys_layout.core.geometry import overlaps
+from fransys_layout.core.values import Box
+from fransys_layout.geometry import text_width_g
 from fransys_layout.symbols import text_room_on
 from fransys_model.layout import sheet_format_of
 
@@ -30,7 +32,7 @@ def _box(marker: DrawnSymbol, text_height: int) -> Box:
     """The box as drawn: one module out of the port along its facing, as wide as its longest text."""
     width = max(text_width_g(text, height=text_height) for text in ref_texts(marker))
     out = marker.y - G_PER_MODULE - text_height if marker.orient == MARKER_TURN_FACING["N"] else marker.y + G_PER_MODULE
-    return Box(x=marker.x - width // 2, y=out, width=width, height=text_height)
+    return Box(x=marker.x - width // 2, y=out, w=width, h=text_height)
 
 
 def _stubs(built: fr.BuildResult) -> list[tuple[Any, Box]]:
@@ -71,7 +73,7 @@ def test_no_line_runs_through_a_stub_box(built: fr.BuildResult) -> None:
         for stub_page, box in stubs
         if stub_page == page
         for a, b in pairwise(line.points)
-        if through(a, b, CoreBox(box.x, box.y, box.width, box.height), (), ())
+        if through(a, b, CoreBox(box.x, box.y, box.w, box.h), (), ())
     ]
     assert hits == []
 

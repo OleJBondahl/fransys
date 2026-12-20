@@ -13,16 +13,15 @@ import pytest
 from options_fixtures import core_options
 from turn_fixtures import refit
 
-from fransys_layout.core import Box, Facts, Hints, Options, PlacementProblem, order_blocks
+from fransys_layout.core import Box, Facts, Hints, Options, PlacementProblem
 from fransys_layout.core.cut_costs import column_items
 from fransys_layout.core.cut_pack import left_pack
 
 from .cut_fixtures import AREA, box_sym, chain, elem, net
 from .cut_oracle import window_misses
-from .pipeline_fixtures import blocks_of, flow_of
+from .pipeline_fixtures import flow_of, ordered_of
 
 OPTIONS = core_options()
-PAGE_H = AREA.h - 2 * OPTIONS.margin.h
 
 
 def staggered(sym_id: str, body: int, text: int, group: str) -> object:
@@ -87,7 +86,7 @@ def unit_of(case: str, options: Options = OPTIONS):
         facts=Facts(far_ends=()),
     )
     flow = flow_of(prob, options)
-    unit = order_blocks(blocks_of(prob, options), flow, options)[0]
+    unit = ordered_of(prob, options)[0]
     return prob, flow, unit
 
 

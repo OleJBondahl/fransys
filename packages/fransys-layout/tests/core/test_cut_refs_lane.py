@@ -76,12 +76,6 @@ def test_lanes_that_split_the_end_pages_between_them_raise_naming_the_fan() -> N
         references(cut, plan, page, frozenset(), {"f:x": (x, y)})
 
 
-def test_a_reference_carries_the_cut_that_planned_it() -> None:
-    """R550: Marker.ref comes from Ref.cut, so two cuts of one fan are two references."""
-    refs = references(_cut(), PLAN, PAGE, frozenset(), {"f:x": (A,)})
-    assert [r.cut for r in refs if r.kind is RefKind.ARROW] == [1]
-
-
 def test_an_arrow_end_lists_the_pin_of_each_other_crossing_lane_on_its_page_in_also() -> None:
     """R1682: the one marker stands for every crossing lane, so its end names their pins."""
     ends = lane_ends("f:x", (A, B), ((1, "c1"), (2, "c2")), PAGE, {0: 0, 1: 0, 2: 0, 3: 0})
@@ -151,11 +145,11 @@ _FAN, _NONE = frozenset({"f:x"}), frozenset()
     ("lanes", "copy", "arrows"),
     [
         (("A0 A1 A2", "B0 B3 B4"), _FAN, []),
-        (("A0 A1 A2", "B0 B3 B4"), _NONE, [(0, ("A0", "A1")), (2, ("B3", "B3"))]),
-        (("B0 B3",), _NONE, [(2, ("B0", "B3"))]),  # valve, lamp 15+19
+        (("A0 A1 A2", "B0 B3 B4"), _NONE, [("A0", "A1"), ("B3", "B3")]),
+        (("B0 B3",), _NONE, [("B0", "B3")]),  # valve, lamp 15+19
         (("B0 B3",), _FAN, []),
-        (("B2 B5",), _NONE, [(4, ("B2", "B5"))]),  # mcc
-        (("B0 B2 B3",), _FAN, [(2, ("B2", "B3"))]),
+        (("B2 B5",), _NONE, [("B2", "B5")]),  # mcc
+        (("B0 B2 B3",), _FAN, [("B2", "B3")]),
     ],
 )
 def test_a_copied_fan_has_no_arrow_whose_end_lies_on_another_page(lanes: tuple[str, ...], copy: frozenset[str], arrows: list[Any]) -> None:
@@ -166,7 +160,7 @@ def test_a_copied_fan_has_no_arrow_whose_end_lies_on_another_page(lanes: tuple[s
         bounds=[SimpleNamespace(fans=("f:x",), nets=()) for _ in range(5)], seq=[SimpleNamespace(column=f"c{i}") for i in range(6)]
     )
     refs = references(cut, plan, {0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 3}, copy, {"f:x": tuple(map(_lane, lanes))})
-    assert [(r.cut, tuple(e.pin.sym for e in r.ends if e.pin)) for r in refs if r.kind is RefKind.ARROW] == arrows
+    assert [tuple(e.pin.sym for e in r.ends if e.pin) for r in refs if r.kind is RefKind.ARROW] == arrows
 
 
 @pytest.mark.parametrize("first", ["row", "page"])

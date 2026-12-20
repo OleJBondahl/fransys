@@ -1,0 +1,118 @@
+{
+  "anchors": [],
+  "body_box": [
+    [
+      0,
+      -2
+    ],
+    [
+      0,
+      2
+    ]
+  ],
+  "elements": [
+    {
+      "line": [
+        [
+          0,
+          -2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    }
+  ],
+  "keepout_box": [
+    [
+      0,
+      -2
+    ],
+    [
+      0,
+      2
+    ]
+  ],
+  "kind": "symbol",
+  "lint_allow": [
+    {
+      "reason": "a box has no through path: its connections end at the box and none continues across it",
+      "rule": "through-missing"
+    },
+    {
+      "reason": "a box ends its connections at the box; no path of this symbol joins two of them",
+      "rule": "port-isolated"
+    },
+    {
+      "reason": "the box is made per call from these poles, and its tag slot comes from the frame (generic-box-frame.toml)",
+      "rule": "slot-missing"
+    }
+  ],
+  "name": "Generic box pole",
+  "nodes": [
+    {
+      "ports": [
+        "a"
+      ]
+    },
+    {
+      "ports": [
+        "b"
+      ]
+    }
+  ],
+  "paths": [],
+  "ports": [
+    {
+      "at": [
+        0,
+        -2
+      ],
+      "description": "",
+      "dir": "N",
+      "id": "a"
+    },
+    {
+      "at": [
+        0,
+        2
+      ],
+      "description": "",
+      "dir": "S",
+      "id": "b"
+    }
+  ],
+  "reference": {
+    "number": "generic-box-pole",
+    "standard": "IEC 60617"
+  },
+  "schema": 1,
+  "slots": {
+    "marking.a": {
+      "at": [
+        0.25,
+        -1.25
+      ],
+      "box": [
+        0.125,
+        1
+      ],
+      "side": "E"
+    },
+    "marking.b": {
+      "at": [
+        0.25,
+        1.25
+      ],
+      "box": [
+        0.125,
+        1
+      ],
+      "side": "E"
+    }
+  },
+  "status": "unverified"
+}

@@ -9,6 +9,7 @@ from options_fixtures import core_options
 
 from fransys_layout.core.blocks import assign_blocks
 from fransys_layout.core.blocks_members import column_group
+from fransys_layout.core.cut_measured import block_widths
 from fransys_layout.core.flow_values import Attach, BlockList, Cell, FlowGraph, Lane
 from fransys_layout.core.hang_build import stack_extra
 from fransys_layout.core.hang_levels import FLAGS
@@ -110,7 +111,6 @@ def test_a_card_keeps_its_columns_in_pin_order_and_its_edges() -> None:
     card = flat(lists)[0]
     assert card.columns == tuple(f"c{i}" for i in range(1, 17))
     assert dict(card.pin_edges) == {f"p{i}": "N" if i <= 8 else "S" for i in range(1, 17)}
-    assert card.width_est == 822
     assert lists[0].findings == ()
 
 
@@ -120,7 +120,6 @@ def test_card_overfull_spilled_columns_become_free_blocks_with_a_finding() -> No
     blocks = by_anchor(lists)
     spilled = {"c18", "c19", "c20", "c38", "c39", "c40"}
     assert set(blocks["A1"].columns) == {f"c{i}" for i in range(1, 41)} - spilled
-    assert blocks["A1"].width_est == 1272  # 1248 + 24 where a free pin stands past its neighbour column (PORT-LINE)
     assert len(blocks) == 1 + len(spilled)
     for c in spilled:
         free = blocks[c]
@@ -128,21 +127,14 @@ def test_card_overfull_spilled_columns_become_free_blocks_with_a_finding() -> No
     assert [(f.code, f.subject) for f in lists[0].findings] == [("CARD_OVERFULL", "A1")]
 
 
-def test_width_est_is_the_row_width_of_the_blocks_own_row() -> None:
+def test_a_blocks_width_is_the_row_width_of_its_current_columns() -> None:
     syms, cols = loose("A", "A", "A")
-    lists = build(syms, cols, [fan("f1", "c1", "c2", "c3")])
-    block = flat(lists)[0]
-    flow_cols = tuple(cols)
-
-    flow = FlowGraph(flow_cols, (), (), (), ())
-    row = one_row(
-        block.columns,
-        (block,),
-        flow,
-        problem_of(syms),
-        core_options(),
-    )
-    assert block.width_est == row_width(row) > 0
+    block = flat(build(syms, cols, [fan("f1", "c1", "c2", "c3")]))[0]
+    flow, problem, options = FlowGraph(tuple(cols), (), (), (), ()), problem_of(syms), core_options()
+    whole = block_widths([block], flow, problem, options, {})[block.id]
+    assert whole == row_width(one_row(block.columns, (block,), flow, problem, options)) > 0
+    cut = replace(block, columns=block.columns[:1])
+    assert block_widths([cut], flow, problem, options, {})[block.id] < whole
 
 
 def test_estimates_height_and_keep_whole() -> None:

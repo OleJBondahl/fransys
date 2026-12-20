@@ -6,7 +6,8 @@ is the one test of what the engine draws; `facts.py` reads the widths and flags.
 
 from fransys_layout.engines.cable.read.facts import block_facts
 from fransys_model.derive.cable_drawing import block_drawn, cable_block_key, drawn_blocks
-lazy from fransys_layout.engines.cable.values import BlockFacts, PlacedBlock
+lazy from fransys_layout.engines.cable.read.values import BlockFacts
+lazy from fransys_layout.engines.cable.values import PlacedBlock
 lazy from fransys_layout.symbols import SymbolLibrary
 lazy from fransys_model.kernel import Model
 

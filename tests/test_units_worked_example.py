@@ -22,7 +22,6 @@ from root_library import freeze
 from fransys_model.checks.units import (
     BOUNDARY_NOT_IN_UNIT,
     BOUNDARY_UNCONNECTED,
-    MATE_PORT_MISMATCH,
     UNIT_BOUNDARY_BYPASSED,
     UNUSED_POINT_WIRED,
 )
@@ -34,8 +33,7 @@ from fransys_model.derive import (
     units,
 )
 from fransys_model.derive.designation_label import own_designation_or_none
-from fransys_model.derive.passes.numbering import PRODUCT_DESIGNATION_DUPLICATE, REFERENCE_DESIGNATION_DUPLICATE
-from fransys_model.derive.passes.numbering import number as number_pass
+from fransys_model.derive.passes.numbering import PRODUCT_DESIGNATION_DUPLICATE, REFERENCE_DESIGNATION_DUPLICATE, assign
 from fransys_model.kernel import Origin, evolve, merge
 from fransys_model.layout import (
     DrawingSet,
@@ -45,7 +43,7 @@ from fransys_model.layout import layout_of as layout_of_model
 from fransys_model.vocab.tables import boundaries
 from fransys_model.vocab.tables import functions as functions_of
 from fransys_model.vocab.tables import items as items_of
-from fransys_model.vocab.tables import ports as ports_of
+from fransys_model.vocab.tables import terminals as ports_of
 from fransys_model.vocab.tables import units as units_table
 
 _PROJECT: dict[str, Any] = {
@@ -72,7 +70,7 @@ def io_board(s, *, mark_boundary=True, tag=None):
     wire = u.wiring(colour="BU", cross_section="0.5")
     wire(x1["1"], k1.fn("coil")["A1"])
     wire(x1["2"], k1.fn("coil")["A2"])
-    u.net("internal", k1.fn("co_1")["11"], k1.fn("co_2")["21"])
+    u.node("internal", k1.fn("co_1")["11"], k1.fn("co_2")["21"])
     if mark_boundary:
         u.boundary(x1)
     return x1, u
@@ -206,7 +204,7 @@ def test_numbering_without_unit_in_the_sibling_group_diverges_on_the_second_boar
     d, _, _ = _system_design(parts)
     model = freeze(merge(parts, d.draft()))
 
-    correct, _ = number_pass(model)
+    correct, _ = assign(model)
     correct_by_key = _designations_by_stripped_key(correct, prefix="pump1")
     correct_by_key_2 = _designations_by_stripped_key(correct, prefix="pump2")
     assert correct_by_key[("io", "board")] == "U1"
@@ -220,7 +218,7 @@ def test_numbering_without_unit_in_the_sibling_group_diverges_on_the_second_boar
         remove=[item.id for item in stripped_items],
         origin=Origin(file="<can-fail probe>", line=1, note="can-fail probe"),
     )
-    broken, _ = number_pass(stripped_model)
+    broken, _ = assign(stripped_model)
     broken_by_key_1 = _designations_by_stripped_key(broken, prefix="pump1")
     broken_by_key_2 = _designations_by_stripped_key(broken, prefix="pump2")
     assert broken_by_key_1[("io", "board")] == "U1"
@@ -231,7 +229,6 @@ def test_numbering_without_unit_in_the_sibling_group_diverges_on_the_second_boar
 
 _OTHER_U5_CODES = (
     UNIT_BOUNDARY_BYPASSED,
-    MATE_PORT_MISMATCH,
     UNUSED_POINT_WIRED,
     BOUNDARY_NOT_IN_UNIT,
 )

@@ -1,14 +1,16 @@
-"""`syms_of`: the `Sym` of each picked function, its row, table, box, stand, unit and errors."""
+"""`syms_of`: the `Sym` of each picked function, its row, box, stand, unit and errors."""
 
 import dataclasses
 
 import pytest
+from conventions_fixtures import house
 from fransys_el.placement_kit import ProblemError
 from fransys_el.placement_syms import syms_of
 from placement_fixtures import leads, sid
 lazy from fransys_el.placement_env import Env
 
-from fransys_layout.core import Box, PinRef, Sym
+from electrical_symbols import LIBRARY
+from fransys_layout.core import PinRef, Sym
 from fransys_model.derive import stands
 from fransys_model.derive.order import functions_in_order
 lazy from fransys_model.kernel import Id
@@ -25,6 +27,13 @@ def _lead(env: Env, key: str) -> Id[Function]:
     return next(f for f, pick in leads(env.kit).items() if pick.key == key)
 
 
+def test_the_library_body_text_is_the_house_text_room() -> None:
+    """The layer measures at `Conventions.text_height` G; that is the library's `body`."""
+    grid, font = LIBRARY.grid, LIBRARY.font
+    assert font is not None
+    assert font.heights["body"] / grid.module_mm * grid.divisions_per_module == house().text_height
+
+
 def test_strip_terminals_share_a_row_group(planted: tuple[Env, tuple[Sym, ...]]) -> None:
     """Each wired terminal has its strip's row group and a row footprint; a spare is no symbol."""
     env, syms = planted
@@ -37,16 +46,6 @@ def test_strip_terminals_share_a_row_group(planted: tuple[Env, tuple[Sym, ...]])
     coil = _sym(syms, sid(env.model, "K1.coil"))
     assert coil.row_group is None
     assert coil.row_footprint is None
-
-
-def test_coil_has_a_contact_table(planted: tuple[Env, tuple[Sym, ...]]) -> None:
-    """A relay coil and an actuated group's lead switch have a contact table; a sensor has none."""
-    env, _ = planted
-    tables: dict[str, Box] = {}
-    syms_of(env, tables)
-    assert sid(env.model, "K1.coil") in tables
-    assert sid(env.model, "S1.sw") in tables
-    assert sid(env.model, "B1.sig") not in tables
 
 
 def test_generic_box_sensor_has_a_box_spec(planted: tuple[Env, tuple[Sym, ...]]) -> None:

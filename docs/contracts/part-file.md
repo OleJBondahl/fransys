@@ -5,13 +5,12 @@ This is version 1.
 
 ## Purpose and audience
 
-This contract is for someone writing a part library without reading Fransys's source. A part
-library is a Python data package of TOML files and no code. This document is enough to write one that
-`fransys_parts.load` and `fransys_parts.lint` accept.
+This contract lets someone write a part library, a Python data package of TOML files, without reading
+Fransys's source. `fransys_parts.load` and `fransys_parts.lint` then accept it.
 
 ## Library layout
 
-```
+```text title="Layout"
 <library-package>/
   __init__.py
   library.toml
@@ -22,13 +21,11 @@ library is a Python data package of TOML files and no code. This document is eno
     ...
 ```
 
-- `__init__.py` carries a one-line docstring and no code: it only makes the directory importable
-  by `load(package)`.
+- `__init__.py` has a one-line docstring and no code; it makes the directory importable.
 - `library.toml` sits at the package root and describes the library as a whole.
-- Every part lives in its own file under `parts/`. The loader ignores the filename; a lowercased,
-  hyphenated MPN or short description is expected.
-- TOML is read with stdlib `tomllib` and `parse_float=Decimal`. No other file format is
-  accepted.
+- Every part lives in its own file under `parts/`. The loader ignores the filename; use a lowercased,
+  hyphenated MPN.
+- TOML is read with stdlib `tomllib` and `parse_float=Decimal`; no other format is accepted.
 
 ## `library.toml` fields
 
@@ -44,9 +41,8 @@ library is a Python data package of TOML files and no code. This document is eno
 Every part file carries `schema = 2` at the top, then the tables below. Fields named here match
 the model's records (the core kinds and the facets); a field not listed there is out of contract.
 
-Any field below typed as "a `<Name>` value" takes the string value of a member of that enum in
-`fransys_model.vocab.enums`. That module is the authority: the allowed-values lists in this
-contract are copied from it and can go stale, the module cannot.
+A field typed "a `<Name>` value" takes the string value of a member of that enum in
+`fransys_model.vocab.enums`. That module is the authority; the lists here are copies.
 
 ### `[part]`
 
@@ -54,13 +50,13 @@ One per file. Maps to the model's `Part`.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `mpn` | string | Manufacturer part number. The only home of this fact once loaded |
+| `mpn` | string | The only home of this fact once loaded; optional with `manufacturer` |
 | `manufacturer` | string | |
 | `description` | string | |
-| `category` | string | A `PartCategory` value: `"electromechanical"`, `"protection"`, `"terminal"`, `"cable"`, `"connector"`, `"plc_module"`, `"board"`, `"generic"` |
+| `category` | string | A `PartCategory` value |
 | `class_code` | string | 1 to 3 uppercase letters, IEC 81346-2:2019, seeding numbering (`"K"`, `"QA"`, `"X"`). The first letter is one of `B C E F G H J K M N P Q R S T U W X`; A, I and O are forbidden and D, L, V, Y and Z reserved (parts lint) |
 | `catalogue_description` | string | Optional. The maker's catalogue wording, apart from `description` (BOM text). The Wago export writes it as the module's `Description`; without it, `description` (WAGO-CDP, R1821) |
-| `operated_by` | string | Optional. An `OperatedBy` value, what operates the part's contacts as sold: `"push"`, `"mushroom"`, `"turn"`, `"position"` (parts-0020). A head sold apart from its blocks states it and has no function; its blocks join it with `parent=` |
+| `operated_by` | string | Optional. An `OperatedBy` value, what operates the part's contacts as sold (parts-0020). A head sold apart from its blocks states it and has no function; its blocks join it with `parent=` |
 
 ### `[[function]]`
 
@@ -71,7 +67,7 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 | Field | Type | Meaning |
 |---|---|---|
 | `name` | string | Function name, stamped onto every instance |
-| `kind` | string | A `FunctionKind` value: `"coil"`, `"contact_make"`, `"contact_break"`, `"contact_changeover"`, `"protection"`, `"switch"`, `"terminal"`, `"connector"`, `"plc_channel"`, `"supply"`, `"load"`, `"sensor"`, `"signal"`, `"actuator"`, `"generic"` |
+| `kind` | string | A `FunctionKind` value |
 | `symbol` | string | Optional. Symbol key: a lowercase, hyphenated slug naming a symbol in `electrical-symbols`. A function with no `symbol` gets no authored `layout.symbol_choice`, and the layout engine's rules by kind apply |
 | `energy` | string | Optional, on a supply or load function only: `"in"` or `"out"`. Default: load in, supply out. Any other kind fails lint (`ENERGY_ON_NON_POWER`) |
 | `potential` | string | `"PE"` on a PE terminal; `role = "pe"` there fails lint (`PE_ROLE_ON_TERMINAL`) |
@@ -84,11 +80,11 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 |---|---|---|
 | `name` | string | The part's own terminal marking (`"13"`, `"A1"`). Unique within the part, except pins of connectors that print a label. Name a terminal as the device prints it (`IN1+`, `OUT-`); where printed names repeat on the part, by its function, numbered (`L`, `N`, `PE`, `24V1`, `GND1`, `S24V`, `F24V1`) (owner 2026-09-26, parts-0005) |
 | `role` | string | A pin's boundary and pin role in one word: `"generic"`, `"internal"`, `"external"`, `"pe"`, or a throw role `"common"`, `"break"` (closed at rest), `"make"` (closed when operated). Every port of a `contact_changeover` function takes a throw role, whatever its pin name (`CHANGEOVER_ROLE`, decisions model-0091, parts-0007) |
-| `symbol_port` | string | Optional. The role-named port of `symbol` this port maps to, e.g. `"in"`, `"out"`. A port with no `symbol_port` keeps its own name. A `symbol_port` on a function with no `symbol` is a lint error (`SYMBOL_PORT_WITHOUT_SYMBOL`). A `contact_changeover` port takes none: the drawing binds a changeover by its throw roles (`CHANGEOVER_SYMBOL_PORT`). A `connector` pin binds `in`, the wire side of its symbol: `out` stands at the mating face beside `mate` (`CONNECTOR_PIN_NOT_ON_WIRE_SIDE`) |
+| `symbol_port` | string | Optional. The role-named port of `symbol` this port maps to, e.g. `"in"`, `"out"`. A port with no `symbol_port` keeps its own name. A `symbol_port` on a function with no `symbol` is a lint error (`SYMBOL_TERMINAL_WITHOUT_SYMBOL`). A `contact_changeover` port takes none: the drawing binds a changeover by its throw roles (`CHANGEOVER_SYMBOL_TERMINAL`). A `connector` pin binds `in`, the wire side of its symbol: `out` stands at the mating face beside `mate` (`CONNECTOR_TERMINAL_NOT_ON_WIRE_SIDE`) |
 | `marking` | string | Optional. What a drawing prints on this pin, when it differs from `name`. Omit it to print `name`; write `""` to print nothing |
 | `side` | string | Optional: `"line"` or `"load"`; else the marking fills it (parts-0010). A two-port function that a series passes through needs it when its marking gives no side |
 | `conductor` | string | Optional: `"L1"`, `"L2"`, `"L3"`, `"N"`, `"L+"`, `"L-"`, `"M"`; not `"PE"` (use `role = "pe"`), filled likewise |
-| `source_row` | string | Optional. The wiring row a wire on this pin takes, a `WiringRow` value: `"DC_SUPPLY"`, `"DC_GROUND"`, `"DC_CONTROL"`, `"DC_SIGNAL"`, `"AC_L1"`, `"AC_L2"`, `"AC_L3"`, `"AC_N"`, `"AC_CONTROL"`. Omit it to let the build resolve the row from the pin's net (model-0260); a `wire=` row map overrides it |
+| `source_row` | string | Optional. The wiring row a wire on this pin takes, a `WiringRow` value. Omit it to let the build resolve the row from the pin's net (model-0260); a `wire=` row map overrides it |
 | `joins` | string | Optional. `"<function>.<port>"`: a connector header pin that joins a port of another function of the same part, with no conductor. See `part-file-connectors.md` (parts-0017) |
 
 `links` entries:
@@ -97,8 +93,12 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 |---|---|---|
 | `a` | string | A `name` from this function's `ports` |
 | `b` | string | A `name` from this function's `ports` |
-| `kind` | string | A `LinkKind` value: `"conductive"`, `"switched"` or `"protective"` |
+| `kind` | string | A `LinkKind` value |
 | `rest` | string | Optional, `switched` only: `"open"` or `"closed"` |
+
+The top-level `links` (before the first table) joins ports of two different functions of one part: `links = [{ a = "<function>.<port>", b = "<function>.<port>", kind = "conductive" }]`. Its `kind` is `conductive` only; a `switched` path is a contact inside one function, so it is written there. The link belongs to the function of `a`, its record key is that function, port, the other function and its port, and its origin is the authored line. It reuses `LINK_TERMINAL_UNKNOWN`, `LINK_SELF` and `LINK_DUPLICATE`; a function name holding a "." is `FIELD_TYPE`.
+
+A two-port `terminal` needs a `conductive` or `protective` link (`TERMINAL_BLOCK_WITHOUT_LINK`); `switched` is refused (`TERMINAL_BLOCK_LINK_SWITCHED`).
 
 A `protective` link is a fuse or breaker, closed in service. It ends the physical net but not the
 supply rail (decision model-0122). An overload's main path is `conductive`.
@@ -131,8 +131,7 @@ At most one per file. Maps to the model's `footprint` facet (subject: `Part`).
 | `library` | string | A KiCad footprint library name |
 | `name` | string | The footprint's name within that library |
 
-Written into the KiCad netlist as `library:name` (design section 7). `fransys_kicad` writes
-this reference; it does not read the footprint itself.
+`fransys_kicad` writes it into the KiCad netlist as `library:name` (design section 7) and does not read the footprint.
 
 ### `[cable_product]`
 
@@ -150,7 +149,7 @@ At most one per file. Maps to the model's `cable_product` facet (subject: `Part`
 
 ### `[function.block]`
 
-Schema 1 called this table `[function.protection]`. A `protection` function names its device in `type`: `"fuse"`, `"mcb"`, `"motor_breaker"`,
+Schema 1 called it `[function.protection]`. A `protection` function names its device in `type`: `"fuse"`, `"mcb"`, `"motor_breaker"`,
 `"overload"` or `"rcd"`. The loader writes it to `FunctionTemplate.protection_type`, null when absent.
 Lint: `PROTECTION_WITHOUT_TYPE` (`WARNING`), `PROTECTION_TYPE_ON_NON_PROTECTION`
 (`ERROR`), `PROTECTION_LINK_KIND` (`ERROR`, a `switched` link or a kind that does not fit the type)
@@ -186,7 +185,7 @@ A sub-table of the `[[function]]` entry it describes (P1): a multi-channel PLC m
 one `[[function]]`, and one `[function.plc_channel]`, per channel. Maps to the model's
 `plc_channel` facet (subject: `FunctionTemplate`).
 
-```toml
+```toml title="parts/<name>.toml"
 [[function]]
 name = "di_3"
 kind = "plc_channel"
@@ -216,7 +215,7 @@ A part states `power_loss` once, in `[rating]` or per function: both is `POWER_L
 A function takes its template's rating, else its part's, as a whole record: a template rating with only an AC value hides the part's DC value
 (model-0079, parts-0004).
 
-```toml
+```toml title="parts/<name>.toml"
 [[function]]
 name = "coil"
 kind = "coil"
@@ -240,7 +239,7 @@ each other current kind; `max_current` and `fault_current` hold one `{ max, at }
 unit kind (a voltage field a volt unit); a wrong kind is `RATING_VALUE_INVALID`.
 A DC breaking figure keeps its time constant as a condition:
 
-```toml
+```toml title="parts/<name>.toml"
 [function.block]
 type = "fuse"
 breaking_capacity = [{ max = "15000 A", at = ["DC", "1000 V", "15 ms"] }]
@@ -270,21 +269,6 @@ At most one per file. Maps to the model's `pcb` facet (subject: `Part`); marks a
 | Field | Type | Meaning |
 |---|---|---|
 | `revision` | string | |
-
-### `[connection]`
-
-At most one per file. A terminal part states the conductors each of its points takes. It describes the part's one function.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `conductors_per_clamp` | integer | Wires and cable cores one point takes; a bridge counts none. Unset: 1, a device pin 2 |
-
-No build checks the count; a design-rule check will (FUTURE).
-
-```toml
-[connection]
-conductors_per_clamp = 2
-```
 
 ## Rules
 

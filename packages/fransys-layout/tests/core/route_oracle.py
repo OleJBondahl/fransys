@@ -14,7 +14,7 @@ from fransys_layout.core.cut_costs import ref_name
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from fransys_layout.core import Net, Placement
+    from fransys_layout.core import Net, Placements
     from fransys_layout.core.flow_values import Fan
     from fransys_layout.core.outputs import Routes, Wire
     from fransys_layout.core.values import Ref
@@ -37,7 +37,7 @@ def _owners(net: Net) -> set[str]:
     return {net.id, *([f"f:{net.bundle.id}"] if net.bundle else [])}
 
 
-def _page_pins(placement: Placement, net: Net, page: int, nodes: Mapping[str, tuple[tuple[str, ...], ...]]) -> dict[tuple[str, str], XY]:
+def _page_pins(placement: Placements, net: Net, page: int, nodes: Mapping[str, tuple[tuple[str, ...], ...]]) -> dict[tuple[str, str], XY]:
     out: dict[tuple[str, str], XY] = {}
     for pg in (p for p in placement.pages if p.page == page):
         by_sym = {p.sym: p for p in pg.placed}
@@ -96,7 +96,7 @@ def _same_node(
 
 def connected_or_referenced(  # noqa: PLR0913, PLR0917 -- one per oracle input; a bundle object would be a second shape
     routes: Routes,
-    placement: Placement,
+    placement: Placements,
     refs: Sequence[Ref],
     net: Net,
     page: int,

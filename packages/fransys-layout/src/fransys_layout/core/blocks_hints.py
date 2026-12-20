@@ -1,4 +1,4 @@
-"""Stage 2 authored hints: order_pairs, a stable local move on the unit's list.
+"""Stage 2 authored hints: order_pairs, a stable local move on the unit's list, then break_before.
 
 A hint name is a group, a symbol id or a card's
 anchor box (`Hints`): never a block id, which is opaque (layout-0269, layout-0279).
@@ -7,6 +7,7 @@ anchor box (`Hints`): never a block id, which is opaque (layout-0269, layout-027
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
 
     from .blocks_members import Env
     from .flow_values import Block
-    from .values import Hints
+    from .values import Hints, Options, PlacementProblem
 
 Names = Mapping[str, frozenset[str]]
 Pair = tuple[str, str]
@@ -27,8 +28,20 @@ def block_names(block: Block, env: Env) -> frozenset[str]:
 
 
 def apply_hints(blocks: Sequence[Block], hints: Hints, env: Env) -> list[Block]:
-    """The blocks after `order_pairs`."""
-    return order_pairs(blocks, hints.order_pairs, {b.id: block_names(b, env) for b in blocks})
+    """The blocks after `order_pairs`, the first block of each `break_before` group starting a page (PAGE-BREAK-HINT)."""
+    names = {b.id: block_names(b, env) for b in blocks}
+    out = order_pairs(blocks, hints.order_pairs, names)
+    firsts = {next((b.id for b in out if group in names[b.id]), None) for group in hints.break_before}
+    return [replace(b, forced_break_before=True) if b.id in firsts else b for b in out]
+
+
+def together_sets(problem: PlacementProblem, options: Options) -> tuple[tuple[str, frozenset[str]], ...]:
+    """The symbol sets the cut keeps in one row: each `keep_together` group, then the unit frames (LAYOUT-KEEP-TOGETHER, K1-BOX-SPLIT-ROW).
+
+    A symbol in a kept group takes the group, so a frame the group sits in is not kept across it.
+    """
+    groups = tuple((g, frozenset(s.id for s in problem.symbols if s.group == g)) for g in problem.hints.keep_together)
+    return (*groups, *(problem.hints.frames if options.outline else ()))
 
 
 def order_pairs(blocks: Sequence[Block], pairs: Sequence[Pair], names: Names) -> list[Block]:
@@ -64,3 +77,8 @@ def _move_after(blocks: Sequence[Block], a: Sequence[int], b: Sequence[int]) -> 
     rest = [x for i, x in enumerate(blocks) if i not in moving]
     at = sum(1 for i in range(max(a) + 1) if i not in moving)
     return [*rest[:at], *(blocks[i] for i in b), *rest[at:]]
+
+
+def spilled_first(blocks: Sequence[Block]) -> list[Block]:
+    """The spilled blocks, the first of them starting a page and every authored break kept."""
+    return [replace(b, forced_break_before=b.forced_break_before or i == 0) for i, b in enumerate(blocks)]

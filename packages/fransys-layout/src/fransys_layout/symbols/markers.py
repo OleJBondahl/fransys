@@ -8,7 +8,7 @@ from ._grid import ORIENTATIONS, symdef_orientation, to_box
 from .shape import stretched_body
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from symdef import Library
 
@@ -31,17 +31,19 @@ CUT_MARKER_SLOT = "partner"
 """The text slot of the cut marker."""
 
 
-def marker_views(symbol: LibrarySymbol, library: Library) -> Mapping[Orientation, Box]:
-    """`symbol`'s keep-out box at each of the eight orientations (SB4, layout-0305)."""
-    return {o: to_box(measure(symbol, symdef_orientation(o), library).keepout) for o in ORIENTATIONS}
+def marker_views(symbol: LibrarySymbol, library: Library, orientations: Sequence[Orientation] = ORIENTATIONS) -> Mapping[Orientation, Box]:
+    """`symbol`'s keep-out box at each of `orientations`, the eight unless the caller reads fewer (SB4, layout-0305)."""
+    return {o: to_box(measure(symbol, symdef_orientation(o), library).keepout) for o in orientations}
 
 
-def fitted_marker_views(symbol: LibrarySymbol, slot: str, text: str, library: Library) -> Mapping[Orientation, Box]:
-    """`symbol`'s keep-out box at each orientation once its `slot` is stretched to hold `text`.
+def fitted_marker_views(
+    symbol: LibrarySymbol, slot: str, text: str, library: Library, orientations: Sequence[Orientation] = ORIENTATIONS
+) -> Mapping[Orientation, Box]:
+    """`symbol`'s keep-out box at each of `orientations` once its `slot` is stretched to hold `text`.
 
     A text that fits asks for nothing, so the boxes equal `marker_views` (D95).
     """
-    return marker_views(fitted_marker(symbol, slot, text, library), library)
+    return marker_views(fitted_marker(symbol, slot, text, library), library, orientations)
 
 
 def fitted_marker(symbol: LibrarySymbol, slot: str, text: str, library: Library) -> LibrarySymbol:

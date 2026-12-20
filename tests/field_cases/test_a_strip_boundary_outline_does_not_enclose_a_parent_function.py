@@ -10,7 +10,8 @@ import fransys as fr
 from _drawn_facts import box_boxes
 from _drawn_pages import drawn_pages
 
-from fransys_layout.geometry import Box, overlaps, translate
+from fransys_layout.core.geometry import overlaps, shift
+from fransys_layout.core.values import Box
 
 _UNIT: dict[str, Any] = {
     "revision": 1,
@@ -87,8 +88,8 @@ def test_no_parent_function_is_drawn_inside_the_unit_outline() -> None:
     # the lamp is the page's one function drawn as a plain two-pin box: the parent's own
     lamps = [one for one in drawing.symbols if one.key == "lamp"]
     assert len(lamps) == 1
-    body = translate(box_boxes(("1", "2"))[0], dx=lamps[0].x, dy=lamps[0].y)
+    body = shift(box_boxes(("1", "2"))[0], lamps[0].x, lamps[0].y)
     for _, one in placed:
         xs, ys = [x for x, _ in one.points], [y for _, y in one.points]
-        box = Box(x=min(xs), y=min(ys), width=max(xs) - min(xs), height=max(ys) - min(ys))
+        box = Box(x=min(xs), y=min(ys), w=max(xs) - min(xs), h=max(ys) - min(ys))
         assert not overlaps(box, body)

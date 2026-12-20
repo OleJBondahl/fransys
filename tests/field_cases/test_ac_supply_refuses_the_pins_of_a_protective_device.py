@@ -7,6 +7,8 @@ import pytest
 from fransys.colours import BK
 from fransys_author import AuthorError
 
+from fransys_model.vocab.tables import conductors, nodes
+
 
 def test_a_breakers_pins_are_refused_with_the_branch_rule() -> None:
     d = fr.design("demo_parts")
@@ -31,9 +33,13 @@ def test_a_terminal_strip_still_declares_a_supply() -> None:
     ac = d.ac_supply("MAINS", 230, x0[1], n=x0[2])
     f4 = d.device("F4", "DEMO-MCB-2P")
     fr.series(ac.L1, f4.main["1"], wire=(BK, 1.5))
+    model = fr.build(d).model
+    assert {n.name for n in nodes(model).values()} == {"L1", "N"}
+    assert len(conductors(model)) == 1
 
 
 def test_a_power_supplys_input_still_declares_a_supply() -> None:
     d = fr.design("demo_parts")
     psu = d.device("G1", "DEMO-PSU-24")
     d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    assert {n.name for n in nodes(fr.build(d).model).values()} == {"L1", "N"}

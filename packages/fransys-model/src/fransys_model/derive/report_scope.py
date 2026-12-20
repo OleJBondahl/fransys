@@ -4,8 +4,8 @@ Direct membership only, never a nested unit's; see design/derive-queries.md.
 """
 
 from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.vocab.enums import ConductorKind
-from fransys_model.vocab.tables import items
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
@@ -27,7 +27,7 @@ def _item_belongs(model: Model, item_id: Id[Item], unit: Id[Unit]) -> bool:
     Direct membership only, never `unit_subtree`: an item of a nested unit belongs to that
     nested unit alone, never to its ancestor.
     """
-    return items(model)[item_id].unit == unit
+    return item_unit(model, item_id) == unit
 
 
 def strips_in(model: Model, unit: Id[Unit] | None) -> frozenset[Id[Item]]:
@@ -86,9 +86,9 @@ def _conductor_unit(model: Model, conductor: Conductor) -> Id[Unit] | None:
     Any other belongs to the lowest unit whose subtree holds both ends' items.
     """
     if conductor.kind is ConductorKind.CORE and conductor.carrier is not None:
-        return items(model)[conductor.carrier].unit
-    a_unit = items(model)[item_of_port(model, conductor.a)].unit
-    b_unit = items(model)[item_of_port(model, conductor.b)].unit
+        return item_unit(model, conductor.carrier)
+    a_unit = item_unit(model, item_of_port(model, conductor.a))
+    b_unit = item_unit(model, item_of_port(model, conductor.b))
     return _lowest_common_unit(model, a_unit, b_unit)
 
 

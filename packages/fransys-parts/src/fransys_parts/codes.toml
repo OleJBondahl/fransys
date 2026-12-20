@@ -233,7 +233,7 @@ fix = "A `contact_changeover` port takes the role `common`, `break` or `make`. W
 page = "findings-parts"
 
 [[code]]
-code = "CHANGEOVER_SYMBOL_PORT"
+code = "CHANGEOVER_SYMBOL_TERMINAL"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -242,7 +242,7 @@ fix = "A `contact_changeover` port takes no `symbol_port`, since its throw roles
 page = "findings-parts"
 
 [[code]]
-code = "CONNECTOR_PIN_NOT_ON_WIRE_SIDE"
+code = "CONNECTOR_TERMINAL_NOT_ON_WIRE_SIDE"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -257,6 +257,15 @@ stage = "library load"
 who = "part author"
 cause = "A `contact_make`, `contact_break`, `contact_changeover` or `switch` function has no `switched` link in its `links`."
 fix = "A contact or switch function has a `switched` link joining two of its ports, or a different `kind`. Write: links = [{{ a = \"1\", b = \"2\", kind = \"switched\" }}]"
+page = "findings-parts"
+
+[[code]]
+code = "TERMINAL_BLOCK_WITHOUT_LINK"
+severity = "ERROR"
+stage = "library load"
+who = "part author"
+cause = "A `terminal` function with two ports states no link between them."
+fix = "A two-pin terminal states what joins its sides as sold: `conductive` for a feed-through block or `protective` for a fused one. Write: links = [{{ a = \"internal\", b = \"external\", kind = \"conductive\" }}]"
 page = "findings-parts"
 
 [[code]]
@@ -314,6 +323,15 @@ fix = "Only a `switched` link takes `rest`. Write: kind = \"switched\""
 page = "findings-parts"
 
 [[code]]
+code = "SUPPLY_DUPLICATE"
+severity = "ERROR"
+stage = "library load"
+who = "part author"
+cause = "A part has two `[[supply]]` tables with the same `supplier`, so the supplier's own part number is ambiguous."
+fix = "Part {subject} has one `[[supply]]` per supplier, so keep one table for {other} or give the other its own `supplier`. Write: supplier = \"{other}\""
+page = "findings-parts"
+
+[[code]]
 code = "SWITCHED_LINK_WITHOUT_REST"
 severity = "ERROR"
 stage = "library load"
@@ -368,7 +386,7 @@ fix = "Each `[[function]]` has its own `name`. Write: name = \"co_3\""
 page = "findings-parts"
 
 [[code]]
-code = "FUNCTION_WITHOUT_PORTS"
+code = "FUNCTION_WITHOUT_TERMINALS"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -386,7 +404,7 @@ fix = "A header pin `joins` a port of a non-connector function of the same part.
 page = "findings-parts"
 
 [[code]]
-code = "JOIN_PORT_TWICE"
+code = "JOIN_TERMINAL_TWICE"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -395,7 +413,7 @@ fix = "Each function port is joined by at most one header pin. Write: joins = \"
 page = "findings-parts"
 
 [[code]]
-code = "JOIN_PORT_UNKNOWN"
+code = "JOIN_TERMINAL_UNKNOWN"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -408,16 +426,16 @@ code = "LINK_DUPLICATE"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
-cause = "Two `links` entries of one function join the same pair of ports, in either order."
+cause = "Two `links` entries of one function, or two top-level `links` entries, join the same pair of ports, in either order."
 fix = "Each pair of ports is linked once in a function, in either order. Write: links = [{{ a = \"11\", b = \"12\", kind = \"switched\" }}]"
 page = "findings-parts"
 
 [[code]]
-code = "LINK_PORT_UNKNOWN"
+code = "LINK_TERMINAL_UNKNOWN"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
-cause = "A `links` entry's `a` or `b` is not a `name` in the function's `ports`."
+cause = "A `links` entry's `a` or `b` is not a `name` in the function's `ports`, or a top-level `links` end is no `<function>.<port>` of the part."
 fix = "Each `a` and `b` names a port listed in `ports`. Write: a = \"11\""
 page = "findings-parts"
 
@@ -426,7 +444,7 @@ code = "LINK_SELF"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
-cause = "A `links` entry has the same port as `a` and `b`."
+cause = "A `links` entry has the same port as `a` and `b`, or a top-level `links` entry joins two ports of one function."
 fix = "`a` and `b` name two different ports. Write: b = \"12\""
 page = "findings-parts"
 
@@ -440,7 +458,7 @@ fix = "Each `[function.plc_channel]` has its own `channel` and `signal`. Write: 
 page = "findings-parts"
 
 [[code]]
-code = "PORT_NAME_DUPLICATE"
+code = "TERMINAL_NAME_DUPLICATE"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -449,7 +467,7 @@ fix = "Each port of one function has its own `name`. Write: name = \"A2\""
 page = "findings-parts"
 
 [[code]]
-code = "PORT_CONNECTOR_AND_JOIN"
+code = "TERMINAL_CONNECTOR_AND_JOIN"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -458,7 +476,7 @@ fix = "A port has one home at a connector: name it with `connector`, or join it 
 page = "findings-parts"
 
 [[code]]
-code = "PORT_NAME_SHARED"
+code = "TERMINAL_NAME_SHARED"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -467,7 +485,7 @@ fix = "Each port name is unique across the part, so the printed designations dif
 page = "findings-parts"
 
 [[code]]
-code = "PORT_PIN_NOT_ON_CONNECTOR"
+code = "TERMINAL_NOT_ON_CONNECTOR"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -476,7 +494,7 @@ fix = "`connector` names a connector function of this part and one of its pins, 
 page = "findings-parts"
 
 [[code]]
-code = "PORT_PIN_TAKEN"
+code = "CONNECTOR_TERMINAL_TAKEN"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -494,7 +512,7 @@ fix = "`power_loss` is stated once, in `[rating]` or in one `[function.rating]`.
 page = "findings-parts"
 
 [[code]]
-code = "SYMBOL_PORT_WITHOUT_SYMBOL"
+code = "SYMBOL_TERMINAL_WITHOUT_SYMBOL"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
@@ -509,4 +527,13 @@ stage = "library load"
 who = "part author"
 cause = "A function's `symbol` is not a lowercase, hyphenated slug."
 fix = "`symbol` is lowercase letters and digits joined by single hyphens, such as `change-over-contact`. Write: symbol = \"change-over-contact\""
+page = "findings-parts"
+
+[[code]]
+code = "TERMINAL_BLOCK_LINK_SWITCHED"
+severity = "ERROR"
+stage = "library load"
+who = "part author"
+cause = "A `terminal` function has a `switched` link. No terminal symbol draws a disconnect, so the part cannot be drawn."
+fix = "A terminal states `conductive` for a feed-through block or `protective` for a fused one. Write: kind = \"conductive\""
 page = "findings-parts"

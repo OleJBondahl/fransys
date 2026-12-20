@@ -3,9 +3,9 @@
 from options_fixtures import core_options
 
 from fransys_layout.core import Box, PinRef
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.junctions import page_junctions
-from fransys_layout.core.outputs import Junction, PinXY, Placed, Wire
+from fransys_layout.core.outputs import Dot, PinXY, Placed, Wire
 from fransys_layout.core.route_env import RouteEnv
 
 from .conftest import MARKERS
@@ -15,9 +15,7 @@ _OPTIONS = core_options(
 )
 
 
-def _junctions(
-    wires: list[Wire], pins: dict[str, tuple[str, int, int]], *, netted: bool = True, keeps: tuple[Keep, ...] = ()
-) -> tuple[Junction, ...]:
+def _junctions(wires: list[Wire], pins: dict[str, tuple[str, int, int]], *, netted: bool = True, keeps: tuple[Keep, ...] = ()) -> tuple[Dot, ...]:
     """One page; `pins` maps a symbol id to its (net, x, y) pin `p`; `netted` gives it its net."""
     box = Box(0, 0, 1, 1)
     placed = {sym: Placed(sym, 1, x, y, "R0", box, box, (PinXY("p", x, y),)) for sym, (_, x, y) in pins.items()}
@@ -32,7 +30,7 @@ def _wire(net: str, *points: tuple[int, int]) -> Wire:
 
 def test_two_wires_and_a_pin_at_one_point_are_a_junction() -> None:
     wires = [_wire("n", (0, 0), (0, 8)), _wire("n", (0, 8), (16, 8))]
-    assert _junctions(wires, {"K": ("n", 0, 8)}) == (Junction("n", 1, 0, 8),)
+    assert _junctions(wires, {"K": ("n", 0, 8)}) == (Dot("n", 1, 0, 8),)
 
 
 def test_a_pin_the_env_gives_no_net_counts_for_nothing() -> None:
@@ -43,12 +41,12 @@ def test_a_pin_the_env_gives_no_net_counts_for_nothing() -> None:
 
 def test_three_wires_ending_at_one_point_are_a_junction() -> None:
     wires = [_wire("n", (4, 4), (4, 0)), _wire("n", (4, 4), (0, 4)), _wire("n", (4, 4), (4, 8))]
-    assert _junctions(wires, {}) == (Junction("n", 1, 4, 4),)
+    assert _junctions(wires, {}) == (Dot("n", 1, 4, 4),)
 
 
 def test_a_wire_ending_on_the_inside_of_another_is_a_junction() -> None:
     wires = [_wire("n", (0, 4), (8, 4)), _wire("n", (4, 4), (4, 12))]
-    assert _junctions(wires, {}) == (Junction("n", 1, 4, 4),)
+    assert _junctions(wires, {}) == (Dot("n", 1, 4, 4),)
 
 
 def test_a_bend_a_pin_at_a_wire_end_and_overlapping_wires_are_none() -> None:
@@ -68,14 +66,14 @@ def test_a_bundle_conductor_gets_its_dot_at_a_t_like_any_wire() -> None:
     line = Wire("L2", 1, ((0, 8), (48, 8)), "trunk", lane=1)
     own = Wire("L2", 1, ((24, 0), (24, 8)), "drop")
     other = Wire("L1", 1, ((36, 0), (36, 4)), "drop")
-    assert _junctions([line, own, other], {}) == (Junction("L2", 1, 24, 8),)
+    assert _junctions([line, own, other], {}) == (Dot("L2", 1, 24, 8),)
 
 
 def test_an_anchor_lead_through_a_wire_end_is_a_junction() -> None:
     """layout-0451: the lead from a pin to its power symbol's port is a segment; a wire ending on it makes a T."""
     wires = [_wire("n", (0, 0), (0, 8)), _wire("n", (0, 8), (16, 8))]
-    keep = Keep("", Box(0, 0, 1, 1), "anchor", "K", "n", (0, 16))
-    assert _junctions(wires, {"K": ("n", 0, 0)}, keeps=(keep,)) == (Junction("n", 1, 0, 8),)
+    keep = Keep("", Box(0, 0, 1, 1), KeepKind.ANCHOR, "K", "n", (0, 16))
+    assert _junctions(wires, {"K": ("n", 0, 0)}, keeps=(keep,)) == (Dot("n", 1, 0, 8),)
     assert _junctions(wires, {"K": ("n", 0, 0)}) == ()
 
 

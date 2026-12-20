@@ -5,7 +5,7 @@ import itertools
 import xml.etree.ElementTree as ET
 import zipfile
 from tempfile import TemporaryDirectory
-from typing import NamedTuple, cast
+from typing import NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
@@ -73,6 +73,15 @@ def test_a_ref_sign_that_folds_a_name_sign_refuses_the_names_that_hold_it(tmp_pa
     with pytest.raises(fr.BuildFailedError, match="EXPORT_NAME_CHARACTER") as raised:
         fr.write(result, tmp_path / "out")
     assert "project number 'P-1'" in str(raised.value)
+
+
+def test_the_refused_name_finding_names_ref_sign_and_proposes_no_name_holding_the_refused_sign(tmp_path: Path) -> None:
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    result = skid_result(consumer_file(tmp_path, '[export]\nref_sign = "~"\n'))
+    expect_codes(result, "EXPORT_NAME_CHARACTER")
+    (found,) = [f for f in result.findings if f.code == "EXPORT_NAME_CHARACTER" and "project number" in f.message]
+    assert '[export] ref_sign = "-"' in found.message
+    assert "P-1001" not in found.message
 
 
 @pytest.mark.rule("EXPORT-FILES")
@@ -266,7 +275,7 @@ def test_a_ring_out_word_is_the_consumers(tmp_path: Path) -> None:
 
 
 def _ship_sheet(tmp_path: Path, text: str = _RING) -> tuple[fr.BuildResult, dict[str, list[list[str]]]]:
-    result = cast("fr.BuildResult", _ring_cab_result(ship=True, text=text))
+    result = _ring_cab_result(ship=True, text=text)
     fr.write(result, tmp_path / "out")
     sheets = {p.stem: [r for r in _sheet_rows(p.read_bytes()) if r[0].isdigit()] for p in (tmp_path / "out").glob("*.xlsx")}
     return result, sheets

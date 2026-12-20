@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from fransys_model.kernel import natural_key
 
 from .anchors import MARKED, Stood, anchor_pages, page_keeps
-from .clearance import Keep, clear, own_end, through_keeps
+from .clearance import Keep, KeepKind, Own, own_end, room
 from .errors import CoreError
 from .geometry import inset, inside, marker_box, overlaps, tag_lines_of
 from .hang_levels import staggered
@@ -30,12 +30,10 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from .flow_values import CutResult
-    from .outputs import Placement
+    from .outputs import Placements
     from .route_fixed import Fixed
     from .text_ends import MarkEnv, Stand
     from .values import Options, PinRef, PlacementProblem, Ref, RefEnd, Size
-
-_MOVED_BY_ROOM = frozenset({"footprint", "body", "keepout"})  # the keeps a room grant moves away; every other keep stays where the slot meets it
 
 
 def _order(env: MarkEnv, ref: Ref, end: RefEnd) -> tuple[object, ...]:
@@ -56,7 +54,7 @@ def stand_ref(env: MarkEnv, ref: Ref) -> list[tuple[Marker, Stand]]:
     out = []
     for end, st in zip(ends, stands, strict=True):
         lines = tag_lines_of(env.options, len(ref.ends)) if kind_of(ref) is RefKind.TAG else 0
-        mk = Marker(ref.net, kind_of(ref), end.page, st.x, st.y, st.end, st.orient, ref.cut, end.also, end.far, end.stand, st.span, lines=lines)
+        mk = Marker(ref.net, kind_of(ref), end.page, st.x, st.y, st.end, st.orient, end.also, end.far, end.stand, st.span, lines=lines, ref=ref.id)
         out.append((mk, st))
     return out
 
@@ -85,7 +83,7 @@ def _fed(m: Marker, st: Stand, keeps: Mapping[int, Sequence[Keep]]) -> bool:
     A boundary stub has no such wire: a wire that ends at its stand and runs on under its box is the pin's own (R920).
     """
     at = (m.x, m.y)
-    return any(k.kind == "wire" and any(own_end(at, e) for e in k.ends) and not _toward(k.box, at, st.side) for k in keeps.get(m.page, ()))
+    return any(k.kind == KeepKind.WIRE and any(own_end(at, e) for e in k.ends) and not _toward(k.box, at, st.side) for k in keeps.get(m.page, ()))
 
 
 def _leads(m: Marker) -> bool:
@@ -102,8 +100,8 @@ def _lanes(m: Marker, st: Stand, keeps: Sequence[Keep], ctx: tuple[Options, froz
     box, axis = marker_box(m, options), 0 if st.side in "EW" else 1
     lo, hi = (box.y, box.y + box.h) if axis == 0 else (box.x, box.x + box.w)
     other = 1 - axis
-    stands = [k for k in keeps if k.kind == "marker"]
-    ends = [(k.owner, e) for k in keeps if k.kind == "wire" and k.owner in bundle and k.owner != m.net for e in k.ends]
+    stands = [k for k in keeps if k.kind == KeepKind.MARKER]
+    ends = [(k.owner, e) for k in keeps if k.kind == KeepKind.WIRE and k.owner in bundle and k.owner != m.net for e in k.ends]
     ends = [
         (net, e)
         for net, e in ends
@@ -130,7 +128,7 @@ def _room(m: Marker, st: Stand, options: Options) -> Demand:
 
 def _along(lead: Box, k: Keep) -> bool:
     """True for a wire keep that runs along the lead on its line: a crossing wire is passed (NEXT-SLOT), one on the line is the lead's own way."""
-    if k.kind != "wire":
+    if k.kind != KeepKind.WIRE:
         return False
     a0, a1 = (lead.x, lead.x + lead.w) if lead.h == 0 else (lead.y, lead.y + lead.h)
     b0, b1 = (k.box.x, k.box.x + k.box.w) if lead.h == 0 else (k.box.y, k.box.y + k.box.h)
@@ -140,13 +138,13 @@ def _along(lead: Box, k: Keep) -> bool:
 
 def _ends_on(m: Marker, k: Keep) -> bool:
     """True for a wire keep that the lead's far end lies on: a T with no dot (R4793)."""
-    return k.kind == "wire" and k.box.x <= m.x <= k.box.x + k.box.w and k.box.y <= m.y <= k.box.y + k.box.h
+    return k.kind == KeepKind.WIRE and k.box.x <= m.x <= k.box.x + k.box.w and k.box.y <= m.y <= k.box.y + k.box.h
 
 
 def _lead_hit(m: Marker, st: Stand, keeps: Sequence[Keep], mine: frozenset[str]) -> tuple[Keep, ...]:
     """The bodies but its own pin symbol's and the foreign wires the lead passes, runs along or ends on (R2282, R4767, R4793)."""
     lead = Box(min(m.x, st.x), min(m.y, st.y), abs(m.x - st.x), abs(m.y - st.y))
-    bodies = through_keeps(lead, [k for k in keeps if k.kind == "body" and k.owner != m.end.sym], ((st.x, st.y), (m.x, m.y)), frozenset(), {})
+    bodies = room(lead, [k for k in keeps if k.kind == KeepKind.BODY and k.owner != m.end.sym], own=Own(wire=(((st.x, st.y), (m.x, m.y)), {})))
     return (*bodies, *(k for k in keeps if k.owner not in mine and (_along(lead, k) or (lead.w + lead.h > 0 and _ends_on(m, k)))))
 
 
@@ -166,19 +164,19 @@ def _owners(m: Marker, own: Mapping[str, frozenset[str]]) -> tuple[frozenset[str
 
 def _open(m: Marker, options: Options, hit: Sequence[Keep], seen: Sequence[Keep], mine: frozenset[str]) -> bool:
     """True when the slot holds the marker: it hits no keep, and its box lies on no foreign wire (R4767)."""
-    wires = [k for k in seen if k.kind == "wire"]
+    wires = [k for k in seen if k.kind == KeepKind.WIRE]
     drawn = marker_box(m, options, drawn=True)
     return (
         not hit
-        and not any(k.kind == "text" and overlaps(drawn, k.box) for k in seen)
-        and not clear(inset(marker_box(m, options)), wires, {}, own=mine)
+        and not any(k.kind == KeepKind.TEXT and overlaps(drawn, k.box) for k in seen)
+        and not room(inset(marker_box(m, options)), wires, own=Own(mine))
     )
 
 
 def _stride(m: Marker, st: Stand, options: Options, seen: Sequence[Keep], step: int) -> int:
     """The way on to the next slot: just past the nearest text, marker or wire edge its drawn box meets, on the grid, at most a step (R4237)."""
     box = marker_box(m, options, drawn=True)
-    hit = [k.box for k in seen if k.kind in ("text", "marker", "wire") and overlaps(box, k.box)]
+    hit = [k.box for k in seen if k.kind in (KeepKind.TEXT, KeepKind.MARKER, KeepKind.WIRE) and overlaps(box, k.box)]
     if not hit:
         return step
     far = {
@@ -194,7 +192,7 @@ def _cure(cure: Marker | None, m: Marker, options: Options, seen: Sequence[Keep]
     """The first slot `m` that only lacks room: no keep a room grant cannot move (wire, pin, text, frame, anchor) is hit (R2411)."""
     if cure is not None:
         return cure
-    return m if all(k.kind in _MOVED_BY_ROOM for k in fit(marker_box(m, options), seen, owner, None, (m.x, m.y)) or ()) else None
+    return m if all(k.kind in options.marker_moved for k in fit(marker_box(m, options), seen, owner, None, (m.x, m.y)) or ()) else None
 
 
 def _floor(m: Marker, st: Stand, options: Options, area: Size, ask: Marker | None = None) -> Standing:
@@ -219,11 +217,9 @@ def _slot(m: Marker, st: Stand, step: int, ctx: tuple[Options, Size, Mapping[int
     """
     options, area, keeps, own = ctx
     here = keeps.get(m.page, ())
-    seen = [k for k in here if k.kind not in ("footprint", "body")]  # the stand itself is as the placement left it
+    seen = [k for k in here if k.kind not in (KeepKind.FOOTPRINT, KeepKind.BODY)]  # the stand itself is as the placement left it
     owner, mine = _owners(m, own)
     fed, first, cure = _fed(m, st, keeps), m, None  # the wire that feeds a marker belongs to its stand
-    if st.mating:  # a stub at its pin's mating port does not slide; a collision there stands it blocked
-        return _floor(m, st, options, area)._replace(blocked=_hit(m, st, (options, area), (seen, owner)) != ())
     if not st.stood:  # the lane end found no stand at placement: no room (layout-0507)
         return Standing(None, _room(m, st, options))
     while (hit := _hit(m, st, (options, area), (seen, owner))) is not None:
@@ -250,27 +246,29 @@ def stagger(
     """Markers on one side of one row that overlap along the edge stand one drawn box further out each (R453).
 
     A slot off the page (R436) or on another net's pin or lead end (R845) is refused; none left stands at the first when its drawn box is
-    inside the page, and its room Demand goes on (layout-0559, R2411). A stub at its pin's mating port takes no level, off it it stands on no node.
+    inside the page, and its room Demand goes on (layout-0559, R2411).
     """
     got = staggered(
         [marker_box(m, options, drawn=True) for m, _ in pairs],
         [(m.page, st.side) for m, st in pairs],
         [m.x if _along_x(st) else m.y for m, st in pairs],
         [_along_x(st) for _, st in pairs],
+        options.wiring_grid,
     )
     stood = {pg: list(ks) for pg, ks in keeps.items()}
-    out: list[Standing] = []
-    for (m, st), (lv, step) in zip(pairs, got, strict=True):
-        put = _slot(_moved(m, st, 0 if st.mating or _fed(m, st, keeps) else lv, step), st, step, (options, area, stood, own))
+    out: dict[int, Standing] = {}
+    for i in sorted(range(len(pairs)), key=lambda i: not (_fed(*pairs[i], keeps) and not _leads(pairs[i][0]))):  # markers that cannot move go first
+        (m, st), (lv, step) = pairs[i], got[i]
+        put = _slot(_moved(m, st, 0 if _fed(m, st, keeps) else lv, step), st, step, (options, area, stood, own))
         put = put._replace(blocked=True) if put.marker is not None and st.blocked else put  # the lane end stands blocked: its marker does too
-        out.append(put)
+        out[i] = put
         if placed := put.marker:  # a placed box is a keep for every marker after it, owned by its marker, not its net (KI-1006, R4030, R4676)
             owner = f"{placed.net}@{placed.end.sym}.{placed.end.pin}/{placed.x},{placed.y}"
-            stood.setdefault(placed.page, []).append(Keep("", marker_box(placed, options, drawn=True), "marker", owner, placed.net))
-    return out
+            stood.setdefault(placed.page, []).append(Keep("", marker_box(placed, options, drawn=True), KeepKind.MARKER, owner, placed.net))
+    return [out[i] for i in range(len(pairs))]
 
 
-def _all_keeps(env: MarkEnv, placement: Placement, problem: PlacementProblem, options: Options, fixed: Mapping[int, Fixed]) -> dict[int, list[Keep]]:
+def _all_keeps(env: MarkEnv, placement: Placements, problem: PlacementProblem, options: Options, fixed: Mapping[int, Fixed]) -> dict[int, list[Keep]]:
     """Every page's keeps a marker clears: pins, fixed wires, the labels that stand, unit frames and anchor outlines."""
     pins = pin_keeps(env)
     anchored, _ = anchor_pages(placement, problem, options)
@@ -279,13 +277,13 @@ def _all_keeps(env: MarkEnv, placement: Placement, problem: PlacementProblem, op
         pair = fixed.get(pg.page)
         wires, labels = (pair.trunks.wires, pair.labels) if pair else ((), ())
         stood = page_keeps(pg, Stood((), anchored, placement.outlines, wires, labels), problem, options, MARKED)
-        texts = [Keep("", t, "text", p.sym) for p in pg.placed for t in p.texts]
+        texts = [Keep("", t, KeepKind.TEXT, p.sym) for p in pg.placed for t in p.texts]
         out[pg.page] = [*pins.get(pg.page, []), *stood, *texts]
     return out
 
 
 def placed_marks(
-    cut: CutResult, placement: Placement, problem: PlacementProblem, options: Options, fixed: Mapping[int, Fixed]
+    cut: CutResult, placement: Placements, problem: PlacementProblem, options: Options, fixed: Mapping[int, Fixed]
 ) -> tuple[tuple[Marker, ...], tuple[Finding, ...], tuple[Demand, ...], tuple[PinRef, ...]]:
     """The markers inside the page, MARKER_UNPLACED for each other and the room Demand of each (layout-0559).
 

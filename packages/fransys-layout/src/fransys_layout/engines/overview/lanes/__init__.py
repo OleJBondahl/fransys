@@ -25,8 +25,8 @@ def place_lanes(facts: ViewFacts) -> PlacedSheet:
     size = box_sizes(facts, raw)
     high = {b: h for b, (_, h) in size.items()}
     found = corridors(facts, plan)
-    layout = rows(plan, high, found, head_rise(facts, plan))
+    layout = rows(plan, facts.diagram, high, found, head_rise(facts, plan))
     by = end_ys(raw, layout.box_y, high, facts, plan.stage)
     chans = channels(facts, plan, by, reaches(raw, plan.stage), layout.track_y)
-    xs, wide = column_xs(plan, {b: w for b, (w, _) in size.items()}, chans)
+    xs, wide = column_xs(plan, {b: w for b, (w, _) in size.items()}, chans, facts.diagram.page_pad)
     return sheet(facts, plan, by, Room(chans, xs, wide, layout.box_y, size), layout.head_y)

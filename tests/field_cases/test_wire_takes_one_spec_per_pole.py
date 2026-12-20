@@ -47,9 +47,11 @@ def test_each_pole_takes_its_own_colour_and_size() -> None:
 
 
 def test_a_stated_colour_stays_stated_when_a_supply_would_give_one() -> None:
-    """With a supply on the path the rows give black; the stated brown, black and grey win."""
+    """With a supply on the path the rows give black; the stated brown, black and grey win.
+
+    Rows run by their lower end (the breaker pin), so each pole shows its colour on both sides."""
     d = _supply_to_strip(_POLES)
-    assert list(_colours(d).values()) == [BN, BK, GY, BN, BK, GY]
+    assert list(_colours(d).values()) == [BN, BN, BK, BK, GY, GY]
 
 
 def test_a_length_that_differs_from_the_poles_raises() -> None:
@@ -90,5 +92,5 @@ def test_a_parallel_branch_takes_the_colour_of_its_pole() -> None:
     q1, q2 = (d.device(tag, "DEMO-MCB-3P") for tag in ("Q1", "Q2"))
     fr.series(mains, fr.parallel(q1.element, q2.element), out, wire=_POLES)
     rows = fr.derive.wire_rows(fr.build(d).model)
-    by_pole = {(r.from_, r.colour) for r in rows if r.from_.startswith("+C1-X3")}
+    by_pole = {(end, r.colour) for r in rows for end in (r.from_, r.to) if end.startswith("+C1-X3")}
     assert by_pole == {("+C1-X3:1", BN), ("+C1-X3:2", BK), ("+C1-X3:3", GY)}

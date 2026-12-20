@@ -15,7 +15,7 @@ from fransys_layout.drawing import port_points
 from fransys_model.derive import function_item, strip_of
 from fransys_model.kernel import Severity
 from fransys_model.layout import LinkMarker, layout_of
-from fransys_model.vocab import ports
+from fransys_model.vocab import terminals
 
 _COUNT = 5
 
@@ -59,8 +59,8 @@ def test_every_strip_to_module_wire_is_drawn() -> None:
 
 def test_each_strip_terminal_is_copied_to_the_page_of_its_outside_wire_and_stands_no_reference() -> None:
     model = _built().model
-    table = ports(model)
+    table = terminals(model)
     on_strip = [m for m in layout_of(model, LinkMarker).values() if strip_of(model, function_item(model, table[m.port].function)) is not None]
     assert on_strip == []
-    terminals = [sum(1 for s in drawing.symbols if s.key == "terminal") for drawing in drawn_pages(model).values()]
-    assert terminals == [2 * _COUNT, 2 * _COUNT]
+    counts = [sum(1 for s in drawing.symbols if s.key == "terminal") for drawing in drawn_pages(model).values()]
+    assert counts == [2 * _COUNT, 2 * _COUNT]

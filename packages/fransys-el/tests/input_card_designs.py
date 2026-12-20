@@ -47,7 +47,7 @@ def w01() -> Model:
     case = field_case(W01)
     d, dc, module = case.plc_di_design()
     for number in range(1, case.COUNT + 1):
-        case._button(d, dc, module, number)
+        case._button(d, dc, getattr(module, f"di_{number}"), number)
     return built_once(d).model
 
 

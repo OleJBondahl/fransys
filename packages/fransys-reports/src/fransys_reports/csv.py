@@ -14,11 +14,11 @@ from fransys_model.derive import (
     csv_dialect,
     designation_list,
     export_form_of,
+    list_columns,
     list_csv_header,
     pin_lines,
     plc_channel_rows,
     terminal_rows,
-    unit_list_columns,
     wire_rows,
 )
 
@@ -43,22 +43,17 @@ def _csv(model: Model, rows: Iterable[object], columns: tuple[str, ...]) -> str:
     return _write(model, columns, column_rows(rows, columns))
 
 
-def _header(model: Model, name: str, *, design: bool = False) -> tuple[str, ...]:
+def _header(model: Model, name: str) -> tuple[str, ...]:
     """The CSV header cells of list `name`: the text of each column's `csv` word."""
-    return tuple(list_csv_header(model, name, field) for field in unit_list_columns(model, name, design=design))
+    return tuple(list_csv_header(model, name, field) for field in list_columns(model, name))
 
 
-def _list_csv(model: Model, name: str, rows: Iterable[object], *, design: bool = False) -> str:
+def _list_csv(model: Model, name: str, rows: Iterable[object]) -> str:
     """One line per row of list `name`, under the `csv` headers of its columns."""
-    return _write(model, _header(model, name, design=design), column_rows(rows, unit_list_columns(model, name, design=design)))
+    return _write(model, _header(model, name), column_rows(rows, list_columns(model, name)))
 
 
-def terminal_csv(
-    model: Model,
-    *,
-    unit: UnitId | None = None,
-    context: AspectNodeId | None = None,
-) -> str:
+def terminal_csv(model: Model, *, unit: UnitId | None = None, context: AspectNodeId | None = None, design: bool = False) -> str:
     """Write the terminal connection list of every strip as CSV.
 
     Formats ``fransys_model.derive.queries.terminal_rows``, one row per terminal child of each strip,
@@ -69,14 +64,15 @@ def terminal_csv(
         model: A frozen, numbered model.
         unit: Keep only the strips of that unit; `None` is the whole model.
         context: The location node the list is printed for; `None` prints full paths.
+        design: True for the unit design set: an end outside the unit prints empty.
 
     Returns:
         The CSV text. Same model digest, same bytes.
     """
-    return _list_csv(model, "terminal", terminal_rows(model, unit=unit, context=context))
+    return _list_csv(model, "terminal", terminal_rows(model, unit=unit, context=context, design=design))
 
 
-def plc_csv(model: Model, *, unit: UnitId | None = None, context: AspectNodeId | None = None) -> str:
+def plc_csv(model: Model, *, unit: UnitId | None = None, context: AspectNodeId | None = None, design: bool = False) -> str:
     """Write the PLC channel report as CSV.
 
     Formats ``fransys_model.derive.queries.plc_channel_rows``: channel, signal, where the
@@ -87,11 +83,12 @@ def plc_csv(model: Model, *, unit: UnitId | None = None, context: AspectNodeId |
         model: A frozen, numbered model with PLC allocation applied.
         unit: Keep only that unit's channels; `None` is the whole model.
         context: The location node the list is printed for, as `terminal_csv`'s.
+        design: As `terminal_csv`'s.
 
     Returns:
         The CSV text. Same model digest, same bytes.
     """
-    return _list_csv(model, "plc", plc_channel_rows(model, unit=unit, context=context))
+    return _list_csv(model, "plc", plc_channel_rows(model, unit=unit, context=context, design=design))
 
 
 def bom_csv(model: Model, scope: ItemId | AspectNodeId | UnitId | TopLevelScope | None = None) -> str:
@@ -114,7 +111,7 @@ def bom_csv(model: Model, scope: ItemId | AspectNodeId | UnitId | TopLevelScope 
 
 
 def wires_csv(model: Model, *, unit: UnitId | None = None, context: AspectNodeId | None = None) -> str:
-    """Write the wire list as CSV.
+    """Write the connection table as CSV.
 
     Formats ``fransys_model.derive.wire_rows``, one row per wire: `from`, `to`, `colour`,
     `cross_section_mm2` and the `ends` printed at both ends. `unit` and `context` pass
@@ -135,36 +132,32 @@ def designations_csv(model: Model, *, unit: UnitId | None = None, design: bool =
     """Write the designation (tag) list as CSV.
 
     Formats ``fransys_model.derive.queries.designation_list``, one row per item,
-    sorted by designation. `unit` passes through; a unit design set (`design`) is the unit alone, so it has no
-    `reference` (placement) column; a placed document keeps it. Pure.
+    sorted by designation. `unit` passes through; a unit design set (`design`) is the unit alone, so its
+    `reference` (placement) cells are empty; a placed document keeps them. Pure.
 
     Args:
         model: A frozen, numbered model.
         unit: Keep only that unit's items; `None` is the whole model.
-        design: True for the unit design set under `units/<name>/`: leaves out the `reference` column.
+        design: True for the unit design set under `units/<name>/`: empties the `reference` cells.
 
     Returns:
         The CSV text. Same model digest, same bytes.
     """
-    return _list_csv(model, "designations", designation_list(model, unit=unit), design=design)
+    return _list_csv(model, "designations", designation_list(model, unit=unit, design=design))
 
 
-def connectors_csv(
-    model: Model,
-    *,
-    unit: UnitId | None = None,
-    context: AspectNodeId | None = None,
-) -> str:
+def connectors_csv(model: Model, *, unit: UnitId | None = None, context: AspectNodeId | None = None, design: bool = False) -> str:
     """Write the connector pinout list of every board as CSV.
 
     Formats ``fransys_model.derive.queries.connector_rows``: each board's connectors, boards in designation order, its pins,
-    the net on each pin, and what it mates with. One line per pin, the connector's fields repeated
+    and the net on each pin. One line per pin, the connector's fields repeated
     on each line, so an engineer can filter the file; a connector with no pins has no line.
 
     Args:
         model: A frozen, numbered model.
         unit: Keep only the boards of that unit; `None` is the whole model.
         context: The location node the list is printed for, as `terminal_csv`'s.
+        design: As `terminal_csv`'s.
 
     Returns:
         The CSV text. Same model digest, same bytes.
@@ -172,7 +165,7 @@ def connectors_csv(
     return _write(
         model,
         _header(model, "connectors"),
-        pin_lines(model, connector_rows(model, unit=unit, context=context)),
+        pin_lines(model, connector_rows(model, unit=unit, context=context, design=design)),
     )
 
 

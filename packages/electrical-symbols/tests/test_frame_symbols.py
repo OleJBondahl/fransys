@@ -108,8 +108,8 @@ def test_the_by_others_outline_has_the_unit_outline_slots_and_body():
     assert body_box(others) == body_box(plain)
 
 
-@pytest.mark.parametrize(("text", "width"), [("p2:3C", 48), ("p123:12AB", 52)])
+@pytest.mark.parametrize(("text", "width"), [("p2:3C", 34), ("p123:12AB", 52)])
 def test_the_cut_marker_grows_to_hold_its_partner_text(text, width):
-    """The flag keeps its 48 at a short text and grows on x for a long one (P8)."""
+    """The flag is as wide as its text, no reserved minimum (R4015): it grows on x with the text."""
     fitted = fitted_symbol(LIBRARY.get("cut-marker"), {"partner": text}, LIBRARY, 1.0)
     assert measure(fitted, Orientation.R0, LIBRARY).ink.max.x == width

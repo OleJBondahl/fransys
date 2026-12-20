@@ -18,7 +18,7 @@ def _model():
     fuse = d.item("DEMO-MCB-C6", name="f1")
     strip = d.strip("X1")
     terminal = strip.terminal("DEMO-TB-2.5", "1")
-    d.net("+24V", fuse["1"], cls="power", potential="+24V")
+    d.node("+24V", fuse["1"], cls="power", potential="+24V")
     d.wiring(colour="BK", cross_section="1.5")(fuse["2"], terminal.inner)
     return freeze(merge(fransys_parts.load("demo_parts"), d.draft())), fuse, terminal
 

@@ -5,7 +5,7 @@ share cables. The fold exists only when the model has two or more top places. Re
 `derive.location_fold`; `top_place_of` is the stub fold's rule too (model-0199).
 """
 
-from typing import Any, cast
+from typing import Any
 
 from fransys_model.refdef import Aspect
 from fransys_model.vocab.tables import aspect_nodes
@@ -19,6 +19,7 @@ from .order import natural_key
 from .overview_levels import overview_level
 from .overview_names import node_lines
 from .rows_overview import LocationBox, LocationFold, LocationLine
+from .unit_nodes import chain_up
 lazy from .rows import OverviewLevel
 
 __all__ = ["location_fold", "location_place_title", "location_texts", "top_place_of"]
@@ -33,10 +34,8 @@ def _roots(model: Model) -> list[Id[AspectNode]]:
 
 def _top(model: Model, node: Id[AspectNode] | None) -> Id[AspectNode] | None:
     """The root of the location tree holding `node`, `None` for no node."""
-    nodes = aspect_nodes(model)
-    while node is not None and nodes[node].parent is not None:
-        node = cast("Id[AspectNode]", nodes[node].parent)
-    return node
+    chain = tuple(chain_up(aspect_nodes(model), node))
+    return chain[-1] if chain else None
 
 
 def top_place_of(model: Model, item: Id[Item]) -> Id[AspectNode] | None:
@@ -105,5 +104,5 @@ def location_texts(model: Model) -> dict[str, str]:
     texts: dict[str, str] = {}
     for node in aspect_nodes(model).values():
         if node.aspect is Aspect.LOCATION:
-            texts.setdefault(node.label, location_node_designation(model, node.id))
+            texts.setdefault(node.label.text, location_node_designation(model, node.id))
     return texts

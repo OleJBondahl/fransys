@@ -17,7 +17,7 @@ from fransys_model.layout import Profile as ModelProfile
 from fransys_model.layout import (
     SymbolChoice,
 )
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import (
     AspectNode,
     CableProductFacet,
@@ -27,18 +27,18 @@ from fransys_model.vocab import (
     FunctionTemplate,
     InternalLink,
     Item,
-    Net,
     NetClass,
+    Node,
     Part,
     PartBundle,
     PartCategory,
     PartLibrary,
     PcbFacet,
     Placement,
-    Port,
-    PortBoundary,
-    PortTemplate,
+    Terminal,
+    TerminalBoundary,
     TerminalFacet,
+    TerminalTemplate,
     WireFacet,
 )
 
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
 
 _ORIGIN = Origin(file="tests/layout_cabinet.py", line=1, note="synthetic cabinet")
-_ROLES = {"internal": PortBoundary.INTERNAL, "external": PortBoundary.EXTERNAL}
+_ROLES = {"internal": TerminalBoundary.INTERNAL, "external": TerminalBoundary.EXTERNAL}
 _CONDUCTIVE, _SWITCHED = LinkKind.CONDUCTIVE, LinkKind.SWITCHED
 
 type Key = tuple[str, ...]
@@ -59,7 +59,7 @@ class _PartSpec:
     """A part: identity, class letter, `(name, kind, pins)` per function, and its links.
 
     A link is `(function name, pin, pin, kind)`; a pin named `internal` or `external` has
-    that `PortBoundary`, any other is generic.
+    that `TerminalBoundary`, any other is generic.
     """
 
     key: str
@@ -77,9 +77,9 @@ class _Ref:
     item: Id[Item]
     key: Key
     functions: dict[str, Id[Function]]
-    ports: dict[tuple[str, str], Id[Port]]
+    ports: dict[tuple[str, str], Id[Terminal]]
 
-    def port(self, function: str, pin: str) -> Id[Port]:
+    def port(self, function: str, pin: str) -> Id[Terminal]:
         """The port called `pin` of the function called `function`."""
         return self.ports[function, pin]
 
@@ -199,7 +199,7 @@ class _Builder(Builder):
                 key=(key,),
                 aspect=aspect,
                 parent=None,
-                label=label,
+                label=level_of(aspect, label),
                 description=f"invented {label}",
             )
         )
@@ -240,12 +240,12 @@ class _Builder(Builder):
             for name, kind, _ in spec.functions
         }
         pins = {
-            (name, pin): PortTemplate(
-                id=make_id(PortTemplate, (spec.key, name, pin)),
+            (name, pin): TerminalTemplate(
+                id=make_id(TerminalTemplate, (spec.key, name, pin)),
                 key=(spec.key, name, pin),
                 function=templates[name].id,
                 name=pin,
-                boundary=_ROLES.get(pin, PortBoundary.GENERIC),
+                boundary=_ROLES.get(pin, TerminalBoundary.GENERIC),
             )
             for name, _, names in spec.functions
             for pin in names
@@ -282,7 +282,7 @@ class _Builder(Builder):
         stamped = instantiate(
             bundle,
             key,
-            tag=designation,
+            tag=None if designation is None else level_of(Aspect.PRODUCT, designation),
             parent=parent,
             description=bundle.part.description,
             installed=installed,
@@ -294,7 +294,7 @@ class _Builder(Builder):
             item=make_id(Item, key),
             key=key,
             functions={name: function for function, name in names.items()},
-            ports={(names[r.function], r.name): r.id for r in stamped if isinstance(r, Port)},
+            ports={(names[r.function], r.name): r.id for r in stamped if isinstance(r, Terminal)},
         )
 
     def strip(self, tag: str) -> _Ref:
@@ -307,7 +307,7 @@ class _Builder(Builder):
                 part=None,
                 parent=None,
                 position=None,
-                tag=tag,
+                tag=level_of(Aspect.PRODUCT, tag),
                 description="Invented terminal strip",
             )
         )
@@ -321,7 +321,7 @@ class _Builder(Builder):
         self.facet(TerminalFacet, (*key, "terminal"), subject=terminal.item, group="", index=index)
         return terminal
 
-    def wire(self, a: Id[Port], b: Id[Port], *, label: bool = True) -> None:
+    def wire(self, a: Id[Terminal], b: Id[Terminal], *, label: bool = True) -> None:
         """A wire between two ports, numbered in construction order; `label` names it `W10nn`."""
         self.wires += 1
         key = ("cabinet", "wire", str(self.wires))
@@ -336,15 +336,15 @@ class _Builder(Builder):
             label=f"W{1000 + self.wires}" if label else None,
         )
 
-    def rail(self, key: Key, potential: str, port: Id[Port]) -> None:
-        """A declared `Net` naming one port, giving it `potential` (model decision 0011).
+    def rail(self, key: Key, potential: str, port: Id[Terminal]) -> None:
+        """A declared `Node` naming one port, giving it `potential` (model decision 0011).
 
         The port itself carries no conductor of its own: it is the open end a project
         would feed from outside the drawing (the incoming supply, a return busbar).
         """
         self.add(
-            Net(
-                id=make_id(Net, key),
+            Node(
+                id=make_id(Node, key),
                 key=key,
                 name=None,
                 net_class=NetClass.CONTROL,
@@ -433,8 +433,8 @@ def _extras(b: _Builder, parts: dict[str, PartBundle], cab: Cabinet) -> None:
     # not installed, still drawn; unwired, so its declared net has no conductor
     spare = cab["k8"] = b.stamp(parts["relay"], ("cabinet", "k8"), "K8", "sup", installed=False)
     b.add(
-        Net(
-            id=make_id(Net, ("cabinet", "latch")),
+        Node(
+            id=make_id(Node, ("cabinet", "latch")),
             key=("cabinet", "latch"),
             name="LATCH",
             net_class=NetClass.CONTROL,

@@ -5,8 +5,8 @@ See design/derive-queries.md. The PDF list calls it; the ends themselves are `te
 
 from itertools import product
 
-from fransys_model.vocab.enums import PortBoundary
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.enums import TerminalBoundary
+from fransys_model.vocab.tables import terminals
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item
 
@@ -20,21 +20,21 @@ from .lookups import terminal_items
 def _marking_pairs(model: Model, strip: Id[Item]) -> set[tuple[str | None, str | None]]:
     """Every (internal, external) marking pair the strip's terminals could print."""
     idx = build_indexes(model)
-    terminals = terminal_items(model)
+    terminal_set = terminal_items(model)
     pairs: set[tuple[str | None, str | None]] = set()
     for child in child_items(model, strip):
-        if child not in terminals:
+        if child not in terminal_set:
             continue
-        markings: dict[PortBoundary, set[str | None]] = {
-            PortBoundary.INTERNAL: set(),
-            PortBoundary.EXTERNAL: set(),
+        markings: dict[TerminalBoundary, set[str | None]] = {
+            TerminalBoundary.INTERNAL: set(),
+            TerminalBoundary.EXTERNAL: set(),
         }
         for function in idx.functions_by_item.get(child, ()):
             for port in idx.ports_by_function.get(function, ()):
                 role = port_boundary(model, port)
                 if role in markings:
-                    markings[role].add(ports(model)[port].marking)
-        pairs.update(product(markings[PortBoundary.INTERNAL] or {None}, markings[PortBoundary.EXTERNAL] or {None}))
+                    markings[role].add(terminals(model)[port].marking)
+        pairs.update(product(markings[TerminalBoundary.INTERNAL] or {None}, markings[TerminalBoundary.EXTERNAL] or {None}))
     return pairs
 
 

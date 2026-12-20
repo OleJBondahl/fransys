@@ -29,7 +29,7 @@ from .place_fixtures import (
 from .test_hub_cells import hub_shape
 
 if TYPE_CHECKING:
-    from fransys_layout.core import Placement
+    from fransys_layout.core import Placements
 
 # Coil widths are multiples of 16 so a coil's half width, hence its pin x, is on the grid.
 PLANTED = {
@@ -90,7 +90,7 @@ def _respelled(prob: PlacementProblem) -> tuple[PlacementProblem, dict[str, str]
     return replace(new, symbols=syms), maps
 
 
-def _coords(placement: Placement, back: dict[str, str]) -> dict[str, object]:
+def _coords(placement: Placements, back: dict[str, str]) -> dict[str, object]:
     return {
         back[p.sym]: (p.x, p.y, p.orient, p.body, p.footprint, sorted(q.x + q.y for q in p.pin_xy)) for page in placement.pages for p in page.placed
     }

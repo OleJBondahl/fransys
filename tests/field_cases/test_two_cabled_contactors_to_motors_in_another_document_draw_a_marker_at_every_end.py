@@ -3,23 +3,21 @@ The bug (KI-496, closed): the bundle's one marker listed its far ports, but the 
 CONNECTION_NOT_DRAWN and DANGLING_WIRE_END showed. The lanes end at the one cut-end x; the checker joins them (R1351, R1352)."""
 
 from collections import Counter
-from contextlib import nullcontext
 
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages, markers_in
-from _field_designs import assert_every_connection_drawn, fc_design
+from _factory import salted
+from _field_designs import assert_every_connection_drawn, drawn_findings, fc_design
 from _model_build_cover import unit_document
 from fransys.colours import BK, BN, GNYE, GY
-
-from fransys_model.kernel import id_namespace
 
 SALTS = ("-", "a", "b", "c", "d", "e")
 _PHASES = ((2, "U", BN), (4, "V", BK), (6, "W", GY))
 
 
 def _built(salt: str) -> fr.BuildResult:
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         return _design()
 
 
@@ -43,7 +41,7 @@ def built(request: pytest.FixtureRequest) -> fr.BuildResult:
 
 def test_every_conductor_between_the_two_documents_has_a_marker_at_both_ends(built: fr.BuildResult) -> None:
     assert_every_connection_drawn(built)
-    assert Counter(f.code for f in fr.check(built))["DANGLING_WIRE_END"] == 0
+    assert Counter(f.code for f in drawn_findings(built))["DANGLING_WIRE_END"] == 0
 
 
 # per cable: the phase bundle and the PE core, each one marker at both ends of its cut (2 cables, 8).

@@ -34,7 +34,7 @@ def _links(model: Model) -> dict[Id[Item], set[Id[Item]]]:
 _links_of = Memo(_links)
 
 
-def _fed(model: Model, unit: Id[Unit]) -> frozenset[Id[Item]]:
+def fed_items(model: Model, unit: Id[Unit]) -> frozenset[Id[Item]]:
     """The top-level items reached from `unit`'s own strips through top-level items alone."""
     links = _links_of(model)
     seen: set[Id[Item]] = set()
@@ -45,9 +45,6 @@ def _fed(model: Model, unit: Id[Unit]) -> frozenset[Id[Item]]:
                 seen.add(near)
                 todo.append(near)
     return frozenset(seen)
-
-
-fed_items = Memo(_fed)
 
 
 def _feeders(model: Model) -> dict[Id[Item], tuple[Id[Unit], ...]]:

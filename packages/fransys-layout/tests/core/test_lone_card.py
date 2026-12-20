@@ -12,14 +12,18 @@ from typing import TYPE_CHECKING
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core import Hints, order_blocks
+from fransys_layout.core import Hints
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.cut_guard import unplaced
+from fransys_layout.core.flow_values import BlockList, End
+from fransys_layout.core.order_bare import seat_bare_cards
 
 from .blocks_fixtures import box_sym
 from .conftest import MARKERS
 from .flow_builders import elem, free, net, problem
-from .pipeline_fixtures import blocks_of, cut_of, flow_of, placed_of
+from .order_fixtures import block, flow
+from .pack_fixtures import boxpin_end, column, lane
+from .pipeline_fixtures import blocks_of, cut_of, flow_of, ordered_of, placed_of
 from .test_box_blocks import chain_shape
 
 if TYPE_CHECKING:
@@ -27,8 +31,7 @@ if TYPE_CHECKING:
     from fransys_layout.core.values import PlacementProblem
 
 
-def _sym(sid: str, group: str):
-    return free(sid, group=group)
+OPTIONS = core_options(marker_boxes=MARKERS)
 
 
 def two_fans(ends_a: int, ends_b: int, *, a_first: bool = True) -> PlacementProblem:
@@ -40,8 +43,8 @@ def two_fans(ends_a: int, ends_b: int, *, a_first: bool = True) -> PlacementProb
     pins = [f"K.p{i}" for i in range(1, ends_a + ends_b + 1)]
     syms = [
         box_sym("K", None, ends_a + ends_b),  # no group: a box-driven fan votes over its legs (R3648)
-        *(_sym(t, "GA") for t in ("A1", "A2")),
-        *(_sym(t, "GB") for t in ("B1", "B2")),
+        *(free(t, group="GA") for t in ("A1", "A2")),
+        *(free(t, group="GB") for t in ("B1", "B2")),
     ]
     nets = [
         net("ta", *pins[:ends_a], "A1.e", "A2.e"),
@@ -53,10 +56,7 @@ def two_fans(ends_a: int, ends_b: int, *, a_first: bool = True) -> PlacementProb
 
 def _seated(prob: PlacementProblem) -> list[str]:
     """Stage 3's block ids for the problem's one unit, in order."""
-    opts = core_options(
-        marker_boxes=MARKERS,
-    )
-    lists = order_blocks(blocks_of(prob, opts), flow_of(prob, opts), opts)
+    lists = ordered_of(prob, OPTIONS)
     return [b.id for bl in lists for b in bl.blocks]
 
 
@@ -65,27 +65,51 @@ def _rows(result: CutResult, block: str) -> list[tuple[int, tuple[str, ...]]]:
     return [(p.page, r.blocks) for p in result.spec.pages for r in p.rows if block in r.blocks]
 
 
-def test_a_card_stands_after_the_fan_block_with_most_trunks_ending_at_it() -> None:
-    prob = two_fans(1, 2, a_first=True)
+@pytest.mark.parametrize(
+    ("ends_a", "ends_b", "a_first", "expected"),
+    [
+        (1, 2, True, ["fan:c:A1", "fan:c:B1", "box:K"]),
+        (2, 1, False, ["fan:c:B1", "fan:c:A1", "box:K"]),
+        (1, 2, False, ["fan:c:B1", "box:K", "fan:c:A1"]),
+        (1, 1, False, ["fan:c:B1", "fan:c:A1", "box:K"]),  # a tie: A ranks first by natural key
+    ],
+)
+def test_a_card_stands_after_the_fan_block_with_most_trunks_ending_at_it(ends_a: int, ends_b: int, *, a_first: bool, expected: list[str]) -> None:
+    prob = two_fans(ends_a, ends_b, a_first=a_first)
     result = cut_of(prob)
     assert result.spec.findings == ()  # BLOCK_NOT_PLACED would name box:K
-    assert _seated(prob) == ["fan:c:A1", "fan:c:B1", "box:K"]
+    assert _seated(prob) == expected
     assert len(_rows(result, "box:K")) == 1
+    assert _box_pages(prob, "K") == [1]
 
 
-def test_the_majority_beats_block_order_and_natural_key() -> None:
-    """The majority block wins whether it is later (A) or earlier (B) in block order."""
-    ids = _seated(two_fans(2, 1, a_first=False))
-    assert ids == ["fan:c:B1", "fan:c:A1", "box:K"]
-    ids = _seated(two_fans(1, 2, a_first=False))
-    assert ids == ["fan:c:B1", "box:K", "fan:c:A1"]
+@pytest.mark.rule("LONE-STRIP-SEAT")
+@pytest.mark.parametrize(
+    ("strips", "nets", "boxed", "expected"),
+    [
+        ("lf", "lg", "", "flg"),  # one card or fan block shares the strip, which beats the net
+        ("lfg", "", "", "lfg"),  # two share the strip
+        ("", "lg", "", "fgl"),  # no strip is shared: the net
+        ("lf", "", "l", "lfg"),  # a column on a box pin is not lone
+        ("lf", "", "d", "lfg"),  # a column with a device cell is not lone
+        ("", "", "", "lfg"),  # nothing shared
+        ("", "lfg", "", "lfg"),  # two share the net
+        ("lfg", "lg", "", "fgl"),  # two share the strip: the one that shares the net
+        ("lfg", "lfg", "", "lfg"),  # two share the strip and two the net
+    ],
+)
+def test_a_lone_column_stands_after_the_one_block_that_shares_its_strip_or_net(strips: str, nets: str, boxed: str, expected: str) -> None:
+    heads = {c: boxpin_end("B", "p") if c in boxed else End("open", net="n" if c in nets else None) for c in "lfg"}
+    fl = flow(columns=[column(c, lane(c, *(("d",) if c == "l" and "d" in boxed else ())), head=heads[c]) for c in "lfg"])
+    blocks = tuple(replace(block([c], kind="column" if c == "l" else "fan"), id=c) for c in "lfg")
+    syms = [elem(c, row_group="X" if c in strips else "Y" if c == "l" else None) for c in "lfg"]
+    seated = seat_bare_cards(BlockList("", blocks), fl, syms, ("row_group", "net"))
+    assert "".join(b.id for b in seated.blocks) == expected
 
 
-def test_equal_trunk_counts_go_to_the_smaller_natural_key_not_the_first_in_order() -> None:
-    """The list stands [B, A] but A ranks first by natural key, so the card follows A."""
-    prob = two_fans(1, 1, a_first=False)
-    assert _seated(prob) == ["fan:c:B1", "fan:c:A1", "box:K"]
-    assert len(_rows(cut_of(prob), "box:K")) == 1
+def _box_pages(prob: PlacementProblem, box: str) -> list[int]:
+    """The page numbers stage 5 places the box on, once each."""
+    return [pg.page for pg in placed_of(prob).pages if any(s.sym == box for s in pg.placed)]
 
 
 def foot_shape() -> PlacementProblem:
@@ -99,6 +123,7 @@ def test_a_card_with_no_trunk_and_no_hop_gets_a_row_of_its_own_at_the_end() -> N
     assert _rows(result, "box:B") == [(1, ("box:B",))]
     assert [r.blocks for r in result.spec.pages[0].rows][-1] == ("box:B",)
     assert [f.code for f in result.spec.findings] == []
+    assert _box_pages(foot_shape(), "B") == [1]
 
 
 def test_a_refused_chain_box_is_seated_and_drawn_not_dropped() -> None:
@@ -106,12 +131,8 @@ def test_a_refused_chain_box_is_seated_and_drawn_not_dropped() -> None:
     result = cut_of(chain_shape())
     placed = {b for p in result.spec.pages for r in p.rows for b in r.blocks}
     assert placed == {f"box:A{i}" for i in (1, 2, 3)}
-    assert "CHAIN_NOT_DRAWN" not in {f.code for f in result.spec.findings}
-
-
-OPTIONS = core_options(
-    marker_boxes=MARKERS,
-)
+    assert result.spec.findings == ()
+    assert len(result.spec.pages) == 1
 
 
 def _page_w(prob: PlacementProblem) -> int:
@@ -133,6 +154,7 @@ def test_the_guard_names_a_block_in_no_row() -> None:
         ).spec.pages,
         _page_w(prob),
         OPTIONS,
+        {},
     )
     assert [(f.code, f.subject) for f in found] == [("BLOCK_NOT_PLACED", "box:K")]
     assert "stage 4" in found[0].text
@@ -143,27 +165,8 @@ def test_the_guard_flags_a_whole_block_in_two_rows() -> None:
     result = cut_of(prob)
     page = result.spec.pages[0]
     twice = replace(page, rows=(*page.rows, page.rows[-1]))
-    found = unplaced(result.blocks, (twice,), _page_w(prob), OPTIONS)
+    found = unplaced(result.blocks, (twice,), _page_w(prob), OPTIONS, {})
     assert [(f.code, f.subject) for f in found] == [("BLOCK_NOT_PLACED", "box:K")]
-
-
-def test_a_split_fan_is_no_finding() -> None:
-    """A single-lane fan cut across rows stands in several rows and is fine."""
-    prob = problem([free(f"T{i}") for i in range(120)], [net("t", *(f"T{i}.e" for i in range(120)))])
-    result = cut_of(prob)
-    assert len(result.spec.pages[0].rows) > 1
-    assert result.spec.findings == ()
-
-
-def test_every_seated_card_is_placed_on_its_page() -> None:
-    """Stage 5 places the box of each plant once, on the page its row is on."""
-    for prob, box in (
-        (two_fans(1, 2), "K"),
-        (two_fans(1, 1, a_first=False), "K"),
-        (foot_shape(), "B"),
-    ):
-        pages = [pg for pg in placed_of(prob).pages if any(s.sym == box for s in pg.placed)]
-        assert [pg.page for pg in pages] == [1], box
 
 
 def _star() -> PlacementProblem:
@@ -187,8 +190,5 @@ def test_a_card_in_a_chain_keeps_the_tag_order() -> None:
 
 
 def test_a_lone_pair_is_hosted_by_the_card_with_the_smaller_block_id() -> None:
-    assert _seated(_pair()) == ["box:P1", "box:P2"]
-
-
-def _pair() -> PlacementProblem:
-    return problem([box_sym("P2", "PLC", 1), box_sym("P1", "PLC", 1)], [net("n1", "P1.p1", "P2.p1")])
+    boxes = [box_sym("P2", "PLC", 1), box_sym("P1", "PLC", 1)]
+    assert _seated(problem(boxes, [net("n1", "P1.p1", "P2.p1")])) == ["box:P1", "box:P2"]

@@ -14,6 +14,7 @@ from fransys_model.derive.baseline import ReleaseIdentity, StoredRelease, Stored
 from fransys_model.derive.numbering_pins import NumberingPins
 from fransys_model.derive.release_rows import _libraries
 from fransys_model.derive.rows_baseline import BaselineUnit, Listing, ManifestVersion
+from fransys_model.refdef import Aspect, level_of
 
 
 def _stored(version, revision, *, name="u", numbering=True):
@@ -106,7 +107,7 @@ def test_libraries_skip_a_part_authored_in_python():
         part=with_lib.id,
         parent=None,
         position=None,
-        tag="A1",
+        tag=level_of(Aspect.PRODUCT, "A1"),
         description="",
     )
     no_lib_item_key = ("item", "z2")
@@ -116,7 +117,7 @@ def test_libraries_skip_a_part_authored_in_python():
         part=no_lib.id,
         parent=None,
         position=None,
-        tag="A2",
+        tag=level_of(Aspect.PRODUCT, "A2"),
         description="",
     )
     draft = Draft()

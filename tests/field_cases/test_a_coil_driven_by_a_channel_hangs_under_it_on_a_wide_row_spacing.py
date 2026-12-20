@@ -15,7 +15,7 @@ from fransys_el.drawn_identity import net_text
 
 from electrical_symbols import MARKER_TURNED, marker_symbol
 from fransys_model.derive import net_of
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 COUNT = 6
 PINS = tuple(f"CH{j:02d}-" for j in range(1, COUNT + 1))
@@ -28,7 +28,7 @@ def _built() -> Any:
     cab = d.location("CAB", "Cabinet")
     d.layout.profile(hide_unused_pins=True)
     with d.group("PLC", "Controller"):
-        plc = d.device("A1", None, pins=PINS, external=True)
+        plc = d.device("A1", None, terminals=PINS, external=True)
     with d.group("B", "Relays"):
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", COUNT).run("R", COUNT, bridged=True)
         relays = [d.device(f"K{i + 1}", "DEMO-RLY-2CO-24") for i in range(COUNT)]
@@ -47,7 +47,7 @@ def _built() -> Any:
 
 def _tagged(model) -> dict[Any, tuple[Any, Any]]:
     """Each function's (item tag, function name)."""
-    tag_of = {i.id: i.tag for i in items(model).values()}
+    tag_of = {i.id: i.tag and i.tag.text for i in items(model).values()}
     return {f.id: (tag_of[f.item], f.name) for f in functions(model).values()}
 
 
@@ -73,7 +73,7 @@ def test_every_coil_stands_under_its_channel_pin() -> None:
 def test_no_marker_stands_at_a_channel_or_its_coil() -> None:
     """No coil has a reference back to the module: each channel wire is drawn as a wire."""
     model = _built()
-    by_id = ports(model)
+    by_id = terminals(model)
     named = _tagged(model)
     drawings = list(drawn_pages(model).values())
     routed = {w.net for d in drawings for w in d.wires}

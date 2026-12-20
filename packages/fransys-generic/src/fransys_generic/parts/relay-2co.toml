@@ -1,0 +1,26 @@
+schema = 2
+
+[part]
+description = "Relay, two changeover contacts"
+category = "electromechanical"
+class_code = "K"
+
+[[function]]
+name = "coil"
+kind = "coil"
+symbol = "operating-device"
+ports = [{ name = "A1", role = "generic", symbol_port = "in" }, { name = "A2", role = "generic", symbol_port = "out" }]
+
+[[function]]
+name = "co_1"
+kind = "contact_changeover"
+symbol = "change-over-contact"
+ports = [{ name = "11", role = "common" }, { name = "12", role = "break" }, { name = "14", role = "make" }]
+links = [{ a = "11", b = "12", kind = "switched" }, { a = "11", b = "14", kind = "switched" }]
+
+[[function]]
+name = "co_2"
+kind = "contact_changeover"
+symbol = "change-over-contact"
+ports = [{ name = "21", role = "common" }, { name = "22", role = "break" }, { name = "24", role = "make" }]
+links = [{ a = "21", b = "22", kind = "switched" }, { a = "21", b = "24", kind = "switched" }]

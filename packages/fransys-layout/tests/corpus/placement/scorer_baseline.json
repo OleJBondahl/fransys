@@ -49,19 +49,17 @@
     "junction_off_line": 0,
     "loose": 10,
     "pair_cut": 0,
-    "row_broken": 0
+    "row_broken": 7
    },
-   "pages": 3,
-   "references": {
-    "tag_pair": 2
-   },
-   "symbols": 107,
+   "pages": 2,
+   "references": {},
+   "symbols": 124,
    "wiring": {
     "bends": 12,
     "crossings": 12,
     "detour_g": 0,
     "excess_bends": 0,
-    "length_g": 5568
+    "length_g": 3600
    }
   },
   "t02_box_device_contact": {
@@ -359,331 +357,9 @@
   }
  },
  "note": "The scorer (fransys_layout.core.score) run on today's dumped lines at bc1f5c36b. It is the one counter for old and new. baseline.md's contact_off_circuit is a different measure than P2 pair_cut and is not in this file.",
- "sets": {
-  "large": {
-   "instances": {
-    "distribution_board_large": {
-     "P": {
-      "attached_off_pin": 0,
-      "head_off_legs": 100,
-      "junction_off_line": 122,
-      "loose": 4,
-      "pair_cut": 0,
-      "row_broken": 0
-     },
-     "pages": 14,
-     "references": {
-      "star": 184
-     },
-     "symbols": 234,
-     "wiring": {
-      "bends": 190,
-      "crossings": 50,
-      "detour_g": 3552,
-      "excess_bends": 140,
-      "length_g": 21840
-     }
-    },
-    "machine_panel_large": {
-     "P": {
-      "attached_off_pin": 35,
-      "head_off_legs": 64,
-      "junction_off_line": 280,
-      "loose": 0,
-      "pair_cut": 0,
-      "row_broken": 55
-     },
-     "pages": 36,
-     "references": {
-      "stub": 261,
-      "tag_pair": 138
-     },
-     "symbols": 981,
-     "wiring": {
-      "bends": 255,
-      "crossings": 850,
-      "detour_g": 2128,
-      "excess_bends": 76,
-      "length_g": 169386
-     }
-    },
-    "mcc_large": {
-     "P": {
-      "attached_off_pin": 0,
-      "head_off_legs": 69,
-      "junction_off_line": 106,
-      "loose": 0,
-      "pair_cut": 0,
-      "row_broken": 6
-     },
-     "pages": 52,
-     "references": {
-      "star": 418,
-      "stub": 100,
-      "tag_pair": 42
-     },
-     "symbols": 494,
-     "wiring": {
-      "bends": 374,
-      "crossings": 64,
-      "detour_g": 5296,
-      "excess_bends": 214,
-      "length_g": 59800
-     }
-    },
-    "remote_io_large": {
-     "P": {
-      "attached_off_pin": 15,
-      "head_off_legs": 30,
-      "junction_off_line": 28,
-      "loose": 0,
-      "pair_cut": 0,
-      "row_broken": 19
-     },
-     "pages": 9,
-     "references": {
-      "stub": 60
-     },
-     "symbols": 219,
-     "wiring": {
-      "bends": 30,
-      "crossings": 12,
-      "detour_g": 0,
-      "excess_bends": 0,
-      "length_g": 15000
-     }
-    },
-    "skid_v48_m6": {
-     "P": {
-      "attached_off_pin": 0,
-      "head_off_legs": 11,
-      "junction_off_line": 1,
-      "loose": 0,
-      "pair_cut": 0,
-      "row_broken": 0
-     },
-     "pages": 16,
-     "references": {
-      "star": 64
-     },
-     "symbols": 253,
-     "wiring": {
-      "bends": 44,
-      "crossings": 5,
-      "detour_g": 688,
-      "excess_bends": 14,
-      "length_g": 16816
-     }
-    }
-   },
-   "sha": "3593a9667",
-   "totals": {
-    "P": 945,
-    "attached_off_pin": 50,
-    "bends": 893,
-    "crossings": 981,
-    "detour_g": 11664,
-    "excess_bends": 444,
-    "head_off_legs": 274,
-    "junction_off_line": 537,
-    "length_g": 282842,
-    "loose": 4,
-    "pages": 127,
-    "pair_cut": 0,
-    "references": 1267,
-    "row_broken": 80,
-    "symbols": 2181
-   }
-  },
-  "messy": {
-   "instances": {
-    "ship": {
-     "P": {
-      "attached_off_pin": 50,
-      "head_off_legs": 20,
-      "junction_off_line": 10,
-      "loose": 2,
-      "pair_cut": 51,
-      "row_broken": 12
-     },
-     "errors": {
-      "CONNECTION_NOT_DRAWN": 1,
-      "DANGLING_WIRE_END": 1
-     },
-     "pages": 11,
-     "references": {
-      "stub": 109,
-      "tag_pair": 86
-     },
-     "symbols": 281,
-     "wiring": {
-      "bends": 278,
-      "crossings": 222,
-      "detour_g": 13200,
-      "excess_bends": 150,
-      "length_g": 98065
-     }
-    }
-   },
-   "sha": "50f48450b",
-   "totals": {
-    "P": 145,
-    "attached_off_pin": 50,
-    "bends": 278,
-    "crossings": 222,
-    "detour_g": 13200,
-    "excess_bends": 150,
-    "head_off_legs": 20,
-    "junction_off_line": 10,
-    "length_g": 98065,
-    "loose": 2,
-    "pages": 11,
-    "pair_cut": 51,
-    "references": 195,
-    "row_broken": 12,
-    "symbols": 281
-   }
-  },
-  "standard": {
-   "instances": {
-    "distribution_board": {
-     "P": {
-      "attached_off_pin": 0,
-      "head_off_legs": 44,
-      "junction_off_line": 62,
-      "loose": 4,
-      "pair_cut": 0,
-      "row_broken": 0
-     },
-     "pages": 8,
-     "references": {
-      "star": 94
-     },
-     "symbols": 120,
-     "wiring": {
-      "bends": 90,
-      "crossings": 27,
-      "detour_g": 1600,
-      "excess_bends": 64,
-      "length_g": 10936
-     }
-    },
-    "machine_panel": {
-     "P": {
-      "attached_off_pin": 23,
-      "head_off_legs": 9,
-      "junction_off_line": 64,
-      "loose": 0,
-      "pair_cut": 0,
-      "row_broken": 24
-     },
-     "pages": 8,
-     "references": {
-      "stub": 56,
-      "tag_pair": 48
-     },
-     "symbols": 255,
-     "wiring": {
-      "bends": 65,
-      "crossings": 153,
-      "detour_g": 336,
-      "excess_bends": 18,
-      "length_g": 34429
-     }
-    },
-    "mcc": {
-     "P": {
-      "attached_off_pin": 0,
-      "head_off_legs": 21,
-      "junction_off_line": 36,
-      "loose": 0,
-      "pair_cut": 0,
-      "row_broken": 2
-     },
-     "pages": 17,
-     "references": {
-      "star": 142,
-      "stub": 32,
-      "tag_pair": 14
-     },
-     "symbols": 170,
-     "wiring": {
-      "bends": 132,
-      "crossings": 30,
-      "detour_g": 1488,
-      "excess_bends": 76,
-      "length_g": 20120
-     }
-    },
-    "panel_di16p": {
-     "P": {
-      "attached_off_pin": 22,
-      "head_off_legs": 8,
-      "junction_off_line": 66,
-      "loose": 0,
-      "pair_cut": 0,
-      "row_broken": 36
-     },
-     "pages": 8,
-     "references": {
-      "stub": 53,
-      "tag_pair": 52
-     },
-     "symbols": 258,
-     "wiring": {
-      "bends": 66,
-      "crossings": 144,
-      "detour_g": 608,
-      "excess_bends": 18,
-      "length_g": 35637
-     }
-    },
-    "remote_io": {
-     "P": {
-      "attached_off_pin": 9,
-      "head_off_legs": 15,
-      "junction_off_line": 16,
-      "loose": 0,
-      "pair_cut": 0,
-      "row_broken": 10
-     },
-     "pages": 5,
-     "references": {
-      "stub": 30
-     },
-     "symbols": 114,
-     "wiring": {
-      "bends": 15,
-      "crossings": 6,
-      "detour_g": 0,
-      "excess_bends": 0,
-      "length_g": 7524
-     }
-    }
-   },
-   "sha": "3593a9667",
-   "totals": {
-    "P": 471,
-    "attached_off_pin": 54,
-    "bends": 368,
-    "crossings": 360,
-    "detour_g": 4032,
-    "excess_bends": 176,
-    "head_off_legs": 97,
-    "junction_off_line": 244,
-    "length_g": 108646,
-    "loose": 4,
-    "pages": 46,
-    "pair_cut": 0,
-    "references": 521,
-    "row_broken": 72,
-    "symbols": 917
-   }
-  }
- },
- "sha": "c32a93e4d",
+ "sha": "28e318ca3d",
  "totals": {
-  "P": 202,
+  "P": 209,
   "attached_off_pin": 99,
   "bends": 93,
   "crossings": 18,
@@ -691,10 +367,10 @@
   "excess_bends": 53,
   "head_off_legs": 5,
   "junction_off_line": 2,
-  "length_g": 43238,
+  "length_g": 41270,
   "loose": 14,
   "pair_cut": 2,
-  "references": 34,
-  "row_broken": 80
+  "references": 32,
+  "row_broken": 87
  }
 }

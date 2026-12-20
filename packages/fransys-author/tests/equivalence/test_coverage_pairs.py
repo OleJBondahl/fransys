@@ -65,7 +65,7 @@ def test_earth_net_and_busbar_pair(same_model) -> None:
         k2 = e.item(_RLY, name="K2", designation="K2")
         m1 = e.item("TEST-MOTOR-3P", name="M1", designation="M1")
         x1 = e.strip("X1")
-        e.net("PE", x1.terminal("TEST-TB", index=1).inner, m1.fn("load")["PE"], cls="pe")
+        e.node("PE", x1.terminal("TEST-TB", index=1).inner, m1.fn("load")["PE"], cls="pe")
         e.link(k1.fn("coil")["A1"], k2.fn("coil")["A1"], kind="bus")
         return e.draft()
 

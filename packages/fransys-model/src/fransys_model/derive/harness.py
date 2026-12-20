@@ -8,6 +8,7 @@ Decision 0027; all built on the same per-cable facts and end discovery.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import cable_items
 from fransys_model.derive.facts.roles import function_role
@@ -19,7 +20,7 @@ from fransys_model.vocab.tables import (
     functions,
     items,
     parts,
-    ports,
+    terminals,
 )
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.vocab.core import Item, Unit
@@ -43,7 +44,7 @@ from .order import natural_key
 from .order_ladder import ladder_key
 from .rows import CableListRow, ContentsRow, HarnessCable, HarnessCore, HarnessEnd, HarnessPin
 from .texts.context import PrintContext
-from .texts.core_text import cross_section_text
+from .texts.core_text import quantity_text
 from .texts.end_text import LIST_END, end_designation, end_text
 from .wire_list import wire_labels
 
@@ -52,7 +53,7 @@ if TYPE_CHECKING:
 
     from fransys_model.vocab.aspects import AspectNode
     from fransys_model.vocab.connectivity import Conductor
-    from fransys_model.vocab.core import Port
+    from fransys_model.vocab.core import Terminal
     from fransys_model.vocab.facets.connector import ConnectorFacet
     from fransys_model.vocab.templates import FunctionTemplate, Part
 
@@ -75,7 +76,7 @@ def _cores(rows: tuple[CableRow, ...], labels: frozendict[Id[Conductor], str | N
     )
 
 
-def _pin_marking(model: Model, port: Id[Port]) -> str:
+def _pin_marking(model: Model, port: Id[Terminal]) -> str:
     """The label of one landed pin: a terminal's own designation, or its port's own name.
 
     A terminal with a parent is marked by its bare `group:index`, never dashed or strip-prefixed.
@@ -84,10 +85,10 @@ def _pin_marking(model: Model, port: Id[Port]) -> str:
     owner = item_of_port(model, port)
     if terminal_strip(model, owner) is not None:
         return own_label(model, owner)
-    return ports(model)[port].name
+    return terminals(model)[port].name
 
 
-def _end(model: Model, item: Id[Item], landed: list[Id[Port]], facts: _Facts) -> HarnessEnd:
+def _end(model: Model, item: Id[Item], landed: list[Id[Terminal]], facts: _Facts) -> HarnessEnd:
     """The end at `item`: its connector, when a core lands on one, and the pins landed on.
 
     `designation` is `end_designation`'s reading: absolute, or the unit's drawing.
@@ -96,7 +97,7 @@ def _end(model: Model, item: Id[Item], landed: list[Id[Port]], facts: _Facts) ->
     shapes = facts.shapes
     outside = end_outside_nested_unit(model, item, facts.unit)
     all_functions = functions(model)
-    landed_on = {ports(model)[port].function for port in landed}
+    landed_on = {terminals(model)[port].function for port in landed}
     # The smallest function id when several qualify: the facet lookup `connector_rows` uses.
     connector = min(
         (
@@ -124,7 +125,7 @@ def _end(model: Model, item: Id[Item], landed: list[Id[Port]], facts: _Facts) ->
 
 
 def _ends(model: Model, cores: tuple[HarnessCore, ...], facts: _Facts) -> tuple[HarnessEnd, ...]:
-    landed: dict[Id[Item], set[Id[Port]]] = {}
+    landed: dict[Id[Item], set[Id[Terminal]]] = {}
     for core in cores:
         for port in (core.end_a, core.end_b):
             node = cable_end_owner(model, item_of_port(model, port))
@@ -154,7 +155,7 @@ def _cross_sections(model: Model, product: CableProductFacet | None) -> tuple[st
     """The list's and the part line's cross_section text (R2541, R2547); the `[words]` "unknown" is read only for a stated unknown."""
     cross_section = None if product is None else product.cross_section_mm2
     unknown = word(model, "unknown") if product is not None and cross_section is None else ""
-    return cross_section_text(cross_section, unknown, with_unit=False), cross_section_text(cross_section, unknown)
+    return quantity_text(cross_section, unknown=unknown), quantity_text(cross_section, "mm²", unknown=unknown)
 
 
 def _cable_facts(model: Model, cable: Id[Item], facts: _Facts) -> HarnessCable:
@@ -225,13 +226,13 @@ def _top_level_cable_ids(model: Model) -> set[Id[Item]]:
 
 
 def _sorted_cables(model: Model, cables: set[Id[Item]], unit: Id[Unit] | None = None) -> tuple[HarnessCable, ...]:
-    """`cables` built by `_cable_facts`, sorted by `(designation, id)`, `harness_cables`' order.
+    """`cables` built by `_cable_facts`, sorted by `(designation, authoring key)`, `harness_cables`' order.
 
     `unit` is `_facts_of`'s: the unit whose own document reads them, `None` for the absolute text.
     """
     facts = _facts_of(model, unit)
     found = [_cable_facts(model, cable, facts) for cable in cables]
-    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), cable.cable)))
+    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), ladder_key(model, cable.cable))))
 
 
 def cable_title(cable: HarnessCable) -> str:
@@ -244,7 +245,7 @@ def cable_title(cable: HarnessCable) -> str:
         The designation, a space, and the MPN when `cable.mpn` is set; the designation alone
         otherwise.
     """
-    return f"{cable.designation} {cable.mpn or ''}".strip()
+    return f"{cable.designation} {mpn_text(cable.mpn)}".strip()
 
 
 def harness_cables(model: Model, harness: Id[Item]) -> tuple[HarnessCable, ...]:
@@ -258,7 +259,7 @@ def harness_cables(model: Model, harness: Id[Item]) -> tuple[HarnessCable, ...]:
         harness: The item whose cable children to list.
 
     Returns:
-        The cable children's `HarnessCable`s, sorted by `(designation, id)`.
+        The cable children's `HarnessCable`s, sorted by `(designation, authoring key)`.
 
     Raises:
         SchemaError: `harness` is not an item, or a cable or core end has no designation.
@@ -266,7 +267,7 @@ def harness_cables(model: Model, harness: Id[Item]) -> tuple[HarnessCable, ...]:
     require(items(model).get(harness), "item", harness)
     facts = _facts_of(model)
     found = [_cable_facts(model, child, facts) for child in cable_children(model, harness)]
-    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), cable.cable)))
+    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), ladder_key(model, cable.cable))))
 
 
 def top_level_cables(model: Model) -> tuple[HarnessCable, ...]:
@@ -280,7 +281,7 @@ def top_level_cables(model: Model) -> tuple[HarnessCable, ...]:
         model: The frozen model to read.
 
     Returns:
-        Every top-level cable (`unit=None`), sorted by `(designation, id)`.
+        Every top-level cable (`unit=None`), sorted by `(designation, authoring key)`.
 
     Raises:
         SchemaError: a cable, or an item one of its cores lands on, has no designation.
@@ -299,7 +300,7 @@ def unit_cables(model: Model, unit: Id[Unit]) -> tuple[HarnessCable, ...]:
         unit: The unit whose own cables to list.
 
     Returns:
-        Every cable whose `Item.unit` is `unit`, sorted by `(designation, id)`.
+        Every cable whose `Item.unit` is `unit`, sorted by `(designation, authoring key)`.
 
     Raises:
         SchemaError: `unit` is not a unit, or a cable or core end has no designation.
@@ -359,7 +360,7 @@ def _readable_cables(model: Model, readings: Iterable[tuple[Id[Item], Id[Unit] |
             found.append(_cable_facts(model, cable, facts_by_unit[unit]))
         except SchemaError:
             continue
-    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), cable.cable)))
+    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), ladder_key(model, cable.cable))))
 
 
 def _list_end(model: Model, end: HarnessEnd, ctx: PrintContext) -> str:
@@ -385,16 +386,16 @@ def _list_row(model: Model, cable: Id[Item], facts: _Facts) -> CableListRow:
     )
 
 
-def _sorted_rows(rows: Iterable[CableListRow]) -> tuple[CableListRow, ...]:
-    """The cable list's one order: `(natural designation, id)`."""
-    return tuple(sorted(rows, key=lambda row: (natural_key(row.designation), row.cable)))
+def _sorted_rows(model: Model, rows: Iterable[CableListRow]) -> tuple[CableListRow, ...]:
+    """The cable list's one order: `(natural designation, authoring key)`."""
+    return tuple(sorted(rows, key=lambda row: (natural_key(row.designation), ladder_key(model, row.cable))))
 
 
 def cable_list_rows(model: Model, *, unit: Id[Unit] | None = None) -> tuple[CableListRow, ...]:
     """One `CableListRow` per cable of one reading: `unit`'s own, or the top-level ones.
 
     `unit=None`: every cable item (`is_cable`) with no unit, harness cables included. A unit: the
-    cables whose own `Item.unit` is `unit`, read with its facts. Rows sort by `(designation, id)`.
+    cables whose own `Item.unit` is `unit`, read with its facts. Rows sort by `(designation, authoring key)`.
     `from_label` is the first end's `designation`; `to_label` the others', joined by ", ".
 
     Args:
@@ -407,7 +408,7 @@ def cable_list_rows(model: Model, *, unit: Id[Unit] | None = None) -> tuple[Cabl
     if unit is not None:
         require(units_table(model).get(unit), "unit", unit)
     facts = _facts_of(model, unit)
-    return _sorted_rows(_list_row(model, cable, facts) for cable in _cable_ids_of_unit(model, unit))
+    return _sorted_rows(model, (_list_row(model, cable, facts) for cable in _cable_ids_of_unit(model, unit)))
 
 
 def cable_list_rows_of(model: Model, cables: set[Id[Item]]) -> tuple[CableListRow, ...]:
@@ -420,7 +421,7 @@ def cable_list_rows_of(model: Model, cables: set[Id[Item]]) -> tuple[CableListRo
         if unit not in facts_by_unit:
             facts_by_unit[unit] = _facts_of(model, unit)
         rows.append(_list_row(model, cable, facts_by_unit[unit]))
-    return _sorted_rows(rows)
+    return _sorted_rows(model, rows)
 
 
 def contents_rows(cables: tuple[HarnessCable, ...]) -> tuple[ContentsRow, ...]:

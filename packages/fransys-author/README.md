@@ -7,7 +7,7 @@ and is internal.
 Input contract: produces a Draft. Every record carries an Origin (file, line). An input never calls freeze().
 
 Two layers:
-- The surface is the engineer API of ENGINEER-API (`docs/archive/specs/2026-10-02-engineer-api.md`).
+- The surface is the engineer API.
   Its worked example is the consumer guide's "The shape of a build script"
   (`packages/fransys/src/fransys/guide/index.md`), whose code runs as a test.
 - The engine builds the Draft. The surface builds only through it.
@@ -40,9 +40,8 @@ Surface status:
   gone. The gaps are built: `wire=(colour, mm²)` is the one wire form, so `Wire` left the
   surface.
 
-Engine status: WP done (decisions
-`docs/decisions/author-0001-builder-implementation-choices.md`, author-0002, author-0003, author-0010). `Design`, `Scope` and
-the handle types (`Location`, `Group`, `Item`, `Strip`, `Terminal`, `Cable`, `Fn`,
+Engine status: done. `Design`, `Scope` and
+the handle types (`Location`, `Group`, `Item`, `Strip`, `TerminalBlock`, `Cable`, `Fn`,
 `Port`, `Wiring`) cover the spec's public names. `Operating` is the model's value type for a part's operating
 envelope. 100% test coverage.
 
@@ -93,7 +92,7 @@ draft = d.draft()                                   # the Draft the facade build
 ```
 
 Every call that creates something returns a small immutable handle (`Location`,
-`Group`, `Item`, `Strip`, `Terminal`, `Cable`, `Fn`, `Port`); later calls take handles,
+`Group`, `Item`, `Strip`, `TerminalBlock`, `Cable`, `Fn`, `Port`); later calls take handles,
 never a designation string. `group=` on an item, a terminal or a cable is a placement at
 the `=` node, exactly like `at=` at the `+` node. A function of a multi-function item
 written in another block's `fr.series` draws in that block, not with the rest of its item.

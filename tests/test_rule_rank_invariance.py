@@ -26,6 +26,7 @@ from fransys_layout.core.arrow_reserve import leg_depth, leg_fit, leg_rows
 from fransys_layout.core.band import trunk_room
 from fransys_layout.core.cut_end_rooms import arrow_room, stub_room
 from fransys_layout.core.topology import build_flow
+from fransys_layout.core.values import RefKind
 
 # Builds here show DANGLING_WIRE_END (KI-414) at the salts (R1219, R1174 anchors); CONNECTION_NOT_DRAWN is 0 (KI-413 closed, R1736).
 pytestmark = pytest.mark.private_input  # internal/ (R462)
@@ -157,7 +158,8 @@ def test_bank40_overflows_no_page_and_strands_no_leg_at_any_salt(salt: str) -> N
     assert laid
     assert not codes & {"PAGE_OVERFLOW", "OUT_OF_PAGE", "WIDER_THAN_PAGE"}
     # KI-636, R1735: R1719's arrow room makes rows taller, so one head's page holds 18 of 40 legs; every leg is joined (looks)
-    # KI-1264 (R3062): D7's P3 guard leaves one head off its legs; looks. Salt "-" is a strict xfail (GAP-FLIP-1264, R3566): CUT-CONT-D1 leaves one
+    # KI-1264 (R3062): D7's P3 guard leaves one head off its legs; looks. Salts "-" and a-e are strict xfails (GAP-FLIP-1264, R3566;
+    # GAP-FLIP-1695..1699, KI-1691..1695): CUT-CONT-D1 leaves one
     assert [entry for lay in laid for entry in lay["findings"] if entry.startswith("HEAD_OFF_LEGS")] == []
 
 
@@ -178,3 +180,10 @@ def test_bank40_trunks_with_legs_hold_their_leg_depth_in_the_room_the_row_keeps(
             assert t.room[1] <= page.bands[t.row][1] - t.y  # the solved row keeps what the trunk says it holds
             deep = deep or depth > 0
     assert deep
+
+
+def test_bank40_joins_the_com_pins_of_k23_and_k24_by_one_plain_arrow_pair() -> None:
+    """BANK-PLAIN-PAIR (R3584, R3565): the bank of 40 draws that net's two pieces as one arrow pair, never a stub pair."""
+    layout = _solved("bank40")[0][2]
+    kinds = [r.kind for r in layout.references if {e.pin.sym.split(" ")[0] for e in r.ends} == {"U1-K23", "U1-K24"}]
+    assert kinds == [RefKind.ARROW]

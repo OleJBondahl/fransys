@@ -47,10 +47,6 @@ def _id_to(name: str) -> Any:
 _dyn_value: Any = value  # classes built at runtime are `Any` to the type checker
 
 
-def _tuple_of(item: Any) -> Any:
-    return cast("Any", tuple)[item, ...]
-
-
 def _base(name: str) -> dict[str, Any]:
     return {"id": _id_to(name), "key": AuthoringKey, "ext": frozendict[str, Value]}
 
@@ -58,15 +54,6 @@ def _base(name: str) -> dict[str, Any]:
 def _record_class(name: str, kind: str, extra: dict[str, Any] | None = None, **options: Any) -> Any:
     annotations = {**_base(name), **(extra or {})}
     return record(kind=kind, **options)(_make_class(name, annotations, ext=frozendict()))
-
-
-class _Flavour(Enum):
-    SWEET = "sweet"
-
-
-@value
-class _Inner:
-    text: str
 
 
 class _Plain:
@@ -94,26 +81,6 @@ def test_lookup_kind_of_an_unregistered_kind_is_a_schema_error() -> None:
 
 # --- `@value` and the annotation grammar ------------------------------------------------------
 
-_ACCEPTED = {
-    "str": str,
-    "int": int,
-    "bool": bool,
-    "none": None,
-    "decimal": Decimal,
-    "enum": _Flavour,
-    "value-class": _Inner,
-    "tuple": tuple[str, ...],
-    "frozendict": frozendict[str, int],
-    "optional": str | None,
-    "optional-tuple": tuple[int, ...] | None,
-    "value-alias": Value,
-    "key-alias": AuthoringKey,
-    "id-of-record": Id[_Embeddable],
-    "optional-id": Id[_Embeddable] | None,
-    "id-of-any": Id[Any],
-    "forward-name": _id_to("NotDefinedYetProbe"),
-    "mapping-of-tuples": frozendict[str, tuple[int, ...]],
-}
 
 _REJECTED = {
     "float": float,
@@ -153,31 +120,6 @@ def test_a_record_field_may_not_be_id_of_any() -> None:
 
 
 # --- `@record` --------------------------------------------------------------------------------
-
-
-def _without(name: str) -> dict[str, Any]:
-    return {key: hint for key, hint in _base("Probe").items() if key != name}
-
-
-_BAD_RECORDS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
-    "no-id": (_without("id"), {}),
-    "no-key": (_without("key"), {}),
-    "no-ext": (_without("ext"), {}),
-    "id-of-another-class": ({**_base("Probe"), "id": _id_to("Other")}, {}),
-    "id-not-an-id": ({**_base("Probe"), "id": str}, {}),
-    "key-not-the-alias": ({**_base("Probe"), "key": tuple[str, ...]}, {}),
-    "ext-wrong-type": ({**_base("Probe"), "ext": frozendict[str, str]}, {}),
-    "unique-without-subject": (_base("Probe"), {"unique": True}),
-    "subject-not-a-field": (_base("Probe"), {"subject": "nope", "unique": True}),
-    "subject-optional": (
-        {**_base("Probe"), "owner": _id_to("Probe") | None},
-        {"subject": "owner", "unique": True},
-    ),
-    "subject-tuple": (
-        {**_base("Probe"), "owner": _tuple_of(_id_to("Probe"))},
-        {"subject": "owner", "unique": True},
-    ),
-}
 
 
 # --- field specs and the namespace rule -------------------------------------------------------
@@ -309,14 +251,6 @@ def test_check_generic_refuses_an_invalid_value_type_inside_a_frozendict() -> No
 
 
 # --- T-locator: one case per `_check_generic`/`_check_id_target` refusal call site -------------
-
-_P5B_GENERIC_REFUSALS: dict[str, Any] = {
-    "bad_union_shape": int | str,  # schema.py:169 "a union must be `V | None`"
-    "bad_tuple_shape": tuple[int, int],  # schema.py:173 "a tuple must be `tuple[V, ...]`"
-    "bad_frozendict_shape": frozendict[int, str],  # schema.py:177 "a frozendict must be ..."
-    "unrecognized_generic_origin": list[int],  # schema.py:182 fallback `else`
-    "id_of_non_record_target": Id[_Plain],  # schema.py:194 `_check_id_target`
-}
 
 
 # --- end second hardening additions ---------------------------------------------------------------
@@ -460,3 +394,36 @@ def test_the_namespace_rule_accepts_a_reference_to_an_earlier_namespace(monkeypa
     monkeypatch.setattr(registry._Reg, "namespaces_after_core", ("facet", "layout"))
     down = _record_class("NsDownQ", "layout.ns_down_q", {"a": _id_to(_NS_TARGETS["core"].__name__), "b": _id_to(_NS_TARGETS["facet"].__name__)})
     assert [spec.ref_kind for spec in field_specs(down)[3:]] == ["ns_core_target", "facet.ns_target"]
+
+
+class _Colour(Enum):
+    RED = 1
+
+
+@value
+class _ShapeBase:
+    n: int
+
+
+@pytest.mark.parametrize(
+    ("annotation", "form", "slot"),
+    [
+        (Decimal, "decimal", False),
+        (_Colour, "enum", False),
+        (_ShapeBase, "value", True),
+        (_ShapeBase | None, "union", True),
+        (tuple[_ShapeBase, ...], "seq", False),
+        (frozendict[str, int], "map", False),
+        (Value, "other", False),
+        (AuthoringKey, "seq", False),
+    ],
+)
+def test_shape_of_reads_each_annotation_kind_and_flags_only_a_slot(annotation: object, form: str, slot: bool) -> None:  # noqa: FBT001 -- `slot` is a parametrized expected value, not a call flag
+    shape = schema.shape_of(annotation)
+    assert (shape.form, shape.slot) == (form, slot)
+
+
+def test_shape_of_holds_the_element_shape_of_a_container_and_the_arm_of_a_union() -> None:
+    assert schema.shape_of(tuple[_ShapeBase, ...]).item == schema.shape_of(_ShapeBase)
+    assert schema.shape_of(_ShapeBase | None).item == schema.shape_of(_ShapeBase)
+    assert schema.shape_of(AuthoringKey).item == schema.shape_of(str)

@@ -170,7 +170,7 @@ def test_order_id_reads_needs_an_id_read_and_the_home_module():
     no_id = "def f(xs):\n    return sorted(xs, key=lambda i: i.rank)\n"
     assert _sites(order_id_reads, no_id, ORDER) == {}
     tie = "def plc_channel_tie(number, function):\n    return number, function.id\n"
-    assert _sites(order_id_reads, tie, "fransys_model.derive.other") == {}
+    assert _sites(order_id_reads, tie, "fransys_layout.other") == {}
     assert _sites(order_id_reads, tie, "fransys_model.derive.order_lists") == {"fransys_model.derive.order_lists::plc_channel_tie": [2]}
 
 
@@ -207,7 +207,9 @@ def _problems(section: str, walked: dict[str, Sites]) -> list[str]:
 
 
 def _rises(section: str, walked: dict[str, Sites]) -> list[str]:
-    """The gate's problems for a table that may fall: only a rise counts."""
+    """The gate's problems for a table that may fall: only a rise counts; a table fallen to none must still find none."""
+    if not load_allowlist()[section]:
+        return compare(walked[section], {})
     return [p for p in _problems(section, walked) if not p.endswith("lower the allowlist")]
 
 
@@ -308,3 +310,17 @@ def test_a_key_def_outside_the_home_is_a_site(name):
     assert _sites(order_key_defs, source, "fransys_model.derive.order_lists") == {}
     assert _sites(order_key_defs, source, "fransys_layout.core.keys") == {}
     assert _sites(order_key_defs, "def keyed(x):\n    return x\n", REPORTS) == {}
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["lambda row: (natural_key(row.designation), row.item)", "lambda r: (r.rank, r.cable)", "lambda r: r.id", "lambda r: (r.a, r.b.via)"],
+)
+def test_order_id_reads_finds_an_id_field_tail_outside_the_order_modules(key):
+    source = f"def f(rows):\n    return sorted(rows, key={key})\n"
+    assert _sites(order_id_reads, source, "fransys_model.derive.harness") == {"fransys_model.derive.harness::f": [2]}
+
+
+def test_order_id_reads_ignores_a_tail_that_is_no_id_field_and_a_head():
+    source = "def f(rows):\n    return sorted(rows, key=lambda r: (r.item, r.rank))\n"
+    assert _sites(order_id_reads, source, "fransys_model.derive.harness") == {}

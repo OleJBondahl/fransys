@@ -12,19 +12,19 @@ from fransys_model.derive import actuated_group, lead_switch, operated_by, owned
 from fransys_model.derive.accessory_blocks import is_contact_block, operating_item
 from fransys_model.derive.contact_entries import contact_entries, contact_list_key
 from fransys_model.derive.contact_lines import used_pins
-from fransys_model.elecdef import LinkKind, PinRole
+from fransys_model.elecdef import LinkKind, TerminalRole
 from fransys_model.kernel import Id, make_id
 from fransys_model.vocab import FunctionKind, OperatedBy, PartCategory
-from fransys_model.vocab.enums import ConductorKind, PortBoundary
-from fransys_model.vocab.tables import functions, items, ports
-from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, PortTemplate
+from fransys_model.vocab.enums import ConductorKind, TerminalBoundary
+from fransys_model.vocab.tables import functions, items, terminals
+from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, TerminalTemplate
 
 CLOSED, OPEN = True, False
-G, C, B, M = PortBoundary.GENERIC, PinRole.COMMON, PinRole.BREAK, PinRole.MAKE
+G, C, B, M = TerminalBoundary.GENERIC, TerminalRole.COMMON, TerminalRole.BREAK, TerminalRole.MAKE
 
 
 def _part(  # noqa: PLR0913 -- one param per part field the tests vary
-    plant: Plant, key: str, kind: FunctionKind, roles: dict[str, PortBoundary | PinRole], links, *, op=None
+    plant: Plant, key: str, kind: FunctionKind, roles: dict[str, TerminalBoundary | TerminalRole], links, *, op=None
 ):
     """A part with one template of `kind`, pins `roles` and SWITCHED `links` (a, b, rest)."""
     part = Part(
@@ -45,13 +45,13 @@ def _part(  # noqa: PLR0913 -- one param per part field the tests vary
         kind=kind,
     )
     pins = {
-        n: PortTemplate(
-            id=make_id(PortTemplate, (key, "fn", n)),
+        n: TerminalTemplate(
+            id=make_id(TerminalTemplate, (key, "fn", n)),
             key=(key, "fn", n),
             function=tpl.id,
             name=n,
-            boundary=r if isinstance(r, PortBoundary) else PortBoundary.GENERIC,
-            pin_role=r if isinstance(r, PinRole) else None,
+            boundary=r if isinstance(r, TerminalBoundary) else TerminalBoundary.GENERIC,
+            pin_role=r if isinstance(r, TerminalRole) else None,
         )
         for n, r in roles.items()
     }
@@ -72,10 +72,10 @@ def _part(  # noqa: PLR0913 -- one param per part field the tests vary
 
 def _device(plant: Plant, key: str, part: Part, parent=None, *, kind: FunctionKind):
     """An item of `part` (under `parent`) with its one function, a port per pin, each wired."""
-    item = plant.item(key, part=part.id, parent=parent)
+    item = plant.item(key, part=part.id, parent=parent, designation=key.upper())
     template = make_id(FunctionTemplate, (part.key[0], "fn"))
     function = plant.function(item, "fn", template=template, kind=kind)
-    for pin in (p for p in plant.records if isinstance(p, PortTemplate) and p.function == template):
+    for pin in (p for p in plant.records if isinstance(p, TerminalTemplate) and p.function == template):
         port = plant.port(function, pin.name, template=pin.id)
         plant.wire(port, plant.pin("bus", "bus", f"{key}-{pin.name}"), key=f"w-{key}-{pin.name}")
     return function
@@ -94,7 +94,7 @@ def _planted() -> tuple[Any, dict[str, Id[Any]]]:
         {"11": C, "12": B, "14": M},
         [("11", "12", None), ("11", "14", None)],
     )
-    head = plant.item("head", part=_part(plant, "head", k.GENERIC, {}, [], op=OperatedBy.MUSHROOM).id)
+    head = plant.item("head", designation="Q1", part=_part(plant, "head", k.GENERIC, {}, [], op=OperatedBy.MUSHROOM).id)
     sw_nc = _part(plant, "sw_nc", k.SWITCH, {"31": G, "32": G}, [("31", "32", CLOSED)])
     sw_no = _part(plant, "sw_no", k.SWITCH, {"43": G, "44": G}, [("43", "44", OPEN)])
     ids["no"] = _device(plant, "no", no, kind=k.CONTACT_MAKE)
@@ -102,9 +102,9 @@ def _planted() -> tuple[Any, dict[str, Id[Any]]]:
     ids["co"] = _device(plant, "co", co, kind=k.CONTACT_CHANGEOVER)
     ids["sw_nc"] = _device(plant, "sw_nc", sw_nc, head, kind=k.SWITCH)
     ids["sw_no"] = _device(plant, "sw_no", sw_no, head, kind=k.SWITCH)
-    ids["coil"] = plant.function(plant.item("coil"), "fn", kind=k.COIL)
+    ids["coil"] = plant.function(plant.item("coil", designation="K9"), "fn", kind=k.COIL)
     ids["head"] = head
-    conn = plant.function(plant.item("conn"), "fn", kind=k.CONNECTOR)
+    conn = plant.function(plant.item("conn", designation="X1"), "fn", kind=k.CONNECTOR)
     ids["conn"] = conn
     for kind in ConductorKind:
         port = plant.port(conn, kind.value)
@@ -169,4 +169,4 @@ def test_the_switches_one_head_moves_are_a_group_led_by_the_first() -> None:
 
 def test_a_used_pin_is_where_a_wire_or_core_lands_not_a_jumper() -> None:
     item = functions(MODEL)[IDS["conn"]].item
-    assert sorted(ports(MODEL)[p].name for p in used_pins(MODEL, item)) == ["core", "wire"]
+    assert sorted(terminals(MODEL)[p].name for p in used_pins(MODEL, item)) == ["core", "wire"]

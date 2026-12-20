@@ -19,7 +19,7 @@ from .placement_nets import net_ports
 from .placement_skips import (
     FUNCTION_UNWIRED,
     FUNCTION_WITHOUT_SYMBOL,
-    NET_UNDER_TWO_DRAWN_PINS,
+    NODE_UNDER_TWO_DRAWN_PINS,
     NOT_SERIES_PARALLEL,
     SPARE_FUNCTION,
     SPARE_TERMINAL,
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from fransys_model.kernel import Finding, Id, Model
-    from fransys_model.vocab import Function, Port
+    from fransys_model.vocab import Function, Terminal
 
     from .placement_skips import Skipped
 
@@ -44,16 +44,16 @@ def _function(model: Model, found: Skipped, subject: Id[Function]) -> Finding:
     return _INFO["FUNCTION_NOT_DRAWN"].finding((subject,), f"function {name} is left out of the drawing ({found.reason}): it has no symbol")
 
 
-def _unwired(model: Model, subject: Id[Function] | Id[Port]) -> Finding:
+def _unwired(model: Model, subject: Id[Function] | Id[Terminal]) -> Finding:
     """A boxed connector's pin is skipped by its port (el-0014): the port prints its designation, a function its own (el-0110)."""
     function = cast("Id[Function]", subject)
-    name = function_designation(model, function) if has_function(model, function) else port_designation(model, cast("Id[Port]", subject))
+    name = function_designation(model, function) if has_function(model, function) else port_designation(model, cast("Id[Terminal]", subject))
     return _INFO["FUNCTION_NOT_WIRED"].finding((subject,), f"function {name} has no wired pin, so it is left off the page")
 
 
-def _net(model: Model, found: Skipped, subject: Id[Port]) -> Finding:
+def _net(model: Model, found: Skipped, subject: Id[Terminal]) -> Finding:
     name = port_designation(model, subject)
-    return _INFO["NET_NOT_DRAWN"].finding((subject,), f"the net of port {name} is left out of the drawing ({found.reason})")
+    return _INFO["NODE_NOT_DRAWN"].finding((subject,), f"the net of port {name} is left out of the drawing ({found.reason})")
 
 
 def _spare_finding(code: str, subjects: list[Id[object]], text: str, names: Iterable[str]) -> Finding:
@@ -73,21 +73,21 @@ def _spare_functions(model: Model, subjects: list[Id[object]]) -> Finding:
     return _spare_finding("SPARE_FUNCTIONS", subjects, "spare functions are left off the page: items", (item_designation(model, i) for i in found))
 
 
-def _bridge(model: Model, subjects: Sequence[Id[object]]) -> Finding:
+def _region(model: Model, subjects: Sequence[Id[object]]) -> Finding:
     names = ", ".join(function_designation(model, cast("Id[Function]", s)) for s in subjects)
-    return _INFO["NOT_SERIES_PARALLEL"].finding(tuple(subjects), f"the wiring of {names} is a bridge, not series and parallel parts")
+    return _INFO["NOT_SERIES_PARALLEL"].finding(tuple(subjects), f"the wiring of {names} is a non-series-parallel region, not series and parallel")
 
 
-def _finding(model: Model, found: Skipped, functions: dict[str, Id[object]], ports: Mapping[str, Id[Port]]) -> Finding:
+def _finding(model: Model, found: Skipped, functions: dict[str, Id[object]], ports: Mapping[str, Id[Terminal]]) -> Finding:
     """The finding of one `Skipped` that is not a spare; an unknown reason or id is refused."""
     if found.reason == FUNCTION_WITHOUT_SYMBOL and found.id in functions:
         return _function(model, found, cast("Id[Function]", functions[found.id]))
     if found.reason == FUNCTION_UNWIRED and found.id in functions:
-        return _unwired(model, cast("Id[Function] | Id[Port]", functions[found.id]))
-    if found.reason == NET_UNDER_TWO_DRAWN_PINS and found.id in ports:
+        return _unwired(model, cast("Id[Function] | Id[Terminal]", functions[found.id]))
+    if found.reason == NODE_UNDER_TWO_DRAWN_PINS and found.id in ports:
         return _net(model, found, ports[found.id])
     if found.reason == NOT_SERIES_PARALLEL and all(i in functions for i in (found.id, *found.more)):
-        return _bridge(model, [functions[i] for i in (found.id, *found.more)])
+        return _region(model, [functions[i] for i in (found.id, *found.more)])
     return refuse(f"skipped {found.what} {found.id}", "pass the Skipped that fransys_el.build gave")
 
 

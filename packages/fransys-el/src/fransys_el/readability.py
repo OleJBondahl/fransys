@@ -49,7 +49,7 @@ def readability(drawings: Mapping[Id[Page], Drawing], units: Mapping[Id[Page], I
     `units` gives each page its unit (`derive.set_unit` of its drawing set); a page it lacks has
     none. `markers` counts the reference markers in the total, as every kind draws the same symbol.
     A count whose fact a `Drawing` does not carry is not in the reading (R168): the printed numbers,
-    lone cells, contact images, stars, page cuts, the text height and loose symbols.
+    lone cells, stars, page cuts, the text height and loose symbols.
     Pure: the same drawings give the same reading.
     """
     return DrawnReading(pages=tuple(_reading(page, units.get(page), drawing) for page, drawing in drawings.items()))

@@ -1,9 +1,8 @@
-"""A contact-table spot is named apart from a designation corner (R339)."""
+"""The where-lines under a terminal's tag and the ink box of a text in an annex."""
 
 from dataclasses import replace
 
 from fransys_el import write_tables
-from fransys_el.placement_tables import is_table_spot
 lazy import pytest
 
 from electrical_symbols import LIBRARY
@@ -11,16 +10,11 @@ from fransys_layout.core import Box
 from fransys_layout.drawing import DrawnText
 
 
-def test_only_a_table_spot_is_a_table_spot() -> None:
-    assert is_table_spot("table-BR")
-    assert not any(is_table_spot(c) for c in ("TL", "TR", "BL", "BR"))
-
-
 def _lines_under(text: DrawnText, monkeypatch: pytest.MonkeyPatch) -> list[DrawnText]:
     monkeypatch.setattr(write_tables, "where_text", lambda _m, _here, there: f"p{there[0]}")
     monkeypatch.setattr(write_tables, "where_link", lambda *_: None)
-    monkeypatch.setattr(write_tables, "where_targets", lambda _m, _f, rows, page: [r for r in rows if r[0] != page])
     rows = [("a", None), ("b", None), ("c", None)]
+    monkeypatch.setattr(write_tables, "where_places", lambda _m, _f, page: [r for r in rows if r[0] != page])
     return write_tables._lines(None, (LIBRARY, 3, "a"), text, rows, None)  # ty: ignore[invalid-argument-type] - doubles (R2997)
 
 

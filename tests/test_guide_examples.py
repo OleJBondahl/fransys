@@ -87,9 +87,10 @@ def test_a_block_creating_a_package_in_the_cached_tick_still_imports_it(tmp_path
     second = (
         "import os\nstamp = os.stat('.').st_mtime_ns\n"
         "os.mkdir('two_pkg')\nopen('two_pkg/__init__.py', 'w').write('Y = 2')\n"
-        "os.utime('.', ns=(stamp, stamp))\nimport two_pkg\nassert two_pkg.Y == 2\n"
+        "os.utime('.', ns=(stamp, stamp))\nimport two_pkg\nopen('imported', 'w').write(str(two_pkg.Y))\n"
     )
     run_blocks("tick", [first, second])
+    assert (tmp_path / "imported").read_text(encoding="utf-8") == "2"
 
 
 def test_run_blocks_restores_sys_path_and_modules(tmp_path, monkeypatch):
@@ -188,15 +189,21 @@ def _breaking_problems(outside: list[str]) -> list[str]:
     return problems
 
 
+def label_problems(text: str) -> list[str]:
+    """DS7 on any page: every code fence has a label line, and at most one admonition to a section."""
+    outside, openings = _split_fences(text.splitlines())
+    problems = _admonition_problems(outside)
+    return problems + [f"code fence with no label line: {fence}" for fence in openings if 'title="' not in fence]
+
+
 def anatomy_problems(tab: str, text: str, tmp_path: Path) -> list[str]:
     """Where a guide page's text breaks the page anatomy of its tab (DS4, DS7); empty when it holds."""
     lines = [line for line in text.splitlines() if not line.startswith("> Offline copy.")]
-    outside, openings = _split_fences(lines)
+    outside, _ = _split_fences(lines)
     page = tmp_path / "page.md"
     page.write_text("\n".join(lines), encoding="utf-8")
     problems: list[str] = [str(v.reason) for v in _LEAN.opening_paragraph_violations([page], tmp_path)]
-    problems += _heading_problems(outside) + _admonition_problems(outside)
-    problems += [f"code fence with no label line: {fence}" for fence in openings if 'title="' not in fence]
+    problems += _heading_problems(outside) + label_problems(text)
     tokens = _LEAN.measure_md_tokens([page], tmp_path)["page.md"]
     if tokens > _MD_TOKENS:
         problems.append(f"{tokens} tokens, over {_MD_TOKENS}")
@@ -213,9 +220,10 @@ def anatomy_problems(tab: str, text: str, tmp_path: Path) -> list[str]:
 
 
 def test_guide_page_anatomy(page, tmp_path):
-    if page in _NO_ANATOMY:
-        return
     text = files("fransys").joinpath("guide", f"{page}.md").read_text(encoding="utf-8")
+    if page in _NO_ANATOMY or page == "AGENTS":
+        assert label_problems(text) == []
+        return
     assert anatomy_problems(_TAB[page], text, tmp_path) == []
 
 
@@ -241,6 +249,11 @@ def test_a_broken_page_fails_the_anatomy(tmp_path):
     found = anatomy_problems("Guides", _BROKEN_PAGE, tmp_path)
     for part in ("4 lines", "heading level 4", "type danger", "second admonition", "no label line", "no Needs line", "end in Related"):
         assert any(part in problem for problem in found), part
+    assert [p.split(":")[0] for p in label_problems(_BROKEN_PAGE)] == [
+        "admonition type danger",
+        "a second admonition in one section",
+        "code fence with no label line",
+    ]
     release = anatomy_problems("Releases", "# Notes\n\nLead.\n\n- a\n- BREAKING: b\n", tmp_path)
     assert any("release note title" in problem for problem in release)
     assert any("BREAKING line after" in problem for problem in release)
@@ -248,7 +261,7 @@ def test_a_broken_page_fails_the_anatomy(tmp_path):
 
 def pytest_generate_tests(metafunc):
     if "page" in metafunc.fixturenames:
-        metafunc.parametrize("page", GUIDE_PAGES, ids=GUIDE_PAGES)
+        metafunc.parametrize("page", [*GUIDE_PAGES, "AGENTS"], ids=[*GUIDE_PAGES, "AGENTS"])
 
 
 # The pages plus AGENTS.md: the guide folder's whole file list, so every guide file is in the nav.

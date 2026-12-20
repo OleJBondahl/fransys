@@ -13,7 +13,7 @@ from root_library import freeze
 from fransys_model.derive import port_potential_current, port_potential_rank
 from fransys_model.elecdef import Current
 from fransys_model.kernel import Id, Model, merge
-lazy from fransys_model.vocab import Port as ModelPort
+lazy from fransys_model.vocab import Terminal as ModelTerminal
 
 _AC = {"L1": ("230", 0), "L2": ("230", 120), "N": ("0", None)}
 _DC = {
@@ -42,7 +42,7 @@ def _on_nets(d: Design, nets: dict[str, str]) -> dict[str, Any]:
     ends = {}
     for name, potential in nets.items():
         end = strip.terminal("DEMO-TB-2.5", name).inner
-        d.net(name, end, cls="pe" if potential == "PE" else "power", potential=potential)
+        d.node(name, end, cls="pe" if potential == "PE" else "power", potential=potential)
         ends[name] = end
     return ends
 
@@ -113,8 +113,8 @@ def _changeover(first: str, second: str) -> tuple[Model, dict[Any, Any]]:
     d.supply("SOURCE-A", current="ac", rails={"A1": ("230", 0)})
     d.supply("SOURCE-B", current="ac", rails={"B1": ("230", 120)})
     contact = d.item("DEMO-RLY-2CO-24", name="k1").fn("co_1")
-    d.net("FIRST", contact["12"], cls="power", potential=first)
-    d.net("SECOND", contact["14"], cls="power", potential=second)
+    d.node("FIRST", contact["12"], cls="power", potential=first)
+    d.node("SECOND", contact["14"], cls="power", potential=second)
     return _freeze(d), {"contact": contact}
 
 
@@ -132,7 +132,7 @@ def test_a_changeover_common_fed_from_two_sources_takes_the_lower_rank() -> None
 
 def test_a_port_not_in_the_model_has_no_rank() -> None:
     model = _freeze(_design())
-    ghost: Id[ModelPort] = Id[ModelPort](kind="port", value="0" * 32)
+    ghost: Id[ModelTerminal] = Id[ModelTerminal](kind="port", value="0" * 32)
     assert port_potential_rank(model, ghost) is None
     assert port_potential_current(model, ghost) is None
 

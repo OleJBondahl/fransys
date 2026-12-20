@@ -8,8 +8,9 @@ from typing import Any
 lazy from collections.abc import Mapping
 
 from fransys_layout.engines.cable.place_frame import box_room
-from fransys_layout.engines.cable.values import BlockFacts, CoreFacts, PlacedEnd
+from fransys_layout.engines.cable.values import PlacedEnd
 from fransys_layout.geometry import WIRING_GRID
+lazy from fransys_layout.engines.cable.read.values import BlockFacts, CoreFacts
 lazy from fransys_model.kernel import Id
 
 STUB = WIRING_GRID  # the stub of an open end

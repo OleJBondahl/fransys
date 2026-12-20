@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, Any, Final, cast
 
 from fransys_author.errors import AuthorError
-from fransys_author.handles import Port
+from fransys_author.handles import Terminal
 from fransys_author.surface._boundary_names import _field_functions
 from fransys_author.surface._cable import Cable
 from fransys_author.surface._ends import Parallel
@@ -58,7 +58,7 @@ def _label(handle: object) -> str:
 
 def _functions(handle: object, scope: Scope) -> set[object]:
     """The ids of the functions `handle` names; none for a handle that names no function (a cable)."""
-    if isinstance(handle, Port):
+    if isinstance(handle, Terminal):
         return {cast("Any", scope._design._draft.record_of(handle.id)).function}
     return {function.id for function in _field_functions(handle, "an fr verb")}
 

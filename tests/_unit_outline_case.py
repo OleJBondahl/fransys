@@ -27,7 +27,7 @@ def _cab(u: Any) -> _Io:
     buttons = [u.device(f"S{n}", "DEMO-PB-NO") for n in range(1, TERMINALS + 1)]
     for n, button in enumerate(buttons, 1):
         fr.series(x[n].inner, button.sw["A"], wire=(BU, 0.5))
-    zero = u.terminal_strip("Z", "DEMO-TB-2.5", TERMINALS, bridged=True, rail=True)
+    zero = u.terminal_strip("Z", "DEMO-TB-2.5", TERMINALS, bridged=True, rail=fr.M)
     live = u.terminal_strip("P", "DEMO-TB-2.5", 1)
     u.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     for n, button in enumerate(buttons, 1):

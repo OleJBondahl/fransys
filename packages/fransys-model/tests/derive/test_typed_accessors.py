@@ -4,7 +4,7 @@ from plant import Plant
 
 from fransys_model.derive.facts.subjects import is_unit_boundary, subject_kind
 from fransys_model.kernel import make_id
-from fransys_model.vocab.connectivity import Net
+from fransys_model.vocab.connectivity import Node
 from fransys_model.vocab.core import Item, Unit
 from fransys_model.vocab.enums import SubjectKind
 
@@ -24,4 +24,4 @@ def test_subject_kind_of_an_item_a_port_and_a_conductor_handle() -> None:
     assert subject_kind(make_id(Item, ("i",))) is SubjectKind.ITEM
     assert subject_kind(a) is SubjectKind.PORT
     assert subject_kind(wire) is SubjectKind.CONDUCTOR
-    assert subject_kind(make_id(Net, ("n",))) is SubjectKind.OTHER
+    assert subject_kind(make_id(Node, ("n",))) is SubjectKind.OTHER

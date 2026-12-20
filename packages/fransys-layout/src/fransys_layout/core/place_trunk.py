@@ -13,6 +13,7 @@ from .geometry import pin_of, pin_xy
 from .hangings import hanging_keep
 from .node_names import LOW, TRUNK, box_node, box_y_node, pin_node
 from .pack import cell_node
+from .row_extent import grid_up
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -91,11 +92,11 @@ def _reach(env: PageEnv, fan: Fan, a: Attach, *, north: bool) -> int:
         for h in hs
         if h.side == side and h.kind in ("anchor", "lead")
     )
-    return reach(0, keeps, "above" if north else "below", env.options.wiring_grid)
+    return grid_up(reach(0, keeps, "above" if north else "below", env.options.wiring_grid), env.options.wiring_grid)
 
 
 def _steps_out(sym: Sym, cell: Cell, pin: str) -> bool:
-    """A cell whose pins all stand on the driver pin's line can step out only along the trunk's way (R472, KI-131)."""
+    """A cell whose pins all stand on the driver pin's line can step out only along the trunk's way (R472)."""
     dx = pin_xy(sym, cell, pin)[0]
     return all(pin_xy(sym, cell, p.id)[0] == dx for p in sym.pins)
 
@@ -107,7 +108,7 @@ def _driver(g: Graph, fan: Fan, a: Attach, env: PageEnv) -> None:
         at = box_at(env, a.pin.sym)
         if at is not None:
             dy = pin_of(env.syms[a.pin.sym], a.pin.pin).dy
-            # R472: the trunk clears the step-out cell of the box's other pins (kept, KI-131)
+            # R472: the trunk clears the step-out cell of the box's other pins
             g.after(at[0], trunk_node(fan.id, at[1]), dy + rise + env.options.wiring_grid)
         return
     pc = env.pcs.get(a.column)

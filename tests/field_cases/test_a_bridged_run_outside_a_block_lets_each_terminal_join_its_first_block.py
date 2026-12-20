@@ -7,6 +7,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 import pytest
 from _field_designs import assert_every_connection_drawn
+from _model_build_cover import unit_document
 from fransys.colours import BU
 
 
@@ -42,7 +43,7 @@ def _designations(*, bridged: bool | tuple[int, int]) -> dict[int, str]:
     ids: dict[int, Any] = {}
     d = fr.design("demo_parts")
     d.add(cab, "U1")
-    result = fr.build(d)
+    result = fr.build(d, unit_document("cab"))
     assert_every_connection_drawn(result)
     model = result.model
     return {n: fr.derive.reference_designation(model, i) for n, i in ids.items()}

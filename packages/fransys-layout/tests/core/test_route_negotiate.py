@@ -115,7 +115,7 @@ def test_route_page_negotiates_what_the_sequential_driver_gave_up_on() -> None:
     _, refused, findings = route_page(seeded_page(BLOCK))
     assert sequential_failures(seeded_scene(BLOCK)) == 2
     assert len(refused) == 1
-    assert [f for f in findings if f.code != "WIRE_THROUGH_BODY"] == []  # the seeded scene has no net pins, so its own wires touch their own boxes
+    assert findings == ()
     assert refused[0].ends is not None
     assert len(refused[0].ends) == 2
 

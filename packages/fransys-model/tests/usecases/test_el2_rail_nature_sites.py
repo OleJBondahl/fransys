@@ -16,15 +16,15 @@ from fransys_model.derive import (
     port_power_kind,
     port_power_text,
     power_kind,
-    power_text,
 )
 from fransys_model.derive.baseline_listing import _net_rows
 from fransys_model.derive.baseline_rules import ListingRules
 from fransys_model.derive.stands import stands
 from fransys_model.kernel import freeze
-from fransys_model.vocab.tables import items, nets, ports
+from fransys_model.vocab.tables import items, nodes, terminals
 
-_DIGEST = "6eefc328857e42e554a78342d944458ef7669b70211dd65c5dbfc955d90e9420"
+# Re-taken for ADOPT-DES-LABELS (R5450): the sample tag is K1, not the signed -K1.
+_DIGEST = "090f3e9a13f9c8799e3cae6e31111535cd3f9fd4acae463eea2a7463eed97996"
 
 
 def observed() -> str:
@@ -40,9 +40,9 @@ def observed() -> str:
                 port_power_text(model, p),
             )
         )
-        for p in sorted(ports(model))
+        for p in sorted(terminals(model))
     ]
-    lines += [repr((n, power_kind(model, n), power_text(model, n))) for n in sorted(nets(model))]
+    lines += [repr((n, power_kind(model, n))) for n in sorted(nodes(model))]
     lines += [repr((i, is_rail_terminal(model, i))) for i in sorted(items(model))]
     lines.append(repr(sorted(stands(model).items())))
     lines.append(repr(_net_rows(model, None, ListingRules())))
@@ -50,5 +50,5 @@ def observed() -> str:
 
 
 def test_the_sites_print_what_they_printed_before_the_switch() -> None:
-    """The digest was taken before any site read a net fact (re-taken: R1289, R1798, R4001, R5044)."""
+    """The digest was taken before any site read a net fact (re-taken: R1289, R1798, R4001, R5044, R5196: the per-net power_text line is gone)."""
     assert sha256(observed().encode()).hexdigest() == _DIGEST

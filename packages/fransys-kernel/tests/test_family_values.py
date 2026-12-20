@@ -23,10 +23,10 @@ from fransys_kernel import (
     loads,
     make_id,
     record,
+    register_value_class,
     to_data,
 )
 from fransys_kernel.errors import FreezeError
-from fransys_kernel.registry import register_value_class
 from fransys_kernel.values import check_value
 
 
@@ -79,18 +79,18 @@ def _roundtrip(origin: Origin, **fields: Any) -> tuple[Holder, Any]:
 
 
 def test_a_family_dataclass_and_enum_are_values() -> None:
-    check_value(Quantity(Decimal(1), Unit.A))
+    check_value(Quantity(Decimal(1), Unit.A), {})
 
 
 def test_a_dataclass_no_registry_knows_is_still_refused() -> None:
     """Fails if `check_value` accepts any dataclass, not only the registered ones."""
     with pytest.raises(ValueTypeError, match="Unregistered is not an allowed value type"):
-        check_value(Unregistered("x"))
+        check_value(Unregistered("x"), {})
 
 
 def test_a_frozenset_of_registered_enums_is_a_value_and_one_of_strings_is_too() -> None:
-    check_value(frozenset(Shade))
-    check_value(frozenset({"a"}))
+    check_value(frozenset(Shade), {})
+    check_value(frozenset({"a"}), {})
 
 
 def test_a_tuple_valued_enum_is_stored_by_member_name(origin: Origin) -> None:
@@ -125,3 +125,28 @@ def test_a_union_value_with_no_tag_or_an_unknown_one_is_refused(origin: Origin) 
     with pytest.raises(FreezeError, match="1 error") as untagged:
         loads(text.replace('"$class"', '"class"'))
     assert "unknown fields" in str(untagged.value.errors[0])
+
+
+@dataclass(frozen=True)
+class Span2:
+    """A plain frozen dataclass with positional fields, as a lower package defines it."""
+
+    lo: int
+    hi: int
+
+
+register_value_class(Span2, "test.Span2")
+
+
+def test_a_registered_positional_frozen_dataclass_round_trips_with_every_field() -> None:
+    """Fails if `register_value_class` does not admit it, or canonical JSON drops a field."""
+    from fransys_kernel import value, value_data, value_from
+
+    @value
+    class Holds:
+        span: Span2
+
+    held = Holds(span=Span2(0, 7))
+    data = value_data(held)
+    assert data == {"span": {"hi": 7, "lo": 0}}
+    assert value_from(data, Holds) == held

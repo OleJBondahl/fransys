@@ -35,7 +35,7 @@ def subject_label(model: Model, document: Id[Document]) -> str:
     record = documents(model)[document]
     if record.location is not None:
         node = aspect_nodes(model)[record.location]
-        return f"{node.label} {node.description}"
+        return f"{node.label.text} {node.description}"
     unit = document_unit(model, document)
     if unit is not None:
         return unit_label(model, unit)

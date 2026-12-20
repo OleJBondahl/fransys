@@ -44,7 +44,7 @@ def test_a_slot_beyond_the_leads_does_not_enlarge_the_keep_out():
     assert keep == _expected(coil)
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 @pytest.mark.parametrize("key", ["position-switch-make", "position-switch-break"])
 def test_a_position_switch_tag_slot_adds_no_reach_beyond_the_roller_body(key):
     """The tag stands above the roller: its slot spans no more than the body, so the footprint gains no left reach (R2451)."""

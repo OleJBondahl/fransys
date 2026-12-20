@@ -1,10 +1,13 @@
 """A6: every palette colour passes 3:1 against its theme's background (WCAG 1.4.11)."""
 
 import pytest
-from fransys_overview._palette import ALERT, BACKGROUND, HUES, NEUTRAL, palette_data
+from fransys_overview._palette import palette_data
+from overview_look import LOOK
 
+HUES = LOOK["palette_hues"]
+BACKGROUND = dict(zip(("light", "dark"), LOOK["palette_background"], strict=True))
 _THEMES = {"light": 1, "dark": 2}
-_ALL = (*HUES, ALERT, NEUTRAL)
+_ALL = (*HUES, LOOK["palette_alert"], LOOK["palette_neutral"])
 
 
 def _luminance(colour: str) -> float:
@@ -26,9 +29,9 @@ def test_every_colour_has_3_to_1_against_its_background(entry, theme):
 
 
 def test_the_data_the_page_reads_is_the_table():
-    data = palette_data()
+    data = palette_data(LOOK)
     assert [h["dark"] for h in data["hues"]] == [h[2] for h in HUES]
-    assert data["neutral"]["light"] == NEUTRAL[1]
+    assert data["neutral"]["light"] == LOOK["palette_neutral"][1]
 
 
 def test_the_contrast_check_can_fail():

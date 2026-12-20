@@ -19,3 +19,8 @@ def step_out(side: Side, x: int, y: int, length: int) -> tuple[int, int]:
     """The point `length` out from (x, y) along `side`: a stub's end, a marker box's stand."""
     dx, dy = SIDE_STEP[side]
     return x + dx * length, y + dy * length
+
+
+# A box pin on DRIVE_SIDE drives its net (y grows down); the pins that feed it are on FEED_SIDE (R2761).
+DRIVE_SIDE: Side = "S"
+FEED_SIDE: Side = next(side for side in VERTICAL if side != DRIVE_SIDE)

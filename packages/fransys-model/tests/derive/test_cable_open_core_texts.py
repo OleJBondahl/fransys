@@ -15,7 +15,7 @@ from fransys_model.derive.core_pairs import (
 from fransys_model.derive.harness import top_level_cables
 from fransys_model.derive.open_core_ends import open_core_text
 from fransys_model.kernel import Id, Model, make_id
-from fransys_model.vocab.core import Item, Port
+from fransys_model.vocab.core import Item, Terminal
 from fransys_model.vocab.enums import PartCategory
 from fransys_model.vocab.facets.cable import (
     CableFacet,
@@ -32,7 +32,7 @@ def _plant(
     pairs: tuple[CorePair, ...] = _PAIRS,
     *,
     plant: Plant | None = None,
-    open_at: Id[Port] | None = None,
+    open_at: Id[Terminal] | None = None,
 ) -> tuple[Plant, Id[Item]]:
     """Cable W1 of a 2x2 product; cores 3 and 5 open (3 at `open_at`), the rest unwired."""
     plant = plant or Plant()

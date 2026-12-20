@@ -13,9 +13,9 @@ from typing import TYPE_CHECKING
 from .band import arrow_hang, trunk_room
 from .cut_costs import item_height
 from .cut_end_rooms import arrow_ends, arrow_poles, arrow_room, cut_ends, stub_room
-from .geometry import marker_box_at, sized, stub_views
+from .geometry import marker_box_at, marker_reach, sized, stub_views
 from .ref_kind import kind_of
-from .values import MarkerBoxes, RefKind, StandClass
+from .values import RefKind, StandClass
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -138,7 +138,7 @@ def leg_rows(refs: Iterable[Ref], page: int) -> dict[PinRef, int]:
 def leg_fit(options: Options, refs: Iterable[Ref], page: int) -> Options:
     """`options` with the box of each stub whose leg stands on `page` sized for the lines its ledger end holds: what a leg reads (R1598)."""
     fit = {
-        (pin, str(RefKind.STUB)): MarkerBoxes(views, views)
+        (pin, str(RefKind.STUB)): marker_reach(views, options.wiring_grid)
         for pin, _, e in leg_ends(refs, page)
         if (views := stub_views(options.stub_lines, options.stub_table, pin, e.also, e.far))
     }

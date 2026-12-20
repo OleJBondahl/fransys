@@ -7,9 +7,9 @@ and jsonform.py gives every value here a JSON form. Lengths are in G.
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Literal, NamedTuple
-lazy from collections.abc import Iterator, Mapping
+lazy from collections.abc import Iterable, Iterator, Mapping
 
-lazy from .values import Finding, Orientation, PageSpec, PinRef
+lazy from .values import Finding, Net, Orientation, PageSpec, PinRef
 
 EndKind = Literal["biased", "boxpin", "boundary", "fan", "crosslink", "join", "open"]
 
@@ -107,6 +107,19 @@ def facing(a: Cell, b: Cell) -> tuple[PinRef, PinRef] | None:
 def one_net(pins: tuple[PinRef, PinRef], net_of: Mapping[PinRef, str]) -> bool:
     """True when both pins stand on one net, so a wire or a cell joins them."""
     return pins[0] in net_of and net_of[pins[0]] == net_of.get(pins[1])
+
+
+def lane_pair(a: Cell, b: Cell, net_of: Mapping[PinRef, str]) -> tuple[PinRef, PinRef] | str:
+    """The one lane-pair rule: the facing pins of two consecutive cells when one net joins them, else why no wire does."""
+    if not (pins := facing(a, b)):
+        return "no pin facing the other"
+    if pins[0] not in net_of or pins[1] not in net_of:
+        return "a facing pin on no net"
+    return pins if one_net(pins, net_of) else "different nets"
+
+
+def tagged_pairs(nets: Iterable[Net]) -> set[tuple[str, frozenset[PinRef]]]:
+    return {(n.id, frozenset(t)) for n in nets for t in n.tagged}
 
 
 def hop_wires(
@@ -222,7 +235,6 @@ class Block:
     anchor: str | None
     fan: str | None
     group: str | None
-    width_est: int
     height_est: int
     keep_whole: bool
     forced_break_before: bool
@@ -230,6 +242,7 @@ class Block:
     pin_edges: tuple[tuple[str, str], ...] = ()
     fixed_order: bool = False
     rise: int = 0
+    row: int = 0  # the measured row the rise was read in
 
     @property
     def holds_box(self) -> bool:

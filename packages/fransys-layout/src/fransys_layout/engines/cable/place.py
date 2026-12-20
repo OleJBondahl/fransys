@@ -3,6 +3,8 @@
 lazy from collections.abc import Sequence
 
 from fransys_layout.core import grid_up
+from fransys_layout.core.values import Box
+from fransys_layout.engines.cable.place_brackets import place_brackets
 from fransys_layout.engines.cable.place_frame import (
     Spans,
     box_room,
@@ -33,10 +35,7 @@ from fransys_layout.engines.cable.place_wires import (
 )
 from fransys_layout.engines.cable.route import Band, route_lower
 from fransys_layout.engines.cable.values import (
-    BlockFacts,
-    CoreFacts,
     CorePlace,
-    EndFacts,
     PlacedBlock,
     PlacedCable,
     PlacedCell,
@@ -44,12 +43,11 @@ from fransys_layout.engines.cable.values import (
     PlacedWire,
 )
 from fransys_layout.engines.overview.lanes.plan_channel import Plan, plan_channel, rise
-from fransys_layout.geometry import WIRING_GRID, Box, LayoutError, Point
+from fransys_layout.geometry import WIRING_GRID, LayoutError, Point
 from fransys_layout.geometry.adapter import PORT_PITCH_G
-from fransys_layout.routing.space import Obstacle
+lazy from fransys_layout.engines.cable.read.values import BlockFacts, CoreFacts, EndFacts
 
 G = WIRING_GRID
-ROW = 2 * G  # label room, end-box height and the band between an end box and the cable box
 
 
 def block_pitch(widest: int) -> int:
@@ -87,17 +85,18 @@ def _origin(facts: BlockFacts, pitch: int) -> int:
     return grid_up(max((max(0, -(-(end.label_width - end.places * pitch) // 2)) for end in drawn), default=0), WIRING_GRID)
 
 
-def _top_y(row: tuple[EndFacts, ...], rise_by: int) -> tuple[int, int]:
+def _top_y(facts: BlockFacts, rise_by: int) -> tuple[int, int]:
     """The end box's y and the cable box's y of a top row; its links lift the box by `rise_by`."""
-    if row[0].blank:
+    if facts.top[0].blank:
         return 0, STUB
-    return ROW, 3 * ROW + rise_by
+    row = facts.end_row * G
+    return row, 3 * row + rise_by
 
 
-def _place_end(end: EndFacts, x0: int, pitch: int, y: int, *, top: bool) -> PlacedEnd:
-    """One end box with its left edge at `x0`; a pin cell is one pitch wide per core."""
+def _place_end(end: EndFacts, at: Point, pitch: int, row: int, *, top: bool) -> PlacedEnd:
+    """One end box with its top-left corner at `at`; a pin cell is one pitch wide per core."""
     cells = []
-    left = x0
+    left = at.x
     for pin in end.pins:
         places = tuple(CorePlace(core=core, x=left + pitch // 2 + n * pitch) for n, core in enumerate(pin.cores))
         cells.append(
@@ -117,21 +116,22 @@ def _place_end(end: EndFacts, x0: int, pitch: int, y: int, *, top: bool) -> Plac
         dashed=end.dashed,
         blank=end.blank,
         label=end.label,
-        x=x0,
-        y=y,
+        x=at.x,
+        y=at.y,
         width=end.places * pitch,
-        height=0 if end.blank else ROW,
+        height=0 if end.blank else row,
         cells=tuple(cells),
     )
 
 
-def _place_row(row: tuple[EndFacts, ...], x0: int, pitch: int, y: int, *, top: bool) -> tuple[PlacedEnd, ...]:
+def _place_row(facts: BlockFacts, x0: int, pitch: int, y: int, *, top: bool) -> tuple[PlacedEnd, ...]:
     """One row's end boxes at height `y`, packed left to right (a row is all drawn or all blank)."""
+    row = facts.top if top else facts.bottom
     if len({end.blank for end in row}) > 1:
         message = "a cable block row holds drawn ends or blank ends, never both"
         raise LayoutError(message)
     xs = row_xs(row, x0, pitch)
-    return tuple(_place_end(end, x, pitch, y, top=top) for end, x in zip(row, xs, strict=True))
+    return tuple(_place_end(end, Point(x=x, y=y), pitch, facts.end_row * G, top=top) for end, x in zip(row, xs, strict=True))
 
 
 def _gap(facts: BlockFacts) -> int:
@@ -146,9 +146,9 @@ def _place_rows(facts: BlockFacts, x0: int, pitch: int, drop: int) -> tuple[tupl
     `drop` is the height between the box and a drawn bottom row: its tracks. The upper
     band grows for the top row's links.
     """
-    end_y = _top_y(facts.top, 0)[0] if facts.top else 0
-    top = _place_row(facts.top, x0, pitch, end_y, top=True)
-    box_y = _top_y(facts.top, lift(facts, top))[1] if facts.top else 0
+    end_y = _top_y(facts, 0)[0] if facts.top else 0
+    top = _place_row(facts, x0, pitch, end_y, top=True)
+    box_y = _top_y(facts, lift(facts, top))[1] if facts.top else 0
     harness = facts.harness_width is not None
     if harness:
         box_y = box_top(facts, box_y)
@@ -157,8 +157,8 @@ def _place_rows(facts: BlockFacts, x0: int, pitch: int, drop: int) -> tuple[tupl
         return top, box_y, below
     blank = facts.bottom[0].blank
     end_y = below + (STUB if blank else drop)
-    bottom = _place_row(facts.bottom, x0, pitch, end_y, top=False)
-    return (*top, *bottom), box_y, end_y + (0 if blank else 2 * ROW)
+    bottom = _place_row(facts, x0, pitch, end_y, top=False)
+    return (*top, *bottom), box_y, end_y + (0 if blank else 2 * facts.end_row * G)
 
 
 def _landings(facts: BlockFacts, ends: tuple[PlacedEnd, ...], box_y: int = 0) -> list[Landing]:
@@ -187,10 +187,10 @@ def _columns(
 
 def _band(facts: BlockFacts, ends: tuple[PlacedEnd, ...], boxes: tuple[Box, ...], top: int) -> Band:
     """The lower band: from `top` down to the bottom row; the cable boxes and that row close it."""
-    drawn = [Box(x=e.x, y=e.y, width=e.width, height=e.height) for e in ends if not e.top and not e.blank]
+    drawn = [Box(x=e.x, y=e.y, w=e.width, h=e.height) for e in ends if not e.top and not e.blank]
     return Band(
         top=top,
-        obstacles=tuple(Obstacle(box=b, lanes=()) for b in (*boxes, *drawn)),
+        obstacles=(*boxes, *drawn),
         turn_penalty=facts.turn_penalty,
         crossing_penalty=facts.crossing_penalty,
         head=facts.text_height,
@@ -248,7 +248,7 @@ def _box_width(facts: BlockFacts, ends: tuple[PlacedEnd, ...]) -> int:
 def _frame(facts: BlockFacts, ends: tuple[PlacedEnd, ...], pitch: int, x0: int, box_y: int) -> tuple[tuple[PlacedCable, ...], Box | None] | None:
     """The cable boxes and the dashed box: one lone box over the top row, or the harness frame."""
     if facts.harness_width is None:
-        box = Box(x=x0, y=box_y, width=_box_width(facts, ends), height=box_room(facts)[0])
+        box = Box(x=x0, y=box_y, w=_box_width(facts, ends), h=box_room(facts)[0])
         return (PlacedCable(cable=facts.cables[0].cable, external=facts.cables[0].external, heading=facts.cables[0].heading, box=box),), None
     boxes = cable_boxes(facts, _spans(facts, ends), pitch, box_y, x0)
     label = (facts.harness_width or 0) + 2 * facts.pad
@@ -262,7 +262,7 @@ def _frame(facts: BlockFacts, ends: tuple[PlacedEnd, ...], pitch: int, x0: int, 
     if crosses(shapes, xs):
         return None
     framed = [*shapes, *([envelope(facts, xs, pitch, box_y)] if xs else [])]
-    return boxes, dashed_box(label, framed, min(tops, default=None), dash_top(_top_y(facts.top, lift(facts, ends))[1] if facts.top else 0))
+    return boxes, dashed_box(label, framed, min(tops, default=None), dash_top(_top_y(facts, lift(facts, ends))[1] if facts.top else 0))
 
 
 def _right(
@@ -272,7 +272,7 @@ def _right(
     wires: Sequence[PlacedWire],
 ) -> int:
     labels = {e.item: e.label_width for e in (*facts.top, *facts.bottom) if not e.blank}
-    edges = [b.x + b.width for b in boxes]
+    edges = [b.x + b.w for b in boxes]
     edges += [end.x + end.width for end in ends]
     edges += [end.x + (end.width + labels[end.item] + 1) // 2 for end in ends if not end.blank]
     wide = {c.conductor: c.text_width for c in facts.cores if c.link}
@@ -285,7 +285,7 @@ def _plan(facts: BlockFacts, pitch: int, x0: int) -> Plan | None:
     ends = _place_rows(facts, x0, pitch, 2 * G)[0]
     low = lower(links_of(facts, ends))
     columns = [*_columns(facts, _landings(facts, ends)), *((k.core.key, k.a, k.b) for k in low)]
-    return plan_channel(columns, {link.core.key for link in low})
+    return plan_channel(columns, {link.core.key for link in low}, pitch=G)
 
 
 def _place_at(facts: BlockFacts, pitch: int, x0: int, tracks: int, plan: Plan) -> PlacedBlock | None:
@@ -312,6 +312,7 @@ def _place_at(facts: BlockFacts, pitch: int, x0: int, tracks: int, plan: Plan) -
         harness_label=facts.harness_label,
         ends=ends,
         wires=wires,
+        brackets=place_brackets(facts, boxes, wires),
     )
 
 

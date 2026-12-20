@@ -4,10 +4,11 @@ from typing import Any
 
 from fransys_layout.engines.overview.sheet_values import DiagramFacts
 from fransys_layout.engines.overview.sizes import marker_reach, measured_box, measured_line
+from fransys_layout.geometry import WIRING_GRID
 from fransys_layout.symbols import frame_extent, text_room_on
 from fransys_model.derive.block_diagram import box_dashed, box_lines, box_order, diagram_lines
-from fransys_model.layout.tables import sheet_for, tuning_of
-from fransys_model.vocab.enums import PageKind
+from fransys_model.layout import sheet_for, tuning_of
+from fransys_model.vocab import PageKind
 lazy from fransys_layout.symbols import SymbolLibrary
 lazy from fransys_model.kernel import Id, Model
 
@@ -30,6 +31,9 @@ def diagram_reading(model: Model, unit: Id[Any] | None, library: SymbolLibrary) 
         text_height=height,
         turn_penalty=tuning.route_turn_penalty,
         crossing_penalty=tuning.route_crossing_penalty,
+        row_gap=tuning.overview_row_gap * WIRING_GRID,
+        track_pitch=tuning.overview_track_pitch * WIRING_GRID,
+        page_pad=tuning.page_pad * WIRING_GRID,
         width=width,
         height=depth,
         nest_same=True,

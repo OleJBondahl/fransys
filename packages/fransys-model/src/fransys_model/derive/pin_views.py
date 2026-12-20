@@ -1,35 +1,41 @@
-"""The connector pins drawn as views, the mated pin pairs and the connector gender (KIT-FACTS).
+"""The connector pins drawn as views and the connector gender (KIT-FACTS).
 
 One home for what the old engine decided about a connector's pins at three points of its read step.
 """
 
-from collections import defaultdict
-lazy from collections.abc import Iterable, Mapping
+lazy from collections.abc import Mapping
 lazy from collections.abc import Set as AbstractSet
 
-from fransys_model.derive.facts.children import parent_item
-from fransys_model.derive.facts.item_predicates import cable_items
+from fransys_model.derive.carried_functions import accessory_functions
+from fransys_model.derive.facts.conductor_facts import conductor_ends
 from fransys_model.derive.facts.roles import function_role
-from fransys_model.derive.facts.units import (
-    boundary,
-    enclosing_boards,
-    item_chain,
-    units,
-)
+from fransys_model.derive.facts.unit_reach import live_boundary_functions
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.lookups import connector_facets
 from fransys_model.derive.order_kit import (
-    lower_function,
     pin_items_in_order,
-    pin_mates_in_order,
 )
-from fransys_model.derive.rows_pin_views import PinMate, PinView
-from fransys_model.vocab.tables import functions, mates, ports, unused_boundaries
-lazy from fransys_model.kernel import AuthoringKey, Id, Model, canonical
-lazy from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.derive.rows_pin_views import PinView
+from fransys_model.vocab.tables import functions, terminals
+lazy from fransys_model.kernel import Id, Model
+lazy from fransys_model.vocab.core import Function, Item, Terminal
 lazy from fransys_model.vocab.templates import FunctionTemplate
 
-__all__ = ["connector_pin_mates", "connector_pin_views", "template_gender"]
+__all__ = ["box_joined_connectors", "connector_pin_views", "template_gender"]
+
+
+def box_joined_connectors(model: Model, box_items: AbstractSet[Id[Item]]) -> frozenset[Id[Function]]:
+    """The connector functions drawn as pins of their item's box, a hop of a box chain.
+
+    A connector of an item in `box_items` joins when it is wired and every conductor at it ends on another such item.
+    """
+    indexes, table, ports = build_indexes(model), functions(model), terminals(model)
+    reached: dict[Id[Function], set[Id[Item]]] = {}
+    for port, function in _pins(model).items():
+        for conductor in indexes.conductors_by_port.get(port, ()):
+            far = [end for end in conductor_ends(model, conductor) if end != port]
+            reached.setdefault(function, set()).update(table[ports[end].function].item for end in far)
+    return frozenset(f for f, items in reached.items() if table[f].item in box_items and items <= box_items - {table[f].item})
 
 
 def template_gender(model: Model, template: Id[FunctionTemplate] | None) -> str | None:
@@ -38,109 +44,47 @@ def template_gender(model: Model, template: Id[FunctionTemplate] | None) -> str 
     return None if shape is None or shape.connector.gender is None else shape.connector.gender.name.lower()
 
 
-def connector_pin_views(model: Model, wired: AbstractSet[Id[Port]]) -> tuple[PinView, ...]:
+def connector_pin_views(model: Model, wired: AbstractSet[Id[Terminal]]) -> tuple[PinView, ...]:
     """One row per pin of each connector function, in port id order.
 
-    A pin is drawn if it or its mate is in `wired`, or it is on a unit boundary whose function
+    A pin is drawn if it is in `wired`, or it is on a unit boundary whose function
     has no such pin. `wired` is the engine's set of ports on kept connections.
     """
     pins = _pins(model)
-    pairs = connector_pin_mates(model, frozenset(pins))
-    mate_of = _mates(pairs)
-    edges = _edges(model)
-    kept = _kept(pins, mate_of, wired, edges)
+    edges = live_boundary_functions(model)
+    kept = _kept(pins, wired, edges)
     table = functions(model)
     return tuple(
         PinView(
             port=port,
             function=function,
             item=table[function].item,
-            name=ports(model)[port].name,
+            name=terminals(model)[port].name,
             gender=template_gender(model, table[function].template) or "",
-            mate=mate_of.get(port),
             drawn=port in kept,
         )
         for port, function in pin_items_in_order(pins)
     )
 
 
-def _pins(model: Model) -> dict[Id[Port], Id[Function]]:
-    """Each port of a connector function, with its function."""
+def _pins(model: Model) -> dict[Id[Terminal], Id[Function]]:
+    """Each port of a connector function but an accessory's, with its function."""
     by_function = build_indexes(model).ports_by_function
+    left_off = frozenset(accessory_functions(model))
     return {
         port: function.id
         for function in functions(model).values()
-        if function_role(model, function.id).pin_group
+        if function_role(model, function.id).pin_group and function.id not in left_off
         for port in by_function.get(function.id, ())
     }
 
 
-def _mates(pairs: Iterable[PinMate]) -> dict[Id[Port], Id[Port]]:
-    """Each mated pin mapped to the one it is plugged into, in both directions."""
-    found: dict[Id[Port], Id[Port]] = {}
-    for pair in pairs:
-        found[pair.upper], found[pair.lower] = pair.lower, pair.upper
-    return found
-
-
-def _edges(model: Model) -> frozenset[Id[Function]]:
-    """The boundary functions of every unit, less those an `UnusedBoundary` record waives."""
-    edges = {f for unit in units(model) for f in boundary(model, unit)}
-    return frozenset(edges - {one.function for one in unused_boundaries(model).values()})
-
-
 def _kept(
-    pins: Mapping[Id[Port], Id[Function]],
-    mate_of: Mapping[Id[Port], Id[Port]],
-    wired: AbstractSet[Id[Port]],
+    pins: Mapping[Id[Terminal], Id[Function]],
+    wired: AbstractSet[Id[Terminal]],
     edges: AbstractSet[Id[Function]],
-) -> frozenset[Id[Port]]:
-    """The pins wired or mated to a wired one, then every pin of a boundary function with none."""
-    kept = {port for port in pins if port in wired or mate_of.get(port) in wired}
+) -> frozenset[Id[Terminal]]:
+    """The wired pins, then every pin of a boundary function with none."""
+    kept = {port for port in pins if port in wired}
     live = {pins[port] for port in kept}
     return frozenset(kept | {port for port, f in pins.items() if f in edges and f not in live})
-
-
-def connector_pin_mates(model: Model, pins: AbstractSet[Id[Port]]) -> tuple[PinMate, ...]:
-    """Each mate's equal-named pins of `pins`, upper (plug) side first, in id order."""
-    table = ports(model)
-    by_function: dict[Id[Function], dict[str, Id[Port]]] = defaultdict(dict)
-    for port in canonical(pins):
-        by_function[table[port].function][table[port].name] = port
-    cable_like = _cable_like(model)
-    found = []
-    for mate in mates(model).values():
-        if mate.a not in by_function or mate.b not in by_function:
-            continue
-        lower = lower_function(
-            mate.a,
-            mate.b,
-            _lower_rank(model, cable_like, mate.a),
-            _lower_rank(model, cable_like, mate.b),
-        )
-        upper = mate.b if lower == mate.a else mate.a
-        names = by_function[upper].keys() & by_function[lower].keys()
-        found.extend(PinMate(upper=by_function[upper][n], lower=by_function[lower][n]) for n in names)
-    return pin_mates_in_order(found)
-
-
-def _lower_rank(model: Model, cable_like: frozenset[Id[Item]], function: Id[Function]) -> tuple[bool, bool, AuthoringKey]:
-    """On or under a board first, then not on a cable or harness, then the later key."""
-    record = functions(model)[function]
-    return (
-        bool(enclosing_boards(model, record.item)),
-        not _on_cable(model, cable_like, record.item),
-        record.key,
-    )
-
-
-def _cable_like(model: Model) -> frozenset[Id[Item]]:
-    """Every cable item and every harness (a cable's parent)."""
-    cables = cable_items(model)
-    harnesses = {parent for c in cables if (parent := parent_item(model, c)) is not None}
-    return frozenset(cables | harnesses)
-
-
-def _on_cable(model: Model, cable_like: frozenset[Id[Item]], item: Id[Item]) -> bool:
-    """Whether `item` or an ancestor is in `cable_like`: a cable or a harness."""
-    return any(node in cable_like for node in item_chain(model, item))

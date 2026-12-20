@@ -49,7 +49,7 @@ def test_the_selector_is_drawn_turned_with_its_commons_toward_the_load(built) ->
 
 
 def test_q1s_unwired_coil_is_not_drawn_and_its_contacts_print_q1_with_no_cell(built) -> None:
-    """layout-0218 (A3): -Q1's coil has nothing connected, so no symbol and no contact table.
+    """layout-0218 (A3): -Q1's coil has nothing connected, so no symbol.
 
     Each drawn contact of -Q1 still prints its tag, "-Q1", with no cell: no cross-reference.
     # UNDO: engines/schematic/read/loose.py, `without_loose` returns `inputs` unchanged
@@ -57,14 +57,14 @@ def test_q1s_unwired_coil_is_not_drawn_and_its_contacts_print_q1_with_no_cell(bu
     drawings = tuple(drawn_pages(built.model).values())
     symbols = [symbol for drawing in drawings for symbol in drawing.symbols]
     texts = [text for drawing in drawings for text in drawing.texts if "Q1" in text.text]
-    assert not [s for s in symbols if s.key in {"operating-device", "contact-head"}], "no coil symbol and no contact table for -Q1"
+    assert not [s for s in symbols if s.key == "operating-device"], "no coil symbol for -Q1"
     assert [s for s in symbols if s.key == "change-over-contact"], "the selector's contacts are drawn"
     assert [(text.text, text.kind) for text in texts] == [("-Q1", "TAG")], "the drawn contact prints its tag and no cross-reference"
 
 
 def test_the_selector_build_shows_no_shorted_nets(built) -> None:
-    assert "DRAWING_SHORTS_NETS" not in {f.code for f in built.findings}
+    assert "DRAWING_SHORTS_NODES" not in {f.code for f in built.findings}
 
 
 def test_the_selector_build_shows_no_wire_meets_net(built) -> None:
-    assert "WIRE_MEETS_NET" not in {f.code for f in built.findings}
+    assert "WIRE_MEETS_NODE" not in {f.code for f in built.findings}

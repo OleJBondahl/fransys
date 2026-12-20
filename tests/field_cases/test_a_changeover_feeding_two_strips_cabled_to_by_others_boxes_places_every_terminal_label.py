@@ -52,8 +52,8 @@ def _design() -> tuple[Any, tuple[Any, ...]]:
     fb = d.location("FB", "Field B")
     u = d.add(_board, "U1", location=room)
     with d.group("FEED", "Feeders"):
-        a7 = d.device("A7", None, external=True, location=fa, pins=_PINS)
-        a8 = d.device("A8", None, external=True, location=fb, pins=_PINS)
+        a7 = d.device("A7", None, external=True, location=fa, terminals=_PINS)
+        a8 = d.device("A8", None, external=True, location=fb, terminals=_PINS)
         for name, ends, box in (("W11", u.a, a7), ("W12", u.b, a8)):
             w = d.cable(name, "DEMO-CBL-8G0.75", external=True)
             fr.series(ends, w, tuple(box[p] for p in _PINS))

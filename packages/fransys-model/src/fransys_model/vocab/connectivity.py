@@ -1,15 +1,16 @@
 """Vocabulary: connectivity kinds (design/vocabulary.md 6 "Connectivity", 8)."""
 
+from fransys_model.elecdef import ConductorMark
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record
 
 from .aspects import AspectNode
-from .core import Function, Item, Port
+from .core import Function, Item, Terminal
 from .enums import ConductorKind, NetClass
 from .templates import _holder, _order_ends
 
 
 @record(kind="net")
-class Net:
+class Node:
     """Declared intent: a set of ports that are one potential or one signal.
 
     Example: a 24V supply net names the PSU `+` port and every load's supply port.
@@ -17,15 +18,15 @@ class Net:
     is (`"L1"`, `"24V"`, `"0V"`, `"PE"`); `None` is an ordinary net. It is a fact about
     the plant, read by wire-colour rules and ladder discovery.
 
-    Guarded by `validators.connectivity` (`NET_UNREALISED`, `NET_SHORTED`,
-    `NET_POTENTIAL_CONFLICT`).
+    Guarded by `validators.connectivity` (`NODE_UNREALISED`, `NODE_SHORTED`,
+    `NODE_POTENTIAL_CONFLICT`).
     """
 
-    id: Id[Net]
+    id: Id[Node]
     key: AuthoringKey
     name: str | None
     net_class: NetClass
-    ports: tuple[Id[Port], ...]
+    ports: tuple[Id[Terminal], ...]
     potential: str | None = None
     ext: frozendict[str, Value] = frozendict()
 
@@ -53,14 +54,14 @@ class Conductor:
     a terminal's `EXTERNAL` port. `a`/`b` are stored in id order; direction is not a
     fact.
 
-    Net membership lives only in `Net.ports`: a conductor carries
+    Node membership lives only in `Node.ports`: a conductor carries
     no net of its own. Guarded by `validators.connectivity` and `validators.cables`.
     """
 
     id: Id[Conductor]
     key: AuthoringKey
-    a: Id[Port]
-    b: Id[Port]
+    a: Id[Terminal]
+    b: Id[Terminal]
     kind: ConductorKind
     carrier: Id[Item] | None
     block: Id[AspectNode] | None = None
@@ -92,19 +93,35 @@ class Mate:
         _order_ends(self, "mate", "a mate joins two different functions")
 
 
+@record(kind="junction")
+class Junction:
+    """A place where one wire meets another: one terminal, and the device terminal it joins.
+
+    Example: a branch at `-S1:NC` splits the wire to `-S2:NO` at a junction. It has no designation
+    and no part (decision 0487-R). `item` holds its one terminal; `at` is the terminal it prints as.
+    """
+
+    id: Id[Junction]
+    key: AuthoringKey
+    item: Id[Item]
+    at: Id[Terminal]
+    ext: frozendict[str, Value] = frozendict()
+
+
 @record(kind="rail_group")
 class RailGroup:
     """One bridged group of terminals the engineer declared a power rail (model-0394).
 
-    Example: the 24 V strip `X2`, terminals 1 to 4 bridged, flagged with `rail=True`. A flagged
-    terminal draws as its power symbol; an unflagged one draws as a terminal. `terminals` are
-    stored in id order. Guarded by `RAIL_DUPLICATE_POTENTIAL`, `RAIL_WITHOUT_POTENTIAL` and
-    `RAIL_ON_FUSED`. Read by `derive.is_rail_terminal`.
+    Example: the 24 V strip `X2`, terminals 1 to 4 bridged, flagged `rail=fr.L_PLUS`. A flagged
+    terminal draws as the power symbol of its `mark` and prints `name`. `terminals` are
+    stored in id order. Read by `derive.is_rail_terminal`.
     """
 
     id: Id[RailGroup]
     key: AuthoringKey
     terminals: tuple[Id[Item], ...]
+    mark: ConductorMark
+    name: str
     ext: frozendict[str, Value] = frozendict()
 
     def __post_init__(self) -> None:

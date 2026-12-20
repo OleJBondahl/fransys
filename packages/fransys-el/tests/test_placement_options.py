@@ -5,7 +5,7 @@ import typing
 from dataclasses import replace
 
 import pytest
-from conventions_fixtures import LAYOUT, SHEET, house
+from conventions_fixtures import LAYOUT, SHEET, TINTS, house
 from fransys_el import house_conventions
 from fransys_el.placement_options import GENERAL, options
 from fransys_el.placement_views import marker_boxes
@@ -60,7 +60,7 @@ def test_the_general_keys_stay_out_of_the_core_options() -> None:
     """`step` and `pad` of `[layout]` are the table's own keys, never core options; the text room passed is the conventions' value."""
     got = house()
     assert got.text_height == 8
-    assert house_conventions({**LAYOUT, "pad": 3}, LIBRARY, text_height=8, sheet=SHEET).options == got.options
+    assert house_conventions({**LAYOUT, "pad": 3}, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS).options == got.options
 
 
 def test_the_lane_step_is_the_library_wire_pitch() -> None:

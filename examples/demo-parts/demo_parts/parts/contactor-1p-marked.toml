@@ -18,8 +18,8 @@ name = "main"
 kind = "contact_make"
 symbol = "make-contact"
 ports = [
-    { name = "1/L1", role = "generic", symbol_port = "in" },
-    { name = "2/T1", role = "generic", symbol_port = "out" },
+    { name = "1/L1", marking = "1", role = "generic", symbol_port = "in" },
+    { name = "2/T1", marking = "2", role = "generic", symbol_port = "out" },
 ]
 links = [{ a = "1/L1", b = "2/T1", kind = "switched" }]
 

@@ -1,4 +1,4 @@
-"""`solve` lays again where an anchored outline missed; `solve_rounds` bounds it (POWER-NET)."""
+"""`solve` lays again where an anchored outline missed; `solve_rounds` bounds it (G08-POWER)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core.anchors import anchor_misses
-from fransys_layout.core.outputs import Anchored, PagePlacement, Placement, Trunk
+from fransys_layout.core.outputs import Anchored, PagePlacement, Placements, Trunk
 from fransys_layout.core.solve import solve
 from fransys_layout.core.values import Anchor, Box, PinRef, Pose
 lazy from fransys_layout.core import CoreLayout, Options, PlacementProblem
@@ -40,22 +40,22 @@ def _misses(layout: CoreLayout) -> tuple[object, ...]:
     return anchor_misses(layout.placement, layout.annotations.anchored, _problem(), _options(0))
 
 
-@pytest.mark.rule("POWER-NET")
+@pytest.mark.rule("G08-POWER")
 def test_a_missed_outline_is_held_by_a_second_layout() -> None:
     assert _misses(_layout(3)) == ()
 
 
-@pytest.mark.rule("POWER-NET")
+@pytest.mark.rule("G08-POWER")
 @pytest.mark.parametrize(("trunk_y", "hits"), [(100, [["trunk"]]), (108, [])])
 def test_an_anchor_port_on_a_trunk_line_misses(trunk_y: int, hits: list[list[str]]) -> None:
     """A lead that ends on a foreign trunk tees onto it; one clear of every lane line does not."""
     page = PagePlacement(1, (), (), (Trunk("F1", 1, trunk_y, 0, 200, 1, 0, ((0, 200),)),), (), ())
     item = Anchored("K1", "1", 1, 50, 100, "R90", Box(42, 72, 16, 28), (50, 100), ((50, 108), (50, 100)))
-    got = anchor_misses(Placement((page,)), (item,), _problem(), _options(0))
+    got = anchor_misses(Placements((page,)), (item,), _problem(), _options(0))
     assert [h for _, h in got] == hits
 
 
-@pytest.mark.rule("POWER-NET")
+@pytest.mark.rule("G08-POWER")
 def test_a_pin_reached_only_by_an_anchored_lead_is_wired() -> None:
     """Its stubs draw only for a wired pin (symdef `leads`), so a stand lead must not stop short of the pin."""
     base = _problem()

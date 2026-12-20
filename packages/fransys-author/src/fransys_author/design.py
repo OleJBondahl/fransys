@@ -5,16 +5,17 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast, override
 
 from fransys_model.kernel import AuthoringKey, Draft, Id, MergeConflictError, Origin, Record, make_id
-from fransys_model.layout import OrderHint
-from fransys_model.vocab import AspectNode, Boundary, Conductor, Placement, Project, Revision, UnitRelease, WireRowHint
+from fransys_model.layout import KeepTogether, OrderHint, PageBreak
+from fransys_model.vocab import Aspect, AspectNode, Boundary, Conductor, Placement, Project, Revision, UnitRelease, WireRowHint
 from fransys_model.vocab import Item as ModelItem
-from fransys_model.vocab import Port as ModelPort
+from fransys_model.vocab import Terminal as ModelTerminal
 from fransys_model.vocab import Unit as ModelUnit
 
 from ._catalogue import build_catalogue
 from ._design_support import _name_clash_message
 from ._keys import scoped, spliced
-from ._nets import Nets
+from ._level import written_level
+from ._nets import Nodes
 from ._origin import caller_origin
 from ._power import SeriesPower, power_paths
 from ._release import unit_release
@@ -119,7 +120,8 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
         # Not `_add`: its name-clash AuthorError words a `name=` fix; a release conflict is
         # the draft's own `MergeConflictError`, naming both origins.
         self._design._draft.add(release, origin=origin)
-        record = ModelUnit(id=unit_id, key=key, release=release.id, parent=self._unit, tag=tag, from_release=from_release)
+        level = None if tag is None else written_level("tag", Aspect.PRODUCT, tag)
+        record = ModelUnit(id=unit_id, key=key, release=release.id, parent=self._unit, tag=level, from_release=from_release)
         self._design._add(record, origin)
         return Scope(
             self._design,
@@ -147,6 +149,32 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
             key = scoped(self._prefix, "order", spliced(before.key), spliced(after.key))
             record = OrderHint(id=make_id(OrderHint, key), key=key, before=before.id, after=after.id)
             self._design._add(record, origin)
+
+    def break_before(self, group: Group) -> None:
+        """Start a page at `group`: one `page_break` hint naming the group, no page number."""
+        key = self._hint_key("break_before", "page_break", PageBreak, group)
+        self._design._add(PageBreak(id=make_id(PageBreak, key), key=key, group=group.id), caller_origin())
+
+    def keep_together(self, *groups: Group) -> None:
+        """Keep each group on one page: one `keep_together` hint per group, no page number."""
+        for group in groups:
+            key = self._hint_key("keep_together", "keep_together", KeepTogether, group)
+            self._design._add(KeepTogether(id=make_id(KeepTogether, key), key=key, group=group.id), caller_origin())
+
+    def _hint_key(self, verb: str, kind: str, record: type[PageBreak | KeepTogether], group: Group) -> AuthoringKey:
+        """The key of the hint `verb` writes for `group`; a non-group or a repeat is an AuthorError at the call."""
+        if not isinstance(group, Group):
+            msg = (
+                f"fr.layout.{verb} takes a group handle, got {group!r} ({type(group).__name__}): "
+                f"pass the handle of `with d.group(...) as pumps`, e.g. fr.layout.{verb}(pumps)"
+            )
+            raise AuthorError(msg)
+        key = scoped(self._prefix, kind, spliced(group.key))
+        if (first := self._design._draft.origin_of(make_id(record, key))) is not None:
+            label = cast("AspectNode", self._design._draft.record_of(group.id)).label.text
+            msg = f"fr.layout.{verb}(={label}) is given twice, first at {first.file}:{first.line}: drop one call"
+            raise AuthorError(msg)
+        return key
 
     # -- shared placement --------------------------------------------------------------
 
@@ -191,15 +219,17 @@ class Design(Scope):
         "_nets",
         "_project_version",
         "_series",
+        "_spelled",
     )
 
     def __init__(self, parts: Draft) -> None:
         """Read `parts` once into a private index by `(manufacturer, mpn)` and by `mpn`."""
         self._draft = Draft()
-        self._nets = Nets()
+        self._nets = Nodes()
+        self._spelled: dict[Id[AspectNode], str] = {}  # a scope name as first written, by node id (R5722)
         self._series: list[SeriesPower] = []  # what each series said of power, in call order
         self._hints: list[tuple[SeriesPower | None, WireRowHint, Origin]] = []  # row hints, written when the draft is read
-        self._bridged: list[frozenset[Id[ModelPort]]] = []  # per `bridge` call: every port of its terminals (S3)
+        self._bridged: list[frozenset[Id[ModelTerminal]]] = []  # per `bridge` call: every port of its terminals (S3)
         self._catalogue = build_catalogue(parts)
         self._project_version: int | None = None
         self._assumed_version = False
@@ -281,9 +311,9 @@ class Design(Scope):
     def draft(self) -> Draft:
         """The `Draft` written so far; `fr.build` merges it with the part catalogue's own.
 
-        Each net's collected ports become its `Net` here, and a later call naming a net raises.
+        Each net's collected ports become its `Node` here, and a later call naming a net raises.
         """
-        for net, origin in self._nets.nets():
+        for net, origin in self._nets.nodes():
             self._add(net, origin)
         self._write_hints()
         return self._draft

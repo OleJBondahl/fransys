@@ -38,13 +38,13 @@ def test_no_new_engine_file_reads_module_library() -> None:
 
 def test_the_style_follows_the_library_module() -> None:
     moved = LIBRARY.with_settings(module_mm=2.0)
-    assert style(moved).module_mm == 2.0
-    assert style(LIBRARY).module_mm == 2.5
-    assert style(moved) != style(LIBRARY)
+    assert style(moved, muted="grey").module_mm == 2.0
+    assert style(LIBRARY, muted="grey").module_mm == 2.5
+    assert style(moved, muted="grey") != style(LIBRARY, muted="grey")
 
 
 def test_the_style_follows_the_library_divisions() -> None:
-    assert style(LIBRARY).g_per_module == LIBRARY.grid.divisions_per_module
+    assert style(LIBRARY, muted="grey").g_per_module == LIBRARY.grid.divisions_per_module
 
 
 class _Empty:

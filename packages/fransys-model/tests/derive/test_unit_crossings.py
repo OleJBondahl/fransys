@@ -1,10 +1,8 @@
-"""`unit_crossings`, `boundary_owners`, `unmatched_port_names`, `strips_without_tag`."""
+"""`unit_crossings`, `boundary_owners`."""
 
 from connector_builders import make_connector
 from plant import Plant
 
-from fransys_model.derive.facts.mates import unmatched_port_names
-from fransys_model.derive.facts.strip_without_tag import strips_without_tag
 from fransys_model.derive.facts.unit_crossings import (
     crossed_units,
     crosses_out_of,
@@ -78,29 +76,3 @@ def test_function_gender_is_male_or_female_only() -> None:
     assert function_gender(model, male) is Gender.MALE
     assert function_gender(model, neutral) is None
     assert function_gender(model, none) is None
-
-
-def test_unmatched_port_names_are_the_names_one_side_lacks() -> None:
-    plant = Plant()
-    for name in ("1", "2", "3"):
-        plant.pin("plug", "J1", name)
-    for name in ("1", "2", "4"):
-        plant.pin("socket", "J1", name)
-    mate = plant.mate(Plant.function_id("plug", "J1"), Plant.function_id("socket", "J1"))
-    assert unmatched_port_names(plant.model(), mate) == {"3", "4"}
-
-
-def test_unmatched_port_names_are_empty_for_equal_sides() -> None:
-    plant = Plant()
-    plant.pin("plug", "J1", "1")
-    plant.pin("socket", "J1", "1")
-    mate = plant.mate(Plant.function_id("plug", "J1"), Plant.function_id("socket", "J1"))
-    assert unmatched_port_names(plant.model(), mate) == frozenset()
-
-
-def test_a_partless_untagged_top_level_item_is_a_strip_without_tag() -> None:
-    plant = Plant()
-    bare = plant.item("bare")
-    plant.item("named", designation="X1")
-    plant.item("child", parent=bare)
-    assert strips_without_tag(plant.model()) == (bare,)

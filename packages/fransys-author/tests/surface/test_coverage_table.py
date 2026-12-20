@@ -1,7 +1,7 @@
 """Every public name of the author engine has a row in the coverage table.
 
 The engine's public names are found by walking the union of the MROs of Scope, Design,
-LinkScope, Fn, Item, Strip, Terminal, Cable and Wiring. A class counts when its module is in
+LinkScope, Fn, Item, Strip, TerminalBlock, Cable and Wiring. A class counts when its module is in
 """
 
 import importlib
@@ -21,7 +21,7 @@ _ENGINE = (
     handles.Fn,
     handles.Item,
     handles.Strip,
-    handles.Terminal,
+    handles.TerminalBlock,
     _cable_handles.Cable,
     wiring.Wiring,
 )
@@ -33,7 +33,7 @@ _SURFACE = {
     "Device": Device,
     "Fn": Fn,
     "TerminalStrip": TerminalStrip,
-    "Terminal": handles.Terminal,
+    "TerminalBlock": handles.TerminalBlock,
     "Layout": _LAYOUT,
     "Cable": _CABLE,
 }

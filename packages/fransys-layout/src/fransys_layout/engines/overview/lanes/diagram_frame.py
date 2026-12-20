@@ -25,8 +25,7 @@ from fransys_layout.engines.overview.lanes.frame_values import (
 )
 from fransys_layout.engines.overview.order import order_columns
 from fransys_layout.engines.overview.sheets import split_sheets
-from fransys_layout.engines.overview.sizes import ROW_GAP
-from fransys_layout.geometry import PAGE_PAD, Direction
+from fransys_layout.geometry import Direction
 lazy from fransys_layout.engines.overview.lanes.arrange import RawEnd
 lazy from fransys_layout.engines.overview.lanes.diagram_channels import Pair
 lazy from fransys_layout.engines.overview.lanes.frame_values import FrameEnd
@@ -51,7 +50,9 @@ def _oriented(facts: DiagramFacts, columns: tuple[tuple[Ident, ...], ...]) -> tu
     return joints, raw, heights(facts, raw)
 
 
-def _fit(columns: tuple[tuple[Ident, ...], ...], height: Mapping[Ident, int], room: int) -> tuple[tuple[tuple[Ident, ...], ...], frozenset[int]]:
+def _fit(
+    columns: tuple[tuple[Ident, ...], ...], height: Mapping[Ident, int], room: int, gap: int
+) -> tuple[tuple[tuple[Ident, ...], ...], frozenset[int]]:
     """A column taller than `room` is cut between boxes; each rest starts a sheet. Returns the columns and those starts."""
     out: list[tuple[Ident, ...]] = []
     breaks: set[int] = set()
@@ -59,12 +60,12 @@ def _fit(columns: tuple[tuple[Ident, ...], ...], height: Mapping[Ident, int], ro
         piece: list[Ident] = []
         used = 0
         for box in col:
-            if piece and used + ROW_GAP + height[box] > room:
+            if piece and used + gap + height[box] > room:
                 out.append(tuple(piece))
                 breaks.add(len(out))
-                piece, used = [], -ROW_GAP
+                piece, used = [], -gap
             piece.append(box)
-            used += ROW_GAP + height[box]
+            used += gap + height[box]
         out.append(tuple(piece))
     return tuple(out), frozenset(breaks)
 
@@ -77,7 +78,7 @@ def _columns_heights(
     joined = [(line.a, line.b) for line in facts.lines]
     stand = column_columns(ids, joined, facts.column, facts.left) if facts.column else assign_columns(ids, joined)
     columns = order_columns(stand, joined, {b: i for i, b in enumerate(ids)}, facts.column)
-    cut, breaks = _fit(columns, _oriented(facts, columns)[2], facts.height - 2 * PAGE_PAD)
+    cut, breaks = _fit(columns, _oriented(facts, columns)[2], facts.height - 2 * facts.page_pad, facts.row_gap)
     return cut, breaks, *_oriented(facts, cut)
 
 
@@ -90,7 +91,7 @@ def _jumps(joints: Sequence[Joint], columns: Sequence[Sequence[Ident]], breaks: 
 def _stacked(facts: DiagramFacts) -> Stacked | None:
     """Columns, orientation, sizes, stacking and ends (rules 1 to 5), or None if too tall."""
     columns, breaks, joints, raw, height = _columns_heights(facts)
-    y = stack(columns, height, facts.height)
+    y = stack(columns, height, facts)
     if y is None:
         return None
     ends = place_ends(raw, y, height, facts.text_height, nest=facts.nest_same)
@@ -144,7 +145,7 @@ def build_frame(facts: DiagramFacts) -> Frame | None:
     pairs = build_pairs(facts, stacked.columns, stacked.joints, stacked.ends, jumps)
     by_box = {b.box: b for b in facts.boxes}
     widths = [max(box_width(by_box[b]) for b in col) for col in stacked.columns]
-    split = None if pairs is None else split_sheets(widths, pairs, facts.width, stacked.breaks)
+    split = None if pairs is None else split_sheets(widths, pairs, facts.width, facts.page_pad, stacked.breaks)
     if pairs is None or split is None:
         return None
     return replace(_sheets(split, pairs, lambda c, x: _column(c, x, widths[c], facts, stacked)), jumps=jumps)

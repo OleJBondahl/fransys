@@ -7,12 +7,10 @@ layouts caught. It returns, per build, the findings and the references whose end
 import importlib
 import re
 from collections import defaultdict
-from contextlib import nullcontext
 from typing import Any
 
 import fransys as fr
-
-from fransys_model.kernel import id_namespace
+from _factory import salted
 
 
 def _split_references(problem: Any, layout: Any) -> list[str]:
@@ -50,10 +48,10 @@ def _lanes(case: str) -> tuple[Any, list[Any], list[Any], list[tuple[str, bool]]
 
 def run(salt: str, case: str) -> dict[str, Any]:
     """One case built under `salt`, as plain values."""
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         built, caught, lanes, marked = _lanes(case)
     return {
-        "shorts": sum(f.code == "DRAWING_SHORTS_NETS" for f in built.findings),
+        "shorts": sum(f.code == "DRAWING_SHORTS_NODES" for f in built.findings),
         "errors": [f.code for f in built.findings if f.severity == fr.Severity.ERROR],
         "split": [s for p, _, lay in caught for s in _split_references(p, lay)],
         "lanes": lanes,

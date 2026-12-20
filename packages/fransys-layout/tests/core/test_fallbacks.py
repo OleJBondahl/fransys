@@ -1,4 +1,4 @@
-"""A refused link is drawn as a tag pair through the loop, and the ERROR gives way to an INFO (ROUTE-FALLBACK-REFERENCE).
+"""A refused link is drawn as a tag pair through the loop, and the ERROR gives way to an INFO (REFERENCE-PAIR).
 
 layout-0314 drew a fallback tag pair for a refused link; R424 removed it; the loss-as-value loop
 puts it back: the router's loss becomes a reference and WIRE_AS_REFERENCE names it.
@@ -15,13 +15,13 @@ import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import PinRef
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.fallback import announced
 from fransys_layout.core.flow_values import Attach, CrossLink
 from fransys_layout.core.outputs import Refused
 from fransys_layout.core.solve import solve
 from fransys_layout.core.topology import _tagged
-from fransys_layout.core.values import Box, RefKind
+from fransys_layout.core.values import Box, Ref, RefEnd, RefKind
 
 from .conftest import MARKERS
 from .pipeline_fixtures import cut_of, placed_from
@@ -44,9 +44,7 @@ def _refusing(monkeypatch, ends):
     monkeypatch.setattr(loop_stage, "route_pages", refuse)
 
 
-OPTIONS = core_options(
-    marker_boxes=MARKERS, flip_turn="R180", tag_stagger=True, label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W")
-)
+OPTIONS = core_options(marker_boxes=MARKERS, flip_turn="R180", label_gap=8, parallel_pitch=48, driver_first=True, arrow_sides=("E", "W"))
 
 
 def _solved():
@@ -141,12 +139,12 @@ def test_a_refused_carries_its_ends_by_construction() -> None:
         Refused("n")  # ty: ignore[missing-argument] the call under test: ends is required
 
 
-@pytest.mark.rule("MARKER-STANDS-BLOCKED")
+@pytest.mark.rule("MARKER-FREE-SIDE")
 def test_a_case_of_two_rounds_files_one_marker_stood_blocked_per_stood_marker(monkeypatch) -> None:
     """Only the last round's markers are reported: a wall under every slot stands each marker blocked in both rounds, and each is reported once."""
     _refusing(monkeypatch, ENDS)
     prob = ring_beside_a_tall_chain()
-    wall = [Keep("", Box(x, y, 0, 0), "pin", "other") for x in range(0, prob.area.w, 8) for y in range(0, prob.area.h, 8)]
+    wall = [Keep("", Box(x, y, 0, 0), KeepKind.PIN, "other") for x in range(0, prob.area.w, 8) for y in range(0, prob.area.h, 8)]
     monkeypatch.setattr("fransys_layout.core.text_markers.pin_keeps", lambda _env: {1: wall})
     rounds: list[int] = []
     real = loop_stage.placed_marks
@@ -175,3 +173,11 @@ def test_a_join_the_cut_leaves_apart_is_a_reference_but_not_announced_as_a_lost_
     assert [{e.pin for e in r.ends} for r in rnd.refs] == [set(pair)]
     assert announced(rnd.refs, rnd.apart) == ()
     assert [f.code for f in announced(rnd.refs)] == ["WIRE_AS_REFERENCE"]  # a lost one, as before
+
+
+def test_announced_drops_the_joins_by_key_not_by_position() -> None:
+    """APART-BY-KEY (R5431): a join among the references is dropped wherever it stands in them."""
+    pair = (PinRef("lamp", "s"), PinRef("a", "n"))
+    join = Ref("n1", RefKind.TAG, tuple(RefEnd(1, None, p) for p in pair), 0)
+    lost = Ref("n2", RefKind.TAG, (RefEnd(1, None, PinRef("b", "1")), RefEnd(1, None, PinRef("c", "1"))), 0)
+    assert [f.subject for f in announced((join, lost), (Refused("n1", pair),))] == ["n2"]

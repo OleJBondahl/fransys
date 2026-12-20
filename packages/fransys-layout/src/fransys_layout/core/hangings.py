@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, NamedTuple
 
-from .clearance import Keep
+from .clearance import Keep, KeepKind
 from .values import Box
 
 if TYPE_CHECKING:
@@ -13,19 +13,18 @@ if TYPE_CHECKING:
 
     from .values import PinRef, Side
 
-# The 9 fine hanging kinds and the "wire" of a foreign attachment column (R1022), and the coarse `Keep.kind` each is kept as (K6).
+# The 8 fine hanging kinds and the "wire" of a foreign attachment column (R1022), and the coarse `Keep.kind` each is kept as (K6).
 KEEP_KIND = MappingProxyType(
     {
-        "tag": "marker",
-        "arrow": "marker",
-        "copy": "marker",
-        "stub": "marker",
-        "star": "marker",
-        "flag": "marker",
-        "lead": "lead",
-        "anchor": "anchor",
-        "dot": "dot",
-        "wire": "wire",
+        "tag": KeepKind.MARKER,
+        "arrow": KeepKind.MARKER,
+        "copy": KeepKind.MARKER,
+        "stub": KeepKind.MARKER,
+        "flag": KeepKind.MARKER,
+        "lead": KeepKind.LEAD,
+        "anchor": KeepKind.ANCHOR,
+        "dot": KeepKind.DOT,
+        "wire": KeepKind.WIRE,
     }
 )
 
@@ -47,4 +46,4 @@ def hanging_keep(h: Hanging, pin_at: tuple[int, int], owner: str, net: str | Non
 
 def hung_keeps(hung: Mapping[str, tuple[Box, ...]]) -> tuple[Keep, ...]:
     """The marker keeps of a page's hangings, absolute, by owner symbol: what markers clear and routed wires avoid (layout-0547)."""
-    return tuple(Keep("", box, "marker", sym) for sym, boxes in hung.items() for box in boxes)
+    return tuple(Keep("", box, KeepKind.MARKER, sym) for sym, boxes in hung.items() for box in boxes)

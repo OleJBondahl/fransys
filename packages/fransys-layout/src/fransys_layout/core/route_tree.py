@@ -70,43 +70,52 @@ def _meets(a: XY, tree_seg: tuple[XY, XY], i: int, sign: int, reach: int) -> lis
     return [tp] if across else []
 
 
-def _meet(wire: Sequence[XY], tree: Sequence[Sequence[XY]]) -> list[XY]:
-    """The wire with its last segment cut at the first point of the net's tree it meets, so it ends on the tree, never along it (KI-1530).
+def _meet(wire: Sequence[XY], tree: Sequence[Sequence[XY]], *, at_end: bool = True) -> list[XY]:
+    """The wire with its end segment (first if not `at_end`) cut where it meets the net's tree, so it ends on the tree, never along it (KI-1530).
 
     A* ends at the cell the tree holds, whose origin may lie past the drawn tree point the wire meets first.
     """
-    a, b = wire[-2], wire[-1]
+    a, b = (wire[-2], wire[-1]) if at_end else (wire[1], wire[0])
     i = 0 if a[1] == b[1] else 1
     sign, reach = (1 if b[i] >= a[i] else -1), abs(b[i] - a[i])
     hits = [h for t in tree for seg in pairwise(t) for h in _meets(a, seg, i, sign, reach)]
     cut = a[i] + sign * min(hits, default=reach)
-    return [*wire[:-1], (cut, b[1]) if i == 0 else (b[0], cut)]
+    met = (cut, b[1]) if i == 0 else (b[0], cut)
+    return [*wire[:-1], met] if at_end else [met, *wire[1:]]
 
 
-def _joined(wire: Sequence[XY], tree: Sequence[Sequence[XY]]) -> tuple[XY, ...]:
-    """The wire met onto the tree (`_meet`); a wire already shorter than two ends stands on the tree and stays."""
-    return tuple(wire) if len(wire) < MIN_ENDS else tuple(tidy(_meet(wire, tree)))
+def _joined(wire: Sequence[XY], tree: Sequence[Sequence[XY]], *, at_end: bool = True) -> tuple[XY, ...]:
+    """The wire met onto the tree (`_meet`) at its last end, or its first if not `at_end`; a wire under two ends stays."""
+    return tuple(wire) if len(wire) < MIN_ENDS else tuple(tidy(_meet(wire, tree, at_end=at_end)))
+
+
+def _path(env: RouteEnv, grid: Occupancy, leg: Leg) -> tuple[tuple[XY, ...], tuple[XY, ...]] | None:
+    """The A* path of `leg` and its simplified wire, marked on the grid; None when A* finds none."""
+    path = astar(grid, leg, env.options)
+    if path is None:
+        return None
+    pts = simplify(path, env.options.wiring_grid)
+    grid.mark_wire(leg.net, pts)
+    return path, pts
 
 
 def _further(
     env: RouteEnv,
     grid: Occupancy,
     link: CrossLink,
-    ctx: tuple[Sequence[tuple[XY, ...]], Collection[XY], Sequence[XY]],
+    ctx: tuple[Sequence[tuple[XY, ...]], Collection[XY], Sequence[Sequence[XY]]],
 ) -> tuple[Wire, ...] | None:
     """The ends past the second, each by A* to the cells the pair holds; None on a dead end."""
-    ends, first, tree = ctx
+    ends, first, meets = ctx
     step, held = env.options.wiring_grid, set(first)
     out: list[Wire] = []
     for end in ends:
         start = _cell(end[-1], step)
         leg = Leg(link.key, start, min(held), frozenset((start,)), frozenset(held), own_syms(env, link.net, link.net))
-        path = astar(grid, leg, env.options)
-        if path is None:
+        if (got := _path(env, grid, leg)) is None:
             return None
-        pts = simplify(path, step)
-        grid.mark_wire(link.key, pts)
-        wire = _joined(tidy([*end, *pts]), [tree, *(w.points for w in out)])
+        path, pts = got
+        wire = _joined(tidy([*end, *pts]), [*meets, *(w.points for w in out)])
         if len(wire) < MIN_ENDS:
             continue  # the end already stands on the tree: the junction joins it, there is no wire to draw
         held.update(_held(path, wire, step))
@@ -114,11 +123,17 @@ def _further(
     return tuple(out)
 
 
-def tree(env: RouteEnv, grid: Occupancy, link: CrossLink, anchors: Sequence[tuple[XY, ...]] | None = None) -> tuple[Wire, ...] | None:
+def tree(
+    env: RouteEnv,
+    grid: Occupancy,
+    link: CrossLink,
+    anchors: Sequence[tuple[XY, ...]] | None = None,
+    drops: Sequence[Wire] = (),
+) -> tuple[Wire, ...] | None:
     """The net's ends as wires: the first to the second, each further end to the cells held.
 
     The ends are the anchors of the link's pins, or the `anchors` given (the guard's trunk taps).
-    The held cells are free for the own net. None on a dead end; the caller clears the net.
+    The held cells are free for the own net; a wire ends where it meets a held `drops` wire (R5136). None on a dead end.
     """
     step = env.options.wiring_grid
     anchors = end_anchors(env, link) if anchors is None else anchors
@@ -128,14 +143,15 @@ def tree(env: RouteEnv, grid: Occupancy, link: CrossLink, anchors: Sequence[tupl
         return None
     start, goal = _cell(anchors[0][-1], step), _cell(anchors[1][-1], step)
     leg = Leg(link.key, start, goal, frozenset((start, goal)), own=own_syms(env, link.net, link.net))
-    path = astar(grid, leg, env.options)
-    if path is None:
+    if (got := _path(env, grid, leg)) is None:
         return None
-    pts = simplify(path, step)
-    grid.mark_wire(link.key, pts)
+    path, pts = got
     ends = tidy([*anchors[0][:-1], *pts, *reversed(anchors[1][:-1])])
-    more = _further(env, grid, link, (anchors[2:], _held(path, ends, step), ends))
-    return None if more is None else (Wire(link.net, env.page, ends, "routed"), *more)
+    held = [d.points for d in drops]
+    ends = _joined(_joined(ends, held, at_end=False), held) if held else tuple(ends)
+    more = _further(env, grid, link, (anchors[2:], _held(path, ends, step), [ends, *held]))
+    first = (Wire(link.net, env.page, ends, "routed"),) if len(ends) >= MIN_ENDS else ()
+    return None if more is None else (*first, *more)
 
 
 def rise_wire(env: RouteEnv, grid: Occupancy, r: Rise) -> Wire | None:
@@ -145,10 +161,8 @@ def rise_wire(env: RouteEnv, grid: Occupancy, r: Rise) -> Wire | None:
     if _on_text(grid, pin):
         return None
     start, goal = _cell(pin[-1], step), _cell((r.target[0] + step // 2, r.target[1] + step // 2), step)
-    leg = Leg(r.net, start, goal, frozenset((start, goal)), own=own_syms(env, r.net, r.net))
-    path = astar(grid, leg, env.options)
-    if path is None:
+    leg = Leg(r.net, start, goal, frozenset((start, goal)), own=own_syms(env, r.net, r.net), apart=True)
+    if (got := _path(env, grid, leg)) is None:
         return None
-    pts = simplify(path, step)
-    grid.mark_wire(r.net, pts)
+    pts = got[1]
     return Wire(r.net, env.page, tidy([*pin, *pts, r.target]), r.drawn_as)

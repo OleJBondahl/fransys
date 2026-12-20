@@ -3,10 +3,8 @@
 `draw_set` builds one drawing set's symbols, wires and texts.
 `finish_drawings` adds the reference markers.
 
-Transitional residue: the marker text and `#n` are `fransys_model.derive` functions that
-read `LinkMarker` records. `finish_drawings` puts the in-memory markers, built as `link_markers`
-builds them, into a scratch model that it never returns or stores. When those functions take
-plain values this residue goes.
+The marker text and `#n` are `fransys_model.derive` functions that read the `LinkMarker`
+records `write_layout` put into the laid model; `finish_drawings` reads them from there.
 """
 
 from dataclasses import replace
@@ -14,17 +12,17 @@ from typing import TYPE_CHECKING
 
 from electrical_symbols import library_version
 from fransys_layout.core import Box
-from fransys_layout.drawing import Drawing, DrawnOutline, DrawnRow, DrawnSymbol, DrawnText, DrawnWire
-from fransys_layout.symbols import ink_boxes, text_room_on, text_width_g
+from fransys_layout.drawing import Drawing, DrawnOutline, DrawnRow, DrawnSymbol, DrawnText, DrawnWire, built_symbol
+from fransys_layout.symbols import ink_boxes, label_sizes, text_room_on
 from fransys_model.derive import build_indexes, function_item, ordered_pages, printed_strip_tag, printed_tag
 from fransys_model.derive.order import in_place_order
-from fransys_model.kernel import evolve, render_id
+from fransys_model.kernel import render_id
 from fransys_model.layout import sheet_format_of
 
 from .draw_outlines import drawn_outlines
 from .draw_power import power_leads, power_marks
 from .draw_symbols import junction_dots, placed_symbols
-from .drawn_identity import built_symbol, ports_of
+from .drawn_identity import net_text, ports_of
 from .drawn_ids import core_symbol_id, wire_id
 from .drawn_texts import box_rows
 from .kit_keys import function_of
@@ -32,12 +30,11 @@ from .placement_ids import symbol_key
 from .placement_kit import refuse
 from .placement_nets import net_ports
 from .placement_options import sheet_area
-from .placement_tables import is_table_spot
 from .read_markers import drawn_marker
 from .scopes import frame_titles
 from .write_markings import marking_slots
 from .write_power import power_symbols
-from .write_tables import line_box, table_heads, table_texts
+from .write_tables import line_box
 from .write_texts import symbol_keys
 
 if TYPE_CHECKING:
@@ -46,15 +43,13 @@ if TYPE_CHECKING:
 
     from electrical_symbols import Library
     from fransys_layout.core import CoreLayout, Wire
-    from fransys_model.kernel import Id, Model, Origin
+    from fransys_model.kernel import Id, Model
     from fransys_model.layout import LinkMarker, Page
 
     from .placement_kit import PickKey
     from .write_pages import Written
 
 __all__ = ["alone_of", "draw_set", "finish_drawings"]
-
-_KEY = ("layout", "core")
 
 
 def _wires(wires: Iterable[Wire], model: Model, pages: Mapping[int, Page], number: int) -> list[tuple[Id[Page], DrawnWire]]:
@@ -65,11 +60,11 @@ def _wires(wires: Iterable[Wire], model: Model, pages: Mapping[int, Page], numbe
     lead_of, nets_of = net_ports(model), build_indexes(model).nets_by_port
     found = []
     for i, w in enumerate(wires):
-        lead = lead_of.get(w.net)
-        if lead is not None and len(nets_of.get(lead, ())) > 1:
+        lead = lead_of[w.net]
+        if len(nets_of.get(lead, ())) > 1:
             refuse(f"port {w.net}", f"is on {len(nets_of[lead])} nets; put it on one net")
         style = "trunk" if w.lane is not None else "wire"
-        found.append((pages[w.page].id, DrawnWire(id=wire_id(number, w.net, i), points=tuple(w.points), style=style, net=w.net)))
+        found.append((pages[w.page].id, DrawnWire(id=wire_id(number, w.net, i), points=tuple(w.points), style=style, net=net_text(model, lead))))
     return found
 
 
@@ -106,13 +101,13 @@ def alone_of(layout: CoreLayout) -> set[str]:
 
 
 def _labels(w: Written, keys: Mapping[str, PickKey]) -> list[tuple[Id[Page], DrawnText]]:
-    """One TAG text per core label, anchored NW at the label's box (CORE-TEXTS A); its box is its own line, the rest are the where lines'."""
+    """One TAG text per core label, anchored NW at the label's box (CORE-TEXTS A); its box is the block placement sized (`label_sizes`)."""
     model, pages = w.model, w.pages
     runs = [r for page in w.layout.placement.pages for r in page.runs]
     strips = {r.strip: r.members[0] for r in runs}
     alone = alone_of(w.layout)
     found = []
-    for label in (a for a in w.layout.annotations.annexes if not is_table_spot(a.spot)):
+    for label in w.layout.annotations.annexes:
         text = _tag(w, keys, strips, label.owner, alone) if label.page in pages else None
         if text is None:
             refuse(
@@ -123,7 +118,8 @@ def _labels(w: Written, keys: Mapping[str, PickKey]) -> list[tuple[Id[Page], Dra
         page = pages[label.page]
         height = text_room_on(model, sheet_format_of(model, page.sheet_format), w.library)
         turned = label.turned
-        box = line_box(label.box, text_width_g(w.library.font, text, height=height), height, turned=turned)
+        size = label_sizes(w.library, text, height)
+        box = line_box(label.box, size.w, size.h, turned=turned)
         found.append(
             (
                 page.id,
@@ -133,12 +129,13 @@ def _labels(w: Written, keys: Mapping[str, PickKey]) -> list[tuple[Id[Page], Dra
     return found
 
 
-def _inked(w: Written, items: Iterable[tuple[Id[Page], DrawnSymbol]]) -> Iterator[tuple[Id[Page], DrawnSymbol]]:
-    """Each symbol with the page box of the ink symdef gives the strings in its slots (TEXT-BOX-MEASURED)."""
-    by_id = {p.id: p for p in w.pages.values()}
+def _inked(
+    model: Model, library: Library, pages: Mapping[Id[Page], Page], items: Iterable[tuple[Id[Page], DrawnSymbol]]
+) -> Iterator[tuple[Id[Page], DrawnSymbol]]:
+    """Each symbol, a marker too, with the page box of the ink symdef gives the strings in its slots (TEXT-BOX-MEASURED)."""
     for page, s in items:
-        height = text_room_on(w.model, sheet_format_of(w.model, by_id[page].sheet_format), w.library)
-        boxes = ink_boxes(built_symbol(s, w.library), s.orient, dict(s.slots), w.library, height)
+        height = text_room_on(model, sheet_format_of(model, pages[page].sheet_format), library)
+        boxes = ink_boxes(built_symbol(s, library), s.orient, dict(s.slots), library, height)
         ink = tuple((slot, Box(boxes[slot].x + s.x, boxes[slot].y + s.y, boxes[slot].w, boxes[slot].h)) for slot, _ in s.slots if slot in boxes)
         yield page, replace(s, slot_ink=ink)
 
@@ -175,15 +172,15 @@ def draw_set(w: Written) -> dict[Id[Page], Drawing]:
     ports = ports_of(model, kit)
     shown = _shown(w, ports)
     marks = {symbol_key(model, f): marking_slots(model, pick, w.library) for f, pick in kit.items()}
-    texts_of = table_texts(model, kit)
     wires = tuple(w for page in layout.routes.pages for w in page.wires)
     powers = power_symbols(model, layout, pages, kit, ("", w.owner.number))
     symbols = _in_place_order(
         _inked(
-            w,
+            model,
+            w.library,
+            {p.id: p for p in w.pages.values()},
             (
                 *placed_symbols(layout, w.problem, pages, shown, marks),
-                *table_heads(layout, pages, texts_of),
                 *junction_dots(layout, pages, w.library),
                 *power_marks(model, powers, w.library),
             ),
@@ -214,20 +211,19 @@ def finish_drawings(
     laid: Model,
     drawn: Mapping[Id[Page], Drawing],
     markers: Iterable[LinkMarker],
-    origin: Origin,
     library: Library,
+    tints: tuple[str, ...],
 ) -> dict[Id[Page], Drawing]:
     """The drawings of `laid`'s pages with their markers in.
 
-    The pages come in the order they print. `laid` holds the pages; the markers are put into a
-    scratch copy only (the residue named in the module docstring).
+    The pages come in the order they print. `laid` holds the pages and the markers.
     """
     markers = tuple(markers)
-    scratch = evolve(laid, put=markers, origin=origin)
-    marks = [drawn_marker(scratch, marker, library) for marker in markers]
-    by_page = _in_place_order((m.page, s) for m, s in zip(markers, marks, strict=True))
+    pages = {p.id: p for p in ordered_pages(laid)}
+    marks = ((m.page, drawn_marker(laid, m, library, tints)) for m in markers)
+    by_page = _in_place_order(_inked(laid, library, pages, marks))
     found: dict[Id[Page], Drawing] = {}
-    for page in ordered_pages(scratch):
+    for page in ordered_pages(laid):
         if page.id in drawn:
             old = drawn[page.id]
             found[page.id] = Drawing(

@@ -9,17 +9,14 @@ from typing import TYPE_CHECKING
 import pytest
 from plant import Plant as BasePlant
 
-from fransys_model.kernel import Model, Origin, make_id
-from fransys_model.vocab.core import Function, Item, Port
+from fransys_model.kernel import Model, make_id
+from fransys_model.vocab.core import Function, Item, Terminal
 from fransys_model.vocab.enums import (
     PartCategory,
 )
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id, Record
-
-
-_ORIGIN = Origin(file="packages/fransys-overview/tests/conftest.py", line=1, note="invented")
 
 
 class Plant:
@@ -60,9 +57,9 @@ class Plant:
         function = make_id(Function, (*self._keys[item], "main"))
         return function if self._plant.has(function) else self._plant.function(item, "main")
 
-    def port(self, item: Id[Item], name: str) -> Id[Port]:
+    def port(self, item: Id[Item], name: str) -> Id[Terminal]:
         """The port `name` of `item`'s function `main`, added on first use."""
-        port = make_id(Port, (*self._keys[item], "main", name))
+        port = make_id(Terminal, (*self._keys[item], "main", name))
         return port if self._plant.has(port) else self._plant.port(self.function(item), name)
 
     def wire(self, a: tuple[Id[Item], str], b: tuple[Id[Item], str], key: str) -> None:
@@ -79,7 +76,7 @@ class Plant:
 
     def place(self, item: Id[Item], label: str) -> None:
         """Place `item` at the location node `label`, made on first use."""
-        self._plant.place(item, self._plant.location(f"loc-{label}", label))
+        self._plant.place(item, self._plant.location(f"loc_{label}", label))
 
     def freeze(self, seed: int | None = None) -> Model:
         """The frozen model of every record so far, in the order of `seed` when there is one."""
@@ -94,17 +91,17 @@ def build_demo() -> Plant:
     """
     plant = Plant()
     cab = plant.item("a1", "A1", description="Control cabinet")
-    plant.place(cab, "+C1")
+    plant.place(cab, "C1")
     psu = plant.item("g1", "G1", mpn="SIM-PSU-24V", parent=cab)
     breakers = [plant.item(f"f{n}", f"F{n}", mpn="SIM-MCB-2A", parent=cab) for n in (1, 2)]
     relays = [plant.item(f"k{n}", f"K{n}", mpn="SIM-RELAY-24V", parent=cab, installed=n != 4) for n in (1, 2, 3, 4)]
     spare = plant.item("k-spare", None, mpn="SIM-RELAY-24V", parent=cab, description="Spare relay")
     strip = plant.item("x1", "X1", parent=cab, description="Terminal strip")
-    terminals = [plant.item(f"x1-{n}", f"X1:{n}", parent=strip) for n in (1, 2, 3, 4)]
+    terminals = [plant.item(f"x1-{n}", f"X1{n}", parent=strip) for n in (1, 2, 3, 4)]
     plc = plant.item("a2", "A2", mpn="SIM-PLC-CPU", parent=cab)
-    modules = [plant.item(f"a2-m{n}", f"A2.{n}", mpn="SIM-DI-8", parent=plc) for n in (1, 2)]
+    modules = [plant.item(f"a2-m{n}", f"A2{n}", mpn="SIM-DI-8", parent=plc) for n in (1, 2)]
     for item in (psu, *breakers, *relays, strip, plc):
-        plant.place(item, "+C1")
+        plant.place(item, "C1")
 
     plant.wire((psu, "1"), (breakers[0], "1"), "w-psu-f1")
     plant.wire((psu, "2"), (breakers[1], "1"), "w-psu-f2")
@@ -129,7 +126,7 @@ def build_demo() -> Plant:
     chip = plant.item("jb1-u1", "U1", mpn="SIM-MCU", parent=board)
     edge = plant.item("jb1-j1", "J1", mpn="SIM-HDR-4P", parent=board)
     for item in (pump, valve, *sensors, harness, board):
-        plant.place(item, "+F2")
+        plant.place(item, "F2")
 
     cable_1 = plant.item("w1", "W1", mpn="SIM-CABLE-4X0.5", category=PartCategory.CABLE)
     cable_2 = plant.item("w2", "W2", mpn="SIM-CABLE-2X0.5", category=PartCategory.CABLE)

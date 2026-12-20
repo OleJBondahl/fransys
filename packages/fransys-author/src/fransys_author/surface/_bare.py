@@ -8,10 +8,10 @@ from fransys_author.surface._pairing import End, Ends, SeriesElement, ends_of, l
 from fransys_model.derive import contact_kind_of, sideless_pins
 
 if TYPE_CHECKING:
-    from fransys_author.handles import Port
+    from fransys_author.handles import Terminal
     from fransys_author.surface._ledger import Ledger
 
-type _Pins = tuple[Port, ...]
+type _Pins = tuple[Terminal, ...]
 
 
 class _Bare(SeriesElement):

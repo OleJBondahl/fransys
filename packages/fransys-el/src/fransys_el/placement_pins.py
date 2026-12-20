@@ -17,7 +17,6 @@ from fransys_model.kernel import natural_key
 from .drawn_texts import box_marks
 from .placement_kit import refuse
 from .placement_sides import box_sides
-from .symbol_pins import mating_face
 lazy from .kit_keys import PickKey
 
 if TYPE_CHECKING:
@@ -25,7 +24,7 @@ if TYPE_CHECKING:
 
     from fransys_layout.symbols import LibrarySymbol, Shape
     from fransys_model.kernel import Id
-    from fransys_model.vocab import Port, PowerKind
+    from fransys_model.vocab import PowerKind, Terminal
 
     from .placement_env import Env
     from .placement_kit import Pick
@@ -93,7 +92,7 @@ def pins_of(env: Env, pick: Pick, shape: Shape) -> tuple[Pin, ...]:
     """One `Pin` per symbol port, in natural order; the end bias and rank from its port's rail."""
     node_of = {name: index for index, node in enumerate(nodes_of(shape)) for name in node}
     port_of = {name: port for port, name in pick.ports.items()}
-    power, face = drawn_stands(env.model), mating_face(shape.pins)
+    power = drawn_stands(env.model)
     return tuple(
         Pin(
             name,
@@ -102,13 +101,12 @@ def pins_of(env: Env, pick: Pick, shape: Shape) -> tuple[Pin, ...]:
             shape.pins[name].dy,
             node_of[name],
             *_bias(env, port_of.get(name), power),
-            face.get(name),
         )
         for name in sorted(shape.pins, key=natural_key)
     )
 
 
-def _bias(env: Env, port: Id[Port] | None, power: Mapping[Id[Port], PowerKind]) -> tuple[int, int]:
+def _bias(env: Env, port: Id[Terminal] | None, power: Mapping[Id[Terminal], PowerKind]) -> tuple[int, int]:
     """The (end bias, end rank) of a pin on a power net; (0, 0) for any other pin."""
     if port is None or port not in power:
         return 0, 0

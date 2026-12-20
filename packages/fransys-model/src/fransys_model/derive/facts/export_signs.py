@@ -6,12 +6,12 @@ from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.vocab.designation_scheme import SCHEME
 lazy from fransys_model.kernel import Model
 
-__all__ = ["FILE_DROPPED", "NET_DROPPED", "export_name_unfit", "file_name_unfit", "fold_signs", "name_key"]
+__all__ = ["FILE_DROPPED", "NODE_DROPPED", "export_name_unfit", "file_name_unfit", "fold_signs", "name_key"]
 
 # What each namespace's exports drop (R4090): a file or sheet name folds every designation sign; a net name (KiCad, CDP) folds
 # what CDP drops except `+` and `-`, which stay as polarity.
 FILE_DROPPED = re.compile("[" + re.escape(SCHEME.sign_characters()) + "]")
-NET_DROPPED = re.compile(r"[^A-Za-z0-9_+\-]")
+NODE_DROPPED = re.compile(r"[^A-Za-z0-9_+\-]")
 _PATH_CHARACTER = re.compile(r'[<>:"|?*\x00-\x1f]')
 _PATH_SEPARATOR = re.compile(r"[/\\]")
 _DEVICE = re.compile(r"(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])")
@@ -54,7 +54,7 @@ def file_name_unfit(name: str) -> str | None:
 def name_key(model: Model, text: str, *, dropped: re.Pattern[str] = FILE_DROPPED, sign: str | None = None) -> str:
     """The key under which two names are one name: `text` with each `dropped` character turned into `sign`, then casefolded.
 
-    The default is a file or sheet name: designation signs become the `ref_sign`. A net passes `NET_DROPPED` and `sign="_"`.
+    The default is a file or sheet name: designation signs become the `ref_sign`. A net passes `NODE_DROPPED` and `sign="_"`.
     Two names with equal keys in one namespace are one name to Windows, macOS, KiCad and CDP.
     """
     return dropped.sub(lambda _match: sign or export_form_of(model).ref_sign, text).casefold()

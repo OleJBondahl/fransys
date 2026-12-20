@@ -11,7 +11,8 @@ from plant import Plant
 from fransys_model.derive import group_role
 from fransys_model.kernel import make_id
 from fransys_model.layout import PageRole
-from fransys_model.vocab import Aspect, AspectNode, Item, Net, NetClass, Placement
+from fransys_model.refdef import level_of
+from fransys_model.vocab import Aspect, AspectNode, Item, NetClass, Node, Placement
 
 GROUP = make_id(AspectNode, ("=G",))
 OTHER = make_id(AspectNode, ("=H",))
@@ -21,14 +22,14 @@ def _model(*classes: NetClass | tuple[NetClass, ...] | None) -> Any:
     """Group `=G` holds item K1, one port per entry of `classes`: a net class,
     several (a net each on the one port) or `None` (un-netted)."""
     plant = Plant()
-    for label, node in (("=G", GROUP), ("=H", OTHER)):
+    for label, node in (("G", GROUP), ("H", OTHER)):
         plant.add(
             AspectNode(
                 id=node,
                 key=(label,),
                 aspect=Aspect.FUNCTION,
                 parent=None,
-                label=label,
+                label=level_of(Aspect.FUNCTION, label),
                 description="",
             )
         )
@@ -39,8 +40,8 @@ def _model(*classes: NetClass | tuple[NetClass, ...] | None) -> Any:
                 continue
             key = (f"n{index}", str(number))
             plant.add(
-                Net(
-                    id=make_id(Net, key),
+                Node(
+                    id=make_id(Node, key),
                     key=key,
                     name=None,
                     net_class=net_class,

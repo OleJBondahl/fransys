@@ -21,8 +21,6 @@ if TYPE_CHECKING:
     from fransys_layout.core.outputs import Routes, Wire
     from fransys_layout.core.values import PlacementProblem
 
-XY = tuple[int, int]
-
 
 def wrapped_box_fans(fans: int = 10, width: int = 300) -> PlacementProblem:
     """Box K drives fan t<i> to A<i> and B<i>; the narrow area wraps the columns into rows."""

@@ -16,15 +16,11 @@ from fransys_model.derive import (
     has_project,
     numbering_pins,
     unit_ids,
+    unit_name_unresolved,
 )
 from fransys_model.derive.numbering_pins import name_findings
-from fransys_model.kernel import (
-    Finding,
-    Id,
-    Model,
-)
-from fransys_model.kernel import dumps as model_dumps
 lazy from fransys_model.derive.baseline import Listing
+lazy from fransys_model.kernel import Finding, Id, Model
 lazy from fransys_model.vocab import Unit as ModelUnit
 
 from . import _revision_pins
@@ -43,6 +39,8 @@ from ._release_checks import (
 from ._release_files import manifest_broken, release_file_findings
 from ._release_manifest import _manifest
 from ._release_reader import BASELINE_FILES, stored_listing
+from .documents import engine_subject
+from .errors import FransysError
 from .pipeline import BuildFailedError, BuildResult, _Drawn, _raw_findings, _raw_ordered, _result_svgs
 
 
@@ -59,7 +57,7 @@ def release(result: BuildResult, into: Path, *, unit: object = None) -> Path:
     Does not release when `check` finds an ERROR; does not overwrite an identical release.
     """
     model = result.model
-    resolved_unit = _resolve_unit(model, unit)
+    resolved_unit = _release_unit(model, unit)
     svgs = _result_svgs(result)
     raw_findings = _gate(result, resolved_unit, into, svgs)
     target_info = _release_target(model, resolved_unit, into)
@@ -73,6 +71,14 @@ def release(result: BuildResult, into: Path, *, unit: object = None) -> Path:
     manifest_text = _manifest(model, resolved_unit, exports=exports, baseline_files=baseline_files, raw_findings=raw_findings)
     _publish(target, (*exports.items(), *baseline_files.items()), manifest_text)
     return target
+
+
+def _release_unit(model: Model, unit: object) -> Id[ModelUnit] | None:
+    """`unit=` as a unit id; a release name with several instances is refused, as `unit_name_unresolved` says."""
+    resolved, design = _resolve_unit(model, unit)
+    if design:
+        raise FransysError(unit_name_unresolved(model, str(engine_subject(unit))))
+    return resolved
 
 
 def _gate(result: BuildResult, resolved_unit: Id[ModelUnit] | None, into: Path, svgs: dict[str, str]) -> tuple[Finding, ...]:
@@ -89,10 +95,9 @@ def _gate(result: BuildResult, resolved_unit: Id[ModelUnit] | None, into: Path, 
 def _baseline_files(
     model: Model, resolved_unit: Id[ModelUnit] | None, target_info: _ReleaseTarget, into: Path, new_listing: Listing
 ) -> dict[str, bytes]:
-    """The `baseline/` files of a release: listing, model, numbering and, after a first release, the changes."""
+    """The `baseline/` files of a release: listing, numbering and, after a first release, the changes."""
     files = {
         BASELINE_FILES["listing"]: baseline.dumps(new_listing).encode("utf-8"),
-        BASELINE_FILES["model"]: model_dumps(model).encode("utf-8"),
     }
     if resolved_unit is not None:
         current_numbering = numbering_pins.pins(model, resolved_unit)
@@ -135,7 +140,7 @@ def diff(result: BuildResult, baselines: Path, *, unit: object = None, against: 
     Does not write files; does not guess a release by likeness.
     """
     model = result.model
-    resolved_unit = _resolve_unit(model, unit)
+    resolved_unit = _resolve_unit(model, unit)[0]
     b = baseline.listing(model, resolved_unit)
     target_info = _release_target(model, resolved_unit, baselines)
     a = _listing_against(target_info, against)
@@ -198,10 +203,10 @@ def rebaseline(result: BuildResult, baselines: Path, *, unit: str | Id[ModelUnit
     Raises `BuildFailedError` and writes nothing when a real row changed (`BASELINE_DIFFERS`), a
     baseline is too old, or a release file is not as released.
 
-    Does not write an export, `model.json` or `numbering.json`.
+    Does not write an export or `numbering.json`.
     """
     model = result.model
-    plan = plan_rebaseline(model, baselines, _resolve_unit(model, unit))
+    plan = plan_rebaseline(model, baselines, _resolve_unit(model, unit)[0])
     if plan.findings:
         raise BuildFailedError(_raw_ordered(plan.findings, model), model=model)
     return write_plan(plan)

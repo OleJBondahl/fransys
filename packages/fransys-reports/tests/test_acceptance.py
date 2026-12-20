@@ -25,23 +25,23 @@ def _golden(name):
 def test_terminal_csv_includes_unused_terminals(cabinet):
     lines = terminal_csv(cabinet).splitlines()
     # N:1 has no conductor and no jumper: a row of empty cells, not a marker string
-    assert "-X1:N:1,N,1,,," in lines
+    assert "-X1:N:1,N,1,,,,false" in lines
     assert len(lines) == 5  # the header and the strip's four terminals
 
 
 def test_terminal_csv_names_where_each_conductor_goes_and_the_bridged_run(cabinet):
     lines = terminal_csv(cabinet).splitlines()
     # L:1 is jumpered to L:2 (group 1), which is no side; L:1 has one conductor on each side
-    assert "-X1:L:1,L,1,-K1:1,-B1:1,1" in lines
-    assert "-X1:L:2,L,2,,,1" in lines
+    assert "-X1:L:1,L,1,-K1:1,-B1:1,1,false" in lines
+    assert "-X1:L:2,L,2,,,1,false" in lines
     # wired on both sides, in no bridged run; B7 sits at +C1 and no context is given: full path
-    assert "-X1:S:1,S,1,-F1:1,+C1-B7:1," in lines
+    assert "-X1:S:1,S,1,-F1:1,+C1-B7:1,,false" in lines
 
 
 def test_terminal_csv_of_a_strip_with_no_terminals_is_the_header(new_plant):
     plant = new_plant()
     plant.item("x1", designation="X1")
-    assert terminal_csv(plant.model()) == ("designation,group,index,side_a,side_b,bridged_run\n")
+    assert terminal_csv(plant.model()) == ("designation,group,index,side_a,side_b,bridged_run,feed_through\n")
 
 
 def test_terminal_csv_lists_every_strip_in_natural_designation_order(new_plant):
@@ -91,7 +91,7 @@ def test_connectors_csv_matches_golden_bytes(board_model, *, regenerate):
 def test_connectors_csv_is_one_line_per_pin_with_the_connector_repeated(board_model):
     lines = connectors_csv(board_model).splitlines()[1:]
     assert [line.split(",")[0] for line in lines] == ["-JB1-J1"] * 4 + ["-JB1-J2"] * 2
-    assert lines[0].split(",")[:5] == lines[3].split(",")[:5]  # the connector's fields, repeated
+    assert lines[0].split(",")[:4] == lines[3].split(",")[:4]  # the connector's fields, repeated
     assert lines[0].split(",")[5:] != lines[3].split(",")[5:]  # the pin's fields, not
 
 

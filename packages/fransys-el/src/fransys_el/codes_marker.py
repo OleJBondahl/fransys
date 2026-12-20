@@ -1,4 +1,4 @@
-"""The code of a reference marker that stands with no clear slot (MARKER-STANDS-BLOCKED)."""
+"""The code of a reference marker that stands with no clear slot (MARKER-FREE-SIDE)."""
 
 from fransys_model.kernel import CodeInfo, Severity
 

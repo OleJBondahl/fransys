@@ -17,7 +17,6 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Model
 
 _CREATED = dt.datetime(2000, 1, 1, tzinfo=dt.UTC)  # fixed: the same model gives the same bytes
-_WIDTHS = (5, 8, 24, 24, 14, 9, 7, 10, 12, 26, 26)
 _HEADER_ROW, _STATUS_COLUMN, _EXTRA_ROWS = 1, 8, 20
 
 
@@ -37,7 +36,7 @@ def _write_rows(sheet: Worksheet, rows: tuple[RingOutRow, ...], words: RingOutWo
     return _HEADER_ROW + 1 + len(rows)
 
 
-def ring_out_xlsx(model: Model, document: DocumentId) -> bytes:
+def ring_out_xlsx(model: Model, document: DocumentId, widths: tuple[int, ...], fills: tuple[str, str]) -> bytes:
     """Write `document`'s ring-out sheet as an `.xlsx`: every wire, core and bridge to measure, line by line.
 
     One sheet: a title row (the document's name and the revision), a frozen, filtered header, then the
@@ -45,6 +44,8 @@ def ring_out_xlsx(model: Model, document: DocumentId) -> bytes:
     is a dropdown (OK green, Wrong red, empty is not tested); `Found instead` and `Comment` are free
     text; 20 empty lines headed "Found, not on drawing" follow for joins the drawing lacks. Every word
     is a `[words]` key (`ring_*`). The created date is fixed, so the same model gives the same bytes.
+
+    `widths` are the column widths and `fills` the Status colours of OK and Wrong, from the `[reports]` settings.
 
     Raises:
         KeyError: `document` names no document of `model`.
@@ -54,22 +55,23 @@ def ring_out_xlsx(model: Model, document: DocumentId) -> bytes:
     buffer = io.BytesIO()
     book = xlsxwriter.Workbook(buffer, {"in_memory": True})
     book.set_properties({"created": _CREATED})
-    _fill(book, ring_out_title(model, document), rows, words)
+    _fill(book, ring_out_title(model, document), rows, words, (widths, fills))
     book.close()
     return buffer.getvalue()
 
 
-def _fill(book: Workbook, title: str, rows: tuple[RingOutRow, ...], words: RingOutWords) -> None:
+def _fill(book: Workbook, title: str, rows: tuple[RingOutRow, ...], words: RingOutWords, look: tuple[tuple[int, ...], tuple[str, str]]) -> None:
     """The one sheet: title, header, rows, extra block and Status rules."""
+    widths, fills = look
     sheet = book.add_worksheet(words.sheet)
     bold, wrap = book.add_format({"bold": True, "text_wrap": True}), book.add_format({"text_wrap": True, "valign": "top"})
-    formats = (book.add_format({"bg_color": "#C6EFCE"}), book.add_format({"bg_color": "#FFC7CE"}))
+    formats = (book.add_format({"bg_color": fills[0]}), book.add_format({"bg_color": fills[1]}))
     sheet.write(0, 0, title, bold)
-    for column, (head, width) in enumerate(zip(ring_out_headers(words), _WIDTHS, strict=True)):
+    for column, (head, width) in enumerate(zip(ring_out_headers(words), widths, strict=True)):
         sheet.write(_HEADER_ROW, column, head, bold)
         sheet.set_column(column, column, width, wrap)
     end = _write_rows(sheet, rows, words, wrap)
     sheet.freeze_panes(_HEADER_ROW + 1, 0)
-    sheet.autofilter(_HEADER_ROW, 0, max(end - 1, _HEADER_ROW), len(_WIDTHS) - 1)
+    sheet.autofilter(_HEADER_ROW, 0, max(end - 1, _HEADER_ROW), len(widths) - 1)
     sheet.write(end + 1, 0, words.extra, bold)
     _status_rules(sheet, _HEADER_ROW + 1, end + 1 + _EXTRA_ROWS, words, formats)

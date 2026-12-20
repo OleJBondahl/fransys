@@ -5,6 +5,7 @@ from itertools import accumulate
 from typing import TYPE_CHECKING
 lazy from collections.abc import Mapping, Sequence
 
+from fransys_layout.core.values import Box
 from fransys_layout.engines.overview.lanes.corridor import LONG
 from fransys_layout.engines.overview.lanes.diagram_route import tidy
 from fransys_layout.engines.overview.lanes.frame_values import edge_x
@@ -15,8 +16,8 @@ from fransys_layout.engines.overview.sheet_values import (
     PlacedSheet,
     PlacedText,
 )
-from fransys_layout.engines.overview.sizes import TRACK_PITCH, tab_reach, tab_text
-from fransys_layout.geometry import PAGE_PAD, Box, Point
+from fransys_layout.engines.overview.sizes import TEXT_LEAD, tab_reach, tab_text
+from fransys_layout.geometry import Point
 lazy from fransys_layout.engines.overview.lanes.channels import Channel
 
 if TYPE_CHECKING:
@@ -36,16 +37,16 @@ class Room:
     size: dict[Ident, tuple[int, int]]
 
 
-def column_xs(plan: Plan, width: Mapping[Ident, int], chans: Sequence[Channel]) -> tuple[list[int], list[int]]:
+def column_xs(plan: Plan, width: Mapping[Ident, int], chans: Sequence[Channel], pad: int) -> tuple[list[int], list[int]]:
     """The left x of each stage column and the width of each."""
     wide = [max((width[b] for b in plan.stage if plan.stage[b] == s), default=0) for s in range(plan.stages)]
-    starts = accumulate((w + c.width for w, c in zip(wide, chans, strict=True)), initial=PAGE_PAD)
+    starts = accumulate((w + c.width for w, c in zip(wide, chans, strict=True)), initial=pad)
     return list(starts)[:-1], wide
 
 
 def touch(rect: Box, end: FrameEnd) -> Point:
     """Where a line meets its end: the box edge, or the outer edge of the end's tab."""
-    return Point(x=edge_x(rect.x, rect.width, end.side, 0 if end.tab is None else tab_reach(end.tab)), y=end.y)
+    return Point(x=edge_x(rect.x, rect.w, end.side, 0 if end.tab is None else tab_reach(end.tab)), y=end.y)
 
 
 def _middle(room: Room, s: int, line: int) -> list[Point]:
@@ -53,7 +54,7 @@ def _middle(room: Room, s: int, line: int) -> list[Point]:
     out: list[Point] = []
     chan = room.chans[s]
     for _, _, top, bottom, track in sorted((r for r in chan.runs if r[0] == line), key=lambda r: r[1]):
-        x = room.xs[s] + room.wide[s] + chan.lead + track * TRACK_PITCH
+        x = room.xs[s] + room.wide[s] + chan.lead + track * chan.pitch
         out += [Point(x=x, y=top), Point(x=x, y=bottom)]
     return out
 
@@ -64,7 +65,7 @@ def line_points(i: int, plan: Plan, ends: tuple[Ident, Ident], touches: tuple[Po
     if su == sv:
         s = su - 1 if plan.runs_west(i, su) else su
         c = room.chans[s]
-        x = room.xs[s] + room.wide[s] + c.lead + (c.count + 1 + c.same.index(i)) * TRACK_PITCH
+        x = room.xs[s] + room.wide[s] + c.lead + (c.count + 1 + c.same.index(i)) * c.pitch
         return tidy((tu, Point(x=x, y=tu.y), Point(x=x, y=tv.y), tv))
     mid = _middle(room, su, i)
     if sv - su >= LONG:
@@ -85,8 +86,8 @@ def sheet(
         b.box: Box(
             x=room.xs[plan.stage[b.box]],
             y=box_y[b.box],
-            width=size[b.box][0],
-            height=size[b.box][1],
+            w=size[b.box][0],
+            h=size[b.box][1],
         )
         for b in facts.diagram.boxes
     }
@@ -102,8 +103,8 @@ def sheet(
             texts=b.texts,
             x=r.x,
             y=r.y,
-            width=r.width,
-            height=r.height,
+            width=r.w,
+            height=r.h,
             tabs=tuple(tabs[b.box]),
         )
         for b in facts.diagram.boxes
@@ -121,8 +122,9 @@ def sheet(
         )
         pts = pts if low == ln.a else pts[::-1]
         routed.append((ln, pts))
-    lines = label_lines(routed, boxes, facts.diagram.text_height)
+    lines = label_lines(routed, boxes, facts.diagram.text_height, lead=TEXT_LEAD)
     heads = tuple(
-        PlacedText(owner=h.owner, x=PAGE_PAD, y=head_y[n], width=h.width, height=facts.diagram.text_height) for n, h in enumerate(facts.heads)
+        PlacedText(owner=h.owner, x=facts.diagram.page_pad, y=head_y[n], width=h.width, height=facts.diagram.text_height)
+        for n, h in enumerate(facts.heads)
     )
     return PlacedSheet(number=1, boxes=boxes, lines=tuple(lines), markers=(), texts=heads)

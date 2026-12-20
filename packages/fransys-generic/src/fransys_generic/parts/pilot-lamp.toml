@@ -1,0 +1,12 @@
+schema = 2
+
+[part]
+description = "Pilot lamp"
+category = "generic"
+class_code = "P"
+
+[[function]]
+name = "lamp"
+kind = "load"
+symbol = "lamp"
+ports = [{ name = "X1", role = "generic", side = "line", symbol_port = "in" }, { name = "X2", role = "generic", side = "load", symbol_port = "out" }]

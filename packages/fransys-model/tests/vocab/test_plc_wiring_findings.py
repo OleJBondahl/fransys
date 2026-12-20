@@ -7,7 +7,7 @@ from query_builders import make_channels
 
 from fransys_model.checks.plc import PLC_SIGNAL_NAME_TWICE, check_plc_names, check_plc_wiring
 from fransys_model.derive.facts.roles import function_channels
-from fransys_model.elecdef import LinkKind, Signal
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import Id, Severity, make_id, natural_join
 from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
@@ -18,10 +18,10 @@ from fransys_model.vocab.templates import FunctionTemplate, Part
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
-    from fransys_model.vocab.core import Function, Item, Port
+    from fransys_model.vocab.core import Function, Item, Terminal
 
 
-def _channel(plant: Plant, name: str) -> tuple[Id[Function], Id[Port]]:
+def _channel(plant: Plant, name: str) -> tuple[Id[Function], Id[Terminal]]:
     """A one-channel DI module and its channel function's pin."""
     (channel,) = make_channels(plant, name, None, (Signal.DI,))
     return channel, plant.port(channel, "1")
@@ -42,7 +42,7 @@ def _bare_request(plant: Plant, name: str) -> Id[Function]:
     return function
 
 
-def _request(plant: Plant, name: str) -> tuple[Id[Function], Id[Port]]:
+def _request(plant: Plant, name: str) -> tuple[Id[Function], Id[Terminal]]:
     """A DI request function and its pin."""
     function = _bare_request(plant, name)
     return function, plant.port(function, "1")
@@ -57,17 +57,6 @@ def _bind(plant: Plant, request: Id[Function], channel: Id[Function]) -> Id[PlcB
     )
     plant.add(binding)
     return binding.id
-
-
-def _terminal(plant: Plant) -> tuple[Id[Port], Id[Port]]:
-    """A terminal whose internal and external ports a conductive link joins."""
-    part, template, pin1, pin2 = plant.relay_part()
-    plant.link(pin1, pin2, LinkKind.CONDUCTIVE)
-    function = plant.function(plant.item("x1", part=part.id), "fn", template=template.id)
-    return (
-        plant.port(function, "1", template=pin1.id),
-        plant.port(function, "2", template=pin2.id),
-    )
 
 
 def test_several_wired_devices_are_sorted_and_joined_with_a_comma() -> None:
@@ -87,7 +76,7 @@ def test_several_wired_devices_are_sorted_and_joined_with_a_comma() -> None:
 
 def _named_request(plant: Plant, key: str, name: str | None, *, signal: Signal | None = Signal.DI) -> Id[Function]:
     """A function with a `plc_request`: a device's (a `signal`) or a spare channel's settings (`signal=None`)."""
-    function = plant.function(plant.item(key, designation=key.upper()), "fn")
+    function = plant.function(plant.item(key, designation=key.upper().replace("-", "")), "fn")
     plant.add(PlcRequestFacet(id=make_id(PlcRequestFacet, (key, "request")), key=(key, "request"), subject=function, signal=signal, signal_name=name))
     return function
 
@@ -196,7 +185,7 @@ def test_a_signal_name_equal_to_a_spare_label_of_another_module_is_allowed() -> 
     assert check_plc_names(plant.model()) == ()
 
 
-def _signal_fn(plant: Plant, key: str, signal: Signal) -> tuple[Id[Function], Id[Port]]:
+def _signal_fn(plant: Plant, key: str, signal: Signal) -> tuple[Id[Function], Id[Terminal]]:
     """A non-PLC device with one `signal` function of `signal`, and its pin."""
     part = Part(
         id=make_id(Part, (key, "part")),

@@ -63,7 +63,11 @@ def placed(series) -> list[tuple[int, int, int, str]]:
 def _port_tags(model) -> dict[str, str]:
     """Each port's value to its item's tag: a drawn symbol names its ports by value."""
     tables: Any = model.tables
-    return {pid.value: tables["item"][tables["function"][p.function].item].tag for pid, p in tables["port"].items()}
+    tags: dict[str, str] = {}
+    for pid, port in tables["port"].items():
+        tag = tables["item"][tables["function"][port.function].item].tag
+        tags[pid.value] = str(getattr(tag, "text", ""))
+    return tags
 
 
 def _drawn_fuses(result) -> list[tuple[int, int, int, str]]:

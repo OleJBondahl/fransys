@@ -29,17 +29,15 @@ __all__ = ["document_bom_lines", "document_scope"]
 
 def _cables(model: Model, document: Document, unit: Id[Unit] | None) -> tuple[HarnessCable, ...]:
     """The drawings' cables: the system's top-level, a unit's own, else none."""
-    if document.preset is DocumentPreset.SYSTEM:
+    if unit is None and document.preset is DocumentPreset.SYSTEM:
         return reading_cables(model, None)
     if unit is not None:
         return reading_cables(model, unit)
     return ()
 
 
-def _harnesses(model: Model, document: Document, unit: Id[Unit] | None) -> tuple[Id[Item], ...]:
+def _harnesses(model: Model, unit: Id[Unit] | None) -> tuple[Id[Item], ...]:
     """The wired harnesses a unit document has."""
-    if document.preset is DocumentPreset.SYSTEM:
-        return ()
     if unit is None:
         return ()
     wired = set(wire_harness_subjects(model))
@@ -79,7 +77,7 @@ def _document_scope(model: Model, document: Document) -> DocumentScope:
     """What `document` selects from `model`: its unit, cables, harnesses, BOM scope and lists."""
     unit = record_unit(model, document)
     cables = _cables(model, document, unit)
-    harnesses = _harnesses(model, document, unit)
+    harnesses = _harnesses(model, unit)
     undrawn = undrawn_items(model, document, unit, harnesses)
     return DocumentScope(
         unit=unit,

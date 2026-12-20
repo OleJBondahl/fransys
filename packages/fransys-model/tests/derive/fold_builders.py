@@ -12,6 +12,7 @@ from query_builders import make_pin, make_terminal
 
 from fransys_model.kernel import Id, Model, make_id
 from fransys_model.layout import OverviewRef, OverviewRefKind
+from fransys_model.refdef import level_of
 from fransys_model.vocab import Aspect, ConductorKind
 from fransys_model.vocab.aspects import AspectNode, Placement
 from fransys_model.vocab.core import Item, Unit
@@ -28,7 +29,7 @@ def _group(plant: Plant, key: str, label: str, members: tuple[str, ...]) -> None
         key=(key,),
         aspect=Aspect.FUNCTION,
         parent=None,
-        label=label,
+        label=level_of(Aspect.FUNCTION, label),
         description=f"{label} group",
     )
     plant.add(node)
@@ -77,7 +78,6 @@ def fold_plant(*, ctl_group: bool = True, external: tuple[str, ...] = ()) -> tup
     ):
         plant.wire(a, b, key=key)
     plant.wire(t2.internal, t3.internal, key="jump", kind=ConductorKind.BRIDGE)
-    plant.mate(plant.function_id("k1", "f"), plant.function_id("z1", "f"), key="m1")
     _group(plant, "sup", "SUP", ("p1", "d1", "x1", "x2"))
     if ctl_group:
         _group(plant, "ctl", "CTL", ("k1", "k2", "z1"))

@@ -12,7 +12,7 @@ from library_records import freeze
 
 from electrical_symbols import LIBRARY
 from fransys_layout.engines.overview import lay_out_overview
-from fransys_model.derive.passes.numbering import number as number_pass
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.kernel import merge
 
 
@@ -23,7 +23,7 @@ def _empty():
     d = Design(parts)
     d.project(title="Empty", number="P-0", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-07", text="First issue", created="XX")
-    return number_pass(freeze(merge(parts, d.draft())))[0]
+    return assign(freeze(merge(parts, d.draft())))[0]
 
 
 @pytest.mark.parametrize("model", [_empty, one_box], ids=["empty-model", "single-box-with-no-line"])

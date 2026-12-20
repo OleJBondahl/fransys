@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 import pytest
+from _series_ends import cores
 from fransys.colours import BK
 
 if TYPE_CHECKING:
@@ -50,12 +51,12 @@ def test_a_bare_sensor_end_is_refused_and_names_the_pins_spelling(tmp_path: Path
         fr.series(ends, cable, sensor.sig, wire=(BK, 0.75))
     message = str(raised.value)
     assert "has no line/load pole pair" in message
-    assert "sig.pins" in message
+    assert "sig.terminals" in message
     assert "adds the port key" not in message
     assert "`side`" not in message
 
 
 def test_the_explicit_pins_spelling_builds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     d, (ends, cable, sensor) = _series_parts(tmp_path, monkeypatch)
-    fr.series(ends, cable, sensor.sig.pins, wire=(BK, 0.75))
-    fr.build(d)
+    fr.series(ends, cable, sensor.sig.terminals, wire=(BK, 0.75))
+    assert cores(fr.build(d).model, "W1") == {"1": frozenset({"X1:1", "B1:1"}), "2": frozenset({"X1:2", "B1:2"}), "3": frozenset({"X1:3", "B1:3"})}

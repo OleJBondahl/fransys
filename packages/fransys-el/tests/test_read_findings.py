@@ -6,7 +6,7 @@ from placement_fixtures import planted_model
 lazy import fransys as fr
 
 from fransys_model.kernel import Model, Severity, render_id
-from fransys_model.vocab import conductors, ports
+from fransys_model.vocab import conductors, terminals
 
 
 def _codes(model: Model, code: str) -> list[fr.Finding]:
@@ -16,7 +16,7 @@ def _codes(model: Model, code: str) -> list[fr.Finding]:
 def test_a_conductor_with_a_skipped_end_is_one_error_naming_that_end() -> None:
     model = planted_model()
     conductor = next(iter(conductors(model).values()))
-    function = ports(model)[conductor.a].function
+    function = terminals(model)[conductor.a].function
     skipped = [Skipped("function", render_id(function), FUNCTION_WITHOUT_SYMBOL)]
     found = [f for f in undrawn_connection_findings(model, skipped) if f.code == "CONNECTION_TO_UNDRAWN"]
     assert found

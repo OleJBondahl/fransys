@@ -14,7 +14,7 @@ from fransys_model.kernel import natural_key
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from fransys_layout.core import PinRef, Placement, PlacementProblem
+    from fransys_layout.core import PinRef, PlacementProblem, Placements
     from fransys_layout.core.flow_values import Attach, Block, BlockList, CutResult, End, FlowGraph
     from fransys_layout.core.outputs import PagePlacement
 
@@ -217,7 +217,7 @@ def _page(p: PagePlacement, back: Callable[[str | None], str | None]) -> tuple[A
     return p.page, syms, tuple(gaps), tuple(trunks), p.rows
 
 
-def canon_placement(pl: Placement, back: Callable[[str | None], str | None]) -> tuple[Any, ...]:
+def canon_placement(pl: Placements, back: Callable[[str | None], str | None]) -> tuple[Any, ...]:
     """The placement as plain tuples with every id mapped back; no gap id, no finding text."""
     finds = tuple((f.code, f.page, back(f.subject)) for f in pl.findings)
     return tuple(_page(p, back) for p in pl.pages), finds

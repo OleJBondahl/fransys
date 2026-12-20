@@ -1,5 +1,6 @@
 """The one order of a listing's item rows (model-0309): built rows and stored rows alike."""
 
+from .order import natural_key
 lazy from .rows_baseline import BaselineItem
 
 
@@ -15,7 +16,7 @@ def item_order(pair: tuple[BaselineItem, str]) -> tuple[object, ...]:
     """
     r, key = pair
     return (
-        r.designation,
+        natural_key(r.designation),
         r.mpn,
         r.manufacturer,
         r.installed,

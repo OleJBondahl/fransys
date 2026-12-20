@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 import pytest
 from turn_fixtures import refit
 
 from fransys_layout.core import Box, Facts, Placed, PlacementProblem
 from fransys_layout.core.errors import CoreError
-from fransys_layout.core.geometry import pin_xy
 from fransys_layout.core.pack import cell_node
 from fransys_layout.core.place_align import (
     Align,
@@ -26,15 +23,6 @@ from . import align_fixtures as fx
 from .cut_fixtures import AREA, chain, elem
 from .place_fixtures import row_group_three
 from .test_place_x import env_of
-
-if TYPE_CHECKING:
-    from fransys_layout.core.place_env import PageEnv
-
-
-def _offset(env: PageEnv, sym: str, pin: str) -> int:
-    """The y offset of a pin from its cell origin, at the cell's orientation."""
-    cell = next(c for pc in env.pcs.values() for ln in pc.lanes for c in ln if c.sym == sym)
-    return pin_xy(env.syms[sym], cell, pin)[1]
 
 
 def _nodes(align: Align) -> list[str]:

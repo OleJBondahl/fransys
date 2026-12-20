@@ -1,6 +1,7 @@
 """Every size, gap and pitch of the diagram engine, in G, each a named constant.
 
-All are multiples of `WIRING_GRID` so boxes, tabs and tracks sit on the grid `grid_path` steps on.
+All are multiples of `WIRING_GRID` so boxes, tabs and tracks sit on the grid `grid_path` steps on. The
+box gap and track pitch are house numbers (`[profile]`), carried by `DiagramFacts`.
 """
 
 lazy from collections.abc import Iterable
@@ -17,8 +18,6 @@ TEXT_PAD = G  # inside a box, left and right of its texts
 TEXT_LEAD = G // 2  # the lead beside a text line: one clearance value for text
 TAB_PAD = G // 2  # around a tab's text: its width is the text and twice this
 LABEL_PAD = G  # either side of a line label, in its label room
-ROW_GAP = 3 * G  # between two boxes of a column
-TRACK_PITCH = 2 * G  # between two tracks of a channel
 
 
 def attach_pitch(text_height: int) -> int:

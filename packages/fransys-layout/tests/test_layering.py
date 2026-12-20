@@ -8,7 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
-from import_walk import imported_modules, module_name_of, resolve_import
+from import_walk import module_name_of, resolve_import
 
 SRC_ROOT = Path(__file__).resolve().parent.parent / "src" / "fransys_layout"
 
@@ -28,7 +28,6 @@ DRAWING_TEXT_FORMATTERS = frozenset(
         "more_text",
         "partner_position_text",
         "heads_group",
-        "CONTACTS_HEADED",
         "pole_prefix",
     }
 )
@@ -56,11 +55,6 @@ ENGINE_ALLOWED_OFFENDERS: dict[str, frozenset[str]] = {}
 def _module_name(path: Path) -> tuple[str, bool]:
     """`path`'s dotted module name (relative to `src/`) and whether it is a package `__init__`."""
     return module_name_of(path, SRC_ROOT)
-
-
-def _imported_modules(module_name: str, source: str, *, is_init: bool) -> set[str]:
-    """Every module dotted name `source` imports, absolute or resolved-relative."""
-    return imported_modules(module_name, source, is_init=is_init)
 
 
 def _under(module: str, package: str) -> bool:
@@ -104,11 +98,6 @@ def _units_library_names(source: str) -> set[str]:
         elif isinstance(node, ast.Import):
             found.update(_symbol_library_imports({a.name for a in node.names}))
     return found
-
-
-def _imports_of(path: Path) -> set[str]:
-    module_name, is_init = _module_name(path)
-    return _imported_modules(module_name, path.read_text(encoding="utf-8"), is_init=is_init)
 
 
 def _layer_files(layer: str) -> list[Path]:
@@ -276,7 +265,7 @@ def test_checker_exempts_the_reader_package_but_not_the_reader_file() -> None:
     init = _forbidden_engine_imports("fransys_layout.engines.diagram.read", source, is_init=True)
     file = _forbidden_engine_imports("fransys_layout.engines.diagram.read", source, is_init=False)
     assert (inside, init, file) == (set(), set(), {"fransys_model.derive.designation"})
-    wide = source + "from fransys_model.layout import DERIVED_KINDS\nfrom fransys_model.vocab.tables import ports\n"  # `layout` and `vocab` alike
+    wide = source + "from fransys_model.layout import DERIVED_KINDS\nfrom fransys_model.vocab.tables import terminals\n"  # `layout` and `vocab` alike
     assert _forbidden_engine_imports("fransys_layout.engines.diagram.read.items", wide, is_init=False) == set()
 
 

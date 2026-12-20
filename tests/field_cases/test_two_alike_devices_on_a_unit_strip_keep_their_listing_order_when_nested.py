@@ -39,4 +39,4 @@ def _build(unit: Any, releases: Path) -> fr.BuildResult:
 
 def test_a_container_releases_after_its_nested_unit(tmp_path: Path) -> None:
     fr.release(_build(_inner, tmp_path), tmp_path, unit="demo-tie-u")
-    fr.release(_build(_outer, tmp_path), tmp_path, unit="demo-tie-c")
+    assert fr.release(_build(_outer, tmp_path), tmp_path, unit="demo-tie-c").relative_to(tmp_path).as_posix() == "demo-tie-c/1.1"

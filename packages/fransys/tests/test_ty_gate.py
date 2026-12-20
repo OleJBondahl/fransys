@@ -44,7 +44,7 @@ def wire(
     fr.series(k.coil.A1, k["0V"], wire=("BK", 2.5))
     fr.series(ac.L1, k.co.make, k.co.brk, dc.plus, wire=("BK", 2.5))
     rail: fr.SupplyRail = dc.minus
-    pin: fr.Pin = k.coil["A2"]
+    pin: fr.Terminal = k.coil["A2"]
     fn: fr.Fn = k.coil
     return k.designation
 """
@@ -72,8 +72,8 @@ def wire(d: fr.Design) -> None:
     k = d.device("K1", DEMO_RLY_2CO_24)
     dev: fr.Device = k
     fn: fr.Fn = k.co_1
-    ext: fr.Device[Any, fr.Pin] = d.device("E1", None, external=True, pins=("U",))
-    pin: fr.Pin = d.device("E2", None, external=True, pins=("U",)).U
+    ext: fr.Device[Any, fr.Terminal] = d.device("E1", None, external=True, terminals=("U",))
+    pin: fr.Terminal = d.device("E2", None, external=True, terminals=("U",)).U
     k.typo
     k.co_1.typo
 """
@@ -126,7 +126,7 @@ def test_a_generated_changeover_types_its_throws(findings) -> None:
 
 
 def test_a_typed_device_and_a_box_are_a_bare_device_and_a_typo_is_the_only_error(findings) -> None:
-    """R25: a generated part and its function fit `fr.Device` and `fr.Fn`, a box is `fr.Device[Any, fr.Pin]`; a typo fits nothing."""
+    """R25: a generated part and its function fit `fr.Device` and `fr.Fn`, a box is `fr.Device[Any, fr.Terminal]`; a typo fits nothing."""
     lines = _of(findings, "generic.py")
     assert len(lines) == 2, lines
     assert "generic.py:14:" in lines[0], lines

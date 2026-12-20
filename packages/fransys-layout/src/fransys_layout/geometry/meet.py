@@ -4,7 +4,7 @@ Closed means an edge or a corner is enough (`<=`), open means shared interior (`
 emptiness guard here; a site that needs one (`overlaps`) keeps it.
 """
 
-lazy from .boxes import Box
+lazy from fransys_layout.core.values import Box
 
 type Span = tuple[int, int]
 
@@ -18,4 +18,4 @@ def meets(a: Span, b: Span, *, closed: bool = True, open_a: tuple[bool, bool] = 
 
 def contains_point(box: Box, x: int, y: int) -> bool:
     """Whether the point `(x, y)` is in `box`, edges included."""
-    return box.x <= x <= box.x + box.width and box.y <= y <= box.y + box.height
+    return box.x <= x <= box.x + box.w and box.y <= y <= box.y + box.h

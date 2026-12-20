@@ -61,7 +61,7 @@ def tiered() -> dict[str, object]:
     handles = {
         "Fn": fr.Fn,
         "Device": fr.Device,
-        "Terminal": fr.Terminal,
+        "TerminalBlock": fr.TerminalBlock,
         "TerminalStrip": fr.TerminalStrip,
         "Run": fr.Run,
         "Cable": _cable_class(),

@@ -1,19 +1,18 @@
 """Field case: a supply terminal chains three phases through a row of starters wider than a page, so the cut falls inside the fan.
 KI-495 (R1553, part 0): every piece joins by a reference pair, so no connection is undrawn and a copy has an end per page beyond the hub's."""
 
-from contextlib import nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import salted
 from _model_build_cover import cabinet_document
 from fransys.colours import BK, BN, GY
 
 from fransys_layout.core import cut
-from fransys_model.kernel import id_namespace
 
 _PH = (BN, BK, GY)
-_STARTERS = 40
+_STARTERS = 43
 
 
 class _Io(NamedTuple):
@@ -68,7 +67,7 @@ def test_a_split_fan_has_a_copy_end_on_every_page_beyond_the_hubs_and_no_connect
     """
     copied: list[tuple[int, int]] = []
 
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         findings = _built(copied, monkeypatch).findings
     assert not [f.message for f in findings if f.severity.name == "ERROR"], "the drawing must be made for the check to mean anything"
     assert [f.code for f in findings if f.code in {"CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "MARKER_UNPLACED", "LABEL_NO_ROOM"}] == []

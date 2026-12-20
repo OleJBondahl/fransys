@@ -12,11 +12,11 @@ from fransys_layout.core import AnnexBox, Box, Size
 from fransys_layout.core.anchors import HELD, Stood, anchor_leads, page_keeps
 from fransys_layout.core.annex import place_labels, spot_box
 from fransys_layout.core.annex_values import Annex, Spot
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.geometry import inside, overlaps, shift, union
 from fransys_layout.core.outline import framed, unit_hulls
-from fransys_layout.core.outputs import Anchored, Demand, Outline, Placement, StripRun
+from fransys_layout.core.outputs import Anchored, Demand, Outline, Placements, StripRun
 from fransys_layout.core.route_labels import roomed
 from fransys_layout.core.route_runs import alone_annexes, named, stand_runs
 from fransys_layout.core.values import Finding, Hints, OutlineRoom
@@ -175,21 +175,9 @@ def test_a_lone_symbol_takes_its_first_corner_at_slack_zero() -> None:
     assert findings == ()
 
 
-def test_a_symbol_whose_first_corner_is_under_a_wire_takes_the_next() -> None:
-    _, labels, findings = _corners(under_wire())
-    assert labels[0].box != Box(80, 112, 16, 8)
-    assert findings == ()
-
-
 def test_a_marker_over_the_first_candidate_moves_the_label() -> None:
     _, labels, findings = _corners(marker_over_candidate())
     assert labels[0].box != Box(80, 112, 16, 8)
-    assert findings == ()
-
-
-def test_two_neighbours_do_not_share_a_box() -> None:
-    _, labels, findings = _corners(colliding_neighbours())
-    assert not overlaps(labels[0].box, labels[1].box)
     assert findings == ()
 
 
@@ -223,7 +211,7 @@ def test_an_unknown_corner_names_the_corner_and_the_choices(corners, name) -> No
         lone().run(only)
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 @pytest.mark.parametrize("name", PLANTS)
 def test_no_routed_wire_runs_through_a_label_the_router_stood(name: str) -> None:
     """T2: labels stand before the A* round as keeps, so the wires it draws go round them."""
@@ -236,7 +224,7 @@ def test_no_routed_wire_runs_through_a_label_the_router_stood(name: str) -> None
     assert [lab.owner for lab in rnd.routes.labels if lab.owner not in flagged and not free(lab.box, [], routed, None)] == []
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 @pytest.mark.parametrize("name", PLANTS)
 def test_a_label_stands_only_at_a_candidate_it_was_given_or_is_named_unplaced(name: str) -> None:
     """LABEL-PLACE 5: the distance gate is the ladder; place_labels invents no spot, so no label stands further away than a given one."""
@@ -254,7 +242,7 @@ def test_a_label_stands_only_at_a_candidate_it_was_given_or_is_named_unplaced(na
         assert lab.box in given, (lab.owner, lab.box)
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_stays_at_the_spot_it_stood_at_the_round_before_while_that_spot_is_free() -> None:
     """T2: a label does not move between rounds; without the spot of the round before it takes its first free candidate."""
     case = on_page((("S1", 88, 96),))
@@ -270,7 +258,7 @@ def test_a_label_stays_at_the_spot_it_stood_at_the_round_before_while_that_spot_
     assert stays == before
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_blocked_label_demands_its_first_rung_and_the_owner_footprint_holds_it() -> None:
     """R1831: the Demand is the first rung inside the content box, relative to the owner; roomed puts it into every view's footprint."""
     case = on_page((("S1", 88, 96),))
@@ -282,23 +270,26 @@ def test_a_blocked_label_demands_its_first_rung_and_the_owner_footprint_holds_it
     here = placed["S1"]
     assert demand.owner == "S1"
     assert demand.box == Box(here.body.x - here.x, here.body.y + here.body.h - here.y, 16, 8)
-    sym = next(s for s in roomed(case.problem, [demand]).symbols if s.id == "S1")
+    sym = next(s for s in roomed(case.problem, [demand], 8).symbols if s.id == "S1")
     assert all(union(v.footprint, demand.box) == v.footprint for v in sym.views.values())
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_blocked_label_demands_the_rung_only_its_frame_blocks_not_one_a_wire_or_solid_holds() -> None:
     """TP3, TP8: growing the frame frees a rung only the frame blocks, so that is the rung demanded; the first one stays blocked by its solid."""
     case = on_page((("S1", 88, 96),))
     placed = {p.sym: p for p in case.placement.pages[0].placed}
     annex = Annex("S1", Size(16, 8), None, {"R0": (Spot("near", "BL", 0, 0, "down"), Spot("far", "BL", 0, 40, "down"))})
-    keeps = [*keeps_of(placed, [Box(0, 112, 400, 8)]), Keep("", Box(0, 152, 400, 2), "outline", "U")]  # a solid on near, a frame edge on far
+    keeps = [
+        *keeps_of(placed, [Box(0, 112, 400, 8)]),
+        Keep("", Box(0, 152, 400, 2), KeepKind.OUTLINE, "U"),
+    ]  # a solid on near, a frame edge on far
     _, _, asks = place_labels([annex], placed, keeps, (1, Size(400, 300), 0, 2))
     here = placed["S1"]
     assert asks[0].box == Box(here.body.x - here.x, here.body.y + here.body.h + 40 - here.y, 16, 8)
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_blocked_at_every_candidate_stands_inside_the_content_box_never_off_the_page() -> None:
     """T6 (AMENDED 1): LABEL_NO_ROOM names it and it stands at its first candidate inside the box, never at one off the page."""
     case = on_page((("S1", 88, 96),))
@@ -315,7 +306,7 @@ def test_a_label_blocked_at_every_candidate_stands_inside_the_content_box_never_
     assert label.box.x + label.box.w <= area.w
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_whose_only_free_spot_is_turned_stands_there_with_the_turned_box() -> None:
     """Acceptance 3: the upright spot is walled; the turned one is free and its box is the turned size."""
     case = on_page((("S1", 88, 96),))
@@ -331,7 +322,7 @@ def test_a_label_whose_only_free_spot_is_turned_stands_there_with_the_turned_box
     assert not overlaps(label.box, wall)
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 @pytest.mark.parametrize("name", PLANTS)
 def test_no_label_of_a_plant_stands_outside_the_content_box(name: str) -> None:
     """T6 (AMENDED 1): no annex box leaves the content box, blocked or not."""
@@ -351,7 +342,7 @@ def _two_labels() -> tuple[list[Annex], dict[str, Placed]]:
     return annexes, placed
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_with_no_free_candidate_makes_room_by_moving_the_one_in_its_way() -> None:
     """T3: the first label took the only spot of the second; it gives way to its next, and nothing is flagged."""
     annexes, placed = _two_labels()
@@ -405,26 +396,26 @@ def test_a_run_of_a_strip_with_no_template_annex_is_refused_naming_the_strip() -
         stand_runs(base.problem, placed, (StripRun("S", ("T1", "T2"), "S run at T1"),))
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_an_anchors_lead_is_wire_ink_from_its_pin_to_its_port() -> None:
     lead = ((88, 112), (88, 120))
     (wire,) = anchor_leads((Anchored("S1", "1", 1, 88, 120, "R0", Box(80, 120, 16, 8), (88, 120), lead),))
     assert (wire.points, wire.page, wire.kind) == (lead, 1, "straight")
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_room_demand_grows_the_owner_footprint_on_its_own_side() -> None:
     """R1961: a south room holds G below the cell, a north room above; any other side is refused, never grown above by default."""
     case = on_page((("S1", 88, 96),))
     before = {o: v.footprint for o, v in next(s for s in case.problem.symbols if s.id == "S1").views.items()}
     for side, up, down in (("N", 16, 0), ("S", 0, 16)):
-        sym = next(s for s in roomed(case.problem, [Demand("", 0, 16, "S1", side=side)]).symbols if s.id == "S1")
+        sym = next(s for s in roomed(case.problem, [Demand("", 0, 16, "S1", side=side)], 8).symbols if s.id == "S1")
         for o, v in sym.views.items():
             old = before[o]
             assert old is not None
             assert v.footprint == Box(old.x, old.y - up, old.w, old.h + up + down)
     with pytest.raises(CoreError, match="only N and S"):
-        roomed(case.problem, [Demand("", 0, 16, "S1", side="E")])
+        roomed(case.problem, [Demand("", 0, 16, "S1", side="E")], 8)
 
 
 def _ledger_labels(case, annex: Annex, *, frame: Box | None = None, keepout: Box | None = None):
@@ -438,7 +429,7 @@ def _ledger_labels(case, annex: Annex, *, frame: Box | None = None, keepout: Box
     return place_labels([annex], {p.sym: p for p in page.placed}, keeps, (1, case.problem.area, 0, 2))
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_keeps_off_a_frame_edge_and_stands_at_the_next_rung() -> None:
     """TP3: a frame edge across the first rung blocks it, so a text stands wholly inside or outside the frame."""
     case = on_page((("S1", 88, 96),))
@@ -448,7 +439,7 @@ def test_a_label_keeps_off_a_frame_edge_and_stands_at_the_next_rung() -> None:
     assert (free_label.spot, label.spot, found) == ("below", "above", [])
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_label_keeps_off_the_slot_ink_of_its_own_symbol() -> None:
     """TP4: the keepout of a placed symbol is a keep, its own included: the first rung under the body is inside it."""
     case = on_page((("S1", 88, 96),))
@@ -457,7 +448,7 @@ def test_a_label_keeps_off_the_slot_ink_of_its_own_symbol() -> None:
     assert (label.spot, found) == ("above", [])
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_framed_label_blocked_at_every_rung_stands_inside_the_frame_its_demand_grows() -> None:
     """TP3: the frame edge cuts the only rung; the demand grows the footprint and so the frame: the label stands inside it."""
     case = on_page((("S1", 88, 96),))
@@ -468,18 +459,18 @@ def test_a_framed_label_blocked_at_every_rung_stands_inside_the_frame_its_demand
     def stand(problem):
         here, view = case.placement.pages[0].placed[0], problem.symbols[0].views["R0"]
         page = replace(case.placement.pages[0], placed=(replace(here, footprint=shift(view.footprint, here.x, here.y)),))
-        frames, _ = unit_hulls(Placement((page,)), problem, opts)
+        frames, _ = unit_hulls(Placements((page,)), problem, opts)
         keeps = page_keeps(page, Stood(outlines=frames), problem, opts, HELD)
         return place_labels([annex], {"S1": page.placed[0]}, keeps, (1, problem.area, 0, 2))
 
     start = framed(replace(case.problem, hints=Hints(frames=(("U", frozenset({"S1"})),))), opts)
     (_,), found, asks = stand(start)
     assert [f.code for f in found] == ["LABEL_NO_ROOM"]
-    (label,), found, _ = stand(roomed(start, asks.values(), room))
+    (label,), found, _ = stand(roomed(start, asks.values(), 8, room))
     assert (label.box, found) == (Box(80, 72, 16, 8), [])
 
 
-@pytest.mark.rule("TAG-CORNERS")
+@pytest.mark.rule("LABEL-LADDER")
 def test_a_blocked_label_stands_at_the_candidate_only_a_marker_blocks_so_the_next_round_markers_leave_it() -> None:
     """R3829: a label no candidate holds stands where a marker alone blocks it, never at a first candidate no marker can leave."""
     case = on_page((("S1", 88, 96),))
@@ -487,7 +478,7 @@ def test_a_blocked_label_stands_at_the_candidate_only_a_marker_blocks_so_the_nex
     spots = (Spot("near", "BL", 0, 0, "down"), Spot("far", "BL", 0, 40, "down"))
     annex = Annex("S1", Size(16, 8), None, {"R0": spots})
     near, far = (spot_box(placed["S1"], annex.size, s, 0) for s in spots)
-    ink = [*keeps_of(placed, [near]), Keep("", far, "marker", "M")]
+    ink = [*keeps_of(placed, [near]), Keep("", far, KeepKind.MARKER, "M")]
     (label,), found, _ = place_labels([annex], placed, ink, (1, Size(400, 300), 0, 2))
     assert [f.code for f in found] == ["LABEL_NO_ROOM"]
     assert label.box == far

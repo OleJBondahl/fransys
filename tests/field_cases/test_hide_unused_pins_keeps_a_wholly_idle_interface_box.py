@@ -17,7 +17,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-idle-box", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
 def _box(u: fr.Design) -> _Io:
     u.layout.profile(hide_unused_pins=True)
-    u.device("P1", "DEMO-LAMP-24")
+    u.device("P1", "DEMO-LAMP-24", unused=True)  # a real spare: declared, so it stays quiet (R5236)
     return _Io(u.device("X1", "DEMO-LAMP-24", interface=True))
 
 

@@ -1,7 +1,6 @@
 """Tests for `kernel.values`."""
 
 import re
-from collections import namedtuple
 from decimal import Decimal
 from enum import Enum
 
@@ -9,8 +8,6 @@ import pytest
 
 from fransys_kernel import ValueTypeError, register_enum
 from fransys_kernel.values import check_value
-
-_Point = namedtuple("_Point", "x y")  # noqa: PYI024 -- deliberate fixture the kernel must reject
 
 
 class _Loose(Enum):
@@ -36,13 +33,13 @@ class _Big(Enum):
 def test_check_value_error_message_names_path_and_type() -> None:
     """A human reading the message sees where the value is and what it was."""
     with pytest.raises(ValueTypeError, match=r"a\.0: float is not an allowed value type"):
-        check_value(frozendict({"a": (1.5,)}))
+        check_value(frozendict({"a": (1.5,)}), {})
 
 
 def test_check_value_refuses_a_huge_int_key_without_printing_it() -> None:
     """`repr` of a 5000-digit int raises `ValueError`; the refusal must be a `ValueTypeError`."""
     with pytest.raises(ValueTypeError, match="key is a int, not a str"):
-        check_value(frozendict({10**5000: 1}))
+        check_value(frozendict({10**5000: 1}), {})
 
 
 @pytest.mark.parametrize(
@@ -59,6 +56,6 @@ def test_check_value_refuses_a_huge_int_key_without_printing_it() -> None:
 def test_check_value_refuses_an_enum_member_or_decimal_by_text_and_path(value: Enum | Decimal, message: str) -> None:
     """An enum member or Decimal the kernel cannot store is refused with its reason and where it sits."""
     with pytest.raises(ValueTypeError, match=re.escape(message)) as excinfo:
-        check_value(value, path=("p", "q"))
+        check_value(value, {}, path=("p", "q"))
     assert str(excinfo.value) == message
     assert excinfo.value.path == ("p", "q")

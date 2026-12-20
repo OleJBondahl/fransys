@@ -1,0 +1,27 @@
+schema = 1
+name = "Generic box pole"
+kind = "symbol"
+status = "unverified"
+# One pole of the labelled box (`generic_box`), repeated once per pair of ports: port a on the top edge
+# and port b on the bottom edge of the minimum body, a port pitch from the next, set per call from the longest marking (`box_pitch`). A marking is E of
+# its wire and reserves one grid step of width (a slot needs a positive side): the text sets it (TEXT-BOX-MEASURED).
+reference = { standard = "IEC 60617", number = "generic-box-pole" }
+
+ports = [
+  { id = "a", at = [0, -2], dir = "N" },
+  { id = "b", at = [0, 2], dir = "S" },
+]
+
+elements = [
+  { line = [[0, -2], [0, 2]] },
+]
+
+lint_allow = [
+  { rule = "through-missing", reason = "a box has no through path: its connections end at the box and none continues across it" },
+  { rule = "port-isolated", reason = "a box ends its connections at the box; no path of this symbol joins two of them" },
+  { rule = "slot-missing", reason = "the box is made per call from these poles, and its tag slot comes from the frame (generic-box-frame.toml)" },
+]
+
+[slots]
+"marking.a" = { at = [0.25, -1.25], side = "E", box = [0.125, 1] }
+"marking.b" = { at = [0.25, 1.25], side = "E", box = [0.125, 1] }

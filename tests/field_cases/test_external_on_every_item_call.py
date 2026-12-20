@@ -23,14 +23,14 @@ def _built(*, external: bool) -> fr.Model:
 
 def _flags(model: fr.Model) -> dict[str, bool]:
     """Item `tag` to its own `external` flag, for the tagged items."""
-    return {i.tag: i.external for i in items(model).values() if i.tag}
+    return {i.tag.text: i.external for i in items(model).values() if i.tag}
 
 
 def test_every_item_call_flags_its_item() -> None:
     """The three items carry the flag; the strip's terminals are external by the parent chain."""
     model = _built(external=True)
     assert _flags(model) == {"H1": True, "X1": True, "W1": True}
-    strip = next(i for i in items(model).values() if i.tag == "X1")
+    strip = next(i for i in items(model).values() if i.tag is not None and i.tag.text == "X1")
     terminals = [i for i in items(model).values() if i.parent == strip.id]
     assert len(terminals) == 2
     assert all(fr.derive.external(model, t.id) and not t.external for t in terminals)

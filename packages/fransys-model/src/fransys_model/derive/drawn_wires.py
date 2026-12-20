@@ -5,14 +5,15 @@ core of the block, with no cable box: it lands on the same pin cells and end box
 """
 
 from fransys_model.derive.facts.harness_wires import harnesses_with_wires
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.kernel import Id, Model, value
 from fransys_model.vocab.tables import conductors, items
-lazy from fransys_model.vocab import Conductor, Item, Port, Unit
+lazy from fransys_model.vocab import Conductor, Item, Terminal, Unit
 
 from .drawing_text import wire_text
 from .harness import _ends, _facts_of
 from .harness_wires import harness_wires
-from .texts.core_text import cross_section_text, join_words
+from .texts.core_text import join_words, quantity_text
 from .wire_ends import ordered_wire_ends
 from .wire_list import wire_labels
 lazy from .rows import HarnessCore, HarnessEnd
@@ -28,8 +29,8 @@ class DrawnWire:
 
     conductor: Id[Conductor]
     index: int
-    end_a: Id[Port]
-    end_b: Id[Port]
+    end_a: Id[Terminal]
+    end_b: Id[Terminal]
     text: str
 
 
@@ -41,7 +42,7 @@ def block_wires(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> tuple
     """
     if subject not in harnesses_with_wires(model):
         return ()
-    if unit is not None and items(model)[subject].unit != unit:
+    if unit is not None and item_unit(model, subject) != unit:
         return ()
     found = []
     for index, row in enumerate(harness_wires(model, subject), 1):
@@ -50,7 +51,7 @@ def block_wires(model: Model, subject: Id[Item], unit: Id[Unit] | None) -> tuple
         key = join_words(
             wire_labels(model).get(row.conductor) or wire_text(model, row.conductor, unit=unit),
             row.colour,
-            cross_section_text(row.cross_section_mm2),
+            quantity_text(row.cross_section_mm2, "mm²"),
         )
         found.append(DrawnWire(conductor=row.conductor, index=index, end_a=end_a, end_b=end_b, text=key))
     return tuple(found)

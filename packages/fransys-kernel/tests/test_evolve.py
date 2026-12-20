@@ -1,6 +1,9 @@
 """Tests: `kernel.evolve`."""
 
+import dataclasses
+import importlib
 import re
+from collections import Counter
 from typing import Any
 
 import pytest
@@ -23,6 +26,7 @@ from fransys_kernel import (
 
 _BASE = Origin(file="base.py", line=1, note="")
 _CALL = Origin(file="pass.py", line=9, note="numbering")
+evolve_module = importlib.import_module("fransys_kernel.evolve")
 
 
 def _model(*records: Any) -> Model:
@@ -58,3 +62,26 @@ def test_evolve_refuses_a_put_record_nested_too_deeply_to_check() -> None:
     assert excinfo.value.path == ()
     assert excinfo.value.record_id is None
     assert isinstance(excinfo.value.__cause__, RecursionError)
+
+
+def test_a_removing_model_reads_each_class_fields_once_per_field_info(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Checking the staying records for a dangling reference reads each class's fields once per `field_info`, not once per record or nested value."""
+    model = _model(make_owner("1"), make_owner("2"), *(make_holder(str(n)) for n in range(5, 9)))
+    seen: Counter[type] = Counter()
+    real_fields = dataclasses.fields
+    real_into = evolve_module._references_into
+
+    def counting(cls: Any) -> Any:
+        seen[cls if isinstance(cls, type) else type(cls)] += 1
+        return real_fields(cls)
+
+    def into(*args: Any) -> Any:
+        with pytest.MonkeyPatch.context() as inner:
+            inner.setattr(dataclasses, "fields", counting)
+            return real_into(*args)
+
+    monkeypatch.setattr(evolve_module, "_references_into", into)
+    with pytest.raises(RefError):
+        evolve(model, remove=(owner_id("1"),), origin=_CALL)
+    assert seen
+    assert max(seen.values()) <= 2  # `field_info` reads a class's fields twice: once itself, once in `annotations_of`

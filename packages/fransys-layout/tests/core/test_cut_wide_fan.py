@@ -10,11 +10,10 @@ from typing import TYPE_CHECKING
 
 from options_fixtures import core_options
 
-from fransys_layout.core.arrow_reserve import RowReserve
+from fransys_layout.core.arrow_reserve import RowReserve, legs_x
 from fransys_layout.core.cut_costs import Boundary, Item
 from fransys_layout.core.cut_dp import Cut, row_size, row_sizes, rows, splits_block, wraps
-from fransys_layout.core.cut_measured import with_legs
-from fransys_layout.core.flow_values import Block, BlockList, CutResult
+from fransys_layout.core.flow_values import Block, CutResult
 from fransys_layout.core.values import RefKind
 
 from .conftest import MARKERS
@@ -41,7 +40,6 @@ def test_a_keep_whole_fan_wider_than_the_room_wraps_with_one_arrow_pair() -> Non
     result = wide_fan_cut()
     (block,) = (b for lst in result.blocks for b in lst.blocks)
     assert (block.kind, block.keep_whole) == ("fan", True)
-    assert block.width_est > 1280
     (page,) = result.spec.pages
     assert len(page.rows) == 2
     arrows = [r for r in result.spec.reference_plan if r.kind == RefKind.ARROW]
@@ -58,7 +56,6 @@ def _cut_of_kind(kind: BlockKind) -> Cut:
         anchor=None,
         fan="f" if kind == "fan" else None,
         group=None,
-        width_est=1800,
         height_est=40,
         keep_whole=True,
         forced_break_before=False,
@@ -87,6 +84,7 @@ def _cut_of_kind(kind: BlockKind) -> Cut:
         core_options(
             marker_boxes=MARKERS,
         ),
+        widths={"b": 1800},
     )
 
 
@@ -117,13 +115,13 @@ def test_a_wrapped_wide_fan_in_two_rows_is_not_a_block_not_placed() -> None:
     result = wide_fan_cut()
     (page,) = result.spec.pages
     assert len(page.rows) == 2
-    assert "BLOCK_NOT_PLACED" not in {f.code for f in result.spec.findings}
+    assert result.spec.findings == ()
 
 
 def _two_cards(arrows: Mapping[str | tuple[str, str], RowReserve]) -> Cut:
     """Two one-item card blocks whose row is 1190 G of footprints on a 1280 G page; `arrows` is what the round before measured."""
     base = _cut_of_kind("box")
-    card = replace(base.by_id["b"], width_est=100, keep_whole=False)
+    card = replace(base.by_id["b"], keep_whole=False)
     blocks = {"b0": replace(card, id="b0", anchor="A"), "b1": replace(card, id="b1", anchor="B")}
     seq = [replace(base.seq[0], block="b0", at=60), replace(base.seq[1], block="b1", at=1130)]
     return Cut(seq, [Boundary(0, 0, 0, (), ())], blocks, 1280, 800, base.options, arrows)
@@ -153,11 +151,10 @@ def test_a_row_takes_the_legs_of_its_columns_added_for_one_fan_and_the_widest_fa
 
 
 def test_a_fan_that_fits_alone_wraps_once_its_legs_are_counted() -> None:
-    block = replace(_cut_of_kind("fan").by_id["b"], width_est=1100)
-    options = _cut_of_kind("fan").options
-    assert not wraps(block, 1280, options)
-    (listed,) = with_legs((BlockList("", (block,)),), _legged())
-    assert wraps(listed.blocks[0], 1280, options)
+    block, options = _cut_of_kind("fan").by_id["b"], _cut_of_kind("fan").options
+    legs = legs_x(_legged(), block.id, block.columns)
+    assert not wraps(block, 1100, 1280, options)
+    assert wraps(block, 1100 + legs, 1280, options)
 
 
 def test_a_wrapped_fan_column_row_is_as_tall_as_the_stub_boxes_at_its_trunk_end() -> None:
@@ -167,3 +164,13 @@ def test_a_wrapped_fan_column_row_is_as_tall_as_the_stub_boxes_at_its_trunk_end(
     stubbed = replace(cut, arrows={("b", "c1"): RowReserve(y=456)})
     assert row_size(stubbed, 1, 1)[1] - row_size(cut, 1, 1)[1] == 456
     assert row_size(stubbed, 0, 0)[1] == row_size(cut, 0, 0)[1]
+
+
+def test_a_wrapped_fan_row_is_priced_at_its_own_columns_not_the_whole_block() -> None:
+    base = _cut_of_kind("fan")
+    heights = (40, 400, 40)
+    seq = [replace(it, height=h) for it, h in zip(base.seq, heights, strict=True)]
+    block = replace(base.by_id["b"], height_est=400)
+    cut = replace(base, seq=seq, by_id={"b": block})
+    assert [row_size(cut, k, k)[1] for k in range(3)] == [40, 400, 40]
+    assert row_size(cut, 0, 1)[1] == 400

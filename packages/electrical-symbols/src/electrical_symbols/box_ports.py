@@ -17,10 +17,11 @@ GENERIC_BOX_KEY = "generic-box"
 
 # Grid units in one module unit (M, DESIGN 6.1): a read of the library's one home (library.toml).
 G_PER_MODULE = LIBRARY.grid.divisions_per_module
-WIRING_GRID = 8  # G: ports and wire segments sit on multiples of this (the libraries' 1 M grid)
+WIRING_GRID = int(LIBRARY.grid.wire_pitch)  # G: ports and wire segments sit on multiples of this (library.toml, the libraries' 1 M grid)
 # The box's geometry is the data of its frame symbol (generic-box-frame.toml): its body is the minimum
 # box, and the distance between its ports a and b is the pitch (M) of a port row.
 BOX_FRAME = LIBRARY.get("generic-box-frame")
+BOX_POLE = LIBRARY.get("generic-box-pole")  # one N and S pole of a flat box: its ports and markings, repeated
 BOX_BODY = body_box(BOX_FRAME)
 BOX_PORTS = {port.id: port for port in BOX_FRAME.ports}
 PORT_PITCH = float(BOX_PORTS["b"].position.x - BOX_PORTS["a"].position.x)
@@ -34,11 +35,6 @@ def is_generic_box(key: str) -> bool:
     return key == GENERIC_BOX_KEY
 
 
-def box_port_name(function: str, port: str) -> str:
-    """An item view's box port: `<function>.<port>`, the one place that name is built."""
-    return f"{function}.{port}"
-
-
 def marking_slot(port: str) -> str:
     """The slot id that prints a port's marking on a box or a drawn symbol: `marking.<port>`."""
     return f"marking.{port}"
@@ -47,11 +43,6 @@ def marking_slot(port: str) -> str:
 def default_sides(count: int) -> tuple[str, ...]:
     """The sides `count` ports take when none are chosen: N, S, N, S, ... in drawing order."""
     return tuple(NORTH if i % 2 == 0 else SOUTH for i in range(count))
-
-
-def draw_order(x: float, side: str) -> tuple[float, bool]:
-    """A port's sort key in drawing order: left to right, N before S at one x."""
-    return (x, side != NORTH)
 
 
 def default_order(markings: Mapping[str, str], key: Callable[[str], Any] = str) -> tuple[str, ...]:

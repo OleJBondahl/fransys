@@ -5,6 +5,7 @@ from `derive/__init__.py` -- `derive.baseline`'s own precedent: no new top-level
 `derive` export for this.
 """
 
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.vocab.tables import items
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.kernel import AuthoringKey, Id, Model
@@ -29,7 +30,8 @@ def unit_relative_key(model: Model, item: Id[Item]) -> AuthoringKey:
         SchemaError: `item` is not an item of `model`.
     """
     record = require(items(model).get(item), "item", item)
-    if record.unit is None:
+    unit = item_unit(model, item)
+    if unit is None:
         return record.key
-    unit_record = require(units_table(model).get(record.unit), "unit", record.unit)
+    unit_record = require(units_table(model).get(unit), "unit", unit)
     return record.key[len(unit_record.key) - 1 :]

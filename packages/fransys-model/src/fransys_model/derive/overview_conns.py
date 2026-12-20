@@ -1,7 +1,7 @@
 """The overview's connections one by one, and the terminals that only pass a wire through (O3a).
 
 `overview_graph` aggregates conductors into links; a folded level lifts them again, so it reads
-them back one conductor (or mate) at a time. A terminal with exactly two plain wire ends, neither
+them back one conductor at a time. A terminal with exactly two plain wire ends, neither
 on another strip, is a pass-through: the level draws one line between the far ends. Any other
 terminal (bridged, three or more ends, wired to a strip) keeps its strip as a box.
 """
@@ -14,7 +14,7 @@ from fransys_model.derive.facts.roles import conductor_role
 from fransys_model.derive.facts.units import unit_items
 from fransys_model.vocab.tables import conductors, items
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Item, Port, Unit
+lazy from fransys_model.vocab.core import Item, Terminal, Unit
 
 from .memo import Memo
 from .overview import overview_graph
@@ -26,16 +26,16 @@ _ENDS = 2
 
 
 class Conn(NamedTuple):
-    """One connection: a conductor between two ports, or one mate (no ports).
+    """One connection: a conductor between two ports.
 
-    `wire` is true for a plain wire or cable core, false for a bridge, rail or mate.
+    `wire` is true for a plain wire or cable core, false for a bridge or rail.
     `via_text` is the carrier's printed designation, `None` for none.
     """
 
     a: Id[Item]
-    a_port: Id[Port] | None
+    a_port: Id[Terminal] | None
     b: Id[Item]
-    b_port: Id[Port] | None
+    b_port: Id[Terminal] | None
     kind: OverviewLinkKind
     via: Id[Item] | None
     via_text: str | None
@@ -52,12 +52,9 @@ class Through(NamedTuple):
 
 @Memo
 def connections(model: Model) -> tuple[Conn, ...]:
-    """Every conductor and mate of the model as one `Conn`, in `overview_graph` link order."""
+    """Every conductor of the model as one `Conn`, in `overview_graph` link order."""
     found: list[Conn] = []
     for link in overview_graph(model).links:
-        if not link.conductors:
-            found += [Conn(link.a, None, link.b, None, link.kind, None, None, wire=False)] * link.count
-            continue
         for conductor in link.conductors:
             record = conductors(model)[conductor]
             a_first = item_of_port(model, record.a) == link.a
@@ -102,7 +99,7 @@ def unit_connections(model: Model, unit: Id[Unit]) -> tuple[Conn, ...]:
     return tuple(conns[n] for n in sorted(picked))
 
 
-def _far(conn: Conn, terminal: Id[Item]) -> tuple[Id[Item], Id[Port] | None, Conn]:
+def _far(conn: Conn, terminal: Id[Item]) -> tuple[Id[Item], Id[Terminal] | None, Conn]:
     """The end of `conn` away from `terminal`: its item, port and the conn itself."""
     return (conn.b, conn.b_port, conn) if conn.a == terminal else (conn.a, conn.a_port, conn)
 

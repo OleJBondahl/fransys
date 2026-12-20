@@ -7,7 +7,7 @@ row runs its ends by lowest core key and each end its pins in core order, as `en
 from dataclasses import replace
 lazy from collections.abc import Sequence
 
-from fransys_layout.engines.cable.values import (
+from fransys_layout.engines.cable.read.values import (
     BlockFacts,
     CableFacts,
     CoreFacts,
@@ -15,7 +15,7 @@ from fransys_layout.engines.cable.values import (
     PinFacts,
 )
 from fransys_model.kernel import make_id
-from fransys_model.vocab import Conductor, Item, Port
+from fransys_model.vocab import Conductor, Item, Terminal
 
 TEXT_HEIGHT = 16
 
@@ -23,7 +23,7 @@ TEXT_HEIGHT = 16
 def _pin(name: str, core: int) -> PinFacts:
     """A pin of one core, `c{core}`: its one place."""
     return PinFacts(
-        port=make_id(Port, (name,)),
+        port=make_id(Terminal, (name,)),
         landed=True,
         marking_width=16,
         marking=name,
@@ -80,8 +80,8 @@ def block_facts(
             CoreFacts(
                 key=k + 1,
                 conductor=make_id(Conductor, (f"c{k}",)),
-                end_a=make_id(Port, (names[0],)),
-                end_b=make_id(Port, (names[1],)),
+                end_a=make_id(Terminal, (names[0],)),
+                end_b=make_id(Terminal, (names[1],)),
                 text_width=text,
                 text=f"c{k}",
                 link=True,
@@ -92,8 +92,8 @@ def block_facts(
         CoreFacts(
             key=i + 1,
             conductor=make_id(Conductor, (f"c{i}",)),
-            end_a=make_id(Port, (top_pins[t, i],)),
-            end_b=make_id(Port, (bottom_pins[b, i],)),
+            end_a=make_id(Terminal, (top_pins[t, i],)),
+            end_b=make_id(Terminal, (bottom_pins[b, i],)),
             text_width=text,
             text=f"c{i}",
         )
@@ -106,6 +106,8 @@ def block_facts(
         turn_penalty=4,
         crossing_penalty=16,
         pad=8,
+        end_row=2,
+        box_least=4,
         cables=(CableFacts(cable=make_id(Item, ("w",)), external=False, heading_width=64, heading="w", cores=core_facts),),
         top=top,
         bottom=bottom,

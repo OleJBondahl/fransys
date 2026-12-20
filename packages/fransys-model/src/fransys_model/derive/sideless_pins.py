@@ -4,7 +4,7 @@ from collections import Counter
 from typing import NamedTuple
 
 from fransys_model.vocab.markings import port_order_key
-lazy from fransys_model.vocab import PortTemplate
+lazy from fransys_model.vocab import TerminalTemplate
 
 __all__ = ["SidelessPins", "sideless_pins"]
 
@@ -15,12 +15,12 @@ class SidelessPins(NamedTuple):
     Does not pick a port: the caller maps each template back to its own port.
     """
 
-    first: tuple[PortTemplate, ...]
-    second: tuple[PortTemplate, ...]
+    first: tuple[TerminalTemplate, ...]
+    second: tuple[TerminalTemplate, ...]
     problem: str | None
 
 
-def _problem(one: str, a: tuple[PortTemplate, ...], two: str, b: tuple[PortTemplate, ...]) -> str | None:
+def _problem(one: str, a: tuple[TerminalTemplate, ...], two: str, b: tuple[TerminalTemplate, ...]) -> str | None:
     if len(a) != len(b):
         return f"{one} has {len(a)} pins and {two} has {len(b)}: name the pins"
     first, second = [t.name for t in a], [t.name for t in b]
@@ -29,7 +29,7 @@ def _problem(one: str, a: tuple[PortTemplate, ...], two: str, b: tuple[PortTempl
     return None
 
 
-def sideless_pins(one: str, first: tuple[PortTemplate, ...], two: str, second: tuple[PortTemplate, ...]) -> SidelessPins:
+def sideless_pins(one: str, first: tuple[TerminalTemplate, ...], two: str, second: tuple[TerminalTemplate, ...]) -> SidelessPins:
     """Order each end by `port_order_key`; `problem` names `one` and `two` when they do not pair.
 
     A pin with no printed marking sorts by its name. The ends do not pair when they have a

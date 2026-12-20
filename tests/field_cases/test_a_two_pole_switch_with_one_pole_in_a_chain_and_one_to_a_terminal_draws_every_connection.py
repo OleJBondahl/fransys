@@ -75,7 +75,7 @@ def test_a_shared_pole_turn_draws_every_net_and_joins_no_two(build_unit: Any) ->
     d = fr.design("demo_parts")
     d.add(fr.unit("bars", revision=1, interface_version=1, date="2026-11-07", text="first", by="AB", title="Bars", number="N-1")(build_unit), "U1")
     found = fr.check(fr.build(d, unit_document("bars")))
-    bad = {"CONNECTION_NOT_DRAWN", "CONNECTION_NOT_ACCOUNTED", "DANGLING", "DRAWING_SHORTS_NETS"}
+    bad = {"CONNECTION_NOT_DRAWN", "CONNECTION_NOT_ACCOUNTED", "DANGLING", "DRAWING_SHORTS_NODES"}
     assert [f.code for f in found if f.severity.name == "ERROR" or f.code in bad] == []
 
 

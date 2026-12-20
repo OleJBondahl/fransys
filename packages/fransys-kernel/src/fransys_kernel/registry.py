@@ -12,7 +12,7 @@ them and cannot import either (`ids` imports `record`, which imports `schema`).
 import re
 from enum import Enum
 from types import NoneType, UnionType
-from typing import TypeAliasType, TypeVar, get_args, get_origin
+from typing import TypeAliasType, TypeVar, get_args
 
 from .errors import SchemaError
 
@@ -109,10 +109,14 @@ def records_named(name: str) -> tuple[type, ...]:
 
 
 def register_value_class(cls: type, tag: str | None = None, *, by_name: bool = False) -> None:
-    """Record that `cls` is a value class or an allowed enum, so `check_value` accepts it.
+    """Admit a class the kernel does not own as a stored value, so `@value` fields and `check_value` accept it.
 
-    `tag` names it where a slot holds one of several classes; the default is module and name.
-    `by_name` stores the members of an enum by name, not by value.
+    Use it once, at import, for a plain frozen dataclass (positional fields allowed) that a
+    lower package defines and cannot decorate with `@value`: its fields must themselves be
+    values, and canonical JSON writes every field. Register an enum with `register_enum`.
+
+    `tag` names the class where a slot holds one of several classes; the default is module
+    and name. `by_name` stores the members of an enum by name, not by value.
     """
     _value_classes[cls] = name = tag or f"{cls.__module__}.{cls.__qualname__}"
     _class_by_tag[name] = cls
@@ -152,7 +156,7 @@ def slot_tag(annotation: object, value: object) -> str | None:
     class. Its value is stored with that tag, so a reader tells the arms apart.
     """
     cls = type(value)
-    arms = get_args(annotation) if get_origin(annotation) is UnionType else (annotation,)
+    arms = get_args(annotation) if isinstance(annotation, UnionType) else (annotation,)
     fits = any(isinstance(arm, type) and issubclass(cls, arm) for arm in arms)
     tagged = isinstance(annotation, TypeVar) or (fits and set(arms) - {NoneType, cls})
     return _value_classes[cls] if tagged and cls in _value_classes else None

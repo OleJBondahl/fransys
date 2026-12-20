@@ -41,7 +41,7 @@ def test_skeleton_lint_trips_only_the_human_fields(tmp_path, make_kicad_sym):
     skeleton = part_file_skeleton(kicad_sym, "DEMO-CONN-2P")
     root = _library(tmp_path, skeleton)
     codes = {finding.code for finding in fransys_parts.lint(root)}
-    assert codes == {"CLASS_CODE", "ENUM_VALUE"}
+    assert codes == {"CLASS_CODE", "ENUM_VALUE", "FIELD_TYPE"}  # FIELD_TYPE: the empty mpn and manufacturer placeholders
 
 
 def test_skeleton_twin_with_human_fields_filled_lints_clean(tmp_path, make_kicad_sym):
@@ -73,7 +73,7 @@ def test_timestamps_stable_across_unrelated_edit(demo_board, edit):
 
 def test_unconnected_pin_is_a_finding(demo_board):
     findings = check(demo_board.freeze(), demo_board.board.item)
-    assert any(f.code == "UNCONNECTED_PIN" for f in findings)
+    assert any(f.code == "UNCONNECTED_TERMINAL" for f in findings)
 
 
 def test_skeleton_lists_every_pin(make_kicad_sym):

@@ -12,10 +12,11 @@ import dataclasses
 from typing import TYPE_CHECKING, Final
 
 from fransys_model.derive.facts.closure import net_of, port_rails, rest_rails
-from fransys_model.derive.facts.house_settings import wiring_form_of
+from fransys_model.derive.facts.house_settings import wire_size
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
 from fransys_model.derive.facts.roles import function_channels
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.lookups import unit_chain
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Finding, Model, evolve, make_id, natural_join
@@ -27,10 +28,9 @@ from fransys_model.vocab.supply_system import supply_rail_row
 from fransys_model.vocab.tables import (
     conductors,
     facets_of,
-    items,
-    nets,
-    ports,
+    nodes,
     supply_systems,
+    terminals,
 )
 from fransys_model.vocab.wiring_rows import WiringRow, control_of
 
@@ -39,24 +39,24 @@ if TYPE_CHECKING:
 
     from fransys_model.kernel import Id
     from fransys_model.vocab.connectivity import Conductor
-    from fransys_model.vocab.core import Port, Unit
+    from fransys_model.vocab.core import Terminal, Unit
 
 WIRE_ROW_UNRESOLVED: Final[str] = "WIRE_ROW_UNRESOLVED"
 _DC_SIGNALS: Final = frozenset(Signal) - {Signal.RELAY}  # a relay output may switch AC
 
 
-def _on_net(model: Model, conductor: Conductor) -> tuple[Id[Port], ...]:
+def _on_net(model: Model, conductor: Conductor) -> tuple[Id[Terminal], ...]:
     net = net_of(model, conductor.a)
     return net.ports if net is not None else (conductor.a, conductor.b)
 
 
-def _sourced(model: Model, net_ports: tuple[Id[Port], ...]) -> set[WiringRow]:
-    stated = {ports(model)[p].source_row for p in net_ports}
+def _sourced(model: Model, net_ports: tuple[Id[Terminal], ...]) -> set[WiringRow]:
+    stated = {terminals(model)[p].source_row for p in net_ports}
     return {row for row in stated if row is not None}
 
 
-def _signal_on(model: Model, net_ports: tuple[Id[Port], ...]) -> bool:
-    channels, table = function_channels(model), ports(model)
+def _signal_on(model: Model, net_ports: tuple[Id[Terminal], ...]) -> bool:
+    channels, table = function_channels(model), terminals(model)
     return any((facet := channels.get(table[p].function)) is not None and facet.signal in _DC_SIGNALS for p in net_ports)
 
 
@@ -67,8 +67,8 @@ def _in_scope(model: Model, wire_unit: Id[Unit] | None, supply_unit: Id[Unit] | 
     return supply_unit is not None and wire_unit in unit_chain(model, supply_unit)
 
 
-def _rail_rows(model: Model, conductor: Conductor, carried_by: Callable[[Model, Id[Port]], frozenset[str]]) -> set[WiringRow]:
-    unit = items(model)[item_of_port(model, conductor.a)].unit
+def _rail_rows(model: Model, conductor: Conductor, carried_by: Callable[[Model, Id[Terminal]], frozenset[str]]) -> set[WiringRow]:
+    unit = item_unit(model, item_of_port(model, conductor.a))
     carried = carried_by(model, conductor.a) | carried_by(model, conductor.b)
     rows: set[WiringRow] = set()
     for supply in supply_systems(model).values():
@@ -77,7 +77,7 @@ def _rail_rows(model: Model, conductor: Conductor, carried_by: Callable[[Model, 
     return rows
 
 
-def _earth(model: Model, net_ports: tuple[Id[Port], ...]) -> bool:
+def _earth(model: Model, net_ports: tuple[Id[Terminal], ...]) -> bool:
     return any(is_earth_net(model, net) for port in net_ports for net in declared_nets_of(model, port))
 
 
@@ -106,7 +106,7 @@ def _row(model: Model, hint: WireRowHint, conductor: Conductor) -> tuple[WiringR
 
 def _net_name(model: Model, conductor: Conductor) -> str:
     here = set(_on_net(model, conductor))
-    named = [n.name for n in nets(model).values() if n.name and here & set(n.ports)]
+    named = [n.name for n in nodes(model).values() if n.name and here & set(n.ports)]
     return f"net {min(named)!r}" if named else "an unnamed net"
 
 
@@ -124,7 +124,7 @@ def _facet(model: Model, hint: WireRowHint, conductor: Conductor, row: WiringRow
     cross_section = hint.cross_section_mm2 if hint.cross_section_mm2 is not None else spec.cross_section_mm2
     if cross_section is None and hint.power:
         return f"row {row.value} is on a power path, which has no default size: give its size with wire="
-    cross_section = wiring_form_of(model).control_size_mm2 if cross_section is None else cross_section
+    cross_section = wire_size(model, cross_section)
     key = (*conductor.key, "facet")
     return WireFacet(
         id=make_id(WireFacet, key),

@@ -261,7 +261,7 @@ def _star_pdf(tmp_path: Path, *, parent_sets: bool) -> bytes:
     d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
     d.add(_star_box(), "U1")
-    panel = d.location("LONGPLACE-LONGER", "Panel")
+    panel = d.location("LONGPLACE_LONGER", "Panel")
     if parent_sets:
         for n in range(3):
             far = d.device(f"P{10 + n}", "DEMO-LAMP-24", location=panel)

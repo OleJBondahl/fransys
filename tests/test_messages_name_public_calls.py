@@ -22,8 +22,8 @@ def _methods(cls: type) -> set[str]:
 
 
 _LAYOUT = _methods(fr.Layout)
-_HANDLES = set().union(*(_methods(getattr(fr, n)) for n in ("Device", "Fn", "Pin", "Run")))
-_HANDLES |= _methods(fr.Terminal) | _methods(fr.TerminalStrip)
+_HANDLES = set().union(*(_methods(getattr(fr, n)) for n in ("Device", "Fn", "Terminal", "Run")))
+_HANDLES |= _methods(fr.TerminalBlock) | _methods(fr.TerminalStrip)
 _DESIGN = _methods(fr.Design)
 _BARE_OK = set(fr.__all__) | _DESIGN | _LAYOUT | _HANDLES
 

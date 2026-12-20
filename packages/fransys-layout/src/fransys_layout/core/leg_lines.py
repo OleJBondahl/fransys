@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from .arrow_reserve import leg_box, leg_cut, leg_hull, leg_offsets, leg_pins, leg_unit
 from .band import arrow_box, lane_line, lane_offset, lane_rows
-from .clearance import Keep, clear, through_keeps
+from .clearance import Keep, KeepKind, Own, room
 from .geometry import inside
 from .values import Box
 
@@ -20,20 +20,20 @@ if TYPE_CHECKING:
     from .values import XY, Options, PinRef, Size
 
 
-def _clear(c: int, mark: Box, start: XY, room: tuple[Sequence[Keep], frozenset[int], Size | None]) -> bool:
-    """True when a leg dropping at x `c` with its marker box `mark` is inside `room` = (keeps, drop xs of its trunk, page) and meets none.
+def _clear(c: int, mark: Box, start: XY, held: tuple[Sequence[Keep], frozenset[int], Size | None]) -> bool:
+    """True when a leg dropping at x `c` with its marker box `mark` is inside `held` = (keeps, drop xs of its trunk, page) and meets none.
 
     The marker box and a run past a non-body keep touch open; a run past a body is `through_keeps` (no pins: an outline run is refused).
     """
-    keeps, drops, area = room
+    keeps, drops, area = held
     y = start[1]
     if (area is not None and not inside(mark, area)) or c in drops or any(mark.x < d < mark.x + mark.w for d in drops):
         return False
     runs = [r for r in (Box(start[0], y, c - start[0], 0), Box(c, y, 0, mark.y - y)) if r.w or r.h]
-    bodies = [k for k in keeps if k.kind == "body"]
+    bodies = [k for k in keeps if k.kind == KeepKind.BODY]
     return not (
-        any(clear(mark, keeps, {}, edge="open"))
-        or any(clear(r, [k for k in keeps if k.kind != "body"], {}, edge="open") or through_keeps(r, bodies, (), frozenset(), {}) for r in runs)
+        room(mark, keeps, edge="open")
+        or any(room(r, [k for k in keeps if k.kind != KeepKind.BODY], edge="open") or room(r, bodies, own=Own(wire=((), {}))) for r in runs)
     )
 
 
@@ -45,7 +45,7 @@ def _arrow_keeps(trunk: Trunk, lines: Sequence[Trunk], arrowed: ArrowEnds, optio
         for pole, key in () if t.fan == trunk.fan else arrowed.get((t.page, t.fan, t.row), ()):
             x0, x1, y, stood = lane_line(t, pole, t.lanes, options.wiring_grid)
             if stood[side == "E"]:
-                out.append(Keep("", arrow_box(options, side, x1 if side == "E" else x0, y, key), "marker", t.fan))
+                out.append(Keep("", arrow_box(options, side, x1 if side == "E" else x0, y, key), KeepKind.MARKER, t.fan))
     return out
 
 
@@ -78,21 +78,21 @@ def leg_line(
     x = cut + leg_offsets(legs, options)[leg]
     low = _lane_y(trunk, grid) + grid
     box = leg_box(pin, options)
-    cells = [Keep("", f, "foot", "") for f in feet]
-    room = (
+    cells = [Keep("", f, KeepKind.FOOT, "") for f in feet]
+    held = (
         [
             *cells,
-            *(Keep("", f, "foot", "") for f in placed),
-            *(Keep("", Box(t.x0 - 1, t.y - 1, t.x1 - t.x0 + 2, 2), "foot", "") for t in lines if t.fan != trunk.fan and y < t.y <= low),
+            *(Keep("", f, KeepKind.FOOT, "") for f in placed),
+            *(Keep("", Box(t.x0 - 1, t.y - 1, t.x1 - t.x0 + 2, 2), KeepKind.FOOT, "") for t in lines if t.fan != trunk.fan and y < t.y <= low),
             *_arrow_keeps(trunk, lines, arrowed, options),
         ],
         frozenset(d for e in trunk.lane_ends if e for d in e if not reach or d <= leg_hull(trunk, reach)),  # an arrow's step-out is no drop
         area,
     )
     runs = takewhile(
-        lambda c: not clear(Box(min(end, c), y, c - min(end, c), 0), cells, {}), range(x, area.w) if area else count(x)
+        lambda c: not room(Box(min(end, c), y, c - min(end, c), 0), cells), range(x, area.w, grid) if area else count(x, grid)
     )  # a wire run: a foot's pin tip on it ends the search (ONE-SIDED-PIN)
-    x = next((c for c in runs if _clear(c, Box(c + box.x, low, box.w, box.h), (min(end, c), y), room)), None)
+    x = next((c for c in runs if _clear(c, Box(c + box.x, low, box.w, box.h), (min(end, c), y), held)), None)
     return (
         None
         if x is None

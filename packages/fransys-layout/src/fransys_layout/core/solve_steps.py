@@ -12,12 +12,12 @@ from .score_wiring import bundles
 
 if TYPE_CHECKING:
     from .flow_values import FlowGraph
-    from .outputs import Marker, Placement
+    from .outputs import Marker, Placements
     from .values import Options, PlacementProblem
 
 
-def annotate(placement: Placement, markers: tuple[Marker, ...], problem: PlacementProblem, options: Options) -> Annotations:
-    """The frames, the markers and the anchors; the annexes are the router's, placed before its A* round (TAG-CORNERS)."""
+def annotate(placement: Placements, markers: tuple[Marker, ...], problem: PlacementProblem, options: Options) -> Annotations:
+    """The frames, the markers and the anchors; the annexes are the router's, placed before its A* round (LABEL-LADDER)."""
     anchored, _ = anchor_pages(placement, problem, options)
     return Annotations(markers=markers, anchored=anchored, outlines=placement.outlines)
 

@@ -12,7 +12,7 @@ if TYPE_CHECKING:  # jsonform resolves these names from the module, so no run-ti
 
     from .annex_values import AnnexBox
     from .flow_values import FlowGraph, Reach
-    from .values import XY, Box, Carrier, Finding, MarkerKind, Orientation, PagePlan, PinRef, PlacementProblem, Ref, RowTerm, Side, Size, WireKind
+    from .values import XY, Box, Carrier, Finding, Orientation, PagePlan, PinRef, PlacementProblem, Ref, RefKind, RowTerm, Side, Size, WireKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +114,7 @@ class PagePlacement:
 
 
 @dataclass(frozen=True, slots=True)
-class Placement:
+class Placements:
     """The placement of every page, with the findings the placer raised and the unit frames each page holds (R900)."""
 
     pages: tuple[PagePlacement, ...]
@@ -161,7 +161,7 @@ class Counts:
 
 
 @dataclass(frozen=True, slots=True)
-class Junction:
+class Dot:
     """One junction point on `page`, in G, and the net it joins."""
 
     net: str
@@ -181,9 +181,9 @@ class PageRoutes:
     wires: tuple[Wire, ...]
     demand: tuple[Demand, ...]
     counts: Counts
-    dots: tuple[Junction, ...]
+    dots: tuple[Dot, ...]
     labels: tuple[AnnexBox, ...]
-    """The page's annexes, placed after its fixed wires and before its A* round, in the order the problem gives them (TAG-CORNERS)."""
+    """The page's annexes, placed after its fixed wires and before its A* round, in the order the problem gives them (LABEL-LADDER)."""
     needs: tuple[Demand, ...]
     """The tracks the gap beside each label blocked at every candidate must hold for it: widen's first try, never a demand of a wire."""
     pieces: tuple[tuple[PinRef, ...], ...] = ()
@@ -195,7 +195,7 @@ class Refused:
     """A conductor no wire was drawn for; `ends` are its pins: two for a link or jog, one for a rise or a drop.
 
     A link of more than two ends names all of them. Each lost conductor is drawn as a reference at each
-    end (ROUTE-FALLBACK-REFERENCE).
+    end (REFERENCE-PAIR).
     """
 
     net: str
@@ -221,7 +221,7 @@ class Marker:
     """A reference at (x, y) on page, naming the far end.
 
     end is the pin the marker names: stage 4 fills it on the RefEnd, stage 8a copies it here.
-    ref is the cut of the Ref the marker belongs to (-1: none): the ends of one Ref, and no others,
+    ref is the id of the Ref the marker belongs to: the ends of one Ref, and no others,
     are one pair or star, even when a fan has several Refs of one kind (R550).
     also is the RefEnd's: the other pins whose conductors the marker ends (BUNDLE).
     far is the RefEnd's: the far pins of the conductors the marker names, a line each (R1581).
@@ -232,13 +232,13 @@ class Marker:
     """
 
     net: str
-    kind: MarkerKind
+    kind: RefKind
     page: int
     x: int
     y: int
     end: PinRef
     orient: Orientation = "R0"
-    ref: int = -1
+    ref: int = field(kw_only=True)
     also: tuple[PinRef, ...] = ()
     far: tuple[PinRef, ...] = ()
     stand: StandClass = StandClass.PIN
@@ -322,7 +322,7 @@ class CoreLayout:
 
     area: Size
     pages: tuple[PagePlan, ...]
-    placement: Placement
+    placement: Placements
     routes: Routes
     annotations: Annotations
     references: tuple[Ref, ...]
@@ -383,7 +383,7 @@ class SceneMarker:
     """A printed reference at (x, y) on page; box and pin name the symbol pin it stands at."""
 
     net: str
-    kind: MarkerKind
+    kind: RefKind
     page: int
     x: int
     y: int

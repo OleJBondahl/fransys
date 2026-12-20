@@ -16,6 +16,7 @@ from fransys_model.derive import (
     is_unit_owned_kind,
     listing_interface,
     listing_revision_text,
+    mpn_text,
     part_function_pins,
     part_records,
     record_key_text,
@@ -31,12 +32,12 @@ from fransys_model.derive.rows_baseline import BaselineUnit, Listing
 from fransys_model.kernel import Id, Model, make_id
 from fransys_model.vocab import Document, DocumentPreset
 from fransys_model.vocab.aspects import AspectNode
-from fransys_model.vocab.connectivity import Net
-from fransys_model.vocab.core import Function, Item, Port, Unit
-from fransys_model.vocab.enums import FunctionKind, PortBoundary, SubjectKind
+from fransys_model.vocab.connectivity import Node
+from fransys_model.vocab.core import Function, Item, Terminal, Unit
+from fransys_model.vocab.enums import FunctionKind, SubjectKind, TerminalBoundary
 from fransys_model.vocab.project import Project
 from fransys_model.vocab.tables import documents, parts
-from fransys_model.vocab.templates import FunctionTemplate, Part, PortTemplate
+from fransys_model.vocab.templates import FunctionTemplate, Part, TerminalTemplate
 
 CABINET = make_id(Unit, ("cabinet",))
 PANEL = make_id(Unit, ("panel",))
@@ -44,7 +45,7 @@ RAIL = make_id(Unit, ("rail",))
 OTHER = make_id(Unit, ("other",))
 CAB_ITEM = make_id(Item, ("cab_item",))
 CAB_FN = make_id(Function, ("cab_item", "cab_fn"))
-CAB_PORT = make_id(Port, ("cab_item", "cab_fn", "p1"))
+CAB_PORT = make_id(Terminal, ("cab_item", "cab_fn", "p1"))
 PANEL_ITEM = make_id(Item, ("panel_item",))
 RAIL_ITEM = make_id(Item, ("rail_item",))
 RAIL_FN = make_id(Function, ("rail_item", "rail_fn"))
@@ -56,7 +57,7 @@ RELAY_PART = make_id(Part, ("part-K",))
 CABINET_DOC = make_id(Document, ("docs", "cabinet"))
 PANEL_DOC = make_id(Document, ("docs", "panel"))
 OTHER_DOC = make_id(Document, ("docs", "other"))
-NET = make_id(Net, ("n_24v",))
+NET = make_id(Node, ("n_24v",))
 
 
 def _template(plant: Plant, name: str, kind: FunctionKind, pins: tuple[str, ...]) -> FunctionTemplate:
@@ -71,12 +72,12 @@ def _template(plant: Plant, name: str, kind: FunctionKind, pins: tuple[str, ...]
     plant.add(template)
     for pin in pins:
         plant.add(
-            PortTemplate(
-                id=make_id(PortTemplate, ("relay", name, pin)),
+            TerminalTemplate(
+                id=make_id(TerminalTemplate, ("relay", name, pin)),
                 key=("relay", name, pin),
                 function=template.id,
                 name=pin,
-                boundary=PortBoundary.GENERIC,
+                boundary=TerminalBoundary.GENERIC,
             )
         )
     return template
@@ -207,7 +208,7 @@ def test_subject_part_mpn_of_an_item_and_of_its_function(model: Model, subject, 
 
 def test_part_records_are_the_plants_parts(model: Model) -> None:
     """The two planted parts, by mpn."""
-    assert sorted(part.mpn for part in part_records(model)) == ["EXAMPLE-K", "EXAMPLE-P"]
+    assert sorted(mpn_text(part.mpn) for part in part_records(model)) == ["EXAMPLE-K", "EXAMPLE-P"]
     assert part_records(model) == tuple(parts(model).values())
 
 
@@ -227,7 +228,7 @@ def test_subject_kind_classifies_each_handle_by_its_id_kind() -> None:
     """`Id.kind` is the kind text; `subject_kind` and `is_unit_owned_kind` classify from it."""
     cases = [
         (make_id(Item, ("i",)), "item", SubjectKind.ITEM, True),
-        (make_id(Port, ("p",)), "port", SubjectKind.PORT, True),
+        (make_id(Terminal, ("p",)), "port", SubjectKind.PORT, True),
         (make_id(Function, ("f",)), "function", SubjectKind.FUNCTION, True),
         (make_id(Unit, ("u",)), "unit", SubjectKind.UNIT, True),
         (make_id(AspectNode, ("a",)), "aspect_node", SubjectKind.ASPECT_NODE, False),
@@ -262,3 +263,7 @@ def test_listing_interface_and_revision_text_of_a_listing() -> None:
     )
     assert listing_interface(listing) == "24 V DC"
     assert listing_revision_text(listing) == "2.10"
+
+
+def test_mpn_text_prints_a_missing_mpn_as_nothing() -> None:
+    assert (mpn_text(None), mpn_text("EXAMPLE-K")) == ("", "EXAMPLE-K")

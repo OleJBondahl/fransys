@@ -6,6 +6,7 @@ from derive_helpers import frozen_with_library
 from fransys_model.derive import page_title_forms, short_title
 from fransys_model.kernel import Draft, Origin, make_id
 from fransys_model.layout import DrawingSet, Page, PageGroup, PageRole
+from fransys_model.refdef import level_of
 from fransys_model.vocab import Aspect, AspectNode
 
 MODEL = frozen_with_library(Draft())
@@ -36,7 +37,14 @@ def test_the_short_form_prints_shared_leading_words_once(entries: tuple[str, ...
 
 def test_a_title_names_each_text_once_across_its_groups() -> None:
     nodes = tuple(
-        AspectNode(id=make_id(AspectNode, ("n", label)), key=("n", label), aspect=Aspect.FUNCTION, parent=None, label=label, description="Pump 1")
+        AspectNode(
+            id=make_id(AspectNode, ("n", label)),
+            key=("n", label),
+            aspect=Aspect.FUNCTION,
+            parent=None,
+            label=level_of(Aspect.FUNCTION, label),
+            description="Pump 1",
+        )
         for label in ("A", "B")
     )
     drawing_set = DrawingSet(id=make_id(DrawingSet, ("s",)), key=("s",), location=None, unit=None, number=1, produced_by="test")

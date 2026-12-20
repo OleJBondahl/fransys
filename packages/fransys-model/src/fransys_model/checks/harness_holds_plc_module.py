@@ -2,14 +2,13 @@
 
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.children import parent_item
 from fransys_model.derive.facts.item_predicates import is_plc_module
 from fransys_model.derive.facts.units import marked_harnesses
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import items
-lazy from fransys_model.kernel import Finding
+lazy from fransys_model.kernel import Finding, findings_sorted
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
@@ -32,4 +31,4 @@ def check_harness_holds_plc_module(model: Model) -> tuple[Finding, ...]:
         for item in items(model).values()
         if (parent := parent_item(model, item.id)) in marked and is_plc_module(model, item)
     ]
-    return ordered(found)
+    return findings_sorted(found)

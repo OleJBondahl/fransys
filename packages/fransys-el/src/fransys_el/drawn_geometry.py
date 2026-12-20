@@ -27,9 +27,9 @@ __all__ = ["crooked", "dot_on_marker", "dot_on_pin", "over_markers", "stray", "t
 XY = tuple[int, int]
 
 
-def crooked(part: PagePart) -> list[str]:
-    """One member per wire with a diagonal segment, named by its first point."""
-    return [f"wire at {w.points[0]}" for w in part.drawing.wires if any(a[0] != b[0] and a[1] != b[1] for a, b in pairwise(w.points))]
+def crooked(part: PagePart) -> list[DrawnWire]:
+    """The wires with a diagonal segment."""
+    return [w for w in part.drawing.wires if any(a[0] != b[0] and a[1] != b[1] for a, b in pairwise(w.points))]
 
 
 def stray(part: PagePart, page: Box) -> list[str]:
@@ -102,9 +102,18 @@ def _without_port_end(points: Sequence[XY], ports: Sequence[XY]) -> tuple[Sequen
     return kept, free
 
 
+def _leaves_into(points: Sequence[XY], box: Box, ports: Sequence[XY]) -> bool:
+    """A wire end at one of `ports` whose first unit step runs into the box's interior: the entry exemption does not cover it."""
+    for (px, py), (qx, qy) in ((points[0], points[1]), (points[-1], points[-2])):
+        sx, sy = px + (qx > px) - (qx < px), py + (qy > py) - (qy < py)
+        if any(own_end(q, (px, py)) for q in ports) and box.x < sx < box.x + box.w and box.y < sy < box.y + box.h:
+            return True
+    return False
+
+
 def _meets_box(points: Sequence[XY], box: Box, ports: Sequence[XY]) -> bool:
     kept, free = _without_port_end(points, ports)
-    return any(_in(p, box) for p in free) or _runs(kept, box, ports)
+    return any(_in(p, box) for p in free) or _runs(kept, box, ports) or _leaves_into(points, box, ports)
 
 
 def over_markers(part: PagePart, piece: Callable[[XY], object]) -> list[str]:

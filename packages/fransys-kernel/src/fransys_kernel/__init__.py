@@ -35,6 +35,7 @@ from .registry import (
     register_kind,
     register_namespaces,
     register_schema_version,
+    register_value_class,
 )
 from .unionfind import UnionFind
 from .values import Value, register_enum
@@ -98,6 +99,7 @@ __all__ = [
     "register_kind",
     "register_namespaces",
     "register_schema_version",
+    "register_value_class",
     "render_id",
     "require_origin",
     "to_data",

@@ -39,7 +39,7 @@ def _window(
     plan = PagePlan(0, unit, (RowPlan(tuple(cols), tuple(by_id)),), groups=())
     here = tuple(columns[c] for c in cols)
     attach = attachments(here, by_id)
-    pcs = placed_columns(plan, columns, attach, Faces(by_id, syms, options.card_edges[1]))
+    pcs = placed_columns(plan, columns, attach, Faces(by_id, syms, options.card_edges[1], options.flip_turn))
     return RowSpec(tuple(cols), tuple(blocks), pcs, syms, options, attach, {}, more_pins=lane_pins(here, by_id))
 
 

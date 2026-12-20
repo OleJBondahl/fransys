@@ -28,6 +28,7 @@ _EXPECTED_SURFACE_MODULES = (
     "fransys_author.surface",
     "fransys_author.surface.colours",
     "fransys_el",
+    "fransys_generic",
     "fransys_kernel",
     "fransys_kicad",
     "fransys_layout",
@@ -59,7 +60,7 @@ _EXPECTED_SURFACE_MODULES = (
 )
 
 
-def test_surface_modules_is_the_expected_28_entries():
+def test_surface_modules_is_the_expected_29_entries():
     """Every `packages/*` top-level module (`fransys_model` excepted), its nine named
     modules, `fransys.colours` and the author package's two surface modules:
     no more, no fewer.

@@ -13,7 +13,6 @@ from fransys_model.vocab.document import Document
 __all__ = [
     "FrameForm",
     "FrontPages",
-    "HarnessText",
     "HouseProfile",
     "ReferenceText",
     "RevisionForm",
@@ -28,13 +27,12 @@ __all__ = [
 
 @record(kind="layout.reference_text", singleton=True)
 class ReferenceText:
-    """The `[reference]` table: the signs of a printed reference, `p3:B2`, and a width sample."""
+    """The `[reference]` table: the signs of a printed reference, `p3:B2`."""
 
     id: Id[ReferenceText]
     key: AuthoringKey
     page_prefix: str
     cell_sep: str
-    width_sample: str
     ext: frozendict[str, Value] = frozendict()
 
 
@@ -71,16 +69,6 @@ class WireLabelText:
     key: AuthoringKey
     separator: str
     show_ends: bool
-    ext: frozendict[str, Value] = frozendict()
-
-
-@record(kind="layout.harness_text", singleton=True)
-class HarnessText:
-    """The `[harness]` table: the sign that opens a harness line's branch, `-W13.n`."""
-
-    id: Id[HarnessText]
-    key: AuthoringKey
-    branch_sep: str
     ext: frozendict[str, Value] = frozendict()
 
 
@@ -137,6 +125,10 @@ class HouseProfile:
 
     Penalties are unitless; `marker_padding` is the clearance, in `G`, between a cable
     drawing's text and its outline, on every edge (R1032: cables only).
+    `cable_end_row` and `cable_box_least` are in `G`: a cable drawing's end-box height (and the band under it)
+    and its cable box's least height (R5876); `overview_row_gap` and `overview_track_pitch` are in `G`: the gap between two
+    boxes of a diagram column and the pitch between two tracks of a channel; `page_pad` is in `G`: the clear space between a
+    diagram page's frame line and its ink.
     """
 
     id: Id[HouseProfile]
@@ -144,6 +136,11 @@ class HouseProfile:
     marker_padding: int
     route_turn_penalty: int
     route_crossing_penalty: int
+    cable_end_row: int
+    cable_box_least: int
+    overview_row_gap: int
+    overview_track_pitch: int
+    page_pad: int
     ext: frozendict[str, Value] = frozendict()
 
 

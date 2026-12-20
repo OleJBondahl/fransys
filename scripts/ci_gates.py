@@ -8,11 +8,12 @@ gate's; a failure never hides a later block of the same phase.
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 import tomllib
-from collections.abc import Callable, MutableMapping
+from collections.abc import Callable, Iterable, MutableMapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -99,11 +100,30 @@ def run_argv(argv: tuple[str, ...]) -> Block:
     return proc.returncode, output
 
 
+def step_name(argv: tuple[str, ...]) -> str:
+    """The one name of a gate step, from its argv: `check`, `lean_check-hard`, `cov-T0,T1,T2`; the wall line and the gate record key on it."""
+    words = [a for a in argv if a not in ("env", "uv", "run") and not Path(a).stem.startswith("python") and "=" not in a]
+    head = words[0] if words[0] == "just" else Path(words[0]).stem
+    rest = words[1:2] if head == "just" else [w for w in words[1:2] if not w.startswith("-")]
+    tiers = session_of(argv)
+    return "-".join([*(rest if head == "just" else [head, *rest]), *([tiers] if tiers else [])])
+
+
+def wall_times(text: str, names: Iterable[str]) -> dict[str, float]:
+    """Step name -> seconds of each wall line (`<name> <seconds>s`) in a gate log named in `names`; other `<word> <n.n>s` lines are no steps."""
+    return {m[1]: float(m[2]) for m in re.finditer(r"^(\S+) (\d+\.\d)s$", text, re.MULTILINE) if m[1] in set(names)}
+
+
+WALL: dict[tuple[str, ...], float] = {}
+
+
 def run_group(group: tuple[tuple[str, ...], ...]) -> list[Block]:
-    """Run one group's commands in order; stop the group at its first failure."""
+    """Run one group's commands in order, each step's wall seconds kept in `WALL`; stop the group at its first failure."""
     blocks: list[Block] = []
     for argv in group:
+        start = time.monotonic()
         blocks.append(run_argv(argv))
+        WALL[argv] = time.monotonic() - start
         if blocks[-1][0]:
             break
     return blocks
@@ -137,15 +157,23 @@ def runs_pytest(group: tuple[tuple[str, ...], ...]) -> bool:
 
 
 def pytest_workers(env: MutableMapping[str, str]) -> str:
-    """R2270: the workers `just cov` runs on, set from the load unless PYTEST_WORKERS is set; the one line that says why."""
+    """LOCAL-TEST-ADMISSION (R5315 (3)): the workers `just cov` runs on, set unless PYTEST_WORKERS is set; the one line that says why.
+
+    In the maintainers' checkout the free-PC reading that admits a slot sizes them (`run_local.py --admit-workers`: running slots' cores plus these
+    never pass the cores less the agent reserve); swap IO or too few free cores stops the run. Elsewhere there is no reading and the count is 6.
+    """
     if "PYTEST_WORKERS" in env:
         return f"pytest workers: {env['PYTEST_WORKERS']} (PYTEST_WORKERS set)"
-    if not hasattr(os, "getloadavg"):
+    if not (ROOT / "internal" / "internal.just").is_file():
         env["PYTEST_WORKERS"] = "6"
-        return "pytest workers: 6 (no load average on this platform)"
-    load = os.getloadavg()[0]
-    env["PYTEST_WORKERS"] = str(max(2, min(6, (os.cpu_count() or 1) - round(load))))
-    return f"pytest workers: {env['PYTEST_WORKERS']} (load {load:.1f})"
+        return "pytest workers: 6 (no free-PC reading outside the maintainers' checkout)"
+    code, out = run_argv((sys.executable, str(ROOT / "internal" / "scripts" / "run_local.py"), "--admit-workers"))
+    count, _, why = out.decode().strip().partition(" ")
+    if code:
+        sys.stdout.write(f"pytest not started: {why}; wait for the PC to free up, or set PYTEST_WORKERS\n")
+        raise SystemExit(code)
+    env["PYTEST_WORKERS"] = count
+    return f"pytest workers: {count} ({why})"
 
 
 def run_phase(groups: Groups) -> list[list[Block]]:
@@ -163,10 +191,11 @@ def run_all(groups: Groups | None = None) -> int:
     none: list[Block] = []
     code = 0
     for group in groups:
-        for returncode, output in next(results[runs_pytest(group)], none):
+        for argv, (returncode, output) in zip(group, next(results[runs_pytest(group)], none), strict=False):
             sys.stdout.flush()
             sys.stdout.buffer.write(output)
             sys.stdout.buffer.flush()
+            sys.stdout.write(f"{'' if output.endswith(b'\n') else '\n'}{step_name(argv)} {WALL[argv]:.1f}s\n")
             code = code or returncode
     if marker := tsr_marker():
         sys.stdout.write(marker + "\n")

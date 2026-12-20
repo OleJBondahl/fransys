@@ -22,7 +22,7 @@ def test_overload_relays_take_class_code_b():
     from fransys_model.vocab import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
-    codes = {p.mpn: p.class_code for p in parts(model).values() if "OVERLOAD" in p.mpn}
+    codes = {p.mpn: p.class_code for p in parts(model).values() if "OVERLOAD" in p.key[-1]}
     assert codes == {"DEMO-OVERLOAD-A2": "B", "DEMO-OVERLOAD-3P": "B"}
 
 
@@ -138,7 +138,7 @@ def test_two_loads_give_equal_drafts():
 
 
 def test_port_marking_loads_onto_the_port_template(tmp_path):
-    """model-0053: `ports[].marking` loads onto `PortTemplate.marking`, one case each --
+    """model-0053: `ports[].marking` loads onto `TerminalTemplate.marking`, one case each --
     an explicit marking, an explicit empty marking (no printed text) and no key at all."""
     from fransys_model.derive import port_templates
     from fransys_model.kernel import freeze
@@ -168,14 +168,14 @@ def test_port_marking_loads_onto_the_port_template(tmp_path):
 
 
 def test_port_marking_round_trips_from_the_part_file_to_an_instance(tmp_path):
-    """model-0053: a marking loaded from TOML survives `instantiate` onto the `Port`,
+    """model-0053: a marking loaded from TOML survives `instantiate` onto the `Terminal`,
     unchanged, for all three cases."""
     from fransys_author.instantiate import instantiate
 
     from fransys_model.derive import function_templates, internal_links, port_templates
     from fransys_model.kernel import freeze
     from fransys_model.vocab import PartBundle, parts
-    from fransys_model.vocab.core import Port
+    from fransys_model.vocab.core import Terminal
 
     (tmp_path / "library.toml").write_text('schema = 2\nname = "t"\nversion = "0.0.0"\ndescription = "d"\n')
     (tmp_path / "parts").mkdir()
@@ -205,13 +205,13 @@ def test_port_marking_round_trips_from_the_part_file_to_an_instance(tmp_path):
         internal_links=tuple(internal_links(model).values()),
     )
     records = instantiate(bundle, ("t", "instance"))
-    markings = {p.name: p.marking for p in records if isinstance(p, Port)}
+    markings = {p.name: p.marking for p in records if isinstance(p, Terminal)}
     assert markings == {"1": "X9", "2": "", "3": None}
 
 
 def test_connector_marking_loads_onto_the_connector_facet(tmp_path):
     """parts-0003: `[function.connector].marking` loads onto `ConnectorFacet.marking`, read like
-    `Port.marking`: no key loads `None` (the function's name), `""` stays `""` (no label)."""
+    `Terminal.marking`: no key loads `None` (the function's name), `""` stays `""` (no label)."""
     from fransys_model.derive import function_templates
     from fransys_model.kernel import freeze
     from fransys_model.vocab.facets.connector import ConnectorFacet
@@ -503,9 +503,9 @@ def test_demo_redundancy_module_takes_class_code_r():
     from fransys_model.vocab import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
-    codes = {p.mpn: p.class_code for p in parts(model).values() if p.mpn.startswith("DEMO-RED")}
+    codes = {p.mpn: p.class_code for p in parts(model).values() if p.key[-1].startswith("DEMO-RED")}
     assert codes == {"DEMO-RED-2IN": "R", "DEMO-RED-2IN-NET": "R"}
-    assert {p.class_code for p in parts(model).values() if p.mpn.startswith("DEMO-IO-")} == {"U"}
+    assert {p.class_code for p in parts(model).values() if p.key[-1].startswith("DEMO-IO-")} == {"U"}
 
 
 def test_demo_housings_name_the_parts_they_mate_with():
@@ -517,14 +517,14 @@ def test_demo_housings_name_the_parts_they_mate_with():
     from fransys_model.vocab.tables import facets_of
 
     model = freeze(fransys_parts.load_path(DEMO))
-    mpn_of = {p.id: p.mpn for p in parts(model).values()}
+    mpn_of = {p.id: p.key[-1] for p in parts(model).values()}
     template_mpn = {t.id: mpn_of[t.part] for t in function_templates(model).values()}
     mates = {template_mpn[f.subject]: f.mates for f in facets_of(model, ConnectorFacet).values() if template_mpn[f.subject].startswith("DEMO-HSG-")}
     assert mates == {
         "DEMO-HSG-4F": ("DEMO-HSG-4M", "DEMO-CONN-4P"),
         "DEMO-HSG-4M": ("DEMO-HSG-4F",),
     }
-    assert SCHEMA_VERSION == 42
+    assert SCHEMA_VERSION == 45
 
 
 def test_cable_product_cross_section_unknown_loads_as_none(tmp_path):

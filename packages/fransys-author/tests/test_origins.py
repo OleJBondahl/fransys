@@ -127,10 +127,10 @@ def test_net_origin_is_the_calling_line(parts):
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
     line = here() + 1
-    d.net("P24", t1.outer, t2.outer)
-    from fransys_model.vocab import Net
+    d.node("P24", t1.outer, t2.outer)
+    from fransys_model.vocab import Node
 
-    net = next(r for r in d.draft().records() if isinstance(r, Net))
+    net = next(r for r in d.draft().records() if isinstance(r, Node))
     _assert_at(d, net.id, line)
 
 

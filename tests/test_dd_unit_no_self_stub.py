@@ -14,7 +14,7 @@ from fransys_author.design import Design
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.kernel import Severity
 from fransys_model.layout import DrawingSet, LinkMarker, Page, StarKind, layout_of
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 _PROJECT: dict[str, Any] = {
     "title": "Unit without self stubs",
@@ -58,7 +58,7 @@ def _own_set_stubs(model) -> list[LinkMarker]:
 def _far_unit(model, marker: LinkMarker):
     """The unit of the item the stub names."""
     assert marker.far is not None
-    return items(model)[functions(model)[ports(model)[marker.far].function].item].unit
+    return items(model)[functions(model)[terminals(model)[marker.far].function].item].unit
 
 
 def test_no_stub_on_a_units_own_set_names_an_item_of_that_unit() -> None:

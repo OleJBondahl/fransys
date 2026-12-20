@@ -6,8 +6,8 @@ from fransys_model.refdef import Aspect
 from .aspects import AspectNode, Placement
 from .codes import FINDING_CODES
 from .colours import COLOUR_GRAMMAR, RESERVED_CODES
-from .connectivity import Conductor, Mate, Net, RailGroup
-from .core import Function, Item, Port, Unit, UnitRelease
+from .connectivity import Conductor, Mate, Node, RailGroup
+from .core import Function, Item, Terminal, Unit, UnitRelease
 from .designation_scheme import DESIGNATION_SCHEME, SCHEME
 from .document import Document
 from .enums import (
@@ -19,10 +19,10 @@ from .enums import (
     OperatedBy,
     PageKind,
     PartCategory,
-    PortBoundary,
     PowerKind,
     ProtectionType,
     SubjectKind,
+    TerminalBoundary,
 )
 from .facets import (
     AssignedDesignationFacet,
@@ -53,6 +53,7 @@ from .facets import (
     TerminalFacet,
     WireFacet,
     WireRowHint,
+    WiringTable,
 )
 from .finding_ref import ref
 from .instantiate import PartBundle
@@ -67,7 +68,7 @@ from .supply_system import Rail, SupplySystem, supply_rail_row
 from .tables import (
     Boundary,
     UnusedBoundary,
-    UnusedPort,
+    UnusedTerminal,
     aspect_nodes,
     boundaries,
     conductors,
@@ -75,18 +76,18 @@ from .tables import (
     facets_of,
     functions,
     items,
-    nets,
+    nodes,
     part_libraries,
     parts,
     placements,
-    ports,
     projects,
     revisions,
     supply_systems,
+    terminals,
     unit_releases,
     units,
 )
-from .templates import FunctionTemplate, InternalLink, Part, PartLibrary, PortTemplate
+from .templates import FunctionTemplate, InternalLink, Part, PartLibrary, TerminalTemplate
 from .wiring_rows import WiringRow
 
 # The kernel knows only `core`; the layers above name the rest, once, in this order. A
@@ -132,8 +133,8 @@ __all__ = [
     "InternalLink",
     "Item",
     "Mate",
-    "Net",
     "NetClass",
+    "Node",
     "OpenCoreFacet",
     "OperatedBy",
     "Operating",
@@ -149,9 +150,6 @@ __all__ = [
     "PlcBindingFacet",
     "PlcChannelFacet",
     "PlcRequestFacet",
-    "Port",
-    "PortBoundary",
-    "PortTemplate",
     "PowerKind",
     "Project",
     "ProtectionType",
@@ -166,14 +164,18 @@ __all__ = [
     "SubjectKind",
     "SupplyFacet",
     "SupplySystem",
+    "Terminal",
+    "TerminalBoundary",
     "TerminalFacet",
+    "TerminalTemplate",
     "Unit",
     "UnitRelease",
     "UnusedBoundary",
-    "UnusedPort",
+    "UnusedTerminal",
     "WireFacet",
     "WireRowHint",
     "WiringRow",
+    "WiringTable",
     "aspect_nodes",
     "boundaries",
     "conductors",
@@ -182,16 +184,16 @@ __all__ = [
     "functions",
     "identifier",
     "items",
-    "nets",
+    "nodes",
     "part_libraries",
     "parts",
     "placements",
-    "ports",
     "projects",
     "ref",
     "revisions",
     "supply_rail_row",
     "supply_systems",
+    "terminals",
     "unit_releases",
     "units",
 ]

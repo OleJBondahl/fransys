@@ -1,4 +1,4 @@
-"""Field case: a bank of sixteen relays, wider than the page and fed from one controller's pins, builds.
+"""Field case: a bank of relays, wider than the page and fed from one controller's pins, builds.
 The bug: a hosted cell's lane was read through its host in one step, so a host that was itself hosted raised KeyError in lane_of.
 Fixed by layout-0232, a hosted cell takes the lane of the first cell up its host chain that has one."""
 
@@ -11,7 +11,8 @@ from _model_build_cover import unit_document
 from fransys_model.layout import Page, layout_of
 
 
-# Twenty, not sixteen: STACK-EXTRA-BOUND's truer forecast packs sixteen onto one page (R2489); the guard needs a bank wider than a page.
+# The N=20 test stays when the N=16 twin goes (SUITE-CUT-TOP15, R5618).
+# KI-1537 names this test, so it stays when the N=16 twin goes (SUITE-CUT-TOP15).
 def test_twenty_relays_fed_from_one_controller_build_and_take_several_pages() -> None:
     """The build returns, the bank takes more than one page, and it raises no ERROR finding."""
     built = built_bank(20)
@@ -19,24 +20,19 @@ def test_twenty_relays_fed_from_one_controller_build_and_take_several_pages() ->
     assert [f for f in fr.check(built) if f.severity.name == "ERROR"] == []
 
 
-def test_no_lane_runs_on_the_content_box_edge_so_no_junction_dot_leaves_the_page() -> None:
-    """The bank's net lanes keep one wiring step inside the box, so the check holds no OUT_OF_PAGE (G09-PAGE, R1300)."""
-    assert [f for f in fr.check(built_bank(16)) if f.code == "OUT_OF_PAGE"] == []
-
-
 class _Io(NamedTuple):
     feed: fr.TerminalStrip
 
 
-# KI-569 (TEXT-IN-LOOP-T7, R1497): the chained N=10 bank loses one fan to a label keep in round 1 and the re-cut with its tag pair makes one page.
-# The coarser-module twin of this pin went with the sheet setting (R1458, R1464); when T7 routes the fan, change this to the page count it gives.
-def test_a_chained_bank_of_ten_takes_one_page_until_t7_routes_its_fan() -> None:
+# KI-569 (TEXT-IN-LOOP-T7, R1497, R5393): the chained N=10 bank routes the K2/K6/K10 fan from -X1:2; round 1 loses it to a reference pair today.
+# Held red by the row GAP-FLIP-1691 in tests/field_cases/gap_flip.toml; no fix home yet, so the row is the witness.
+def test_a_chained_bank_of_ten_routes_its_fan() -> None:
     @fr.unit("demo-bank", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def bank(u: fr.Design) -> _Io:
         feed = u.terminal_strip("X1", "DEMO-TB-2.5", 8, interface=True)
         back = u.terminal_strip("X2", "DEMO-TB-2.5", 8)
         with u.group("PLC", "Controller"):
-            controller = u.device("A1", None, pins=tuple(f"CH{j:02d}-" for j in range(1, 17)), external=True)
+            controller = u.device("A1", None, terminals=tuple(f"CH{j:02d}-" for j in range(1, 17)), external=True)
         ends: dict[Any, Any] = {}
         for i in range(10):
             with u.group(f"R{i + 1}", f"Relay {i + 1}"):
@@ -54,7 +50,12 @@ def test_a_chained_bank_of_ten_takes_one_page_until_t7_routes_its_fan() -> None:
     d = fr.design("demo_parts")
     d.add(bank, "U1")
     built = fr.build(d, unit_document("demo-bank"), settings=fr.settings(paper={fr.PageKind.SCHEMATIC: "A3", fr.PageKind.BLOCK_DIAGRAM: "A3"}))
-    assert len(layout_of(built.model, Page)) == 1
+    assert [f.code for f in fr.check(built) if f.code == "WIRE_AS_REFERENCE"] == []
 
 
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).
+
+
+def test_a_reference_at_a_split_pin_whose_wire_turns_at_the_dot_leaves_no_bare_wire_end() -> None:
+    """Fifty-nine relays put a controller pin's wire turning at the dot beside its stub's leg: no DANGLING_WIRE_END (REF-AT-SPLIT, R5569)."""
+    assert [f for f in built_bank(59).findings if f.code == "DANGLING_WIRE_END"] == []

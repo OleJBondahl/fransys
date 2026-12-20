@@ -2,10 +2,8 @@
 
 from typing import TYPE_CHECKING
 
-from current_plant import device, fuse, wire
 from plant import Plant
 from query_builders import make_channels
-from rating_plant import rail, supply
 
 from fransys_model.derive.facts.plc_wiring import (
     binding_wiring,
@@ -14,20 +12,17 @@ from fransys_model.derive.facts.plc_wiring import (
     request_functions,
 )
 from fransys_model.derive.facts.roles import function_channel, function_channels
-from fransys_model.elecdef import Current, Signal, Unit
+from fransys_model.elecdef import Signal
 from fransys_model.kernel import make_id
-from fransys_model.vocab import Operating, OperatingFacet
-from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcRequestFacet
 from fransys_model.vocab.tables import facets_of
-from fransys_model.vocab.templates import FunctionTemplate
 
 if TYPE_CHECKING:
-    from fransys_model.kernel import Id, Model
-    from fransys_model.vocab.core import Function, Port
+    from fransys_model.kernel import Id
+    from fransys_model.vocab.core import Function, Terminal
 
 
-def _request(plant: Plant, name: str) -> tuple[Id[Function], Id[Port]]:
+def _request(plant: Plant, name: str) -> tuple[Id[Function], Id[Terminal]]:
     function = plant.function(plant.item(name), "fn")
     key = (name, "request")
     plant.add(
@@ -82,23 +77,3 @@ def test_binding_wiring_names_the_request_wired_to_the_bound_channel() -> None:
     assert binding_wiring(model, binding) == (frozenset(), frozenset({other}))
     assert request not in binding_wiring(model, binding)[1]
     assert channel not in binding_wiring(model, binding)[0]
-
-
-def _dc_loop() -> Model:
-    plant = Plant()
-    supply(plant, "dc", {"DC+": rail("24"), "DC-": rail("0")}, current=Current.DC)
-    source = device(plant, "S", limit="186", kind=FunctionKind.SUPPLY, rails=[["DC+"], ["DC-"]])
-    protection = fuse(plant, "F", "2")
-    load = device(plant, "D", amps="3", kind=FunctionKind.LOAD, rails=[[], []])
-    wire(plant, source[0], protection[0])
-    wire(plant, protection[1], load[0])
-    wire(plant, load[1], source[1])
-    plant.add(
-        OperatingFacet(
-            id=make_id(OperatingFacet, ("Dn",)),
-            key=("Dn",),
-            subject=make_id(FunctionTemplate, ("D", "f")),
-            operating=Operating(capacity=Unit.AH("2.5")),
-        )
-    )
-    return plant.model()

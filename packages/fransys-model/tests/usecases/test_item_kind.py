@@ -3,7 +3,7 @@
 from cabinet import build_cabinet
 from harness_board import build_harness_board
 
-from fransys_model.derive import ItemKind, SignalKind, item_kind, printed_designation, signal_kind
+from fransys_model.derive import ItemKind, SignalKind, is_cable, item_kind, printed_designation, signal_kind
 from fransys_model.derive.facts.plc_wiring import is_digital_out
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Model, freeze, merge
@@ -16,10 +16,12 @@ def _model() -> Model:
 
 
 def _kinds() -> dict[str, set[ItemKind]]:
-    """The kinds of the items that print each designation: a harness and its own cable both print `-WH1`."""
+    """The kinds of the items that print each designation; an untagged cable is left out."""
     model = _model()
     found: dict[str, set[ItemKind]] = {}
-    for item in items(model):
+    for item, record in items(model).items():
+        if record.tag is None and is_cable(model, item):
+            continue  # the untagged harness cable prints nothing until the numbering pass
         found.setdefault(printed_designation(model, item), set()).add(item_kind(model, item))
     return found
 
@@ -29,17 +31,17 @@ def test_each_designation_reads_its_own_kind() -> None:
     kinds = _kinds()
     assert kinds["-X1"] == {ItemKind.STRIP}
     assert kinds["-W1"] == {ItemKind.CABLE}
-    assert kinds["-WH1"] == {ItemKind.HARNESS, ItemKind.CABLE}
+    assert kinds["-WH1"] == {ItemKind.HARNESS}
     assert kinds["-WH1-H1"] == {ItemKind.CONNECTOR}
     assert kinds["-JB1"] == {ItemKind.BOARD}
-    assert kinds["-A1-1"] == {ItemKind.PLC_MODULE}
+    assert kinds["-A11"] == {ItemKind.PLC_MODULE}
     assert kinds["-K1"] == {ItemKind.DEVICE}
 
 
 def test_every_kind_is_reached_and_a_terminal_is_a_terminal() -> None:
-    """Every kind; a strip's children are terminals."""
+    """Every kind but the tag-less junction (`test_junction.py`); a strip's children are terminals."""
     kinds = _kinds()
-    assert set().union(*kinds.values()) == set(ItemKind)
+    assert set().union(*kinds.values()) == set(ItemKind) - {ItemKind.JUNCTION}
     assert {k for name, ks in kinds.items() if ":" in name for k in ks} == {ItemKind.TERMINAL}
 
 

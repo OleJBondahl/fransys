@@ -30,7 +30,7 @@ from fransys_model.derive import (
     terminal_strips,
     wire_rows,
 )
-from fransys_model.derive.passes.numbering import number as number_pass
+from fransys_model.derive.passes.numbering import assign
 from fransys_model.kernel import Id, SchemaError, merge
 from fransys_model.vocab.tables import (
     aspect_nodes,
@@ -97,7 +97,7 @@ def _nested_strip_model():
     cable.core(1, terminals[1].inner, p9["2"])
     outer_cable = outer.cable("DEMO-CBL-4G1.5", name="wo", at=cab)
     outer_cable.core(1, p9["2"], motor["V"])
-    model, _findings = number_pass(freeze(merge(parts, d.draft())))
+    model, _findings = assign(freeze(merge(parts, d.draft())))
     return model, _unit_id(model, name="inner", prefix="pump1"), strip.id
 
 
@@ -137,8 +137,8 @@ def test_the_same_strip_read_without_a_unit_prints_every_end(nested):
 def test_a_nested_units_wire_list_holds_only_its_own_wire_with_both_ends_printed(nested):
     model, inner, _strip = nested
     (row,) = wire_rows(model, unit=inner)
-    assert (row.from_, row.to) == ("-X5:1", "-P1:1")
-    assert row.ends == "-X5:1 -P1:1"
+    assert (row.from_, row.to) == ("-P1:1", "-X5:1")  # lower designation first (OL-7)
+    assert row.ends == "-P1:1 -X5:1"
 
 
 def test_the_same_wire_list_read_without_a_unit_prints_every_wire_in_full(nested):
@@ -181,7 +181,7 @@ def test_unit_location_is_the_location_of_the_units_root_items(worked):
     for unit in (cabinet, board):
         location = unit_location(model, unit)
         assert location is not None
-        assert nodes[location].label == "C1"
+        assert nodes[location].label.text == "C1"
 
 
 def _flat_ends(rows):
@@ -204,7 +204,7 @@ def test_a_top_level_units_wire_list_reads_short_inside_and_leaves_out_a_wire_to
 def test_a_units_list_ignores_the_callers_context(nested):
     model, _inner, _strip = nested
     outer = _unit_id(model, name="outer", prefix="pump1")
-    field = next(node for node, record in aspect_nodes(model).items() if record.label == "FLD")
+    field = next(node for node, record in aspect_nodes(model).items() if record.label.text == "FLD")
     assert _flat_ends(wire_rows(model, unit=outer, context=field)) == _flat_ends(wire_rows(model, unit=outer))
     assert "-P9:1" in _flat_ends(wire_rows(model, unit=outer, context=field))
 
@@ -251,7 +251,7 @@ def _plc_model(*, nested_host):
     d.wiring(colour="BU", cross_section="0.5")(term_out.inner, kout["A1"])
     d.wiring(colour="BU", cross_section="0.5")(module.fn("do_2")["2"], term_out.outer)
     kout.fn("coil").plc("do", "OUT")
-    model, _ = number_pass(freeze(merge(parts, d.draft())))
+    model, _ = assign(freeze(merge(parts, d.draft())))
     model, _ = allocate_plc(model)
     unit = _unit_id(model, name="plcu" if nested_host else "cab", prefix="s")
     return model, unit

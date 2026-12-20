@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from fransys_render._cable_ink import Ink
+from fransys_render._cable_ink import CableSvg
 from fransys_render._cable_pen import Pen
 from fransys_render.cables import _end
 from fransys_render.sheet_check import _overflow
@@ -27,7 +27,7 @@ def test_a_blank_end_draws_no_box_label_or_cell() -> None:
         height=16,
         cells=(),
     )
-    ink = Ink(Pen(LIBRARY, module_mm=Decimal("2.5"), text_height_mm=Decimal("2.5"), pad_g=2, font_g=11))
+    ink = CableSvg(Pen(LIBRARY, module_mm=Decimal("2.5"), text_height_mm=Decimal("2.5"), pad_g=2, font_g=11, ink="black"))
     _end(ink, end)  # a blank end draws nothing
     assert ink.body() == ""
 

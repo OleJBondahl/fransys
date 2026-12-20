@@ -42,7 +42,7 @@ def test_the_break_throw_is_entered_the_same_way() -> None:
 def test_a_device_after_the_throw_keeps_the_common_as_the_entry() -> None:
     d, x6, _, k1 = _design()
     k2 = d.device("K2", "DEMO-RLY-2CO-24")
-    fr.series(k2.coil["A2"], d.device("G1", None, external=True, pins=("P",)).P, wire=(BK, 1.5))
+    fr.series(k2.coil["A2"], d.device("G1", None, external=True, terminals=("P",)).P, wire=(BK, 1.5))
     fr.series(x6[2], k1.co_1.make, k2.coil, wire=(BK, 1.5))
     assert _ends(d) == {
         frozenset((("X6", "2"), ("K1", "11"))),

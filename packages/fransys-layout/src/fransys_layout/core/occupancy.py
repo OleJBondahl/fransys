@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
-from .clearance import closed_cells
 from .net_keys import net_of_key
 
 if TYPE_CHECKING:
@@ -76,20 +75,21 @@ class Occupancy:
         for cell in cells:
             self.hard[cell] = self.hard.get(cell, frozenset()) | owners
 
-    def _cells(self, box: Box) -> list[XY]:
+    def _cells(self, box: Box, *, closed: bool = False) -> list[XY]:
+        """The grid cells of `box`; `closed` takes the far edges too, as `clearance` and el count (R535, layout-0395)."""
         s = self.step
-        return [(i, j) for i in range(box.x // s, -(-(box.x + box.w) // s)) for j in range(box.y // s, -(-(box.y + box.h) // s))]
+        ex, ey = box.x + box.w, box.y + box.h
+        end_i, end_j = (ex // s + 1, ey // s + 1) if closed else (-(-ex // s), -(-ey // s))
+        return [(i, j) for i in range(box.x // s, end_i) for j in range(box.y // s, end_j)]
 
     def mark_box(self, box: Box, owners: frozenset[str] = frozenset(), *, edge: Literal["open", "closed"] = "open") -> None:
         """Hard cells of the box; "closed" takes its far edges too, as `clearance` and el count (R535). A symbol in `owners` may enter them (R-A)."""
-        cells = [(i, j) for xs, ys in [closed_cells(box, self.step)] for i in xs for j in ys] if edge == "closed" else self._cells(box)
-        self._harden(cells, owners)
+        self._harden(self._cells(box, closed=edge == "closed"), owners)
 
     def mark_text(self, box: Box) -> None:
         """A standing label's interior: hard, and kept in `labelled` so an anchor run can be tested against labels alone (layout-0582)."""
-        cells = self._cells(box)
-        self._harden(cells, frozenset())
-        self.labelled.update(cells)
+        self._harden(self._cells(box, closed=True), frozenset())
+        self.labelled.update(self._cells(box))
 
     def admit(self, cell: XY, owner: str, net: str) -> None:
         """A wire of `net` that belongs to `owner` may enter the hard `cell` of its pin (R-A)."""
@@ -194,6 +194,10 @@ class Occupancy:
     def foreign(self, cell: XY, net: str) -> bool:
         """Another net's wire is in the cell: a path may cross it straight, never end or turn."""
         return any(o != net for o, _ in self.used.get(cell, ()))
+
+    def own(self, cell: XY, net: str) -> bool:
+        """The net's own wire is in the cell: a wire of it ends on its tree there, never along it."""
+        return any(o == net for o, _ in self.used.get(cell, ()))
 
     def crossing(self, cell: XY, axis: str, net: str) -> int:
         """The wires of other nets on the other axis in the cell."""

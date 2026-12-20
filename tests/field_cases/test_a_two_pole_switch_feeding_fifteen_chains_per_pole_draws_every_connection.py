@@ -3,19 +3,16 @@ v0.22.8: CND 28, DWE 4 at 15+15 and CND 9, DWE 1 at 20+10; the cut tied a bundle
 Rules BUNDLE-ARROW and BUNDLE-LANE-END, designer R1890, R1902, R1904."""
 
 from collections import Counter
-from contextlib import nullcontext
 from typing import NamedTuple
 
 import fransys as fr
 import pytest
-from _factory import folded
+from _factory import folded, salted
 from _model_build_cover import unit_document
 from fransys.colours import RD
 
-from fransys_model.kernel import id_namespace
-
 # KI-763 (closed): OUT_OF_PAGE, a row-end tag past the content box, showed at 13+13 and 14+14 on v0.22.9; it is 0 on every shape since.
-_CODES = ("CONNECTION_NOT_DRAWN", "DRAWING_SHORTS_NETS", "DANGLING_WIRE_END", "MARKER_UNPLACED", "REFERENCE_NOT_READABLE", "OUT_OF_PAGE")
+_CODES = ("CONNECTION_NOT_DRAWN", "DRAWING_SHORTS_NODES", "DANGLING_WIRE_END", "MARKER_UNPLACED", "REFERENCE_NOT_READABLE", "OUT_OF_PAGE")
 _CODES += ("INK_WITHOUT_CONDUCTOR",)  # KI-1528: a fan trunk joined X2 terminals no conductor joins
 _SHAPES = [
     (15, 15), (13, 13), (14, 14), (16, 16), (17, 17), (10, 20), (12, 18), (18, 12), (19, 11), (20, 10),
@@ -41,7 +38,7 @@ def _counts(first: int, second: int, salt: str) -> Counter[str]:
                     fr.series(strip[n], strip[n + 1], wire=fr.BUSBAR)
         return _Io(x1)
 
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         d = fr.design("demo_parts")
         d.add(fan, "U1", location=None)
         return Counter(f.code for f in fr.build(d, unit_document("fan")).findings if f.code in _CODES)

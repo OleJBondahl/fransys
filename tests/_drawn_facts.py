@@ -8,14 +8,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from _drawn_pages import drawn_pages
-from fransys_el import symbol_kit
-from fransys_el.drawn_subjects import drawn_subjects
+from fransys_el import drawn_subjects, symbol_kit
 
 from electrical_symbols import GENERIC_BOX_KEY, LIBRARY, box_marking_widths, generic_box
-from fransys_layout.geometry import Box as GeoBox
 from fransys_layout.symbols import library_symbol, symbol_shape, turned_view
 from fransys_model.derive import function_item, item_designation
 from fransys_model.layout import Page, layout_of
+lazy from fransys_layout.core.values import Box
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -155,20 +154,18 @@ def pin_turn(key: str, port: str, *, poles: int = 1, orient: Orientation = "R0")
     return turned_view(library_symbol(LIBRARY, key, poles), LIBRARY, orient, (port,)).pins[0]
 
 
-def _boxes(symbol) -> tuple[GeoBox, GeoBox]:
+def _boxes(symbol) -> tuple[Box, Box]:
     view = turned_view(symbol, LIBRARY, "R0")
-    body, keepout = (GeoBox(x=b.x, y=b.y, width=b.w, height=b.h) for b in (view.body, view.keepout))
-    return body, keepout
+    return view.body, view.keepout
 
 
-def symbol_boxes(key: str, *, poles: int = 1, orient: Orientation = "R0") -> tuple[GeoBox, GeoBox]:
+def symbol_boxes(key: str, *, poles: int = 1, orient: Orientation = "R0") -> tuple[Box, Box]:
     """The body and the keep-out of symbol `key` repeated `poles` times at `orient`, relative to its origin."""
     view = turned_view(library_symbol(LIBRARY, key, poles), LIBRARY, orient)
-    body, keepout = (GeoBox(x=b.x, y=b.y, width=b.w, height=b.h) for b in (view.body, view.keepout))
-    return body, keepout
+    return view.body, view.keepout
 
 
-def box_boxes(names: tuple[str, ...], sides: tuple[str, ...] = (), offsets: tuple[float, ...] = ()) -> tuple[GeoBox, GeoBox]:
+def box_boxes(names: tuple[str, ...], sides: tuple[str, ...] = (), offsets: tuple[float, ...] = ()) -> tuple[Box, Box]:
     """The body and the keep-out of the generic box with ports `names`, relative to its origin."""
     return _boxes(generic_box(names, sides, offsets, marking_widths=box_marking_widths(LIBRARY, [n.rsplit(".", 1)[-1] for n in names])))
 

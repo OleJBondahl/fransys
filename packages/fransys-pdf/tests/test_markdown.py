@@ -1,16 +1,21 @@
 """The cover/notes Markdown subset: parsing, escaping and Typst emission."""
 
+import pytest
+import typst
 from fransys_pdf._markdown import (
     BulletList,
     Heading,
     NumberedList,
     Paragraph,
     Run,
+    Table,
     Unsupported,
     parse,
-    to_typst,
     unsupported,
 )
+from fransys_pdf._markdown_typst import to_typst
+
+_RULE = "0.18mm"
 
 
 def test_heading_levels_one_to_three():
@@ -74,7 +79,7 @@ def test_markup_injection_is_never_interpreted():
         Paragraph(1, (Run("plain", "#let x = 1"),)),
         Paragraph(3, (Run("plain", "*not emphasis"),)),
     )
-    source = to_typst(elements)
+    source = to_typst(elements, rule=_RULE)
     assert '"#let x = 1"' in source
     assert '"*not emphasis"' in source
     assert "#let" not in source.replace('"#let x = 1"', "")
@@ -103,12 +108,48 @@ def test_unsupported_line_is_printed_verbatim_as_its_own_paragraph():
         Unsupported(3, "inline code", "`code`"),
         Paragraph(5, (Run("plain", "after"),)),
     )
-    source = to_typst(elements)
+    source = to_typst(elements, rule=_RULE)
     assert '"`code`"' in source
 
 
 def test_escaping_backslash_and_quote_in_a_text_literal():
     elements = parse('a "quote" and a \\backslash')
-    source = to_typst(elements)
+    source = to_typst(elements, rule=_RULE)
     assert '\\"quote\\"' in source
     assert "\\\\backslash" in source
+
+
+_TABLE = "| Item | Qty |\n| --- | :-: |\n| **bolt** | 4 |\n| a \\| b | *x* |"
+
+
+def test_a_pipe_table_is_one_table_element_with_runs_in_its_cells():
+    (table,) = parse(_TABLE)
+    assert isinstance(table, Table)
+    assert table.line == 1
+    assert table.header == ((Run("plain", "Item"),), (Run("plain", "Qty"),))
+    assert table.rows[0][0] == (Run("bold", "bolt"),)
+    assert table.rows[1] == ((Run("plain", "a | b"),), (Run("italic", "x"),))
+    assert unsupported((table,)) == ()
+
+
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize("table", [pytest.param(_TABLE, marks=pytest.mark.rule("NOTES-MARKDOWN"), id="NOTES-MARKDOWN")])
+def test_a_table_is_drawn_through_the_table_builder_and_compiles(table: str):
+    source = to_typst(parse(f"before\n\n{table}\n\nafter"), rule=_RULE)
+    assert "table(columns: (0pt, 1fr, 1fr)" in source
+    assert 'strong(text("bolt"))' in source
+    typst.compile(f"#set page(width: 100mm, height: auto)\n{source}\n".encode(), format="png")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "| a | b |\n| c | d |",  # no separator row
+        "| a | b |\n| --- | --- |\n| c |",  # ragged row
+        "| a | b |\n| --- | --- |\n| `c` | d |",  # an unsupported inline construct in a cell
+    ],
+)
+def test_a_malformed_table_stays_unsupported_one_finding_per_row(text: str):
+    found = unsupported(parse(text))
+    assert [u.construct for u in found] == ["table"] * len(text.splitlines())
+    assert [u.text for u in found] == text.splitlines()

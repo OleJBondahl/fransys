@@ -9,7 +9,7 @@ from fransys.colours import BU
 from fransys_model.derive import net_of, port_potential_rank, port_power_kind
 from fransys_model.layout import PowerSymbol, layout_of
 from fransys_model.vocab import PowerKind
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 _VALVE = ("X2", "terminal", "1")
 
@@ -21,8 +21,8 @@ def _build() -> fr.BuildResult:
     with d.group("G", "Group"):
         fuse = d.device("F1", "DEMO-FUSE-ABAT")
         lamp = d.device("P1", "DEMO-LAMP-24")
-        live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
-        zero = d.terminal_strip("X3", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=True)
+        live = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.L_PLUS)
+        zero = d.terminal_strip("X3", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         valve = d.terminal_strip("X2", "DEMO-TB-2.5", 1, description="valve supply")
         fr.series(live[1].outer, fuse["1"], wire=(BU, 0.5))
@@ -35,9 +35,9 @@ def _build() -> fr.BuildResult:
 
 def _port(model, who: str | tuple[str, ...], name: str):
     """The port `name` of the item tagged `who`, or keyed `who` when a terminal has no tag."""
-    (item,) = (i for i in items(model).values() if who in (i.tag, i.key))
+    (item,) = (i for i in items(model).values() if who in (i.tag and i.tag.text, i.key))
     fns = {f.id for f in functions(model).values() if f.item == item.id}
-    return next(p.id for p in ports(model).values() if p.function in fns and p.name == name)
+    return next(p.id for p in terminals(model).values() if p.function in fns and p.name == name)
 
 
 def test_the_strip_behind_the_fuse_ranks_as_the_rail() -> None:

@@ -42,6 +42,7 @@ SORT_METHODS = frozenset(["sort", "reverse", "nsmallest", "nlargest"])
 STR_METHODS = frozenset(dir(str)) - frozenset(dir(object))
 KEY_SUFFIXES = ("_key", "_order", "_rank", "_tie")
 ID_ATTRS = frozenset(["value", "function"])
+ID_FIELDS = frozenset(["id", "item", "cable", "conductor", "connector", "port", "via", "subject", "function"])
 Hit = tuple[str, int]
 
 
@@ -286,14 +287,33 @@ def _is_id_read(node: ast.AST) -> bool:
     return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "render_id"
 
 
+def _tails(body: ast.AST) -> Iterator[ast.expr]:
+    """The last element of each tuple in `body`, and a lambda's whole body when it is not a tuple."""
+    for node in ast.walk(body):
+        if isinstance(node, ast.Tuple) and node.elts:
+            yield node.elts[-1]
+    if isinstance(body, ast.Lambda) and not isinstance(body.body, ast.Tuple):
+        yield body.body
+
+
 def order_id_reads(tree: ast.AST, module: str) -> list[Hit]:
-    """A read of an Id in a key body of the home: `.id`, `render_id`, or a tuple tie by `.value`, `.function` or `[0]`."""
-    if not _is_order_module(module):
+    """An Id read in a sort key: the tail read from an Id field (`.item`, `.cable`, `.id`, ...) in fransys_model.
+
+    In the order home also `.id`, `render_id` and a tuple tie by `.value`, `.function` or `[0]`.
+    """
+    if module.split(".", maxsplit=1)[0] != MODEL:
         return []
+    home = _is_order_module(module)
     found: list[Hit] = []
     for body, ids, name in _key_bodies(tree):
-        found += [(name, n.lineno) for n in ast.walk(body) if isinstance(n, ast.Attribute | ast.Call) and _is_id_read(n)]
-        found += [(name, e.lineno) for e in _tuple_elements(body) if _is_id_tie(e, ids)]
+        if home:
+            found += [(name, n.lineno) for n in ast.walk(body) if isinstance(n, ast.Attribute | ast.Call) and _is_id_read(n)]
+            found += [(name, e.lineno) for e in _tuple_elements(body) if _is_id_tie(e, ids)]
+        found += [
+            (name, e.lineno)
+            for e in _tails(body)
+            if isinstance(e, ast.Attribute) and e.attr in ID_FIELDS and not (home and e.attr in ID_ATTRS | {"id"})
+        ]
     return found
 
 

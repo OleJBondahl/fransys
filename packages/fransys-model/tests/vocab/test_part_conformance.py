@@ -32,7 +32,7 @@ from fransys_model.kernel import (
     make_id,
     merge,
 )
-from fransys_model.vocab.core import Item, Port
+from fransys_model.vocab.core import Item, Terminal
 from fransys_model.vocab.enums import FunctionKind, PartCategory
 from fransys_model.vocab.tables import function_templates, parts
 lazy from fransys_model.vocab.instantiate import PartBundle
@@ -45,10 +45,6 @@ def _freeze(records: tuple[Record, ...]) -> Model:
     draft = Draft()
     draft.extend(records, origin=Origin(file="test_part_conformance.py", line=1, note="fixture"))
     return freeze(draft)
-
-
-def _relay(**kwargs: Any) -> tuple[Record, ...]:
-    return instantiate(relay_part_bundle(), _KEY, **kwargs)
 
 
 def _the[R](records: tuple[Record, ...], record_type: type[R], name: str) -> R:
@@ -113,7 +109,7 @@ def test_a_marking_that_differs_from_the_template_is_one_finding(marking: str | 
     """Editing a port's marking away from its template's is one finding naming `marking`."""
     bundle = _marked_bundle()
     records = instantiate(bundle, _KEY)
-    a1 = _the(records, Port, "A1")
+    a1 = _the(records, Terminal, "A1")
     (finding,) = _mismatches(_with(records, a1, dataclasses.replace(a1, marking=marking)), bundle)
     assert finding.severity is Severity.ERROR
     assert finding.subjects == _subjects(ITEM_ID, a1.id)

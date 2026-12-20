@@ -8,9 +8,9 @@ from fransys_parts import PartLibraryError
 from part_roots import part_root
 
 from fransys_model.derive import function_templates, port_templates
-from fransys_model.elecdef import ConductorMark, PinRole, Side
+from fransys_model.elecdef import ConductorMark, Side, TerminalRole
 from fransys_model.kernel import freeze
-from fransys_model.vocab import PortBoundary, PortTemplate, WiringRow, parts
+from fransys_model.vocab import TerminalBoundary, TerminalTemplate, WiringRow, parts
 
 DEMO = next(p for p in Path(__file__).resolve().parents if (p / "examples").is_dir()) / "examples" / "demo-parts" / "demo_parts"
 _HEAD = 'schema = 2\n\n[part]\nmpn = "X-1"\nmanufacturer = "Demo"\ndescription = "d"\ncategory = "generic"\nclass_code = "X"\n'
@@ -34,7 +34,7 @@ def _ports(model, function_kind):
     return {
         p.name: (p.side, p.conductor_mark)
         for p in model.tables["port_template"].values()
-        if isinstance(p, PortTemplate) and model.tables["function_template"][p.function].kind.value == function_kind
+        if isinstance(p, TerminalTemplate) and model.tables["function_template"][p.function].kind.value == function_kind
     }
 
 
@@ -107,24 +107,27 @@ def test_a_stated_conductor_wins_over_the_name(tmp_path):
 def test_a_part_stating_conductor_pe_loads_with_the_pe_mark(tmp_path):
     """R4762: PE is a conductor mark and a pin role; the part's stated `conductor` is read as the library names it."""
     body = _function("generic", '{ name = "E", role = "pe", conductor = "PE" }')
-    ports = {p.name: p for p in _model(tmp_path, body).tables["port_template"].values() if isinstance(p, PortTemplate)}
+    ports = {p.name: p for p in _model(tmp_path, body).tables["port_template"].values() if isinstance(p, TerminalTemplate)}
     assert ports["E"].conductor_mark is ConductorMark.PE
 
 
 _PE_PORTS = '{ name = "1", role = "internal" }, { name = "2", role = "external" }'
+_PE_LINK = 'links = [{ a = "1", b = "2", kind = "conductive" }]'
 
 
 def test_a_terminal_stating_potential_pe_gives_both_ports_pin_role_pe_and_keeps_its_boundary(tmp_path):
-    body = _function("terminal", _PE_PORTS).replace('kind = "terminal"', 'kind = "terminal"\npotential = "PE"')
-    ports = {p.name: p for p in _model(tmp_path, body).tables["port_template"].values() if isinstance(p, PortTemplate)}
+    body = _function("terminal", _PE_PORTS, _PE_LINK).replace('kind = "terminal"', 'kind = "terminal"\npotential = "PE"')
+    ports = {p.name: p for p in _model(tmp_path, body).tables["port_template"].values() if isinstance(p, TerminalTemplate)}
     assert {n: (p.boundary, p.pin_role) for n, p in ports.items()} == {
-        "1": (PortBoundary.INTERNAL, PinRole.PE),
-        "2": (PortBoundary.EXTERNAL, PinRole.PE),
+        "1": (TerminalBoundary.INTERNAL, TerminalRole.PE),
+        "2": (TerminalBoundary.EXTERNAL, TerminalRole.PE),
     }
 
 
 def test_a_terminal_without_potential_states_no_pin_role(tmp_path):
-    ports = (p for p in _model(tmp_path, _function("terminal", _PE_PORTS)).tables["port_template"].values() if isinstance(p, PortTemplate))
+    ports = (
+        p for p in _model(tmp_path, _function("terminal", _PE_PORTS, _PE_LINK)).tables["port_template"].values() if isinstance(p, TerminalTemplate)
+    )
     assert {p.pin_role for p in ports} == {None}
 
 
@@ -139,7 +142,7 @@ def test_a_device_port_with_role_pe_passes_lint(tmp_path):
 
 
 def test_a_bad_potential_word_is_refused(tmp_path):
-    body = _function("terminal", _PE_PORTS).replace('kind = "terminal"', 'kind = "terminal"\npotential = "N"')
+    body = _function("terminal", _PE_PORTS, _PE_LINK).replace('kind = "terminal"', 'kind = "terminal"\npotential = "N"')
     assert "ENUM_VALUE" in {f.code for f in fransys_parts.lint(part_root(tmp_path, _HEAD + body))}
 
 

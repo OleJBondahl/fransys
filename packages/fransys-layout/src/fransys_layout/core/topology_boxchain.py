@@ -5,8 +5,7 @@ end. A chain is two or more boxes whose hops form a path; each box has the hop p
 neighbours (N toward the previous box, S toward the next) and no other net but an attachment to
 a column. Its order is the run of a `Series` that holds its boxes (SERIES-PARALLEL SP3), else
 from the end whose natural key sorts first; a path that faces only the other way round starts at
-its other end. Any other shape keeps today's flow and gets a
-CHAIN_REFUSED finding that names its boxes and the reason.
+its other end. Any other shape keeps today's flow: its nets are ordinary nets.
 """
 
 from __future__ import annotations
@@ -18,10 +17,10 @@ from typing import TYPE_CHECKING
 from fransys_model.kernel import UnionFind, natural_key
 
 from .series_values import Series
+from .sides import DRIVE_SIDE, FEED_SIDE
 from .topology_boxtree import BoxChain, HopFacts, box_lane, pin_on, tree_column, tree_of
 from .topology_elements import NetEnd
 from .topology_fans import LaneDraft, attached_pin
-from .values import Finding
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -40,42 +39,35 @@ Hops = dict[Pair, list[str]]
 Runs = list[tuple[str, ...]]
 
 
-def box_chains(
-    ends: Ends, drawn: Mapping[str, Sym], options: Options, series: Sequence[Series] = ()
-) -> tuple[Ends, list[LaneDraft], tuple[Finding, ...]]:
-    """The ends without the hop nets, the lanes of each column of boxes, a finding per refusal.
+def box_chains(ends: Ends, drawn: Mapping[str, Sym], options: Options, series: Sequence[Series] = ()) -> tuple[Ends, list[LaneDraft]]:
+    """The ends without the hop nets, and the lanes of each column of boxes.
 
-    A column box's net to a column becomes a "chain" end; with box_columns off every box is a card.
+    A column box's net to a column becomes a "chain" end.
     `series` gives the order: a tree of exactly a component's boxes stands as its tree (SP4).
     """
-    hops = _hops(ends) if options.box_columns else {}
+    hops = _hops(ends)
     lanes: list[LaneDraft] = []
     boxes: set[str] = set()
     gone: set[str] = set()
-    notes: list[Finding] = []
     for comp in _components(hops):
         made = _column(comp, hops, (ends, drawn, options), series)
-        if isinstance(made, str):
-            names = ", ".join(sorted(comp, key=natural_key))
-            notes.append(Finding("CHAIN_REFUSED", f"{names}: {made}", None, min(comp, key=natural_key)))
-        else:
+        if made is not None:
             lanes += made[0]
             boxes |= set(comp)
             gone |= made[1]
-    return _without_hops(ends, boxes, gone), lanes, tuple(notes)
+    return _without_hops(ends, boxes, gone), lanes
 
 
-def _column(comp: Sequence[str], hops: Hops, given: Given, series: Sequence[Series]) -> Made | str:
-    """The lanes of the component's column and the hop nets they draw, else why it is none."""
+def _column(comp: Sequence[str], hops: Hops, given: Given, series: Sequence[Series]) -> Made | None:
+    """The lanes of the component's column and the hop nets they draw, or None when it is no column."""
     ends, drawn, _ = given
     tree = tree_of(comp, series)
     if tree is not None:
-        return _other_reason(comp, hops, ends) or tree_column(tree, _hop_facts(comp, hops, ends, drawn), given)
+        return None if _other_reason(comp, hops, ends) else tree_column(tree, _hop_facts(comp, hops, ends, drawn), given)
     runs = series_runs(series)
     faces = _hop_facts(comp, hops, ends, drawn).faces
-    reason = _refusal(comp, hops, (ends, runs), faces)
-    if reason is not None:
-        return reason
+    if _refused(comp, hops, (ends, runs), faces):
+        return None
     chain = _chain(_facing_path(comp, hops, runs, faces), hops, ends, drawn)
     return [box_lane(chain, ends)], {n for hop in chain.hops for n in hop}
 
@@ -165,30 +157,18 @@ def _path(comp: Sequence[str], hops: Hops, runs: Runs, start: str | None = None)
     return out
 
 
-def _refusal(comp: Sequence[str], hops: Hops, given: tuple[Ends, Runs], faces: AbstractSet[tuple[str, str]]) -> str | None:
-    """Why the component is no chain of boxes, or None when it is one."""
+def _refused(comp: Sequence[str], hops: Hops, given: tuple[Ends, Runs], faces: AbstractSet[tuple[str, str]]) -> bool:
+    """True when the component is no chain of boxes: three or more neighbours, a ring, a stray net or pins that do not face."""
     ends, runs = given
     near = _neighbours(comp, hops)
-    if any(len(v) > MAX_NEIGHBOURS for v in near.values()):
-        return "not one column: a box is joined to three or more boxes"
-    if all(len(v) == MAX_NEIGHBOURS for v in near.values()):
-        return "not one column: the boxes form a ring"
-    other = _other_reason(comp, hops, ends)
-    if other is not None:
-        return other
-    path = _facing_path(comp, hops, runs, faces)
-    for a, b in pairwise(path):
-        if (a, b) not in faces:
-            return f"not one column: the pins of {a} and {b} do not face (N up, S down)"
-    return None
+    if any(len(v) > MAX_NEIGHBOURS for v in near.values()) or all(len(v) == MAX_NEIGHBOURS for v in near.values()):
+        return True
+    return _other_reason(comp, hops, ends) or not _all_face(_facing_path(comp, hops, runs, faces), faces)
 
 
-def _other_reason(comp: Sequence[str], hops: Hops, ends: Ends) -> str | None:
-    """Why a box of the component is no column cell: it is wired by a net that is no hop."""
-    other = _other_net(comp, {n for a, b in hops if a in comp for n in hops[a, b]}, ends)
-    if other is None:
-        return None
-    return f"not one column: a box is also wired by net {other}, which is no column attachment"
+def _other_reason(comp: Sequence[str], hops: Hops, ends: Ends) -> bool:
+    """True when a box of the component is no column cell: it is wired by a net that is no hop."""
+    return _other_net(comp, {n for a, b in hops if a in comp for n in hops[a, b]}, ends) is not None
 
 
 def _other_net(comp: Sequence[str], own: AbstractSet[str], ends: Ends) -> str | None:
@@ -205,7 +185,7 @@ def _facing(a: str, b: str, hops: Hops, ends: Ends, drawn: Mapping[str, Sym]) ->
     key = _pair(a, b)
     side = {(s.id, p.id): p.side for s in (drawn[a], drawn[b]) for p in s.pins}
     pins = [e.pin for net in hops[key] for e in ends[net]]
-    return all(side[p.sym, p.pin] == ("S" if p.sym == a else "N") for p in pins)
+    return all(side[p.sym, p.pin] == (DRIVE_SIDE if p.sym == a else FEED_SIDE) for p in pins)
 
 
 def _chain(path: Sequence[str], hops: Hops, ends: Ends, drawn: Mapping[str, Sym]) -> BoxChain:

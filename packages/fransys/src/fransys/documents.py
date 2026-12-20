@@ -81,7 +81,7 @@ def document(
     beside it (absent: no notes page); `logo` is an optional SVG for the title block (missing
     raises); `notice` is the title block's IP notice
     text. Texts are stored in the record. `subject` is what `d.location(...)` returns, a
-    unit release name (`str`), a unit Scope or `d.add` result, a unit or location `Id`, or `None` (the `system` preset only);
+    unit release name (`str`), a unit Scope or `d.add` result, a unit or location `Id`, or `None` (the `system` preset, which also takes a unit);
     any other value raises `TypeError`. Key: the cover stem, preset and subject, so documents
     may share a cover path.
 

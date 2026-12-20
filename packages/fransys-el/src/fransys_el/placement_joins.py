@@ -12,7 +12,7 @@ from fransys_layout.symbols import library_symbol, ports_at_one_node, symbol_sha
 if TYPE_CHECKING:
     from electrical_symbols import Library
     from fransys_model.kernel import Id
-    from fransys_model.vocab import Port
+    from fransys_model.vocab import Terminal
 
     from .placement_kit import Pick, SymbolKit
 
@@ -24,9 +24,9 @@ def _groups(library: Library, pick: Pick) -> frozenset[frozenset[str]]:
     return frozenset() if is_generic_box(pick.key) else ports_at_one_node(symbol_shape(library_symbol(library, pick.key, pick.poles), library))
 
 
-def node_joins(kit: SymbolKit, library: Library) -> tuple[tuple[Id[Port], Id[Port]], ...]:
+def node_joins(kit: SymbolKit, library: Library) -> tuple[tuple[Id[Terminal], Id[Terminal]], ...]:
     """Each `(first, other)` port pair the kit maps onto pins of one node of one symbol: the ink joins them, whatever the model names."""
-    found: list[tuple[Id[Port], Id[Port]]] = []
+    found: list[tuple[Id[Terminal], Id[Terminal]]] = []
     for pick in kit.values():
         for group in _groups(library, pick):
             ports = [port for port, pin in pick.ports.items() if pin in group]

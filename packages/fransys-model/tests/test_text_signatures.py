@@ -13,10 +13,8 @@ TEXTS = DERIVE / "texts"
 # Flat legacy text modules (EL-8 Q2): a rewrite moves one into `texts/` and deletes its entry.
 LEGACY_FLAT = (
     "frame_position",
-    "line_text",
     "marker_text",
     "overview_text",
-    "page_destination",
     "plc_channel_text",
     "stub_text",
 )
@@ -26,11 +24,12 @@ LEGACY_FLAT_CEILING = 8
 VALUE_FORMATTERS = frozenset(
     {
         "core_text.core_text",
-        "core_text.cross_section_text",
         "core_text.join_words",
+        "core_text.marking_text",
+        "core_text.quantity_text",
     }
 )
-VALUE_FORMATTERS_CEILING = 3
+VALUE_FORMATTERS_CEILING = 4
 
 
 def _annotation_names(function: ast.FunctionDef) -> set[str]:

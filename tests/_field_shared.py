@@ -103,8 +103,8 @@ def pin_at(one: Placed, pin: str) -> Point:
     return int(one.x + turn.dx), int(one.y + turn.dy)
 
 
-def join(result: fr.BuildResult, start: Point, end: Point) -> list[Point]:
-    """The corners of the drawn wires from `start` to `end`: wires meet end to end or at a dot."""
+def assert_joined(result: fr.BuildResult, start: Point, end: Point) -> None:
+    """Assert drawn wires lead from `start` to `end`: wires meet end to end or at a dot."""
     wires = [list(w.points) for d in drawn_pages(result.model).values() for w in d.wires]
     dots = {p for w in wires for p in w}
     edges: dict[Point, set[Point]] = {}
@@ -121,12 +121,3 @@ def join(result: fr.BuildResult, start: Point, end: Point) -> list[Point]:
                 came[n] = here
                 queue.append(n)
     assert end in came, f"no drawn wires join {start} to {end}"
-    path = [end]
-    while path[-1] != start:
-        path.append(came[path[-1]])
-    path.reverse()
-    return [
-        p
-        for i, p in enumerate(path)
-        if i in (0, len(path) - 1) or not (path[i - 1][0] == p[0] == path[i + 1][0] or path[i - 1][1] == p[1] == path[i + 1][1])
-    ]

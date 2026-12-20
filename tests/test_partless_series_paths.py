@@ -14,7 +14,7 @@ def _design() -> SimpleNamespace:
     xa = d.terminal_strip("XA", "DEMO-TB-2.5")
     supply = d.ac_supply("A", "230", xa[1], xa[2], xa[3], names=("A_L1", "A_L2", "A_L3"))
     qa = d.device("QA", "DEMO-MCB-3P")
-    ext = d.device("E1", None, external=True, pins=("U", "V", "W"))
+    ext = d.device("E1", None, external=True, terminals=("U", "V", "W"))
     return SimpleNamespace(d=d, supply=supply, qa=qa, ext=ext)
 
 

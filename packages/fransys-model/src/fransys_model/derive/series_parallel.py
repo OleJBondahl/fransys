@@ -17,15 +17,15 @@ from fransys_model.derive.series_parallel_reduce import SINK, SOURCE, reduce_reg
 from fransys_model.derive.stands import power_identity, stands
 from fransys_model.layout import Side
 from fransys_model.vocab import PowerKind
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Port
+lazy from fransys_model.vocab.core import Terminal
 
 __all__ = ["series_parallel"]
 
 type End = tuple[str, Side]
-type Ends = Mapping[Id[Port], End]
-type Net = tuple[Id[Port], ...]
+type Ends = Mapping[Id[Terminal], End]
+type Node = tuple[Id[Terminal], ...]
 type Leg = tuple[str, int, int]
 type Raw = tuple[str, int | None, int | None]
 _HUB = 2  # a symbol wired by more pin groups than its two ends is a hub (SP1)
@@ -39,28 +39,28 @@ def series_parallel(model: Model, ends: Ends) -> SeriesParallel:
     S the output end, E and W neither. A net on a rail joins nothing. A symbol whose wired pins
     span more than two functions is a hub: it ends a region and is in none. An end on a rail, on
     no wire or on a hub, and a node no symbol enters or leaves, is the region's source or sink.
-    Rail ends of two potentials, or a rail end and one off a rail, are two nodes: such a region is a bridge, never a Parallel.
+    Rail ends of two potentials, or a rail end and one off a rail, are two nodes: such a region is a non-series-parallel region, never a Parallel.
     """
     nets = _wiring(model, ends)
     hubs = _hubs(model, ends, nets)
     regions: list[SeriesRow] = []
-    bridges: list[tuple[str, ...]] = []
+    non_series_parallel: list[tuple[str, ...]] = []
     node, stops = _nodes(ends, nets, hubs)
     rails = _rails_by_end(model, ends)
     for group in (part for found in _regions(_raw(node, stops), stops) for part in cut(found, stops) if len(part) > 1):
         legs = _legs(group, stops)
         part = None if _two_rails(rails, legs) else reduce_region([(u, v, leaf) for leaf, u, v in legs])
         if part is None:
-            bridges.append(tuple(leaf for leaf, _, _ in legs))
+            non_series_parallel.append(tuple(leaf for leaf, _, _ in legs))
         else:
             regions.append(part if isinstance(part, SeriesRow) else SeriesRow(parts=(part,)))
-    return SeriesParallel(regions=tuple(regions), bridges=tuple(bridges))
+    return SeriesParallel(regions=tuple(regions), non_series_parallel=tuple(non_series_parallel))
 
 
-def _wiring(model: Model, ends: Ends) -> list[Net]:
+def _wiring(model: Model, ends: Ends) -> list[Node]:
     """The drawn ports of each drawn net (no bridge joins) that joins two symbols or more; a net in `stands` is a rail."""
     rail = stands(model)
-    out: list[Net] = []
+    out: list[Node] = []
     for net in drawn_physical_nets(model):
         drawn = tuple(p for p in net.ports if p in ends)
         joins = len({ends[p][0] for p in drawn}) > 1
@@ -69,9 +69,9 @@ def _wiring(model: Model, ends: Ends) -> list[Net]:
     return out
 
 
-def _hubs(model: Model, ends: Ends, nets: Sequence[Net]) -> frozenset[str]:
+def _hubs(model: Model, ends: Ends, nets: Sequence[Node]) -> frozenset[str]:
     """The symbols whose wired ports belong to more than two functions."""
-    table = ports(model)
+    table = terminals(model)
     groups: dict[str, set[object]] = {}
     for net in nets:
         for port in net:
@@ -79,7 +79,7 @@ def _hubs(model: Model, ends: Ends, nets: Sequence[Net]) -> frozenset[str]:
     return frozenset(leaf for leaf, found in groups.items() if len(found) > _HUB)
 
 
-def _nodes(ends: Ends, nets: Sequence[Net], hubs: frozenset[str]) -> tuple[dict[End, int], set[int]]:
+def _nodes(ends: Ends, nets: Sequence[Node], hubs: frozenset[str]) -> tuple[dict[End, int], set[int]]:
     """Each wired end of a symbol that is no hub to its node, and the nodes that meet a hub."""
     parent: dict[End, End] = {}
     met: list[tuple[list[End], bool]] = []

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from .arrow_reserve import end_widths, leg_fit, leg_pins, leg_rows, leg_unit, reserve
 from .band import arrow_box, lane_offset, lane_rows
-from .clearance import Keep
+from .clearance import Keep, KeepKind
 from .cut_end_rooms import arrow_ends, arrow_leads, arrow_poles, cut_ends
 from .errors import CoreError
 from .flow_values import Reach
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from .values import Options, PinRef
 
 
-Key = tuple["PinRef", str]  # an arrow's (pin, kind)
+ArrowKey = tuple["PinRef", str]  # an arrow's (pin, kind)
 
 
 class Stand(NamedTuple):
@@ -43,7 +43,7 @@ class Stand(NamedTuple):
     limits: Limits | None = None  # the content box and the row band: a marker box leaves them never
     leads: tuple[frozenset[int], frozenset[int]] = (frozenset[int](), frozenset[int]())  # the poles whose lane carries the cut end's marker
     right: int = 0  # the far x an arrow's end may stand at with its marker inside the content box; 0 sets none (R1010)
-    keys: tuple[dict[int, Key], dict[int, Key]] = ({}, {})  # per end, each pole's arrow key
+    keys: tuple[dict[int, ArrowKey], dict[int, ArrowKey]] = ({}, {})  # per end, each pole's arrow key
     fits: tuple[dict[int, Options], dict[int, Options]] = ({}, {})  # per end, each pole's options sized for the lines its ledger end holds (R1598)
     drop: int = (
         0  # the x of the last placed leg drop of the trunk's right end: an arrow's lane end stands one pitch past it; 0 sets none (BUNDLE-LEGS)
@@ -58,7 +58,7 @@ def _hull(xs: Sequence[int]) -> tuple[int, int] | None:
     return (min(xs), max(xs)) if xs else None
 
 
-def _arrow_at(at: int, step: int, key: Key, stand: Stand) -> Box:
+def _arrow_at(at: int, step: int, key: ArrowKey, stand: Stand) -> Box:
     """The drawn box of the arrow with its near edge at `at` on the lane at `stand.y`, right of it for step +1, left for -1 (layout-0524)."""
     if stand.options is None:
         msg = "lane walk: Stand.options is unset; pass the options that draw the arrow"
@@ -66,7 +66,7 @@ def _arrow_at(at: int, step: int, key: Key, stand: Stand) -> Box:
     return arrow_box(stand.options, "E" if step > 0 else "W", at, stand.y, key)
 
 
-def _free(x: int, step: int, key: Key, stand: Stand, own: Collection[str]) -> tuple[int, bool] | None:
+def _free(x: int, step: int, key: ArrowKey, stand: Stand, own: Collection[str]) -> tuple[int, bool] | None:
     """`x` moved out (step -1 left, +1 right) along clear track to the next grid line where the arrow marker fits (R881, R906, R936, R1333).
 
     The answer is (x, blocked). The walk stops at the first foreign footprint or marker on the trunk's line: the end then stays at `x`, blocked.
@@ -84,7 +84,7 @@ def _free(x: int, step: int, key: Key, stand: Stand, own: Collection[str]) -> tu
     return None
 
 
-def _back(x: int, step: int, key: Key, stand: Stand, inner: int) -> int | None:
+def _back(x: int, step: int, key: ArrowKey, stand: Stand, inner: int) -> int | None:
     """The stand for an end `_free` found none for: the first clear grid step from `x` back toward the page, down to the hull end `inner` (R1488)."""
     g = stand.reach
     return next(
@@ -146,6 +146,7 @@ class LaneEnds(NamedTuple):
     stood: tuple[tuple[bool, bool], ...]
     reach: tuple[Reach, ...] = ()
     blocked: tuple[tuple[bool, bool], ...] = ()
+    arrows: tuple[Keep, ...] = ()  # the marker keeps of the arrows that stood: the next trunks keep clear of them (ONE-PLACEMENT-B1)
 
 
 def _standing(at: tuple[int, int], step: int, lane: Stand, own: Collection[str], inner: int) -> tuple[int, bool] | None:
@@ -194,13 +195,20 @@ def _lane_ends(
     owns = _owns(fan, taps)
     bare = _bare_ends(owns, fan, _hull([v for _, v in taps]), away, (arrows, stand))
     rows = lane_rows(bare)  # a lane's y has one home: the band row of its drawn lane (R1338 G1)
+    lys = [stand.y + lane_offset(rows[j], stand.reach) for j in range(len(bare))]
     walked = [
-        _walked((j, end, owns[j] or end), stand.y + lane_offset(rows[j], stand.reach), stand, mine)
-        if end and stand.keeps
-        else (end, (True, True), (False, False))
+        _walked((j, end, owns[j] or end), lys[j], stand, mine) if end and stand.keeps else (end, (True, True), (False, False))
         for j, end in enumerate(bare)
     ]
-    return LaneEnds(_levelled(tuple(w[0] for w in walked), stand), tuple(w[1] for w in walked), blocked=tuple(w[2] for w in walked))
+    ends = _levelled(tuple(w[0] for w in walked), stand)
+    stood = tuple(w[1] for w in walked)
+    drawn = (
+        Keep("", _arrow_at(e[s], 2 * s - 1, key, stand._replace(y=lys[j], options=stand.fits[s].get(j, stand.options))), KeepKind.MARKER, fan.id)
+        for j, e in enumerate(ends)
+        for s in (0, 1)
+        if e and stood[j][s] and (key := stand.keys[s].get(j))
+    )
+    return LaneEnds(ends, stood, blocked=tuple(w[2] for w in walked), arrows=tuple(drawn))
 
 
 def lane_reaches(args: tuple[Any, ...], base: LaneEnds) -> tuple[Reach, ...]:
@@ -275,7 +283,7 @@ def _marker_keeps(env: PageEnv, placed: Mapping[str, Placed]) -> Iterable[Keep]:
     """The keep of each marker the page hangs at a placed pin: a trunk-end marker walks clear of them too (KI-297)."""
     for (sym, pin, orient), hs in env.hangings.items():
         if (p := placed.get(sym)) is not None and p.orient == orient and (at := next((q for q in p.pin_xy if q.pin == pin), None)):
-            yield from (hanging_keep(h, (at.x, at.y), sym, None) for h in hs if KEEP_KIND[h.kind] == "marker")
+            yield from (hanging_keep(h, (at.x, at.y), sym, None) for h in hs if KEEP_KIND[h.kind] == KeepKind.MARKER)
 
 
 def stand_of(
@@ -291,9 +299,11 @@ def stand_of(
     """
     y, band = at
     cols = list(columns)
-    walls = (Keep("", Box(px, min(py, ty), 0, abs(py - ty)), "wire", fid) for fid, ty, ts in cols for _, px, py in ts if py is not None and py != ty)
+    walls = (
+        Keep("", Box(px, min(py, ty), 0, abs(py - ty)), KeepKind.WIRE, fid) for fid, ty, ts in cols for _, px, py in ts if py is not None and py != ty
+    )
     lines = (
-        Keep("", Box(h[0], ty, h[1] - h[0], 0), "wire", fid) for fid, ty, ts in cols if (h := _hull([px for _, px, _ in ts]))
+        Keep("", Box(h[0], ty, h[1] - h[0], 0), KeepKind.WIRE, fid) for fid, ty, ts in cols if (h := _hull([px for _, px, _ in ts]))
     )  # R1331: other fans' trunks
     right = env.problem.area.w - env.options.margin.w - reserve(1, env.options)
     return Stand(
@@ -331,7 +341,7 @@ def drawn_lane_ends(env: PageEnv, x: Mapping[str, int], fan: Fan, r: int, stand:
     return base._replace(reach=lane_reaches(args, base))
 
 
-def _keys(ends: Iterable[CutEnd], *, right: bool) -> dict[int, Key]:
+def _keys(ends: Iterable[CutEnd], *, right: bool) -> dict[int, ArrowKey]:
     """Per pole the (pin, kind) key of the arrow its lane ends at, at the left or the right end."""
     return {p: (pin, c.key[1]) for c in ends if c.right is right and (pin := c.key[0]) is not None for p in c.poles}
 

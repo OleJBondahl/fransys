@@ -17,7 +17,7 @@ from fransys_model.vocab.tables import items
 def _built() -> fr.BuildResult:
     d = fc_design("Rail", location="CAB", date="2026-10-19")
     cab = d.location("CAB", "Cabinet")
-    x10 = d.terminal_strip("X10", "DEMO-TB-2.5-TWIN", 2, bridged=True, rail=True)
+    x10 = d.terminal_strip("X10", "DEMO-TB-2.5-TWIN", 2, bridged=True, rail=fr.L_PLUS)
     with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         h1 = d.device("H1", "DEMO-LAMP-24")
@@ -34,7 +34,7 @@ def _built() -> fr.BuildResult:
 
 def test_no_rail_terminal_is_drawn_and_each_device_pin_draws_the_rail_symbol() -> None:
     model = _built().model
-    strip_items = {i.id for i in items(model).values() if i.tag == "X10"}
+    strip_items = {i.id for i in items(model).values() if i.tag is not None and i.tag.text == "X10"}
     rail = {i.id for i in items(model).values() if i.parent in strip_items}
     assert rail
     assert all(is_rail_terminal(model, i) for i in rail)
@@ -49,7 +49,7 @@ def test_no_rail_terminal_is_drawn_and_each_device_pin_draws_the_rail_symbol() -
 
 def test_the_lists_keep_the_terminals_and_the_wires() -> None:
     model = _built().model
-    (strip,) = (i.id for i in items(model).values() if i.tag == "X10")
+    (strip,) = (i.id for i in items(model).values() if i.tag is not None and i.tag.text == "X10")
     assert len(terminal_rows(model, strip)) == 2
     # three feed wires plus the two lamp returns to T1:-: 3 became 5
     assert len(wire_rows(model)) == 5

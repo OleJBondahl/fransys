@@ -1,10 +1,11 @@
-"""Where conductors and mates leave a unit: their ends, the units they cross, the owners.
+"""Where conductors leave a unit: their ends, the units they cross, the owners.
 
 A crossing here is subtree arithmetic on `Item.unit`: an end on an item inside a unit's subtree
 whose other item is outside it. That is not `units.crosses_unit` (different `Item.unit`).
 """
 
 from fransys_model.derive.facts.unit_index import item_unit, unit_index
+from fransys_model.derive.facts.unit_reach import unused_functions
 from fransys_model.derive.facts.units import standalone
 from fransys_model.derive.facts.units import units as unit_ids
 from fransys_model.elecdef import Gender
@@ -14,10 +15,8 @@ from fransys_model.vocab.tables import (
     conductors,
     facets_of,
     functions,
-    mates,
-    ports,
+    terminals,
     units,
-    unused_boundaries,
 )
 lazy from fransys_model.vocab.core import Function, Item, Unit
 lazy from fransys_model.vocab.units import UnusedBoundary
@@ -27,13 +26,10 @@ _GENDERED = frozenset({Gender.MALE, Gender.FEMALE})
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def ends(model: Model) -> tuple[tuple[Id[Function], Id[Item], Id[Item], Id[object]], ...]:
-    """Each conductor's then each mate's two ends as (function, its item, other item, record)."""
-    all_functions, all_ports = functions(model), ports(model)
+    """Each conductor's two ends as (function, its item, other item, record)."""
+    all_functions, all_ports = functions(model), terminals(model)
     found: list[tuple[Id[Function], Id[Item], Id[Item], Id[object]]] = []
-    for record, fn_a, fn_b in (
-        *((c.id, all_ports[c.a].function, all_ports[c.b].function) for c in conductors(model).values()),
-        *((m.id, m.a, m.b) for m in mates(model).values()),
-    ):
+    for record, fn_a, fn_b in ((c.id, all_ports[c.a].function, all_ports[c.b].function) for c in conductors(model).values()):
         item_a, item_b = all_functions[fn_a].item, all_functions[fn_b].item
         found += [(fn_a, item_a, item_b, record), (fn_b, item_b, item_a, record)]
     return tuple(found)
@@ -61,7 +57,7 @@ def crossed_units(model: Model, item: Id[Item], other: Id[Item]) -> tuple[Id[Uni
 
 
 def crosses_out_of(model: Model, unit: Id[Unit], function: Id[Function]) -> bool:
-    """Whether a conductor or mate end on `function` leaves `unit`; declared `Net`s do not count."""
+    """Whether a conductor or mate end on `function` leaves `unit`; declared `Node`s do not count."""
     subtree = unit_index(model).subtree_of[unit]
     return any(end_crosses(model, subtree, item, other) for item, other in _item_pairs(model).get(function, ()))
 
@@ -95,14 +91,14 @@ def carried_unit(model: Model, unused: UnusedBoundary) -> Id[Unit] | None:
 @digest_cached(DIGEST_CACHE_SIZE)
 def open_boundaries(model: Model) -> tuple[tuple[Id[Unit], Id[Function]], ...]:
     """The (unit, boundary function) pairs joined across by nothing and not declared unused."""
-    unused_functions = {unused.function for unused in unused_boundaries(model).values()}
+    declared = unused_functions(model)
     boundary_of = unit_index(model).boundary_of
     return tuple(
         (unit, function)
         for unit in unit_ids(model)
         if not standalone(model, unit)
         for function in boundary_of[unit]
-        if not (crosses_out_of(model, unit, function) or function in unused_functions)
+        if not (crosses_out_of(model, unit, function) or function in declared)
         if not offered_up(model, unit, function)
     )
 

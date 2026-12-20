@@ -10,7 +10,7 @@ from _drawn_pages import drawn_pages
 from _model_build_cover import unit_document
 from fransys.colours import BK, RD
 
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 
 def _model(*, hide: bool = False):
@@ -36,12 +36,12 @@ def _model(*, hide: bool = False):
 
 
 def _ports_drawn(*, hide: bool) -> dict[str, set[str]]:
-    """Each module's drawn port names, over all drawn symbols."""
+    """Each module's drawn pins, as their printed designations (never a box's internal port ids)."""
     model = _model(hide=hide)
-    by_id = {p.id.value: p.id for p in ports(model).values()}
+    by_id = {p.id.value: p.id for p in terminals(model).values()}
     drawn: dict[str, set[str]] = {}
     for one in symbol_subjects(model):
-        names = set(one.sides) if one.sides else {fr.derive.port_designation(model, by_id[port]) for port in one.ports}
+        names = {fr.derive.port_designation(model, by_id[port]) for port in one.ports}
         drawn.setdefault(one.tag, set()).update(names)
     return drawn
 

@@ -18,8 +18,8 @@ from fransys_model.derive import documents, port_designation, scope_path
 from fransys_model.derive.order import in_place_order, natural_key
 from fransys_model.kernel import make_id
 from fransys_model.vocab import DocumentPreset
-from fransys_model.vocab.enums import FunctionKind, PortBoundary
-from fransys_model.vocab.templates import FunctionTemplate, PortTemplate
+from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
+from fransys_model.vocab.templates import FunctionTemplate, TerminalTemplate
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -85,12 +85,12 @@ def _designation_scheme():
     plant.add(template)
     named = {}
     for name, connector in (("a", "j1"), ("b", "j2")):
-        port_template = PortTemplate(
-            id=make_id(PortTemplate, ("q", name)),
+        port_template = TerminalTemplate(
+            id=make_id(TerminalTemplate, ("q", name)),
             key=("q", name),
             function=template.id,
             name=name,
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
             connector=make_id(FunctionTemplate, ("u", connector, "template")),
             connector_pin="P01",
         )
@@ -116,13 +116,14 @@ def _pages(spelling):
     box = Box(-20, -20, 40, 40)
     pins = (Pin("e", "E", 20, 0, 0),)
     syms = tuple(
-        Sym(spelling[i], "G", "", {"": Size(16, 8)}, pins, (("e",),), views=views_of(box, box, box, pins, ("R0",)), item=items[i]) for i in _IDS
+        Sym(spelling[i], "G", "", {"": Size(16, 8)}, pins, (("e",),), views=views_of(box, box, box, pins, ("R0",)), item=items[i], rank=0)
+        for i in _IDS
     )
     refs = tuple(PinRef(spelling[i], "e") for i in ("A 1", "B 1", "B 2"))
     prob = PlacementProblem(Size(150, 200), syms, (Net("n", refs),), Facts(far_ends=()), Hints())
     opts = core_options(marker_boxes=plain_boxes(marker_views(Box(0, -8, 48, 16))))
     flow = build_flow(prob, opts)
-    result = cut_pages(order_blocks(assign_blocks(flow, prob, opts), flow, opts), flow, prob, opts)
+    result = cut_pages(order_blocks(assign_blocks(flow, prob, opts), flow, opts, prob.symbols, ("row_group", "net")), flow, prob, opts)
     back = {new: old for old, new in spelling.items()}
     return {frozenset(back[c.removeprefix("c:").split("#")[0]] for r in p.rows for c in r.columns) for p in result.spec.pages}
 

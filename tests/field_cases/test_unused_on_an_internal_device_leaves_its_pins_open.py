@@ -1,10 +1,11 @@
 """Field case UNUSED-ACCESSORY (A): a unit holds a board with a fuse-holder part whose pins the unit leaves open on purpose.
-The bug: `unused=` found nothing to declare in a unit that is no boundary, so the build raised an INFO UNCONNECTED_PIN per pin.
+The bug: `unused=` found nothing to declare in a unit that is no boundary, so the build raised an INFO UNCONNECTED_TERMINAL per pin.
 Fixed by author-0066 (designer ruling 18), `unused=` on any device declares those pins open on purpose."""
 
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
+import pytest
 from _expected_codes import expect_codes
 
 if TYPE_CHECKING:
@@ -38,9 +39,9 @@ def _codes(result: Any) -> list[str]:
 
 def test_the_open_pins_of_an_internal_device_are_declared_quiet() -> None:
     result = _sense(unused=False, wired=False)
-    assert _codes(result).count("UNCONNECTED_PIN") == 2  # the control: both pins fire
+    assert _codes(result).count("UNCONNECTED_TERMINAL") == 2  # the control: both pins fire
     quiet = _sense(unused=True, wired=False)
-    assert "UNCONNECTED_PIN" not in _codes(quiet)
+    assert "UNCONNECTED_TERMINAL" not in _codes(quiet)
     assert len(fr.derive.boundaries(quiet.model)) == 0  # the device is no boundary field
 
 
@@ -70,3 +71,30 @@ def _lone_lamp(cover: Path, *, unused: bool) -> Any:
 def test_an_unused_device_left_unwired_is_no_function_not_wired(tmp_path: Path) -> None:
     assert "FUNCTION_NOT_WIRED" in _codes(_lone_lamp(tmp_path / "a.md", unused=False))  # the control: undeclared, it warns
     assert "FUNCTION_NOT_WIRED" not in _codes(_lone_lamp(tmp_path / "b.md", unused=True))
+
+
+def _hiding_child(cover: Path, *, nested: bool) -> Any:
+    @fr.unit("demo-hide", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
+    def unit(u: Any) -> _Io:
+        u.layout.profile(hide_unused_pins=True)
+        h2, h3 = u.device("H2", "DEMO-LAMP-24"), u.device("H3", "DEMO-LAMP-24")
+        fr.series(h2["1"], h3["1"], wire=("RD", 50))
+        fr.series(h2["2"], h3["2"], wire=("BU", 50))
+        u.device("H1", "DEMO-LAMP-24")  # unwired, not unused=, no boundary: it warns whatever hides it
+        return _Io()
+
+    @fr.unit("demo-box", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
+    def box(u: Any) -> _Io:
+        u.add(unit, "C")
+        return _Io()
+
+    d = fr.design("demo_parts", location="C1")
+    d.location("C1", "Cabinet")
+    d.add(box if nested else unit, "U1")
+    cover.write_text("# Cabinet\n", encoding="utf-8")
+    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-hide", cover=cover))
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_hide_unused_pins_does_not_silence_function_not_wired(tmp_path: Path, *, nested: bool) -> None:
+    assert "FUNCTION_NOT_WIRED" in _codes(_hiding_child(tmp_path / "c.md", nested=nested))

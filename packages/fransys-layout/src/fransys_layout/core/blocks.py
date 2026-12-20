@@ -2,7 +2,7 @@
 
 A card is a box with the columns on its pins, a fan the free columns of one trunk, a column
 stands alone. Two edges (E4) split a box's pins by halves; the columns a half cannot hold leave
-the card as free blocks (CARD_OVERFULL). Every width is `row_width` of `one_row`.
+the card as free blocks (CARD_OVERFULL). A fan or column block's width is `cut_measured.block_widths`.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from fransys_model.kernel import NaturalKey, natural_key
 from .arrow_reserve import reserve_x
 from .blocks_card import CardEdges, card_edges, overfull
 from .blocks_check import box_findings
-from .blocks_hints import apply_hints
+from .blocks_hints import apply_hints, spilled_first
 from .blocks_members import (
     Env,
     attached_boxes,
@@ -27,8 +27,6 @@ from .blocks_members import (
     members,
 )
 from .flow_values import BlockList
-from .pack_row import row_width
-from .rowspec import one_row
 from .values import Size
 
 if TYPE_CHECKING:
@@ -71,9 +69,8 @@ def assign_blocks(
 
 
 def _sized(block: Block, env: Env) -> Block:
-    """The block with width_est from the row's own packing and its height_est."""
-    row = one_row(block.columns, (block,), env.flow, env.problem, env.options)
-    return replace(block, width_est=row_width(row), height_est=height_est(block, env))
+    """The block with its height_est."""
+    return replace(block, height_est=height_est(block, env))
 
 
 def _notes(
@@ -109,7 +106,7 @@ def _unit_list(unit: str, blocks: Sequence[Block], notes: Sequence[Finding], env
     The spilled columns stand after the cards and the first starts a page (PAGE-CUT).
     """
     rank = env.rank
-    ranks = {s.id: s.rank for s in env.problem.symbols if s.rank is not None}
+    ranks = {s.id: s.rank for s in env.problem.symbols}
     ordered = sorted(blocks, key=lambda b: (rank.get(b.group or "", len(rank)), *_tie(b, ranks)))
     out = _spilled_last(apply_hints(ordered, env.problem.hints, env), spill)
     return BlockList(unit, tuple(out), tuple(notes))
@@ -127,4 +124,4 @@ def _spilled_last(blocks: Sequence[Block], spill: Sequence[str]) -> list[Block]:
     """The blocks of spilled columns moved behind the rest, the first of them breaking the page."""
     gone = [b for b in blocks if set(b.columns) & set(spill)]
     kept = [b for b in blocks if b not in gone]
-    return [*kept, *(replace(b, forced_break_before=i == 0) for i, b in enumerate(gone))]
+    return [*kept, *spilled_first(gone)]

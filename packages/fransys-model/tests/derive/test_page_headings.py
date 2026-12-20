@@ -34,7 +34,7 @@ def test_the_printed_words_are_pinned():
         "WIRE_LABEL_LIST": "Wire label list",
         "DESIGNATION_LIST": "Designation list",
         "CABLE_LIST": "Cable list",
-        "BOM": "BOM",
+        "PARTS_LIST": "Parts list",
     }
     assert {p.name: words for p, words in derive.preset_headings(MODEL).items()} == {
         "CABINET_SCHEMATIC": "Cabinet schematic",

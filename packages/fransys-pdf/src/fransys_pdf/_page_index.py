@@ -27,7 +27,8 @@ def page_index_page(doc: Doc, headers: tuple[str, str], *, share_pct: float, gut
     titles = sheet_of(sheets, SheetKey(record.id, PageKind.PAGE_INDEX, 0)).index_titles
     cells = ["table.header(" + ", ".join(f"strong(text({literal(c)}))" for c in headers) + ")"]
     for row, title in zip(rows, titles, strict=True):
-        shown = (f"text({literal(title)})", f"text({literal(str(row.page))})")
+        number = literal(str(row.page)) if row.page is not None else f"[#context str(locate(<{row.destination}>).page())]"
+        shown = (f"text({literal(title)})", f"text({number})")
         cells.extend(f"link(<{row.destination}>, {cell})" for cell in shown)
     table = f"#table(columns: (1fr, auto), stroke: {rule_of(model)}, " + ", ".join(cells) + ")"
     return flow_columns([table], share_pct=share_pct, gutter_pct=gutter_pct)

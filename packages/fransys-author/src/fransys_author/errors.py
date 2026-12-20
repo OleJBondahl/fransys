@@ -10,3 +10,7 @@ class AuthorError(Exception):
 
 class AuthorAttributeError(AuthorError, AttributeError):
     """A name a device or function lacks, as an error `hasattr` and `getattr` defaults read."""
+
+
+class AuthorTypeError(AuthorError, TypeError):
+    """An argument of the wrong type, such as `rail=True`, as the `TypeError` Python callers expect."""

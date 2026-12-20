@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from .flow_values import Column, FlowGraph
     from .sym_values import Sym
-    from .values import BoxSpec, Options, PlacementProblem
+    from .values import Options, PlacementProblem
 
 PinEdges = tuple[tuple[str, str], ...]
 
@@ -56,7 +56,6 @@ class _Trial:
             None,
             None,
             0,
-            0,
             keep_whole=True,
             forced_break_before=False,
             seat="none",
@@ -71,9 +70,9 @@ def box_pin(column: Column) -> str | None:
     return ends[0].pin.pin if ends else None
 
 
-def pin_order(cols: Sequence[str], columns: Mapping[str, Column], spec: BoxSpec) -> list[str]:
+def pin_order(cols: Sequence[str], columns: Mapping[str, Column], pins: Sequence[str]) -> list[str]:
     """The columns in the box's marking order of their pins; a pin off the list sorts last."""
-    rank = {p: i for i, p in enumerate(spec.order)}
+    rank = {p: i for i, p in enumerate(pins)}
     return sorted(cols, key=lambda c: (rank.get(box_pin(columns[c]) or "", len(rank)), natural_key(c)))
 
 
@@ -90,7 +89,7 @@ def card_edges(
     if spec is None:
         return CardEdges((), ())
     columns = {c.id: c for c in flow.columns}
-    cols = pin_order(attached, columns, spec)
+    cols = pin_order(attached, columns, spec.order)
     page = problem.area.w - 2 * options.margin.w
     natural = tuple((p, pin_of(sym, p).side) for p in spec.order)
     trial = _Trial(sym, flow, problem, options, natural)
@@ -103,7 +102,7 @@ def _spill(trial: _Trial, edges: PinEdges, cols: Sequence[str], col_pin: Mapping
     """Each pin keeps the edge it is drawn on; per edge the longest fitting prefix of its columns.
 
     N is fitted first with S empty, S then with N's kept columns. Behind a cut edge, which spans the page,
-    a column of the other edge sharing a net with its kept columns has no path: it stands on a later page (CROSS-HALF-TAGS).
+    a column of the other edge sharing a net with its kept columns has no path: it stands on a later page (REFERENCE-PAIR).
     """
     edge_of = dict(edges)
     head, foot = trial.options.card_edges

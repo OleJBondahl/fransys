@@ -21,7 +21,7 @@ def _ends(model: fr.Model, kind: ConductorKind) -> list[frozenset[Any]]:
     return [frozenset((c.a, c.b)) for c in found]
 
 
-def _built() -> tuple[fr.Model, fr.Pin, fr.Pin, fr.Pin, fr.Pin]:
+def _built() -> tuple[fr.Model, fr.Terminal, fr.Terminal, fr.Terminal, fr.Terminal]:
     """Terminals 1 and 2 of X1 and relay pins 12 and 11: the model and each terminal's sides."""
     d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")

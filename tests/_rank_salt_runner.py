@@ -6,15 +6,13 @@ caught, and returns each layout's `outcome` with the salted text of every id tak
 
 import importlib
 import re
-from contextlib import nullcontext
 from contextvars import Context
 from typing import Any
 
 from _core_solves import caught_solves
+from _factory import salted
 from _rank_outcome import outcome
 from _reference_lane_runner import observation
-
-from fransys_model.kernel import id_namespace
 
 _HASH = re.compile(r"[0-9a-f]{32}")
 
@@ -33,7 +31,7 @@ def run(salt: str, name: str) -> list[Any]:
 
 
 def _run(salt: str, name: str) -> list[Any]:
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         return _salted(name)
 
 

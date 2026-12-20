@@ -8,7 +8,7 @@ from plant import Plant
 from fransys_model.derive.export_names import export_fragment
 from fransys_model.derive.location_text import product_designation_in
 from fransys_model.kernel import make_id
-from fransys_model.refdef import Aspect
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.aspects import AspectNode, Placement
 
 if TYPE_CHECKING:
@@ -27,7 +27,7 @@ def _located_relay() -> tuple[Plant, Id[Item], Id[AspectNode], Id[AspectNode]]:
             key=(key,),
             aspect=Aspect.LOCATION,
             parent=None if parent is None else ids[parent],
-            label=label,
+            label=level_of(Aspect.LOCATION, label),
             description="Invented",
         )
         plant.add(node)

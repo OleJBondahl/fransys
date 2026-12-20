@@ -19,7 +19,7 @@ from fransys_author.surface._supplies_dc import (
 from fransys_author.surface._supply_rails import AcSupply, DcSupply, SupplyRail
 from fransys_author.surface._wire import _port
 from fransys_model.vocab import RAIL_DEFAULTS
-lazy from fransys_author.handles import Port, Terminal
+lazy from fransys_author.handles import Terminal, TerminalBlock
 lazy from fransys_author.surface._device import Device
 lazy from fransys_author.surface._handles import Fn
 lazy from fransys_model.elecdef import ConductorMark
@@ -48,10 +48,10 @@ def _declare(
         pins=[rail.pin for rail, _ in rails],
     )
     for rail, _ in rails:
-        design._engine.net(rail.potential, rail.pin, cls="power", potential=rail.potential)
+        design._engine.node(rail.potential, rail.pin, cls="power", potential=rail.potential)
 
 
-def _refuse_branch(design: Ledger, name: str, pins: tuple[Port, ...]) -> None:
+def _refuse_branch(design: Ledger, name: str, pins: tuple[Terminal, ...]) -> None:
     """A pin of a fuse or breaker feeds a branch; it is no source (authoring guide, author-0055)."""
     for pin in pins:
         if design._pairing_facts.protective(pin):
@@ -64,7 +64,7 @@ def _refuse_branch(design: Ledger, name: str, pins: tuple[Port, ...]) -> None:
             raise AuthorError(msg)
 
 
-def _phases(design: Ledger, name: str, phases: tuple[Port | Terminal, ...]) -> tuple[Port, ...]:
+def _phases(design: Ledger, name: str, phases: tuple[Terminal | TerminalBlock, ...]) -> tuple[Terminal, ...]:
     """The phase pins as ports; only one or three phases make a supply."""
     if len(phases) not in _ONE_OR_THREE:
         msg = f"ac_supply {name!r} takes 1 or 3 phase pins, not {len(phases)}"
@@ -92,8 +92,8 @@ class Supplies:
         self: "Design",
         name: str,
         voltage: str | int | Decimal,
-        *phases: Port | Terminal,
-        n: Port | Terminal | None = None,
+        *phases: Terminal | TerminalBlock,
+        n: Terminal | TerminalBlock | None = None,
         names: tuple[str, ...] | None = None,
     ) -> AcSupply:
         """Declare an AC supply on 1 or 3 phase pins in phase order, and `n`; rails `ac.L1`.
@@ -120,9 +120,9 @@ class Supplies:
         name: str,
         source: Device | Fn | None = None,
         *,
-        plus: Port | Terminal | None = None,
-        minus: Port | Terminal | None = None,
-        mid: Port | Terminal | None = None,
+        plus: Terminal | TerminalBlock | None = None,
+        minus: Terminal | TerminalBlock | None = None,
+        mid: Terminal | TerminalBlock | None = None,
         voltage: str | int | Decimal | None = None,
         names: tuple[str, ...] | None = None,
     ) -> DcSupply:
@@ -130,7 +130,7 @@ class Supplies:
 
         Does not find a pin by name: with no `source` the pins and `voltage=` are required.
         """
-        given: dict[ConductorMark, Port | None] = {
+        given: dict[ConductorMark, Terminal | None] = {
             PLUS: None if plus is None else _port(self._ledger, plus),
             MINUS: None if minus is None else _port(self._ledger, minus),
         }

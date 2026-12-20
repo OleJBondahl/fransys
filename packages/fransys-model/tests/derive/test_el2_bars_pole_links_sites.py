@@ -8,10 +8,10 @@ from plant import Plant
 
 from fransys_model.derive import functions
 from fransys_model.derive.pole_lists import function_poles, poles_of
-from fransys_model.elecdef import LinkKind, PinRole
+from fransys_model.elecdef import LinkKind, TerminalRole
 from fransys_model.kernel import make_id
-from fransys_model.vocab.enums import FunctionKind, PortBoundary
-from fransys_model.vocab.templates import FunctionTemplate, InternalLink, PortTemplate
+from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
+from fransys_model.vocab.templates import FunctionTemplate, InternalLink, TerminalTemplate
 
 _POLE_LINKS = {LinkKind.SWITCHED, LinkKind.PROTECTIVE}
 
@@ -25,14 +25,14 @@ def _poles(kind: FunctionKind, link: LinkKind) -> list[tuple[str, str]]:
     plant.add(template)
     pins = {"1": _p1, "2": _p2}
     for name in ("3", "4", "PE"):
-        role = PinRole.PE if name == "PE" else PortBoundary.GENERIC
-        pin = PortTemplate(
-            id=make_id(PortTemplate, ("relay", "fn", name)),
+        role = TerminalRole.PE if name == "PE" else TerminalBoundary.GENERIC
+        pin = TerminalTemplate(
+            id=make_id(TerminalTemplate, ("relay", "fn", name)),
             key=("relay", "fn", name),
             function=template.id,
             name=name,
-            boundary=role if isinstance(role, PortBoundary) else PortBoundary.GENERIC,
-            pin_role=role if isinstance(role, PinRole) else None,
+            boundary=role if isinstance(role, TerminalBoundary) else TerminalBoundary.GENERIC,
+            pin_role=role if isinstance(role, TerminalRole) else None,
         )
         pins[name] = pin
         plant.add(pin)

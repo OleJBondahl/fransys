@@ -38,16 +38,16 @@ def _pins_of(entry: _toml.Table) -> tuple[str, ...] | None:
     """The pin names of a connector function's `[function.connector]`, `None` when it states no poles."""
     table = entry.get("connector")
     poles = table.get("poles") if type(table) is dict else None
-    return tuple(pin.marking for pin in Connector(poles=poles).pins) if type(poles) is int and poles >= 1 else None
+    return tuple(pin.marking for pin in Connector(poles=poles).terminals) if type(poles) is int and poles >= 1 else None
 
 
 def _refusal(who: str, connector: str, pins_of: dict[str, tuple[str, ...] | None]) -> tuple[str, str] | None:
     function, _, pin = connector.rpartition(".")
     if function not in pins_of:
-        return "PORT_PIN_NOT_ON_CONNECTOR", f"{who}, which is no connector function of this part"
+        return "TERMINAL_NOT_ON_CONNECTOR", f"{who}, which is no connector function of this part"
     pins = pins_of[function]
     if pins is not None and pin not in pins:
-        return "PORT_PIN_NOT_ON_CONNECTOR", f"{who}, but that connector has the pins {', '.join(pins)}"
+        return "TERMINAL_NOT_ON_CONNECTOR", f"{who}, but that connector has the pins {', '.join(pins)}"
     return None
 
 
@@ -60,15 +60,15 @@ def _port_refusal(
     who = f"port {port.get('name')!r} names connector {connector!r}"
     refused = _refusal(who, connector, pins_of)
     if refused is None and connector in taken:
-        refused = "PORT_PIN_TAKEN", f"{who}, which another port already names"
+        refused = "CONNECTOR_TERMINAL_TAKEN", f"{who}, which another port already names"
     if refused is None and f"{entry['name']}.{port.get('name')}" in joined:
-        refused = "PORT_CONNECTOR_AND_JOIN", f"{who}, and a header pin also joins it"
+        refused = "TERMINAL_CONNECTOR_AND_JOIN", f"{who}, and a header pin also joins it"
     taken.add(connector)
     return refused
 
 
 def refusals(functions: list[object], path: str, origins: _toml.Origins) -> list[Finding]:
-    """`PORT_PIN_NOT_ON_CONNECTOR`, `PORT_PIN_TAKEN`, `PORT_CONNECTOR_AND_JOIN` over one part's functions."""
+    """`TERMINAL_NOT_ON_CONNECTOR`, `CONNECTOR_TERMINAL_TAKEN`, `TERMINAL_CONNECTOR_AND_JOIN` over one part's functions."""
     tables = {i: t for i, t in enumerate(functions) if isinstance(t, dict) and isinstance(t.get("name"), str)}
     pins_of = {t["name"]: _pins_of(t) for t in tables.values() if t.get("kind") == "connector"}
     joined = {p["joins"] for t in tables.values() for p in _ports(t) if type(p.get("joins")) is str}

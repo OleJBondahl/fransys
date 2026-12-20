@@ -13,23 +13,24 @@ from hypothesis import strategies as st
 
 from fransys_kernel import Id, make_id
 from fransys_model.elecdef import Connector, Gender, LinkKind
-from fransys_model.vocab.connectivity import Conductor, Mate, Net
-from fransys_model.vocab.core import Function, Item, Port, Unit, UnitRelease
-from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PartCategory, PortBoundary
+from fransys_model.refdef import Aspect, level_of
+from fransys_model.vocab.connectivity import Conductor, Mate, Node
+from fransys_model.vocab.core import Function, Item, Terminal, Unit, UnitRelease
+from fransys_model.vocab.enums import ConductorKind, FunctionKind, NetClass, PartCategory, TerminalBoundary
 from fransys_model.vocab.facets import CableProductFacet, ConnectorFacet, SupplyFacet, TerminalFacet
 from fransys_model.vocab.templates import (
     FunctionTemplate,
     InternalLink,
     Part,
     PartLibrary,
-    PortTemplate,
+    TerminalTemplate,
 )
 from fransys_model.vocab.units import Boundary, UnusedBoundary
 
 _TRICKY = ('"', "\\", 'a"b\\c', "'\n\t", "é ∑ 日本", chr(0x2028), "{}[]:,")
 _TEXT = st.text(max_size=8) | st.sampled_from(_TRICKY)
 _INTS = st.integers(-(2**63), 2**63) | st.sampled_from((0, -1, 10**30, -(10**30)))
-_DESIGNATION = st.none() | st.text(string.ascii_uppercase, min_size=1, max_size=3)
+_DESIGNATION = st.none() | st.text(string.ascii_uppercase, min_size=1, max_size=3).map(lambda text: level_of(Aspect.PRODUCT, text))
 _MARKING = st.sampled_from((None, "", "7"))
 _EXT_TAGS = ("none", "note", "mixed", "map", "self", "ints")
 
@@ -122,13 +123,13 @@ class _Plant:
         template = self.mk(FunctionTemplate, "relay", "coil", part=relay.id, name="coil", kind=FunctionKind.COIL)
         pins = [
             self.mk(
-                PortTemplate,
+                TerminalTemplate,
                 "relay",
                 "coil",
                 name,
                 function=template.id,
                 name=name,
-                boundary=PortBoundary.GENERIC,
+                boundary=TerminalBoundary.GENERIC,
                 marking=self.draw(_MARKING),
             )
             for name in ("A1", "A2")
@@ -202,14 +203,14 @@ class _Plant:
         others["functions"].append(function)
         for pin in ("1", "2"):
             port = self.mk(
-                Port,
+                Terminal,
                 f"i{number}",
                 "f",
                 pin,
                 function=function.id,
                 template=None,
                 name=pin,
-                boundary=self.one(PortBoundary),
+                boundary=self.one(TerminalBoundary),
                 marking=self.draw(_MARKING),
             )
             others["ports"].append(port)
@@ -227,7 +228,7 @@ class _Plant:
         members = self.draw(st.lists(st.sampled_from(ports), min_size=2, max_size=4, unique=True))
         if self.draw(st.booleans()):
             self.mk(
-                Net,
+                Node,
                 "net",
                 name=self.one((None, "N")),
                 net_class=self.one(NetClass),
@@ -257,5 +258,5 @@ def pools(draw: st.DrawFn) -> Pool:
     for number in range(draw(st.integers(2, 4))):
         plant.item(number, parts, others)
     plant.wiring(others["units"], others["functions"], others["ports"])
-    retired = (make_id(Port, ("retired",)), others["ports"][0].id)
+    retired = (make_id(Terminal, ("retired",)), others["ports"][0].id)
     return Pool(tuple(plant.records), (retired,) if draw(st.booleans()) else ())

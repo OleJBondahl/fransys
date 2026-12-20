@@ -5,13 +5,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .anchors import HELD, Stood, page_keeps
 from .arrow_reserve import arrow_rows, arrow_sides, leg_fit, leg_rows
-from .clearance import Keep, fan_own, pin_points, through_keeps
+from .clearance import Keep, KeepKind, Own, fan_own, pin_points, room
+from .cut_drawn import cut_splits, cut_stands
+from .cut_pieces import joined, through
 from .errors import CoreError
 from .leg_lines import leg_feet, leg_lines
 from .net_keys import net_of_key, port_key
@@ -23,10 +25,12 @@ from .values import Box, Finding, PinRef
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
+    from fransys_model.kernel import UnionFind
+
     from .annex_values import Annex, AnnexBox
     from .arrow_reserve import ArrowEnds
     from .flow_values import Column, CrossLink, CutResult, Fan
-    from .outputs import Gap, PagePlacement, Placed, Placement, Trunk
+    from .outputs import Gap, PagePlacement, Placed, Placements, Trunk
     from .values import XY, Options, Orientation, PlacementProblem, Side, Size, WireKind
 
 
@@ -102,32 +106,32 @@ class RouteEnv:
     referenced: frozenset[str]
     options: Options
     obstacles: tuple[Keep, ...] = ()
-    sides: Mapping[tuple[str, str, Orientation], Side] = field(default_factory=dict)
+    sides: Mapping[tuple[str, str, Orientation], Side] = frozendict()
     # layout-0334: the content box; the router searches no cell past it (None: no bound)
     area: Size | None = None
     leads: frozenset[PinRef] = frozenset()
     # R472, layout-0390: the foreign port ends no wire passes, built once: a sentinel net per
     # box pin of no net, to its pin point and the cell its stem steps out to
-    blocked_ends: Mapping[str, tuple[XY, ...]] = field(default_factory=dict)
+    blocked_ends: Mapping[str, tuple[XY, ...]] = frozendict()
     # (net, upper pin, lower pin) of each connection a fan deals between two cells of a lane: the trunk draws it (R1519)
     dealt: frozenset[tuple[str, PinRef, PinRef]] = frozenset()
     # the one-sided pins that stand a leg, each with the row of the trunk end the leg hangs from (ONE-SIDED-PIN)
-    legs: Mapping[PinRef, int] = field(default_factory=dict)
+    legs: Mapping[PinRef, int] = frozendict()
     # the page, fan and row of each trunk that stands an arrow at its right end (R875)
-    arrowed: ArrowEnds = field(default_factory=dict)
+    arrowed: ArrowEnds = frozendict()
     # each leg's line from the cut x to its marker's foot, by (fan, row, pole): the one line the marker stage stands at too
-    leg_lines: Mapping[tuple[str, int, PinRef], tuple[XY, XY, XY]] = field(default_factory=dict)
+    leg_lines: Mapping[tuple[str, int, PinRef], tuple[XY, XY, XY]] = frozendict()
     # the symbol pairs of lane cells joined by a cross-link, not a lane wire (layout-0482)
     joined: frozenset[frozenset[str]] = frozenset()
-    # the conductors the loop withholds: each lost link, jog or rise by `lost_key` (ROUTE-FALLBACK-REFERENCE)
+    # the conductors the loop withholds: each lost link, jog or rise by `lost_key` (REFERENCE-PAIR)
     lost: frozenset[LostKey] = frozenset()
     # the page's reference markers once they stand: a lead runs to the near edge of each one that stands out on its pin's line (MARKER-FREE-SIDE)
     markers: tuple[Marker, ...] = ()
-    # the annexes of the symbols on this page, in the problem's order, and the labels the round before stood (TAG-CORNERS)
+    # the annexes of the symbols on this page, in the problem's order, and the labels the round before stood (LABEL-LADDER)
     annexes: tuple[Annex, ...] = ()
     labels: tuple[AnnexBox, ...] = ()
     # the runs of a strip on this page, whose tags are among the annexes (STRIP-TAG-ONCE)
-    runs: Mapping[str, tuple[str, Placed]] = field(default_factory=dict)
+    runs: Mapping[str, tuple[str, Placed]] = frozendict()
     # the anchors' leads on this page, pin to port: wire ink for the label stage only
     anchor_leads: tuple[Wire, ...] = ()
     # every box a label keeps off, a wire's apart: the obstacles with the page's bodies, slot ink and frames (TP1, `anchors.page_keeps`)
@@ -135,9 +139,11 @@ class RouteEnv:
     # the cut's drawn conductors: a link's wire joins only ends they join (layout-0634)
     ink: frozenset[tuple[PinRef, PinRef]] = frozenset()
     # the (left, right) poles whose lane still ends at a cut end of each trunk, once the loss withdrew its arrows (R3982)
-    standing: Mapping[tuple[int, str, int], tuple[frozenset[int], frozenset[int]]] = field(default_factory=dict)
+    standing: Mapping[tuple[int, str, int], tuple[frozenset[int], frozenset[int]]] = frozendict()
     # G06-WIRES: the pins every conductor of which a stub at the pin carries: the trunk taps none of them
     carried: frozenset[PinRef] = frozenset()
+    # the mixed pins with no free side off every fan, each true where its wire turns at the dot (REF-AT-SPLIT)
+    splits: Mapping[PinRef, bool] = frozendict()
 
 
 type LostKey = tuple[str, frozenset[PinRef]]
@@ -146,6 +152,11 @@ type LostKey = tuple[str, frozenset[PinRef]]
 def lost_key(net: str, ends: Sequence[PinRef]) -> LostKey:
     """The one key of a lost conductor: its net and all its pins, in no order."""
     return net, frozenset(ends)
+
+
+def ink_parts(env: RouteEnv) -> UnionFind[str]:
+    """The pins one drawn conductor holds: the cut's ink pairs and a cell's through pins, transitively (layout-0634)."""
+    return joined((*env.ink, *(p for col in env.columns for lane in col.lanes for p in through(lane.cells, env.net_of))))
 
 
 def pin_point(env: RouteEnv, sym: str, pin: str) -> XY | None:
@@ -185,7 +196,7 @@ def pin_exit(env: RouteEnv, sym: str, pin: str, at: XY) -> tuple[XY, ...]:
 
 def body_keeps(placed: Iterable[Placed]) -> tuple[Keep, ...]:
     """A keep for each placed body, never its soft tag room: the one build the router and the marker stand read (R2282)."""
-    return tuple(Keep("", p.body, "body", p.sym) for p in placed)
+    return tuple(Keep("", p.body, KeepKind.BODY, p.sym) for p in placed)
 
 
 def hard_keeps(env: RouteEnv) -> tuple[Keep, ...]:
@@ -195,10 +206,10 @@ def hard_keeps(env: RouteEnv) -> tuple[Keep, ...]:
 
 def body_hit(env: RouteEnv, net: str, points: Sequence[XY]) -> Keep | None:
     """The first body a run of the wire `points` of `net` passes, through or along its outline, its own pins' bodies too (R1164, layout-0541)."""
-    keeps, pins = tuple(k for k in hard_keeps(env) if k.kind == "body"), pin_points(env.placed)
+    keeps, pins = tuple(k for k in hard_keeps(env) if k.kind == KeepKind.BODY), pin_points(env.placed)
     own, ends = own_syms(env, net_of_key(net), net), (points[0], points[-1])
     runs = (Box(min(ax, bx), min(ay, by), abs(bx - ax), abs(by - ay)) for (ax, ay), (bx, by) in pairwise(points))
-    return next((k for run in runs for k in through_keeps(run, keeps, ends, own, pins)), None)
+    return next((k for run in runs for k in room(run, keeps, own=Own(own, wire=(ends, pins)))), None)
 
 
 def own_syms(env: RouteEnv, net: str, fan: str | None = None) -> frozenset[str]:
@@ -214,9 +225,11 @@ def _page_columns(cut: CutResult, page: int) -> tuple[Column, ...]:
     return tuple(c for c in cut.flow.columns if c.id in named)
 
 
-def pin_sides(problem: PlacementProblem) -> dict[tuple[str, str, Orientation], Side]:
+def pin_sides(problem: PlacementProblem) -> frozendict[tuple[str, str, Orientation], Side]:
     """The side every pin faces at each orientation its symbol has a view for."""
-    return {(s.id, p.id, o): turn.side for s in problem.symbols for o, view in s.views.items() for p, turn in zip(s.pins, view.pins, strict=True)}
+    return frozendict(
+        {(s.id, p.id, o): turn.side for s in problem.symbols for o, view in s.views.items() for p, turn in zip(s.pins, view.pins, strict=True)}
+    )
 
 
 def blocked_port_ends(
@@ -225,7 +238,7 @@ def blocked_port_ends(
     net_of: Mapping[PinRef, str],
     sides: Mapping[tuple[str, str, Orientation], Side],
     step: int,
-) -> dict[str, tuple[XY, ...]]:
+) -> frozendict[str, tuple[XY, ...]]:
     """A box pin of no net still ends a stem (a reference arrow): its point and step-out cell."""
     boxes = frozenset(s.id for s in problem.symbols if s.box is not None)
     out: dict[str, tuple[XY, ...]] = {}
@@ -237,7 +250,7 @@ def blocked_port_ends(
                     (q.x, q.y),
                     step_out(side, q.x, q.y, step),
                 )
-    return out
+    return frozendict(out)
 
 
 def dealt_pairs(fans: Mapping[str, Fan]) -> frozenset[tuple[str, PinRef, PinRef]]:
@@ -261,22 +274,24 @@ def _page_env(
     options: Options,
     obstacles: Sequence[Keep],
 ) -> RouteEnv:
-    net_of = {ref: n.id for n in problem.nets for ref in n.pins}
-    net_pins = {n.id: n.pins for n in problem.nets}
-    fans = {f.id: f for f in cut.flow.fans}
+    net_of = frozendict({ref: n.id for n in problem.nets for ref in n.pins})
+    net_pins = frozendict({n.id: n.pins for n in problem.nets})
+    fans = frozendict({f.id: f for f in cut.flow.fans})
     referenced = frozenset(r.net for r in cut.spec.reference_plan)
     sides = pin_sides(problem)
-    arrowed = arrow_rows(cut.spec.reference_plan, cut.spec.pages, cut.flow.fans)
-    lines = leg_lines(
-        pg.trunks,
-        fans,
-        leg_rows(cut.spec.reference_plan, pg.page),
-        leg_fit(options, cut.spec.reference_plan, pg.page),
-        (leg_feet(pg.placed, pg.hangings), arrowed, problem.area),
+    arrowed = frozendict(arrow_rows(cut.spec.reference_plan, cut.spec.pages, cut.flow.fans))
+    lines = frozendict(
+        leg_lines(
+            pg.trunks,
+            fans,
+            leg_rows(cut.spec.reference_plan, pg.page),
+            leg_fit(options, cut.spec.reference_plan, pg.page),
+            (leg_feet(pg.placed, pg.hangings), arrowed, problem.area),
+        )
     )
     return RouteEnv(
         pg.page,
-        {p.sym: p for p in pg.placed},
+        frozendict({p.sym: p for p in pg.placed}),
         _page_columns(cut, pg.page),
         net_of,
         net_pins,
@@ -293,18 +308,19 @@ def _page_env(
         cut.spec.leads,
         blocked_port_ends(pg, problem, net_of, sides, options.wiring_grid),
         dealt_pairs(fans),
-        {pin: row for _, row, pin in lines},
+        frozendict({pin: row for _, row, pin in lines}),
         arrowed,
         lines,
         cut.flow.joined,
         ink=cut.spec.drawn,
-        standing=arrow_sides(cut.spec.reference_plan, cut.spec.pages, cut.flow.fans),
+        standing=frozendict(arrow_sides(cut.spec.reference_plan, cut.spec.pages, cut.flow.fans)),
         carried=cut.spec.carried,
+        splits=frozendict(cut_splits(cut_stands(problem, cut), cut)),
     )
 
 
 def route_envs(
-    placement: Placement,
+    placement: Placements,
     cut: CutResult,
     problem: PlacementProblem,
     options: Options,

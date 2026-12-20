@@ -1,15 +1,13 @@
 """The W06 wide controller row: a design builder that other tests import by name (`_control`).
 It asserts that no connection is undrawn and that no route fails."""
 
-from contextlib import nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import salted
 from _field_designs import fc_unit
 from _model_build_cover import unit_document
-
-from fransys_model.kernel import id_namespace
 
 # KI-278: the W06 build has 2 conductors with no path
 # KI-467: LABEL_NO_ROOM at salts b to e in the bridged-strip build (TRACE-ROOTS-U-2)
@@ -69,5 +67,5 @@ def test_a_bridged_strip_draws_each_terminals_own_wires_and_no_route_fails(salt:
     KI-407, R1194: a copy alone on its page stands at the trunk end its pin's drop ends at, so no wire end dangles.
     """
 
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         assert [f.code for f in _built().findings if f.code == "DANGLING_WIRE_END"] == []

@@ -27,7 +27,7 @@ from .texts.context import PrintContext
 from .texts.end_text import FAR_END, end_text
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.core import Port
+    from fransys_model.vocab.core import Terminal
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -46,7 +46,7 @@ def _cores_by_cable(model: Model) -> frozendict[Id[Item], tuple[tuple[Conductor,
     return frozendict({cable: tuple(pairs) for cable, pairs in grouped.items()})
 
 
-def _oriented_ends(model: Model, a: Id[Port], b: Id[Port]) -> tuple[Id[Port], Id[Port]]:
+def _oriented_ends(model: Model, a: Id[Terminal], b: Id[Terminal]) -> tuple[Id[Terminal], Id[Terminal]]:
     """`(a, b)`, swapped if needed so the first port's end outranks the second's.
 
     A `Conductor`'s `a`/`b` are in port-id order, so a core's physical direction is derived here.

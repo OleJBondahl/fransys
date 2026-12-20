@@ -5,7 +5,6 @@ lazy from types import EllipsisType
 
 from fransys_author.errors import AuthorError
 from fransys_author.surface._device import Device
-from fransys_author.surface._drawn_with import UnitHandle, drawn_with_unit
 from fransys_author.surface._handles import Fn
 from fransys_author.surface._tags import bare
 lazy from fransys_author.handles import Location
@@ -36,7 +35,6 @@ class Links:
         name: str | None = None,
         location: Location | EllipsisType | None = ...,
         external: bool = False,
-        drawn_with: UnitHandle | None = None,
     ) -> Device:
         """Add the part-less harness `designation` (printed `-tag`); `location=None` gives it no location.
 
@@ -47,7 +45,6 @@ class Links:
         elif name is None:
             msg = "give a tag, or name= for a harness with no tag"
             raise AuthorError(msg)
-        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.harness", name or designation or ""))
         key = self._claim(name or designation or "", per_group=True)
         item = self._engine.harness(
             name=key,
@@ -55,7 +52,6 @@ class Links:
             at=self._place_node(location),
             group=self._group,
             external=external,
-            drawn_with=unit,
         )
         return Device(name or designation or "", item, self._engine, designation)
 
@@ -66,7 +62,6 @@ class Links:
         name: str | None = None,
         location: Location | EllipsisType | None = ...,
         external: bool = False,
-        drawn_with: UnitHandle | None = None,
     ) -> Device:
         """Add the part-less PLC rack `designation` (printed `-tag`); `location=None` gives it no location.
 
@@ -74,7 +69,6 @@ class Links:
         Does not make a harness, so the modules print flat.
         """
         bare(designation, "rack")
-        unit = drawn_with_unit(self._engine, drawn_with, external=external, who=("d.rack", name or designation))
         key = self._claim(name or designation, per_group=True)
         item = self._engine.item(
             None,
@@ -83,6 +77,5 @@ class Links:
             at=self._place_node(location),
             group=self._group,
             external=external,
-            drawn_with=unit,
         )
         return Device(name or designation, item, self._engine, designation)

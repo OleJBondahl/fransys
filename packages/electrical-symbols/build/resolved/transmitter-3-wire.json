@@ -1,0 +1,246 @@
+{
+  "anchors": [],
+  "body_box": [
+    [
+      -3,
+      -3
+    ],
+    [
+      3,
+      3
+    ]
+  ],
+  "elements": [
+    {
+      "line": [
+        [
+          0,
+          -3
+        ],
+        [
+          0,
+          -2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "closed": true,
+      "fill": "none",
+      "polyline": [
+        [
+          -3,
+          -2
+        ],
+        [
+          3,
+          -2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          -3,
+          2
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "line": [
+        [
+          2,
+          -1
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    },
+    {
+      "closed": false,
+      "fill": "none",
+      "polyline": [
+        [
+          1.5,
+          0.5
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2.5,
+          0.5
+        ]
+      ],
+      "style": "solid",
+      "weight": "normal"
+    }
+  ],
+  "keepout_box": [
+    [
+      -3,
+      -3
+    ],
+    [
+      3,
+      3
+    ]
+  ],
+  "kind": "symbol",
+  "lint_allow": [
+    {
+      "reason": "the marking boxes are wide so a maker's terminal number reads outward from its pin (as transformer-box); the text boxes do not rotate, so in a turned orientation a box crosses the outline; the box is drawn upright",
+      "rule": "slot-overlap-body"
+    }
+  ],
+  "name": "Transmitter, 3-wire",
+  "nodes": [
+    {
+      "ports": [
+        "supply_plus"
+      ]
+    },
+    {
+      "ports": [
+        "zero_volt"
+      ]
+    },
+    {
+      "ports": [
+        "signal"
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "from": "supply_plus",
+      "kind": "impedance",
+      "through": true,
+      "to": "zero_volt"
+    },
+    {
+      "from": "zero_volt",
+      "kind": "source",
+      "through": false,
+      "to": "signal"
+    }
+  ],
+  "pole_pitch": 8,
+  "ports": [
+    {
+      "at": [
+        0,
+        -3
+      ],
+      "description": "supply, positive",
+      "dir": "N",
+      "id": "supply_plus"
+    },
+    {
+      "at": [
+        0,
+        3
+      ],
+      "description": "supply and signal reference, 0 V",
+      "dir": "S",
+      "id": "zero_volt"
+    },
+    {
+      "at": [
+        2,
+        3
+      ],
+      "description": "signal output",
+      "dir": "S",
+      "id": "signal"
+    }
+  ],
+  "reference": {
+    "number": "transmitter-3-wire",
+    "standard": "IEC 60617"
+  },
+  "schema": 1,
+  "slots": {
+    "marking.signal": {
+      "at": [
+        2.25,
+        2.75
+      ],
+      "box": [
+        2.5,
+        1
+      ],
+      "side": "E"
+    },
+    "marking.supply_plus": {
+      "at": [
+        0.25,
+        -2.75
+      ],
+      "box": [
+        2.5,
+        1
+      ],
+      "side": "E"
+    },
+    "marking.zero_volt": {
+      "at": [
+        -0.25,
+        2.75
+      ],
+      "box": [
+        2.5,
+        1
+      ],
+      "side": "W"
+    },
+    "tag": {
+      "at": [
+        -3.5,
+        0
+      ],
+      "box": [
+        6,
+        1
+      ],
+      "side": "W"
+    }
+  },
+  "status": "unverified"
+}

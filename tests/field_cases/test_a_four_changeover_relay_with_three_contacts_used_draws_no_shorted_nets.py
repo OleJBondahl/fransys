@@ -1,5 +1,5 @@
 """Field case: a control relay K1 with four changeover contacts, three used, each feeding a coil and a starter relay in a function block.
-The bug: the consumer's drawing reported DRAWING_SHORTS_NETS; on this branch the shape gives LANE_WIRE_DROPPED.
+The bug: the consumer's drawing reported DRAWING_SHORTS_NODES; on this branch the shape gives LANE_WIRE_DROPPED.
 Open: unmarked repro, both assertions stay in this module (the write must build, and no net may be reported shorted)."""
 
 from typing import TYPE_CHECKING, NamedTuple
@@ -61,5 +61,5 @@ def test_three_used_contacts_of_a_four_changeover_relay_draw_no_shorted_nets(
     tmp_path: Path,
 ) -> None:
     codes = _error_codes(3, tmp_path)
-    assert "DRAWING_SHORTS_NETS" not in codes
+    assert "DRAWING_SHORTS_NODES" not in codes
     assert codes == []

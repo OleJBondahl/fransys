@@ -6,7 +6,6 @@ model-0068, the wiring is the truth).
 
 from typing import TYPE_CHECKING, Final
 
-from fransys_model.checks._finding import ordered
 from fransys_model.derive.facts.cdp_names import cdp_name_repeats, cdp_names_empty
 from fransys_model.derive.facts.plc_wiring import binding_wiring, plc_requests, request_functions, requested_signal
 from fransys_model.derive.facts.roles import function_channel
@@ -15,6 +14,7 @@ from fransys_model.vocab.codes import finding
 from fransys_model.vocab.facets.plc import PlcBindingFacet
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import facets_of, functions
+lazy from fransys_model.kernel import findings_sorted
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -54,7 +54,7 @@ def check_plc(model: Model) -> tuple[Finding, ...]:
         )
         subjects = (binding.id, binding.subject, binding.channel)
         found.append(finding(PLC_BINDING_SIGNAL_MISMATCH, subjects, message))
-    return ordered(found)
+    return findings_sorted(found)
 
 
 def check_plc_wiring(model: Model) -> tuple[Finding, ...]:
@@ -67,7 +67,7 @@ def check_plc_wiring(model: Model) -> tuple[Finding, ...]:
     found = [
         item for binding in facets_of(model, PlcBindingFacet).values() if binding.subject in requests for item in _binding_findings(model, binding)
     ]
-    return ordered(found)
+    return findings_sorted(found)
 
 
 def _binding_findings(model: Model, binding: PlcBindingFacet) -> list[Finding]:
@@ -106,4 +106,4 @@ def check_plc_names(model: Model) -> tuple[Finding, ...]:
     for name, channels in cdp_name_repeats(model):
         where = natural_join(f"channel {ref(c)} of module {ref(all_functions[c].item)}" for c in channels)
         found.append(finding(PLC_SIGNAL_NAME_TWICE, channels, f"{where} are all written as {name!r} for CDP; rename one with .plc(signal, name)"))
-    return ordered(found)
+    return findings_sorted(found)

@@ -7,15 +7,13 @@ its annotation by exact type, so `True` is not an `int` and `1` is not a `Decima
 """
 
 import dataclasses
-import types
 from decimal import Decimal
 from enum import Enum
-from types import NoneType
-from typing import TYPE_CHECKING, Any, cast, get_args, get_origin
+from typing import TYPE_CHECKING, Any, cast
 
 from .errors import ModelError, SchemaError, ValueTypeError
-from .registry import is_value_class, optional_arm, slot_tag
-from .schema import FieldInfo, cached_field_info, id_type, key_and_value_aliases, resolve_target
+from .registry import is_value_class, slot_tag
+from .schema import FieldInfo, Shape, cached_field_info, class_shape, id_type, resolve_target
 from .values import check_value
 
 if TYPE_CHECKING:
@@ -23,8 +21,6 @@ if TYPE_CHECKING:
 
     from .ids import Id
     from .record_protocol import Record
-
-_EXACT = (str, int, bool, Decimal)
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -60,90 +56,80 @@ def _check_record(record: Record, specs: dict[type, FieldInfo]) -> tuple[tuple[M
     errors = []
     references = []
     for field in info.fields:
-        error, found = _check_field(record, field.name, info.annotations[field.name], specs)
+        error, found = _check_field(record, field.name, info.shapes[field.name], specs)
         if error is not None:
             errors.append(error)
         references.extend(found)
     return tuple(errors), tuple(references)
 
 
-def _check_field(record: Record, name: str, annotation: object, specs: dict[type, FieldInfo]) -> tuple[ModelError | None, tuple[Reference, ...]]:
+def _check_field(record: Record, name: str, shape: Shape, specs: dict[type, FieldInfo]) -> tuple[ModelError | None, tuple[Reference, ...]]:
     cls = type(record)
     kind = vars(cls)["__kind__"]
     value = getattr(record, name)
     if name == "id":  # the primary key: not a reference; `Draft.add` checks its kind
         if type(value) is not id_type():
             return SchemaError(f"{cls.__qualname__}.id is not an Id", kind=kind), ()
-        return _legality(record, name, value), ()
-    walked = tuple(_walk(value, annotation, name, cls, specs))
+        return _legality(record, name, value, specs), ()
+    walked = tuple(_walk(value, shape, name, cls, specs))
     for item in walked:
         if isinstance(item, _Mismatch):
             message = f"{cls.__qualname__}.{item.path}: {item.why}"
             return SchemaError(message, kind=kind, record_id=record.id), ()
-    error = _legality(record, name, value)
+    error = _legality(record, name, value, specs)
     if error is not None:
         return error, ()
     return None, tuple(item for item in walked if isinstance(item, Reference))
 
 
-def _legality(record: Record, name: str, value: object) -> ValueTypeError | None:
+def _legality(record: Record, name: str, value: object, specs: dict[type, FieldInfo]) -> ValueTypeError | None:
     """Return the `ValueTypeError`, naming `record`, if `value` is not an allowed value."""
     try:
-        check_value(value, path=(name,))
+        check_value(value, specs, path=(name,))
     except ValueTypeError as exc:
         return ValueTypeError(str(exc), path=exc.path, record_id=record.id)
     return None
 
 
-def _declared(value: object, annotation: object) -> object:
-    """The annotation to walk `value` by: `AuthoringKey` is `tuple[str, ...]`; a slot of several classes walks the value's own."""
-    if annotation is key_and_value_aliases()[0]:
-        annotation = annotation.__value__
-    return type(value) if slot_tag(annotation, value) else annotation
-
-
-def _walk(value: object, annotation: object, path: str, owner: type, specs: dict[type, FieldInfo]) -> Iterator[Reference | _Mismatch]:
-    annotation = _declared(value, annotation)
-    origin = get_origin(annotation)
-    if origin is types.UnionType:
+def _walk(value: object, shape: Shape, path: str, owner: type, specs: dict[type, FieldInfo]) -> Iterator[Reference | _Mismatch]:
+    if shape.slot and slot_tag(shape.arg, value):  # a slot of several classes walks the value's own
+        yield from _walk(value, class_shape(type(value)), path, owner, specs)
+    elif shape.form == "union":
         if value is not None:
-            yield from _walk(value, optional_arm(annotation), path, owner, specs)
-    elif origin in (tuple, frozenset):
-        yield from _walk_seq(value, annotation, path, owner, specs)
-    elif origin is frozendict:
-        yield from _walk_mapping(value, get_args(annotation)[1], path, owner, specs)
-    elif origin is id_type():
-        yield from _walk_id(value, get_args(annotation)[0], path, owner)
+            yield from _walk(value, cast("Shape", shape.item), path, owner, specs)
+    elif shape.form == "seq":
+        yield from _walk_seq(value, shape, path, owner, specs)
+    elif shape.form == "map":
+        yield from _walk_mapping(value, cast("Shape", shape.item), path, owner, specs)
     else:
-        yield from _walk_leaf(value, annotation, path, owner, specs)
+        yield from _walk_leaf(value, shape, path, owner, specs)
 
 
-def _walk_leaf(value: object, annotation: object, path: str, owner: type, specs: dict[type, FieldInfo]) -> Iterator[Reference | _Mismatch]:
-    if isinstance(annotation, type) and is_value_class(annotation):
-        yield from _walk_value(value, annotation, path, owner, specs)
-    elif annotation is None or annotation in _EXACT or (isinstance(annotation, type) and issubclass(annotation, Enum)):
-        expected = NoneType if annotation is None else annotation
-        if type(value) is not expected:
-            yield _wrong(path, expected, value)
-    else:  # `Value`, `Id[Any]`, or a name that never resolves at runtime: no shape to check
+def _walk_leaf(value: object, shape: Shape, path: str, owner: type, specs: dict[type, FieldInfo]) -> Iterator[Reference | _Mismatch]:
+    if shape.form == "id":
+        yield from _walk_id(value, shape.arg, path, owner)
+    elif shape.form == "value":
+        yield from _walk_value(value, cast("type", shape.arg), path, owner, specs)
+    elif shape.form == "other":  # `Value`, `Id[Any]`, or a name that never resolves at runtime: no shape to check
         yield from _undeclared(value, path)
+    elif type(value) is not shape.arg:
+        yield _wrong(path, shape.arg, value)
 
 
-def _walk_seq(value: object, annotation: object, path: str, owner: type, specs: dict[type, FieldInfo]) -> Iterator[Reference | _Mismatch]:
-    container, item_annotation = get_origin(annotation), get_args(annotation)[0]
-    if type(value) is not container:
-        yield _wrong(path, container, value)
+def _walk_seq(value: object, shape: Shape, path: str, owner: type, specs: dict[type, FieldInfo]) -> Iterator[Reference | _Mismatch]:
+    if type(value) is not shape.arg:
+        yield _wrong(path, shape.arg, value)
         return
-    for index, item in enumerate(cast("tuple[object, ...]", value)):
-        yield from _walk(item, item_annotation, f"{path}.{index}", owner, specs)
+    for index, element in enumerate(cast("tuple[object, ...]", value)):
+        yield from _walk(element, cast("Shape", shape.item), f"{path}.{index}", owner, specs)
 
 
-def _walk_mapping(value: object, item_annotation: object, path: str, owner: type, specs: dict[type, FieldInfo]) -> Iterator[Reference | _Mismatch]:
+def _walk_mapping(value: object, item: Shape, path: str, owner: type, specs: dict[type, FieldInfo]) -> Iterator[Reference | _Mismatch]:
     if type(value) is not frozendict:
         yield _wrong(path, frozendict, value)
         return
-    for key, item in value.items():
-        yield from _walk(item, item_annotation, _key_path(path, key), owner, specs)
+    for key, element in value.items():
+        yield from _walk(element, item, _key_path(path, key), owner, specs)
 
 
 def _walk_id(value: object, target: object, path: str, owner: type) -> Iterator[Reference | _Mismatch]:
@@ -160,7 +146,7 @@ def _walk_value(value: object, value_class: type, path: str, owner: type, specs:
     info = cached_field_info(value_class, specs)
     for field in info.fields:
         nested = getattr(value, field.name)
-        yield from _walk(nested, info.annotations[field.name], f"{path}.{field.name}", owner, specs)
+        yield from _walk(nested, info.shapes[field.name], f"{path}.{field.name}", owner, specs)
 
 
 def _undeclared(value: object, path: str) -> Iterator[Reference | _Mismatch]:

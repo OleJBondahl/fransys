@@ -2,10 +2,10 @@
 
 lazy from collections.abc import Iterable
 
-from fransys_model.elecdef import PinRole, core_colour
+from fransys_model.elecdef import TerminalRole, core_colour
 
 
-def core_on_pe_not_gnye(colour: str, port_roles: Iterable[PinRole | None]) -> bool:
+def core_on_pe_not_gnye(colour: str, port_roles: Iterable[TerminalRole | None]) -> bool:
     """Whether a core of `colour` lands on a PE-role port without being GNYE.
 
     A screen (`SH`) is no conductor core and is exempt.
@@ -13,4 +13,4 @@ def core_on_pe_not_gnye(colour: str, port_roles: Iterable[PinRole | None]) -> bo
     """
     read = core_colour(colour)
     exempt = read is not None and (read.screen or read.protective)
-    return not exempt and any(role is PinRole.PE for role in port_roles)
+    return not exempt and any(role is TerminalRole.PE for role in port_roles)

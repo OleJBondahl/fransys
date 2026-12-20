@@ -2,17 +2,15 @@
 The 120 mm sheet door is deleted (R1461, R1458); the 58-relay test on the default A3 sheet is KI-003's closed witness (R1462)."""
 
 import itertools
-from contextlib import nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
-from _factory import folded
+from _factory import folded, salted
 from _model_build_cover import unit_document
 
-from fransys_model.kernel import id_namespace
 from fransys_model.layout import LinkMarker, layout_of
-from fransys_model.vocab.tables import ports
+from fransys_model.vocab.tables import terminals
 
 _COUNT = 16
 _W04 = 58  # on the default A3 sheet the bank spans two pages from here (KI-003)
@@ -69,7 +67,7 @@ def _model(*, chained: bool = False) -> Any:
 def test_every_drawn_id_is_a_model_id() -> None:
     """Guards stage-only handles from leaking into records."""
     model = _model()
-    known_ports = set(ports(model))
+    known_ports = set(terminals(model))
     assert {m.port for m in layout_of(model, LinkMarker).values()} <= known_ports
 
 
@@ -88,7 +86,7 @@ def test_an_arrow_pair_with_an_end_that_stands_nowhere_leaves_no_lane_dangling(s
 
     d = fr.design("demo_parts")
     d.add(_bank(chained=False), "U1")
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         found = [f.code for f in fr.build(d, unit_document("demo-two-pages")).findings if f.code in {"DANGLING_WIRE_END", "MARKER_UNPLACED"}]
     assert found == []
 

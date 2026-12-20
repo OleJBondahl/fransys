@@ -25,7 +25,7 @@ INTERLEAVED = {"A": (1, 4), "B": (2, 5), "C": (3, 6)}
 def _result(shape: str):
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
-    with d.group("G0", "PLC inputs"):
+    with d.group("G1", "PLC inputs"):
         module = d.device("K1", "DEMO-PLC-DI-16")
     source = d.device("A1", "DEMO-CTRL-8")
     if shape == "interleaved":
@@ -50,7 +50,7 @@ def _built(shape: str):
 
 def _box_pins(model) -> tuple[Any, ...]:
     """The card's symbol and each channel's (pin x, side of the box: `n` or `s`)."""
-    (card,) = (i.tag for i in items(model).values() if i.tag == "K1")
+    (card,) = (i.tag.text for i in items(model).values() if i.tag is not None and i.tag.text == "K1")
     (box,) = (one for one in symbol_subjects(model) if one.key == "generic-box" and one.tag == card)
     pins = {int(name.split("_")[1].split(".")[0]): (box.x + at, dict(box.sides)[name]) for name, at in dict(box.offsets).items()}
     return box, pins
@@ -83,7 +83,7 @@ def _each_side_in_order(pins: dict[int, Any]) -> None:
         assert len({pins[n][0] for n in row}) == len(row), side
 
 
-def _pin_over_pin(pins: dict[int, Any]) -> None:
+def _assert_pin_over_pin(pins: dict[int, Any]) -> None:
     """Each edge in marking order; channel k on the head edge and channel k + 3 on the foot edge share one pin x (BOX-SIDES)."""
     _each_side_in_order(pins)
     assert {pins[n][1] for n in (1, 2, 3)} == {"n"}
@@ -94,14 +94,14 @@ def _pin_over_pin(pins: dict[int, Any]) -> None:
 @pytest.mark.rule("BOX-SIDES")
 @pytest.mark.parametrize("shape", ["interleaved", "fan"])
 def test_a_cards_foot_pins_stand_under_its_head_pins_in_both_shapes(shape: str) -> None:
-    _pin_over_pin(_box_pins(_built(shape))[1])
+    _assert_pin_over_pin(_box_pins(_built(shape))[1])
 
 
 def test_interleaved_groups_hang_six_straight_drops_under_pins_in_order() -> None:
     model = _built("interleaved")
     box, pins = _box_pins(model)
     _each_side_in_order(pins)
-    _pin_over_pin(pins)
+    _assert_pin_over_pin(pins)
     contacts = _contacts(model, "aux")
     assert sorted(contacts) == list(range(1, 7))
     for n, contact in contacts.items():
@@ -112,7 +112,7 @@ def test_interleaved_groups_hang_six_straight_drops_under_pins_in_order() -> Non
 def test_the_interleaved_build_has_no_half_connected_function_and_no_wire_over_a_net() -> None:
     """FLOW-DOWN: every chain faces its box, so no column runs a wire over its own contact's wire (R926, R927)."""
     codes = {f.code for f in _result("interleaved").findings}
-    assert codes.isdisjoint({"FUNCTION_HALF_CONNECTED", "DRAWING_SHORTS_NETS", "WIRE_MEETS_NET"})
+    assert codes.isdisjoint({"FUNCTION_HALF_CONNECTED", "DRAWING_SHORTS_NODES", "WIRE_MEETS_NODE"})
 
 
 def test_the_fan_columns_stand_in_pin_order_and_cross_no_more_than_before_the_pins_moved() -> None:

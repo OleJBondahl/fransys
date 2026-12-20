@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 __all__ = [
     "FUNCTION_UNWIRED",
     "FUNCTION_WITHOUT_SYMBOL",
-    "NET_UNDER_TWO_DRAWN_PINS",
+    "NODE_UNDER_TWO_DRAWN_PINS",
     "NOT_SERIES_PARALLEL",
     "SPARE_FUNCTION",
     "SPARE_TERMINAL",
@@ -22,7 +22,7 @@ __all__ = [
     "unwired_reason",
 ]
 
-NET_UNDER_TWO_DRAWN_PINS = "net_under_two_drawn_pins"
+NODE_UNDER_TWO_DRAWN_PINS = "net_under_two_drawn_pins"
 FUNCTION_WITHOUT_SYMBOL = "function_without_symbol"
 NOT_SERIES_PARALLEL = "not_series_parallel"
 FUNCTION_UNWIRED = "function_unwired"

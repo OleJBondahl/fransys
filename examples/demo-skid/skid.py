@@ -22,10 +22,10 @@ Handle = Any  # fransys exports no name for the run and device handles `d.*` ret
 
 
 def supply(d: fr.Design, terminals: int) -> tuple[Handle, Handle]:
-    """Group G0: a 24 V supply on two bridged strips, sized to the terminals the skid wires."""
-    with d.group("G0", "Supply 24 V"):
-        live = d.terminal_strip("X10", "DEMO-TB-2.5", terminals).run("P", terminals, bridged=True, rail=True)
-        rail = d.terminal_strip("X11", "DEMO-TB-2.5", terminals).run("M", terminals, bridged=True, rail=True)
+    """Group G6: a 24 V supply on two bridged strips, sized to the terminals the skid wires."""
+    with d.group("G6", "Supply 24 V"):
+        live = d.terminal_strip("X10", "DEMO-TB-2.5", terminals).run("P", terminals, bridged=True, rail=fr.L_PLUS)
+        rail = d.terminal_strip("X11", "DEMO-TB-2.5", terminals).run("M", terminals, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)
     return live, rail
 
@@ -69,7 +69,7 @@ def valves(d: fr.Design, live: Handle, rail: Handle, chans: list[Handle]) -> lis
     with d.group("G4", "Valve relays"):
         f8 = d.device("F8", "DEMO-MCB-C6")
         fr.series(live, f8.element, wire=CONTROL)
-        feed = d.terminal_strip("X12", "DEMO-TB-2.5", VALVES + 1).run("V", VALVES + 1, bridged=True)
+        feed = d.terminal_strip("X12", "DEMO-TB-2.5", VALVES + 1).run("V", VALVES + 1, bridged=True, rail=fr.L_PLUS)
         fr.series(f8.element, feed, wire=CONTROL)
         relays = [d.device(f"K{i + 4}", "DEMO-RLY-2CO-24") for i in range(VALVES)]
     with d.group("G5", "Valves"):

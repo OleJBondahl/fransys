@@ -176,6 +176,7 @@ def demo_cabinet_document(tmp_path: Path) -> BuildResult:
 pytest_plugins = (
     "_gap_flip_hook",
     "_build_gate",
+    "_cpu_cap",
     *(("rel_sweep",) if "REL_SWEEP_RECORD" in os.environ else ()),
     *(("tier_plan", "suite_durations") if os.environ.get("FRANSYS_TIERS") else ()),
 )
@@ -209,15 +210,3 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         for item in items:
             if item.get_closest_marker("private_input"):
                 item.add_marker(skip)
-
-
-@pytest.fixture(autouse=True)
-def _id_namespace_is_left_as_found(request: pytest.FixtureRequest) -> Generator[None]:
-    """R1560: a test that leaves the id namespace changed salts every later test of its worker (KI-566)."""
-    from fransys_model.kernel import make_id  # noqa: PLC0415 - only the guard reads ids
-    from fransys_model.vocab.templates import PartLibrary  # noqa: PLC0415 - a registered record class to make a probe id from
-
-    before = make_id(PartLibrary, ("namespace-probe",))
-    yield
-    if make_id(PartLibrary, ("namespace-probe",)) != before:
-        pytest.fail(f"{request.node.nodeid} left the id namespace changed for every later test: use `with id_namespace(...)`")

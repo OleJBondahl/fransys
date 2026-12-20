@@ -192,7 +192,7 @@ _OWN: tuple[CodeInfo, ...] = (
         stage="build",
         who="consumer",
         cause=(
-            "A sheet record, or a unit's layout profile, uses a paper that is not A3 or A2 landscape. "
+            "A sheet record uses a paper that is not A3 or A2 landscape. "
             "The supported formats are closed: a portrait sheet (height above width) and a sheet of any other size are refused."
         ),
         fix=("Use a sheet of A3 or A2 landscape: take the default A3, or name A3 or A2 in the settings. Write: fr.settings(paper=...)"),

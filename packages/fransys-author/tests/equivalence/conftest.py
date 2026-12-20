@@ -12,13 +12,13 @@ from fransys_model.vocab import (
     Part,
     PartCategory,
     PartLibrary,
-    PortBoundary,
-    PortTemplate,
+    TerminalBoundary,
+    TerminalTemplate,
 )
 
 
 @pytest.fixture
-def same_model() -> Callable[..., str]:
+def same_model() -> Callable[..., None]:
     """`assert_same_model` as a fixture, for tests that cannot import this conftest."""
     return assert_same_model
 
@@ -51,12 +51,12 @@ def library(parts: Draft) -> Draft:
     parts.extend((lib, part, function), origin=origin)
     for name in ("+", "-", "OUT"):
         pkey = (*fkey, "port", name)
-        port = PortTemplate(
-            id=make_id(PortTemplate, pkey),
+        port = TerminalTemplate(
+            id=make_id(TerminalTemplate, pkey),
             key=pkey,
             function=function.id,
             name=name,
-            boundary=PortBoundary.GENERIC,
+            boundary=TerminalBoundary.GENERIC,
         )
         parts.add(port, origin=origin)
     return parts

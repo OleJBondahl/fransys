@@ -1,13 +1,15 @@
 """The BOM query: `bom_lines`, its unit scope and `TOP_LEVEL`."""
 
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 lazy from collections.abc import Collection
 
+from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.unit_index import unit_index
 from fransys_model.derive.facts.units import unit_own_roots
 from fransys_model.kernel import Id, Model, SchemaError
 from fransys_model.vocab.enums import SubjectKind
-from fransys_model.vocab.tables import items, parts
+from fransys_model.vocab.facets import SupplyFacet
+from fransys_model.vocab.tables import facets_of, items, parts
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Item, Unit
@@ -16,7 +18,7 @@ from .contact_lines import contact_counts
 from .designation import is_own_unit_root, location_designation, printed_designation
 from .designation_label import designation_holder, takes_parents_designation
 from .external import external
-from .facts.house_settings import revision_form_of
+from .facts.house_settings import lists_of, revision_form_of
 from .facts.revision_label import revision_label
 from .facts.strips import strip_of
 from .facts.subjects import subject_kind
@@ -24,12 +26,14 @@ from .indexes import Indexes, build_indexes
 from .instance_tag import instance_name, unit_tag
 from .lookups import descendants, require
 from .order import bom_sort_key, natural_key
+from .order_groups import authoring_rung
 from .release_order import release_order
 from .rows import BomLine
 from .structure import items_at
 from .unit_release import unit_release
 
 if TYPE_CHECKING:
+    from fransys_model.kernel import NaturalKey
     from fransys_model.vocab.templates import Part
 
     from .release_order import ReleaseOrder
@@ -104,6 +108,13 @@ def _instance_designations(model: Model, unit: Id[Unit]) -> list[str]:
     return [printed_designation(model, r) for r in sorted(roots, key=lambda i: bom_sort_key(model, i))]
 
 
+def _supplier_part_number(model: Model, part: Id[Part] | None) -> str:
+    """`part`'s number at the supplier `[lists.bom] supplier` names; `""` when none is set or it has none."""
+    supplier = lists_of(model).suppliers.get("bom", "")
+    numbers = (f.supplier_part_number for f in facets_of(model, SupplyFacet).values() if f.subject == part and f.supplier == supplier)
+    return next(numbers, "") if supplier else ""
+
+
 def _unit_lines(model: Model, children: tuple[Unit, ...]) -> list[tuple[ReleaseOrder, BomLine]]:
     """One `BomLine` per `(name, version, revision)` group of `children`, with its `release_order`.
 
@@ -127,18 +138,20 @@ def _unit_lines(model: Model, children: tuple[Unit, ...]) -> list[tuple[ReleaseO
             count=len(instances),
             designations=tuple(sorted(designations, key=natural_key)),
             revision=revision_label(form, version, revision),
+            supplier_part_number=_supplier_part_number(model, None),
         )
         lines.append((release_order(version, revision), line))
     return lines
 
 
-def _bom_line_key(line: BomLine, order: ReleaseOrder) -> tuple[str, ReleaseOrder, bool, Id[Part] | None]:
-    """`(mpn, release order, part is None, part)`: total, and `None` is never compared to an `Id`.
+def _bom_line_key(model: Model, line: BomLine, order: ReleaseOrder) -> tuple[NaturalKey, NaturalKey, ReleaseOrder, tuple[Any, ...]]:
+    """`(first designation, mpn, release order, part)`: total and Id-free (OL4).
 
     A part line has no release: its order is `(0, 0)`, below any release; revision is not sorted on.
-    The third element is equal whenever the fourth is comparable, so `None < Id(...)` never occurs.
+    A unit line has no part: its last element is `()`, below any part's authoring key.
     """
-    return (line.mpn, order, line.part is None, line.part)
+    part = () if line.part is None else authoring_rung(parts(model)[line.part].key)
+    return (natural_key(line.designations[0] if line.designations else ""), natural_key(line.mpn), order, part)
 
 
 def _holder_designations(model: Model, ordered: list[Id[Item]], unit: Id[Unit] | None) -> tuple[str, ...]:
@@ -168,7 +181,7 @@ def _holder_designations(model: Model, ordered: list[Id[Item]], unit: Id[Unit] |
 def _part_designations(model: Model, ordered: list[Id[Item]], unit: Id[Unit] | None) -> tuple[str, ...]:
     """`ordered`'s BOM designations: each terminal's strip once (model-0454), then the others'.
 
-    Terminals sort first (`bom_sort_key`), so the strips lead as the items did.
+    The strips lead as the items did.
     """
     strips = dict.fromkeys(s for i in ordered if (s := strip_of(model, i)) is not None)
     others = [i for i in ordered if strip_of(model, i) is None]
@@ -188,12 +201,13 @@ def _contact_lines(model: Model, covered: frozenset[Id[Item]] | None, unit: Id[U
             ordered = sorted(housings, key=lambda i: bom_sort_key(model, i))
             line = BomLine(
                 part=part_id,
-                mpn=part.mpn,
-                manufacturer=part.manufacturer,
+                mpn=mpn_text(part.mpn),
+                manufacturer=mpn_text(part.manufacturer),
                 description=part.description,
                 count=sum(per_item[i] for i in ordered),
                 designations=_part_designations(model, ordered, unit),
                 revision="",
+                supplier_part_number=_supplier_part_number(model, part_id),
             )
             lines.append(((0, 0), line))
     return lines
@@ -228,12 +242,13 @@ def _part_lines(model: Model, idx: Indexes, covered: frozenset[Id[Item]] | None,
         ordered = sorted(installed, key=lambda i: bom_sort_key(model, i))
         part_line = BomLine(
             part=part_id,
-            mpn=part.mpn,
-            manufacturer=part.manufacturer,
+            mpn=mpn_text(part.mpn),
+            manufacturer=mpn_text(part.manufacturer),
             description=part.description,
             count=len(installed),
             designations=_part_designations(model, ordered, own_unit),
             revision="",
+            supplier_part_number=_supplier_part_number(model, part_id),
         )
         lines.append(((0, 0), part_line))
     return lines
@@ -264,5 +279,5 @@ def bom_lines(
     covered, unit_children, own_unit = _scope_of(model, idx, scope, without)
     lines = _part_lines(model, idx, covered, own_unit)
     lines.extend([*_contact_lines(model, covered, own_unit), *_unit_lines(model, unit_children)])
-    keyed = sorted(((_bom_line_key(line, order), line) for order, line in lines), key=lambda p: p[0])
+    keyed = sorted(((_bom_line_key(model, line, order), line) for order, line in lines), key=lambda p: p[0])
     return tuple(line for _, line in keyed)

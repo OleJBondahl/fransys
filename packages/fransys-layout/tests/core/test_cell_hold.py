@@ -76,8 +76,8 @@ def test_a_cut_moves_up_to_the_held_cell_when_the_hold_pushes_it_past_room() -> 
 def test_flip_moves_each_hold_to_the_cell_above_it_and_the_first_cell_gets_none() -> None:
     """Holds [0, 24, 0] flip to [0, 0, 24]: the 24 G gap now sits above the cell that was top."""
     column = Column("c", (Lane((_cell(), _cell(hold=24), _cell()), 0),), (), (), 0, 0)
-    flipped = flip_column(column, flip=True)
+    flipped = flip_column(column, flip=True, turn="R180")
     assert flipped.flipped
     assert [c.hold for c in flipped.lanes[0]] == [0, 0, 24]
     assert [c.sym for c in flipped.lanes[0]] == ["U1", "U1", "U1"]
-    assert flip_column(column, flip=False).lanes[0][1].hold == 24
+    assert flip_column(column, flip=False, turn="R180").lanes[0][1].hold == 24

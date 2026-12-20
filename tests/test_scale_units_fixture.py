@@ -27,7 +27,7 @@ ITEMS_PER_INSTANCE = 7  # X2 strip, 2 terminals, X1, K1, P1, cable
 def test_the_units_and_items_are_exact_in_n(n):
     # Built with a layout-triggering document (decision 0037 never runs layout without one), so
     # this test's own ERROR-absence check below sees any layout-only ERROR (e.g.
-    # SYMBOL_PORT_MISSING); the container's document prints every nested cabinet's set
+    # SYMBOL_TERMINAL_MISSING); the container's document prints every nested cabinet's set
     # (UNPRINTED_SET). `build_scale`'s own default stays document-free.
     parts = fransys_parts.load("demo_parts")
     result = fr.build(

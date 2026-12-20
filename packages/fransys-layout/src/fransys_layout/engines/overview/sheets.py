@@ -6,7 +6,6 @@ The next sheet starts at the cut's leading zone. A column that fits no sheet alo
 
 lazy from collections.abc import Sequence
 
-from fransys_layout.geometry import PAGE_PAD
 lazy from fransys_layout.engines.overview.lanes.diagram_channels import Pair
 
 
@@ -17,13 +16,13 @@ def _next_x(sheet: Sequence[tuple[int, int]], widths: Sequence[int], pairs: Sequ
 
 
 def split_sheets(
-    widths: Sequence[int], pairs: Sequence[Pair], sheet_width: int, starts: frozenset[int] = frozenset()
+    widths: Sequence[int], pairs: Sequence[Pair], sheet_width: int, pad: int, starts: frozenset[int] = frozenset()
 ) -> tuple[tuple[tuple[int, int], ...], ...] | None:
     """Each sheet's columns as (column index, x), or None when a column fits no sheet alone."""
-    limit = sheet_width - PAGE_PAD
+    limit = sheet_width - pad
     sheets: list[list[tuple[int, int]]] = [[]]
     for c, width in enumerate(widths):
-        x = _next_x(sheets[-1], widths, pairs) if sheets[-1] else PAGE_PAD
+        x = _next_x(sheets[-1], widths, pairs) if sheets[-1] else pad
         if sheets[-1] and (c in starts or x + width + pairs[c].trail > limit):
             sheets.append([])
             x = pairs[c - 1].lead

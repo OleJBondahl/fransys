@@ -4,7 +4,8 @@ from typing import Any
 
 from fransys_layout.core import grid_up
 from fransys_layout.geometry import WIRING_GRID
-lazy from fransys_layout.engines.cable.values import EndFacts, PlacedEnd
+lazy from fransys_layout.engines.cable.read.values import EndFacts
+lazy from fransys_layout.engines.cable.values import PlacedEnd
 lazy from fransys_model.kernel import Id
 
 G = WIRING_GRID

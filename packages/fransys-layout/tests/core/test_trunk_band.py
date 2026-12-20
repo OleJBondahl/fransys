@@ -9,7 +9,7 @@ import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import place_foreign
-from fransys_layout.core.clearance import Keep
+from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.constraints import Graph
 from fransys_layout.core.place_env import page_envs
 from fransys_layout.core.place_foreign import _pushes, hard_order
@@ -49,7 +49,7 @@ def _page(monkeypatch: pytest.MonkeyPatch, side: str, keep_of):
 def _on_lane(j: int):
     def at(segs, ty):
         dy, x0, x1 = segs[j]
-        return Keep("", Box(x0, ty + dy - 1, x1 - x0, 2), "footprint", "foreign")
+        return Keep("", Box(x0, ty + dy - 1, x1 - x0, 2), KeepKind.FOOTPRINT, "foreign")
 
     return at
 
@@ -57,12 +57,12 @@ def _on_lane(j: int):
 def _across(segs, ty):
     """One keep tall enough to meet every lane."""
     (d0, x0, _), (d2, _, x1) = segs[0], segs[2]
-    return Keep("", Box(x0, ty + d0 - 1, x1 - x0, d2 - d0 + 2), "footprint", "foreign")
+    return Keep("", Box(x0, ty + d0 - 1, x1 - x0, d2 - d0 + 2), KeepKind.FOOTPRINT, "foreign")
 
 
 def _away(segs, ty):
     dy, x0, x1 = segs[2]
-    return Keep("", Box(x0, ty + dy + 20, x1 - x0, 2), "footprint", "foreign")
+    return Keep("", Box(x0, ty + dy + 20, x1 - x0, 2), KeepKind.FOOTPRINT, "foreign")
 
 
 def _expected(side: str, trunk: str, keep: Keep, wire_dy: tuple[int, int]) -> tuple[str, str, int]:

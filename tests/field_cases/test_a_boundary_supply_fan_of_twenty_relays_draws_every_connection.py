@@ -3,16 +3,14 @@ The bug (KI-757, consumer set 8): a coil return gets CONNECTION_NOT_DRAWN, MARKE
 Fixed at the root: a single-lane copy at a trunk end is a cut end, so the cut and the placement reserve the same room (R1950)."""
 # Shape (pin capacity, R4279): the fused 24 V feeds a bridged plus terminal strip, and each relay pin takes its own rail terminal, not one fuse pin.
 
-from contextlib import nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
-from _factory import folded
+from _factory import folded, salted
+from _field_designs import drawn_findings
 from _model_build_cover import unit_document
 from fransys.colours import BU
-
-from fransys_model.kernel import id_namespace
 
 SALTS = ("-", "a", "b", "c", "d", "e")
 _W = (BU, 0.5)
@@ -73,7 +71,7 @@ _LOADS = {20: _load_unit("sup-load", _GROUPS), 16: _load_unit("sup-load16", 4)}
 
 @folded
 def _build(salt: str, relays: int) -> fr.BuildResult:
-    with id_namespace(salt) if salt != "-" else nullcontext():
+    with salted(salt):
         d = fr.design("demo_parts", location="PLANT")
         d.location("PLANT", "Plant room")
         load = d.add(_LOADS[relays], "U2", location=None)
@@ -87,11 +85,11 @@ def _build(salt: str, relays: int) -> fr.BuildResult:
 @pytest.mark.parametrize("relays", [20, 16])
 @pytest.mark.parametrize("salt", SALTS)
 def test_every_connection_and_marker_is_drawn(salt: str, relays: int) -> None:
-    """Two unit documents, at 20 relays or 16: no MARKER_UNPLACED, DANGLING_WIRE_END, RAIL_IDENTITY_SHARED or DRAWING_SHORTS_NETS.
+    """Two unit documents, at 20 relays or 16: no MARKER_UNPLACED, DANGLING_WIRE_END, RAIL_IDENTITY_SHARED or DRAWING_SHORTS_NODES.
 
     R3699: no drawing set draws both ends of the wire between the two units' unflagged strips, so it is wired and every end is drawn.
     """
     result = _build(salt, relays)
-    codes = {f.code for f in fr.check(result)}
-    assert codes & {"MARKER_UNPLACED", "DANGLING_WIRE_END", "RAIL_IDENTITY_SHARED", "DRAWING_SHORTS_NETS"} == set()
+    codes = {f.code for f in drawn_findings(result)}
+    assert codes & {"MARKER_UNPLACED", "DANGLING_WIRE_END", "RAIL_IDENTITY_SHARED", "DRAWING_SHORTS_NODES"} == set()
     assert sum(f.code == "CONNECTION_NOT_DRAWN" for f in result.findings) == 0

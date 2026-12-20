@@ -2,19 +2,22 @@
 
 from typing import TYPE_CHECKING
 
+from _factory import salted
 from plant import Plant
 
 from fransys_model.derive.facts import closure as vocab_closure
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import make_id
 from fransys_model.vocab import FunctionKind
-lazy from fransys_model.vocab.core import Item, Port
+lazy from fransys_model.vocab.core import Item, Terminal
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id
 
 
-def _fuse(kind: LinkKind, *names: str, function_kind: FunctionKind = FunctionKind.GENERIC) -> tuple[Plant, dict[str, tuple[Id[Port], Id[Port]]]]:
+def _fuse(
+    kind: LinkKind, *names: str, function_kind: FunctionKind = FunctionKind.GENERIC
+) -> tuple[Plant, dict[str, tuple[Id[Terminal], Id[Terminal]]]]:
     """A part whose two pins are linked as `kind`, and one instance of it per name."""
     plant = Plant()
     part, template, first, second = plant.relay_part()
@@ -70,21 +73,19 @@ def test_link_groups_is_a_derive_name_that_names_the_linked_ports() -> None:
     assert not list(derive.link_groups(model, lambda role: role.switched))
 
 
-def test_required_groups_lists_each_conductor_each_conductive_link_and_each_mate_join() -> None:
+def test_required_groups_lists_each_conductor_each_conductive_link() -> None:
     """The physical nets close over `required_groups`; a dropped source splits a net."""
     from fransys_model import derive
 
     plant, ports = _fuse(LinkKind.CONDUCTIVE, "g1")
     other = plant.pin("plug", "J1", "1")
-    mated = plant.pin("socket", "J1", "1")
-    plant.mate(Plant.function_id("plug", "J1"), Plant.function_id("socket", "J1"))
     plant.wire(ports["g1"][0], other, key="w1")
     groups = {frozenset(g) for g in derive.required_groups(plant.model())}
-    assert groups == {frozenset(ports["g1"]), frozenset((ports["g1"][0], other)), frozenset((other, mated))}
+    assert groups == {frozenset(ports["g1"]), frozenset((ports["g1"][0], other))}
 
 
 def test_drawn_groups_leave_out_a_bridge_that_the_physical_nets_keep() -> None:
-    """model-0402: a BRIDGE joins the physical net, never the drawn groups; a wire and a mate join both."""
+    """model-0402: a BRIDGE joins the physical net, never the drawn groups; a wire joins both."""
     from fransys_model import derive
     from fransys_model.vocab.enums import ConductorKind
 
@@ -115,7 +116,7 @@ def test_drawn_groups_leave_out_a_group_no_drawn_conductor_ends_in() -> None:
     assert frozenset(pins["g1"]) in {frozenset(g) for g in derive.drawn_groups(wired.model())}
 
 
-def _board_with_two_parts(*, sole_root: bool) -> tuple[Plant, Id[Port], Id[Port]]:
+def _board_with_two_parts(*, sole_root: bool) -> tuple[Plant, Id[Terminal], Id[Terminal]]:
     """A board with two parts under it, alone in its unit or beside another root item; one pin on each part."""
     plant = Plant()
     unit = plant.unit("u1")
@@ -186,16 +187,15 @@ def test_a_terminal_functions_conductive_link_joins_its_ports_in_the_drawn_net_a
 def test_drawn_groups_come_in_print_order_under_every_id_salt() -> None:
     """A group's ports and the groups follow the printed designations, never an Id (a salt must not move a cut's pieces)."""
     from fransys_model import derive
-    from fransys_model.kernel import id_namespace
-    from fransys_model.vocab.tables import ports
+    from fransys_model.vocab.tables import terminals
 
     seen = []
     for salt in ("a", "b", "c", "d", "e"):
-        with id_namespace(salt):
+        with salted(salt):
             plant = Plant()
             pins = {name: plant.pin("plug", "J1", name) for name in "12345678"}
             for key, (one, two) in {"w1": "21", "w2": "43", "w3": "65", "w4": "87"}.items():
                 plant.wire(pins[one], pins[two], key=key)
             model = plant.model()
-            seen.append([[ports(model)[p].name for p in g] for g in derive.drawn_groups(model)])
+            seen.append([[terminals(model)[p].name for p in g] for g in derive.drawn_groups(model)])
     assert seen == [[["1", "2"], ["3", "4"], ["5", "6"], ["7", "8"]]] * 5

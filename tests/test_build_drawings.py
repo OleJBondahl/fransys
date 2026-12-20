@@ -1,4 +1,4 @@
-"""A `BuildResult` carries the drawings its build laid out (FLIP-NOW F7, el-0039, R223/R240). (known: DRAWING_SHORTS_NETS KI-417)
+"""A `BuildResult` carries the drawings its build laid out (FLIP-NOW F7, el-0039, R223/R240). (known: DRAWING_SHORTS_NODES KI-417)
 
 `build` lays out once and keeps the page Drawings on the result's `drawings` field; `check`,
 `write` and `release` read them from the result they get. The SVGs and the pdf links equal what
@@ -49,7 +49,7 @@ def skid(tmp_path_factory):
 
 def _fresh_svgs(model, unlaid) -> dict[str, str]:
     """The SVGs of a fresh `lay_out_drawn` run over the model the facade handed the core."""
-    look = style(LIBRARY)
+    look = style(LIBRARY, muted="grey")
     drawn = laid_again(unlaid)[1]
     return {
         render_id(page).replace(":", "-"): svg(drawing, LIBRARY, look, sheet_mm=_layout_core._sheet_mm(model, page))
@@ -166,13 +166,14 @@ def _text_nodes(svg_text: str) -> set[str]:
 
 
 def _missing_strings(drawings, svgs: dict[str, str]) -> list[str]:
-    """The strings of each drawing that its page SVG does not hold (O3, CORRECTNESS-PROOF S3)."""
+    """The lines of each drawing string that its page SVG does not hold, each as its own text node (O3, CORRECTNESS-PROOF S3)."""
     return [
-        f"{name}: {text!r}"
+        f"{name}: {line!r}"
         for page, drawing in drawings.items()
         for name in [render_id(page).replace(":", "-")]
         for text in sorted(_page_strings(drawing))
-        if text and html.escape(text, quote=False) not in _text_nodes(svgs[name])
+        for line in text.split("\n")
+        if line and html.escape(line, quote=False) not in _text_nodes(svgs[name])
     ]
 
 
@@ -190,5 +191,5 @@ def test_the_string_check_can_fail(skid):
     svgs = {path.stem: path.read_text(encoding="utf-8") for path in mid.glob("*.svg")}
     page, drawing = next((p, d) for p, d in result.drawings.items() if d.texts)
     name = render_id(page).replace(":", "-")
-    svgs[name] = svgs[name].replace(html.escape(drawing.texts[0].text, quote=False), "")
+    svgs[name] = svgs[name].replace(html.escape(drawing.texts[0].text.split("\n")[-1], quote=False), "")
     assert _missing_strings(result.drawings, svgs)

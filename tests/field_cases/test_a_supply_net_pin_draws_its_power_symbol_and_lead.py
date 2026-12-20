@@ -1,6 +1,6 @@
 """Field case: a lamp on a DC supply's rail draws its supply-net pin with a power symbol and a lead.
 The bug: the page carried no power symbol and no lead, so the supply-net pins printed bare.
-Fixed by el-0045 (designer R285, R293), each PowerSymbol is drawn at its origin with a lead to the pin (rule POWER-NET)."""
+Fixed by el-0045 (designer R285, R293), each PowerSymbol is drawn at its origin with a lead to the pin (rule G08-POWER)."""
 
 from typing import TYPE_CHECKING
 
@@ -15,9 +15,9 @@ if TYPE_CHECKING:
 
 def _build(tmp_path: Path) -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
-    with d.group("G0", "Supply"):
-        live = d.terminal_strip("X10", "DEMO-TB-2.5", 4).run("P", 4, bridged=True, rail=True)
-        rail = d.terminal_strip("X11", "DEMO-TB-2.5", 4).run("M", 4, bridged=True, rail=True)
+    with d.group("G1", "Supply"):
+        live = d.terminal_strip("X10", "DEMO-TB-2.5", 4).run("P", 4, bridged=True, rail=fr.L_PLUS)
+        rail = d.terminal_strip("X11", "DEMO-TB-2.5", 4).run("M", 4, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)
         q = d.device("Q3", "DEMO-CTR-3P-NC")
         h = d.device("H3", "DEMO-LAMP-24")

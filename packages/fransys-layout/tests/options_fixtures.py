@@ -17,6 +17,7 @@ _GRID = 8
 # leaves card pitch at the footprint (E4), which the core tests do not assume.
 RECORDED: dict[str, Any] = {
     "tag_across_body": False,
+    "marker_moved": frozenset({"footprint", "body", "keepout"}),
     "flip_turn": "R180",
     "driver_first": True,
     "arrow_sides": ("E", "W"),

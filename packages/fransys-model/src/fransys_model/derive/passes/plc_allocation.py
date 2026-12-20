@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Final
 from fransys_kernel import require_origin
 from fransys_model.derive.facts.plc_wiring import plc_requests, requested_signal
 from fransys_model.derive.facts.roles import function_channels
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.lookups import unit_chain
 from fransys_model.derive.order import (
     ChannelTie,
@@ -22,7 +23,6 @@ from fransys_model.derive.passes._plc_own import own_clashes, own_findings, own_
 from fransys_model.derive.passes._plc_wired import (
     WiredPick,
     reaches_open_boundary,
-    unit_of,
     wired_requests,
 )
 from fransys_model.kernel import Finding, Model, evolve, findings_sorted, make_id
@@ -69,7 +69,7 @@ def _channels(model: Model, ranked: list[tuple[Function, PlcChannelFacet]]) -> d
     """
     channels: dict[tuple[Id[Unit] | None, Signal], list[Function]] = {}
     for function, facet in ranked:
-        channels.setdefault((unit_of(model, function), facet.signal), []).append(function)
+        channels.setdefault((item_unit(model, function.item), facet.signal), []).append(function)
     return channels
 
 
@@ -102,11 +102,11 @@ def _unservable(function: Function, request: PlcRequestFacet, *, declared: bool)
 
 
 def _requests(model: Model) -> list[PlcRequestFacet]:
-    """Every request in serving order: `(requesting Function.key, Function.id)`."""
+    """Every request in serving order: by the requesting Function.key, which is unique."""
     all_functions = functions(model)
     return sorted(
         plc_requests(model).values(),
-        key=lambda request: (all_functions[request.subject].key, request.subject),
+        key=lambda request: all_functions[request.subject].key,
     )
 
 
@@ -126,7 +126,7 @@ def _serve_one(
     function = functions(model)[request.subject]
     channel = pick.bound.get(request.subject)
     if channel is None:
-        queue = _serving(model, unit_of(model, function), requested_signal(request), channels)
+        queue = _serving(model, item_unit(model, function.item), requested_signal(request), channels)
         available = free.get(queue)
         if not available:
             declared = queue in channels

@@ -8,6 +8,8 @@ A block taller than the page body never reaches the flow: `check` stops it first
 
 from typing import TYPE_CHECKING
 
+from fransys_model.derive import run_label
+
 from ._geometry import text_margin
 from ._typst import literal
 
@@ -29,7 +31,7 @@ def body_size_mm(sheet: SheetRow, pdf: Mapping[str, float]) -> tuple[float, floa
 
 _FLOW = """
 #context {
-  let (W, H, gap, vgap) = (%(w)s, %(h)s, %(gap)s, 4mm)
+  let (W, H, gap, vgap) = (%(w)s, %(h)s, %(gap)s, %(vgap)s)
   let items = (%(items)s)
   let out = ()
   let pages = ()
@@ -60,7 +62,7 @@ _FLOW = """
 """
 
 
-def _flow(bodies: list[str], width_mm: float, height_mm: float, gap_mm: float) -> str:
+def _flow(bodies: list[str], width_mm: float, height_mm: float, gaps_mm: tuple[float, float]) -> str:
     """The run's cable blocks laid in columns: down a column, then right, then a new page.
 
     A column is as wide as its widest block. A block never splits across pages.
@@ -69,7 +71,8 @@ def _flow(bodies: list[str], width_mm: float, height_mm: float, gap_mm: float) -
     return _FLOW % {
         "w": f"{width_mm:g}mm",
         "h": f"{height_mm:g}mm",
-        "gap": f"{gap_mm:g}mm",
+        "gap": f"{gaps_mm[0]:g}mm",
+        "vgap": f"{gaps_mm[1]:g}mm",
         "items": items,
     }
 
@@ -90,11 +93,11 @@ def _header(headings: tuple[str, str], label: str) -> str:
 def run_page(doc: Doc, index: int, headings: tuple[str, str], background_source: str, bodies: list[str]) -> str:
     """One part's run: a `#page` with the part heading as header, each cable block in turn."""
     sheet, pdf = doc[3], doc[6]
-    label = f"run-{index}"
+    label = run_label(index)
     width, height = body_size_mm(sheet, pdf)
     margin = f"{{ let m = {text_margin(sheet, pdf['page_margin_mm'])}; (..m, top: m.top + {pdf['cable_run_header_mm']}mm) }}"
-    blocks = _flow(bodies, width, height, pdf["page_margin_mm"])
+    blocks = _flow(bodies, width, height, (pdf["page_margin_mm"], pdf["cable_block_gap_mm"]))
     return (
-        f"#page(margin: {margin}, header-ascent: 4mm, header: {{ {_header(headings, label)} }}, "
+        f"#page(margin: {margin}, header-ascent: {pdf['cable_header_ascent_mm']}mm, header: {{ {_header(headings, label)} }}, "
         f"background: {background_source})[#metadata(none) <{label}>\n{blocks}]"
     )

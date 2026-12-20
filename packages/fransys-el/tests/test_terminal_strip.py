@@ -5,6 +5,7 @@ Each builds and solves once for the module, with no facade and no markers: the c
 """
 
 import tempfile
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -18,7 +19,8 @@ from input_card_designs import field_case
 from electrical_symbols import LIBRARY
 from fransys_layout.core import Size, solve
 from fransys_model.derive import function_item, strip_of
-from fransys_model.vocab import ports
+from fransys_model.layout import Page, layout_of
+from fransys_model.vocab import terminals
 
 if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout, PlacementProblem
@@ -50,7 +52,7 @@ class Solved:
 
     def strips(self) -> set[Id[Item]]:
         """The strip items of the model that have a terminal."""
-        found = {strip_of(self.model, function_item(self.model, port.function)) for port in ports(self.model).values()}
+        found = {strip_of(self.model, function_item(self.model, port.function)) for port in terminals(self.model).values()}
         return {strip for strip in found if strip is not None}
 
     def strip_references(self) -> int:
@@ -119,6 +121,8 @@ def test_p02_a_strip_to_a_plc_card_has_no_terminal_off_column() -> None:
     assert Solved(field_case(P02)._built().model).penalty("junction_off_line") == 0
 
 
-def test_p02_short_groups_stack_in_the_free_rows_of_one_page() -> None:
-    """G09-PAGE (R735, R831): p02's jumper row uses 64 of 854 high, yet its 32-high group takes page 2."""
-    assert len(Solved(field_case(P02)._built().model).layout.pages) == 1
+def test_p02_each_unit_set_draws_its_short_group_on_one_page() -> None:
+    """G09-PAGE (R5909): units never share a page, so p02's two drawing sets each hold their one short group on one page."""
+    per_set = Counter(page.drawing_set for page in layout_of(field_case(P02)._built().model, Page).values())
+    assert len(per_set) == 2
+    assert set(per_set.values()) == {1}

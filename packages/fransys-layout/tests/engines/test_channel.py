@@ -12,7 +12,6 @@ from cable_facts import block_facts
 from fransys_layout.engines.cable.place import place_block
 from fransys_layout.engines.overview.lanes.plan_channel import plan_channel, plan_links, rise
 
-F1 = [(0, 0), (0, 1), (0, 2)]  # top: one end of 3 pins; bottom: three ends of one pin
 F2 = [(0, 0), (0, 1), (1, 0), (1, 1)]  # A1-C1, A2-D1, B1-C2, B2-D2: cores 2 and 3 swap columns
 
 
@@ -25,13 +24,13 @@ def _rect(block):
     return (
         block.boxes[0].box.x,
         block.boxes[0].box.y,
-        block.boxes[0].box.width,
-        block.boxes[0].box.height,
+        block.boxes[0].box.w,
+        block.boxes[0].box.h,
     )
 
 
 def _bands_below(block):
-    return (next(e for e in block.ends if not e.top).y - (block.boxes[0].box.y + block.boxes[0].box.height)) // 8 - 1
+    return (next(e for e in block.ends if not e.top).y - (block.boxes[0].box.y + block.boxes[0].box.h)) // 8 - 1
 
 
 def test_swap_draws_one_jog_at_three_tracks():
@@ -81,17 +80,20 @@ def test_the_plan_does_not_depend_on_the_order_the_cores_are_listed():
 
 
 def test_a_link_track_has_head_more_room_above_it():
-    """`rise` adds `head` once for each link track at or above `level`.
+    """`rise` adds `head` once for each link track at or above `level`, a track `pitch` apart.
 
-    Probe: `rise` ignoring `head`.
+    Probe: `rise` ignoring `head`, or typing its own pitch in place of the plan's.
     """
-    plan = plan_channel([(1, 16, 48), (2, 16, 80)], {1})
+    plan = plan_channel([(1, 16, 48), (2, 16, 80)], {1}, pitch=8)
     assert plan is not None
     assert (plan.count, rise(plan, 1, 16), rise(plan, 2, 16)) == (2, 8, 32)  # link on track 2
     assert rise(plan, 2, 0) == 16
-    unlinked = plan_channel([(1, 16, 48), (2, 16, 80)])
+    unlinked = plan_channel([(1, 16, 48), (2, 16, 80)], pitch=8)
     assert unlinked is not None
     assert rise(unlinked, 2, 16) == 16  # no link track, no head
+    wide = plan_channel([(1, 16, 48), (2, 16, 80)], pitch=16)
+    assert wide is not None
+    assert rise(wide, 2, 0) == 32
 
 
 def test_plan_links_fills_tracks_by_left_edge():
@@ -107,7 +109,7 @@ def test_plan_links_fills_tracks_by_left_edge():
 
 
 def _tracks(cores, *, spans=False):
-    plan = plan_channel(cores, spans=spans)
+    plan = plan_channel(cores, spans=spans, pitch=8)
     assert plan is not None
     return plan.tracks
 

@@ -24,7 +24,6 @@ class FunctionRole:
     plain_contact: bool = False
     closed_at_rest: bool | None = None
     changeover: bool = False
-    operator: bool = False
     terminal: bool = False
     pin_group: bool = False
     channel: bool = False

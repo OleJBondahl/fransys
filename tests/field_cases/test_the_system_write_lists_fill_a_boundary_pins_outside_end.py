@@ -80,15 +80,15 @@ def written(tmp_path_factory: pytest.TempPathFactory) -> _Written:
 def test_the_wire_list_fills_the_boundary_row(written: _Written) -> None:
     """Acceptance 4: the system wire list names the strip the boundary pin is wired to."""
     rows = _rows(written.system, "wires.csv")
-    assert [(r["from"], r["to"]) for r in rows if r["from"] == "-C1-U1-X1:1" and r["to"]] == [
-        ("-C1-U1-X1:1", "-C1-U1-M1:U"),
+    assert sorted((r["from"], r["to"]) for r in rows if "-C1-U1-X1:1" in (r["from"], r["to"]) and r["to"]) == [
+        ("-C1-U1-M1:U", "-C1-U1-X1:1"),
         ("-C1-U1-X1:1", "-C1-X9:1"),
     ]
 
 
 def test_the_units_wire_list_has_no_outside_row(written: _Written) -> None:
     rows = _rows(written.unit, "*-wires.csv")
-    assert [(r["from"], r["to"]) for r in rows] == [("-X1:1", "-M1:U")]
+    assert [(r["from"], r["to"]) for r in rows] == [("-M1:U", "-X1:1")]
 
 
 def test_the_terminal_list_fills_the_outside_side(written: _Written) -> None:

@@ -94,3 +94,21 @@ def test_solve_carries_the_wired_pins_and_the_surface_does_not_export_the_functi
     prob = problem([elem("a"), elem("b")], [net("x", "a.n", "b.n")])
     assert "netted_pins" not in core.__all__
     assert dict(core.solve(prob, OPTIONS).wired) == {PinRef("a", "n"): "x", PinRef("b", "n"): "x"}
+
+
+def test_a_terminal_with_both_pins_on_the_net_ends_at_the_pin_whose_conductor_reaches_another_symbol() -> None:
+    """R5571: name order (n) stays where both pins or none reach another symbol."""
+    syms, nets = [free("t"), elem("a"), elem("b")], [net("x", "t.n", "t.s", "a.n", "b.n")]
+    prob = problem(syms, nets)
+    wired = netted_pins(prob)
+    elem_of_pin = {PinRef(s.id, p): e for s in prob.symbols for e in elements(s, wired) for p in (e.n_pin, e.s_pin) if p}
+    by_id = {s.id: s for s in prob.symbols}
+
+    def pick(far: dict[PinRef, frozenset[PinRef]]) -> PinRef:
+        return next(e.pin for e in net_ends(prob.nets[0], elem_of_pin, by_id, far) if e.site == "through")
+
+    t_n, t_s, a_n = PinRef("t", "n"), PinRef("t", "s"), PinRef("a", "n")
+    assert pick({t_s: frozenset({a_n})}) == t_s
+    assert pick({t_n: frozenset({a_n})}) == t_n
+    assert pick({t_n: frozenset({a_n}), t_s: frozenset({a_n})}) == t_n
+    assert pick({t_s: frozenset({t_n})}) == t_n

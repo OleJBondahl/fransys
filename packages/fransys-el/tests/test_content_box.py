@@ -47,4 +47,4 @@ def test_a_page_too_short_for_the_headroom_names_the_overflow_and_the_fix(name: 
     layout = solved_in(name, Size(solved(name)[0].area.w, 80))
     overflow = [f for f in layout.findings if f.code == "PAGE_OVERFLOW"]
     assert overflow
-    assert all("enlarge the page" in f.text for f in overflow)
+    assert all("the page is over by" in f.text for f in overflow)

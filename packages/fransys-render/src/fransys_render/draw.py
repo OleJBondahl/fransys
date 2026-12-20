@@ -10,7 +10,7 @@ import symdef
 from symdef import Weight, group_mm, sheet_svg
 
 from electrical_symbols import drawn_symbol
-from fransys_layout.symbols import symdef_orientation
+from fransys_layout.symbols import repeated, symdef_orientation
 
 from ._drawn_text import text_tag
 from ._numbers import printed_font_mm
@@ -50,8 +50,7 @@ def _mm(grid: int, style: Style) -> Decimal:
 
 def _label_font(library: symdef.Library, style: Style) -> tuple[str, Decimal]:
     """The label's family and its font size in mm (to 0.0001)."""
-    label = dict(style.texts)["label"]
-    return label.family, printed_font_mm(library, Decimal(str(label.height_mm)))
+    return style.label_family, printed_font_mm(library, Decimal(str(style.label_height_mm)))
 
 
 def _fragment(
@@ -128,8 +127,8 @@ def _built(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> symdef.
         sides=dict(drawn.sides),
         turn=drawn.turn,
     )
-    repeated = symdef.repeat(made, drawn.poles, port_format=library.port_format) if drawn.poles > 1 else made
-    symbol = _stretched(repeated, drawn, style)
+    repeated_symbol = repeated(made, drawn.poles, library)
+    symbol = _stretched(repeated_symbol, drawn, style)
     try:
         symbol = symdef.leads(symbol, drawn.leads)
     except symdef.UnknownNameError as error:

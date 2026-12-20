@@ -14,6 +14,7 @@ from scale_units_fixture import PROJECT, build_scale, pump_cabinet
 
 from fransys_model.derive.designation_label import own_designation_or_none
 from fransys_model.kernel import Draft, Origin, evolve, make_id
+from fransys_model.refdef import level_of
 from fransys_model.vocab import (
     Aspect,
     AspectNode,
@@ -86,7 +87,7 @@ def item_of_another_unit_in_fld():
 
 
 def _location_node(model, label):
-    (found,) = (n.id for n in aspect_nodes(model).values() if n.aspect is Aspect.LOCATION and n.label == label)
+    (found,) = (n.id for n in aspect_nodes(model).values() if n.aspect is Aspect.LOCATION and n.label.text == label)
     return found
 
 
@@ -138,7 +139,7 @@ def _node(aspect, label, parent=None):
         key=key,
         aspect=aspect,
         parent=None if parent is None else parent.id,
-        label=label,
+        label=level_of(aspect, label),
         description=label,
     )
 
@@ -159,7 +160,7 @@ def _item(name, *, unit=None, parent=None, part=None):
 
 
 def _at(item, node):
-    key = (*item.key, "at", node.label)
+    key = (*item.key, "at", node.label.text)
     return Placement(id=make_id(Placement, key), key=key, item=item.id, node=node.id)
 
 

@@ -11,12 +11,14 @@ from fransys_model.kernel import UnionFind
 
 from .drawn_finding import drawn_finding
 from .drawn_netlist import is_marker
+from .drawn_places import Spot, finding_at
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Finding, Id
     from fransys_model.layout import Page
 
     from .drawn_netlist import Netlist, PagePart
+    from .drawn_places import Places
 
 __all__ = ["dangling_findings", "loop_findings"]
 
@@ -87,7 +89,7 @@ def _stands(part: PagePart, pinned: set[XY]) -> dict[XY, set[str]]:
     return found
 
 
-def dangling_findings(net: Netlist) -> tuple[Finding, ...]:
+def dangling_findings(net: Netlist, places: Places) -> tuple[Finding, ...]:
     """DANGLING_WIRE_END per wire end that meets no port, dot, wire or marker of its own net, and per lane foot whose piece holds no port."""
     found = []
     for page, part in net.pages.items():
@@ -95,7 +97,7 @@ def dangling_findings(net: Netlist) -> tuple[Finding, ...]:
         met, leaving, stands = _met(part, pinned) | {at for there, at in net.lanes.joined if there == page}, _leaving(part), _stands(part, pinned)
         for i, wire in enumerate(part.drawing.wires):
             found.extend(
-                drawn_finding("DANGLING_WIRE_END", (page,), f"wire end at {at[0]}, {at[1]}")
+                finding_at(places, "DANGLING_WIRE_END", page, f"wire end at {at[0]}, {at[1]}", Spot(wire.net, at))
                 for at in {wire.points[0], wire.points[-1]}
                 if (page, at) in net.lanes.bare
                 or (

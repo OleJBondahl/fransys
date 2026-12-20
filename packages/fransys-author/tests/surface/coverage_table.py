@@ -32,8 +32,8 @@ ROWS: dict[str, tuple[Entry, ...]] = {
     "Scope.scope": dropped("internal: keys come from group and tag, repeated circuits are groups"),
     "BuildScope.strip": surface("Design.terminal_strip"),
     "Strip.terminal": surface("TerminalStrip.__getitem__"),
-    "Terminal.inner": surface("Terminal.inner"),
-    "Terminal.outer": surface("Terminal.outer"),
+    "TerminalBlock.inner": surface("TerminalBlock.inner"),
+    "TerminalBlock.outer": surface("TerminalBlock.outer"),
     "BuildScope.bridge": surface("TerminalStrip.run(bridged=)"),
     "BuildScope.rail": surface("TerminalStrip.run(rail=)"),
     "BuildScope.cable": surface("Design.cable") + surface("Design.cable(length_m=)"),
@@ -43,8 +43,8 @@ ROWS: dict[str, tuple[Entry, ...]] = {
     "Wiring.__call__": surface("fr.series"),
     "Wiring.run": surface("fr.series"),
     "BuildScope.earth": surface("fr.earth"),
-    "BuildScope.series_net": surface("fr.series(net=)"),
-    "BuildScope.net": dropped("net(kind=): d.detail.net is removed (R1493), a signal is a series or a wire") + dropped(f"net(potential=): {_RAILS}"),
+    "BuildScope.series_net": surface("fr.series(node=)"),
+    "BuildScope.node": dropped("net(kind=): d.detail.net is removed (R1493), a signal is a series or a wire") + dropped(f"net(potential=): {_RAILS}"),
     "LinkScope.link": (surface("Design.device(mounted_on=)") + surface("fr.series(wire=)")),
     "SupplyScope.supply": surface("Design.ac_supply")
     + surface("Design.dc_supply")
@@ -63,5 +63,7 @@ ROWS: dict[str, tuple[Entry, ...]] = {
     "UnitScope.operating": dropped("internal: a supply reads its template's envelope; no surface call (API-022)"),
     "Design.draft": surface("Design.draft"),
     "Scope.order": surface("fr.layout"),
+    "Scope.break_before": surface("fr.layout"),
+    "Scope.keep_together": surface("fr.layout"),
     "UnitScope.profile": surface("Layout.profile"),
 }

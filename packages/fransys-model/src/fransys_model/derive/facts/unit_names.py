@@ -33,7 +33,7 @@ def unit_placed_once(model: Model, unit: Id[Unit]) -> bool:
     """True when `unit`'s release name has exactly one instance: its placed document is the unit's own.
 
     Several instances have no placement that holds for all, so a write by name drops the placement
-    column and the per-document rows (KI-1452, R3698).
+    column and the per-document rows.
     """
     return len(units_named(model, unit_releases(model)[units(model)[unit].release].name)) == 1
 

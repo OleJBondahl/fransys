@@ -12,6 +12,7 @@ class Lists:
     `columns` holds the row field names; `pdf_words` and `csv_words` hold, in the same order, the
     `[words]` keys of each column's PDF heading and CSV header. `pdf_columns` holds only the
     lists whose PDF prints fewer fields than the CSV.
+    `suppliers` holds the supplier name of the lists that set one (the `bom` list's `supplier_part_number` column).
     """
 
     id: Id[Lists]
@@ -20,4 +21,5 @@ class Lists:
     pdf_words: frozendict[str, tuple[str, ...]]
     csv_words: frozendict[str, tuple[str, ...]]
     pdf_columns: frozendict[str, tuple[str, ...]]
+    suppliers: frozendict[str, str]
     ext: frozendict[str, Value] = frozendict()

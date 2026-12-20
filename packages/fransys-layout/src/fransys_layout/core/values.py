@@ -25,7 +25,6 @@ class RefKind(StrEnum):
 
     TAG = "tag"
     ARROW = "arrow"
-    STAR = "star"
     STUB = "stub"
     COPY = "copy"
 
@@ -59,7 +58,6 @@ class RowTerm(StrEnum):
     ANNEX = "annex"
 
 
-MarkerKind = RefKind
 WireKind = Literal["straight", "drop", "riser", "trunk", "routed", "join"]
 FindingCode = Literal[
     "CARD_OVERFULL",
@@ -67,20 +65,20 @@ FindingCode = Literal[
     "LANE_WIRE_DROPPED",
     "NO_BLOCK",
     "BLOCK_NOT_PLACED",
-    "CHAIN_REFUSED",
     "HEAD_OFF_LEGS",
     "ALIGN_DROPPED",
     "WIRE_AS_REFERENCE",
-    "WIRE_THROUGH_BODY",
     "PAGE_OVERFLOW",
     "LABEL_NO_ROOM",
     "OUTLINE_NO_ROOM",
+    "OUTLINE_SPLIT",
+    "KEEP_TOGETHER_SPLIT",
     "FILL_UNDER_MIN",
     "WIDER_THAN_PAGE",
     "MARKER_UNPLACED",
     "MARKER_STOOD_BLOCKED",
     "CONNECTION_NOT_ACCOUNTED",
-    "WIRE_MEETS_NET",
+    "WIRE_MEETS_NODE",
     "TAG_ACROSS_BODY",
     "PLACEMENT_PROBLEM",
 ]
@@ -122,7 +120,6 @@ class Pin:
     """Fact 1: side is the way a wire leaves; node indexes Sym.nodes; end_bias < 0 heads, > 0 feet.
 
     end_rank orders the biased ends among themselves, a smaller rank first.
-    `mating` is the id of the pin of the same symbol at its mating face, where a mated pin's stub stands; None when it has none.
     """
 
     id: str
@@ -132,7 +129,6 @@ class Pin:
     node: int
     end_bias: int = 0
     end_rank: int = 0
-    mating: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,18 +188,16 @@ class Unit:
 
 @dataclass(frozen=True, slots=True)
 class Facts:
-    """Problem facts: groups kept whole, units, mated pins, series, page-free far ends, the model's required pin groups.
+    """Problem facts: groups kept whole, units, series, page-free far ends, the model's required pin groups.
 
     `far_ends` has no default: a problem states its conductors (`far_ends=()` when it has none), so a missing fact is a TypeError naming the field.
     """
 
     keep_whole: tuple[frozenset[str], ...] = ()
     units: tuple[Unit, ...] = ()
-    mates: tuple[tuple[PinRef, PinRef], ...] = ()
     series: tuple[Series, ...] = ()
     far_ends: tuple[tuple[PinRef, PinRef], ...] = field(kw_only=True)
     groups: tuple[tuple[PinRef, ...], ...] = ()
-    mated_out: tuple[tuple[PinRef, PinRef], ...] = ()  # mate pairs with one half on the page; only `mating_stands` reads them
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,6 +206,8 @@ class Hints:
 
     group_order: tuple[str, ...] = ()
     order_pairs: tuple[tuple[str, str], ...] = ()
+    break_before: tuple[str, ...] = ()  # PAGE-BREAK-HINT: groups whose first block starts a page
+    keep_together: tuple[str, ...] = ()  # LAYOUT-KEEP-TOGETHER: groups whose blocks the cut keeps on one page
     frames: tuple[tuple[str, frozenset[str]], ...] = ()  # R900 G9: (unit key, member symbol ids) of each unit frame
 
 
@@ -225,6 +221,12 @@ class OutlineRoom:
     margin: int
     label: Box
     least: Size
+    titles: tuple[tuple[str, int], ...] = ()  # (frame key, title width in G); a frame with no entry keeps the slot width
+
+    def label_of(self, key: str) -> Box:
+        """The label box of frame `key`: the slot, as wide as its title when it has one."""
+        width = dict(self.titles).get(key) or self.label.w
+        return Box(self.label.x, self.label.y, width, self.label.h)
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,7 +289,6 @@ class Options:
     min_fill: float = field(kw_only=True)
     exact_order_limit: int = field(kw_only=True)
     exact_order_nodes: int = field(kw_only=True)
-    tag_stagger: bool = field(kw_only=True)
     label_gap: int = field(kw_only=True)  # the distance a designation keeps from a wire
     # the card's head edge, then its foot edge: pin k of each stands over one x (BOX-SIDES)
     card_edges: tuple[str, str] = field(kw_only=True)
@@ -335,8 +336,8 @@ class Options:
     # layout-0375: the turn that points a marker's box along each side of its pin; the symdef layer
     # passes `MARKER_FACING` once, and the core names no turn of its own
     marker_facing: Mapping[Side, Orientation] = field(kw_only=True)
+    marker_moved: frozenset[str] = field(kw_only=True)  # the keep kinds a marker's room grant moves away; el names them, the core names none
     outline: OutlineRoom | None = None  # R889, R900: the unit frame's room; None draws no frame
-    box_columns: bool = field(kw_only=True)
     # layout-0440: a pin on one side of a body wired to a column hung on its other side is a tag pair, not a wire round the body
     tag_across_body: bool = field(kw_only=True)
     bundle_direction: bool = False  # layout-0363: a bundle takes one direction, else one per chain
@@ -411,13 +412,13 @@ class RefEnd:
 class Ref:
     """A cut net drawn as references at its ends.
 
-    `cut` is the boundary the cut planned it at, -1 for a reference no cut planned (R550).
+    `id` is its place in the plan, allotted once by `ref_ids.allotted`: the markers of one Ref share it (R550, R5264).
     """
 
     net: str
     kind: RefKind
     ends: tuple[RefEnd, ...]
-    cut: int = -1
+    id: int
 
 
 @dataclass(frozen=True, slots=True)

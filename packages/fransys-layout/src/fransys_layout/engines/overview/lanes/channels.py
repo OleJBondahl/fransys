@@ -12,8 +12,8 @@ lazy from collections.abc import Mapping, Sequence
 
 from fransys_layout.engines.overview.lanes.arrange import place_ends
 from fransys_layout.engines.overview.lanes.plan_channel import plan_channel
-from fransys_layout.engines.overview.sizes import TRACK_PITCH, label_room, tab_reach
-from fransys_layout.geometry import PAGE_PAD, WIRING_GRID, Direction
+from fransys_layout.engines.overview.sizes import label_room, tab_reach
+from fransys_layout.geometry import WIRING_GRID, Direction
 
 if TYPE_CHECKING:
     from fransys_layout.engines.overview.lanes.arrange import RawEnd
@@ -33,6 +33,7 @@ class Channel:
     count: int
     lead: int
     width: int
+    pitch: int
 
 
 def _stagger(by: Mapping[tuple[int, Ident], FrameEnd], stage: Mapping[Ident, int]) -> dict[tuple[int, Ident], FrameEnd]:
@@ -63,9 +64,9 @@ def end_ys(
     return _stagger({(e.line, box): e for (box, _), group in placed.items() for e in group}, stage)
 
 
-def _planned(nets: Sequence[tuple[int, int, int]]) -> tuple[tuple[Run, ...], int]:
+def _planned(nets: Sequence[tuple[int, int, int]], *, pitch: int) -> tuple[tuple[Run, ...], int]:
     """The runs of `nets` and their track count; one track a net when the planner finds none."""
-    plan = plan_channel(nets, spans=True) if nets else None
+    plan = plan_channel(nets, spans=True, pitch=pitch) if nets else None
     if plan is None:
         return tuple((k, 0, a, b, i + 1) for i, (k, a, b) in enumerate(sorted(nets))), len(nets)
     runs = zip(plan.nets, plan.tracks, strict=True)
@@ -116,12 +117,12 @@ def channels(
     label = [ln.label_width for ln in facts.diagram.lines]
     out = []
     for s in range(plan.stages):
-        runs, count = _planned(nets[s])
+        runs, count = _planned(nets[s], pitch=facts.diagram.track_pitch)
         used = [r[0] for r in runs] + same[s]
         lab = label_room(max((label[i] for i in used), default=0))
         lead = reach.get((s, Direction.E), 0) + lab
         tail = lab + reach.get((s + 1, Direction.W), 0) if s + 1 < plan.stages else 0
-        tracks = (count + len(same[s]) + 1) * TRACK_PITCH
-        width = lead + tracks + tail if used else 2 * PAGE_PAD
-        out.append(Channel(runs=runs, same=tuple(same[s]), count=count, lead=lead, width=width))
+        tracks = (count + len(same[s]) + 1) * facts.diagram.track_pitch
+        width = lead + tracks + tail if used else 2 * facts.diagram.page_pad
+        out.append(Channel(runs=runs, same=tuple(same[s]), count=count, lead=lead, width=width, pitch=facts.diagram.track_pitch))
     return out

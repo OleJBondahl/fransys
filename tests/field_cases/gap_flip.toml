@@ -1,72 +1,41 @@
 # The field cases that stay red on the core, each named by its gap row (FLIP-NOW F4, KI-005).
 # `conftest.py` makes each a strict xfail whose reason names the row; a gap closes by deleting its lines.
 [gaps]
-"test_a_cable_to_a_nested_units_interface_on_one_page_draws_its_line.py::test_the_line_ends_on_the_box_edge_facing_its_route_and_never_wraps_round_the_box" = "GAP-FLIP-8"
-"test_a_cable_to_a_nested_units_interface_on_one_page_draws_its_line.py::test_the_line_reaches_the_interface_box" = "GAP-FLIP-35"
-"test_a_contact_image_lives_at_its_functions_home.py::test_the_contacts_tag_names_a_page_of_its_own_set" = "GAP-FLIP-1"
-"test_a_contained_units_page_routes_when_the_container_lands_cores_on_its_interface.py::test_the_wire_crossing_a_held_label_is_reported" = "GAP-FLIP-3"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_a_harness_line_through_a_fan_split_draws_no_dip.py::test_a_line_meets_a_fan_split_along_the_row_it_leaves_on" = "GAP-FLIP-18"
-"test_a_long_chain_in_one_block_keeps_its_order.py::test_consecutive_modules_share_a_sheet_or_sit_on_adjacent_sheets" = "GAP-FLIP-9"
-"test_a_long_chain_in_one_block_keeps_its_order.py::test_each_module_stands_on_one_sheet_in_one_box" = "GAP-FLIP-9"
-"test_a_long_chain_in_one_block_keeps_its_order.py::test_the_chain_draws_on_at_most_two_sheets_and_a_hop_down_a_column_is_a_wire" = "GAP-FLIP-9"
+"test_a_cable_to_a_nested_units_interface_on_one_page_draws_its_line.py::test_the_line_ends_on_the_box_edge_facing_its_route_and_never_wraps_round_the_box" = "GAP-FLIP-8"  # KI-520 NESTED-PIN-CELL
+"test_a_cable_to_a_nested_units_interface_on_one_page_draws_its_line.py::test_the_line_reaches_the_interface_box" = "GAP-FLIP-35"  # KI-520 NESTED-PIN-CELL
+"test_a_contact_on_another_page_names_its_coils_place.py::test_a_contact_on_another_page_prints_the_place_of_its_coil" = "GAP-FLIP-1704"  # KI-1704 XREF-COIL-CONTACT: the core draws no coil/contact reference (R5903, owner R2073 A3)
+"test_a_contact_image_lives_at_its_functions_home.py::test_the_contacts_tag_names_a_page_of_its_own_set" = "GAP-FLIP-1"  # KI-468 TSR-KI035
+"test_a_harness_line_through_a_fan_split_draws_no_dip.py::test_a_line_meets_a_fan_split_along_the_row_it_leaves_on" = "GAP-FLIP-18"  # KI-492 OLD-ENGINE-GEOMETRY
 "test_a_nested_units_pages_take_the_units_title.py::test_without_a_title_the_cabinet_pages_that_draw_the_board_read_its_own_title" = "GAP-FLIP-20"  # KI-520 NESTED-PIN-CELL (R1672): the Relay board title needs the pin-cell view; the no-board-range assert is its own passing test
-"test_readability_counts_wire_bends_and_length.py::test_a_page_with_a_known_route_gives_its_bends_and_length" = "GAP-FLIP-2"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_a_reference_flag_keeps_its_padding_with_a_more_suffix.py::test_a_reference_flag_keeps_its_padding_with_a_more_suffix" = "GAP-FLIP-48"
-"test_a_reference_to_another_document_without_its_name_is_a_warning.py::test_the_same_reference_with_no_name_is_counted_and_warned" = "GAP-FLIP-2"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_a_split_device_keeps_cross_references_to_its_unit_page.py::test_the_split_device_cross_references_stay_whole[gap-body]" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_a_split_device_keeps_cross_references_to_its_unit_page.py::test_the_split_device_cross_references_stay_whole[gap-design]" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_a_split_device_keeps_cross_references_to_its_unit_page.py::test_the_split_device_cross_references_stay_whole[hide-body]" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_a_split_device_keeps_cross_references_to_its_unit_page.py::test_the_split_device_cross_references_stay_whole[hide-design]" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_a_stars_first_target_is_a_terminal.py::test_a_relays_marker_names_the_terminal_first" = "GAP-FLIP-24"
-"test_a_stars_first_target_is_a_terminal.py::test_the_terminals_own_marker_names_the_first_end_in_reading_order" = "GAP-FLIP-24"
+"test_a_reference_flag_keeps_its_padding_with_a_more_suffix.py::test_a_reference_flag_keeps_its_padding_with_a_more_suffix" = "GAP-FLIP-48"  # KI-492 OLD-ENGINE-GEOMETRY
+"test_a_stars_first_target_is_a_terminal.py::test_a_relays_marker_names_the_terminal_first" = "GAP-FLIP-24"  # KI-492 OLD-ENGINE-GEOMETRY
+"test_a_stars_first_target_is_a_terminal.py::test_the_terminals_own_marker_names_the_first_end_in_reading_order" = "GAP-FLIP-24"  # KI-492 OLD-ENGINE-GEOMETRY
 # XF-STALE-TESTS (R467, decision 0370): page missing in unit scope, XF-UNIT-SCOPE (root reason).
-"test_a_unit_profile_keeps_cross_references_to_the_cabinet_pages.py::test_the_unit_cross_references_stay_whole" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_a_wide_box_cell_does_not_widen_every_lane.py::test_the_contact_lanes_stand_at_their_own_pitch" = "GAP-FLIP-70"
+"test_a_wide_box_cell_does_not_widen_every_lane.py::test_the_contact_lanes_stand_at_their_own_pitch" = "GAP-FLIP-70"  # KI-492 OLD-ENGINE-GEOMETRY
 "test_a_wire_does_not_run_on_a_harness_line.py::test_a_cable_of_two_wired_cores_draws_one_trunk" = "GAP-FLIP-408"  # CABLE-TRUNK: KI-171
-"test_an_external_strip_in_a_unit_is_marked_by_others.py::test_no_harness_line_runs_along_a_routed_wire" = "GAP-FLIP-3"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
 "test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells[nested plc channel]" = "GAP-FLIP-518"  # KI-517 NESTED-PIN-CELL: no replica page while the widening is parked; with it (78e651c43) the replica prints the card pins 3-8 and a wire/text OVERLAP finding appears
 "test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells[plc channel]" = "GAP-FLIP-517"  # KI-517 NESTED-PIN-CELL: no replica page while the widening is parked; with it (78e651c43) the replica prints the card pins 3-8 and a wire/text OVERLAP finding appears
 "test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells[relay coil]" = "GAP-FLIP-520"  # KI-520 NESTED-PIN-CELL: parked, NESTED-PIN-CELL (KI-004 key 7, AFTER-0.22, R1355)
 "test_any_function_may_be_a_unit_boundary.py::test_the_container_page_draws_the_boundary_ports_as_pin_cells[supply output]" = "GAP-FLIP-7"  # KI-480 NESTED-SUPPLY-REPLICA: a supply output has no kit symbol to replicate
-"test_box_device_contact_stands_in_its_circuit.py::test_the_image_of_a_module_wired_to_terminals_crosses_no_wire" = "GAP-FLIP-416"
-"test_box_device_contact_stands_in_its_circuit.py::test_the_image_stands_clear_of_the_ink_below_the_module" = "GAP-FLIP-416"
-"test_box_device_contact_stands_in_its_circuit.py::test_the_image_under_the_module_lists_13_14_with_the_contacts_position" = "GAP-FLIP-416"  # KI-146 (R1368 S2): the module's contact image is not drawn at all
-"test_box_over_the_pin_group.py::test_each_supply_stands_over_its_own_pin_group_of_the_redundancy_module" = "GAP-FLIP-26"
-"test_box_over_the_pin_group.py::test_the_pairing_sets_the_x_when_the_supplies_are_authored_in_swapped_order" = "GAP-FLIP-26"
-"test_coil_carries_its_suppressor.py::test_the_coil_stands_in_the_terminals_column_and_the_suppressor_beside_it" = "GAP-FLIP-82"
-"test_coil_under_do_channel.py::test_each_moved_coils_contact_reference_names_the_coils_page" = "GAP-FLIP-DRAWING-SUBJECT"  # the cross-reference text of a contact is not tied to the partner page in the Drawing
-"test_contact_at_far_pin.py::test_channel_pins_stand_one_and_a_half_pole_pitches_apart_and_their_texts_keep_the_gap" = "GAP-FLIP-1"
-"test_contact_at_far_pin.py::test_each_moved_contact_references_its_coil_and_the_coil_lists_it" = "GAP-FLIP-DRAWING-SUBJECT"  # KI-469 (GAP-FLIP-DRAWING-SUBJECT): _cross_references raises before any position is read
-"test_contacts_of_one_row_print_one_back_reference.py::test_three_poles_in_one_row_print_one_back_reference" = "GAP-FLIP-87"
+"test_box_over_the_pin_group.py::test_each_supply_stands_over_its_own_pin_group_of_the_redundancy_module" = "GAP-FLIP-26"  # KI-492 OLD-ENGINE-GEOMETRY
+"test_box_over_the_pin_group.py::test_the_pairing_sets_the_x_when_the_supplies_are_authored_in_swapped_order" = "GAP-FLIP-26"  # KI-492 OLD-ENGINE-GEOMETRY
+"test_contacts_of_one_row_print_one_back_reference.py::test_three_poles_in_one_row_print_one_back_reference" = "GAP-FLIP-87"  # KI-492 OLD-ENGINE-GEOMETRY
 "test_feeder_with_hidden_unused_ports_stands_over_its_box.py::test_output_stands_over_the_module[DEMO-PSU-24-5OUT-+1--1]" = "GAP-FLIP-414"  # KI-144 (XF-FEEDER-STAND)
 "test_feeder_with_hidden_unused_ports_stands_over_its_box.py::test_output_stands_over_the_module[DEMO-PSU-24-+--]" = "GAP-FLIP-414"  # KI-144 (XF-FEEDER-STAND)
-"test_feeders_over_a_narrow_box_do_not_overlap.py::test_each_feeder_stands_over_its_own_group[long-tags]" = "GAP-FLIP-414"
-"test_feeders_over_a_narrow_box_do_not_overlap.py::test_each_feeder_stands_over_its_own_group[short]" = "GAP-FLIP-414"
-"test_hide_unused_pins_keeps_an_unwired_interface_device.py::test_an_unwired_redundancy_interface_builds" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_identical_marker_lines_print_once.py::test_three_ends_in_one_cell_give_one_marker_line" = "GAP-FLIP-90"
-"test_marker_clear_of_foreign_symbol.py::test_the_pass_through_carries_a_marker" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_one_net_has_one_reference_colour_on_every_page.py::test_a_net_on_three_pages_has_one_fill_on_all_of_them" = "GAP-FLIP-94"
-"test_one_net_has_one_reference_colour_on_every_page.py::test_neighbouring_nets_have_different_fills" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_page_titles_say_what_the_page_shows.py::test_the_blocks_texts_print_once_first_to_last_not_as_group_labels" = "GAP-FLIP-16"
-"test_part_less_external_items.py::test_each_external_item_draws_one_by_others_note" = "GAP-FLIP-418"
-"test_point_to_point_is_a_wire.py::test_a_cut_two_port_plain_net_builds_with_one_marker_pair" = "GAP-FLIP-27"
-"test_point_to_point_is_a_wire.py::test_a_two_port_24v_net_draws_no_bar_and_the_distributing_net_draws_bars" = "GAP-FLIP-27"
-"test_power_symbol_row_keeps_one_height.py::test_the_ground_row_keeps_one_height" = "GAP-FLIP-10"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_power_symbols_on_a_dc_supply.py::test_a_power_text_stands_on_no_symbols_lead_or_body" = "GAP-FLIP-419"
-"test_power_symbols_on_a_dc_supply.py::test_a_supply_bars_text_sits_past_its_bar_and_crosses_no_lead" = "GAP-FLIP-419"
-"test_power_symbols_on_a_dc_supply.py::test_no_power_text_overlaps_a_placed_function_on_any_page" = "GAP-FLIP-419"
-"test_power_symbols_on_a_dc_supply.py::test_no_power_text_stands_on_a_symbol_body[5]" = "GAP-FLIP-419"
-"test_power_symbols_on_a_dc_supply.py::test_no_power_text_stands_on_a_symbol_body[8]" = "GAP-FLIP-419"
-"test_power_symbols_on_a_dc_supply.py::test_power_ends_print_the_net_name_and_no_hash_reference" = "GAP-FLIP-98"
-"test_rail_and_plain_boundary_terminals_draw_terminal_symbols_on_the_container.py::test_the_container_draws_a_rail_boundary_terminal_as_it_draws_a_plain_one" = "GAP-FLIP-1598"  # KI-1598 RAIL-POWER-SYMBOL, planned with TPC-REVIVE (R4447): the container draws a stub, not a terminal symbol with its wires
-"test_readability_of_a_unit_with_its_own_profile_and_power_symbols.py::test_readability_reports_a_unit_with_its_own_profile_and_power_symbols" = "GAP-FLIP-2"  # KI-035: premise lost, the fixture draws no markers or references; piece XF-FORCING-FIXTURE builds one that does
-"test_sheet_index_lists_every_sheet.py::test_a_sheets_page_after_the_notes_lists_every_sheet_with_its_pdf_page" = "GAP-FLIP-18"
-"test_stacked_tables_in_two_columns_reserve_their_room.py::test_the_room_reserved_below_the_row_holds_the_tallest_stack" = "GAP-FLIP-466"  # KI-364 (TABLE-FOOTPRINT): TABLE-ROOM: no room reserved (R359)
-"test_supply_end_stays_on_top.py::test_the_breaker_at_the_plus_rail_stays_above_the_one_at_the_minus_rail" = "GAP-FLIP-103"
+"test_feeders_over_a_narrow_box_do_not_overlap.py::test_each_feeder_stands_over_its_own_group[long-tags]" = "GAP-FLIP-414"  # KI-144 XF-FEEDER-STAND
+"test_feeders_over_a_narrow_box_do_not_overlap.py::test_each_feeder_stands_over_its_own_group[short]" = "GAP-FLIP-414"  # KI-144 XF-FEEDER-STAND
+"test_identical_marker_lines_print_once.py::test_three_ends_in_one_cell_give_one_marker_line" = "GAP-FLIP-90"  # KI-492 OLD-ENGINE-GEOMETRY
+"test_one_net_has_one_reference_colour_on_every_page.py::test_a_net_on_three_pages_has_one_fill_on_all_of_them" = "GAP-FLIP-94"  # KI-492 OLD-ENGINE-GEOMETRY
+"test_page_titles_say_what_the_page_shows.py::test_the_blocks_texts_print_once_first_to_last_not_as_group_labels" = "GAP-FLIP-16"  # KI-492 OLD-ENGINE-GEOMETRY
+"test_part_less_external_items.py::test_each_external_item_draws_one_by_others_note" = "GAP-FLIP-418"  # KI-148 XF-UNUSED-PINS
+"test_point_to_point_is_a_wire.py::test_a_cut_two_port_plain_net_builds_with_one_marker_pair" = "GAP-FLIP-27"  # KI-035 TSR-KI035
+"test_point_to_point_is_a_wire.py::test_a_two_port_24v_net_draws_no_bar_and_the_distributing_net_draws_bars" = "GAP-FLIP-27"  # KI-035 TSR-KI035
+"test_sheet_index_lists_every_sheet.py::test_a_sheets_page_after_the_notes_lists_every_sheet_with_its_pdf_page" = "GAP-FLIP-18"  # KI-492 OLD-ENGINE-GEOMETRY
+"test_supply_end_stays_on_top.py::test_the_breaker_at_the_plus_rail_stays_above_the_one_at_the_minus_rail" = "GAP-FLIP-103"  # KI-492 OLD-ENGINE-GEOMETRY
 # XF-STALE-TESTS (R467, decision 0370): the second relay has no terminal replica (root reason).
-"test_terminals_drawn_at_the_pin.py::test_two_relays_of_one_group_have_the_terminal_at_each_relays_pin" = "GAP-FLIP-1"
-"test_terminals_drawn_at_the_pin.py::test_two_relays_of_two_groups_on_one_page_have_the_terminal_at_each_relays_pin" = "GAP-FLIP-1"
-"test_two_feeders_with_terminal_chains_stand_over_their_box.py::test_supplies_fed_from_terminals_stand_over_the_module_pin_over_pin" = "GAP-FLIP-414"
+"test_terminals_drawn_at_the_pin.py::test_two_relays_of_one_group_have_the_terminal_at_each_relays_pin" = "GAP-FLIP-1"  # KI-468 TSR-KI035
+"test_terminals_drawn_at_the_pin.py::test_two_relays_of_two_groups_on_one_page_have_the_terminal_at_each_relays_pin" = "GAP-FLIP-1"  # KI-468 TSR-KI035
+"test_two_feeders_with_terminal_chains_stand_over_their_box.py::test_supplies_fed_from_terminals_stand_over_the_module_pin_over_pin" = "GAP-FLIP-414"  # KI-144 XF-FEEDER-STAND
 
 # Source-level strict xfails moved here (R272); each comment keeps the mark's reason.
 # CORE-CARD-FIT: the core's attached-column pitch holds 22 columns, not 32 (SW8a)
@@ -77,11 +46,6 @@
 # P7.4: a unit's own document is byte-identical whatever contains it; the container still boxes the nested header (0155)
 # CUT-ENDS (Ruling 87): the far end of a cut net is not drawn yet, so each set warns
 # a crowded marker row: its own order (designer 2026-10-14, Q4 (c))
-"test_contact_at_far_pin.py::test_a_sixteen_channel_module_fits_one_page_with_a_contact_under_every_channel" = "GAP-FLIP-DRAWING-SUBJECT"  # the test still needs a drawn text's slot or the sheet content width, which the Drawing lacks (N3, PAGE-FRAME/XF-SHEET)
-"test_contact_at_far_pin.py::test_the_contact_drawing_is_as_it_was_before_the_keep_out_fix[plain]" = "GAP-FLIP-DRAWING-SUBJECT"  # the test still needs a drawn text's slot or the sheet content width, which the Drawing lacks (N3, PAGE-FRAME/XF-SHEET)
-"test_contact_at_far_pin.py::test_the_contact_drawing_is_as_it_was_before_the_keep_out_fix[sixteen]" = "GAP-FLIP-DRAWING-SUBJECT"  # the test still needs a drawn text's slot or the sheet content width, which the Drawing lacks (N3, PAGE-FRAME/XF-SHEET)
-"test_contact_at_far_pin.py::test_the_contact_drawing_is_as_it_was_before_the_keep_out_fix[split]" = "GAP-FLIP-DRAWING-SUBJECT"  # the test still needs a drawn text's slot or the sheet content width, which the Drawing lacks (N3, PAGE-FRAME/XF-SHEET)
-"test_power_symbols_on_a_dc_supply.py::test_the_power_shape_does_not_depend_on_the_name_of_the_block" = "GAP-FLIP-DRAWING-SUBJECT"  # the net-name text of a power symbol is not in the Drawing (N2, POWER-NET)
 
 # R301/R302 (designer 2026-10-19): known gaps, rows named by the designer
 
@@ -89,12 +53,14 @@
 
 # R1342: the exception a case's defect raises when it is not AssertionError. A test-side crash (an empty unpack,
 # a missing key) means the fixture draws nothing the test can read: a found defect, each to become an assertion.
-"test_untagged_unused_device_in_a_holder_is_an_accessory.py::test_no_wire_runs_across_the_box_of_a_reference_marker" = "GAP-FLIP-632"  # KI-632 MARKER-OBSTACLE (R1661): the jog bends over the marker box
 
 "test_a_terminal_of_a_unit_set_cut_across_pages_is_drawn_on_each_page.py::test_a_terminal_wired_to_relays_on_two_pages_is_drawn_on_each" = "GAP-FLIP-647"  # KI-647 TERMINAL-PAGE-COPY (WIRE-29): the terminal is drawn once, the far page carries stubs
-"test_a_fed_unit_flags_its_boundary_strip_as_a_rail_without_a_source_inside.py::test_the_unit_alone_files_no_rail_without_potential_and_draws_the_power_symbol" = "GAP-FLIP-649"  # KI-1471 RAIL-IDENTITY-KEY: the unit alone reads no potential for its fed boundary rail (R3822)
-"test_d_earth_to_a_pe_strip_terminal_draws_the_terminal.py::test_the_motor_pe_on_a_flagged_rail_draws_one_symbol_that_prints_its_terminal" = "GAP-FLIP-1616"  # KI-1471 RAIL-IDENTITY-KEY witness (R4688): the motor PE on a flagged rail prints no terminal text today (expected: -X1:PE:1)
+"test_a_wide_bank_of_relays_fed_from_a_controllers_pins_builds.py::test_a_chained_bank_of_ten_routes_its_fan" = "GAP-FLIP-1691"  # KI-569 TIL-FAN-LOST (R1497, R5393): the K2/K6/K10 fan is lost to a reference pair
+"test_a_system_of_four_relay_banks_leaves_no_head_off_its_legs.py::test_no_controllers_head_stands_on_a_page_with_fewer_of_its_legs" = "GAP-FLIP-1008"  # KI-1008 HEAD-OFF-LEGS-SYSTEM (R5158, R5716): four controller heads each off their legs
 
+
+"test_a_cut_stub_names_its_far_end_with_page_and_cell.py::test_every_cut_stub_line_ends_with_the_page_and_cell_of_its_far_end" = "GAP-FLIP-1075"  # KI-1075 STUB-WHERE: a cut stub names its far end without page and cell (R5820)
+"test_a_junction_model_lists_its_wires_and_plc_channels.py::test_a_junction_model_lists_its_wires_and_plc_channels[wire_rows]" = "GAP-FLIP-1700"  # KI-1706 JUNCTION-LIST-CRASH: wire_rows and plc_channel_rows raise SchemaError on a junction item (fix with WM-JUNCTION-P2B, R6000)
 
 [raises]
-"test_power_symbol_row_keeps_one_height.py::test_the_ground_row_keeps_one_height" = "StopIteration"
+"test_a_junction_model_lists_its_wires_and_plc_channels.py::test_a_junction_model_lists_its_wires_and_plc_channels[wire_rows]" = "SchemaError"

@@ -1,4 +1,4 @@
-"""The power symbols of a core layout as `Drawing` values: the symbol and its lead (POWER-NET).
+"""The power symbols of a core layout as `Drawing` values: the symbol and its lead (G08-POWER).
 
 `write_power.power_symbols` decides each symbol, its turn and its origin; these draw its records
 with no `layout.drawn_*` record: a `DrawnSymbol` at the origin and a `DrawnWire` from the pin to

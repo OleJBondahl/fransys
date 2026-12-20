@@ -22,10 +22,8 @@ def diagram_sheets(model: Model, document: Id[Document], diagrams: tuple[Diagram
 
     `document` is the document's id; `diagrams` are every sheet the diagram engine placed.
     """
-    record = documents(model)[document]
-    if record.preset is DocumentPreset.SYSTEM:
-        unit = None
-    elif (unit := document_unit(model, document)) is None:
+    unit = document_unit(model, document)
+    if unit is None and documents(model)[document].preset is not DocumentPreset.SYSTEM:
         return ()
     return tuple(sorted((d for d in diagrams if d.unit == unit), key=lambda d: d.number))
 

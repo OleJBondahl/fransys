@@ -25,11 +25,11 @@ def test_a_title_block_label_is_the_consumers(tmp_path: Path) -> None:
 
 
 def test_a_page_heading_is_the_consumers(tmp_path: Path) -> None:
-    model = skid_model(consumer_file(tmp_path, '[words]\nschematic = "Diagram"\nbom = "Parts"\n'))
+    model = skid_model(consumer_file(tmp_path, '[words]\nschematic = "Diagram"\nparts_list = "Parts"\n'))
     assert schematic_title(model) == "Diagram"
-    assert page_headings(model)[PageKind.BOM] == "Parts"
+    assert page_headings(model)[PageKind.PARTS_LIST] == "Parts"
     assert schematic_title(skid_model()) == "Schematic"
-    assert page_headings(skid_model())[PageKind.BOM] == "BOM"
+    assert page_headings(skid_model())[PageKind.PARTS_LIST] == "Parts list"
 
 
 def test_the_continued_word_is_the_consumers(tmp_path: Path) -> None:

@@ -12,6 +12,7 @@ from fransys_parts import PartLibraryError
 from fransys_model.derive import connector_rows, function_templates, internal_links, port_templates
 from fransys_model.elecdef import Gender
 from fransys_model.kernel import Origin, freeze
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import Item, PartBundle, parts
 from fransys_model.vocab.facets.connector import ConnectorFacet
 from fransys_model.vocab.tables import facets_of
@@ -63,7 +64,7 @@ def test_an_absent_gender_lints_clean_loads_as_none_and_reaches_the_connector_ro
         port_templates=tuple(port_templates(model).values()),
         internal_links=tuple(internal_links(model).values()),
     )
-    stamped = instantiate(bundle, ("j1",), tag="X1")
+    stamped = instantiate(bundle, ("j1",), tag=level_of(Aspect.PRODUCT, "X1"))
     draft.extend(stamped, origin=_ORIGIN)
     (item,) = (record for record in stamped if isinstance(record, Item))
     (row,) = connector_rows(freeze(draft), item.id)

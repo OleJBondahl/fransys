@@ -40,7 +40,7 @@ def _numbered(path: Path | None) -> fr.BuildResult:
 
 
 def _texts(result: fr.BuildResult) -> list[str]:
-    return sorted(f.text for f in facets_of(result.model, AssignedDesignationFacet).values())
+    return sorted(f.level.text for f in facets_of(result.model, AssignedDesignationFacet).values())
 
 
 def test_numbering_starts_at_one_by_default() -> None:

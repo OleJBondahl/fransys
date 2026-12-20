@@ -8,7 +8,7 @@ from fransys_model.derive.facts.roles import conductor_role
 from fransys_model.vocab.tables import conductors
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
-lazy from fransys_model.vocab.core import Port
+lazy from fransys_model.vocab.core import Terminal
 
 
 def is_bridge(model: Model, conductor: Id[Conductor]) -> bool:
@@ -16,7 +16,7 @@ def is_bridge(model: Model, conductor: Id[Conductor]) -> bool:
     return conductor_role(model, conductor).bridge
 
 
-def conductor_ends(model: Model, conductor: Id[Conductor]) -> tuple[Id[Port], Id[Port]]:
+def conductor_ends(model: Model, conductor: Id[Conductor]) -> tuple[Id[Terminal], Id[Terminal]]:
     """The two ports `conductor` joins, as authored: `(a, b)`.
 
     Layout and the drawing builders read a conductor's ends here and never from the table.

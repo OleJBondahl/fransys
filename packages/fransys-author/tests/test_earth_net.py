@@ -3,16 +3,15 @@
 import fransys as fr
 import fransys_parts
 import pytest
+from _factory import salted
 from fransys_author._earth_net import earth_net
-from fransys_author._nets import Nets
+from fransys_author._nets import Nodes
 from fransys_author._origin import caller_origin
 from fransys_author.errors import AuthorError
 from fransys_author.surface import design
 
-from fransys_model.kernel import id_namespace, make_id
-from fransys_model.vocab import Net, NetClass
-
-WIRE = ("GNYE", 2.5)
+from fransys_model.kernel import make_id
+from fransys_model.vocab import NetClass, Node
 
 
 @pytest.fixture(scope="module")
@@ -21,7 +20,7 @@ def demo():
 
 
 def _pe_nets(d):
-    nets = [r for r in d.draft().records() if isinstance(r, Net)]
+    nets = [r for r in d.draft().records() if isinstance(r, Node)]
     return [n for n in nets if n.net_class is NetClass.PE]
 
 
@@ -29,7 +28,7 @@ def _assert_pe_net(net, ports):
     assert net.name == "PE"
     assert net.net_class is NetClass.PE
     assert net.potential is None
-    assert net.id == make_id(Net, net.key)
+    assert net.id == make_id(Node, net.key)
     assert sorted(net.ports) == sorted(ports)
 
 
@@ -37,8 +36,8 @@ def test_earth_net_is_the_literal_pe_net(demo):
     d = design(demo, location="C1")
     p = d.device("M1", "DEMO-MOTOR-4KW").motor["PE"].id
     key = ("scope", "net", "PE")
-    expected = Net(
-        id=make_id(Net, key),
+    expected = Node(
+        id=make_id(Node, key),
         key=key,
         name="PE",
         net_class=NetClass.PE,
@@ -68,7 +67,7 @@ def test_a_net_named_twice_is_one_net_holding_every_port(demo):
     a, b, c = _motor_pins(d, 3)
     d._engine.series_net("SDA", a, b)
     d._engine.series_net("SDA", b, c)
-    (net,) = [r for r in d.draft().records() if isinstance(r, Net) and r.name == "SDA"]
+    (net,) = [r for r in d.draft().records() if isinstance(r, Node) and r.name == "SDA"]
     assert sorted(net.ports) == sorted((a.id, b.id, c.id))
 
 
@@ -84,7 +83,7 @@ def test_a_new_pin_for_a_net_after_the_draft_was_read_raises(demo):
 def test_d_earth_beside_a_declared_pe_net_raises(demo):
     d = design(demo, location="C1")
     a, b, _ = _motor_pins(d, 3)
-    d._engine.net("PE", a)
+    d._engine.node("PE", a)
     with pytest.raises(AuthorError, match=r"PE net beside fr\.earth"):
         fr.earth(b)
 
@@ -92,21 +91,21 @@ def test_d_earth_beside_a_declared_pe_net_raises(demo):
 def test_two_supplies_of_one_potential_keep_their_clash(demo):
     d = design(demo, location="C1")
     a, b, _ = _motor_pins(d, 3)
-    d._engine.net("24V", a, cls="power", potential="24V")
+    d._engine.node("24V", a, cls="power", potential="24V")
     with pytest.raises(AuthorError, match="already names a different"):
-        d._engine.net("24V", b, cls="power", potential="24V")
+        d._engine.node("24V", b, cls="power", potential="24V")
 
 
 def test_a_net_named_twice_with_another_class_names_the_fix():
-    nets, key, origin = Nets(), ("scope", "net", "X"), caller_origin()
-    nets.collect(Net(id=make_id(Net, key), key=key, name="X", net_class=NetClass.CONTROL, ports=(), potential=None), (), origin)
+    nets, key, origin = Nodes(), ("scope", "net", "X"), caller_origin()
+    nets.collect(Node(id=make_id(Node, key), key=key, name="X", net_class=NetClass.CONTROL, ports=(), potential=None), (), origin)
     with pytest.raises(AuthorError, match="name the second net differently"):
-        nets.collect(Net(id=make_id(Net, key), key=key, name="X", net_class=NetClass.POWER, ports=(), potential="24V"), (), origin)
+        nets.collect(Node(id=make_id(Node, key), key=key, name="X", net_class=NetClass.POWER, ports=(), potential="24V"), (), origin)
 
 
 def _read_under(d, salts):
     for salt in salts:
-        with id_namespace(salt):
+        with salted(salt):
             d.draft()
     return d.draft().records()
 
@@ -120,5 +119,5 @@ def test_a_draft_read_under_other_id_namespaces_keeps_one_pe_net_and_the_same_re
 
     once = _read_under(earthed(), salts[:1])
     again = _read_under(earthed(), salts)
-    assert len([r for r in again if isinstance(r, Net)]) == 1
+    assert len([r for r in again if isinstance(r, Node)]) == 1
     assert tuple(again) == tuple(once)

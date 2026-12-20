@@ -19,17 +19,17 @@ TEMPLATE: Final[str] = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@@TITLE@@</title>
 <style>
-:root { --bg: #ffffff; --fg: #1c2b39; --muted: #5b6b7a; --panel: #f4f6f8; --border: #c3ccd5;
-  --accent: #d9480f; --line: #4b5966; }
-:root[data-theme="dark"] { --bg: #262b33; --fg: #e6ebf0; --muted: #a3afbb; --panel: #2e343d;
-  --border: #46505c; --accent: #ff9a5c; --line: #b4bfca; }
+:root { --bg: @@LBG@@; --fg: @@LFG@@; --muted: @@LMUTED@@; --panel: @@LPANEL@@; --border: @@LBORDER@@;
+  --accent: @@LACCENT@@; --line: @@LLINE@@; }
+:root[data-theme="dark"] { --bg: @@DBG@@; --fg: @@DFG@@; --muted: @@DMUTED@@; --panel: @@DPANEL@@;
+  --border: @@DBORDER@@; --accent: @@DACCENT@@; --line: @@DLINE@@; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #262b33; --fg: #e6ebf0; --muted: #a3afbb;
-    --panel: #2e343d; --border: #46505c; --accent: #ff9a5c; --line: #b4bfca; }
+  :root:not([data-theme="light"]) { --bg: @@DBG@@; --fg: @@DFG@@; --muted: @@DMUTED@@;
+    --panel: @@DPANEL@@; --border: @@DBORDER@@; --accent: @@DACCENT@@; --line: @@DLINE@@; }
 }
 html, body { height: 100%; margin: 0; }
 body { display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
-  font: 14px/1.4 system-ui, sans-serif; }
+  font: @@FONTPX@@px/1.4 system-ui, sans-serif; }
 header { position: relative; display: flex; flex-wrap: wrap; align-items: center;
   gap: 6px 14px; padding: 6px 12px;
   background: var(--panel); border-bottom: 1px solid var(--border); }
@@ -51,7 +51,7 @@ input[type="checkbox"]:disabled { appearance: none; width: 12px; height: 12px; m
 input[type="checkbox"]:disabled:checked { background: var(--muted);
   box-shadow: inset 0 0 0 2px var(--panel); }
 #find { position: relative; }
-#search { width: 220px; }
+#search { width: @@SEARCHPX@@px; }
 #hits { position: absolute; z-index: 5; left: 0; right: 0; margin: 0; padding: 0; list-style: none;
   background: var(--bg); border: 1px solid var(--border); max-height: 240px; overflow: auto; }
 #hits:empty { display: none; }
@@ -65,7 +65,7 @@ input[type="checkbox"]:disabled:checked { background: var(--muted);
   border-radius: 10px; padding: 0 8px; background: var(--panel); }
 .chip button { border: 0; background: none; padding: 0; }
 main { display: flex; flex: 1; min-height: 0; }
-#tree { width: 230px; overflow: auto; padding: 6px 8px; border-right: 1px solid var(--border);
+#tree { width: @@TREEPX@@px; overflow: auto; padding: 6px 8px; border-right: 1px solid var(--border);
   background: var(--panel); font-size: 12px; }
 #tree ul { list-style: none; margin: 0; padding-left: 14px; }
 #tree summary { cursor: pointer; }
@@ -86,7 +86,7 @@ main { display: flex; flex: 1; min-height: 0; }
 #alt td button { width: 100%; }
 #alt td.cell { text-align: center; }
 #alt ul { margin: 0; padding-left: 18px; }
-#detail { width: 280px; overflow: auto; padding: 8px 12px; border-left: 1px solid var(--border);
+#detail { width: @@DETAILPX@@px; overflow: auto; padding: 8px 12px; border-left: 1px solid var(--border);
   background: var(--panel); font-size: 12px; }
 #detail h2 { margin: 0 0 6px; font-size: 14px; }
 #detail p { margin: 0 0 6px; }

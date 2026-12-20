@@ -2,31 +2,23 @@
 The bug: chain discovery homed one contactor's contacts under its channel; the others stayed bundled and were missed.
 Fixed by layout-0099 (a contact with one wire into another group homes under that pin); layout-0125 stops adjacent-channel overlap."""
 
-from hashlib import sha256
-from itertools import combinations, pairwise
 from typing import Any
 
 import fransys as fr
 import pytest
-from _drawn_facts import document_facts, pin_turn, symbol_subjects, text_subjects, wire_nets
+from _drawn_facts import document_facts, pin_turn, symbol_subjects, wire_nets
+from _drawn_pages import drawn_pages
 from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
 from electrical_symbols import GENERIC_BOX_KEY
-from fransys_layout.geometry import WIRING_GRID
 from fransys_model.layout import PowerSymbol, layout_of
-from fransys_model.vocab.tables import functions, items, ports
-
-
-def _gap(model, fact: str):
-    """A fact the page Drawing lacks (strict xfail, GAP-FLIP-DRAWING-SUBJECT)."""
-    msg = f"GAP-FLIP-DRAWING-SUBJECT: no {fact} for {model.digest}"
-    raise AssertionError(msg)
+from fransys_model.vocab.tables import functions, items, terminals
 
 
 def _plant(d, *, split: bool = False) -> None:
-    with d.group("G0", "PLC group"):
+    with d.group("G3", "PLC group"):
         module = d.device("K1", "DEMO-PLC-DI-4P")
     with d.group("G1", "Contactor group"):
         lamps = {n: d.device(f"P{n}", "DEMO-LAMP-24") for n in (2, 3, 4)}
@@ -67,7 +59,7 @@ def _built(*, split: bool = False):
 
 def _placed(model, tag: str, name: str, symbol: str | None = None) -> list[Any]:
     """The drawn symbols of function `name` of item `tag`, optionally of one library symbol."""
-    tag_of = {i.id: i.tag for i in items(model).values()}
+    tag_of = {i.id: i.tag and i.tag.text for i in items(model).values()}
     wanted = {f.id.value for f in functions(model).values() if f.name == name and tag_of[f.item] == tag}
     return [s for s in symbol_subjects(model) if s.owner in wanted and symbol in (None, s.symbol)]
 
@@ -105,14 +97,6 @@ def _fid(model, placed):
     return found
 
 
-def _cross_references(model) -> list[Any]:
-    return [x for x in _gap(model, "text subject").values() if x.kind.name == "CROSS_REFERENCE"]
-
-
-def _pages(model, partners) -> list[Any]:
-    return [(document_facts(model)[p.page].drawing_set, p.page) for p in partners]
-
-
 def test_each_single_wire_contact_stands_once_under_its_channel() -> None:
     model = _built()
     box = _channel_box(model)
@@ -123,25 +107,13 @@ def test_each_single_wire_contact_stands_once_under_its_channel() -> None:
         assert _pin_x(contact, "out") == _pin_x(box, f"di_{number - 1}.{number - 1}")
 
 
-def test_each_moved_contact_references_its_coil_and_the_coil_lists_it() -> None:
-    model = _built()
-    for number in (2, 3):
-        (contact,) = _placed(model, f"K{number}", "aux")
-        (coil,) = _placed(model, f"K{number}", "coil", "operating-device")
-        refs = _cross_references(model)
-        (home,) = (r for r in refs if r.function == _fid(model, contact))
-        assert _pages(model, home.partners) == [_home(model, coil)]
-        table = [r for r in refs if r.function == _fid(model, coil)]
-        assert any(_home(model, contact) in _pages(model, [p]) for r in table for p in r.partners)
-
-
 def _rail_plant(d) -> None:
     """One contactor K2 whose aux 14 goes to a DI channel and whose aux 13 goes to a 24 V rail."""
-    with d.group("G0", "PLC group"):
+    with d.group("G3", "PLC group"):
         module = d.device("K1", "DEMO-PLC-DI-4P")
     with d.group("G1", "Contactor group"):
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
-        rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 2, bridged=True, rail=True)
+        rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 2, bridged=True, rail=fr.L_PLUS)
         d.dc_supply("S", plus=rail[1], minus=zero[1], voltage=24)
         contactor = d.device("K2", "DEMO-CTR-3P-NC")
     fr.series(contactor.aux["14"], module.di_1["1"], wire=(BU, 0.5))
@@ -163,7 +135,7 @@ def test_a_contact_hangs_straight_down_and_its_column_ends_in_a_downward_supply_
     column = [w for _, w in wire_nets(model) if line in {p[0] for p in w.points}]
     assert len(column) == 2, "pin to contact and contact to supply bar: a straight column is two wires"
     assert all({p[0] for p in w.points} == {line} for w in column), "no horizontal wire, no turn back"
-    port_of = {(p.function, p.name): pid for pid, p in ports(model).items()}
+    port_of = {(p.function, p.name): pid for pid, p in terminals(model).items()}
     (bar,) = (s for s in layout_of(model, PowerSymbol).values() if s.port == port_of[_fid(model, contact), "13"])
     assert bar.symbol == "power-supply"
     assert bar.y > _port_y(contact, "in"), "the bar stands below the contact"
@@ -171,11 +143,11 @@ def test_a_contact_hangs_straight_down_and_its_column_ends_in_a_downward_supply_
 
 
 def _plant_16(d) -> None:
-    with d.group("G0", "PLC group"):
+    with d.group("G3", "PLC group"):
         module = d.device("K1", "DEMO-PLC-DI-16")
     with d.group("G1", "Contactor group"):
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
-        rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 16, bridged=True, rail=True)
+        rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("R", 16, bridged=True, rail=fr.L_PLUS)
         d.dc_supply("S", plus=rail[1], minus=zero[1], voltage=24)
         contactors = [d.device(f"K{n + 1}", "DEMO-CTR-3P-NC") for n in range(1, 17)]
         lamps = [d.device(f"P{n}", "DEMO-LAMP-24") for n in range(1, 17)]
@@ -189,7 +161,7 @@ def _plant_16(d) -> None:
 
 def _content_width(model, page) -> Any:
     """The content width in G of the sheet a page is drawn on (the house sheet)."""
-    return _gap(model, "document fact")[page]
+    return drawn_pages(model)[page].area.w
 
 
 def test_a_sixteen_channel_module_fits_one_page_with_a_contact_under_every_channel() -> None:
@@ -207,39 +179,7 @@ def test_a_sixteen_channel_module_fits_one_page_with_a_contact_under_every_chann
         assert _pin_x(contact, "out") == _pin_x(box, f"di_{number}.{number}"), number
 
 
-def test_channel_pins_stand_one_and_a_half_pole_pitches_apart_and_their_texts_keep_the_gap() -> None:
-    """V5 pitch: pins 1.5 pole pitches apart (texts widen it only where needed), no text nearer."""
-    model = _built()
-    box = _channel_box(model)
-    sides = dict(box.sides)
-    south = sorted(x for port, x in dict(box.offsets).items() if sides[port] == "s")
-    pole = pin_turn("circuit-breaker", "2.in", poles=3).dx - pin_turn("circuit-breaker", "1.in", poles=3).dx
-    assert [b - a for a, b in pairwise(south)] == [pole * 3 // 2] * (len(south) - 1)
-    placed = [_placed(model, f"K{n}", "aux")[0] for n in (2, 3)]
-    x0, x1 = min(p.x for p in placed), max(p.x for p in placed)
-    y0 = min(p.y for p in placed)
-    under = [label for label in text_subjects(model) if label.page == placed[0].page and x0 - 20 <= label.box.x <= x1 + 90 and label.box.y >= y0 - 40]
-    assert len(under) >= 6, "the contacts' texts were not found: the check would pass over nothing"
-    pins = sorted(p.x for p in placed)
-    for one, other in combinations(under, 2):
-        if max(x for x in pins if x <= one.box.x) == max(x for x in pins if x <= other.box.x):
-            continue  # one contact's own texts sit by design
-        dx = max(one.box.x, other.box.x) - min(one.box.x + one.box.width, other.box.x + other.box.width)
-        dy = max(one.box.y, other.box.y) - min(one.box.y + one.box.height, other.box.y + other.box.height)
-        assert max(dx, dy) >= WIRING_GRID, (one, other)
-
-
-def _drawing(model) -> str:
-    """A digest of what is drawn: placements, label boxes and routes, no keep-out."""
-    pages = document_facts(model)
-    placed = sorted((p.owner or "", p.symbol, pages[p.page].drawing_set.value, p.page.value, p.x, p.y) for p in symbol_subjects(model))
-    texts = sorted((o.function and o.function.value, o.slot, o.kind.value, o.page.value, o.x, o.y) for o in _gap(model, "text subject").values())
-    routes = sorted((page.value, w.style, tuple(w.points)) for page, w in wire_nets(model))
-    return sha256(repr((placed, texts, routes)).encode()).hexdigest()[:16]
-
-
-# the digests of the core's drawing of each circuit (the old engine's digests cannot hold)
-_DRAWING = {"plain": "68479d336d11ef21", "split": "7f46f7b04577fe03", "sixteen": "a2c5fc2659d765c5"}
+_CASES = ("plain", "split", "sixteen")
 
 
 @pytest.fixture(scope="module")
@@ -252,21 +192,14 @@ def builds() -> dict[str, Any]:
     }
 
 
-@pytest.mark.parametrize("name", list(_DRAWING))
-def test_the_contact_drawing_is_as_it_was_before_the_keep_out_fix(name: str, builds: dict[str, Any]) -> None:
-    """layout-0125: the keep-out is cut after placing, so placements, texts and routes stay."""
-    model, _ = builds[name]
-    assert _drawing(model) == _DRAWING[name]
-
-
-@pytest.mark.parametrize("name", list(_DRAWING))
+@pytest.mark.parametrize("name", _CASES)
 def test_contacts_under_adjacent_channel_pins_overlap_nowhere(name: str, builds: dict[str, Any]) -> None:
     """layout-0125: a keep-out holds the ink drawn (33 wide), not the 74 of its slots."""
     _, findings = builds[name]
     assert [f for f in findings if f.code == "SYMBOL_OVERLAP"] == []
 
 
-@pytest.mark.parametrize("name", list(_DRAWING))
+@pytest.mark.parametrize("name", _CASES)
 def test_every_contact_wire_has_a_row_to_turn_on_and_is_drawn(name: str, builds: dict[str, Any]) -> None:
     """layout-0484: a folded member's head pin stands level with its join's pin, so no join jog lacks a row."""
     _, findings = builds[name]

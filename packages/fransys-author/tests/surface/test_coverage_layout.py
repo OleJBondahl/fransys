@@ -63,10 +63,10 @@ def test_a_prefixed_function_name_never_reaches_a_hint(parts: Draft) -> None:
     d = design(parts)
     with pytest.raises(AuthorError), d.group("=A", "First"):
         pass
-    assert not d.draft().records()
+    assert {type(r).__name__ for r in d.draft().records()} == {"WiringTable"}  # only the design's own table (R5676)
 
 
-def test_the_layout_doors_hold_exactly_order_and_profile_and_profile_one_keyword() -> None:
+def test_the_layout_doors_hold_exactly_order_break_before_keep_together_and_profile_one_keyword() -> None:
     """API-022 A1: an exact allow-list, so a deleted hint added back (chain, side, ...) fails here."""
     import inspect
 
@@ -74,5 +74,5 @@ def test_the_layout_doors_hold_exactly_order_and_profile_and_profile_one_keyword
 
     names = {n for n, v in vars(Layout).items() if not n.startswith("_") and callable(v)}
     assert names == {"profile"}
-    assert {n for n, v in vars(type(fr.layout)).items() if not n.startswith("_") and callable(v)} == {"order"}
+    assert {n for n, v in vars(type(fr.layout)).items() if not n.startswith("_") and callable(v)} == {"order", "break_before", "keep_together"}
     assert set(inspect.signature(Layout.profile).parameters) == {"self", "hide_unused_pins"}

@@ -10,7 +10,7 @@ from fransys_author import AuthorError
 from fransys_author._cable_handles import Cable
 from fransys_author._design_support import _required_and_defaults
 from fransys_author.design import Design
-from fransys_author.handles import Fn, Item, Location, Port, Strip, Terminal
+from fransys_author.handles import Fn, Item, Location, Strip, Terminal, TerminalBlock
 
 from fransys_model.checks.revisions import REVISION_CURRENT_MISSING, check_revisions
 from fransys_model.elecdef import Signal
@@ -26,13 +26,13 @@ from fransys_model.vocab import (
     CoreFacet,
     FunctionKind,
     Mate,
-    Net,
     NetClass,
+    Node,
     Placement,
     PlcRequestFacet,
-    PortBoundary,
     Project,
     ScalingFacet,
+    TerminalBoundary,
     WireFacet,
 )
 from fransys_model.vocab import (
@@ -92,7 +92,7 @@ def test_item_by_mpn_stamps_functions_and_ports(parts):
     names = {fn.name for fn in k1.functions}
     assert names == {"coil", "no_1", "co_2"}
     assert k1.fn("coil").kind is FunctionKind.COIL
-    assert isinstance(k1.fn("coil")["A1"], Port)
+    assert isinstance(k1.fn("coil")["A1"], Terminal)
     assert k1["A1"].name == "A1"
 
 
@@ -107,7 +107,7 @@ def test_item_with_tag_sets_designation_and_is_also_the_name(parts):
     d = Design(parts)
     d.item("TEST-RLY-2CO", designation="K1")
     record = _one(d.draft(), ModelItem)
-    assert record.tag == "K1"
+    assert getattr(record.tag, "text", None) == "K1"
     assert record.key == ("K1",)
 
 
@@ -168,9 +168,9 @@ def test_strip_and_terminal_expose_inner_outer_by_role(parts):
     x1 = d.strip("X1", at=c1)
     assert isinstance(x1, Strip)
     t1 = x1.terminal("TEST-TB")
-    assert isinstance(t1, Terminal)
-    assert t1.inner.boundary is PortBoundary.INTERNAL
-    assert t1.outer.boundary is PortBoundary.EXTERNAL
+    assert isinstance(t1, TerminalBlock)
+    assert t1.inner.boundary is TerminalBoundary.INTERNAL
+    assert t1.outer.boundary is TerminalBoundary.EXTERNAL
 
 
 def test_terminal_in_a_unit_scope_is_stamped_with_that_unit(parts):
@@ -247,7 +247,7 @@ def test_cable_from_a_nested_scope_prefixes_the_key_and_takes_a_parent(parts):
     record = next(r for r in _only(d.draft(), ModelItem) if r.id == w1.id)
     assert record.key[0] == "p1"
     assert record.parent == board.id
-    assert record.tag == "W1"
+    assert getattr(record.tag, "text", None) == "W1"
     assert record.description == ""
     assert record.installed is True
     assert record.unit is None
@@ -282,7 +282,7 @@ def test_harness_is_a_part_less_item(parts):
     assert harness.functions == ()
     record = _one(d.draft(), ModelItem)
     assert record.part is None
-    assert record.tag == "WH1"
+    assert getattr(record.tag, "text", None) == "WH1"
 
 
 def test_wiring_writes_conductor_and_facet(parts):
@@ -376,8 +376,8 @@ def test_net_writes_ports_class_and_potential(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    d.net("P24", t1.outer, t2.outer, cls="power", potential="+24V")
-    net = _one(d.draft(), Net)
+    d.node("P24", t1.outer, t2.outer, cls="power", potential="+24V")
+    net = _one(d.draft(), Node)
     assert net.net_class is NetClass.POWER
     assert net.potential == "+24V"
     assert set(net.ports) == {t1.outer.id, t2.outer.id}
@@ -387,8 +387,8 @@ def test_net_defaults_to_control_class_and_no_potential(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    d.net("N1", t1.outer, t2.outer)
-    net = _one(d.draft(), Net)
+    d.node("N1", t1.outer, t2.outer)
+    net = _one(d.draft(), Node)
     assert net.net_class is NetClass.CONTROL
     assert net.potential is None
     assert net.name == "N1"
@@ -400,8 +400,8 @@ def test_net_key_carries_scope_prefix(parts):
     u = d.scope("p1")
     x1 = u.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
-    u.net("N1", t1.outer, t2.outer)
-    net = _one(d.draft(), Net)
+    u.node("N1", t1.outer, t2.outer)
+    net = _one(d.draft(), Node)
     assert net.key == ("p1", "net", "N1")
 
 
@@ -651,7 +651,7 @@ def test_the_full_worked_example_shape_freezes(parts):
     wire = d.wiring(colour="BU", cross_section="0.75")
     wire(t1.inner, k1.fn("coil")["A1"])
     wire.run(k1.fn("coil")["A2"], t2.inner)
-    d.net("P24", t1.outer, cls="power", potential="+24V")
+    d.node("P24", t1.outer, cls="power", potential="+24V")
     w1 = d.cable("TEST-CBL-2", designation="W1", length_mm=12000)
     w1.core(1, t2.outer, k1["13"])
     k1.fn("coil").plc("do", "PUMP1_RUN")

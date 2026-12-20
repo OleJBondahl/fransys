@@ -1,5 +1,6 @@
 """The diagram engine's lint feed: a placed sheet to the scene `lint_diagram` checks."""
 
+from fransys_layout.core.values import Box
 from fransys_layout.engines.overview.lanes.labels import label_box
 from fransys_layout.engines.overview.sizes import (
     TAB_PAD,
@@ -8,7 +9,7 @@ from fransys_layout.engines.overview.sizes import (
     tab_height,
     tab_reach,
 )
-from fransys_layout.geometry import Box, Direction
+from fransys_layout.geometry import Direction
 from fransys_layout.lint._diagram_scene import Scene, SceneBox, SceneLine, SceneText, shapes
 lazy from fransys_layout.engines.overview.sheet_values import (
     DiagramBox,
@@ -25,11 +26,11 @@ def _tab_rect(box: DiagramBox, tab: DiagramTab, text_height: int) -> Box:
     reach = tab_reach(tab.text_width)
     height = tab_height(text_height)
     x = box.x + box.width if tab.side is Direction.E else box.x - reach
-    return Box(x=x, y=tab.y - height // 2, width=reach, height=height)
+    return Box(x=x, y=tab.y - height // 2, w=reach, h=height)
 
 
 def _scene_box(box: DiagramBox, text_height: int) -> SceneBox:
-    rect = Box(x=box.x, y=box.y, width=box.width, height=box.height)
+    rect = Box(x=box.x, y=box.y, w=box.width, h=box.height)
     return SceneBox(box=box.box, rect=rect, tabs=tuple(_tab_rect(box, t, text_height) for t in box.tabs))
 
 
@@ -38,7 +39,7 @@ def _box_texts(box: DiagramBox, widths: tuple[int, ...], text_height: int) -> li
     return [
         SceneText(
             owner=box.box,
-            rect=Box(x=box.x + TEXT_PAD, y=box.y + TEXT_PAD + k * pitch, width=w, height=text_height),
+            rect=Box(x=box.x + TEXT_PAD, y=box.y + TEXT_PAD + k * pitch, w=w, h=text_height),
         )
         for k, w in enumerate(widths)
     ]
@@ -48,7 +49,7 @@ def _tab_texts(box: DiagramBox, text_height: int) -> list[SceneText]:
     texts = []
     for tab in box.tabs:
         rect = _tab_rect(box, tab, text_height)
-        inner = Box(x=rect.x + TAB_PAD, y=rect.y, width=tab.text_width, height=rect.height)
+        inner = Box(x=rect.x + TAB_PAD, y=rect.y, w=tab.text_width, h=rect.h)
         texts.append(SceneText(owner=tab.cable, rect=inner))
     return texts
 
@@ -60,7 +61,7 @@ def _label_text(line: DiagramLine, facts: DiagramFacts) -> SceneText:
 
 
 def _touches(point: Point, box: SceneBox) -> bool:
-    return any(s.x <= point.x <= s.x + s.width and s.y <= point.y <= s.y + s.height for s in shapes(box))
+    return any(s.x <= point.x <= s.x + s.w and s.y <= point.y <= s.y + s.h for s in shapes(box))
 
 
 def _scene_line(line: DiagramLine, boxes: tuple[SceneBox, ...], markers: tuple[Point, ...]) -> SceneLine:
@@ -80,6 +81,6 @@ def scene_of(facts: DiagramFacts, sheet: PlacedSheet) -> Scene:
     texts = [t for b in sheet.boxes for t in (*_box_texts(b, widths[b.box], th), *_tab_texts(b, th))]
     labels = tuple(_label_text(line, facts) for line in sheet.lines)
     texts += labels
-    texts += [SceneText(owner=t.owner, rect=Box(x=t.x, y=t.y, width=t.width, height=t.height)) for t in sheet.texts]
+    texts += [SceneText(owner=t.owner, rect=Box(x=t.x, y=t.y, w=t.width, h=t.height)) for t in sheet.texts]
     lines = tuple(_scene_line(line, boxes, markers) for line in sheet.lines)
     return Scene(boxes=boxes, texts=tuple(texts), lines=lines, markers=markers, labels=labels)

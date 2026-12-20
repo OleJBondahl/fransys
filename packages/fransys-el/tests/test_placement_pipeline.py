@@ -19,7 +19,7 @@ from electrical_symbols import LIBRARY
 if TYPE_CHECKING:
     from fransys_el.placement_options import Conventions
 
-    from fransys_layout.core import Placement
+    from fransys_layout.core import Placements
     from fransys_model.kernel import Model
 
 WIDER = "WIDER_THAN_PAGE"
@@ -46,13 +46,13 @@ def strip_model(terminals: int) -> Model:
 
 
 @pytest.fixture(scope="module")
-def demo() -> Placement:
+def demo() -> Placements:
     model = demo_model()
     return placed(model, kit_for(model), house())
 
 
 @pytest.fixture(scope="module")
-def wide() -> Placement:
+def wide() -> Placements:
     model = strip_model(40)
     return placed(model, kit_for(model), house())
 
@@ -62,12 +62,12 @@ def test_a_strip_builds_with_no_short_and_no_error() -> None:
     assert {f.code for f in built(strip_design(3)).findings} == {"ITEM_WITHOUT_PART"}
 
 
-def test_the_demo_model_places_without_a_wider_than_page_finding(demo: Placement) -> None:
+def test_the_demo_model_places_without_a_wider_than_page_finding(demo: Placements) -> None:
     assert demo.pages
     assert [f for f in demo.findings if f.code == WIDER] == []
 
 
-def test_the_same_model_gives_the_same_placement_twice(demo: Placement) -> None:
+def test_the_same_model_gives_the_same_placement_twice(demo: Placements) -> None:
     model = demo_model(fresh=True)
     assert placed(model, kit_for(model), house()) == demo
 
@@ -80,7 +80,7 @@ def strip_members(model: Model, conventions: Conventions) -> frozenset[str]:
     return frozenset(s.id for s in prob.symbols if s.row_group)
 
 
-def test_a_wide_strip_wraps_and_levels_its_row_group_per_page_row(wide: Placement) -> None:
+def test_a_wide_strip_wraps_and_levels_its_row_group_per_page_row(wide: Placements) -> None:
     """layout-0309: the 40-member strip wraps into rows, so no WIDER_THAN_PAGE.
 
     Its row group levels per page row (row_group_aligns), so the wrap drops nothing.

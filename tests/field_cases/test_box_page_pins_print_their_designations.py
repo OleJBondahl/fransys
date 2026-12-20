@@ -9,7 +9,7 @@ from _model_build_cover import unit_document
 from fransys.colours import BU
 
 from fransys_model.derive import port_designation
-from fransys_model.vocab.tables import functions, items, ports
+from fransys_model.vocab.tables import functions, items, terminals
 
 
 def _layout():
@@ -19,8 +19,8 @@ def _layout():
     ctrl = d.device("K4", "DEMO-CTRL-8")
     first = d.device("X3", "DEMO-CONN-4P")
     second = d.device("A1", "DEMO-CONN-4P")
-    live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2).run("L", 2, bridged=True, rail=True)
-    zero = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN", 2).run("L", 2, bridged=True, rail=True)
+    live = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2).run("L", 2, bridged=True, rail=fr.L_PLUS)
+    zero = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN", 2).run("L", 2, bridged=True, rail=fr.M)
     d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     fr.series(ctrl.supply_system["S24V"], live[1].outer, wire=(BU, 0.5))
     fr.series(ctrl.supply_system["SGND"], zero[1].outer, wire=(BU, 0.5))
@@ -34,9 +34,9 @@ def _layout():
 
 def test_every_drawn_pin_of_the_connector_has_its_tag():
     model = _layout()
-    (k4,) = (one.id for one in items(model).values() if one.tag == "K4")
+    (k4,) = (one.id for one in items(model).values() if one.tag is not None and one.tag.text == "K4")
     x1 = {f.id for f in functions(model).values() if f.item == k4 and f.name == "X1"}
-    pin = {p.id: p.name for p in ports(model).values() if p.function in x1}
+    pin = {p.id: p.name for p in terminals(model).values() if p.function in x1}
     owned = {p.value: p for p in pin}
     drawn = {owned[port]: one.page for one in symbol_subjects(model) for port in one.ports if port in owned}
     assert sorted(pin[p] for p in drawn) == [str(n) for n in range(1, 9)]

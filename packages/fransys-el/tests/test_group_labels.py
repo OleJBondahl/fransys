@@ -38,7 +38,7 @@ def _model():
 def test_same_label_in_a_unit_and_the_design_gives_two_group_texts() -> None:
     """Each of the two `FEED` function nodes has its own text, and `group_ids` maps both back."""
     model = _model()
-    nodes = [n for n, r in aspect_nodes(model).items() if r.label == "FEED"]
+    nodes = [n for n, r in aspect_nodes(model).items() if r.label.text == "FEED"]
     assert len(nodes) == 2
     texts = {label_of(model, n) for n in nodes}
     assert len(texts) == 2

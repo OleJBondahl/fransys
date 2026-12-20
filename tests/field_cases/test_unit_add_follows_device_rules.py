@@ -21,7 +21,7 @@ def _board(d: fr.Design) -> _Board:
 def _labels(model: fr.Model, device: fr.Device) -> set[str]:
     """The labels of the aspect nodes the device's item is placed at."""
     nodes = aspect_nodes(model)
-    return {nodes[p.node].label for p in placements(model).values() if p.item == device.id}
+    return {nodes[p.node].label.text for p in placements(model).values() if p.item == device.id}
 
 
 def _design() -> fr.Design:

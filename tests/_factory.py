@@ -10,8 +10,8 @@ import json
 import os
 import sys
 import time
-from contextlib import nullcontext
-from typing import Any, NamedTuple, overload
+from contextlib import AbstractContextManager, nullcontext
+from typing import Any, NamedTuple, cast, overload
 lazy from collections.abc import Callable
 
 import fransys as fr
@@ -60,10 +60,12 @@ REGISTER: tuple[Build, ...] = (
     Build("corpus distribution_board", ("distribution_board",)),
     Build("corpus remote_io", ("remote_io",)),
     Build("corpus skid", ("skid",)),
-    Build("corpus distribution_board_large", ("distribution_board_large",)),  # page_nav's PDF reads
+    Build("corpus distribution_board_large", ("distribution_board_large",)),  # cut_stub_both_halves
     Build("corpus skid_v64_m6", ("skid_v64_m6",)),  # placement_solve_counts
     Build("corpus skid_v48_m6", ("skid_v48_m6",)),
     Build("corpus ratchets: built per case", ("tests.test_corpus_drawing_invariants", "_built")),
+    Build("gang: lane clearings caught while built", ("tests.test_corpus_drawing_invariants", "_gang_clears")),
+    Build("rail text: one supply-named PLC page", ("tests.test_corpus_drawing_invariants", "_rail_text_build")),
     Build("rank invariance: solved per case", ("tests.test_rule_rank_invariance", "_solved")),
     Build("rank invariance: id-renamed salts", ("tests.test_rule_rank_invariance", "_salted")),
     Build("no wires meet: routed per case", ("tests.test_no_wires_meet", "_routed")),
@@ -79,6 +81,11 @@ class PatchedBuildError(RuntimeError):
 def ambient_salt() -> str:
     """The id namespace is not readable, but every id derives from it."""
     return make_id(Profile, ("salt",)).value
+
+
+def salted(salt: str | None) -> AbstractContextManager[None]:
+    """The one id-namespace door of a test: no salt for `None`, `""` and `"-"` (the unsalted build), else `id_namespace(salt)`."""
+    return nullcontext() if salt in (None, "", "-") else id_namespace(salt)
 
 
 @overload
@@ -117,7 +124,7 @@ def built(  # noqa: PLR0913 - the factory's one door: inputs, builder identity, 
     make = make or (lambda: fr.build(*drafts, settings=settings, releases=releases))
     entry = None
     try:
-        with nullcontext() if salt is None else id_namespace(salt):
+        with salted(salt):
             row = hashlib.sha256(repr((builder, input_digest(drafts, settings, releases=releases), ambient_salt())).encode()).hexdigest()
             if fresh:
                 entry = _run(make)
@@ -212,13 +219,13 @@ if not getattr(pipeline.build, "taping", False):
     vars(pipeline)["build"] = vars(fr)["build"] = _taping(pipeline.build)
 
 
-def folded[**P](function: Callable[P, Obj]) -> Callable[P, Obj]:
+def folded[**P, R](function: Callable[P, R]) -> Callable[P, R]:
     """FUNCTION behind the door: one value per call, keyed on its module, name and every argument (the `@cache` of a test builder)."""
 
     @functools.wraps(function)
-    def call(*args: P.args, **kwargs: P.kwargs) -> Obj:
+    def call(*args: P.args, **kwargs: P.kwargs) -> R:
         name = (call.__module__, call.__qualname__, args, tuple(sorted(kwargs.items())))
-        return built(builder=name, make=lambda: function(*args, **kwargs))
+        return cast("R", built(builder=name, make=lambda: function(*args, **kwargs)))
 
     return call
 

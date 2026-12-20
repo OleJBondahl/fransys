@@ -3,6 +3,7 @@
 from collections import defaultdict
 lazy from collections.abc import Mapping
 
+from fransys_model.derive.designation import port_designation
 from fransys_model.derive.marker_targets import target_lines, target_order
 from fransys_model.derive.page_reference_text import position_at
 from fransys_model.derive.reference_heads import heads_group
@@ -17,10 +18,10 @@ from fransys_model.layout import (
     StarKind,
     layout_of,
 )
-from fransys_model.vocab.core import Port
+lazy from fransys_model.vocab.core import Terminal
 
 # A reading key.
-type _ReadingKey = tuple[int, int, str, Id[Port]]
+type _ReadingKey = tuple[int, int, str, str]
 
 
 def marker_text(model: Model, marker: LinkMarker) -> str:
@@ -135,11 +136,14 @@ def marker_cell(model: Model, marker: LinkMarker) -> tuple[int, str]:
 
 
 def _reading_key(model: Model, pages: Mapping[Id[Page], Page], marker: LinkMarker) -> _ReadingKey:
-    """The reading order for one marker's own end: `(page.number, column, row, port)`."""
+    """The reading order for one marker's own end: `(page.number, column, row, port designation)`.
+
+    The tie ends in the port's printed designation, never its id: a number may not depend on an id (KI-970).
+    """
     return (
         pages[marker.page].number,
         *marker_cell(model, marker),
-        marker.port,
+        port_designation(model, marker.port),
     )
 
 
@@ -211,7 +215,9 @@ def reference_slot(model: Model, marker: LinkMarker) -> int | None:
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def reference_targets(model: Model) -> Mapping[tuple[Id[Page], tuple[int, str]], tuple[tuple[Id[LinkMarker], int, frozenset[Id[Port]], str], ...]]:
+def reference_targets(
+    model: Model,
+) -> Mapping[tuple[Id[Page], tuple[int, str]], tuple[tuple[Id[LinkMarker], int, frozenset[Id[Terminal]], str], ...]]:
     """Each reference marker's stored `(column, row letter)` on its page, to the candidate ends standing there.
 
     A candidate end is the marker's id, its `#n`, the ports of its whole reference group and the text its box
@@ -220,7 +226,7 @@ def reference_targets(model: Model) -> Mapping[tuple[Id[Page], tuple[int, str]],
     Page numbers restart per drawing set, so the key is the page's id, never a printed `#n`.
     """
     markers, branches = layout_of(model, LinkMarker), _branches_of(model)
-    found: dict[tuple[Id[Page], tuple[int, str]], list[tuple[Id[LinkMarker], int, frozenset[Id[Port]], str]]] = defaultdict(list)
+    found: dict[tuple[Id[Page], tuple[int, str]], list[tuple[Id[LinkMarker], int, frozenset[Id[Terminal]], str]]] = defaultdict(list)
     for marker in markers.values():
         if (group := _reference_group(marker, markers, branches)) is not None:
             found[marker.page, marker_cell(model, marker)].append(

@@ -52,7 +52,7 @@ def _seal(case: ModuleType) -> Model:
 def _units(case: ModuleType) -> Model:
     with tempfile.TemporaryDirectory() as folder:
         # The study's instance w02 is the second build of its test: the unit body's profile.
-        return cast("Model", case._build(Path(folder)).model)
+        return cast("Model", case._built(Path(folder)).model)
 
 
 def _drawn(case: ModuleType) -> Model:

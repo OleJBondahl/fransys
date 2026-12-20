@@ -1,6 +1,6 @@
 """Field case: a box at the left edge of a schematic page's content keeps a gap to the frame line.
 The bug: the schematic placed its ink on the content edge, so the box and its tag sat on the frame line and read as touching it.
-Fixed by layout-0187, schematic content keeps the diagram's one `PAGE_PAD` inside the frame line (spec EXACT-SIZES E11)."""
+Fixed by layout-0187, schematic content keeps the diagram's one `page_pad` inside the frame line (spec EXACT-SIZES E11)."""
 
 from typing import Any
 
@@ -10,8 +10,9 @@ from _factory import folded
 from _model_build_cover import unit_document
 
 from electrical_symbols import LIBRARY
-from fransys_layout.geometry import PAGE_PAD
+from fransys_layout.geometry import WIRING_GRID
 from fransys_layout.symbols import library_symbol, symbol_shape
+from fransys_model.layout import tuning_of
 
 
 @folded
@@ -38,6 +39,7 @@ def _left_edges() -> tuple[Any, ...]:
 
 
 def test_a_box_at_the_left_edge_clears_the_frame_line_by_the_page_pad() -> None:
-    """The leftmost drawn box's left edge is at least `PAGE_PAD` from x = 0."""
+    """The leftmost drawn box's left edge is at least the house `page_pad` from x = 0."""
+    page_pad = tuning_of(_built().model).page_pad * WIRING_GRID
     edge = min(_left_edges())
-    assert edge >= PAGE_PAD, (edge, PAGE_PAD)
+    assert edge >= page_pad, (edge, page_pad)

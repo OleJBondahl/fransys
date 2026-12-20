@@ -1,13 +1,20 @@
-"""Where each function is placed: its Membership rows in reader order (model-0423)."""
+"""Where each function is placed: its Membership rows in reader order (model-0423), and the placements a terminal's tag names."""
 
 from collections import defaultdict
 
 from fransys_model.derive.order import placement_key
 from fransys_model.layout import FrameCell, Membership, Page, layout_of
+from fransys_model.vocab.tables import terminals
 lazy from fransys_model.kernel import Id, Model
-lazy from fransys_model.vocab.core import Function
+lazy from fransys_model.vocab.core import Function, Terminal
 
-__all__ = ["function_placements"]
+from .far_pins import far_pins
+from .function_scopes import function_scopes
+from .placement_reads import function_ports
+from .stands import drawn_stands, rail_drawn_by
+lazy from .document_sets import ScopeKey
+
+__all__ = ["function_placements", "stand_pins", "where_targets"]
 
 
 def function_placements(model: Model) -> dict[Id[Function], tuple[tuple[Id[Page], FrameCell], ...]]:
@@ -20,3 +27,20 @@ def function_placements(model: Model) -> dict[Id[Function], tuple[tuple[Id[Page]
         if row.function is not None and row.page is not None:
             found[row.function].append((row.page, row.cell))
     return {f: tuple(sorted(rows, key=lambda r: placement_key(model, *r))) for f, rows in found.items()}
+
+
+def stand_pins(model: Model, function: Id[Function]) -> tuple[Id[Terminal], ...]:
+    """The stand pins a rail terminal drawn as a replica reaches by its own conductors: the power symbols it stands for (R2993)."""
+    ports = function_ports(model, function)
+    stood = drawn_stands(model) if rail_drawn_by(model).keys() & set(ports) else {}
+    return tuple(far for _, far in far_pins(model, ports) if far in stood)
+
+
+def where_targets(model: Model, function: Id[Function]) -> tuple[tuple[Id[Function], ScopeKey], ...]:
+    """The placements a terminal's tags name, as (function, scope): its own in each scope, then each stand pin's function in each.
+
+    A function is placed once per scope, so a tag names every target but its own:
+    the placer reserves that many lines and the drawing prints them.
+    """
+    named = (function, *(terminals(model)[pin].function for pin in stand_pins(model, function)))
+    return tuple(dict.fromkeys((f, scope) for f in named for scope in function_scopes(model, f)))

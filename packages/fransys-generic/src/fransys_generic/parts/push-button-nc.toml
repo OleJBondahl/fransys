@@ -1,0 +1,13 @@
+schema = 2
+
+[part]
+description = "Push button, one break contact"
+category = "electromechanical"
+class_code = "S"
+operated_by = "push"
+
+[[function]]
+name = "sw"
+kind = "switch"
+ports = [{ name = "11", role = "generic", side = "line" }, { name = "12", role = "generic", side = "load" }]
+links = [{ a = "11", b = "12", kind = "switched", rest = "closed" }]

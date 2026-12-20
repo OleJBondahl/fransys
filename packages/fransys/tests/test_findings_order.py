@@ -4,6 +4,7 @@ import fransys as fr
 from fransys.pipeline import _resolved
 
 from fransys_model.kernel import Draft, Finding, Origin, Severity, freeze, make_id
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.core import Item
 
 _ORIGIN = Origin(file="packages/fransys/tests/test_findings_order.py", line=1, note="invented")
@@ -16,7 +17,7 @@ def _item(tag: str) -> Item:
         part=None,
         parent=None,
         position=None,
-        tag=tag,
+        tag=level_of(Aspect.PRODUCT, tag),
         description="Invented",
     )
 

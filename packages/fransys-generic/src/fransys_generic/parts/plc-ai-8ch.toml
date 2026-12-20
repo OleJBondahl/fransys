@@ -1,0 +1,54 @@
+schema = 2
+
+[part]
+description = "PLC analog current input module, 8 channels with two pins each"
+category = "plc_module"
+class_code = "K"
+
+[[function]]
+name = "ai_1"
+kind = "plc_channel"
+ports = [{ name = "1", role = "generic" }, { name = "2", role = "generic" }]
+plc_channel = { signal = "ai_current", channel = 1 }
+
+[[function]]
+name = "ai_2"
+kind = "plc_channel"
+ports = [{ name = "3", role = "generic" }, { name = "4", role = "generic" }]
+plc_channel = { signal = "ai_current", channel = 2 }
+
+[[function]]
+name = "ai_3"
+kind = "plc_channel"
+ports = [{ name = "5", role = "generic" }, { name = "6", role = "generic" }]
+plc_channel = { signal = "ai_current", channel = 3 }
+
+[[function]]
+name = "ai_4"
+kind = "plc_channel"
+ports = [{ name = "7", role = "generic" }, { name = "8", role = "generic" }]
+plc_channel = { signal = "ai_current", channel = 4 }
+
+[[function]]
+name = "ai_5"
+kind = "plc_channel"
+ports = [{ name = "9", role = "generic" }, { name = "10", role = "generic" }]
+plc_channel = { signal = "ai_current", channel = 5 }
+
+[[function]]
+name = "ai_6"
+kind = "plc_channel"
+ports = [{ name = "11", role = "generic" }, { name = "12", role = "generic" }]
+plc_channel = { signal = "ai_current", channel = 6 }
+
+[[function]]
+name = "ai_7"
+kind = "plc_channel"
+ports = [{ name = "13", role = "generic" }, { name = "14", role = "generic" }]
+plc_channel = { signal = "ai_current", channel = 7 }
+
+[[function]]
+name = "ai_8"
+kind = "plc_channel"
+ports = [{ name = "15", role = "generic" }, { name = "16", role = "generic" }]
+plc_channel = { signal = "ai_current", channel = 8 }

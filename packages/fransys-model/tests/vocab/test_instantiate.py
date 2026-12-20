@@ -11,8 +11,6 @@ from fransys_model.kernel import SchemaError, make_id
 if TYPE_CHECKING:
     from fransys_model.vocab.instantiate import PartBundle
 
-_KEY = ("examples", "relay-1")
-
 
 # ---- PartBundle refuses what could not be one part's templates --------------------------
 
@@ -25,13 +23,6 @@ def _rekeyed(template: Any, *segment: str) -> Any:
     """A copy of `template` under another key, so another id."""
     key = (*template.key, *segment)
     return dataclasses.replace(template, key=key, id=make_id(type(template), key))
-
-
-_REGISTERED_KIND = {
-    "function_templates": "function_template",
-    "port_templates": "port_template",
-    "internal_links": "internal_link",
-}
 
 
 def test_two_function_templates_with_one_name_are_refused() -> None:

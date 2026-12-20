@@ -12,8 +12,8 @@ if TYPE_CHECKING:
 
 
 class _Io(NamedTuple):
-    used: fr.Terminal
-    spare: fr.Terminal
+    used: fr.TerminalBlock
+    spare: fr.TerminalBlock
 
 
 def _box(*, hide: bool) -> Any:
@@ -27,7 +27,7 @@ def _box(*, hide: bool) -> Any:
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True)
         sig = x1.run("SIG", 2)
         fr.series(sig[1].inner, lamp.lamp["1"], wire=("WH", 0.75))
-        fr.series(lamp.lamp["2"], u.device("G1", None, external=True, pins=("P",)).P, wire=("WH", 0.75))
+        fr.series(lamp.lamp["2"], u.device("G1", None, external=True, terminals=("P",)).P, wire=("WH", 0.75))
         return _Io(sig[1], sig[2])
 
     return box

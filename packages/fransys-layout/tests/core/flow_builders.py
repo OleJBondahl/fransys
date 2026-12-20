@@ -61,6 +61,7 @@ def elem(
         (("n",), ("s",)),
         views=views_of(box, box, box, pins, ("R0", "R180")),
         **kw,
+        rank=0,
     )
 
 
@@ -81,6 +82,7 @@ def free(sym_id: str, **kw: Any) -> Sym:
         pins,
         (("e", "n", "s", "w"),),
         views=views_of(box, box, box, pins, ("R0", "R180")),
+        rank=0,
     )
     return refit(sym, **kw)
 
@@ -103,6 +105,7 @@ def poles(sym_id: str, count: int = 3) -> Sym:
         pins,
         nodes,
         views=views_of(box, box, box, pins, ("R0", "R180")),
+        rank=0,
     )
 
 

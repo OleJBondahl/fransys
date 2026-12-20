@@ -42,6 +42,7 @@ from fransys_model.derive import (
 )
 from fransys_model.derive.facts.export_signs import file_name_unfit, fold_signs
 from fransys_model.kernel import Draft, Origin, make_id
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab import (
     Item,
     PartCategory,
@@ -316,7 +317,7 @@ def _two_boards_in_one_unit(tags):
             part=part.id,
             parent=None,
             position=None,
-            tag=tag,
+            tag=None if tag is None else level_of(Aspect.PRODUCT, tag),
             description="Invented board",
             unit=unit.id,
         )
@@ -599,7 +600,7 @@ def test_write_paths_are_out_dir_joined_with_export_names_for_the_whole_build(wo
 
 
 def test_export_names_of_a_whole_build_key_each_unit_set_of_two_instances_and_name_no_pdf_for_it(worked_ring_out):
-    """R3681, R3685: a unit name with two instances writes one set under units/<name>/ with no per-document file (KI-1452)."""
+    """R3681, R3685: a unit name with two instances writes one set under units/<name>/ with no per-document file (R5581)."""
     result, _cabinet, _board = worked_ring_out
     names = fr.export_names(result)
     assert names[("units/demo-pump-cabinet/bom", None)] == "units/demo-pump-cabinet/data/demo-pump-cabinet-v1.2-bom.csv"
@@ -757,8 +758,8 @@ def _two_lamps(names):
 
 def test_two_nets_or_two_named_items_of_one_scope_that_differ_only_in_case_are_refused():
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
-    d.net("VCC", first["1"], cls="power")
-    d.net("vcc", second["1"], cls="power")
+    d.node("VCC", first["1"], cls="power")
+    d.node("vcc", second["1"], cls="power")
     expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE", "FUNCTION_HALF_CONNECTED")
     parts, d, _lamps = _two_lamps(("relay-a", "Relay-A"))
     expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE")
@@ -766,8 +767,8 @@ def test_two_nets_or_two_named_items_of_one_scope_that_differ_only_in_case_are_r
 
 def test_distinct_names_in_one_scope_are_not_refused():
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
-    d.net("VCC", first["1"], cls="power")
-    d.net("GND", second["1"], cls="power")
+    d.node("VCC", first["1"], cls="power")
+    d.node("GND", second["1"], cls="power")
     built = built_once(parts, d.draft())
     expect_codes(built, "FUNCTION_HALF_CONNECTED")
     assert "NAME_KEY_TWICE" not in {found.code for found in built.findings}
@@ -776,8 +777,8 @@ def test_distinct_names_in_one_scope_are_not_refused():
 def test_a_net_keeps_its_polarity_signs_and_an_item_name_folds_them():
     """R4090: a net's key folds what its exports drop, not `+` and `-`; an item name folds every designation sign."""
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
-    d.net("LOOP+", first["1"], cls="power")
-    d.net("LOOP-", second["1"], cls="power")
+    d.node("LOOP+", first["1"], cls="power")
+    d.node("LOOP-", second["1"], cls="power")
     built = built_once(parts, d.draft())
     expect_codes(built, "FUNCTION_HALF_CONNECTED")
     assert "NAME_KEY_TWICE" not in {found.code for found in built.findings}

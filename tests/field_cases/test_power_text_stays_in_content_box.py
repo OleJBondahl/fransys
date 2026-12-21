@@ -16,6 +16,7 @@ from test_drawn_symbols_placed_by_core import BUILDS, CASE_PARAMS
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import Box, overlaps
+from fransys_model import derive as model_derive
 from fransys_model.layout import PowerSymbol, layout_of
 
 if TYPE_CHECKING:
@@ -133,7 +134,7 @@ def test_two_flagged_rails_of_different_potential_print_their_potential(tmp_path
         if symbol.key == "power-supply":
             ((slot, text),) = symbol.slots
             assert slot == _SLOT
-            assert text == fr.derive.port_power_text(
+            assert text == model_derive.port_power_text(
                 model, next(o.port for o in layout_of(model, PowerSymbol).values() if symbol.ports == (o.port.value,))
             )
 

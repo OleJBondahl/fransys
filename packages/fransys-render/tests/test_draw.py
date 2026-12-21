@@ -167,7 +167,7 @@ def test_three_one_lane_trunk_wires_at_the_pitch_draw_as_one_three_lane_trunk():
     new = svg(drawing(wires=lines), LIBRARY, STYLE)
     assert _polylines(new) == _polylines(svg(drawing(wires=[old]), LIBRARY, STYLE))
     assert len(_polylines(new)) == 3
-    g_mm = STYLE.module_mm / STYLE.g_per_module
+    g_mm = STYLE.module_mm / LIBRARY.grid.divisions_per_module
     assert pitch * g_mm == 2.5
 
 
@@ -186,6 +186,12 @@ def test_a_slanted_bundle_is_refused_naming_the_wire():
         svg(drawing(wires=[wire]), LIBRARY, STYLE)
 
 
+def test_an_unknown_wire_style_is_refused_naming_the_wire():
+    wire = DrawnWire("w9", ((0, 0), (80, 0)), "no-such-style")
+    with pytest.raises(DrawError, match=r"w9.*cannot be drawn"):
+        svg(drawing(wires=[wire]), LIBRARY, STYLE)
+
+
 def _count_texts(text: str) -> int:
     return text.count("<text ")
 
@@ -200,7 +206,7 @@ def test_a_text_is_symdef_s_corner_text_and_text_tag():
     font = LIBRARY.font
     ratio = font.cap_height / font.units_per_em
     size = round(STYLE.label_height_mm / ratio, 4)
-    m, g = STYLE.module_mm, STYLE.g_per_module
+    m, g = STYLE.module_mm, LIBRARY.grid.divisions_per_module
     placed = symdef.corner_text(symdef.Box(symdef.Point(16 / g, 16 / g), symdef.Point(56 / g, 24 / g)), "SE", size / m, font)
     tag = symdef.text_tag(
         "-A1",
@@ -222,14 +228,14 @@ def test_an_unknown_corner_is_symdef_s_error_and_not_a_guess():
 
 
 def _placed(body, x_g, y_g):
-    x, y = Decimal(x_g) * M / STYLE.g_per_module, Decimal(y_g) * M / STYLE.g_per_module
+    x, y = Decimal(x_g) * M / LIBRARY.grid.divisions_per_module, Decimal(y_g) * M / LIBRARY.grid.divisions_per_module
     return symdef.group_mm(body, (float(x), float(y)))
 
 
 def test_an_outline_is_its_frame_stretched_to_its_points():
     points = ((16, 24), (96, 24), (96, 72), (16, 72), (16, 24))
     frame = LIBRARY.get("unit-outline")
-    g = STYLE.g_per_module
+    g = LIBRARY.grid.divisions_per_module
     frame = symdef.stretch(symdef.stretch(frame, "x", 80 / g), "y", 48 / g)
     text = svg(drawing(outlines=(DrawnOutline("o", "unit-outline", points, None),)), LIBRARY, STYLE)
     assert _placed(oracle(frame), 16, 24) in text

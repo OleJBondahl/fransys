@@ -224,21 +224,21 @@ def small_plant(*, k3_installed: bool = False) -> Plant:
 
 
 def board_plant() -> Plant:
-    """An invented board `JB1`, its connectors and a housing `H1` mated to one of them.
+    """An invented board `A1`, its connectors and a housing `H1` mated to one of them.
 
-    Connector `J1` (male, markings 1, 2, 10, A1) is mated to housing connector `P1`, which has
-    the pins 1, 2, 10, A1 and Z9. The board's child `X1` holds `J2` (female, pins 1 and 2),
+    Connector `X2` (male, markings 1, 2, 10, A1) is mated to housing connector `P1`, which has
+    the pins 1, 2, 10, A1 and Z9. The board's child `X1` holds `X3` (female, pins 1 and 2),
     """
     plant = Plant()
     pcb = plant.part("K", key="pcb", mpn="PCB-1")
     plant.add(PcbFacet(id=make_id(PcbFacet, ("pcb", "pcb")), key=("pcb", "pcb"), subject=pcb, revision="A"))
-    board = plant.item("jb1", designation="JB1", part=pcb)
-    j1_item = plant.item("j1", designation="J1", parent=board)
+    board = plant.item("jb1", designation="A1", part=pcb)
+    j1_item = plant.item("j1", designation="X2", parent=board)
     j1, j1_ports = plant.connector(j1_item, "x", ("10", "2", "A1", "1"))
     child = plant.item("x1", designation="X1", parent=board)
-    j2_item = plant.item("j2", designation="J2", parent=child)
+    j2_item = plant.item("j2", designation="X3", parent=child)
     _, j2_ports = plant.connector(j2_item, "x", ("2", "1"), gender=Gender.FEMALE)
-    j3_item = plant.item("j3", designation="J3", parent=board)
+    j3_item = plant.item("j3", designation="X4", parent=board)
     plant.connector(j3_item, "x", (), pincount=2)
     housing = plant.item("h1", designation="H1")
     p1_item = plant.item("p1", designation="P1", parent=housing)
@@ -275,17 +275,17 @@ def cabinet_k3_installed() -> Model:
 
 @pytest.fixture
 def board_draft() -> Plant:
-    """The invented board `JB1`, not yet frozen."""
+    """The invented board `A1`, not yet frozen."""
     return board_plant()
 
 
 @pytest.fixture
 def board_model(board_draft: Plant) -> Model:
-    """The invented board `JB1`, frozen."""
+    """The invented board `A1`, frozen."""
     return board_draft.model()
 
 
 @pytest.fixture
 def board() -> Id[Item]:
-    """The board `JB1` of the invented board plant."""
+    """The board `A1` of the invented board plant."""
     return make_id(Item, ("jb1",))

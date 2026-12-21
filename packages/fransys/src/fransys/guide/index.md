@@ -161,6 +161,7 @@ from `fransys.colours`.
 
 ### Moving from an older release
 
+- `moving-to-0.25.md`: the names that left `fr.derive` in 0.25.0.
 - `moving-to-0.24.md`: the connection verbs that moved from `d.` to `fr.`.
 - `moving-to-0.23.md`: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.
 - `new-in-0.23.md`: what each 0.23 release added, newest first, with no change needed on your side.

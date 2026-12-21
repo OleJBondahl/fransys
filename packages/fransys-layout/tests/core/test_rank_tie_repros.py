@@ -1,6 +1,6 @@
 """RANK-INVARIANCE repros at the core seam, no salt (FABLE-SYMBOL-TIE section 8; spec s4 P0).
 
-The cut and the router each break a tie by the text of an id. Each repro has a baseline half that
+The cut breaks a tie by the text of an id. The repro has a baseline half that
 passes today, so its strict xfail (tests/gap_flip_other.toml, R272) fails only on the tie: P2
 """
 
@@ -10,11 +10,9 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from fransys_layout.core import Facts, Hints, PlacementProblem, Size
-from fransys_layout.core.route import route_page
 
 from .cut_fixtures import net, side
 from .pipeline_fixtures import cut_of
-from .route_fixtures import link_env
 from .test_respell import OPTIONS
 
 if TYPE_CHECKING:
@@ -49,36 +47,3 @@ def test_the_four_symbols_page_in_two_pages_of_two_whatever_they_are_named() -> 
 def test_swapping_two_symbol_ids_leaves_the_cut_as_it_was() -> None:
     """The start order of `_search` is the id text: A 1 and A 2 swapped moves the split."""
     assert _pages({i: i for i in IDS}) == _pages(SWAP)
-
-
-PINS = {  # four single-pin symbols; the p link and the q link have the same bounding box
-    "p0": (56, 24, "W"),
-    "p1": (32, 72, "W"),
-    "q0": (16, 72, "W"),
-    "q1": (40, 24, "E"),
-}
-
-
-def _routed(first: str, second: str, links: tuple[str, ...] = ("p", "q")) -> dict[str, str]:
-    """Route page with the p link named `first` and the q link `second`: {physical link: net id}.
-
-    Only the nets that got a wire are returned.
-    """
-    names = {"p": first, "q": second}
-    pins = {k: v for k, v in PINS.items() if k[0] in links}
-    env = link_env(pins, {names[k]: (f"{k}0", f"{k}1") for k in links}, OPTIONS)
-    page, _refused, _findings = route_page(env)
-    drawn = {w.net for w in page.wires}
-    return {k: names[k] for k in links if names[k] in drawn}
-
-
-def test_each_link_routes_alone() -> None:
-    """Baseline: neither link needs the other's room, so each gets a wire when alone."""
-    assert _routed("a", "b", ("p",)) == {"p": "a"}
-    assert _routed("a", "b", ("q",)) == {"q": "b"}
-
-
-def test_both_links_route_whichever_net_id_sorts_first() -> None:
-    """Equal bounding boxes tie, the id text decides who routes first, and the other is refused."""
-    for first, second in (("a", "b"), ("b", "a")):
-        assert sorted(_routed(first, second)) == ["p", "q"], (first, second)

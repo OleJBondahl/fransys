@@ -522,7 +522,6 @@
 "fransys_layout.core.blocks_members::column_group" = 1
 "fransys_layout.core.blocks_members::members" = 1
 "fransys_layout.core.cut::_rows_of" = 1
-"fransys_layout.core.cut_dp::_split_groups" = 2
 "fransys_layout.core.cut_dp::_unwind" = 1
 "fransys_layout.core.cut_ends::end_at" = 1
 "fransys_layout.core.cut_ends::row_starts" = 1
@@ -649,7 +648,6 @@
 "fransys.pipeline::_by_code_in_reader_order" = 1
 "fransys_author._earth_net::pe_key" = 1
 "fransys_author._scope_build::_strip_key" = 1
-"fransys_author.design::_hint_key" = 1
 "fransys_author.surface._bare::_in_pin_order" = 1
 "fransys_author.surface._fixed::_in_order" = 1
 "fransys_el.draw_layout::_in_place_order" = 1
@@ -807,8 +805,8 @@
 "name:fransys_pdf._markdown::parse" = 1
 "name:fransys_pdf.checks::check" = 1
 "name:fransys_render._drawn_text::text_tag" = 1
-"packages/fransys-author/src/fransys_author/surface/_tags.py" = 27
-"packages/fransys-author/src/fransys_author/surface/_unit_tags.py" = 10
+"packages/fransys-author/src/fransys_author/surface/_tags.py" = 26
+"packages/fransys-author/src/fransys_author/surface/_unit_tags.py" = 6
 "packages/fransys-model/src/fransys_model/derive/contacts.py" = 41
 "packages/fransys-model/src/fransys_model/derive/facts/part_poles.py" = 92
 "packages/fransys-model/src/fransys_model/derive/facts/part_throws.py" = 25

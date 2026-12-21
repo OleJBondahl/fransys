@@ -187,7 +187,7 @@ class Demo:
 
 
 def build_demo() -> Demo:
-    """Board `JB1` with two resistors, a 4-pin header and a standoff without a footprint.
+    """Board `A1` with two resistors, a 4-pin header and a standoff without a footprint.
 
     Nets `VCC`, `SIG` and `GND` join every pin but header pin 4, which is left open.
     """
@@ -203,15 +203,15 @@ def build_demo() -> Demo:
     header = design.part(
         "header",
         "SIM-HDR-4P",
-        "J",
+        "X",
         {"main": ("1", "2", "3", "4")},
         footprint=("Connector_PinHeader_2.54mm", "PinHeader_1x04_P2.54mm_Vertical"),
     )
     standoff = design.part("standoff", "SIM-STANDOFF-M3", "H")
-    board = design.item(board_part, "jb1", "JB1")
+    board = design.item(board_part, "jb1", "A1")
     r1 = design.item(resistor, "jb1-r1", "R1", parent=board)
     r2 = design.item(resistor, "jb1-r2", "R2", parent=board)
-    j1 = design.item(header, "jb1-j1", "J1", parent=board)
+    j1 = design.item(header, "jb1-j1", "X1", parent=board)
     h1 = design.item(standoff, "jb1-h1", "H1", parent=board)
     design.net("vcc", (j1.pin("1"), r1.pin("1")), name="VCC")
     design.net("sig", (r1.pin("2"), r2.pin("1"), j1.pin("2")), name="SIG")

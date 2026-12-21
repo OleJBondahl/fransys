@@ -49,7 +49,6 @@ def _style() -> drawing.Style:
         muted_colour="grey",
         module_mm=2.5,
         wiring_grid=8,
-        g_per_module=8,
     )
 
 

@@ -230,7 +230,7 @@ from .ids import (
     UnitReleaseId,
 )
 from .indexes import Indexes, build_indexes
-from .instance_tag import unit_system_designation
+from .instance_tag import label_refusal, unit_system_designation
 from .item_boxes import box_port_text, item_box_views
 from .kinds import cdp_kind, item_kind, item_role, signal_kind
 from .layered import layered
@@ -912,6 +912,7 @@ __all__ = [
     "junction_at",
     "keep_whole_sets",
     "kind_sheet",
+    "label_refusal",
     "lane_head",
     "layered",
     "lead_switch",

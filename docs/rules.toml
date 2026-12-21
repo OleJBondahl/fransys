@@ -265,8 +265,6 @@ gate = [
     "packages/fransys-model/tests/derive/test_series_parallel.py::test_a_rail_ends_a_region_and_joins_nothing",
     "packages/fransys-model/tests/derive/test_series_parallel.py::test_a_non_series_parallel_region_gives_no_series_and_names_its_symbols",
     "packages/fransys-model/tests/derive/test_series_parallel.py::test_a_lone_leaf_is_its_own_part_and_a_parallel_takes_natural_order",
-    "packages/fransys-el/tests/test_placement_series.py::test_a_scope_keeps_its_own_leaves_in_the_tree_shape",
-    "packages/fransys-el/tests/test_placement_series.py::test_a_scope_with_one_leaf_of_a_series_keeps_none_of_it",
     "packages/fransys-el/tests/test_placement_series.py::test_a_non_series_parallel_region_in_a_build_is_skipped_once_and_its_symbols_stay_drawn",
     "packages/fransys-el/tests/test_write_skipped.py::test_a_non_series_parallel_region_is_one_note_naming_each_of_its_functions",
     "tests/test_series_parallel_corpus.py::test_each_tree_of_a_circuit_is_wired_source_first",

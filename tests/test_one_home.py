@@ -43,8 +43,8 @@ HEADER = """\
 # `PageKind` members outside `fransys_model.derive` (root-0212).
 # [render_derive_imports]: "module::name" = a `fransys_model.derive` function imported by render
 # (a row type or a constant is free; the title-block-text names are exempt). Ends at none.
-# [render_svg_literals]: "module::<tag" = a string constant that opens an SVG element (render
-# draws nothing itself; `symdef` and `electrical_symbols` do). Ends at none.
+# [render_svg_literals]: "module::<tag" = a string constant that opens an SVG element (render,
+# overview and reports draw nothing themselves; `symdef` and `electrical_symbols` do). Ends at none.
 # `facade_field_reads` has no table: the facade reads no `.unit`, `.parent`, `.kind` or
 # `.installed` (decision 0221), so its gate allows none and a table here would be a failure.
 # [model_doors]: "package::fransys_model.door" = imports of a model door the package may not use
@@ -203,6 +203,7 @@ SELECTION_HOMES = ("fransys_model.derive", "fransys_model.vocab")
 # Gate 2: render calls no derive function except these, and reads derive's row types and constants.
 TITLE_BLOCK_TEXT = frozenset(["title_block_forms"])
 RENDER_PACKAGE = "fransys_render"
+SVG_FREE_PACKAGES = (RENDER_PACKAGE, "fransys_overview", "fransys_reports")
 RENDER_MODEL_OK = frozenset(["layout", "vocab", "kernel", "derive"])
 SVG_TAGS = ("<text", "<rect", "<line", "<polyline", "<circle", "<path")
 
@@ -853,8 +854,8 @@ def render_model_imports(source: str) -> set[str]:
 
 
 def render_svg_literals(tree: ast.AST, module: str) -> list[tuple[str, int]]:
-    """String constants in render that open an SVG element."""
-    if not _is_render(module):
+    """String constants in render, overview and reports that open an SVG element."""
+    if module.split(".", maxsplit=1)[0] not in SVG_FREE_PACKAGES:
         return []
     return [(tag, line) for text, line in _strings(tree) for tag in SVG_TAGS if text.lstrip().startswith(tag)]
 

@@ -78,7 +78,7 @@ def _end_node(a: Attach, nodes: tuple[Nodes, Boxes]) -> str:
 
 def _owner(fan: Fan, a: Attach) -> str:
     """What a cut takes out for one attachment: its net, or its whole bundle."""
-    return fan.id if fan.lanes > 1 else a.net
+    return fan.id if fan.bundled else a.net
 
 
 def _fan_edges(fan: Fan, nodes: tuple[Nodes, Boxes], net_of: NetOf | None) -> set[Edge]:
@@ -123,7 +123,7 @@ def cut_nets(columns: Sequence[Column], fans: Sequence[Fan], net_of: Mapping[Pin
         for a in fan.drivers:
             cost[_owner(fan, a)] += 1
     keys = {n: natural_key(n) for a, b, owners in edges for n in (a, b, *owners)}
-    bundles = {fan.id: fan.nets for fan in fans if fan.lanes > 1}
+    bundles = {fan.id: fan.nets for fan in fans if fan.bundled}
     return frozenset(n for o in y_cycle_cuts(edges, cost, keys) for n in bundles.get(o, (o,)))
 
 
@@ -175,7 +175,7 @@ def split_conflict_ends(columns: Sequence[Column], fans: Sequence[Fan], cross: S
         out = [a for a in fan.legs if _end_node(a, nodes) in above]
         legs = tuple(a for a in fan.legs if a not in out)
         free = [a for a in fan.drivers if _end_node(a, nodes) not in {_end_node(o, nodes) for o in out}]
-        if not out or not legs or fan.lanes > 1 or not free:
+        if not out or not legs or fan.bundled or not free:
             kept.append(fan)
             continue
         kept.append(replace(fan, legs=legs))

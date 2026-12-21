@@ -3,7 +3,7 @@
 import pytest
 import symdef
 from _factory import built
-from fransys_el import style, symbol_kit, unknown_symbols
+from fransys_el import symbol_kit, unknown_symbols
 from fransys_el.symbol_kit import _raw_choices, _scope, drawn_functions
 from fransys_render.draw import _built as render_built
 from test_build_drawings import _skid_drafts
@@ -34,12 +34,11 @@ def test_every_library_symbol_has_a_body_a_keep_out_around_it_and_its_declared_p
 
 @pytest.mark.rule("SYMDEF-DATA")
 def test_the_symbol_render_draws_is_the_one_layout_measured_on_every_page_of_the_skid(skid: fr.BuildResult) -> None:
-    render_style = style(LIBRARY, muted="grey")
     seen = 0
     for drawing in skid.drawings.values():
         for drawn in drawing.symbols:
             laid = {port: point for point, port in port_points(drawn, LIBRARY)}
-            drawn_ports = symdef.measure(render_built(drawn, LIBRARY, render_style), symdef.Orientation.R0, LIBRARY).ports.values()
+            drawn_ports = symdef.measure(render_built(drawn, LIBRARY), symdef.Orientation.R0, LIBRARY).ports.values()
             assert laid == {p.id: (drawn.x + p.x, drawn.y + p.y) for p in drawn_ports}, drawn.id
             seen += 1
     assert seen > 100

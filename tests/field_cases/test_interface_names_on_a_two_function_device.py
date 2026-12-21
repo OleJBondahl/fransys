@@ -34,7 +34,7 @@ def _all(d: fr.Design) -> _Io:
 def _model(unit: Any) -> fr.Model:
     d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
-    d.add(unit, "IO")
+    d.add(unit, "A1")
     return fr.build(d).model
 
 

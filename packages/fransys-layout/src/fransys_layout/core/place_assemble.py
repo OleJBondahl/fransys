@@ -151,7 +151,7 @@ def _trunk(env: PageEnv, ctx: _Ctx, at: int, drop: int) -> Trunk | None:
     seen = (*feet, *(k for i, ks in arrows.items() if i != at for k in ks))
     lanes = drawn_lane_ends(env, x, fan, r, stand_of(env, (ty, _row_bounds(env, y, r)), seen, placed, others)._replace(drop=drop))
     arrows[at] = lanes.arrows
-    x0, x1 = lanes.ends[0] if fan.lanes == 1 and lanes.ends[0] else span
+    x0, x1 = lanes.ends[0] if not fan.bundled and lanes.ends[0] else span
     return Trunk(
         fan.id,
         env.plan.page,

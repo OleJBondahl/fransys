@@ -62,11 +62,14 @@ class Env:
 
 
 def _ranks(model: Model, ids: Iterable[PickKey]) -> frozendict[PickKey, int]:
-    """Each symbol's rank: a PLC module by its rack place, then the rest as `functions_in_order` gave `ids`; no Id text decides (RANK-INVARIANCE)."""
+    """Each symbol's distinct rank: a PLC module by its rack place, then the rest as `ids` came; no Id text decides (RANK-INVARIANCE)."""
     plc = plc_module_ranks(model)
-    modules = {k: plc[i] for k in ids if (i := function_item(model, function_of(model, k))) in plc}
-    rest = (k for k in ids if k not in modules)
-    return frozendict({**modules, **{k: len(plc) + n for n, k in enumerate(rest)}})
+    owner = {k: function_item(model, function_of(model, k)) for k in ids}
+    by_module: dict[Id[Item], list[PickKey]] = {}
+    for k, i in owner.items():
+        by_module.setdefault(i, []).append(k)
+    ordered = [k for i in plc for k in by_module.get(i, ())] + [k for k, i in owner.items() if i not in plc]
+    return frozendict({k: n for n, k in enumerate(ordered)})
 
 
 def make_env(model: Model, kit: SymbolKit, conventions: Conventions, library: Library) -> Env:

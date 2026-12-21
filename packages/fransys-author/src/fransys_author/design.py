@@ -152,16 +152,16 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
 
     def break_before(self, group: Group) -> None:
         """Start a page at `group`: one `page_break` hint naming the group, no page number."""
-        key = self._hint_key("break_before", "page_break", PageBreak, group)
+        key = self._hint_authoring_id("break_before", "page_break", PageBreak, group)
         self._design._add(PageBreak(id=make_id(PageBreak, key), key=key, group=group.id), caller_origin())
 
     def keep_together(self, *groups: Group) -> None:
         """Keep each group on one page: one `keep_together` hint per group, no page number."""
         for group in groups:
-            key = self._hint_key("keep_together", "keep_together", KeepTogether, group)
+            key = self._hint_authoring_id("keep_together", "keep_together", KeepTogether, group)
             self._design._add(KeepTogether(id=make_id(KeepTogether, key), key=key, group=group.id), caller_origin())
 
-    def _hint_key(self, verb: str, kind: str, record: type[PageBreak | KeepTogether], group: Group) -> AuthoringKey:
+    def _hint_authoring_id(self, verb: str, kind: str, record: type[PageBreak | KeepTogether], group: Group) -> AuthoringKey:
         """The key of the hint `verb` writes for `group`; a non-group or a repeat is an AuthorError at the call."""
         if not isinstance(group, Group):
             msg = (

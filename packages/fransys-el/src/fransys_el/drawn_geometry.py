@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from fransys_layout.core import overlaps, own_end, through
 
 from .drawn_lanes import on_flag_edge
-from .drawn_netlist import is_marker
+from .drawn_netlist import DOT, is_marker
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -64,7 +64,7 @@ def through_bodies(part: PagePart) -> list[str]:
     """
     found: list[str] = []
     for symbol in part.drawing.symbols:
-        if symbol.outline is None or symbol.key == "junction-dot" or is_marker(symbol):
+        if symbol.outline is None or symbol.key == DOT or is_marker(symbol):
             continue
         box = symbol.outline
         ports = [(symbol.x, symbol.y), *(part.ports[p] for p in symbol.ports if p in part.ports)]
@@ -74,17 +74,17 @@ def through_bodies(part: PagePart) -> list[str]:
 
 def dot_on_marker(a: DrawnSymbol, b: DrawnSymbol) -> bool:
     """True when one is a junction dot and the other a marker whose box holds or meets it."""
-    dot, mark = (a, b) if a.key == "junction-dot" else (b, a)
+    dot, mark = (a, b) if a.key == DOT else (b, a)
     box = mark.outline
-    if dot.key != "junction-dot" or box is None or not is_marker(mark):
+    if dot.key != DOT or box is None or not is_marker(mark):
         return False
     return _in((dot.x, dot.y), box) or (dot.outline is not None and overlaps(dot.outline, box))
 
 
 def dot_on_pin(a: DrawnSymbol, b: DrawnSymbol, ports: Mapping[str, XY]) -> bool:
     """True when one is a junction dot centred on a pin point of the other (its own net's)."""
-    dot, body = (a, b) if a.key == "junction-dot" else (b, a)
-    if dot.key != "junction-dot" or body.key == "junction-dot":
+    dot, body = (a, b) if a.key == DOT else (b, a)
+    if dot.key != DOT or body.key == DOT:
         return False
     return (dot.x, dot.y) in {ports[p] for p in body.ports if p in ports}
 

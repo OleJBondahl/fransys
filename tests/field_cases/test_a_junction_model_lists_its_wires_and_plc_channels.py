@@ -1,5 +1,5 @@
-"""A `kit.junction` splits a contact pin's wires; the build is fine, but `wire_rows` and `plc_channel_rows` raise SchemaError:
-the junction item has no designation. Both lists read the junction as its pin (R6000, fixed with WM-JUNCTION-P2B)."""
+"""A `kit.junction` splits a contact pin's wires; the junction item has no designation, so `wire_rows` and
+`plc_channel_rows` read the junction as its pin (R6000)."""
 
 from dataclasses import replace
 lazy from pathlib import Path

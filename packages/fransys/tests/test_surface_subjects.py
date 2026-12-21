@@ -23,7 +23,7 @@ def _board(d: fr.Design) -> _Board:
 def _cabinet() -> tuple[fr.Design, Any, _Board]:
     d = fr.design("demo_parts", location="C1")
     d.location("C1", "Cabinet")
-    io = d.add(_board, "IO")
+    io = d.add(_board, "A1")
     p1 = d.device("P1", "DEMO-CONN-2P")
     fr.series(p1["1"], io.X1["1"], wire=(BK, 0.75))
     fr.series(p1["2"], io.X1["2"], wire=(BK, 0.75))

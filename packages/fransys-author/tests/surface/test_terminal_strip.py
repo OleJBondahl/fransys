@@ -148,7 +148,7 @@ def _boundary_strip(**marks):
         return _Strip(d.terminal_strip("X1", "DEMO-TB-2.5", 2, **marks))
 
     d = design(pair_library(), location="C1")
-    d.add(board, "IO")
+    d.add(board, "A1")
     return d
 
 

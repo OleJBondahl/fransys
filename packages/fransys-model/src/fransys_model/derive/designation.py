@@ -17,6 +17,7 @@ from fransys_model.derive.designation_connector import (
     port_connector,
 )
 from fransys_model.derive.designation_label import own_label, terminal_of
+from fransys_model.derive.facts.junctions import junction_at
 from fransys_model.derive.facts.strips import strip_of
 from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import (
@@ -236,12 +237,14 @@ def port_designation_parts(model: Model, port: Id[Terminal], unit: Id[Unit] | No
     """`port_designation` split at its pin text: `("-Q1", ":P01")`, `("-X1", ":L1")`; the tail is "" for a port with no pin text.
 
     The one home of the split; the head names the end, the tail is the pin segment `port_marking(list_end=True)` prints.
-    Raises as `port_designation`.
+    A junction's port reads as the pin it stands at (R5986). Raises as `port_designation`.
     """
     record = terminals(model).get(port)
     if record is None:
         msg = "the id is not a port of the model"
         raise SchemaError(msg, kind="port", record_id=port)
+    port = junction_at(model, port)
+    record = terminals(model)[port]
     owner = items(model)[functions(model)[record.function].item]
     text = port_marking(model, port, list_end=True)
     if not text:

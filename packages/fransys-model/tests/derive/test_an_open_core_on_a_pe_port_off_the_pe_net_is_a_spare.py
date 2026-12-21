@@ -5,7 +5,7 @@ Fixed by G2 (EARTH-04, EARTH-05), "earthed" means "on the PE net", so the core i
 import fransys as fr
 from fransys.colours import BK, BN
 
-from fransys_model.derive import open_core_rows
+from fransys_model import derive as model_derive
 
 
 def _build() -> fr.BuildResult:
@@ -21,5 +21,5 @@ def _build() -> fr.BuildResult:
 def test_the_core_is_listed_as_a_spare() -> None:
     model = _build().model
     (cable,) = fr.derive.cable_items(model)
-    (row,) = open_core_rows(model, cable)
+    (row,) = model_derive.open_core_rows(model, cable)
     assert (row.colour, row.spare) == (BN, True)

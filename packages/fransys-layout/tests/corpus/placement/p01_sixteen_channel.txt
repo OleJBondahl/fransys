@@ -4,9 +4,9 @@
 # [rail rank=r power=K]: the net carries a declared supply potential; smaller rank is drawn
 # higher (AC by phase, DC high to low, 0 V, PE last). power=SUPPLY/GROUND/PE draws a symbol.
 area 1312 854
-group G0 order=0 "G0"
-group G1 order=1 "G1"
-sym =K1.do_1 group=G0 body=-16,-16,144,32 keepout=-16,-16,200,32
+group G1 order=0 "G1"
+group G2 order=1 "G2"
+sym =K1.do_1 group=G1 body=-16,-16,144,32 keepout=-16,-16,200,32
   pin do_1.1 N 0,-16
   pin do_2.2 N 16,-16
   pin do_3.3 N 32,-16
@@ -23,164 +23,164 @@ sym =K1.do_1 group=G0 body=-16,-16,144,32 keepout=-16,-16,200,32
   pin do_14.14 S 80,16
   pin do_15.15 S 96,16
   pin do_16.16 S 112,16
-sym =K2.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K2.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K2.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K2.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K3.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K3.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K3.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K3.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K4.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K4.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K4.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K4.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K5.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K5.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K5.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K5.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K6.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K6.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K6.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K6.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K7.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K7.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K7.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K7.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K8.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K8.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K8.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K8.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K9.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K9.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K9.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K9.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K10.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K10.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K10.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K10.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K11.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K11.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K11.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K11.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K12.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K12.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K12.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K12.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K13.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K13.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K13.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K13.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K14.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K14.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K14.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K14.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K15.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K15.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K15.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K15.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K16.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K16.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K16.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K16.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =K17.coil group=G1 body=-16,-24,32,48 keepout=-72,-24,88,48
+sym =K17.coil group=G2 body=-16,-24,32,48 keepout=-72,-24,88,48
   pin in N 0,-24
   pin out S 0,24 stand=1 rank=1
-sym =K17.co_1 group=G1 body=-16,-16,16,32 keepout=-80,-16,96,32
+sym =K17.co_1 group=G2 body=-16,-16,16,32 keepout=-80,-16,96,32
   pin com N 0,-16 stand=-1 rank=0
   pin nc S -16,16
   pin no S 0,16
-sym =P1.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P1.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P2.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P2.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P3.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P3.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P4.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P4.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P5.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P5.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P6.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P6.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P7.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P7.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P8.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P8.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P9.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P9.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P10.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P10.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P11.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P11.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P12.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P12.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P13.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P13.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P14.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P14.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P15.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P15.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
-sym =P16.lamp group=G1 body=-8,-16,16,32 keepout=-64,-24,80,48
+sym =P16.lamp group=G2 body=-8,-16,16,32 keepout=-64,-24,80,48
   pin in N 0,-16
   pin out S 0,16 stand=1 rank=1
 net n0 =K1.do_1.do_1.1 =K2.coil.in

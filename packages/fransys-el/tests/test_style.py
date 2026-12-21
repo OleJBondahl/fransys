@@ -3,7 +3,7 @@
 from fransys_el import style
 from symdef import Weight
 
-from electrical_symbols import G_PER_MODULE, LIBRARY, WIRING_GRID
+from electrical_symbols import LIBRARY, WIRING_GRID
 
 STYLE = style(LIBRARY, muted="grey")
 
@@ -22,7 +22,6 @@ def test_the_pens_and_dashes_equal_the_library_tables():
 
 def test_the_grid_and_the_font_equal_their_homes():
     assert STYLE.wiring_grid == WIRING_GRID
-    assert STYLE.g_per_module == G_PER_MODULE
     assert STYLE.module_mm == 2.5
     assert LIBRARY.font is not None
     assert (STYLE.label_height_mm, STYLE.label_family) == (

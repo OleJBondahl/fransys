@@ -7,9 +7,6 @@
 "packages/fransys-layout/tests/test_dd_marker_at_marked_port.py::test_a_marker_stands_at_its_ports_side_though_its_wire_is_drawn_in_another_set" = "GAP-FLIP-434"
 "packages/fransys-layout/tests/test_dd_marker_at_marked_port.py::test_a_terminal_whose_inner_wire_is_drawn_on_the_page_leaves_by_the_outer_port" = "GAP-FLIP-434"  # KI-252 STAND-ONE-HOME
 "packages/fransys-layout/tests/test_dd_marker_at_marked_port.py::test_control_a_port_with_no_other_wire_stands_at_its_own_side" = "GAP-FLIP-434"  # KI-252 STAND-ONE-HOME
-"tests/test_connector_sub_parts_worked_example.py::test_the_build_completes_and_carries_no_error_finding" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
-"tests/test_connector_sub_parts_worked_example.py::test_the_drawn_boxes_of_the_device_name_the_connector" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
-"tests/test_connector_sub_parts_worked_example.py::test_the_two_stubs_on_the_cabinet_side_name_different_connectors_of_the_far_device" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
 "tests/test_dd_mates_fanout.py::test_a_black_box_pin_carries_no_star_marker" = "GAP-FLIP-420"  # KI-236 XF-MATE-DRAW
 "tests/test_dd_rack_boxes.py::test_a_module_tag_is_shown_once_on_its_box" = "GAP-FLIP-420"  # KI-236 XF-MATE-DRAW
 # XF-STALE-TESTS (R467, decision 0370): no partner-facing rule in the BOX-SIDES row; the first wired port is N (root reason).
@@ -17,30 +14,22 @@
 "tests/test_dd_star_per_set.py::test_in_the_top_level_set_the_pair_stands_beside_and_takes_no_branch[other-page]" = "GAP-FLIP-431"  # KI-609 TWO-SET-PREMISE
 "tests/test_dd_star_per_set.py::test_the_reference_in_the_unit_set_lists_the_branch_of_the_port_apart_from_it[other-page]" = "GAP-FLIP-431"  # KI-609 TWO-SET-PREMISE
 # XF-STALE-TESTS (R467, decision 0370): a C1 location set holds one page and the overview has no links; needs a ruling (root reason).
-# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
-# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
-# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
+# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 11 GAP-FLIP-202 rows stay strict xfail).
+# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 11 GAP-FLIP-202 rows stay strict xfail).
+# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 11 GAP-FLIP-202 rows stay strict xfail).
 "tests/test_page_nav.py::test_a_partner_outside_the_pdf_or_on_the_same_page_gets_no_link" = "GAP-FLIP-202"  # KI-1088 STUB-CITE-3b: names tests/test_page_nav.py
-# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
+# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 11 GAP-FLIP-202 rows stay strict xfail).
 "tests/test_page_nav.py::test_a_single_partner_label_links_its_whole_text_to_the_partners_page" = "GAP-FLIP-202"  # KI-1088 STUB-CITE-3b: names tests/test_page_nav.py
-# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
+# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 11 GAP-FLIP-202 rows stay strict xfail).
 "tests/test_page_nav.py::test_an_item_on_two_sheets_has_an_entry_under_each_in_designation_order" = "GAP-FLIP-202"  # KI-1088 STUB-CITE-3b: names tests/test_page_nav.py
-# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
-"tests/test_page_nav.py::test_each_reference_label_is_a_link_over_its_box_to_the_partners_sheet" = "GAP-FLIP-202"  # KI-1088 STUB-CITE-3b: names tests/test_page_nav.py
-# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 7 GAP-FLIP-202 rows stay strict xfail).
+# Covered by: XF-CLOSE owner page, family CROSS-SET-NET (R522; the 11 GAP-FLIP-202 rows stay strict xfail).
 "tests/test_page_nav.py::test_the_outline_has_a_sheet_entry_per_sheet_and_no_terminals_or_pins" = "GAP-FLIP-202"  # KI-1088 STUB-CITE-3b: names tests/test_page_nav.py
-"tests/test_port_designation_duplicate_build.py::test_the_same_wiring_with_the_pins_named_apart_builds_clean_and_is_laid_out" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
 "tests/test_ratchet_unread_doors.py::test_unread_door_names_stay_at_their_stock" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
-"tests/test_reader_order.py::test_a_rename_leaves_every_finding_message_identical" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
-# Covered by: RANK-INVARIANCE order (R528, R529) - derive.order.symbol_ranks; symbol ids tie on uuid text across salts.
-"tests/test_reader_order.py::test_the_generic_box_draws_its_ports_left_to_right_in_natural_order" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
 "tests/test_revision_print_form.py::test_the_black_box_title_prints_rev_2_1" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
 "tests/test_scale_call_counts.py::test_no_layout_code_object_grows_faster_than_2_5x_per_doubling" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
 # KI-038 (RANK): the hl21 and study_board rows lost their hint/no-hint ids with the hints (API-022).
 "tests/test_turned_wires_are_references.py::test_the_a2_wires_stay_routed_and_the_a1_wires_are_not" = "GAP-FLIP-202"
 "tests/test_turned_wires_are_references.py::test_the_coil_a1_pins_are_references_in_boxes_of_their_own" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
-"tests/test_unit_designations.py::test_a_cabinets_own_set_and_the_top_level_print_no_aspect" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
-"tests/test_unit_designations.py::test_the_board_units_own_set_prints_item_designations_below_its_root" = "GAP-FLIP-202"  # KI-038 GAP-OTHER-STALE-ROWS
 # KI-038 (RANK): the hl21 and study_board rows lost their hint/no-hint ids with the hints (API-022).
 # KI-038 (RANK): same rekey as the row above.
 # KI-038 (RANK): the hl21 and study_board rows lost their hint/no-hint ids with the hints (API-022).
@@ -67,7 +56,6 @@
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[bank40]" = "GAP-OTHER-CYCLE"
 # Fable's repros: the cut flips with P2 RANK-SEARCH, the router with RT3 (P6 cancelled, R573)
 "packages/fransys-layout/tests/core/test_rank_tie_repros.py::test_swapping_two_symbol_ids_leaves_the_cut_as_it_was" = "GAP-OTHER-CYCLE"
-"packages/fransys-layout/tests/core/test_rank_tie_repros.py::test_both_links_route_whichever_net_id_sorts_first" = "GAP-OTHER-CYCLE"
 # DS2 (R840 a): a wire into an anchored boundary rail terminal: junction dot over ground, no dot at the anchor lead, anchor lead off the pin direction
 "tests/test_dd_boundary_draw.py::test_a_nested_units_boundary_wire_is_drawn_in_the_parent_set_with_no_stub" = "GAP-FLIP-410"  # KI-233 SCOPE-FILED
 

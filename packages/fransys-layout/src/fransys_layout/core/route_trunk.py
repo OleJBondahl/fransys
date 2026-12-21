@@ -36,13 +36,13 @@ class Line:
 
     def y_of(self, lane: int) -> int:
         """A bundle lane j stands its band row's steps below the trunk's first line (R505)."""
-        if self.fan.lanes == 1:
+        if not self.fan.bundled:
             return self.trunk.y
         return self.trunk.y + lane_offset(lane_rows(self.trunk.lane_ends)[lane], self.grid)
 
     def member(self, lane: int) -> str:
         """The net a drop to lane j carries: the member's id in a bundle, else the fan's net."""
-        return self.fan.nets[lane] if self.fan.lanes > 1 else self.net
+        return self.fan.nets[lane] if self.fan.bundled else self.net
 
 
 class TrunkError(CoreError):
@@ -53,7 +53,7 @@ def _check_poles(fan: Fan) -> None:
     """Every attachment of a bundle names a lane index with a lane line and a net; else raise."""
     room = min(fan.lanes, len(fan.nets))
     for a in (*fan.drivers, *fan.legs):
-        if fan.lanes > 1 and a.pole >= room:
+        if fan.bundled and a.pole >= room:
             msg = (
                 f"bundle {fan.id}: {a.pin.sym} {a.pin.pin} is on pole {a.pole}, but the bundle "
                 f"has {fan.lanes} lanes and {len(fan.nets)} nets ({', '.join(fan.nets)}); every "
@@ -135,9 +135,9 @@ def _live_ends(
 def _drawn_lane_ends(env: RouteEnv, line: Line, lost: Collection[tuple[str, PinRef]]) -> tuple[tuple[int, int] | None, ...]:
     """Per lane the ends its trunk line is drawn to: from its outermost live tap to the other, past every leg and reference end (R3982)."""
     t = line.trunk
-    legs = [(pole if line.fan.lanes > 1 else 0, env.leg_lines[t.fan, t.row, pin][0][0]) for pole, pin in leg_pins(line.fan, env.legs, t.row)]
-    stands = {pole if line.fan.lanes > 1 else 0 for pole, _ in env.arrowed.get((t.page, t.fan, t.row), ())}  # a reference end stands on the lane end
-    placed = [(t.x0, t.x1)] if line.fan.lanes == 1 else list(t.lane_ends)
+    legs = [(pole if line.fan.bundled else 0, env.leg_lines[t.fan, t.row, pin][0][0]) for pole, pin in leg_pins(line.fan, env.legs, t.row)]
+    stands = {pole if line.fan.bundled else 0 for pole, _ in env.arrowed.get((t.page, t.fan, t.row), ())}  # a reference end stands on the lane end
+    placed = list(t.lane_ends) if line.fan.bundled else [(t.x0, t.x1)]
     legs += [(j, end[1]) for j in stands if j < len(placed) and (end := placed[j])]
     standing = env.standing.get((t.page, t.fan, t.row), (frozenset[int](), frozenset[int]()))
     return tuple(_live_ends(line, lost, (j, p), [x for lane, x in legs if lane == j], standing) for j, p in enumerate(placed))
@@ -149,7 +149,7 @@ def _trunk_line(env: RouteEnv, line: Line, lost: Collection[tuple[str, PinRef]])
     A line with ends on one x is not drawn (symdef draws no run of no length).
     """
     t, ends = line.trunk, _drawn_lane_ends(env, line, lost)
-    if line.fan.lanes == 1:
+    if not line.fan.bundled:
         return (Wire(line.net, t.page, ((ends[0][0], t.y), (ends[0][1], t.y)), "trunk"),) if ends[0] and ends[0][0] != ends[0][1] else ()
     return tuple(
         Wire(line.member(j), t.page, ((x0, line.y_of(j)), (x1, line.y_of(j))), "trunk", lane=j)
@@ -203,7 +203,7 @@ def trunk_wires(env: RouteEnv, trunk: Trunk) -> Drawn:
     A bundle's trunk carries the bundle id; each drop carries its member's id (layout-0297, D.7).
     """
     fan = _fan_of(env, trunk)
-    line = Line(fan, trunk, fan.nets[0] if fan.lanes == 1 else fan.id, env.options.wiring_grid)
+    line = Line(fan, trunk, fan.id if fan.bundled else fan.nets[0], env.options.wiring_grid)
     out, lost = _lines(env, line)
     lone = _lone_lanes(trunk, placed := _placed_attachments(env, line, env.bands[trunk.row]))
     for a, xy in placed:

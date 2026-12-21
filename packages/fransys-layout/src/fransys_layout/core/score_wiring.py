@@ -49,7 +49,7 @@ def shape(points: tuple[XY, ...]) -> tuple[int, int, int, int]:
 
 def bundles(fans: Iterable[Fan]) -> dict[str, str]:
     """Each member net of a bundle fan to the fan's id: the members of one fan share a trunk."""
-    return {net: fan.id for fan in fans if fan.lanes > 1 for net in fan.nets}
+    return {net: fan.id for fan in fans if fan.bundled for net in fan.nets}
 
 
 def crossing_points(wires: Sequence[Polyline], bundle_of: Mapping[str, str] | None = None) -> set[tuple[int, int, str, str]]:

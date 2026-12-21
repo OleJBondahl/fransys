@@ -8,6 +8,8 @@ import fransys as fr
 import pytest
 from _expected_codes import expect_codes
 
+from fransys_model import derive as model_derive
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -42,7 +44,7 @@ def test_the_open_pins_of_an_internal_device_are_declared_quiet() -> None:
     assert _codes(result).count("UNCONNECTED_TERMINAL") == 2  # the control: both pins fire
     quiet = _sense(unused=True, wired=False)
     assert "UNCONNECTED_TERMINAL" not in _codes(quiet)
-    assert len(fr.derive.boundaries(quiet.model)) == 0  # the device is no boundary field
+    assert len(model_derive.boundaries(quiet.model)) == 0  # the device is no boundary field
 
 
 def test_a_function_declared_unused_but_wired_is_contradicted() -> None:

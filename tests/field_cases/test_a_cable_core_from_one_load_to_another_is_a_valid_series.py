@@ -6,6 +6,8 @@ import fransys as fr
 import pytest
 from fransys_author import AuthorError
 
+from fransys_model import derive as model_derive
+
 
 def _no_pe_design() -> fr.Design:
     d = fr.design("demo_parts")
@@ -26,7 +28,7 @@ def _pe_design() -> fr.Design:
 
 
 def _cores(d: fr.Design) -> list[tuple[int, str, str, str]]:
-    return [(r.core, r.colour, r.end_a, r.end_b) for r in fr.derive.core_list_rows(fr.build(d).model)]
+    return [(r.core, r.colour, r.end_a, r.end_b) for r in model_derive.core_list_rows(fr.build(d).model)]
 
 
 def test_with_no_pe_end_and_too_few_cores_the_series_is_refused() -> None:

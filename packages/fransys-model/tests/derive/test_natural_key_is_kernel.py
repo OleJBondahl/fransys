@@ -1,4 +1,4 @@
-"""`derive.order.natural_key` is the kernel's key itself: one body for `fr.derive.natural_key`."""
+"""`derive.order.natural_key` is the kernel's key itself: one body for `derive.natural_key`."""
 
 import fransys_kernel
 from fransys_model.derive import natural_key, order

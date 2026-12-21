@@ -9,6 +9,7 @@ from fransys_model.derive import (
     item_designation,
     port_designation,
     strip_of,
+    terminal_strips,
 )
 from fransys_model.vocab import FINDING_CODES
 
@@ -63,7 +64,8 @@ def _spare_finding(code: str, subjects: list[Id[object]], text: str, names: Iter
 def _spare(model: Model, subjects: list[Id[object]]) -> Finding:
     """One finding for every spare terminal of the document: the count and the strips (R356)."""
     found = (strip_of(model, function_item(model, cast("Id[Function]", f))) for f in subjects)
-    strips = (item_designation(model, s) for s in found if s is not None)
+    spares = {s for s in found if s is not None}
+    strips = (item_designation(model, s) for s in terminal_strips(model) if s in spares)
     return _spare_finding("SPARE_TERMINALS", subjects, "spare terminals are in the terminal list, not drawn: strips", strips)
 
 

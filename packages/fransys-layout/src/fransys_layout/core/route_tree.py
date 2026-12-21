@@ -65,7 +65,7 @@ def _meets(a: XY, tree_seg: tuple[XY, XY], i: int, sign: int, reach: int) -> lis
     tp, tq = (p[i] - a[i]) * sign, (q[i] - a[i]) * sign
     if p[1 - i] == q[1 - i] == a[1 - i]:
         near, far = max(0, min(tp, tq)), min(reach, max(tp, tq))
-        return [] if near > far else [near]
+        return [] if near > far or max(tp, tq) <= 0 < reach else [near]
     across = tp == tq and 0 <= tp <= reach and min(p[1 - i], q[1 - i]) <= a[1 - i] <= max(p[1 - i], q[1 - i])
     return [tp] if across else []
 
@@ -89,11 +89,12 @@ def _joined(wire: Sequence[XY], tree: Sequence[Sequence[XY]], *, at_end: bool = 
     return tuple(wire) if len(wire) < MIN_ENDS else tuple(tidy(_meet(wire, tree, at_end=at_end)))
 
 
-def _path(env: RouteEnv, grid: Occupancy, leg: Leg) -> tuple[tuple[XY, ...], tuple[XY, ...]] | None:
-    """The A* path of `leg` and its simplified wire, marked on the grid; None when A* finds none."""
+def _path(env: RouteEnv, grid: Occupancy, leg: Leg, *, stop: bool = False) -> tuple[Sequence[XY], tuple[XY, ...]] | None:
+    """The A* path of `leg`, to the first cell of its own net if `stop`, and its simplified wire, marked on the grid; None when A* finds none."""
     path = astar(grid, leg, env.options)
     if path is None:
         return None
+    path = stop_at_own(grid, leg.net, path) if stop else path  # read before the path is marked: its own cells are not the net's
     pts = simplify(path, env.options.wiring_grid)
     grid.mark_wire(leg.net, pts)
     return path, pts
@@ -154,6 +155,11 @@ def tree(
     return None if more is None else (*first, *more)
 
 
+def stop_at_own(grid: Occupancy, net: str, path: Sequence[XY]) -> Sequence[XY]:
+    """The path to its first cell after the start that a wire of `net` runs through: a run on that wire is no wire."""
+    return path[: next((i for i, cell in enumerate(path) if i and grid.own(cell, net)), len(path) - 1) + 1]
+
+
 def rise_wire(env: RouteEnv, grid: Occupancy, r: Rise) -> Wire | None:
     """A rise to its trunk cell, the grid point nearest its target, then along the line to it; None when A* finds no path."""
     step = env.options.wiring_grid
@@ -161,8 +167,7 @@ def rise_wire(env: RouteEnv, grid: Occupancy, r: Rise) -> Wire | None:
     if _on_text(grid, pin):
         return None
     start, goal = _cell(pin[-1], step), _cell((r.target[0] + step // 2, r.target[1] + step // 2), step)
-    leg = Leg(r.net, start, goal, frozenset((start, goal)), own=own_syms(env, r.net, r.net), apart=True)
-    if (got := _path(env, grid, leg)) is None:
+    leg = Leg(r.net, start, goal, frozenset((start, goal)), own=own_syms(env, r.net, r.net))
+    if (got := _path(env, grid, leg, stop=True)) is None:
         return None
-    pts = got[1]
-    return Wire(r.net, env.page, tidy([*pin, *pts, r.target]), r.drawn_as)
+    return Wire(r.net, env.page, tidy([*pin, *got[1], *([r.target] if got[0][-1] == goal else [])]), r.drawn_as)

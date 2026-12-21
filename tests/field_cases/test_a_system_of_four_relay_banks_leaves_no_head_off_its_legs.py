@@ -28,8 +28,8 @@ def _banks(u: fr.Design) -> _Io:
         coils = []
         for i in range(_RELAYS):
             with u.group(f"R{b}_{i + 1}", f"Relay {i + 1}"):
-                relay = u.device(f"K{b}_{i + 1}", "DEMO-RLY-2CO-24")
-                lamp = u.device(f"P{b}_{i + 1}", "DEMO-LAMP-24")
+                relay = u.device(f"K{b}{i + 1:02d}", "DEMO-RLY-2CO-24")
+                lamp = u.device(f"P{b}{i + 1:02d}", "DEMO-LAMP-24")
                 fr.series(ends.get("feed", feeds[b][1].inner), relay.coil["A1"], wire=("WH", 0.75))
                 fr.series(controller[_PINS[i]] if i < len(_PINS) else coils[i - len(_PINS)], relay.coil["A2"], wire=("BU", 0.75))
                 fr.series(relay.co_1["14"], lamp.lamp[1], wire=("WH", 0.75))

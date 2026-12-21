@@ -6,7 +6,7 @@ import fransys as fr
 from _expected_codes import expect_codes
 from fransys.colours import BK, BN, GY
 
-from fransys_model.derive import open_core_rows
+from fransys_model import derive as model_derive
 
 
 def _count_findings(*, marked: bool = True) -> list[fr.Finding]:
@@ -49,7 +49,7 @@ def _screened(*, earthed: bool, spare_rest: bool) -> fr.BuildResult:
 
 def _cable_rows(result: fr.BuildResult):
     (cable,) = fr.derive.cable_items(result.model)
-    return open_core_rows(result.model, cable)
+    return model_derive.open_core_rows(result.model, cable)
 
 
 def test_a_screen_is_no_core_for_the_count_and_spare_adds_no_screen_row() -> None:

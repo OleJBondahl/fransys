@@ -8,7 +8,7 @@ import fransys as fr
 import pytest
 from fransys.colours import BK, GNYE
 
-from fransys_model.derive import open_core_rows
+from fransys_model import derive as model_derive
 
 
 def _build(*, strip: str | None = "pe"):
@@ -33,7 +33,7 @@ def _pe_core(d) -> list[tuple[str, str, str]]:
     model = fr.build(d).model
     (cable,) = fr.derive.cable_items(model)
     wired = [(r.end_a_designation, r.end_b_designation, "") for r in fr.derive.cable_rows(model, cable) if r.colour == GNYE]
-    opened = [(r.at_designation, "", "spare" if r.spare else "") for r in open_core_rows(model, cable) if r.colour == GNYE]
+    opened = [(r.at_designation, "", "spare" if r.spare else "") for r in model_derive.open_core_rows(model, cable) if r.colour == GNYE]
     return wired + opened
 
 
@@ -62,7 +62,7 @@ def test_a_later_core_call_for_the_pe_core_names_the_series() -> None:
 
 def test_an_earthed_pe_core_is_not_listed_as_a_spare() -> None:
     model = fr.build(_build(strip=None)[0]).model
-    (row,) = [r for r in fr.derive.core_list_rows(model) if r.colour == GNYE]
+    (row,) = [r for r in model_derive.core_list_rows(model) if r.colour == GNYE]
     assert row.note == ""
 
 

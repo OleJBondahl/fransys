@@ -46,7 +46,7 @@ def _records(d, cls):
 
 def test_the_child_carries_the_unit_release_and_its_items() -> None:
     d = design(pair_library())
-    d.add(io_board, "IO")
+    d.add(io_board, "A1")
     (release,) = _records(d, UnitRelease)
     (model_unit,) = _records(d, Unit)
     assert (release.name, release.revision, release.interface) == ("demo-io-board", 2, "1")
@@ -57,14 +57,14 @@ def test_the_child_carries_the_unit_release_and_its_items() -> None:
 def test_the_root_design_writes_its_whole_wiring_table_once_and_a_unit_none() -> None:
     """Fails if the design's wiring table is not one model record of every row, or a unit writes a second (R5676)."""
     d = design(pair_library(), wiring={WiringRow.OTHER: ("BK", "1")})
-    d.add(io_board, "IO")
+    d.add(io_board, "A1")
     (table,) = _records(d, WiringTable)
     assert table.rows.keys() == {row.value for row in WiringRow}
     assert table.rows["OTHER"] == RowSpec(colour="BK", cross_section_mm2=Decimal(1))
 
 
 def test_a_name_gives_the_boundary_device() -> None:
-    io = design(pair_library()).add(io_board, "IO")
+    io = design(pair_library()).add(io_board, "A1")
     assert io.X1._label == "X1"
     assert io.X1 is not io.X2
 
@@ -83,7 +83,7 @@ def test_history_entries_are_written_before_the_own_entry() -> None:
         return _Nothing()
 
     d = design(pair_library())
-    d.add(board, "IO")
+    d.add(board, "A1")
     revisions = {r.revision: r for r in _records(d, Revision)}
     assert revisions[1].text == "first"
     assert (revisions[2].text, revisions[2].created) == ("t2", "XX")
@@ -97,14 +97,14 @@ def test_a_return_that_is_no_named_tuple_raises_and_shows_the_form(made: str) ->
         return {"list": [x1], "dict": {"X1": x1}, "tuple": (x1,)}[made]
 
     with pytest.raises(AuthorError, match=r"must return an instance of a typing.NamedTuple.*Io\("):
-        design(pair_library()).add(board, "IO")
+        design(pair_library()).add(board, "A1")
 
 
 def test_a_second_add_of_one_name_raises() -> None:
     d = design(pair_library())
-    d.add(io_board, "IO")
+    d.add(io_board, "A1")
     with pytest.raises(AuthorError, match="already used"):
-        d.add(io_board, "IO")
+        d.add(io_board, "A1")
 
 
 def test_unit_is_on_the_surface_and_off_the_package_root() -> None:
@@ -131,7 +131,7 @@ def _cabinet(*, mate: bool, unused: bool = False):
         return _One(x1)
 
     d = design(pair_library(), location="C1")
-    io = d.add(board, "IO")
+    io = d.add(board, "A1")
     p1 = d.device("P1", "DEMO-CONN-2P")  # outside the unit: the unit is not standalone
     if mate:
         fr.mate(p1, io.X1)
@@ -162,7 +162,7 @@ def _one_device_unit(**marks):
         return _One(d.device("X2", "DEMO-CONN-2P", **marks))
 
     d = design(pair_library(), location="C1")
-    d.add(board, "IO")
+    d.add(board, "A1")
     return d
 
 
@@ -179,7 +179,7 @@ def test_unused_alone_on_a_device_the_unit_does_not_return_writes_no_boundary() 
         return _One(d.device("X1", "DEMO-CONN-2P", interface=True))
 
     d = design(pair_library(), location="C1")
-    d.add(board, "IO")
+    d.add(board, "A1")
     assert len(_records(d, Boundary)) == 1  # X1 only
     assert len(_records(d, UnusedBoundary)) == 1  # X2 is open on purpose, no boundary
 
@@ -197,7 +197,7 @@ def test_a_unit_tag_with_a_prefix_raises(tag: str) -> None:
 
 
 def test_a_plain_unit_name_still_adds() -> None:
-    assert design(pair_library()).add(io_board, "IO").X1 is not None
+    assert design(pair_library()).add(io_board, "A1").X1 is not None
 
 
 def test_the_release_argument_is_interface_version_not_interface() -> None:
@@ -238,7 +238,7 @@ def test_a_call_across_two_designs_refuses_and_names_both() -> None:
 
 def test_a_unit_interface_joins_its_container_and_a_sibling_unit() -> None:
     d = design(pair_library())
-    io, other = d.add(io_board, "IO"), d.add(io_board, "A2")
+    io, other = d.add(io_board, "A1"), d.add(io_board, "A2")
     p1 = d.device("P1", "DEMO-CONN-2P")
     fr.mate(p1, io.X1)
     fr.mate(other.X2, io.X2)
@@ -261,7 +261,7 @@ def _board_nesting_one(d: Design) -> _One:
 def test_a_sibling_units_inner_handle_is_refused_with_the_interface_strip_fix() -> None:
     _INNER.clear()
     d = design(pair_library())
-    io, other = d.add(io_board, "IO"), d.add(_board_with_inner, "A2")
+    io, other = d.add(io_board, "A1"), d.add(_board_with_inner, "A2")
     with pytest.raises(AuthorError, match=r"fr\.mate joins .*connect through A2's interface strip"):
         fr.mate(io.X1, _INNER[0])
     assert other.X1 is not None

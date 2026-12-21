@@ -1,5 +1,7 @@
 """LEFT-OUT-LISTED (R356): a terminal none of whose nets has a second end is listed, not drawn."""
 
+import fransys as fr
+from _factory import built
 from conventions_fixtures import house
 from fransys_el import build, skipped_findings, symbol_kit
 from fransys_el.placement_skips import SPARE_TERMINAL
@@ -36,3 +38,11 @@ def test_an_unwired_contact_of_a_wired_relay_is_a_spare_function_with_one_info()
     assert len(found) == 1
     assert found[0].severity is Severity.INFO
     assert len(found[0].subjects) == 6
+
+
+def test_the_spare_strips_are_listed_in_designation_order_at_every_salt() -> None:
+    d = fr.design("demo_parts")
+    _ = [d.terminal_strip(n, "DEMO-TB-2.5", 1) for n in ("X2", "X11", "X1", "X10")]
+    for salt in ("-", "a-", "b-"):
+        found = skipped_findings(m := built(d, salt=salt).model, build(m, symbol_kit(m, LIBRARY), house(), LIBRARY)[1])
+        assert [f.message[-16:] for f in found if f.code == "SPARE_TERMINALS"] == ["X1, X2, X10, X11"]

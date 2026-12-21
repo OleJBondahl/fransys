@@ -26,3 +26,17 @@ def test_no_core_module_but_the_home_restates_the_lane_pair_or_lost_link_rule():
 def test_the_scan_sees_a_restatement():
     assert _sites("x = [p for a, b in c if (p := facing(a, b))]") == [1]
     assert _sites("x = {n.id for n in nets for t in n.tagged}") == [1]
+
+
+def _lane_compares(source: str) -> list[int]:
+    ops = {
+        c: {getattr(x, "attr", 0) or getattr(x, "value", 0) for x in [c.left, *c.comparators]}
+        for c in ast.walk(ast.parse(source))
+        if type(c) is ast.Compare
+    }
+    return [c.lineno for c, xs in ops.items() if {"lanes", 1} <= xs]
+
+
+def test_no_core_module_but_the_home_compares_lanes_to_one():
+    assert _lane_compares("x = fan.lanes > 1") == [1]  # the scan can fail
+    assert {f.name: ls for f in sorted(CORE.glob("*.py")) if f.name != HOME and (ls := _lane_compares(f.read_text()))} == {}

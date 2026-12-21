@@ -4,6 +4,7 @@ Fixed by the external= keyword on every item-making call, the rule that flagged 
 
 import fransys as fr
 
+from fransys_model import derive as model_derive
 from fransys_model.vocab.tables import items
 
 _TERMINAL = "DEMO-TB-2.5"
@@ -33,7 +34,7 @@ def test_every_item_call_flags_its_item() -> None:
     strip = next(i for i in items(model).values() if i.tag is not None and i.tag.text == "X1")
     terminals = [i for i in items(model).values() if i.parent == strip.id]
     assert len(terminals) == 2
-    assert all(fr.derive.external(model, t.id) and not t.external for t in terminals)
+    assert all(model_derive.external(model, t.id) and not t.external for t in terminals)
 
 
 def test_external_items_leave_the_bom() -> None:

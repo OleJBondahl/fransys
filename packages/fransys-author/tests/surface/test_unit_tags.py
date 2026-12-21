@@ -49,11 +49,10 @@ def test_name_keys_a_tagged_instance() -> None:
     assert record.key == ("io1", "unit")
 
 
-@pytest.mark.parametrize("tag", ["io1", "cab", "a2"])
-def test_a_lowercase_tag_raises_and_names_the_tag_fix(tag: str) -> None:
-    with pytest.raises(AuthorError, match="lowercase") as raised:
+@pytest.mark.parametrize(("tag", "fix"), [("io1", "write IO1"), ("cab", "use capital letters"), ("a2", "write A2")])
+def test_a_lowercase_tag_raises_and_names_the_tag_fix(tag: str, fix: str) -> None:
+    with pytest.raises(AuthorError, match=fix):
         design(pair_library()).add(_board(), tag)
-    assert f"d.add(defn, {tag.upper()!r})" in str(raised.value)
 
 
 def test_a_tag_twice_in_one_function_raises_but_in_two_functions_is_kept() -> None:
@@ -65,3 +64,9 @@ def test_a_tag_twice_in_one_function_raises_but_in_two_functions_is_kept() -> No
     with d.group("F2", "Second"):
         d.add(_board(), "U1")
     assert [r.tag.text for r in _records(d, Unit)] == ["U1", "U1"]
+
+
+@pytest.mark.parametrize("tag", ["A1-1", "A1-K1"])
+def test_a_tag_with_a_hyphen_raises_and_names_the_fix(tag: str) -> None:
+    with pytest.raises(AuthorError, match="write the levels apart, for example -A1-K1"):
+        design(pair_library()).add(_board(), tag)

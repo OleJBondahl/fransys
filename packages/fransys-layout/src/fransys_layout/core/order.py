@@ -177,7 +177,7 @@ def _pole_pairs(cols: Sequence[str], flow: FlowGraph) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
     for fan in flow.fans:
         legs = [a.column for a in fan.legs if a.column in here]
-        if fan.lanes > 1 and len(set(legs)) == len(legs):
+        if fan.bundled and len(set(legs)) == len(legs):
             pairs += list(pairwise(legs))
     return pairs
 

@@ -9,6 +9,7 @@ from test_same_page_black_box_gets_a_drawn_wire import _build
 lazy import fransys as fr
 
 from fransys_model.derive import is_black_box_item, set_context
+from fransys_model.derive.black_box import drawing_set_is_replica_only
 from fransys_model.layout import DrawingSet, Page, layout_of
 from fransys_model.layout.page_slices import page_members
 from fransys_model.vocab.tables import functions, items
@@ -55,3 +56,14 @@ def test_an_item_two_drawing_sets_hold_is_real_in_its_own_unit_and_a_black_box_e
         assert sorted(views.values()) == [False, True], "one real drawing and one black box, never two of one kind"
         real = next(s for s, boxed in views.items() if not boxed)
         assert set_context(sets[real]) == items(model)[item].unit
+
+
+@pytest.mark.rule("ONE-DATA-MANY-VIEWS")
+def test_a_drawing_set_holding_a_real_item_and_a_black_box_item_is_not_replica_only(black_box: fr.BuildResult) -> None:
+    """Catches `all` read as `any`: one black-box item must not make a set with real content replica-only."""
+    model = black_box.model
+    sets = layout_of(model, DrawingSet)
+    held = _sets_of_items(black_box).items()
+    mixed = [s for s in sets if {is_black_box_item(model, i, set_context(sets[s])) for i, h in held if s in h} == {False, True}]
+    assert mixed
+    assert not any(drawing_set_is_replica_only(model, s) for s in mixed)

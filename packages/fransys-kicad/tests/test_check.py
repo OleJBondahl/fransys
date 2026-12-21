@@ -19,9 +19,9 @@ def _only(findings, code):
 
 
 def _board_with(new_design, functions, footprint=None):
-    """A board `JB1` and one part `U` with `functions`, so a test can wire it as it needs."""
+    """A board `A1` and one part `U` with `functions`, so a test can wire it as it needs."""
     design = new_design()
-    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "JB1")
+    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "A1")
     part = design.part("u", "SIM-U", "U", functions, footprint=footprint)
     return design, board, part
 
@@ -32,7 +32,7 @@ def test_the_demo_board_has_one_open_pin_and_one_part_without_a_footprint(demo_b
     finding = _only(findings, "UNCONNECTED_TERMINAL")
     assert finding.severity is Severity.INFO
     assert finding.subjects == (demo_board.header.pin("4"),)
-    assert "J1:4" in finding.message
+    assert "X1:4" in finding.message
 
 
 def test_check_is_sorted_and_ignores_insertion_order(demo_board):
@@ -58,7 +58,7 @@ def test_a_net_with_one_pin(demo_board):
     assert finding.severity is Severity.INFO
     assert finding.subjects == (demo_board.header.pin("4"),)
     assert "LONE" in finding.message
-    assert "J1:4" in finding.message
+    assert "X1:4" in finding.message
     assert "UNCONNECTED_TERMINAL" not in _codes(findings)
 
 
@@ -73,7 +73,7 @@ def test_a_part_with_no_functions_and_a_function_with_no_ports_give_no_unconnect
     ever looks them up, and neither default would be reached.
     """
     design = new_design()
-    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "JB1")
+    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "A1")
     standoff = design.part("standoff", "SIM-STANDOFF", "H", footprint=("MountingHole", "M3"))
     h1 = design.item(standoff, "jb1-h1", "H1", parent=board)
     empty = design.part("empty", "SIM-EMPTY", "E", {"main": ()}, footprint=("Lib", "E"))
@@ -87,7 +87,7 @@ def test_a_pin_of_the_bare_board(new_design):
     design = new_design()
     board_part = design.part("board", "SIM-BOARD-DEMO", "A", {"edge": ("1",)}, board=True)
     resistor = design.part("r", "SIM-R", "R", {"main": ("1",)}, footprint=("Lib", "R"))
-    board = design.item(board_part, "jb1", "JB1")
+    board = design.item(board_part, "jb1", "A1")
     r1 = design.item(resistor, "jb1-r1", "R1", parent=board)
     design.net("sig", (board.pin("1", "edge"), r1.pin("1")), name="SIG")
     findings = check(design.freeze(), board.item)
@@ -113,7 +113,7 @@ def test_a_pin_of_an_item_without_a_footprint(new_design):
 
 def test_a_pin_without_a_footprint_names_the_item_board_relative(new_design):
     """The message names the no-footprint item's ref board-relative (`U1`), not by its
-    absolute designation (`JB1-U1`): `pin_of` must resolve it with `board`, not `None`.
+    absolute designation (`A1-U1`): `pin_of` must resolve it with `board`, not `None`.
     """
     design, board, part = _board_with(new_design, {"main": ("1", "2")})
     resistor = design.part("r", "SIM-R", "R", {"main": ("1",)}, footprint=("Lib", "R"))
@@ -145,7 +145,7 @@ def test_a_footprinted_link_under_a_footprinted_holder_is_no_duplicate_reference
     Fails on the base: the link is an accessory and prints the holder's `F11`.
     """
     design = new_design()
-    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "JB1")
+    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "A1")
     footprint = ("FuseLib", "Fuse_Holder")
     holder = design.item(design.part("h", "SIM-H", "H", footprint=footprint), "jb1-f11", "F11", parent=board)
     design.item(design.part("f", "SIM-F", "F", footprint=footprint), "jb1-link", None, parent=holder)
@@ -299,7 +299,7 @@ def test_parts_that_all_have_footprints_raise_no_footprint_finding(new_design):
 def _holder_with_link(new_design):
     """A board with a footprinted holder `F1` and a function-less link item under it."""
     design = new_design()
-    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "JB1")
+    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "A1")
     holder_part = design.part("holder", "SIM-HOLDER", "F", {"main": ("1", "2")}, footprint=("L", "H"))
     link_part = design.part("link", "SIM-LINK", "F")
     holder = design.item(holder_part, "jb1-f1", "F1", parent=board)
@@ -313,7 +313,7 @@ def test_an_accessory_without_a_footprint_gives_no_part_without_footprint(new_de
     model = design.freeze()
     assert "PART_WITHOUT_FOOTPRINT" not in _codes(check(model, board.item))
     assert board_netlist(model, board.item).without_footprint == ()
-    assert item_designation(model, link.item) == "JB1-F1"
+    assert item_designation(model, link.item) == "A1-F1"
 
 
 def test_a_link_with_its_own_designation_is_an_ordinary_item_and_is_reported(new_design):

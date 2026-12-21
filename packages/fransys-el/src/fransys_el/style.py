@@ -36,5 +36,4 @@ def style(library: Library, *, muted: str) -> Style:
         muted_colour=muted,
         module_mm=float(library.grid.module_mm),
         wiring_grid=int(library.grid.wire_pitch),
-        g_per_module=library.grid.divisions_per_module,
     )

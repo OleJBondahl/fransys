@@ -1,4 +1,4 @@
-"""`placement_series.within`: a scope keeps the part of each series it draws (SP3)."""
+"""`placement_series`: a non-series-parallel region is skipped once and its symbols stay drawn (SP3)."""
 
 import fransys as fr
 import pytest
@@ -6,27 +6,10 @@ from _factory import built as built_once
 from conventions_fixtures import SHEET, TINTS, drawn_options
 from fransys.colours import BU
 from fransys_el import build, house_conventions, symbol_kit
-from fransys_el.placement_series import within
 from fransys_el.placement_skips import NOT_SERIES_PARALLEL
 
 from electrical_symbols import LIBRARY
-from fransys_layout.core import Parallel, Series, solve
-
-_TREE = Series(("S1", Parallel(("S2", Series(("S3", "S4")))), "H1"))
-
-
-@pytest.mark.rule("SERIES-PARALLEL")
-def test_a_scope_keeps_its_own_leaves_in_the_tree_shape() -> None:
-    """Catches a series dropped whole when one leaf is in another scope."""
-    assert within(_TREE, {"S1", "S3", "S4", "H1"}) == Series(("S1", "S3", "S4", "H1"))
-    assert within(_TREE, {"S2", "S3", "S4"}) == Series((Parallel(("S2", Series(("S3", "S4")))),))
-
-
-@pytest.mark.rule("SERIES-PARALLEL")
-def test_a_scope_with_one_leaf_of_a_series_keeps_none_of_it() -> None:
-    """Catches a series of one symbol kept: it orders nothing."""
-    assert within(_TREE, {"S1", "K9"}) is None
-    assert within(_TREE, set()) is None
+from fransys_layout.core import solve
 
 
 def _region_model() -> fr.Model:

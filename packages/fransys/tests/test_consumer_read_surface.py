@@ -1,7 +1,6 @@
-"""A consumer's walk over `fr.derive`'s top level: the nine tables, their records and enums.
+"""A consumer's walk over the read surface: the nine tables, their records and enums.
 
-The consumer imports only `fransys`. Every name below is one `fr.derive` exports at its top
-level: the table accessors (`items`, `functions`, `ports`, `nets`, `conductors`, `placements`,
+The consumer imports `fransys`; the names that left `fr.derive` (R5987) come from `fransys_model.derive`.
 """
 # NODE_UNREALISED was invalid test input: a wire now realises N24 (FIXTURE-VALID).
 
@@ -11,6 +10,8 @@ import fransys as fr
 import pytest
 from _factory import built
 from fransys_author.design import Design
+
+from fransys_model import derive as model_derive
 
 _PROJECT: dict[str, Any] = {
     "title": "Read surface",
@@ -52,13 +53,13 @@ def test_every_table_is_non_empty(result: fr.BuildResult) -> None:
     sizes = {
         "items": len(fr.derive.items(model)),
         "functions": len(fr.derive.functions(model)),
-        "ports": len(fr.derive.terminals(model)),
-        "nets": len(fr.derive.nodes(model)),
+        "ports": len(model_derive.terminals(model)),
+        "nets": len(model_derive.nodes(model)),
         "conductors": len(fr.derive.conductors(model)),
         "placements": len(fr.derive.placements(model)),
         "aspect_nodes": len(fr.derive.aspect_nodes(model)),
         "units": len(fr.derive.units(model)),
-        "boundaries": len(fr.derive.boundaries(model)),
+        "boundaries": len(model_derive.boundaries(model)),
     }
     assert sizes == {
         "items": 4,
@@ -95,12 +96,12 @@ def test_ports_of_a_function(result: fr.BuildResult) -> None:
     """A port names its function by id; the terminal's two ports carry the two roles."""
     model = result.model
     functions = fr.derive.functions(model)
-    ports = fr.derive.terminals(model)
+    ports = model_derive.terminals(model)
     (terminal_id,) = (fn_id for fn_id, fn in functions.items() if fn.kind is fr.derive.FunctionKind.TERMINAL)
     roles = {port.name: port.boundary for port in ports.values() if port.function == terminal_id}
     assert roles == {
-        "external": fr.derive.TerminalBoundary.EXTERNAL,
-        "internal": fr.derive.TerminalBoundary.INTERNAL,
+        "external": model_derive.TerminalBoundary.EXTERNAL,
+        "internal": model_derive.TerminalBoundary.INTERNAL,
     }
     assert all(port.function in functions for port in ports.values())
 
@@ -108,12 +109,12 @@ def test_ports_of_a_function(result: fr.BuildResult) -> None:
 def test_nets_resolve_in_ports(result: fr.BuildResult) -> None:
     """A net's ports are ids in the ports table: here the two relay coils' `A2` ports."""
     model = result.model
-    ports = fr.derive.terminals(model)
+    ports = model_derive.terminals(model)
     functions = fr.derive.functions(model)
     items = fr.derive.items(model)
-    (net,) = fr.derive.nodes(model).values()
+    (net,) = model_derive.nodes(model).values()
     assert net.name == "N24"
-    assert net.net_class is fr.derive.NetClass.POWER
+    assert net.net_class is model_derive.NetClass.POWER
     assert net.potential == "24V"
     assert {ports[p].name for p in net.ports} == {"A2"}
     assert {items[functions[ports[p].function].item].key[-1] for p in net.ports} == {"Ka", "K1"}
@@ -122,9 +123,9 @@ def test_nets_resolve_in_ports(result: fr.BuildResult) -> None:
 def test_conductors_join_ports(result: fr.BuildResult) -> None:
     """All wires are `WIRE` conductors whose ends are ids in the ports table."""
     model = result.model
-    ports = fr.derive.terminals(model)
+    ports = model_derive.terminals(model)
     conductors = fr.derive.conductors(model).values()
-    assert {c.kind for c in conductors} == {fr.derive.ConductorKind.WIRE}
+    assert {c.kind for c in conductors} == {model_derive.ConductorKind.WIRE}
     assert sorted(sorted((ports[c.a].name, ports[c.b].name)) for c in conductors) == [
         ["A1", "external"],
         ["A1", "internal"],
@@ -160,7 +161,7 @@ def test_units_and_boundaries(result: fr.BuildResult) -> None:
     assert units[by_name["inner"]].parent == by_name["outer"]
 
     functions = fr.derive.functions(model)
-    (boundary,) = fr.derive.boundaries(model).values()
+    (boundary,) = model_derive.boundaries(model).values()
     assert boundary.unit == by_name["inner"]
     assert functions[boundary.function].kind is fr.derive.FunctionKind.TERMINAL
     assert fr.derive.boundary(model, by_name["inner"]) == (boundary.function,)

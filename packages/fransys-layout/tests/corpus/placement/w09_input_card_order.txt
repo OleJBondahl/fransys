@@ -10,7 +10,7 @@ group B3 order=2 "B3"
 group B4 order=3 "B4"
 group B5 order=4 "B5"
 group B6 order=5 "B6"
-group G0 order=6 "G0"
+group G1 order=6 "G1"
 sym =A1.1 group=- body=-8,-16,16,32 keepout=-72,-16,88,32
   pin in N 0,-16
 sym =A1.2 group=- body=-8,-16,16,32 keepout=-72,-16,88,32
@@ -23,7 +23,7 @@ sym =A1.5 group=- body=-8,-16,16,32 keepout=-72,-16,88,32
   pin in N 0,-16
 sym =A1.6 group=- body=-8,-16,16,32 keepout=-72,-16,88,32
   pin in N 0,-16
-sym =K1.di_1 group=G0 body=-16,-16,224,32 keepout=-16,-16,280,32
+sym =K1.di_1 group=G1 body=-16,-16,224,32 keepout=-16,-16,280,32
   pin di_1.1 N 0,-16
   pin di_2.2 N 16,-16
   pin di_3.3 N 32,-16

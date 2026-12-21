@@ -739,6 +739,8 @@ def test_the_render_svg_literal_gate_can_fail():
     assert f"{module}:1" in " ".join(compare(sites, {}))
     assert compare(sites, {f"{module}::<rect": 2}) != []
     assert scan(render_svg_literals, source, "fransys_pdf.x") == {}
+    for package in ("fransys_overview", "fransys_reports"):
+        assert scan(render_svg_literals, source, f"{package}.x") != {}
 
 
 # Gate 3 (root-0212): an output defines no row type. A dataclass, NamedTuple or TypedDict in pdf,

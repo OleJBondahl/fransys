@@ -33,7 +33,7 @@ def test_each_designation_reads_its_own_kind() -> None:
     assert kinds["-W1"] == {ItemKind.CABLE}
     assert kinds["-WH1"] == {ItemKind.HARNESS}
     assert kinds["-WH1-H1"] == {ItemKind.CONNECTOR}
-    assert kinds["-JB1"] == {ItemKind.BOARD}
+    assert kinds["-A2"] == {ItemKind.BOARD}
     assert kinds["-A11"] == {ItemKind.PLC_MODULE}
     assert kinds["-K1"] == {ItemKind.DEVICE}
 

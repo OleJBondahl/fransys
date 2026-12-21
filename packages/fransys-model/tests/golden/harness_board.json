@@ -13,9 +13,9 @@
         ],
         "label": {
           "aspect": "PRODUCT",
-          "code": "JB",
+          "code": "A",
           "label": "",
-          "number": 1
+          "number": 2
         },
         "parent": null
       },
@@ -141,16 +141,16 @@
           "symbol": null
         },
         "ext": {},
-        "id": "facet.connector:2a94c4d0a0055aaf9b7efee7deab65d7",
+        "id": "facet.connector:6227d97649de5df0a2875a31d354aadb",
         "key": [
           "board",
-          "J1",
+          "X2",
           "connector"
         ],
         "marking": null,
         "mates": [],
         "style": "header-4p",
-        "subject": "function_template:347914ab0f2853458ee0a81e604e9488"
+        "subject": "function_template:d728f0cfa7c65e9792b7757186d19e10"
       },
       {
         "connector": {
@@ -345,19 +345,6 @@
       },
       {
         "ext": {},
-        "id": "function:7754c10d2a6d55efb6bf2e8409d8ea3b",
-        "item": "item:ac603be7b7b55cd49200818bbd0ed96d",
-        "key": [
-          "jb1",
-          "fn",
-          "J1"
-        ],
-        "kind": "connector",
-        "name": "J1",
-        "template": "function_template:347914ab0f2853458ee0a81e604e9488"
-      },
-      {
-        "ext": {},
         "id": "function:7f6a069a7cd85bd2a7edf2157389247e",
         "item": "item:cc4324876d665acfbc973199279ae3a3",
         "key": [
@@ -381,6 +368,19 @@
         "kind": "sensor",
         "name": "signal",
         "template": null
+      },
+      {
+        "ext": {},
+        "id": "function:a2f9c8cf8159549594ba41eff528a114",
+        "item": "item:ac603be7b7b55cd49200818bbd0ed96d",
+        "key": [
+          "jb1",
+          "fn",
+          "X2"
+        ],
+        "kind": "connector",
+        "name": "X2",
+        "template": "function_template:d728f0cfa7c65e9792b7757186d19e10"
       },
       {
         "ext": {},
@@ -409,20 +409,6 @@
       }
     ],
     "function_template": [
-      {
-        "box_side": null,
-        "energy": null,
-        "ext": {},
-        "id": "function_template:347914ab0f2853458ee0a81e604e9488",
-        "key": [
-          "board",
-          "J1"
-        ],
-        "kind": "connector",
-        "name": "J1",
-        "part": "part:9f2ba5b4cf015d17b6b574bf56e27dbd",
-        "protection_type": null
-      },
       {
         "box_side": null,
         "energy": null,
@@ -491,6 +477,20 @@
         "kind": "connector",
         "name": "P1",
         "part": "part:0ce51594d0795501860200e2803e17c5",
+        "protection_type": null
+      },
+      {
+        "box_side": null,
+        "energy": null,
+        "ext": {},
+        "id": "function_template:d728f0cfa7c65e9792b7757186d19e10",
+        "key": [
+          "board",
+          "X2"
+        ],
+        "kind": "connector",
+        "name": "X2",
+        "part": "part:9f2ba5b4cf015d17b6b574bf56e27dbd",
         "protection_type": null
       }
     ],
@@ -612,9 +612,9 @@
         "position": null,
         "tag": {
           "aspect": "PRODUCT",
-          "code": "JB",
+          "code": "A",
           "label": "",
-          "number": 1
+          "number": 2
         },
         "unit": null
       },
@@ -704,7 +704,7 @@
     "mate": [
       {
         "a": "function:01c2a7ca81385ff3a50dc1814b76d90f",
-        "b": "function:7754c10d2a6d55efb6bf2e8409d8ea3b",
+        "b": "function:a2f9c8cf8159549594ba41eff528a114",
         "ext": {},
         "id": "mate:ff5bc09eab4a5733822aa5222fed24ba",
         "key": [
@@ -723,9 +723,9 @@
         "net_class": "power",
         "ports": [
           "port:61b76f3cc538558a9793a36cb48867b1",
-          "port:6ad19e9dd25456b3a87cff0ba55b40dd",
           "port:728f8096b54f5fcfb5ae2cf96e207bf4",
           "port:a9c369c19d2a5a99b917458268cf6649",
+          "port:bd29d8ebd4575a0798ae9abd50a1f877",
           "port:e74159daf4fd5599ae2a5be6da524560"
         ],
         "potential": "+5V"
@@ -739,7 +739,7 @@
         "name": "V5_RET",
         "net_class": "power",
         "ports": [
-          "port:6dd61f031c3551d782150e56d24a1bb8",
+          "port:229241304f4a5e20ad5aee164a59ead3",
           "port:a2b56eabd10557e487d1c57346861c34"
         ],
         "potential": "0V"
@@ -753,7 +753,7 @@
         "name": "OUT",
         "net_class": "signal",
         "ports": [
-          "port:c0e4b051522f5a4f969ad05bb36df0c7",
+          "port:5e26f6d5855653d6882a64e6aabbbe1b",
           "port:c715c364114f5a908e4b57f5c59cf5b5"
         ],
         "potential": null
@@ -929,6 +929,42 @@
       {
         "boundary": "generic",
         "ext": {},
+        "function": "function:a2f9c8cf8159549594ba41eff528a114",
+        "id": "port:0937bf98400253f8a4ce9b13aa2968fa",
+        "key": [
+          "jb1",
+          "fn",
+          "X2",
+          "port",
+          "4"
+        ],
+        "marking": null,
+        "name": "4",
+        "pin_role": null,
+        "source_row": null,
+        "template": "port_template:f0e5f2494aa15c0d8005fd385a3deec3"
+      },
+      {
+        "boundary": "generic",
+        "ext": {},
+        "function": "function:a2f9c8cf8159549594ba41eff528a114",
+        "id": "port:229241304f4a5e20ad5aee164a59ead3",
+        "key": [
+          "jb1",
+          "fn",
+          "X2",
+          "port",
+          "2"
+        ],
+        "marking": null,
+        "name": "2",
+        "pin_role": null,
+        "source_row": null,
+        "template": "port_template:0f667525eab75223bb12be6877cd239a"
+      },
+      {
+        "boundary": "generic",
+        "ext": {},
         "function": "function:01c2a7ca81385ff3a50dc1814b76d90f",
         "id": "port:4f059b81ea3159a9a8d155e99d2dba64",
         "key": [
@@ -983,6 +1019,24 @@
       {
         "boundary": "generic",
         "ext": {},
+        "function": "function:a2f9c8cf8159549594ba41eff528a114",
+        "id": "port:5e26f6d5855653d6882a64e6aabbbe1b",
+        "key": [
+          "jb1",
+          "fn",
+          "X2",
+          "port",
+          "3"
+        ],
+        "marking": null,
+        "name": "3",
+        "pin_role": null,
+        "source_row": null,
+        "template": "port_template:6c7df0bbe38155eabe5e3a9429e417b5"
+      },
+      {
+        "boundary": "generic",
+        "ext": {},
         "function": "function:7f6a069a7cd85bd2a7edf2157389247e",
         "id": "port:61b76f3cc538558a9793a36cb48867b1",
         "key": [
@@ -1014,42 +1068,6 @@
         "pin_role": null,
         "source_row": null,
         "template": null
-      },
-      {
-        "boundary": "generic",
-        "ext": {},
-        "function": "function:7754c10d2a6d55efb6bf2e8409d8ea3b",
-        "id": "port:6ad19e9dd25456b3a87cff0ba55b40dd",
-        "key": [
-          "jb1",
-          "fn",
-          "J1",
-          "port",
-          "1"
-        ],
-        "marking": null,
-        "name": "1",
-        "pin_role": null,
-        "source_row": null,
-        "template": "port_template:dea50ecb18415f4daec73366d9f043dd"
-      },
-      {
-        "boundary": "generic",
-        "ext": {},
-        "function": "function:7754c10d2a6d55efb6bf2e8409d8ea3b",
-        "id": "port:6dd61f031c3551d782150e56d24a1bb8",
-        "key": [
-          "jb1",
-          "fn",
-          "J1",
-          "port",
-          "2"
-        ],
-        "marking": null,
-        "name": "2",
-        "pin_role": null,
-        "source_row": null,
-        "template": "port_template:ab51b55467c0521893398a0b00b557c5"
       },
       {
         "boundary": "generic",
@@ -1087,24 +1105,6 @@
         "pin_role": null,
         "source_row": null,
         "template": "port_template:26a9e6856d2553ed8b8414cfca3d433d"
-      },
-      {
-        "boundary": "generic",
-        "ext": {},
-        "function": "function:7754c10d2a6d55efb6bf2e8409d8ea3b",
-        "id": "port:9b8b18aef5975f3e867cbc7e741d1cbd",
-        "key": [
-          "jb1",
-          "fn",
-          "J1",
-          "port",
-          "4"
-        ],
-        "marking": null,
-        "name": "4",
-        "pin_role": null,
-        "source_row": null,
-        "template": "port_template:52438f45c0315adfaccbec4aa210f8dc"
       },
       {
         "boundary": "generic",
@@ -1165,20 +1165,20 @@
       {
         "boundary": "generic",
         "ext": {},
-        "function": "function:7754c10d2a6d55efb6bf2e8409d8ea3b",
-        "id": "port:c0e4b051522f5a4f969ad05bb36df0c7",
+        "function": "function:a2f9c8cf8159549594ba41eff528a114",
+        "id": "port:bd29d8ebd4575a0798ae9abd50a1f877",
         "key": [
           "jb1",
           "fn",
-          "J1",
+          "X2",
           "port",
-          "3"
+          "1"
         ],
         "marking": null,
-        "name": "3",
+        "name": "1",
         "pin_role": null,
         "source_row": null,
-        "template": "port_template:d130fa823b7659fea851d8283e56d9a4"
+        "template": "port_template:3bbd54695ecd5bfeacdeab573b841423"
       },
       {
         "boundary": "generic",
@@ -1278,6 +1278,26 @@
         "connector": null,
         "connector_pin": null,
         "ext": {},
+        "function": "function_template:d728f0cfa7c65e9792b7757186d19e10",
+        "id": "port_template:0f667525eab75223bb12be6877cd239a",
+        "joins": null,
+        "key": [
+          "board",
+          "X2",
+          "2"
+        ],
+        "marking": null,
+        "name": "2",
+        "pin_role": null,
+        "side": null,
+        "source_row": null
+      },
+      {
+        "boundary": "generic",
+        "conductor_mark": null,
+        "connector": null,
+        "connector_pin": null,
+        "ext": {},
         "function": "function_template:9930cb359cbf573d9e79984e8e80d30f",
         "id": "port_template:2244dca59b085c3d9e8dc634d55af4a4",
         "joins": null,
@@ -1338,16 +1358,16 @@
         "connector": null,
         "connector_pin": null,
         "ext": {},
-        "function": "function_template:347914ab0f2853458ee0a81e604e9488",
-        "id": "port_template:52438f45c0315adfaccbec4aa210f8dc",
+        "function": "function_template:d728f0cfa7c65e9792b7757186d19e10",
+        "id": "port_template:3bbd54695ecd5bfeacdeab573b841423",
         "joins": null,
         "key": [
           "board",
-          "J1",
-          "4"
+          "X2",
+          "1"
         ],
         "marking": null,
-        "name": "4",
+        "name": "1",
         "pin_role": null,
         "side": null,
         "source_row": null
@@ -1398,12 +1418,12 @@
         "connector": null,
         "connector_pin": null,
         "ext": {},
-        "function": "function_template:d5f2b27610c65d05991610ddd809b051",
-        "id": "port_template:91c40786b3db51daac25049668af1135",
+        "function": "function_template:d728f0cfa7c65e9792b7757186d19e10",
+        "id": "port_template:6c7df0bbe38155eabe5e3a9429e417b5",
         "joins": null,
         "key": [
-          "housing-4p",
-          "P1",
+          "board",
+          "X2",
           "3"
         ],
         "marking": null,
@@ -1418,16 +1438,16 @@
         "connector": null,
         "connector_pin": null,
         "ext": {},
-        "function": "function_template:347914ab0f2853458ee0a81e604e9488",
-        "id": "port_template:ab51b55467c0521893398a0b00b557c5",
+        "function": "function_template:d5f2b27610c65d05991610ddd809b051",
+        "id": "port_template:91c40786b3db51daac25049668af1135",
         "joins": null,
         "key": [
-          "board",
-          "J1",
-          "2"
+          "housing-4p",
+          "P1",
+          "3"
         ],
         "marking": null,
-        "name": "2",
+        "name": "3",
         "pin_role": null,
         "side": null,
         "source_row": null
@@ -1458,26 +1478,6 @@
         "connector": null,
         "connector_pin": null,
         "ext": {},
-        "function": "function_template:347914ab0f2853458ee0a81e604e9488",
-        "id": "port_template:d130fa823b7659fea851d8283e56d9a4",
-        "joins": null,
-        "key": [
-          "board",
-          "J1",
-          "3"
-        ],
-        "marking": null,
-        "name": "3",
-        "pin_role": null,
-        "side": null,
-        "source_row": null
-      },
-      {
-        "boundary": "generic",
-        "conductor_mark": null,
-        "connector": null,
-        "connector_pin": null,
-        "ext": {},
         "function": "function_template:7f13ca117870531585200b8b708056be",
         "id": "port_template:d89733e355525e7ca660e66b9e9f0570",
         "joins": null,
@@ -1498,26 +1498,6 @@
         "connector": null,
         "connector_pin": null,
         "ext": {},
-        "function": "function_template:347914ab0f2853458ee0a81e604e9488",
-        "id": "port_template:dea50ecb18415f4daec73366d9f043dd",
-        "joins": null,
-        "key": [
-          "board",
-          "J1",
-          "1"
-        ],
-        "marking": null,
-        "name": "1",
-        "pin_role": null,
-        "side": null,
-        "source_row": null
-      },
-      {
-        "boundary": "generic",
-        "conductor_mark": null,
-        "connector": null,
-        "connector_pin": null,
-        "ext": {},
         "function": "function_template:a1e03495e8225ed68b428363408868f6",
         "id": "port_template:e78955861141585cbb7173ce07bfbb7c",
         "joins": null,
@@ -1528,6 +1508,26 @@
         ],
         "marking": null,
         "name": "A1",
+        "pin_role": null,
+        "side": null,
+        "source_row": null
+      },
+      {
+        "boundary": "generic",
+        "conductor_mark": null,
+        "connector": null,
+        "connector_pin": null,
+        "ext": {},
+        "function": "function_template:d728f0cfa7c65e9792b7757186d19e10",
+        "id": "port_template:f0e5f2494aa15c0d8005fd385a3deec3",
+        "joins": null,
+        "key": [
+          "board",
+          "X2",
+          "4"
+        ],
+        "marking": null,
+        "name": "4",
         "pin_role": null,
         "side": null,
         "source_row": null

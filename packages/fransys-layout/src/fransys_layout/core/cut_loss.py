@@ -135,7 +135,7 @@ def _end(
 
 def _poles(fan: Fan) -> dict[PinRef, int]:
     """The lane each pin of `fan` stands in (one lane when the fan is not a bundle)."""
-    return {a.pin: a.pole if fan.lanes > 1 else 0 for a in (*fan.drivers, *fan.legs)}
+    return {a.pin: a.pole if fan.bundled else 0 for a in (*fan.drivers, *fan.legs)}
 
 
 def _dead(fan: Fan, arrows: Sequence[Ref], piece_of: Mapping[str, tuple[int, int]], down: AbstractSet[PinRef]) -> set[tuple[int, int]]:

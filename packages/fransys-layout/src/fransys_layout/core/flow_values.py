@@ -182,6 +182,11 @@ class Fan:
     side: str
     head: Attach | None = None
 
+    @property
+    def bundled(self) -> bool:
+        """True for a fan of two or more lanes: a bundle (layout-0552)."""
+        return self.lanes > 1
+
 
 @dataclass(frozen=True, slots=True)
 class CrossLink:

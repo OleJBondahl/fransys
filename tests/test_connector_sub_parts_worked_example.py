@@ -8,6 +8,7 @@ from typing import Any
 
 import fransys as fr
 import fransys_parts
+import pytest
 from _drawn_pages import drawn_pages, markers_in, ref_texts
 from _factory import folded
 from _model_build_cover import cabinet_document, layout_trigger_document
@@ -26,6 +27,7 @@ _PROJECT: dict[str, Any] = {
     "author": "OJB",
 }
 _ARROW = "\N{RIGHTWARDS ARROW}"
+_CORES = 2
 
 
 @folded
@@ -59,6 +61,7 @@ def _marker_texts(model) -> list[str]:
     return sorted(value for m in _markers(model) for value in ref_texts(m))
 
 
+@pytest.mark.rule("WHERE-WIRED")
 def test_the_build_completes_and_carries_no_error_finding() -> None:
     """(a) The two connectors of one device build: no `LayoutError`, no ERROR finding."""
     # UNDO: fransys_model/derive/designation.py: `connector_segment`'s last `return` -> `return ""`
@@ -67,9 +70,8 @@ def test_the_build_completes_and_carries_no_error_finding() -> None:
     severities = {finding.severity for finding in result.findings}
     assert Severity.ERROR not in severities
     assert severities <= {Severity.WARNING, Severity.INFO}
-    # The line -W1 leaves each of its two sets in one stub, not one per core
-    stubs = _markers(result.model)
-    assert len(stubs) == 2
+    # WHERE-WIRED: a copy per conductor, each set stubs the ends it holds: two cores, two sets
+    assert len(_markers(result.model)) == 2 * _CORES
 
 
 def test_the_connector_list_names_each_connector_of_the_device_behind_its_tag() -> None:
@@ -84,26 +86,23 @@ def test_the_connector_list_names_each_connector_of_the_device_behind_its_tag() 
     assert [[pin.marking for pin in row.pins] for row in rows] == [["1", "2"], ["1", "2"]]
 
 
-def test_the_drawn_boxes_of_the_device_name_the_connector() -> None:
-    """(c) `A1` draws two boxes, `-A1-X1` and `-A1-X2`; no box reads `-A1`, no pin is tagged.
-    Layout-0155: every connector of the line `-W1` is a box; this test pinned pin tags."""
+@pytest.mark.rule("DESIGNATION-SCHEME")
+def test_the_drawn_pins_of_the_device_name_the_connector() -> None:
+    """(c) `A1` has two connectors, so each pin prints `-A1-X1:1` and `-A1-X2:1`; no text reads bare `-A1`."""
     # UNDO: fransys_model/derive/designation.py: `connector_designation` `return
     #   printed_designation(model, item, unit=unit) + segment` -> `return printed_designation(model,
     #   item, unit=unit)` (both boxes of `A1` read `-A1`)
     model = _build().model
-    drawings = drawn_pages(model).values()
-    tags = [t for d in drawings for t in d.texts if t.text.startswith("-A1:")]
-    assert tags == []
-    boxes = [s for d in drawings for s in d.symbols if s.texts]
-    assert boxes
-    assert {s.texts[0][0] for s in boxes} == {"-A1-X1", "-A1-X2", "-P1", "-P2"}
+    texts = {t.text for d in drawn_pages(model).values() for t in d.texts}
+    assert texts == {"-A1-X1:1", "-A1-X2:1", "-P1:1", "-P2:1"}
 
 
+@pytest.mark.rule("WHERE-WIRED")
 def test_the_two_stubs_on_the_cabinet_side_name_different_connectors_of_the_far_device() -> None:
-    """(d) The line's one stub at `+A` names `-A1-X1`, `A1`'s connector, not bare `-A1`.
+    """(d) The stubs at `+A` name `-A1-X1:1` and `-A1-X2:1`, `A1`'s connector pins, not bare `-A1`.
 
-    One stub per line, so `+A` prints one far device and `+B` names `+A-P1`."""
+    One stub per conductor and set, so `+B` has one stub per core naming `+A-P1:1` and `+A-P2:1`."""
     # UNDO: fransys_model/derive/designation.py: `connector_segment`'s last `return` -> `return ""`
     #   (both connectors print `-A1`: an ERROR finding, and the stub no longer reads `-A1-X1`)
     texts = [t.replace("\N{LEFTWARDS ARROW}", _ARROW) for t in _marker_texts(_build().model)]
-    assert texts == [f"-W1 {_ARROW} +A-P1", f"-W1 {_ARROW} +B-A1-X1"]
+    assert texts == [f"-W1 {_ARROW} +A-P1:1", f"-W1 {_ARROW} +A-P2:1", f"-W1 {_ARROW} +B-A1-X1:1", f"-W1 {_ARROW} +B-A1-X2:1"]

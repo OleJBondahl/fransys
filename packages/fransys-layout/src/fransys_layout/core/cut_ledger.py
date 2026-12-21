@@ -87,7 +87,7 @@ def copy_nets(fan: Fan, copyable: AbstractSet[str]) -> tuple[str, ...]:
     """The nets a copyable fan's copies carry (G5): one per net, a bundle's one for all; none for a fan not copyable."""
     if fan.id not in copyable:
         return ()
-    return fan.nets[:1] if fan.lanes > 1 else fan.nets
+    return fan.nets[:1] if fan.bundled else fan.nets
 
 
 def _page_pin(fan: Fan, page: int, where: Mapping[str, int], keys: Mapping[PinRef, tuple[int, int]], net: str | None = None) -> PinRef | None:
@@ -114,7 +114,7 @@ def copies(flow: FlowGraph, where: Mapping[str, int], copyable: AbstractSet[str]
             hub = next(a.column for a in attached if a.pin.sym == fan.hub)
             for net in nets:
                 ends = tuple(
-                    RefEnd(p, hub, _page_pin(fan, p, where, keys, net if fan.lanes == 1 else None), stand=_copy_stand(fan, p, where))
+                    RefEnd(p, hub, _page_pin(fan, p, where, keys, None if fan.bundled else net), stand=_copy_stand(fan, p, where))
                     for p in sorted(pages - {where[hub or ""]})
                 )
                 out.append(Ref(net, RefKind.COPY, ends, 0))

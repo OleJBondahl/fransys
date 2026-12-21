@@ -53,7 +53,7 @@ def test_header_and_sections(demo_board, sexpr):
     assert root[0] == "export"
     assert [child[0] for child in root[1:]] == ["version", "design", "components", "nets"]
     assert _one(root, "version") == ["version", "E"]
-    assert _one(root, "design") == ["design", ["source", "JB1"], ["tool", "fransys_kicad"]]
+    assert _one(root, "design") == ["design", ["source", "A1"], ["tool", "fransys_kicad"]]
 
 
 def test_components_match_the_rows(demo_board, sexpr):
@@ -63,7 +63,7 @@ def test_components_match_the_rows(demo_board, sexpr):
     assert [(_one(comp, "ref")[1], _one(comp, "value")[1], _one(comp, "footprint")[1]) for comp in comps] == [
         (part.designation, part.mpn, f"{part.footprint_library}:{part.footprint_name}") for part in rows.parts
     ]
-    assert [_one(comp, "ref")[1] for comp in comps] == ["J1", "R1", "R2"]
+    assert [_one(comp, "ref")[1] for comp in comps] == ["R1", "R2", "X1"]
     assert all(_one(comp, "sheetpath") == ["sheetpath", ["names", "/"], ["tstamps", "/"]] for comp in comps)
 
 
@@ -102,9 +102,9 @@ def test_a_part_not_installed_is_still_emitted_marked_dnp(demo_board, sexpr, edi
     installed = sexpr(netlist(demo_board.freeze(), board))
     root = sexpr(netlist(_without_r2(demo_board, edit), board))
     comps = {_one(comp, "ref")[1]: comp for comp in _comps(root)}
-    assert sorted(comps) == ["J1", "R1", "R2"]
+    assert sorted(comps) == ["R1", "R2", "X1"]
     assert _find(comps["R2"], "property") == [["property", ["name", "dnp"]]]
-    assert _find(comps["R1"], "property") == _find(comps["J1"], "property") == []
+    assert _find(comps["R1"], "property") == _find(comps["X1"], "property") == []
     assert [child[0] for child in comps["R2"][1:]] == [
         "ref",
         "value",
@@ -127,7 +127,7 @@ def test_the_dnp_golden_is_exact_bytes(demo_board, edit, *, regenerate):
 
 def test_tstamps_are_distinct_uuids(demo_board, sexpr):
     stamps = _stamps(sexpr(netlist(demo_board.freeze(), demo_board.board.item)))
-    assert sorted(stamps) == ["J1", "R1", "R2"]
+    assert sorted(stamps) == ["R1", "R2", "X1"]
     assert len(set(stamps.values())) == 3
     assert all(str(uuid.UUID(stamp)) == stamp for stamp in stamps.values())
 
@@ -139,7 +139,7 @@ def test_tstamp_belongs_to_the_item_not_its_designation(demo_board, sexpr, edit)
     r1 = items(model)[demo_board.resistor_1.item]
     renumbered = edit(model, dataclasses.replace(r1, tag=level_of(Aspect.PRODUCT, "R7")))
     after = _stamps(sexpr(netlist(renumbered, board)))
-    assert after == {"J1": before["J1"], "R2": before["R2"], "R7": before["R1"]}
+    assert after == {"X1": before["X1"], "R2": before["R2"], "R7": before["R1"]}
 
 
 def test_tstamps_survive_a_new_part(demo_board, sexpr):
@@ -157,7 +157,7 @@ def test_escaping_round_trips(new_design, sexpr):
     design = new_design()
     board_part = design.part("board", "SIM-BOARD-DEMO", "A", board=True)
     part = design.part("odd", awkward_mpn, "X", {"main": (awkward_pin, "2")}, footprint=("Lib \\ é", 'Name "x"'))
-    board = design.item(board_part, "jb1", "JB1")
+    board = design.item(board_part, "jb1", "A1")
     odd = design.item(part, "jb1-x1", 'X "1" \\ é', parent=board)
     design.net("odd", (odd.pin(awkward_pin), odd.pin("2")), name=awkward_net)
     model = design.freeze()
@@ -187,7 +187,7 @@ def test_insertion_order_does_not_change_the_bytes(demo_board, seed):
 
 def test_an_empty_board_has_empty_sections(new_design, sexpr):
     design = new_design()
-    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "JB1")
+    board = design.item(design.part("board", "SIM-BOARD-DEMO", "A", board=True), "jb1", "A1")
     text = netlist(design.freeze(), board.item)
     root = sexpr(text)
     assert _one(root, "components") == ["components"]
@@ -199,24 +199,24 @@ def test_a_pin_without_a_component_is_still_a_node(new_design, sexpr):
     design = new_design()
     board_part = design.part("board", "SIM-BOARD-DEMO", "A", {"edge": ("1",)}, board=True)
     resistor = design.part("r", "SIM-R-0603", "R", {"main": ("1",)}, footprint=("Lib", "R"))
-    board = design.item(board_part, "jb1", "JB1")
+    board = design.item(board_part, "jb1", "A1")
     r1 = design.item(resistor, "jb1-r1", "R1", parent=board)
     design.net("sig", (board.pin("1", "edge"), r1.pin("1")), name="SIG")
     root = sexpr(netlist(design.freeze(), board.item))
     assert [_one(comp, "ref")[1] for comp in _comps(root)] == ["R1"]
     (net,) = _nets(root)
-    assert sorted(_nodes(net)) == [("JB1", "1"), ("R1", "1")]
+    assert sorted(_nodes(net)) == [("A1", "1"), ("R1", "1")]
 
 
 def test_a_no_footprint_item_s_node_reads_the_board_relative_reference(new_design, sexpr):
     """The node for an item with no footprint names it board-relative (`U1`), not by its
-    absolute designation (`JB1-U1`): `pin_of` must resolve it with `board`, not `None`.
+    absolute designation (`A1-U1`): `pin_of` must resolve it with `board`, not `None`.
     """
     design = new_design()
     board_part = design.part("board", "SIM-BOARD-DEMO", "A", board=True)
     part = design.part("u", "SIM-U", "U", {"main": ("1",)})
     resistor = design.part("r", "SIM-R-0603", "R", {"main": ("1",)}, footprint=("Lib", "R"))
-    board = design.item(board_part, "jb1", "JB1")
+    board = design.item(board_part, "jb1", "A1")
     u1 = design.item(part, "jb1-u1", "U1", parent=board)
     r1 = design.item(resistor, "jb1-r1", "R1", parent=board)
     design.net("sig", (u1.pin("1"), r1.pin("1")), name="SIG")
@@ -228,7 +228,7 @@ def test_a_port_name_repeated_across_functions_stays_two_nodes(new_design, sexpr
     design = new_design()
     board_part = design.part("board", "SIM-BOARD-DEMO", "A", board=True)
     dual = design.part("dual", "SIM-DUAL", "U", {"a": ("1",), "b": ("1",)}, footprint=("Lib", "D"))
-    board = design.item(board_part, "jb1", "JB1")
+    board = design.item(board_part, "jb1", "A1")
     u1 = design.item(dual, "jb1-u1", "U1", parent=board)
     design.net("one", (u1.pin("1", "a"),), name="ONE")
     design.net("two", (u1.pin("1", "b"),), name="TWO")

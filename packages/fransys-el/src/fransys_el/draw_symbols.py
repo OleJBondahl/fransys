@@ -10,6 +10,7 @@ from fransys_layout.drawing import DrawnSymbol
 
 from .drawn_identity import outline_of
 from .drawn_ids import core_symbol_id, symbol_id
+from .drawn_netlist import DOT
 from .placement_kit import refuse
 from .write_drawn import _leads, _offsets, _sides
 
@@ -76,12 +77,5 @@ def junction_dots(layout: CoreLayout, pages: Mapping[int, Page], library: Librar
         key = (*_KEY, "drawn_junction", j.net, str(j.page), str(j.x), str(j.y))
         yield (
             pages[j.page].id,
-            DrawnSymbol(
-                id=symbol_id(*key),
-                key="junction-dot",
-                x=j.x,
-                y=j.y,
-                orient="R0",
-                outline=outline_of("junction-dot", "R0", j.x, j.y, library),
-            ),
+            DrawnSymbol(id=symbol_id(*key), key=DOT, x=j.x, y=j.y, orient="R0", outline=outline_of(DOT, "R0", j.x, j.y, library)),
         )

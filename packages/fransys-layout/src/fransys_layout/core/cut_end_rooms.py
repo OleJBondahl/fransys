@@ -32,12 +32,7 @@ class CutEnd(NamedTuple):
 
 def pole_of(fan: Fan, pin: PinRef | None) -> int:
     """The pole of the attachment at `pin`: `Attach.pole`, the one source; a plain fan's one lane is pole 0."""
-    return next((a.pole for a in (*fan.drivers, *fan.legs) if a.pin == pin), 0) if fan.lanes > 1 else 0
-
-
-def laned_stub(fan: Fan) -> bool:
-    """True for a bundle of lanes: its cross-document stub is a cut end on its lanes, not at a boundary pin."""
-    return fan.lanes > 1
+    return next((a.pole for a in (*fan.drivers, *fan.legs) if a.pin == pin), 0) if fan.bundled else 0
 
 
 def _first_row(fan: Fan, plan: PagePlan) -> int | None:
@@ -80,7 +75,7 @@ def cut_ends(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], row: int)
     for fan in fans:
         out += (c for r in arrows.get(fan.id, ()) for c in _arrow_ends(r, fan, plan.page, row))
         if _first_row(fan, plan) == row:
-            kinds = (RefKind.STUB,) if laned_stub(fan) else (RefKind.STUB, RefKind.COPY)
+            kinds = (RefKind.STUB,) if fan.bundled else (RefKind.STUB, RefKind.COPY)
             out += (c for k in kinds for r in by_kind.get(k, ()) if r.net in fan.nets for c in _stub_ends(r, fan, k, plan.page))
     return tuple(out)
 

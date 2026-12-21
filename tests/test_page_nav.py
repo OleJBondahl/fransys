@@ -117,10 +117,10 @@ def _toc(pdf: pypdfium2.PdfDocument) -> list[tuple[int, str, int]]:
     return [(b.level, b.get_title(), b.get_dest().get_index()) for b in pdf.get_toc()]
 
 
-def _landing(pdf: pypdfium2.PdfDocument, name: str) -> int:
-    dest = raw.FPDF_GetNamedDestByName(pdf.raw, name.encode("utf-8"))
-    index: int = int(raw.FPDFDest_GetDestPageIndex(pdf.raw, dest))
-    return index
+def _landing(model, name: str) -> int:
+    """The 0-based PDF page of the cabinet page whose reference text is `name`, recomputed from the model (the links are GoTo, not named)."""
+    pages = document_pages(model, _cabinet_document(model).id)
+    return {page_reference_text(model, p): pdf_page(model, p) - 1 for p in pages}[name]
 
 
 def _written(root: Path, cover_pages: int) -> tuple[fr.BuildResult, pypdfium2.PdfDocument]:
@@ -158,7 +158,7 @@ def test_the_outline_has_a_sheet_entry_per_sheet_and_no_terminals_or_pins(writte
     record = _cabinet_document(model)
     found = sheets(model, record.id, (PageKind.SCHEMATIC,), ())
     entries = _sheet_entries(_toc(pdf))
-    assert [page for page, _, _ in entries] == [_landing(pdf, page_reference_text(model, s)) for s in found]
+    assert [page for page, _, _ in entries] == [_landing(model, page_reference_text(model, s)) for s in found]
     assert all(title.split(":")[0] == str(pdf_page(model, s)) for (_, title, _), s in zip(entries, found, strict=True))
     everything = [name for _, _, names in entries for name in names]
     assert everything
@@ -188,7 +188,7 @@ def test_the_pdf_outline_nests_designations_under_each_sheet_and_lands_on_its_pa
         entries = _sheet_entries(toc)
         for start, sheet, (page, title, names) in zip(at, found, entries, strict=True):
             level, _, landing = toc[start]
-            assert (level, landing) == (0, _landing(pdf, page_reference_text(model, sheet)))
+            assert (level, landing) == (0, _landing(model, page_reference_text(model, sheet)))
             assert title.split(":")[0] == str(pdf_page(model, sheet))
             below = toc[start + 1 : start + 1 + len(names)]
             assert below == [(1, name, page) for name in names]
@@ -233,7 +233,7 @@ def test_each_reference_label_is_a_link_over_its_box_to_the_partners_sheet(writt
     for page in printed:
         sheet = sheet_format_of(model, page.sheet_format)
         expected = links_of(result)[page.id]
-        actual = _link_annotations(pdf, _landing(pdf, page_reference_text(model, page)))
+        actual = _link_annotations(pdf, _landing(model, page_reference_text(model, page)))
         total += len(expected)
         got = sorted(actual)
         want = sorted(
@@ -262,7 +262,7 @@ def test_each_reference_label_is_a_link_over_its_box_to_the_partners_sheet(writt
                         1,
                     ),
                 ),
-                _landing(pdf, link.target),
+                _landings(model, record.id)[link.target][0],
             )
             for link in expected
         )

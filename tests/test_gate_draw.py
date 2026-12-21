@@ -4,6 +4,7 @@ E7 (no `Callable` in a public core name) lives in `test_core_public_types.py`.
 """
 
 import ast
+import sys
 
 from gate_scan import package_of, src_modules
 from test_one_home import SVG_TAGS, _strings
@@ -66,10 +67,11 @@ def _scan(package: str, scanner) -> list[str]:
     return hits
 
 
-def test_layout_and_pdf_write_no_svg_element():
-    assert any(m.startswith("fransys_pdf") for m, _ in src_modules())
-    assert _scan("fransys_layout", svg_literals) == []
-    assert _scan("fransys_pdf", svg_literals) == []
+def test_layout_pdf_overview_and_reports_write_no_svg_element():
+    for package in ("fransys_pdf", "fransys_overview", "fransys_reports"):
+        assert any(m.startswith(package) for m, _ in src_modules()), package
+    for package in ("fransys_layout", "fransys_pdf", "fransys_overview", "fransys_reports"):
+        assert _scan(package, svg_literals) == [], package
 
 
 def test_pdf_draws_no_typst_shape_but_places_and_tables():
@@ -88,6 +90,14 @@ def test_layout_reads_the_boxes_from_symdef():
     tree = ast.parse(path.read_text(encoding="utf-8"))
     taken = {a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and _in_symdef(n.module or "") for a in n.names}
     assert "measure" in taken
+
+
+def test_the_svg_gate_scans_overview_and_reports(tmp_path, monkeypatch):
+    seeded = tmp_path / "seeded.py"
+    seeded.write_text('x = "<rect x=1/>"\n', encoding="utf-8")
+    for package in ("fransys_overview", "fransys_reports"):
+        monkeypatch.setattr(sys.modules[__name__], "src_modules", lambda package=package: [(f"{package}.seeded", seeded)])
+        assert _scan(package, svg_literals) == [f"{package}.seeded:1 <rect"]
 
 
 def test_the_svg_gate_can_fail():

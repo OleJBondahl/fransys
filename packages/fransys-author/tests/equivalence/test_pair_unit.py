@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 def engine(lib: Draft) -> Draft:
     e = Design(lib)
     c1 = e.location("C1", "")
-    io = e.scope("IO", at=c1).unit("demo-io-board", revision=1, interface="1", tag="IO")
+    io = e.scope("A1", at=c1).unit("demo-io-board", revision=1, interface="1", tag="A1")
     io.revision(1, date="d", text="t", created="XX")
     x1 = io.item("DEMO-CONN-2P", name="X1", designation="X1")
     x2 = io.item("DEMO-CONN-2P", name="X2", designation="X2")
@@ -40,7 +40,7 @@ def board(d: SurfaceDesign) -> _Board:
 
 def surface(lib: Draft) -> Draft:
     d = design(lib, location="C1")
-    io = d.add(board, "IO")
+    io = d.add(board, "A1")
     p1 = d.device("P1", "DEMO-CONN-2P")
     fr.mate(p1, io.X1)
     return d.draft()

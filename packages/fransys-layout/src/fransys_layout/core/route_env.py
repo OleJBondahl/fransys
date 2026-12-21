@@ -215,7 +215,7 @@ def body_hit(env: RouteEnv, net: str, points: Sequence[XY]) -> Keep | None:
 def own_syms(env: RouteEnv, net: str, fan: str | None = None) -> frozenset[str]:
     """The symbols a wire belongs to: the net's pins and those of its fan (R515, R-A)."""
     own = frozenset(r.sym for r in env.net_pins.get(net, ()))
-    home = env.fans.get(fan) or next((f for f in env.fans.values() if f.lanes > 1 and fan in f.nets), None)
+    home = env.fans.get(fan) or next((f for f in env.fans.values() if f.bundled and fan in f.nets), None)
     return own | fan_own(home) if home is not None else own
 
 

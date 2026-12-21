@@ -1,7 +1,8 @@
 """The bare-tag rule: a call gives the aspect's prefix, the author never writes it."""
 
 from fransys_author.errors import AuthorError
-from fransys_model.vocab import DESIGNATION_SCHEME, SCHEME, Aspect
+from fransys_model.derive import label_refusal
+from fransys_model.vocab import Aspect
 
 _ASPECT = {
     "device": Aspect.PRODUCT,
@@ -16,10 +17,8 @@ _ASPECT = {
 
 
 def bare(tag: str, call: str) -> str:
-    """`tag` unchanged; one that starts with `-`, `+` or `=` raises, naming `call`'s own prefix."""
-    if not tag or tag[0] in SCHEME.sign_characters():
-        sign = DESIGNATION_SCHEME.sign(_ASPECT[call])
-        msg = f"write {tag[1:] or '<tag>'}; {call}() adds the {sign}"
+    """`tag` unchanged; one that starts with `-`, `+` or `=`, holds a `-` or that refdef flags raises naming the fix."""
+    if msg := label_refusal(tag, call, _ASPECT[call]):
         raise AuthorError(msg)
     return tag
 

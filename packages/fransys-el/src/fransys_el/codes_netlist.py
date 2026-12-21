@@ -7,6 +7,7 @@ all seven builds.
 
 from fransys_model.kernel import CodeInfo, Severity
 
+RAIL_REMEDY = "bond the nets, or give the rails or nets different names"
 _REPORT = "No call clears this: send the smallest model that shows it. The message names the page."
 _REPORT_NAMED = (
     "No call clears this: send the smallest model that shows it. The message names the page, its unit "
@@ -171,7 +172,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="consumer",
         cause=("Two unbonded nets of a cabinet print one rail identity (its flagged rail, else the cabinet plus the printed potential)."),
-        fix="No call clears this: bond the nets, or give the rails or nets different names.",
+        fix=f"No call clears this: {RAIL_REMEDY}.",
         page="findings-wires",
     ),
     CodeInfo(

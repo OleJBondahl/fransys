@@ -27,7 +27,8 @@ from .route_labels import page_labels
 from .route_leads import lead_wires
 from .route_negotiate import Negotiated, negotiate
 from .route_runs import alone_annexes, stand_runs
-from .route_tree import mark_anchors, tree
+from .route_tree import mark_anchors, on_segment, tree
+from .route_trunk import Line
 from .route_wires import join_wires, lane_wires, nest_jogs
 from .score_wiring import bundles
 from .values import Box, Finding
@@ -41,14 +42,14 @@ if TYPE_CHECKING:
     from .flow_values import Attach, CutResult
     from .jog_rows import Taken
     from .outputs import Placements, StripRun
-    from .route_env import RouteEnv
+    from .route_env import Rise, RouteEnv
     from .values import Options, PlacementProblem
 
 
 def _taken(env: RouteEnv, laid: Drawn) -> tuple[Taken, ...]:
     """The rows a jog bend must not land on: trunk lane lines, laid runs and wire ends (R428)."""
     grid = env.options.wiring_grid
-    lines = [(t.y + (lane_offset(k, grid) if env.fans[t.fan].lanes > 1 else 0), t.x0, t.x1) for t in env.trunks for k in range(t.lanes)]
+    lines = [(t.y + (lane_offset(k, grid) if env.fans[t.fan].bundled else 0), t.x0, t.x1) for t in env.trunks for k in range(t.lanes)]
     runs = [s for w in laid.wires for s in pairwise(w.points)]
     ends = [(w.points[i][1], w.points[i][0], w.points[i][0]) for w in laid.wires for i in (0, -1)]
     return (*lines, *taken_rows(runs), *ends)
@@ -139,7 +140,7 @@ def _row_wrapped(env: RouteEnv, linked: frozenset[str]) -> list[CrossLink]:
         net, ends = fan.nets[0], (*fan.drivers, *fan.legs)
         pts = [pin_point(env, a.pin.sym, a.pin.pin) for a in ends]
         stubbed = net in env.referenced and len({piece.find(key(a.pin)) for a in ends}) == len(ends)  # no two ends joined by ink (layout-0634)
-        if fan.lanes != 1 or fan.id in trunked or stubbed or net in linked:
+        if fan.bundled or fan.id in trunked or stubbed or net in linked:
             continue
         if all(pts) and len({row_of(env.bands, p[1]) for p in pts if p}) > 1:
             out.append(CrossLink(net, ends))
@@ -198,6 +199,34 @@ def _span(env: RouteEnv, link: CrossLink) -> int:
     return int(max(xs) - min(xs) + max(ys) - min(ys))
 
 
+def _shorn(env: RouteEnv, wires: Sequence[Wire], rises: Sequence[Rise], risen: Sequence[Wire]) -> tuple[Wire, ...]:
+    """A trunk ends at its outermost real tap: an end held only by a rise that met it short of its target falls back to the outermost tap left.
+
+    A reference end on the trunk's lane stands at its right end and counts as a tap there.
+    """
+    aimed = {(r.net, r.target) for r in rises} - {(w.net, w.points[-1]) for w in risen}
+    taps = [(o.net, x, y) for o in wires if o.kind != "trunk" for x, y in o.points]  # a reference end on a lane line is a tap at its x
+    for tr in env.trunks:
+        line = Line(fan := env.fans[tr.fan], tr, fan.id if fan.bundled else fan.nets[0], env.options.wiring_grid)
+        taps += [(line.member(j), e[1], line.y_of(j)) for j, _ in env.arrowed.get((tr.page, tr.fan, tr.row), ()) if (e := tr.lane_ends[j])]
+    out = []
+    for w in wires:
+        (x0, y), (x1, _) = w.points[0], w.points[-1]
+        if w.kind != "trunk" and (w.net, w.points[-1]) in aimed:  # a routed leg's tail to the missed target falls back to its last tap
+            hits = [
+                (i, (x, ty))
+                for i, (a, b) in enumerate(pairwise(w.points))
+                for n, x, ty in taps
+                if n == w.net and (x, ty) not in w.points and on_segment((x, ty), a, b)
+            ]
+            out.append(replace(w, points=(*w.points[: hits[-1][0] + 1], hits[-1][1])) if hits else w)
+            continue
+        stub = w.kind == "trunk" and bool({(w.net, w.points[0]), (w.net, w.points[-1])} & aimed)
+        xs = [x for n, x, ty in taps if n == w.net and ty == y and x0 <= x <= x1] if stub else []
+        out.append(replace(w, points=((min(xs), y), (max(xs), y))) if xs else w)
+    return tuple(w for w in out if w.points[0] != w.points[-1])
+
+
 def route_page(env: RouteEnv, fixed: Fixed | None = None) -> PageResult:
     """One page's routes, the nets it gave up on, and its findings; `fixed` is stage 6a's, laid before the markers."""
     drawn = guard(env, _grid(env, ()), _fixed_wires(env, fixed or fixed_page(env)))
@@ -209,7 +238,7 @@ def route_page(env: RouteEnv, fixed: Fixed | None = None) -> PageResult:
         mark_anchors(env, grid, link)
     nego = negotiate(env, grid, todo, drawn.rises)
     lost = {lost_key(r.net, r.ends): r for r in (*drawn.lost, *_lost(env, drawn, nego))}
-    wires = drawn.wires + nego.risen + tuple(w for ws in nego.routed for w in ws)
+    wires = _shorn(env, drawn.wires + nego.risen + tuple(w for ws in nego.routed for w in ws), drawn.rises, nego.risen)
     bare = _bare_routes(env, todo)
     wanted = drawn.wires + nego.risen + tuple(w for ws in bare for w in ws)
     dots, pieces = page_junctions(env, wires)

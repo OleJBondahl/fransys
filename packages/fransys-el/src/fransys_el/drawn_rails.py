@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from fransys_model.derive import unit_label
 
+from .codes_netlist import RAIL_REMEDY
 from .drawn_finding import drawn_finding
 from .drawn_power import symbol_classes
 
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
 __all__ = ["rail_findings", "rail_groups"]
 
 _ROOT = "the design root"
-_FIX = "bond the nets, or give the rails or nets different names"
 
 
 def rail_groups(net: Netlist, model: Model) -> dict[RailClass, dict[str, Id[Terminal]]]:
@@ -40,7 +40,7 @@ def rail_findings(net: Netlist, model: Model) -> tuple[Finding, ...]:
         drawn_finding(
             "RAIL_IDENTITY_SHARED",
             tuple(held.values()),
-            f"{_ROOT if joined[0] is None else unit_label(model, joined[0])} prints one rail identity for {len(held)} unbonded nets: {_FIX}",
+            f"{_ROOT if joined[0] is None else unit_label(model, joined[0])} prints one rail identity for {len(held)} unbonded nets: {RAIL_REMEDY}",
         )
         for joined, held in rail_groups(net, model).items()
     )

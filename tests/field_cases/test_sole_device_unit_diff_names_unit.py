@@ -23,7 +23,7 @@ def _build(part: str) -> fr.BuildResult:
 
     @fr.unit(_NAME, revision=1, interface_version=1, date="2026-10-05", text="First issue", by="XX")
     def lone(u: fr.Design) -> _Open:
-        u.device("lamp", part)
+        u.device("LAMP", part)
         return _Open()
 
     d = fr.design("demo_parts")

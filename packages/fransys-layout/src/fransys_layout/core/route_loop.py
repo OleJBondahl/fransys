@@ -104,10 +104,9 @@ def _stand(plan: Plan, placement: Placements, problem: PlacementProblem, options
 def route_round(cut: CutResult, placement: Placements, problem: PlacementProblem, options: Options) -> Round:
     """Round k routes what no earlier round lost; round k's losses stand as references in round k+1.
 
-    It stops after the first round that loses nothing (R1245), or at `route_fallback_rounds`, where the
-    last round's losses still become references (R1244).
+    It stops after the first round that loses nothing (R1245), or at `route_fallback_rounds`, where a
+    last stand lets the final round's losses become references (R1244, KI-1120).
     """
-    # KI-1120: the closing stand at the cap is unread (A6-CAP-STAND, after FALLBACK-PROPERTY)
     lost: dict[LostKey, Refused] = {}
     labels: Sequence[AnnexBox] = ()
     left = options.route_fallback_rounds
@@ -116,6 +115,8 @@ def route_round(cut: CutResult, placement: Placements, problem: PlacementProblem
         new = {k: r for r in rnd.routes.failed if (k := lost_key(r.net, r.ends)) not in lost}
         lost |= new
         labels = rnd.routes.labels
-        if not new or not left:
+        if not new:
             return rnd
+        if not left:
+            return _stand(plan_of(cut, placement, problem, lost), placement, problem, options, labels)._replace(lost=tuple(lost.values()))
         left -= 1

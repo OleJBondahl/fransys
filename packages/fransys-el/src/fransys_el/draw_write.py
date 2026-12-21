@@ -51,7 +51,6 @@ def write_layout_drawn(  # noqa: PLR0913 - `write_layout`'s inputs [internal bui
     owner = drawing_set(where)
     pages = {p.number: p for p in layout_of(laid, Page).values() if p.drawing_set == owner.id}
     written = Written(model, layout, problem, kit, library, pages, owner, unit)
-    markers = tuple(
-        m for m in layout_of(laid, LinkMarker).values() if m.page in {p.id for p in pages.values()}
-    )  # the records `write_layout` put into `laid`
+    ids = {p.id for p in pages.values()}
+    markers = tuple(m for m in layout_of(laid, LinkMarker).values() if m.page in ids)  # the records `write_layout` put into `laid`
     return laid, found, draw_set(written), markers, skipped

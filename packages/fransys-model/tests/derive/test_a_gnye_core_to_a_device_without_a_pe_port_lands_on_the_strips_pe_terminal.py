@@ -5,7 +5,7 @@ Fixed by API-FRICTION-1 F9 (author-0044), the core lands on the strip's next fre
 import fransys as fr
 from fransys.colours import BK, GNYE
 
-from fransys_model.derive import open_core_rows
+from fransys_model import derive as model_derive
 from fransys_model.vocab.tables import items, parts, terminals
 
 _PE_PART = "DEMO-TB-PE-2.5"
@@ -16,7 +16,7 @@ def _pe_terminal(model) -> str:
     (pe,) = {
         fr.derive.port_designation(model, port.id)
         for port in terminals(model).values()
-        if (item := items(model)[fr.derive.item_of_port(model, port.id)]).part and parts(model)[item.part].mpn == _PE_PART
+        if (item := items(model)[model_derive.item_of_port(model, port.id)]).part and parts(model)[item.part].mpn == _PE_PART
     }
     return pe
 
@@ -25,7 +25,7 @@ def _pe_core(model) -> list[tuple[str, str, str]]:
     """The ends and the word of the GNYE core of W1, wired or open."""
     (cable,) = fr.derive.cable_items(model)
     wired = [(r.end_a_designation, r.end_b_designation, "") for r in fr.derive.cable_rows(model, cable) if r.colour == GNYE]
-    opened = [(r.at_designation, "", "spare" if r.spare else "") for r in open_core_rows(model, cable) if r.colour == GNYE]
+    opened = [(r.at_designation, "", "spare" if r.spare else "") for r in model_derive.open_core_rows(model, cable) if r.colour == GNYE]
     return wired + opened
 
 

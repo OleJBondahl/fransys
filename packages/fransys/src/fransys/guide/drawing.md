@@ -119,7 +119,7 @@ for hide in (False, True):
 
 ## Which hint to use
 
-Each hint advises the layout and invents nothing. Every name below is a method of `d.layout`.
+Each hint advises the layout and invents nothing. Every name below is in `fr.layout`.
 
 | You want | Tool | What it does to the drawing |
 | --- | --- | --- |

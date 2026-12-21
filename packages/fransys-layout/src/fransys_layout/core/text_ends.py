@@ -15,7 +15,7 @@ from .band import abut as band_abut
 from .band import lane_line, lane_span, split_stand
 from .clearance import Keep, KeepKind, footprint_keeps
 from .cut_drawn import cut_splits, cut_stands
-from .cut_end_rooms import laned_stub, pole_of
+from .cut_end_rooms import pole_of
 from .errors import CoreError
 from .geometry import sized, tag_lines_of, tagged
 from .leg_lines import leg_feet, leg_lines
@@ -230,15 +230,24 @@ def _lane_stand(env: MarkEnv, t: Trunk, key: tuple[PinRef, str], index: int) -> 
     fan = env.fans.get(t.fan)
     pole, lanes = (pole_of(fan, key[0]), fan.lanes) if fan is not None else (0, 1)
     x0, x1, y, stood = lane_line(t, pole, lanes, env.options.wiring_grid)
-    x0, x1 = _reach_x(t, key[0], pole if lanes > 1 else 0, 0, x0), _reach_x(t, key[0], pole if lanes > 1 else 0, 1, x1)
+    x0, x1 = _reach_x(t, key[0], pole, 0, x0), _reach_x(t, key[0], pole, 1, x1)
     span = lane_span(t, pole, lanes, env.options.wiring_grid, right=side == "E")
     blocked = t.blocked[pole][side == "E"] if t.blocked else False
     return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], blocked=blocked, span=max(span, 0))
 
 
+def _fan_of(env: MarkEnv, ref: Ref) -> Fan:
+    """The fan that carries the ref's net; a net in no fan is an error."""
+    fan = next((f for f in env.fans.values() if ref.net in f.nets), None)
+    if fan is None:
+        msg = f"marks: {who(ref)}: net {ref.net} is in no fan"
+        raise CoreError(msg)
+    return fan
+
+
 def _own_lane_stand(env: MarkEnv, ref: Ref, trunk: Trunk, key: tuple[PinRef, str]) -> Stand:
     """A bundled stub with no leg line stands at the end of its own pole's lane (R1938); a pole with no lane end is an error."""
-    fan = env.fans[next(f.id for f in env.fans.values() if ref.net in f.nets)]
+    fan = _fan_of(env, ref)
     pole = pole_of(fan, key[0])
     if not trunk.lane_ends[pole]:
         msg = f"marks: {who(ref)}: pole {pole} of the bundle has no lane end for the stub at {key[0].sym}.{key[0].pin}; "
@@ -249,7 +258,7 @@ def _own_lane_stand(env: MarkEnv, ref: Ref, trunk: Trunk, key: tuple[PinRef, str
 
 def leg_stand(env: MarkEnv, ref: Ref, end: RefEnd, row: int) -> Stand:
     """A one-sided pin's marker stands at the end of its leg, below the bundle (ONE-SIDED-PIN)."""
-    fan = next(f.id for f in env.fans.values() if ref.net in f.nets)
+    fan = _fan_of(env, ref).id
     trunks = [t for t in _trunk_of(env, fan, end, ref) if t.row == row]
     if not trunks:
         msg = f"marks: {who(ref)}: no trunk in row {row}"
@@ -268,7 +277,7 @@ def _end_trunk(env: MarkEnv, at: tuple[int, str | None], row: int | None) -> Tru
 def pinned_stand(env: MarkEnv, ref: Ref, end: RefEnd) -> Stand:
     """A stub stands below its lane (LEG), else at the trunk end of its fan (TRUNK_END), else at its boundary pin (ONE-SIDED-PIN)."""
     fan = next((f.id for f in env.fans.values() if ref.net in f.nets), None)
-    bundled = kind_of(ref) in (RefKind.STUB, RefKind.COPY) and fan is not None and laned_stub(env.fans[fan])
+    bundled = kind_of(ref) in (RefKind.STUB, RefKind.COPY) and fan is not None and env.fans[fan].bundled
     match end.stand:
         case StandClass.LEG if end.row is not None and end.pin in env.legs.get(end.page, {}):
             return leg_stand(env, ref, end, end.row)

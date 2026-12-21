@@ -46,7 +46,7 @@ def _stubbed(net: Netlist) -> set[tuple[str, str]]:
     return {
         (pair.port.value, pair.far.value)
         for key, record in net.records.items()
-        if record.star is StarKind.OFF and net.markers.get(key) is not None
+        if record.star is StarKind.OFF and key in net.markers
         for pair in record.pairs
     }
 

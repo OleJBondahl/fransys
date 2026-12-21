@@ -10,6 +10,8 @@ from _field_designs import assert_every_connection_drawn
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
+from fransys_model import derive as model_derive
+
 
 class _Cab(NamedTuple):
     """A unit with no boundary device to hand back."""
@@ -46,7 +48,7 @@ def _designations(*, bridged: bool | tuple[int, int]) -> dict[int, str]:
     result = fr.build(d, unit_document("cab"))
     assert_every_connection_drawn(result)
     model = result.model
-    return {n: fr.derive.reference_designation(model, i) for n, i in ids.items()}
+    return {n: model_derive.reference_designation(model, i) for n, i in ids.items()}
 
 
 @pytest.mark.parametrize("bridged", [True, (1, 4)])

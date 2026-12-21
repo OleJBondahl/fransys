@@ -168,7 +168,7 @@ def block_unit(m: Member, env: Env) -> str:
 def draft_block(m: Member, edges: CardEdges | None, env: Env) -> Block:
     """The block of a member with its estimate left at 0; blocks.py measures them."""
     fan = env.fans.get(m.fan or "")
-    keep_whole = m.anchor is not None or (fan is not None and fan.lanes > 1) or any(len(env.columns[c].lanes) > 1 for c in m.cols)
+    keep_whole = m.anchor is not None or (fan is not None and fan.bundled) or any(len(env.columns[c].lanes) > 1 for c in m.cols)
     return Block(
         block_id(m.kind, m.anchor or m.cols[0]),
         m.kind,

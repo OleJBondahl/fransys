@@ -43,10 +43,6 @@ def test_the_style_follows_the_library_module() -> None:
     assert style(moved, muted="grey") != style(LIBRARY, muted="grey")
 
 
-def test_the_style_follows_the_library_divisions() -> None:
-    assert style(LIBRARY, muted="grey").g_per_module == LIBRARY.grid.divisions_per_module
-
-
 class _Empty:
     """A library with no symbol: `symbol_kit` reaching it proves it reads its argument."""
 

@@ -4,7 +4,7 @@ import fransys as fr
 from _factory import built
 from fransys.colours import BU
 
-from fransys_model.derive import open_core_rows
+from fransys_model import derive as model_derive
 
 
 def _model() -> fr.Model:
@@ -21,12 +21,12 @@ def _model() -> fr.Model:
 
 def test_rows_are_by_core_number_with_the_ends_of_the_cable_and_open_core_rows() -> None:
     model = _model()
-    rows = fr.derive.core_list_rows(model)
+    rows = model_derive.core_list_rows(model)
     assert [row.core for row in rows] == [1, 2, 3, 4]
-    (cable,) = [row.cable for row in fr.derive.cable_list_rows(model)]
+    (cable,) = [row.cable for row in model_derive.cable_list_rows(model)]
     (wired,) = fr.derive.cable_rows(model, cable)
     assert (rows[0].end_a, rows[0].end_b) == (wired.end_a_designation, wired.end_b_designation)
-    opened = {row.index: row for row in open_core_rows(model, cable)}
+    opened = {row.index: row for row in model_derive.open_core_rows(model, cable)}
     assert [row.end_a for row in rows[1:]] == [opened[i].at_designation for i in (2, 3, 4)]
     assert [row.note for row in rows] == ["", "spare", "spare", "spare"]
     assert [row.pair for row in rows] == ["P1", "P1", "P2", "P2"]

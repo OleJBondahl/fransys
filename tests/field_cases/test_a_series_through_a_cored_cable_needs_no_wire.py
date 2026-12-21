@@ -5,6 +5,8 @@ Fixed by author-0055 (API-FRICTION-2 C11), the cores take their colours from the
 import fransys as fr
 from fransys.colours import BU
 
+from fransys_model import derive as model_derive
+
 
 def _design(**series) -> fr.Design:
     d = fr.design("demo_parts")
@@ -16,7 +18,7 @@ def _design(**series) -> fr.Design:
 
 
 def _cores(d: fr.Design) -> list[tuple[int, str, str]]:
-    return [(r.core, r.colour, r.end_b) for r in fr.derive.core_list_rows(fr.build(d).model)]
+    return [(r.core, r.colour, r.end_b) for r in model_derive.core_list_rows(fr.build(d).model)]
 
 
 def test_the_cores_list_the_core_tables_colours_with_no_wire() -> None:

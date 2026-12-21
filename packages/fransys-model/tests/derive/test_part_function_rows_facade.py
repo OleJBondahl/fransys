@@ -9,14 +9,14 @@ import pytest
 from _factory import built
 
 import fransys_model.layout
-from fransys_model.derive import PartFunctionRow, part_function_rows
+from fransys_model import derive as model_derive
 
 
 @pytest.fixture(scope="module")
-def rows() -> dict[tuple[str, str], PartFunctionRow]:
+def rows() -> dict[tuple[str, str], model_derive.PartFunctionRow]:
     """Every row of the demo library, by (mpn, function name)."""
     model = built(fr.parts("demo_parts")).model
-    return {(row.mpn, row.name): row for row in part_function_rows(model)}
+    return {(row.mpn, row.name): row for row in model_derive.part_function_rows(model)}
 
 
 def test_a_coil_has_a_row_with_its_kind(rows) -> None:
@@ -52,8 +52,8 @@ def test_profile_of_is_the_layout_reader() -> None:
 def test_a_row_names_whether_its_rating_is_the_functions_own_or_the_parts(rows) -> None:
     """The VFD's input states its own rating; its output inherits the part's; each row points at that record's line."""
     own, inherited = rows[("DEMO-VFD-4KW", "input")], rows[("DEMO-VFD-4KW", "output")]
-    assert (own.rating_from, own.rating_origin.line) == (fr.derive.RatingFrom.FUNCTION, 22)
-    assert (inherited.rating_from, inherited.rating_origin.line) == (fr.derive.RatingFrom.PART, 10)
+    assert (own.rating_from, own.rating_origin.line) == (model_derive.RatingFrom.FUNCTION, 22)
+    assert (inherited.rating_from, inherited.rating_origin.line) == (model_derive.RatingFrom.PART, 10)
     assert own.rating_origin.file == inherited.rating_origin.file
 
 

@@ -19,7 +19,7 @@ _FIELD_CASE = Path(__file__).resolve().parent / "field_cases" / "test_changeover
 _field_case = load_module("_changeover_field_case", _FIELD_CASE)
 
 _POLES = (3, 4)
-_LONG = ("X01A_VERY_LONG_STRIP_NAME", "X02B_VERY_LONG_STRIP_NAME")
+_LONG = ("X01AVERYLONGSTRIPNAME", "X02BVERYLONGSTRIPNAME")
 
 
 def _long_label_circuit(d: fr.Design):

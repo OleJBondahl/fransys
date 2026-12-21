@@ -69,7 +69,7 @@ def main() -> None:
     )
     _write(
         "harness_board.board_netlist.jb1.json",
-        repr(board_netlist(harness, item_by_designation(harness, "JB1"))),
+        repr(board_netlist(harness, item_by_designation(harness, "A2"))),
     )
     _write("harness_board.overview_graph.json", repr(overview_graph(harness)))
     numbered, _ = assign(with_house(harness))

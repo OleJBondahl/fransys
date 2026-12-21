@@ -130,4 +130,4 @@ def test_a_marker_with_no_wire_reaching_it_is_no_node_of_the_drawn_netlist(tmp_p
         for s in part.drawing.symbols
         if is_marker(s) and (s.x, s.y) in set(part.ports.values())
     }
-    assert {key for key, node in net.markers.items() if node is not None} <= on_pin
+    assert set(net.markers) <= on_pin

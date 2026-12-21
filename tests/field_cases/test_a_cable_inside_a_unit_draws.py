@@ -1,5 +1,5 @@
 """Field case: a cable that belongs to a unit builds and its unit's pages render.
-The bug: `fr.build` raised `SchemaError` in `harness_line_ends`, which read only cables outside any unit.
+The bug: `fr.build` raised `SchemaError` in the reader of a cable's line ends, which read only cables outside any unit.
 Fixed by the rule, no record named: a cable's line ends are one fact wherever it sits (`unit_cables`)."""
 
 import tempfile

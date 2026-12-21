@@ -13,7 +13,7 @@ from .net_keys import net_of_key
 from .outputs import Refused, Wire
 from .route_astar import Leg, astar, simplify, tidy
 from .route_env import hard_keeps, is_tapped, own_syms, pin_exit, pin_point
-from .route_tree import _joined, on_segment, tree
+from .route_tree import _joined, on_segment, stop_at_own, tree
 from .values import Box, Finding, PinRef
 
 if TYPE_CHECKING:
@@ -78,12 +78,9 @@ def _again(env: RouteEnv, grid: Occupancy, wire: Wire, net: str) -> tuple[XY, ..
     path = astar(grid, leg, env.options)
     if path is None:
         return None
-    back: list[XY] = []  # the tail chain read from the grid point to the pin
-    if grid.own(goal, net):  # an end that joins its net's other wire stops at the first cell of that wire: a run on it is no wire
-        path = path[: next(i for i, cell in enumerate(path) if i and grid.own(cell, net)) + 1]
-    else:
-        for pt in tail[:-1]:
-            back.insert(0, pt)
+    joined = grid.own(goal, net)  # an end that joins its net's other wire stops at the first cell of that wire
+    path = stop_at_own(grid, net, path) if joined else path
+    back = [] if joined else [tail[i] for i in range(len(tail) - 2, -1, -1)]  # the tail chain read from the grid point to the pin
     return tidy((*head[:-1], *simplify(path, step), *back))
 
 

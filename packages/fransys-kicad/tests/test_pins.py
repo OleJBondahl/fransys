@@ -12,23 +12,23 @@ def test_a_component_pin_is_its_row_designation_and_port_name(demo_board):
     model = demo_board.freeze()
     board = demo_board.board.item
     assert _ref_pad(model, board, demo_board.resistor_1.pin("2")) == ("R1", "2")
-    assert _ref_pad(model, board, demo_board.header.pin("4")) == ("J1", "4")
+    assert _ref_pad(model, board, demo_board.header.pin("4")) == ("X1", "4")
 
 
 def test_a_pin_of_an_item_without_a_component_names_its_item(new_design):
     design = new_design()
     board_part = design.part("board", "SIM-BOARD-DEMO", "A", {"edge": ("7",)}, board=True)
-    board = design.item(board_part, "jb1", "JB1")
+    board = design.item(board_part, "jb1", "A1")
     design.net("n", (board.pin("7", "edge"),), name="N")
     model = design.freeze()
-    assert _ref_pad(model, board.item, board.pin("7", "edge")) == ("JB1", "7")
+    assert _ref_pad(model, board.item, board.pin("7", "edge")) == ("A1", "7")
 
 
 def test_the_reference_is_never_taken_from_the_designation_text(new_design):
     design = new_design()
     board_part = design.part("board", "SIM-BOARD-DEMO", "A", board=True)
     odd = design.part("odd", "SIM-ODD", "X", {"a": ("1:2",)}, footprint=("Lib", "X"))
-    board = design.item(board_part, "jb1", "JB1")
+    board = design.item(board_part, "jb1", "A1")
     x1 = design.item(odd, "jb1-x1", "X1", parent=board)
     model = design.freeze()
     assert _ref_pad(model, board.item, x1.pin("1:2", "a")) == ("X1", "1:2")

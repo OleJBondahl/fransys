@@ -38,7 +38,7 @@ def build_harness_board() -> Draft:
             "SIM-BOARD-IOEXP",
             "A",
             PartCategory.BOARD,
-            {"J1": (FunctionKind.CONNECTOR, _FOUR_PINS)},
+            {"X2": (FunctionKind.CONNECTOR, _FOUR_PINS)},
         )
     )
     fuse = kit.part(
@@ -95,7 +95,7 @@ def build_harness_board() -> Draft:
             library="ExampleLib",
             name=name,
         )
-    for bundle, function, gender in ((board, "J1", Gender.MALE), (housing, "P1", Gender.FEMALE)):
+    for bundle, function, gender in ((board, "X2", Gender.MALE), (housing, "P1", Gender.FEMALE)):
         kit.facet(
             ConnectorFacet,
             (bundle.part.key[0], function, "connector"),
@@ -121,14 +121,14 @@ def build_harness_board() -> Draft:
         shielded=True,
     )
 
-    jb1 = kit.stamp(board, ("jb1",), Slot("JB1"))
+    jb1 = kit.stamp(board, ("jb1",), Slot("A2"))
     f1 = kit.stamp(fuse, ("jb1", "f1"), Slot("F1", parent=jb1.item))
     k10 = kit.stamp(relay, ("jb1", "k10"), Slot("K10", parent=jb1.item))
     harness = kit.container(("w-harness",), "WH1")
     h1 = kit.stamp(housing, ("h1",), Slot("H1", parent=harness.item))
     cable = kit.stamp(cable_part, ("w-fanout",), Slot(None, parent=harness.item))
     kit.facet(CableFacet, ("w-fanout", "cable"), subject=cable.item, length_mm=1500)
-    kit.mate(jb1.function("J1"), h1.function("P1"), ("j1-p1",))
+    kit.mate(jb1.function("X2"), h1.function("P1"), ("j1-p1",))
 
     sensors = []
     for number in (10, 11, 12):
@@ -168,7 +168,7 @@ def build_harness_board() -> Draft:
     kit.net(
         "V5",
         (
-            jb1.port("J1", "1"),
+            jb1.port("X2", "1"),
             f1.port("element", "1"),
             f1.port("element", "2"),
             k10.port("coil", "A1"),
@@ -179,14 +179,14 @@ def build_harness_board() -> Draft:
     )
     kit.net(
         "V5_RET",
-        (k10.port("coil", "A2"), jb1.port("J1", "2")),
+        (k10.port("coil", "A2"), jb1.port("X2", "2")),
         net_class=NetClass.POWER,
         potential="0V",
     )
 
-    kit.net("OUT", (k10.port("no_1", "14"), jb1.port("J1", "3")), net_class=NetClass.SIGNAL)
+    kit.net("OUT", (k10.port("no_1", "14"), jb1.port("X2", "3")), net_class=NetClass.SIGNAL)
 
-    product = kit.node("jb1-product", Aspect.PRODUCT, "JB1", "board")
+    product = kit.node("jb1-product", Aspect.PRODUCT, "A2", "board")
     location = kit.node("c2", Aspect.LOCATION, "C2", "remote panel")
     for placed in (jb1, f1, k10):
         kit.place(placed, product, location)

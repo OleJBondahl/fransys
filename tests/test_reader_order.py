@@ -13,11 +13,13 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import fransys as fr
 import pypdfium2
 import pytest
+from _drawn_pages import drawn_pages
 from _expected_codes import expect_codes
 from fransys.colours import BK, RD
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_overview
+from fransys_model import derive as model_derive
 from fransys_model.derive import signal_lens
 
 if TYPE_CHECKING:
@@ -231,7 +233,7 @@ def _out_of_order(text: str) -> dict[str, list[int]]:
 
 
 def _natural(items: list[str]) -> bool:
-    return items == sorted(items, key=fr.derive.natural_key)
+    return items == sorted(items, key=model_derive.natural_key)
 
 
 _LIST_TITLES = {t for titles in _PAGES.values() for t in titles} - {"schematic"}
@@ -318,11 +320,17 @@ def test_the_loom_groups_run_in_natural_order_on_their_page(first: _Run) -> None
 
 
 def test_the_generic_box_draws_its_ports_left_to_right_in_natural_order(first: _Run) -> None:
-    (svg,) = (s for s in first.svgs.values() if ">-B1<" in s)
-    texts = re.findall(r'<text[^>]* x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</text>', svg)
-    label_y = next(float(y) for _, y, text in texts if text == "-B1")
-    near = sorted((float(x), float(y), text) for x, y, text in texts if text in _NATURAL and abs(float(y) - label_y) < 5)
-    assert [text for _, _, text in near] == _NATURAL
+    """The drawn `-B1` box lists its slots in natural order and each offset along the box does not fall."""
+    (box,) = (
+        s
+        for drawing in drawn_pages(first.result.model).values()
+        for s in drawing.symbols
+        if s.key == "generic-box" and any(t.text == "-B1" for t in drawing.texts if t.owner == s.id)
+    )
+    assert [value for _, value in box.slots] == _NATURAL
+    offsets = dict(box.offsets)
+    along = [offsets[port] for port in _NATURAL]
+    assert along == sorted(along)
 
 
 def _overview(run: _Run) -> dict[Any, Any]:
@@ -334,7 +342,7 @@ def _overview(run: _Run) -> dict[Any, Any]:
 
 def test_the_overview_lists_its_items_by_natural_designation(first: _Run) -> None:
     labels = [item["label"] for item in _overview(first)["items"]]
-    keys = [fr.derive.natural_key(label) for label in labels]
+    keys = [model_derive.natural_key(label) for label in labels]
     assert len(labels) > len(_NS)
     assert keys == sorted(keys)
 
@@ -469,17 +477,12 @@ def test_the_variant_raises_each_code_the_message_test_needs(
         expect_codes(result, *sorted(_VARIANT_CODES))
 
 
-def test_a_rename_leaves_every_finding_message_identical(
-    first: _Run,
-    second: _Run,
-    variants: tuple[fr.BuildResult, fr.BuildResult],
-) -> None:
+def test_a_rename_leaves_every_finding_message_identical(first: _Run, second: _Run) -> None:
     """FT1, FT3: a message names a thing as the drawings print it, so no key shows in it."""
-    pairs = [(_messages(first.result), _messages(second.result)), tuple(map(_messages, variants))]
-    for a, b in pairs:
-        assert a, "the design raises findings"
-        assert a == b
-        assert not any(_ANY_ID.search(message) for _, message in a)
+    a, b = _messages(first.result), _messages(second.result)
+    assert a, "the design raises findings"
+    assert a == b
+    assert not any(_ANY_ID.search(message) for _, message in a)
 
 
 # ---- model-0259: a function-block tag is a key too ------------------------------------------

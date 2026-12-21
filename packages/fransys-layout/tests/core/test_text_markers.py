@@ -32,6 +32,7 @@ from fransys_layout.core.text_ends import (
     _lane_stand,
     bundle_nets,
     end_stand,
+    leg_stand,
     legless_pins,
     mark_env,
     pin_stand,
@@ -181,6 +182,12 @@ def test_an_arrow_end_with_no_trunk_raises_naming_the_net_and_page(end: RefEnd, 
     ref = Ref("f", RefKind.ARROW, (end,), 0)
     with pytest.raises(CoreError, match=message):
         end_stand(_fan_env(), ref, ref.ends[0], 0)
+
+
+def test_a_one_sided_stub_of_a_net_in_no_fan_raises_naming_the_net() -> None:
+    ref = Ref("zz", RefKind.ARROW, (RefEnd(1, "c1", PIN, 0),), 0)
+    with pytest.raises(CoreError, match="net zz is in no fan"):
+        leg_stand(_fan_env(), ref, ref.ends[0], 0)
 
 
 def test_a_copy_follows_the_pin_rule_like_a_tag() -> None:

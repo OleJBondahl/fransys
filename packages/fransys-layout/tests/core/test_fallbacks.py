@@ -19,6 +19,7 @@ from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.fallback import announced
 from fransys_layout.core.flow_values import Attach, CrossLink
 from fransys_layout.core.outputs import Refused
+from fransys_layout.core.route_env import lost_key
 from fransys_layout.core.solve import solve
 from fransys_layout.core.topology import _tagged
 from fransys_layout.core.values import Box, Ref, RefEnd, RefKind
@@ -181,3 +182,22 @@ def test_announced_drops_the_joins_by_key_not_by_position() -> None:
     join = Ref("n1", RefKind.TAG, tuple(RefEnd(1, None, p) for p in pair), 0)
     lost = Ref("n2", RefKind.TAG, (RefEnd(1, None, PinRef("b", "1")), RefEnd(1, None, PinRef("c", "1"))), 0)
     assert [f.subject for f in announced((join, lost), (Refused("n1", pair),))] == ["n2"]
+
+
+def test_the_capped_round_stands_the_wires_it_loses(monkeypatch) -> None:
+    """KI-1120: the router loses one more conductor each round; at `route_fallback_rounds` that last loss still gets its reference."""
+    real = loop_stage.route_pages
+    queue = [("n3", ENDS), ("n1", (PinRef("lamp", "s"), PinRef("a", "n")))]
+
+    def refuse_one_more(placement, cut, problem, options, laid):
+        routes = real(placement, cut, problem, options, laid)
+        net, ends = next(((n, e) for n, e in queue if lost_key(n, e) not in laid.lost), (None, ()))
+        return routes if net is None else replace(routes, failed=(*routes.failed, Refused(net, ends)))
+
+    monkeypatch.setattr(loop_stage, "route_pages", refuse_one_more)
+    prob = ring_beside_a_tall_chain()
+    options = replace(OPTIONS, route_fallback_rounds=1)
+    cut = cut_of(prob, options)
+    last = loop_stage.route_round(cut, placed_from(cut, prob, options), prob, options)
+    assert {"n3", "n1"} <= {r.net for r in last.refs}
+    assert not last.routes.failed

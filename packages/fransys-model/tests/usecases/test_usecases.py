@@ -108,7 +108,7 @@ def test_cabinet_cable_rows_for_w1_matches_golden() -> None:
 def test_harness_board_board_netlist_for_jb1_matches_golden() -> None:
     """`board_netlist` for board `JB1` matches its golden dump."""
     model = freeze(build_harness_board())
-    netlist = board_netlist(model, item_by_designation(model, "JB1"))
+    netlist = board_netlist(model, item_by_designation(model, "A2"))
     golden = (_GOLDEN_DIR / "harness_board.board_netlist.jb1.json").read_text(encoding="utf-8")
     assert repr(netlist) == golden
 

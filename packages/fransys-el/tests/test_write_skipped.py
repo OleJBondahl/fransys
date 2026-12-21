@@ -57,6 +57,14 @@ def test_a_non_series_parallel_region_is_one_note_naming_each_of_its_functions()
     assert "CONNECTION_NOT_DRAWN" in found.fix
 
 
+def test_a_non_series_parallel_region_naming_an_id_the_model_lacks_is_refused() -> None:
+    """Catches `all` read as `any`: a region with one missing member must not be named."""
+    model = planted_model()
+    first = next(iter(functions(model)))
+    with pytest.raises(ProblemError, match="skipped region"):
+        skipped_findings(model, [Skipped("region", render_id(first), NOT_SERIES_PARALLEL, ("function:nope",))])
+
+
 def test_an_unwired_function_is_a_warning_naming_it_and_a_second_pin_is_not_asked() -> None:
     from fransys_el.placement_skips import FUNCTION_UNWIRED
 

@@ -24,7 +24,7 @@ _INNER: list[Any] = []
 
 @unit("demo-outer", revision=1, interface_version=1, date="2026-02-02", text="outer", by="XX")
 def outer(d: Design) -> _Outer:
-    inner = d.add(io_board, "IO")
+    inner = d.add(io_board, "A1")
     _INNER.append(inner)
     return _Outer(inner.X1)
 

@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 import symdef
-from symdef import Weight, group_mm, sheet_svg
+from symdef import Weight, from_divisions, group_mm, sheet_svg
 
 from electrical_symbols import drawn_symbol
 from fransys_layout.symbols import repeated, symdef_orientation
@@ -43,9 +43,9 @@ _BOX_SIDES = (2, 2)
 _BOX_POINTS = (2, 4)
 
 
-def _mm(grid: int, style: Style) -> Decimal:
+def _mm(grid: int, style: Style, divisions: int) -> Decimal:
     """`grid` G as mm, in `Decimal`."""
-    return Decimal(grid) * Decimal(str(style.module_mm)) / Decimal(style.g_per_module)
+    return Decimal(grid) * Decimal(str(style.module_mm)) / Decimal(divisions)
 
 
 def _label_font(library: symdef.Library, style: Style) -> tuple[str, Decimal]:
@@ -89,13 +89,13 @@ def _outline_dash(style: Style) -> tuple[float, float, float, float]:
     return dash, gap, dot, dot_gap
 
 
-def _stretched(symbol: symdef.Symbol, drawn: DrawnSymbol, style: Style) -> symdef.Symbol:
+def _stretched(symbol: symdef.Symbol, drawn: DrawnSymbol, grid: symdef.Grid) -> symdef.Symbol:
     """`symbol` stretched x then y; the port `offsets` (G) apply on the one stretch axis.
 
     A symbol with `texts` takes its offsets in `drawn_symbol`, which builds it at them.
     """
     lengths = dict(drawn.stretch)
-    offsets = {} if drawn.texts else {p: at / style.g_per_module for p, at in drawn.offsets}
+    offsets = {} if drawn.texts else {p: from_divisions(grid, at) for p, at in drawn.offsets}
     if offsets and len(lengths) != 1:
         msg = (
             f"symbol {drawn.id!r} has offsets but {len(lengths)} stretch axes: offsets name"
@@ -104,7 +104,7 @@ def _stretched(symbol: symdef.Symbol, drawn: DrawnSymbol, style: Style) -> symde
         raise DrawError(msg)
     for axis in ("x", "y"):
         if axis in lengths:
-            length = lengths[axis] / style.g_per_module
+            length = from_divisions(grid, lengths[axis])
             symbol = symdef.stretch(symbol, axis, length, offsets=offsets or None)
     return symbol
 
@@ -114,7 +114,7 @@ def turn(symbol: symdef.Symbol, orient: Orientation) -> symdef.Symbol:
     return symdef.orient(symbol, symdef_orientation(orient))
 
 
-def _built(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> symdef.Symbol:
+def _built(drawn: DrawnSymbol, library: symdef.Library) -> symdef.Symbol:
     """The `drawn_symbol` stretched, with the bound leads of `drawn.leads` only, then turned."""
     if drawn.n > 1:
         msg = f"symbol {drawn.id!r} has {drawn.n} rows: a table's rows are its `texts`; send n=1"
@@ -128,7 +128,7 @@ def _built(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> symdef.
         turn=drawn.turn,
     )
     repeated_symbol = repeated(made, drawn.poles, library)
-    symbol = _stretched(repeated_symbol, drawn, style)
+    symbol = _stretched(repeated_symbol, drawn, library.grid)
     try:
         symbol = symdef.leads(symbol, drawn.leads)
     except symdef.UnknownNameError as error:
@@ -140,17 +140,17 @@ def _built(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> symdef.
 def _symbol(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> str:
     """`<g>` of one symbol, translated to its position."""
     body = _fragment(
-        _built(drawn, library, style),
+        _built(drawn, library),
         library,
         style,
         drawn,
     )
-    return _placed(body, drawn.x, drawn.y, style)
+    return _placed(body, drawn.x, drawn.y, style, library.grid)
 
 
-def _placed(body: str, x: int, y: int, style: Style) -> str:
+def _placed(body: str, x: int, y: int, style: Style, grid: symdef.Grid) -> str:
     """`body` in a `<g>` translated to (x, y) G."""
-    return group_mm(body, (float(_mm(x, style)), float(_mm(y, style))))
+    return group_mm(body, (float(_mm(x, style, grid.divisions_per_module)), float(_mm(y, style, grid.divisions_per_module))))
 
 
 def _library_symbol(key: str, what: str, id_: str, library: symdef.Library) -> symdef.Symbol:
@@ -172,24 +172,23 @@ def _outline(outline: DrawnOutline, library: symdef.Library, style: Style) -> st
             " rectangle; send its four corners (closed or not) or two opposite ones"
         )
         raise DrawError(msg)
-    g = style.g_per_module
     try:
         for axis, extent in (("x", xs), ("y", ys)):
-            symbol = symdef.stretch(symbol, axis, (max(extent) - min(extent)) / g)
+            symbol = symdef.stretch(symbol, axis, from_divisions(library.grid, max(extent) - min(extent)))
     except symdef.SymdefError as error:
         msg = f"outline {outline.id!r} ({outline.key!r}): {error}; use a frame es key"
         raise DrawError(msg) from error
     body = _fragment(symbol, library, style)
-    placed = _placed(body, min(xs), min(ys), style)
+    placed = _placed(body, min(xs), min(ys), style, library.grid)
     return placed + (text_tag(outline.label, library, style) if outline.label else "")
 
 
 def _wire(wire: DrawnWire, library: symdef.Library, style: Style) -> str:
     """The library wire style through the wire's points, in absolute mm."""
-    points = [(x / style.g_per_module, y / style.g_per_module) for x, y in wire.points]
+    points = [(from_divisions(library.grid, x), from_divisions(library.grid, y)) for x, y in wire.points]
     try:
         drawn = symdef.wire(library, wire.style, points, lanes=wire.lanes)
-    except symdef.InvalidValueError as error:
+    except (symdef.InvalidValueError, symdef.UnknownNameError) as error:
         msg = f"wire {wire.id!r} ({wire.lanes} lanes) cannot be drawn: {error}"
         raise DrawError(msg) from error
     return _fragment(drawn, library, style)
@@ -214,6 +213,7 @@ def svg(
     parts += [text_tag(text, library, style) for text in drawing.texts]
     body = "".join(parts)
     if sheet_mm is None:
-        return sheet_svg(float(_mm(drawing.area.w, style)), float(_mm(drawing.area.h, style)), body, margin_mm=0)
+        divisions = library.grid.divisions_per_module
+        return sheet_svg(float(_mm(drawing.area.w, style, divisions)), float(_mm(drawing.area.h, style, divisions)), body, margin_mm=0)
     width, height, x, y = sheet_mm
     return sheet_svg(width, height, group_mm(body, (x, y)), margin_mm=0)

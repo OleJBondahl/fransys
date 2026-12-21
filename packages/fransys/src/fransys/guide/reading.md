@@ -20,10 +20,6 @@ Two facts hold across the whole surface:
 `fransys.derive.units(model)` returns every `Unit` of `model` as a
 `frozendict[Id[Unit], Unit]`. The other tables follow the same shape: one function per record kind, keyed by id.
 
-- `fransys.derive.nodes(model)`: every `Node` of `model`, by id.
-- `fransys.derive.unit_releases(model)`: every `UnitRelease` of `model`, by id. A
-  `UnitRelease` is the product a `Unit` instantiates (its name, version, revision, interface,
-  title and document number); several `Unit`s can share one release.
 - `fransys.derive.supply_systems(model)`: every `SupplySystem` of `model`, by id. A
   `SupplySystem` is a declared supply and its rails (a potential name, its maximum voltage and,
   for AC, its phase).
@@ -33,15 +29,7 @@ Two facts hold across the whole surface:
 `fransys.derive.unit_release(model, unit)` reads the one `UnitRelease` record a `Unit`
 instance is of. It is the one reader of a unit's release facts.
 
-`fransys.derive.unit_location(model, unit)` returns the location node `unit` is placed at:
-its root items' own location, or their nearest common ancestor; `None` when no root is placed.
-
 ## Rails, boundaries and function kinds
-
-`fransys.derive.port_potential_rank(model, port)` is the rank of the potential a pin carries, or `None`.
-A smaller rank is drawn higher up. It reads the supply's facts, never a rail's name. The order is AC phases,
-DC above 0 V, AC at 0 V, DC at 0 V, DC below 0 V, then PE. A pin behind a switch keeps its
-rail's rank. A pin reached from two rails takes the lower.
 
 `no_conductor_at(model, port)` is `True` when no conductor (wire, bridge, cable core
 or link) ends at `port`. Unlike `unconnected_ports`, a declared net does not count.
@@ -79,39 +67,18 @@ installed, non-external part (by mpn, revision and part), or one line per nested
 `scope` is a unit. `scope` narrows what is counted. `None` is the whole model; an item id, that item's subtree; an aspect-node id, what is placed there. A unit id gives that unit's
 own items and its directly nested units. And `fransys.derive.TOP_LEVEL` for items with no
 unit plus one line per top-level unit. `without=` names items that an item, aspect-node or
-whole-model scope leaves out; a unit or `TOP_LEVEL` scope ignores it. `TOP_LEVEL`'s type,
-`fransys.derive.TopLevelScope`, is exported only for annotations. A line's `designations` list a
+whole-model scope leaves out; a unit or `TOP_LEVEL` scope ignores it. A line's `designations` list a
 terminal strip once (`-X15`), and its `count` stays the number of terminals.
 
-A BOM line's `designations` sort by a terminal's strip, group and index, any other item by its whole
-designation. Every printed list sorts designations in `natural_key` order, so `-K2` sorts before `-K10`.
-
-`fransys.derive.is_cable(model, item)` returns whether `item` is a cable: whether its part
-carries a `cable_product` facet (decision model-0108). `fransys.derive.cable_items(model)`
-returns every such item, as a `frozenset[Id[Item]]`. Neither reads `item`'s `category` or
+`fransys.derive.cable_items(model)` returns every item whose part carries a `cable_product` facet
+(decision model-0108), as a `frozenset[Id[Item]]`. It does not read `item`'s `category` or
 its `cable` facet (only the as-installed length). Every cable-selecting function
-on this page (`top_level_cables`, `cable_list_rows`) reads
-through one of these two, so none disagrees on what a cable is.
-
-`fransys.derive.is_plc_module(model, item)` returns whether `item`'s part has category
-`PLC_MODULE`. A rack is an item with at least one such child.
-
-`fransys.derive.plc_tables(model, unit=None)` returns the PLC list as one `PlcTable` per controller or module, in the row order of `plc_channel_rows`.
-
-`fransys.derive.terminal_items(model)` returns every item that carries a `terminal` facet, as a
-`frozenset[Id[Item]]`. Select terminals through it, so no script rebuilds the set.
+on this page (`top_level_cables`) reads
+through it, so none disagrees on what a cable is.
 
 The connector list and the overview list pins by marking in natural order (`1, 2, 10, A1`), and `fn.terminals` follows it. Read pins in the order a row gives them, so no script keeps a second order.
 
 `fransys.derive.harness_wires(model, harness)` returns the `WireRow`s of the wires on the harness's plugs.
-
-`fransys.derive.cable_list_rows(model, unit=None)` returns one `CableListRow` per top-level cable,
-or per cable of `unit`, with its product facts. `from_label` is the first end's designation; `to_label` lists the others,
-in end order, joined by `, `. An end on a device that prints its connectors as sub-parts names the
-connector behind the designation (`+C1-A1-X1`).
-`cross_section` is the cross_section text: `""` without a product, the `[words]` `unknown` for `cross_section_mm2 = "unknown"`.
-`pairs` is the number of twisted pairs of the cable's product, `None` for a product without pairs,
-and `fransys.derive.cores_text(core_count, pairs)` is the Cores cell: `2x2` for two pairs, else the count.
 
 ## Designations
 
@@ -121,25 +88,10 @@ and `fransys.derive.cores_text(core_count, pairs)` is the Cores cell: `2x2` for 
 `fransys.derive.port_designation(model, port)` renders a port's label: the item's
 designation plus the port's name, dash-prefixed like every physical tag (`-K1:13`).
 
-`fransys.derive.reference_designation(model, item)` renders an item's full reference: its
-location and its product designation together (`+C1-K1`).
-
-`fransys.derive.reference_targets(model)` gives, per page and frame cell, the reference markers that stand there: each is the marker's id, its `#n` and the ports of its reference group. It is how a check reads a drawn marker back without parsing its text.
-
 `fransys.derive.printed_designation(model, item)` renders an item the way a list prints it:
 dash-prefixed, product part only, with no location segment.
 
 Each of these takes further keyword-only options; their docstrings cover the exact rules.
-
-`fransys.derive.item_label(model, item)` takes the item's id and is `item_designation`'s no-raise twin: an item's own
-text, or its authoring key joined by `/` when it has none yet.
-
-`fransys.derive.item_of_port(model, port)` returns the item whose function owns `port`, the
-lookup `port_designation` itself reads through.
-
-## Ratings
-
-`RatingFrom` says where a rating comes from: `FUNCTION` when the function states it, `PART` when it is the part's.
 
 ## A worked example
 
@@ -186,9 +138,7 @@ assert release.name == "power-tap"
 (boundary_function,) = fr.derive.boundary(model, unit_id)
 assert fr.derive.functions(model)[boundary_function].kind is fr.derive.FunctionKind.CONNECTOR
 
-assert fr.derive.nodes(model)
 assert len(fr.derive.bom_lines(model)) == 4  # connector, cable, supply, terminal
-assert len(fr.derive.cable_list_rows(model)) == 1
 assert len(fr.derive.contents_rows(fr.derive.top_level_cables(model))) == 1
 assert fr.derive.printed_designation(model, ids["X11"]) == "-X11"
 

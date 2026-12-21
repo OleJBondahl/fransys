@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 import pytest
 from options_fixtures import core_options
@@ -12,9 +13,9 @@ from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.leg_lines import leg_lines
 from fransys_layout.core.outputs import PinXY, Placed, Trunk, Wire
-from fransys_layout.core.route import route_page
+from fransys_layout.core.route import _shorn, route_page
 from fransys_layout.core.route_counts import collinear, counts
-from fransys_layout.core.route_env import RouteEnv, body_hit, lost_key
+from fransys_layout.core.route_env import Rise, RouteEnv, body_hit, lost_key
 from fransys_layout.core.route_trunk import Line, TrunkError, _leg_wires, drop_kind, trunk_wires
 from fransys_layout.core.score_wiring import bundles
 
@@ -24,6 +25,9 @@ from .cycle_fixtures import acyclic_problem
 from .flow_builders import conductors, net
 from .place_fixtures import all_pins, bundle_fan
 from .route_fixtures import envs_of, link_env, reversing_pair
+
+if TYPE_CHECKING:
+    from fransys_layout.core.values import WireKind
 
 STEP = core_options(
     marker_boxes=MARKERS,
@@ -273,7 +277,32 @@ def test_a_rise_from_a_pin_off_the_wiring_grid_reaches_its_lane_line(lanes: int)
     y = 72 + (lanes - 1) * STEP
     rise = next(w for w in page.wires if w.kind == "riser")
     assert rise.points[0] == (42, 16)
-    assert rise.points[-1] == (42, y)
+    assert rise.points[-1][1] == y  # on the lane line, where it first meets the trunk
+    assert 24 <= rise.points[-1][0] <= 80
+    assert rise.points[-1][0] != 42  # it stops at the trunk, no run along it to the pin's x
+
+
+def test_a_trunk_ends_at_its_outermost_tap_when_a_rise_meets_it_short_of_its_target() -> None:
+    """The rise aimed at x 42 ends where it first meets the trunk (48): the trunk starts at 48 and draws no stub to 42."""
+    env = link_env({"p": (42, 16, "S")}, {})
+    rise = Rise("n", PinRef("p", "p"), (42, 16), (42, 72), "riser")
+
+    def wire(kind: WireKind, *pts: tuple[int, int]) -> Wire:
+        return Wire("n", 1, pts, kind)
+
+    risen, drop, trunk = wire("riser", (42, 16), (48, 24), (48, 72)), wire("drop", (64, 16), (64, 72)), wire("trunk", (42, 72), (64, 72))
+    assert _shorn(env, [trunk, drop, risen], [rise], [risen])[0].points == ((48, 72), (64, 72))
+    reached = wire("riser", (42, 16), (42, 72))
+    assert _shorn(env, [trunk, drop, reached], [rise], [reached])[0] is trunk  # control: a rise that reaches its target leaves the trunk
+    fans = {name: Fan(name, ("n",), (), (), None, 1, "S") for name in ("f1", "f2")}
+    mine, other = ((0, (PinRef("p", "p"), "k")),), ((0, (PinRef("q", "q"), "k")),)
+    first, second = Trunk("f1", 1, 72, 42, 64, 1, 0, ((42, 64),)), Trunk("f2", 1, 120, 42, 64, 1, 1, ((42, 64),))
+    aside = replace(env, fans=fans, trunks=(first, second), arrowed={(1, "f2", 1): other})
+    assert _shorn(aside, [trunk, risen], [rise], [risen]) == (risen,)  # a reference on another trunk of the net changes nothing
+    held = replace(env, fans=fans, trunks=(first, second), arrowed={(1, "f1", 0): mine})
+    assert _shorn(held, [trunk, risen], [rise], [risen])[0].points == ((48, 72), (64, 72))  # a reference on this trunk's end is a tap at its x
+    lone = _shorn(env, [trunk, risen], [rise], [risen])
+    assert lone == (risen,)  # the only tap left is the rise's: no line of no length
 
 
 def test_a_drop_of_a_bundle_through_a_foreign_body_is_a_rise_for_the_router() -> None:

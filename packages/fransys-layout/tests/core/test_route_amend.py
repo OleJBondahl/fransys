@@ -122,7 +122,8 @@ def test_a_drop_through_a_foreign_body_becomes_a_rise_routed_around_it() -> None
     wire = rise_wire(env, _grid(env, drawn.wires), drawn.rises[0])
     assert wire is not None
     assert wire.points[0] == (40, 16)
-    assert wire.points[-1] == (40, 72)
+    assert wire.points[-1][1] == 72  # on the lane line, where it first meets the trunk
+    assert trunk.x0 <= wire.points[-1][0] <= trunk.x1
     assert not _cells((wire,)) & _cells_of_box(env.placed["f"].footprint)
 
 
@@ -313,3 +314,14 @@ def test_every_tree_over_random_anchors_and_obstacles_is_one_connected_set_or_no
             made += 1
             assert _one_tree(wires, [a[0] for a in anchors]), f"seed {seed}: {[w.points for w in wires]}"
     assert made >= 100
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_a_further_end_is_wired_when_a_drop_only_touches_its_run_start() -> None:
+    env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
+    link = env.cross_links[0]
+    anchors = [((24, 40), (24, 32)), ((200, 40), (200, 32)), ((96, 40), (96, 32))]
+    drops = (Wire(link.net, 1, ((24, 48), (24, 40)), "drop"), Wire(link.net, 1, ((96, 48), (96, 40)), "drop"))
+    wires = tree(env, _grid(env, ()), link, anchors, drops)
+    assert wires is not None
+    assert any((96, 40) in w.points and (96, 32) in w.points for w in wires)

@@ -106,11 +106,11 @@ def _stepped(
     """
     j, fan, away = at
     tap_end = own[1]
-    if hull and j in away and fan.lanes != 1:
+    if hull and j in away and fan.bundled:
         lo, hi = (arrows[s] and j in stand.poles[s] for s in (0, 1))
         own = (hull[0] - stand.reach if lo else own[0], hull[1] + stand.reach if hi else own[1])
         own = (own[0] - stand.reach * (j in stand.poles[0]), own[1] + (stand.reach + stand.legs) * (j in stand.poles[1]))
-    elif fan.lanes == 1:
+    elif not fan.bundled:
         own = (own[0], own[1] + (stand.legs + stand.reach * bool(stand.legs)) * (j in stand.poles[1]))
     own = (own[0], max(own[1], stand.drop + stand.reach)) if stand.drop and j in stand.poles[1] else own
     return _capped(own, tap_end, stand.right, stand.reach) if j in stand.poles[1] else own
@@ -119,7 +119,7 @@ def _stepped(
 def _owns(fan: Fan, taps: Sequence[tuple[Attach, int]]) -> list[tuple[int, int] | None]:
     """Per lane j the hull of the taps of pole j; a plain fan's one lane takes them all."""
     hull = _hull([v for _, v in taps])
-    return [hull if fan.lanes == 1 else _hull([v for a, v in taps if a.pole == j]) for j in range(fan.lanes)]
+    return [_hull([v for a, v in taps if a.pole == j]) if fan.bundled else hull for j in range(fan.lanes)]
 
 
 def _bare_ends(
@@ -220,9 +220,9 @@ def lane_reaches(args: tuple[Any, ...], base: LaneEnds) -> tuple[Reach, ...]:
     fan, taps = args[0], args[1]
     out = []
     for a, x in taps:
-        lane = a.pole if fan.lanes > 1 else 0
+        lane = a.pole if fan.bundled else 0
         for side in (0, 1):
-            outside = {(b.pole, b.pin) for b, y in taps if (b.pole if fan.lanes > 1 else 0) == lane and (y < x if side == 0 else y > x)}
+            outside = {(b.pole, b.pin) for b, y in taps if (b.pole if fan.bundled else 0) == lane and (y < x if side == 0 else y > x)}
             live = [t for t in taps if (t[0].pole, t[0].pin) not in outside]
             ends = _lane_ends(fan, live, *args[2:]).ends if outside else base.ends
             if (end := ends[lane]) is not None:
@@ -365,7 +365,7 @@ def lane_segments(env: PageEnv, x: Mapping[str, int], fan: Fan, r: int) -> tuple
     ends = drawn_lane_ends(env, x, fan, r).ends
     rows = lane_rows(ends)
     for j, e in enumerate(ends):
-        keep = fan.lanes == 1 or j in away
+        keep = not fan.bundled or j in away
         dy = lane_offset(rows[j], env.options.wiring_grid)
         left, right = (w if keep else 0 for w in arrows)
         out.append(None if e is None else (dy, e[0] - left, e[1] + right))

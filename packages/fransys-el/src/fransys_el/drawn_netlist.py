@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 __all__ = ["Netlist", "PagePart", "drawn_netlist", "pin_owner", "with_lines"]
 
 XY = tuple[int, int]
-_DOT = "junction-dot"
+DOT = "junction-dot"
 
 
 @dataclass(frozen=True)
@@ -75,7 +75,7 @@ class Netlist:
     union: UnionFind[tuple[Id[Page], XY]]
     placed: frozendict[str, tuple[tuple[Id[Page], XY], ...]]
     ids: frozendict[str, Id[Terminal]]
-    markers: frozendict[str, tuple[Id[Page], XY] | None]
+    markers: frozendict[str, tuple[Id[Page], XY]]
     records: frozendict[str, LinkMarker]
     joins: tuple[tuple[Id[Terminal], Id[Terminal]], ...] = ()
     live: frozenset[object] = frozenset()
@@ -143,7 +143,7 @@ def _port_map(drawing: Drawing, by: Mapping[str, Mapping[str, Id[Terminal]]], li
 
 def _part(drawing: Drawing, by: Mapping[str, Mapping[str, Id[Terminal]]], library: Library) -> PagePart:
     ports, anchors, powers = _port_map(drawing, by, library)
-    dots = {(s.x, s.y) for s in drawing.symbols if s.key == _DOT}
+    dots = {(s.x, s.y) for s in drawing.symbols if s.key == DOT}
     graph = page_graph([w.points for w in drawing.wires], dots, list(ports.values()))
     marks = {(s.x, s.y) for s in drawing.symbols if is_marker(s)}
     nodes = {p for edge in graph.edges for p in edge} | graph.joints | (marks & {*ports.values()})
@@ -247,7 +247,7 @@ def with_lines(net: Netlist, model: Model, kit: SymbolKit, lines: Mapping[PinRef
     stubbed = net.stub_lines | {
         (r.page, lined[pair.port.value])
         for k, r in net.records.items()
-        if r.star is StarKind.OFF and net.markers.get(k) is not None
+        if r.star is StarKind.OFF and k in net.markers
         for pair in r.pairs
         if pair.port.value in lined
     }

@@ -8,8 +8,10 @@ import fransys as fr
 from _factory import built
 from fransys.colours import BU
 
+lazy from fransys_model import derive as model_derive
 
-def _contact_line(wired: int) -> fr.derive.BomLine:
+
+def _contact_line(wired: int) -> model_derive.BomLine:
     d = fr.design("demo_parts", location="C1")
     d.location("C1", "Demo cabinet")
     strip = d.terminal_strip("X1", "DEMO-TB-2.5", 4)

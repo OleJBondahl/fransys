@@ -22,7 +22,7 @@ def _titles(root: Path, relays: int, groups: int) -> tuple[list[str], Model]:
     devs = []
     for g in range(groups):
         with d.group(f"F{g}", f"Relay circuit {g}"):
-            devs.extend(d.device(f"K{g}_{i}", "DEMO-RLY-2CO-24") for i in range(relays // groups))
+            devs.extend(d.device(f"K{g}{i:02d}", "DEMO-RLY-2CO-24") for i in range(relays // groups))
     for a, b in itertools.pairwise(devs):
         for pin in ("A1", "A2"):
             fr.series(a.coil[pin], b.coil[pin], wire=("WH", 0.75))

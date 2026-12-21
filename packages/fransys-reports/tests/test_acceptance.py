@@ -90,12 +90,12 @@ def test_connectors_csv_matches_golden_bytes(board_model, *, regenerate):
 
 def test_connectors_csv_is_one_line_per_pin_with_the_connector_repeated(board_model):
     lines = connectors_csv(board_model).splitlines()[1:]
-    assert [line.split(",")[0] for line in lines] == ["-JB1-J1"] * 4 + ["-JB1-J2"] * 2
+    assert [line.split(",")[0] for line in lines] == ["-A1-X2"] * 4 + ["-A1-X3"] * 2
     assert lines[0].split(",")[:4] == lines[3].split(",")[:4]  # the connector's fields, repeated
     assert lines[0].split(",")[5:] != lines[3].split(",")[5:]  # the pin's fields, not
 
 
 def test_a_connector_with_no_pins_has_no_line(board_model, board):
-    # J3 is a connector of the board (pincount 2) with no port declared: a row, no pin
-    assert "-JB1-J3" in [row.designation for row in connector_rows(board_model, board)]
-    assert "-JB1-J3" not in connectors_csv(board_model)
+    # X4 is a connector of the board (pincount 2) with no port declared: a row, no pin
+    assert "-A1-X4" in [row.designation for row in connector_rows(board_model, board)]
+    assert "-A1-X4" not in connectors_csv(board_model)

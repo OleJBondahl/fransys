@@ -60,7 +60,3 @@
 
 
 "test_a_cut_stub_names_its_far_end_with_page_and_cell.py::test_every_cut_stub_line_ends_with_the_page_and_cell_of_its_far_end" = "GAP-FLIP-1075"  # KI-1075 STUB-WHERE: a cut stub names its far end without page and cell (R5820)
-"test_a_junction_model_lists_its_wires_and_plc_channels.py::test_a_junction_model_lists_its_wires_and_plc_channels[wire_rows]" = "GAP-FLIP-1700"  # KI-1706 JUNCTION-LIST-CRASH: wire_rows and plc_channel_rows raise SchemaError on a junction item (fix with WM-JUNCTION-P2B, R6000)
-
-[raises]
-"test_a_junction_model_lists_its_wires_and_plc_channels.py::test_a_junction_model_lists_its_wires_and_plc_channels[wire_rows]" = "SchemaError"

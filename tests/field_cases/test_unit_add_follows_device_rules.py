@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 import fransys as fr
 
+from fransys_model import derive as model_derive
 from fransys_model.vocab.tables import aspect_nodes, items, placements
 
 
@@ -61,5 +62,5 @@ def test_the_boards_own_drawing_does_not_carry_the_instances_place() -> None:
         d.device("P1", "DEMO-CONN-2P")  # outside any unit, so C1 is not a's own either
     model = fr.build(d).model
     unit_id = items(model)[a.X1.id].unit
-    assert fr.derive.reference_designation(model, a.X1.id) == "=PLC+C1-A-X1"
-    assert fr.derive.reference_designation(model, a.X1.id, unit=unit_id) == "-X1"
+    assert model_derive.reference_designation(model, a.X1.id) == "=PLC+C1-A-X1"
+    assert model_derive.reference_designation(model, a.X1.id, unit=unit_id) == "-X1"

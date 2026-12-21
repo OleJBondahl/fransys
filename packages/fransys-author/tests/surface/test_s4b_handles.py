@@ -51,7 +51,7 @@ def test_a_unit_child_refuses_revision_and_the_parent_does_not(parts: Draft) -> 
     d = design(parts, location="C1")
     d.revision(1, date="d", text="t", created="XX")
     with pytest.raises(AuthorError, match=r"@fr\.unit\(history=\)"):
-        d.add(board, "IO")
+        d.add(board, "A1")
 
 
 def test_a_part_less_harness_with_no_cable_is_a_harness_and_prints_its_plugs(parts: Draft) -> None:

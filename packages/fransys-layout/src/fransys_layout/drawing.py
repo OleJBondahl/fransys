@@ -184,4 +184,3 @@ class Style:
     muted_colour: str
     module_mm: float
     wiring_grid: int
-    g_per_module: int

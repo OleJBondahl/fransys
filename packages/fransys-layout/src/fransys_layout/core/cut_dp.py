@@ -349,16 +349,16 @@ def _split_groups(cut: Cut, plan: Plan, first: int) -> list[Finding]:
     """KEEP_TOGETHER_SPLIT once for each kept group whose items stand on more than one page, naming the pages."""
     pages_of: dict[str, list[int]] = {}
     for p, (i, k, _) in enumerate(plan):
-        for g in {cut.seq[q].together_key for q in range(i, k + 1)}:
+        for g in dict.fromkeys(cut.seq[q].together_key for q in range(i, k + 1)):
             if g in cut.kept:
                 pages_of.setdefault(g, []).append(first + p)
     return [
         Finding(
             "KEEP_TOGETHER_SPLIT",
-            f"group ={g} is kept together but stands on pages {', '.join(map(str, sorted(n)))}: it stays in one row only when one row holds it",
+            f"group ={g} is kept together but stands on pages {', '.join(map(str, n))}: it stays in one row only when one row holds it",
             min(n),
             g,
         )
-        for g, n in sorted(pages_of.items())
+        for g, n in pages_of.items()
         if len(n) > 1
     ]

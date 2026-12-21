@@ -36,10 +36,10 @@ type _Node = tuple[Id[Page], XY]
 
 @dataclass(frozen=True)
 class References:
-    """What a reader reads of the markers: faults, each marker's node (None: on no ink), each reference's nodes, each stub's listed ports."""
+    """What a reader reads of the markers: faults, each marker's node, each reference's nodes, each stub's listed ports."""
 
     faults: tuple[_Fault, ...]
-    markers: dict[str, _Node | None]
+    markers: dict[str, _Node]
     groups: dict[object, list[_Node]]
     stubs: dict[_Node, set[str]] = field(default_factory=dict)
 
@@ -102,7 +102,7 @@ def _read_stubs(
     One text naming two far sets at one port, or a text drawn nowhere it is read, is a fault.
     """
     faults: list[_Fault] = []
-    read: dict[str, _Node | None] = {}
+    read: dict[str, _Node] = {}
     groups: dict[object, list[_Node]] = defaultdict(list)
     listed: dict[_Node, set[str]] = defaultdict(set)
     for (page, port, text), records in _lexicon(model, grouped, pages).items():

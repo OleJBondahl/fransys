@@ -9,6 +9,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LOCK = ROOT / "uv.lock"
 SOURCE = re.compile(r"fransys(?:-dev)?\?subdirectory=[^#\"]*?(?:&rev=[^#\"]*)?#([0-9a-f]{40})")
+OVERRIDE = re.compile(
+    r"^(fransys[\w-]*|electrical-symbols) @ git\+https://github\.com/OleJBondahl/fransys-dev@([0-9a-f]{40})#"
+)
+SHA_BRANCH = False
 TAG_PIN = re.compile(
     r"^fransys @ git\+https://github\.com/OleJBondahl/fransys@v\d+\.\d+\.\d+"
     r"#subdirectory=packages/fransys$"
@@ -31,10 +35,23 @@ def pin_problems(pyproject_text: str) -> list[str]:
     lines = [d for d in data["project"]["dependencies"] if d.startswith("fransys")]
     if len(lines) != 1:
         return [f"expected one fransys dependency, got {lines}"]
-    has_override = "override-dependencies" in data.get("tool", {}).get("uv", {})
+    overrides = data.get("tool", {}).get("uv", {}).get("override-dependencies")
     if not TAG_PIN.match(lines[0]):
         return [f"not a release-tag pin: {lines[0]}"]
-    return ["override-dependencies is a sha-pin leftover"] if has_override else []
+    if SHA_BRANCH and overrides:
+        return override_problems(overrides)
+    return ["override-dependencies is a sha-pin leftover"] if overrides is not None else []
+
+
+def override_problems(overrides: list[str]) -> list[str]:
+    """What is wrong with a sha-pin branch: an override off the pattern, or two shas among them."""
+    found = [OVERRIDE.match(o) for o in overrides]
+    if not all(found):
+        return [
+            f"override is not a fransys-dev sha pin: {o}" for o, m in zip(overrides, found) if not m
+        ]
+    shas = {m.group(2) for m in found if m}
+    return [f"overrides are at {len(shas)} shas: {sorted(shas)}"] if len(shas) != 1 else []
 
 
 def test_fransys_is_pinned_at_a_tag() -> None:
@@ -62,3 +79,10 @@ def test_the_check_sees_a_second_sha() -> None:
     sha = next(iter(locked_shas(text).values()))
     broken = text.replace("#" + sha, "#" + "0" * 40, 1)
     assert len(set(locked_shas(broken).values())) == 2
+
+
+def test_the_override_check_fails_on_a_second_sha() -> None:
+    one = "fransys @ git+https://github.com/OleJBondahl/fransys-dev@" + "a" * 40 + "#subdirectory=x"
+    two = one.replace("a" * 40, "b" * 40)
+    assert override_problems([one, one]) == []
+    assert override_problems([one, two])

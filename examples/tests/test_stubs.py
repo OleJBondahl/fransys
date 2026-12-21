@@ -5,11 +5,11 @@ The cabinet page that carries the wires of `-W3` writes one stub per core (layou
 the cable, an arrow, the far end and the far pin, `-W3 ← +EXT-K1:1` to `-W3 ← +EXT-K1:8`. Each
 stub ends one of the line's conductors, so each names its far pin.
 
-The check reads `pump-cabinet-v1.13.typ`, the Typst source the cabinet PDF is compiled from, in the intermediates
+The check reads `pump-cabinet-v1.14.typ`, the Typst source the cabinet PDF is compiled from, in the intermediates
 directory of the `built` fixture: the PDF compresses its page content, while the `.typ` embeds each
 layout page's SVG verbatim, so the stub text is plain text there. Pages are split at `#pagebreak()`.
-The stubs' page is found by its sheet title (the title block's `Page title` cell lists the page's
-functions, here `Incoming supply, Pump 1, Pump 2, WAGO PLC`), which must name `WAGO PLC`, not by a
+The stubs' page is found by its sheet title (the page's bookmark lists its functions, here
+`Pump 1 (cont.), Pump 2 (cont.), WAGO PLC, Incoming supply (cont.)`), which must name `WAGO PLC`, not by a
 page number, so a page added or moved before it does not break the check.
 """
 
@@ -21,8 +21,8 @@ import pytest
 
 STUB_TEXTS = tuple(f"-W3 ← +EXT-K1:{pin}" for pin in range(1, 9))
 STUB_TITLE = re.compile(
-    r'<text x=\\"175\\" y=\\"289.625\\" font-size=\\"3.4293\\"[^>]*>([^<]*\bWAGO PLC\b[^<]*)</text>'
-)  # the title block's sheet title: the page's functions, comma separated
+    r'#heading\(level: 1, outlined: false, bookmarked: true, "\d+: [^"]*\bWAGO PLC\b[^"]*"'
+)  # the page's bookmark: its functions, comma separated (the title block shows a range since main)
 PAGE_BREAK = "#pagebreak()"
 
 
@@ -51,7 +51,7 @@ def test_stubs_show_on_the_cabinet_wago_plc_page(
 ) -> None:
     """G18: the eight stubs of `-W3` from `+EXT-K1` are on the cabinet page titled `WAGO PLC`."""
     _, _, intermediates = built
-    assert_stubs_present((intermediates / "pump-cabinet-v1.13.typ").read_text(encoding="utf-8"))
+    assert_stubs_present((intermediates / "pump-cabinet-v1.14.typ").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("stub", STUB_TEXTS)
@@ -60,7 +60,7 @@ def test_stub_check_fails_when_a_stub_loses_its_far_pin(
 ) -> None:
     """Can-fail proof: the same check raises on a copy of the real text with one pin missing."""
     _, _, intermediates = built
-    real_text = (intermediates / "pump-cabinet-v1.13.typ").read_text(encoding="utf-8")
+    real_text = (intermediates / "pump-cabinet-v1.14.typ").read_text(encoding="utf-8")
     assert stub in real_text
     with pytest.raises(AssertionError):
         assert_stubs_present(real_text.replace(stub, "-W3 ← +EXT-K1"))
@@ -71,7 +71,7 @@ def test_stub_check_fails_when_the_stubs_are_not_on_the_wago_plc_page(
 ) -> None:
     """Can-fail proof: the same check raises when the sheet title is not `WAGO PLC`."""
     _, _, intermediates = built
-    real_text = (intermediates / "pump-cabinet-v1.13.typ").read_text(encoding="utf-8")
+    real_text = (intermediates / "pump-cabinet-v1.14.typ").read_text(encoding="utf-8")
     assert STUB_TITLE.search(real_text)
     with pytest.raises(AssertionError):
         assert_stubs_present(real_text.replace("WAGO PLC", "OTHER"))

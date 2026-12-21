@@ -27,10 +27,10 @@ import pytest
 Built = tuple[fr.BuildResult, Path, Path]
 
 DOCUMENTS = {
-    "pump-cabinet-v1.13.typ": {
+    "pump-cabinet-v1.14.typ": {
         "Title": "Pump cabinet",
         "Number": "SKX-PC-2",
-        "Revision": "1.13",
+        "Revision": "1.14",
         "Customer": "",
     },
     "EX-1-v1.6.typ": {
@@ -41,7 +41,7 @@ DOCUMENTS = {
     },
 }
 CABINET_ROW = (
-    'text("SKX-PC-2"), text("1.13"), text(""), text("Pump cabinet"), text("1"), box(text("-U1"))'
+    'text("SKX-PC-2"), text("1.14"), text(""), text("Pump cabinet"), text("1"), box(text("-U1"))'
 )
 
 
@@ -118,7 +118,7 @@ def test_pdf_metadata_title_is_the_document_title(built: Built, name: str) -> No
 
 def test_document_title_check_fails_on_another_title(built: Built) -> None:
     """Can-fail proof: the title read from a mutated copy differs from the expected one."""
-    real = read_typ(built[2], "pump-cabinet-v1.13.typ")
+    real = read_typ(built[2], "pump-cabinet-v1.14.typ")
     assert document_title(real) == "Pump cabinet"
     assert document_title(
         real.replace('#set document(title: "Pump cabinet"', '#set document(title: ""')
@@ -134,7 +134,7 @@ def assert_cabinet_unit_line(lines: tuple, system_typ: str) -> None:
         for line in lines
         if line.mpn == "SKX-PC-2"
     ]
-    assert found == [(None, "SKX-PC-2", "1.13", "", "Pump cabinet", 1, ("-U1",))], found
+    assert found == [(None, "SKX-PC-2", "1.14", "", "Pump cabinet", 1, ("-U1",))], found
     assert CABINET_ROW in system_typ, "the system document's BOM lacks the cabinet row"
 
 
@@ -171,10 +171,8 @@ LAYOUT_WARNINGS = {
     "SYMBOL_OVERLAP": 0,
     "JOIN_UNALIGNED": 0,
     "OVERLAP": 0,  # v0.23.13: 12 -> 0 (BY-OTHERS-UNTITLED, el-0127: the by-others frame carries no text); KI-903
-    # KI-127, designer R4800: two row groups from DOC-FED-3's outside devices; back to 0 when
-    # ALIGN-BY-PAGE-ROW lands (row ALIGN-KI-REPAIR)
-    "ALIGN_DROPPED": 2,
-    "WIRE_OVER_MARKER": 1,  # R4984: created by a 1207m..1208d landing; row PUMP-WIRE-OVER-MARKER removes it
+    "ALIGN_DROPPED": 0,  # was 2 (KI-127) on v0.23.72; 0 on main (R5806)
+    "WIRE_OVER_MARKER": 0,  # R5806: the R4984 witness is gone on main's engine
 }
 EXPECTED_WARNINGS = LAYOUT_WARNINGS
 

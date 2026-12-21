@@ -101,10 +101,10 @@ def pump(
 
 @fr.unit(
     "pump-cabinet",
-    revision=13,
+    revision=14,
     interface_version=1,
-    date="2026-12-07",
-    text="jumper -> bridge listing word, 0.23.63",
+    date="2026-12-20",
+    text="Re-release on Fransys v0.24.1; the design is unchanged",
     by="SK",
     title="Pump cabinet",
     number="SKX-PC-2",
@@ -175,9 +175,9 @@ def pump(
             "created": "SK",
         },
         {
-            "revision": 12,
+            "revision": 13,
             "date": "2026-12-07",
-            "text": "The fuse holder -F1 is one three-pole function and the -X2 24V and GND runs are declared rails (R4705, R4721).",
+            "text": "jumper -> bridge listing word, 0.23.63",
             "created": "SK",
         },
     ],
@@ -190,7 +190,7 @@ def cabinet(u):
         x1 = u.terminal_strip("X1", P.P_2002_1201, pe=P.P_2002_1207, interface=True)
         x1_l1, x1_l2, x1_l3, x1_n = (x1.run(kind, 1) for kind in ("L1", "L2", "L3", "N"))
         x1_pe = x1.run(
-            "PE", 1, rail=True
+            "PE", 1, rail=fr.PE
         )  # the cabinet's PE rail: one flagged terminal, bonded to the mounting rail by its foot
         # The three phases and the neutral start at the cabinet's own incoming terminals.
         u.ac_supply("mains", 230, x1_l1[1], x1_l2[1], x1_l3[1], n=x1_n[1])
@@ -227,8 +227,8 @@ def cabinet(u):
         # pump. GND: supply, controller system, controller field, then two per pump.
         x2 = u.terminal_strip("X2", P.P_2002_1201)
         v24, gnd = (
-            x2.run("24V", 11, rail=True, bridged=True),
-            x2.run("GND", 7, rail=True, bridged=True),
+            x2.run("24V", 11, rail=fr.L_PLUS, bridged=True),
+            x2.run("GND", 7, rail=fr.M, bridged=True),
         )
         u.dc_supply("24V", plus=v24[1], minus=gnd[1], voltage=24, names=("24V", "GND"))
         fr.series(t1.output["+"], v24[1], wire=(RD, 1.5))

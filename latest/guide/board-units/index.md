@@ -156,6 +156,20 @@ result = fr.build(d)
 assert not [f for f in fr.check(result) if f.severity is fr.Severity.ERROR]
 ```
 
+## The wrong way an agent writes it
+
+An agent puts a rack board and a relay it drives in one unit:
+
+```text title="wrong: a board beside a relay in one unit"
+rack = d.device("R1", "DEMO-PCB-IO")
+card = d.device("KE1", "DEMO-PLC-DO-2", parent=rack, position=1)
+relay = d.device("K1", "DEMO-RLY-2CO-24")
+fr.series(card.do_1["1"], relay.coil["A1"], wire=(BU, 0.5))
+return Io(rack)
+```
+
+The build reports `BOARD_SHARES_UNIT` (ERROR) naming the board. Move the board and its mounted parts into a unit of their own, and nest that unit in the one that holds the relay.
+
 ## Related
 
 - [Write a unit](../units/index.md): the boundary and the revisions.

@@ -12,7 +12,7 @@ Per region of the wiring (rails, open ends and hubs end it) the symbols form one
 
 **Applies to:** every two-ended symbol on a wire
 
-Symbols stand as one series-parallel tree per region of the wiring: a series in one column, source first; a parallel side by side, joined at both ends (its plumb and pitch: PARALLEL-FIRST-PLUMB; its shared top: ALIGN-PARALLEL). Rails, open ends and hubs end a region; a bridge gets NOT_SERIES_PARALLEL.
+Symbols stand as one series-parallel tree per region of the wiring: a series in one column, source first; a parallel side by side, joined at both ends (its plumb and pitch: PARALLEL-FIRST-PLUMB; its shared top: ALIGN-PARALLEL). Rails, open ends and hubs end a region; a non-series-parallel region gets NOT_SERIES_PARALLEL.
 
 ## PARALLEL-FIRST-PLUMB
 

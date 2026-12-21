@@ -37,7 +37,7 @@ PLC channels keep the maker's channel word when it differs, such as `relay_N`. `
 
 ## The IEC basis
 
-A name follows the IEC word where one exists. The families below are named by the words their standards use; no standard number is cited until verified (R5012 Q7).
+A name follows the IEC word where one exists. The families below are named by the words their standards use; no standard number is cited until verified.
 
 - Contactors, motor starters and control circuit devices: low-voltage switchgear and controlgear.
 - Circuit-breakers and overload relays: low-voltage switchgear and controlgear.

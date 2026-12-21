@@ -2,7 +2,7 @@
 
 Every code Fransys can emit, with severity, stage, who acts, meaning and fix, on eight pages by source.
 
-A finding's message names each thing as the drawings print it. An item reads as its designation, a port as its port designation, a wire as its ends and a tagged unit as the word unit and its tag, `unit -U1`. A unit with no tag reads as its name and revision alone, as its title block prints them. A thing with no printed text reads as its kind alone. A message never prints a `name=` key or an Id. A renamed key changes no message (decision overview-0003).
+A finding's message names each thing as the drawings print it. An item reads as its designation, a port as its port designation, a wire as its ends and a tagged unit as the word unit and its tag, `unit -U1`. A unit with no tag reads as its name and revision alone, as its title block prints them. A thing with no printed text reads as its kind alone. A message never prints a `name=` key or an Id. A renamed key changes no message (decision overview-0003). DANGLING_WIRE_END, MISSING_JUNCTION_DOT, DOT_ON_CROSSING, WIRE_OVER_TERMINAL_TIP, WIRE_NOT_ORTHOGONAL and DRAWING_SHORTS_NODES at a dotless T name their page and unit (or the top-level drawings). They also name the ports at their point, else the ports of their wire's net. OVERLAP, TEXT_HIDES_TEXT, WIRE_OVER_MARKER, OUT_OF_PAGE, WHERE_TEXT_FAR and DRAWN_READ_INCOMPLETE name their page and unit.
 
 "Who acts" is one of four. `consumer`: change your design as the fix says. `part author`: the part library's author fixes the part file as the fix says. `Fransys`: a defect in layout or an output, so send the smallest model that shows it. `note`: nothing is wrong.
 

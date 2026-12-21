@@ -16,7 +16,7 @@ auxiliary make contact.
 `fr.series(a, b, ...)` is the one spelling for a chain of connections, and `fr.parallel(...)` puts
 branches between two neighbours. The design is a plain top design: no place and no cabinet.
 
-```python
+```python title="design.py"
 # easy: motor starter
 import fransys as fr
 from fransys.colours import BK, BU
@@ -42,7 +42,7 @@ fr.series(dc.plus, s1.brk, fr.parallel(s2.make, q1.aux), f1.aux, q1.coil, dc.min
 The efficient version builds the same model. The devices come from one table of tag and part
 number, so adding a device is one more line in the table.
 
-```python
+```python title="design.py"
 # efficient: motor starter
 import fransys as fr
 from fransys.colours import BK, BU
@@ -77,7 +77,7 @@ takes its terminals in number order: each series that names the strip takes the 
 A series from the rail through a sensor's function to the strip wires its load pin `B` to that terminal. The first
 sensor added lands on terminal 1, so the sensors are added from B16 down to B1.
 
-```python
+```python title="design.py"
 # easy: sensors to a strip
 import fransys as fr
 from fransys.colours import BU
@@ -125,7 +125,7 @@ with d.group("SENS", "Sensors"):
 The efficient version is a list of sensor tags in the order the strip hands out terminals, and one
 loop.
 
-```python
+```python title="design.py"
 # efficient: sensors to a strip
 import fransys as fr
 from fransys.colours import BU
@@ -152,4 +152,4 @@ channels, and fans and valves wired through them. Read it in this order:
 2. `examples/demo-skid/skid.py`: `supply`, `starters`, `valves`, then the `skid` unit that joins them.
    `design()` adds the unit as `U1` to a cabinet.
 
-The skid has no cable. For a cable, read the motor starter above and series.md, Cables.
+The skid has no cable. For a cable, read the motor starter above and cables.md.

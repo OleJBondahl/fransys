@@ -33,7 +33,7 @@ The page kinds each preset holds, in the order of the PDF: the cover, the drawin
 | `TERMINAL_LIST` | yes | no |
 | `CONNECTOR_LIST` | yes | no |
 | `CABLE_LIST` | no | yes |
-| `BOM` | yes | yes |
+| `PARTS_LIST` | yes | yes |
 
 Every preset also takes `PageKind.PAGE_INDEX`, a "Pages" page after the notes that lists each
 drawing page with its title and its PDF page. It prints from two pages. The PDF is navigable and
@@ -105,6 +105,7 @@ Supported:
 | Numbered list | one `1. text` per line | Any number then `. `. No nesting. Printed numbered from 1, whatever you typed. |
 | Bold | `**text**` | Opens before a non-space, closes after one: `a * b * c` stays as typed. |
 | Italic | `*text*` | Same rule. |
+| Table | a header row, a `\| --- \|` row, then body rows, each line starting with a pipe | Every row has the header's cell count; bold and italic work in a cell; write `\\|` for a pipe in a cell. Columns are equal width. A table that is not so shaped gives `MARKDOWN_UNSUPPORTED` (`table`), one finding per row. |
 
 Characters such as `#`, `*`, `_`, `@`, `<` and `$` print as you type them, except `<` before a letter or `/` with a later `>` on the line, which is raw HTML.
 Any other line is a paragraph.
@@ -113,7 +114,6 @@ Not supported (each gives `MARKDOWN_UNSUPPORTED` naming the construct and the li
 
 | Construct | Message names | Write instead |
 |---|---|---|
-| Table (a line starting with a pipe) | `table` | List the values as bullets. |
 | Code fence (a line starting with three backticks) | `code fence` | Plain paragraphs. |
 | Block quote (a line starting with `>`) | `block quote` | A plain paragraph. |
 | Nested or indented list | `indented list` | A flat list. |
@@ -163,6 +163,7 @@ assert any(p.name == "demo-io-board-v1.1.pdf" for p in fr.write(board_result, Pa
 ```
 
 The PDF is named after the unit and its release, `demo-io-board-v1.1.pdf`.
+A unit placed several times gets its PDF the same way, from a build of the unit alone: the set `fr.write(result, out_dir, unit="demo-io-board")` writes for it holds lists only.
 
 What `d.add` returned names its instance, so a document can follow the instance rather than the release name:
 
@@ -182,7 +183,7 @@ A drawing set holds the items of one place. A by-others device is one authored w
 because a unit's strips feed it.
 
 A set of by-others items prints on the document for its place. Without one it prints on the system document, which
-is `fr.DocumentPreset.SYSTEM`: a system document takes no subject argument; its heading and the where-texts into it name the project title (d.project).
+is `fr.DocumentPreset.SYSTEM`: a system document takes `None` or a unit as its subject. With a unit, its block diagram and cable list show that unit's own cables. Its heading and the where-texts into it name the project title (d.project).
 Its schematic pages follow its block diagram sheets. A design with a system document and no `d.project` is refused with `SYSTEM_DOCUMENT_NO_PROJECT`.
 
 A set of your own devices outside a unit prints on the unit whose strips feed it. A set that no document prints is `UNPRINTED_SET`.
@@ -191,16 +192,13 @@ A unit's own set prints on the unit's document, else on the nearest documented u
 A unit with no document of its own gives `UNPRINTED_SET`, unless you place it with `d.add(unit, "U1", from_release=True)`: its own release then prints its interior, and the system document shows its boundary.
 `fr.release` of a unit with no document is refused with `RELEASE_UNIT_UNPRINTED`, and a placed unit with no stored release with `RELEASE_NESTED_UNRELEASED`.
 
-A by-others item at the place of an own device that a unit feeds stays on that unit's PDF (KI-990).
+A by-others item at the place of an own device that a unit feeds stays on that unit's PDF.
 
-`drawn_with=<unit>` on a by-others item, or on the root of by-others items, prints it in that unit's set instead.
-That set prints on the unit's document, else the nearest documented unit above it. Items under a root follow it, and a child sets none of its own.
-The unit needs a wire to the item, or the build reports `DRAWN_WITH_UNIT_UNWIRED`.
 A reference into the system document names the design's title.
 
 ## List pages
 
-The terminal, PLC, connector, wire-label and designation lists flow in two columns. The cable list and the BOM take the full width. A row never splits. A table that reaches a column foot continues in the next column or page under its heading with " (cont.)". A split leaves at least two rows on each side, else the table moves whole. A long token breaks only at a hyphen or a slash. The cover's revision table stands one padding above the title block.
+The terminal, PLC, connector, wire-label and designation lists flow in two columns. The cable list and the parts list take the full width. A row never splits. A table that reaches a column foot continues in the next column or page under its heading with " (cont.)". A split leaves at least two rows on each side, else the table moves whole. A long token breaks only at a hyphen or a slash. The cover's revision table stands one padding above the title block.
 
 The connector list prints one table per connector, headed by its designation and the item's description, with a row per pin: Pin, Net, Mate and Ends. The `CABINET_SCHEMATIC` preset carries it. A pin no wire inside the unit reaches is not drawn on the unit's own pages, and its row in the connector table is where it shows. A cabinet document with no connector reports an INFO `DOCUMENT_EMPTY_LIST`, as it does for terminals.
 
@@ -227,7 +225,7 @@ export with `DOCUMENT_NO_DRAWINGS`.
 ## One PDF is one drawing
 
 Each `fr.document(...)` call, and each resulting PDF, is one drawing: a cabinet schematic or a
-harness drawing, never several combined into one file. A unit follows the
+cable drawing, never several combined into one file. A unit follows the
 same rule at the unit's own level: a unit is one physical thing in one place, so its own items
 make one drawing set. **A unit's drawings take the unit as subject; an item inside a unit is not a
 drawing.** Places only split drawing sets at the top level, outside any unit.
@@ -236,9 +234,9 @@ Concretely: naming the unit's release (as `"demo-io-board"` above) draws that un
 schematic. Naming a device that sits inside a unit (`X1`, not the unit) matches no
 drawing set at all. That is because its layout belongs to the unit, not
 to the bare device. A schematic with nothing to draw adds no page and no finding while
-the document has another content page (a list with rows, a harness drawing, a block diagram).
+the document has another content page (a list with rows, a cable drawing, a block diagram).
 With none, `check` reports `DOCUMENT_NO_DRAWINGS` (an `ERROR`), and `write`
-turns any `ERROR` into `fr.BuildFailedError` with no export written. The harness and diagram messages
+turns any `ERROR` into `fr.BuildFailedError` with no export written. The cable-drawing and diagram messages
 of `DOCUMENT_NO_DRAWINGS` stay `ERROR`s whatever else the document holds.
 
 

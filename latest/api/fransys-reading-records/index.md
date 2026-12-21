@@ -6,18 +6,18 @@ The `fr` names that [Records, lookups and ratings](../../guide/reading-records/i
 
 ### CONTROL
 
-```python
+```python title="Signature"
 CONTROL: NetClass
 ```
 
 ### GENERIC
 
-```python
+```python title="Signature"
 GENERIC: NetClass
 ```
 
 ### SIGNAL
 
-```python
+```python title="Signature"
 SIGNAL: NetClass
 ```

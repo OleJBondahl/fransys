@@ -6,48 +6,48 @@ The `fr` names that [Wiring a design](../../guide/series/index.md) covers.
 
 ### AC_CONTROL
 
-```python
+```python title="Signature"
 AC_CONTROL: WiringRow
 ```
 
 ### AC_L1
 
-```python
+```python title="Signature"
 AC_L1: WiringRow
 ```
 
 ### AC_L2
 
-```python
+```python title="Signature"
 AC_L2: WiringRow
 ```
 
 ### AC_L3
 
-```python
+```python title="Signature"
 AC_L3: WiringRow
 ```
 
 ### AC_N
 
-```python
+```python title="Signature"
 AC_N: WiringRow
 ```
 
 ### DC_CONTROL
 
-```python
+```python title="Signature"
 DC_CONTROL: WiringRow
 ```
 
 ### DC_GROUND
 
-```python
+```python title="Signature"
 DC_GROUND: WiringRow
 ```
 
 ### DC_SUPPLY
 
-```python
+```python title="Signature"
 DC_SUPPLY: WiringRow
 ```

@@ -5,10 +5,10 @@ Layout draws the structure you author and invents none. This page says what layo
 ## How layout reads the model
 
 - **Function blocks.** `with d.group("P1", "Pump 1"):` groups the devices made inside it. Layout packs whole blocks onto pages, left to right, in order, and never reorders them to fill a gap. A block wider than a page is split between columns. `fr.layout.order` sets the order.
-- **Page ends.** A page holds the blocks whose widths sum to the content width, 1312 grid units on the house A3 sheet. A column's width is the room it took when placed: symbols, pin labels, link markers and the column gap. Read how many pages a build took from `fr.readability(result)` (`fill_percent` of each page), not from positions. A page ends at the first block that does not fit, or at the end of a drawing set.
+- **Page ends.** A page holds the blocks whose widths sum to the content width, 1312 grid units on the house A3 sheet. A column's width is the room it took when placed: symbols, pin labels, link markers and the column gap. Read how many pages a build took from `fr.readability(result)` (`fill_percent` of each page), not from positions. A page ends at the first block that does not fit, at the first block of a group given `fr.layout.break_before`, or at the end of a drawing set.
 - **Current paths.** Layout finds a current path where each net between two devices holds exactly two poles. A pole is the pair of pins a symbol passes current through, such as a coil or one contact. The path stands as one column, top to bottom, with straight wires. A net of three or more poles ends a path.
 - **How to author a path.** Author each path with `fr.series`. `fr.series(a, b, c, wire=...)` wires every hop pole to pole, so its elements form a path.
-- **Block edges end a path.** A path never crosses from one group block into the next. When the two blocks land on different pages, the wire between them is cut into a marker pair. Keep each circuit inside one block. A device with two or more functions can split across blocks, a coil here and a contact there. A function of such a device, written in another block's `fr.series`, draws in that block, and its coil's contact table names that page.
+- **Block edges end a path.** A path never crosses from one group block into the next. When the two blocks land on different pages, the wire between them is cut into a marker pair. Keep each circuit inside one block. A device with two or more functions can split across blocks, a coil here and a contact there. A function of such a device, written in another block's `fr.series`, draws in that block.
 - **Tall paths.** A path taller than the page continues at the top of the next column, on the same sheet while there is room, then on the next sheet. The wire across each cut becomes a marker pair. The path keeps its order, and nothing runs off the page.
 - **Coils on PLC channels.** A coil that a PLC channel drives stands under that channel's pin, always, whatever the row spacing. A column too tall for the page continues as tall paths do.
 - **Box pins in marking order.** A box prints its pins in marking order, whatever order its wired partners stand in, and the columns hung under it follow those pins.
@@ -88,16 +88,11 @@ fed, _ = draw(relays)
 
 ## A checklist for a readable cabinet
 
-The pump-station example in the examples repository has this shape.
+Write the circuits with the method in `engineer.md` first. Layout stands a path's elements in series order, with the first terminal on top and the last at the bottom.
 
-1. One unit per cabinet, and one group block per circuit: incoming supply, control supply, PLC, one block per motor starter.
-2. Keep every device of a circuit inside its block, so no path crosses a block edge. Put each series in the block of the circuit it belongs to. If the page that results reads badly, report it; a block chosen to shape the page hides a layout defect.
-3. Declare each supply where it starts: `d.ac_supply` on the incoming terminals, `d.dc_supply` on the 24 V strip.
-4. Distribute through terminal strips with named, bridged runs, and give each consumer its own terminal.
-5. Wire each circuit as a path, source first: supply, protection, switching, load. Layout stands the bands in that order, with the first terminal on top and the last at the bottom.
-6. Set `hide_unused_pins=True` to leave unwired pins of box-drawn devices off the drawings. The lists keep them.
-7. A terminal that only the parent wires is left off the unit's own pages; its table lists it.
-8. Build, then read `fr.check(result)`. The last part of this page lists the findings that point at a missing item above.
+1. Set `hide_unused_pins=True` to leave unwired pins of box-drawn devices off the drawings. The lists keep them, and a function with no conductor still warns FUNCTION_NOT_WIRED unless it is declared `unused=`: the option hides, it never silences.
+2. A terminal that only the parent wires is left off the unit's own pages; its table lists it.
+3. Build, then read `fr.check(result)`. `findings-render.md` lists the layout findings and their fixes.
 
 Take each consumer's terminal inside the consumer's own block, since a terminal joins the block it is first taken in. A terminal shared by blocks adds no marker.
 
@@ -122,11 +117,13 @@ for hide in (False, True):
 
 ## Which hint to use
 
-Each hint advises the layout and invents nothing. Every name below is a method of `d.layout`.
+Each hint advises the layout and invents nothing. Every name below is in `fr.layout`.
 
 | You want | Tool | What it does to the drawing |
 | --- | --- | --- |
 | This order | `fr.layout.order(g1, g2)` | Moves `g2` after `g1`. The other groups keep their places. |
+| A new page | `fr.layout.break_before(g)` | Starts a page at `g`. The layout places the rest. See [Tweak a drawing](../tweak-a-drawing/index.md). |
+| A group in one row | `fr.layout.keep_together(g1, g2)` | Keeps each group in one row of a page when one row holds it. See [Tweak a drawing](../tweak-a-drawing/index.md). |
 
 `fr.series` is a wiring call, not a layout hint, so it has no row.
 
@@ -153,8 +150,9 @@ def drawn(body):
     d.add(cabinet, "U1")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=Path("cover.md"))
     result = fr.build(d, doc)
+    names = {f"{i.kind}:{i.value}": fr.derive.item_designation(result.model, i) for i in fr.derive.items(result.model)}
     pages = [
-        [f"F{d.rpartition('-K')[2]}" for row in page.rows for d in fr.derive.drawn_designations(result.model, row.devices) if "-K" in d]
+        [f"F{names[x].rpartition('-K')[2]}" for row in page.rows for x in row.devices if "-K" in names[x]]
         for page in result.drawings.values()
     ]
     return pages, [f.code for f in fr.check(result)]
@@ -176,6 +174,8 @@ def blocks(c, hint=None, count=3):
 assert drawn(blocks)[0] == [["F1", "F2", "F3"]]
 ordered, _ = drawn(lambda c: blocks(c, lambda hints, g: hints.order(g["F3"], g["F1"])))
 assert ordered == [["F2", "F3", "F1"]]
+broken, _ = drawn(lambda c: blocks(c, lambda hints, g: hints.break_before(g["F2"])))
+assert broken == [["F1"], ["F2", "F3"]]
 ```
 
 ## What overrides what

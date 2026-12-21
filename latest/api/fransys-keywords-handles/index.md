@@ -6,7 +6,7 @@ The `fr` names that [Handle methods and layout hints](../../guide/keywords-handl
 
 ### AuthorError
 
-```python
+```python title="Signature"
 class AuthorError
 ```
 
@@ -14,7 +14,7 @@ A design mistake, caught at the call or, for a layout hint, at build.
 
 ### Layout
 
-```python
+```python title="Signature"
 class Layout
 ```
 
@@ -22,10 +22,10 @@ The drawing hints of one design, each written through the engine.
 
 Does not draw or place anything itself: every hint only advises the layout engine.
 
-### Pin
+### Terminal
 
-```python
-class Pin
+```python title="Signature"
+class Terminal
 ```
 
 One port of one `Fn`, reached by its marking or role.
@@ -37,10 +37,21 @@ Attributes:
     boundary: Which side of the unit boundary this port is on (`INTERNAL`/`EXTERNAL`).
     pin_role: The pin role the part states, `None` if none.
 
+### TerminalStrip
+
+```python title="Signature"
+class TerminalStrip
+```
+
+One strip: `X1[3]` is its terminal 3, made on first use and the same handle after.
+
+A terminal joins the group block it is first taken in, else the strip's own group.
+Does not pick a terminal for `X1[3]`: a number is explicit; `take` picks the next free ones.
+
 ## Constants
 
 ### DI
 
-```python
+```python title="Signature"
 DI: Signal
 ```

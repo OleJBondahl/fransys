@@ -6,7 +6,7 @@ The `fr` names that [Find the call for a task](../../guide/index.md) covers.
 
 ### Severity
 
-```python
+```python title="Signature"
 class Severity
 ```
 
@@ -22,7 +22,7 @@ Attributes:
 
 ### UnitDef
 
-```python
+```python title="Signature"
 class UnitDef
 ```
 
@@ -34,12 +34,12 @@ Does not run the function; `d.add` builds the child and calls it.
 
 ### derive
 
-```python
+```python title="Signature"
 derive: submodule
 ```
 
 ### elecdef
 
-```python
+```python title="Signature"
 elecdef: submodule
 ```

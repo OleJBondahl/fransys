@@ -6,7 +6,7 @@ The `fr` names that [Names and types](../../guide/keywords/index.md) covers.
 
 ### AcSupply
 
-```python
+```python title="Signature"
 class AcSupply
 ```
 
@@ -16,7 +16,7 @@ Does not hold a voltage of its own: each rail's potential carries the declared v
 
 ### Cable
 
-```python
+```python title="Signature"
 class Cable
 ```
 
@@ -26,7 +26,7 @@ Does not guess a core: a doubled or missing colour raises and lists the candidat
 
 ### DcSupply
 
-```python
+```python title="Signature"
 class DcSupply
 ```
 
@@ -37,7 +37,7 @@ Does not have a `mid` rail unless the source has an M conductor.
 
 ### Fn
 
-```python
+```python title="Signature"
 class Fn
 ```
 
@@ -49,7 +49,7 @@ Does not accept a guessed name: an unknown pin raises and lists the pins it has.
 
 ### SupplyRail
 
-```python
+```python title="Signature"
 class SupplyRail
 ```
 
@@ -59,7 +59,7 @@ Does not wire itself: it stands in a `series` as a one-conductor element.
 
 ### Throw
 
-```python
+```python title="Signature"
 class Throw
 ```
 
@@ -72,7 +72,7 @@ Does not wire by itself: it stands in a `fr.series` call.
 
 ### TypedDevice
 
-```python
+```python title="Signature"
 class TypedDevice
 ```
 
@@ -85,7 +85,7 @@ Does not add behaviour: its subclass only declares functions and pins.
 
 ### TypedFn
 
-```python
+```python title="Signature"
 class TypedFn
 ```
 
@@ -97,12 +97,12 @@ Does not add behaviour: its subclass only declares pins for the type checker.
 
 ### AI
 
-```python
+```python title="Signature"
 AI: Signal
 ```
 
 ### AO
 
-```python
+```python title="Signature"
 AO: Signal
 ```

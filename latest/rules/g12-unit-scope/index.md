@@ -12,13 +12,13 @@ Each drawing set is printed by exactly one document; nested units are boundary-o
 
 **Applies to:** every document, page, list
 
-One unit per document; nested units black boxes; nothing above; stubs at the boundary; system copies fill; by others dashed on system and top-level pages only, never on a nested unit's pages; own identity. Each drawing set is printed by exactly one document: a unit's set by the nearest enclosing unit with a document (a nested unit with its own document only there, as a boundary in its parent), a top-level set by the document of its own place (the design root counts as a unit; no climb through places), else by the documented unit whose strips feed one of its own items; the feed never lands on or passes an item by others, else, for a top-level set only, by the system document; a unit set never prints on the system document. A set in a documented unit never also takes a place document. A set no document covers is an UNPRINTED_SET error. A terminal reached from other sets its own document prints is drawn in each; a conductor into another document stays a stub. A by-others item that names a unit with drawn_with prints in that unit's set.
+One unit per document; nested units black boxes; nothing above; stubs at the boundary; system copies fill; by others dashed on system and top-level pages only, never on a nested unit's pages; own identity. Each drawing set is printed by exactly one document: a unit's set by the nearest enclosing unit with a document (a nested unit with its own document only there, as a boundary in its parent), a top-level set by the document of its own place (the design root counts as a unit; no climb through places), else by the documented unit whose strips feed one of its own items; the feed never lands on or passes an item by others, else, for a top-level set only, by the system document; a unit set never prints on the system document. A set in a documented unit never also takes a place document. A set no document covers is an UNPRINTED_SET error. A terminal reached from other sets its own document prints is drawn in each; a conductor into another document stays a stub.
 
 ## UNIT-OUTLINE
 
 **Applies to:** a nested unit drawn on its parent unit's page (nested only; a place or top-level page gets no frame of a unit), and an external root (by others) drawn on a page with no unit above it, which is a unit outline of that root
 
-A unit drawn on a page that is not the page's unit stands inside a dash-dot frame with its title at the top left: its instance designation, then its label and revision (`-U1 demo-board rev 1`). An external root (by others) stands in the same frame drawn dashed with no title by default (a consumer corner text is planned), one frame per outermost root; every unit run is labelled; a by-others run carries no label by default; its symbols are framed on a page with no unit above it, never on a nested unit's own page. The frame holds only that unit's devices. Wires cross it: a member's wire and stub marker may cross its unit's frame line; a non-member never sits inside it. No symbol, text or marker touches its line. A unit drawn in parts on one row draws one frame per run of members, each labelled.
+A unit drawn on a page that is not the page's unit stands inside a dash-dot frame with its title at the top left: its instance designation, then its label and revision (`-U1 demo-board rev 1`). An external root (by others) stands in the same frame drawn dashed with no title by default (a consumer corner text is planned), one frame per outermost root; every unit run is labelled; a by-others run carries no label by default; its symbols are framed on a page with no unit above it, never on a nested unit's own page. The frame holds only that unit's devices. Wires cross it: a member's wire and stub marker may cross its unit's frame line; a non-member never sits inside it. No symbol, text or marker touches its line. A unit drawn in parts on one row draws one frame per run of members, The label keeps its title's whole width, so no symbol, text or marker sits under the title and the frame is at least as wide as it. A unit's members stand in one row of a page when one row holds them; else it draws one frame per row, never two that overlap, and OUTLINE_SPLIT names the fix.
 
 ## UNIT-BOUNDARY-PINS
 
@@ -49,12 +49,6 @@ Two documents may draw one fact differently (a unit's rail as a power symbol on 
 **Applies to:** every unit page, every cable drawing
 
 hide_unused_pins is read on a unit's own pages through the unit's profile: a spare function of a unit whose profile hides it is left off that unit's drawings, and a parent's profile never reaches a unit's functions.
-
-## SAME-PAGE-BLACK-BOX-WIRE
-
-**Applies to:** every black-box unit on the page of a device it is wired to
-
-A unit's black box and a device on the same page are joined by a drawn wire; arrows and stubs only for an end on another page.
 
 ## CORES-CSV-UNIT-CABLES
 

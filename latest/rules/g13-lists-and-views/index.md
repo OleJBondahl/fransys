@@ -62,6 +62,18 @@ The pages an item is on are written per drawing set: a set replaces its own memb
 
 One keyword with one spelling; the drawing reads the fact; parts as sold; a finding names the hint.
 
+## PAGE-BREAK-HINT
+
+**Applies to:** every group named by fr.layout.break_before
+
+An authored page break starts a page at the group's first block; the cut places the rest.
+
+## KEEP-TOGETHER-HINT
+
+**Applies to:** every group named by fr.layout.keep_together
+
+An authored keep-together hint keeps the group's blocks in one row of one page when one row holds them; a group no page holds whole gives KEEP_TOGETHER_SPLIT naming the fix.
+
 ## SETTINGS
 
 **Applies to:** every size, gap and weight the layout core reads
@@ -84,7 +96,7 @@ A store carries SCHEMA_VERSION; a change to a stored record kind or field bumps 
 
 **Applies to:** every cable drawing
 
-C1: a colour is written only when the model holds one for the core or wire; none is invented. D2: the word "shielded" in the cable heading when the part says so; no shield geometry. G2: by-others shows on the external end's box (dashed, marked) and on the cable box if the cable is. H2: a blank end is bare wire ends with short stubs and no text, only where the end is blank (a nested unit document). I1: a wire label stands in the core row only, when set, with no separator. J1: one drawing per harness, the cables' solid boxes inside one dashed harness box; a lone-cable harness is a plain cable.
+C1: a colour is written only when the model holds one for the core or wire; none is invented. D2: the word "shielded" in the cable heading when the part says so; no shield geometry. G2: by-others shows on the external end's box (dashed, marked) and on the cable box if the cable is. H2: a blank end is bare wire ends with short stubs and no text, only where the end is blank (a nested unit document). I1: a wire label stands in the core row only, when set, with no separator. J1: one drawing per harness, the cables' solid boxes inside one dashed harness box.
 
 ## PLC-LIST-WIRING
 
@@ -126,10 +138,22 @@ A BOM line's designations cell prints a terminal strip by its own designation, o
 
 **Applies to:** terminals.csv, the PDF terminal table, every reader of `TerminalRow`
 
-A terminal row states the terminal's designation, group and index; on each side (internal, external) only the conductors landed on it and their far ends, in far-end order, open cores after; a bridge to a neighbouring terminal is no side entry and stands in `bridged_run` only, numbered per strip from 1 in row order; an unused terminal has empty sides. Every output prints the row as given.
+A terminal row states the terminal's designation, group and index; on each side (internal, external) only the conductors landed on it and their far ends, in far-end order, open cores after; a bridge to a neighbouring terminal is no side entry and stands in `bridged_run` only, numbered per strip from 1 in row order; an unused terminal has empty sides; `feed_through` is true when a conductive link joins the two sides. Every output prints the row as given.
 
 ## DIAGRAM-CLEAR
 
 **Applies to:** every block diagram and system overview view
 
 On a block diagram or an overview view no two boxes, tabs or texts overlap; each line ends on its box or tab, crosses no other box, shares no track and passes through no label; a view the placer cannot fit is an ERROR, as G06 and G10, on a view.
+
+## UNIT-DESIGN-SET
+
+**Applies to:** every unit written by release name and placed several times
+
+A unit written by release name and placed several times is written as the unit design: lists only, with no cell naming a thing outside the unit and no document file; its PDF is the build of the unit alone; a release by that name is refused.
+
+## NOTES-MARKDOWN
+
+**Applies to:** every pipe table in a document's cover or notes text
+
+A header row, a `---` separator row and body rows of the header's cell count is drawn as a table of equal-width columns by the list tables' builder (`_tables.table_source`), its cells in bold and italic runs; a block that is not so shaped, or whose rows hold an unsupported inline construct, stays MARKDOWN_UNSUPPORTED, one finding per row.

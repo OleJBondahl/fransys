@@ -21,6 +21,21 @@ A PLC module part may state `catalogue_description = "2-channel analog input; Fo
 
 A part may state `value = "10k"` in `[part]` (text, default empty): a resistor's resistance or a capacitor's capacitance. A symbol of that part prints it as the second line of its tag, under the designation (`-R1` over `10k`). A number is refused with `FIELD_TYPE`; write it in quotes.
 
+## A part with no MPN
+
+A part may leave out `mpn` and `manufacturer` in `[part]`: give both or neither, never one. An empty string is refused; omit the key. The part is then found by its library and file name: `d.device("X1", ("<library name>", "<file name without .toml>"))`, or by the generated class, which carries `key` in place of `mpn`. Its class name is the file name. The BOM and every list print an empty MPN cell. `mpn_text` is the one function that prints a missing MPN as an empty string.
+
+## A supplier's own part number
+
+A part may carry one `[[supply]]` table per supplier it is sold by: `supplier` and `supplier_part_number` are required, `note` is optional text. A supplier appears once in a part: a second table of the same `supplier` is the lint error `SUPPLY_DUPLICATE`. The BOM prints the number when a project names the supplier and lists the column (see [Settings](../settings/index.md)).
+
+```toml title="part.toml"
+[[supply]]
+supplier = "Demo Supply"
+supplier_part_number = "DS-0001"
+note = "Stocked"
+```
+
 ## A contact a person or a machine operates
 
 A push button, an emergency stop, a selector or a limit switch states what operates its
@@ -58,6 +73,16 @@ links = [{ a = "B1", b = "B2", kind = "switched" }, { a = "B1", b = "B3", kind =
 ```
 
 A throw with a `break` role beside the common draws the change-over symbol instead.
+
+## Two functions of one part joined by a conductor
+
+Two functions of one part can share a conductor, such as a two-pole connector and its terminal strip in one housing. The part states the join once as a top-level `links`, before the first table. Each end is `<function>.<port>`, so a function name holds no ".". The kind is `conductive` only. A `switched` path is a contact inside one function, so it stays in that function's `links`.
+
+```toml title="part.toml"
+links = [{ a = "one.2", b = "two.3", kind = "conductive" }]
+```
+
+The two ports then sit on one net. Each port name is unique across the part, as for any port.
 
 ## A transformer drawn as a box
 
@@ -137,6 +162,7 @@ holder is one: the link prints `F1` and has no number or row. An authored tag ma
 
 An untagged device with `parent=` and `unused=True` is an accessory whatever its part holds, a function or a footprint.
 It prints its holder's designation and has no row or netlist line, and draws nothing. One BOM line counts the part's tagged and accessory uses.
+An accessory takes no connection: `fr.earth` on its pins is refused with `UNUSED_POINT_WIRED`. To earth a frame, declare it without `unused=True`, so it is a device with its own designation, and earth its pins.
 
 ```python title="design.py"
 import fransys as fr
@@ -166,17 +192,6 @@ d.device(None, "DEMO-BRIDGE-BAR-3P", name="f1_bar_b", parent=f1)
 ## A cable part whose cross-section is not known
 
 A `[cable_product]` table states `cross_section_mm2` as a quoted number, `"1.5"`. A fitted cable with no known cross-section in any source states the literal `"unknown"`: `cross_section_mm2 = "unknown"`. The cable list prints the word `unknown` (a `[words]` entry) in the cross_section cell,. Add the number from the datasheet when it is known. A missing `cross_section_mm2` key stays `FIELD_MISSING`.
-
-## How many conductors a terminal point takes
-
-A terminal part states the conductors each point takes in a `[connection]` table, `conductors_per_clamp = 2`. An unstated count is 1 for a terminal and 2 for a device pin.
-
-Bridges do not count. A build does not check the count yet: a design-rule check will (FUTURE).
-
-```toml title="part.toml"
-[connection]
-conductors_per_clamp = 2
-```
 
 ## A PE terminal part states that it is one
 
@@ -213,7 +228,7 @@ name = "A1"
 connector = "j3.1"
 ```
 
-This port prints as pin `1` of connector `j3`, for example `-U2-J3:1`. The pin is one of the connector's `poles`. One port names it. A header pin does not also `joins` the port. `PORT_PIN_NOT_ON_CONNECTOR`, `PORT_PIN_TAKEN` and `PORT_CONNECTOR_AND_JOIN` (ERROR) refuse the rest. `connector` closes no net; `joins` does.
+This port prints as pin `1` of connector `j3`, for example `-U2-J3:1`. The pin is one of the connector's `poles`. One port names it. A header pin does not also `joins` the port. `TERMINAL_NOT_ON_CONNECTOR`, `CONNECTOR_TERMINAL_TAKEN` and `TERMINAL_CONNECTOR_AND_JOIN` (ERROR) refuse the rest. `connector` closes no net; `joins` does.
 
 ## One side of the box for every pin
 

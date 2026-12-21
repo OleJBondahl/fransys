@@ -6,7 +6,7 @@ The `fr` names that [Settings](../../guide/settings/index.md) covers.
 
 ### settings
 
-```python
+```python title="Signature"
 def settings(path: str | Path | None=None, *, paper: Mapping[PageKind, str] | None=None) -> Settings
 ```
 
@@ -27,7 +27,7 @@ Raises:
 
 ### BuildResult
 
-```python
+```python title="Signature"
 class BuildResult
 ```
 
@@ -40,7 +40,7 @@ annotate with it. The seal binds the very model and findings `fr.build` made, so
 
 ### FransysError
 
-```python
+```python title="Signature"
 class FransysError
 ```
 
@@ -48,7 +48,7 @@ A bad argument to a facade call: a wrong type (`TypeError`) or a bad value (`Val
 
 ### PageKind
 
-```python
+```python title="Signature"
 class PageKind
 ```
 
@@ -60,7 +60,7 @@ order, so no project specifies one. The set is closed.
 
 ### Settings
 
-```python
+```python title="Signature"
 class Settings
 ```
 
@@ -75,7 +75,7 @@ type than ours. `table(name)` gives any merged table of our TOML files; `table_n
 
 ### SettingsError
 
-```python
+```python title="Signature"
 class SettingsError
 ```
 
@@ -85,6 +85,6 @@ A settings file or `paper=` is wrong; the message names the file, the key and th
 
 ### layout
 
-```python
+```python title="Signature"
 layout: _LayoutVerbs
 ```

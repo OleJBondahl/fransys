@@ -6,7 +6,7 @@ The `fr` names that [Release and verify a frozen baseline](../../guide/release-b
 
 ### Release
 
-```python
+```python title="Signature"
 class Release
 ```
 

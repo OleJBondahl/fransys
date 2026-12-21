@@ -65,7 +65,7 @@ assert all(page.wire_crossings >= 0 for page in report.pages)
 
 `result.drawings` holds one `Drawing` for each page. A Drawing is in layout units, and a finding prints G, so divide a Drawing value by 8 for G. An A3 page is `area.w` 1312 wide, and every row, symbol, wire and text value reads in that unit. Its `rows` are the placed rows that hold devices, top to bottom. A row has four fields.
 
-- `devices`: the ids of its items as text, each item once. `fr.derive.drawn_designations(result.model, row.devices)` gives their designations.
+- `devices`: the ids of its items as text, each item once.
 - `height` and `width`: its size in the Drawing unit. The width is what the row needs packed left, the figure `WIDER_THAN_PAGE` tests. The symbols stand justified inside the page, so it can be less than their span.
 - `term`: what set its height. It is `"body"` (a cell), `"box"`, `"marker_room"` (a marker hung at a cell), `"stub"` (a trunk's room) or `"annex"` (a label).
 
@@ -105,7 +105,8 @@ page = next(iter(result.drawings.values()))
 widest = max(page.rows, key=lambda r: r.width)
 assert widest.width > 0
 assert widest.term in ("body", "box", "marker_room", "stub", "annex")
-assert {"U1-K1", "U1-H1"} <= set(fr.derive.drawn_designations(result.model, widest.devices))
+names = {f"{i.kind}:{i.value}": fr.derive.item_designation(result.model, i) for i in fr.derive.items(result.model)}
+assert {"U1-K1", "U1-H1"} <= {names[x] for x in widest.devices}
 ```
 
 ## Related

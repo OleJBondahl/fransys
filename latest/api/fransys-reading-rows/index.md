@@ -6,6 +6,6 @@ The `fr` names that [Rows, columns and printed texts](../../guide/reading-rows/i
 
 ### DO
 
-```python
+```python title="Signature"
 DO: Signal
 ```

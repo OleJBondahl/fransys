@@ -11,7 +11,7 @@ A sub-table of the `[[function]]` entry it describes (P1). The `connector` facet
 each one under its own `[[function]]` entry, never in one top-level table. Maps to the model's
 `connector` facet.
 
-```toml
+```toml title="parts/<name>.toml"
 [[function]]
 name = "x1"
 kind = "connector"
@@ -33,7 +33,7 @@ gender = "male"
 | `mates` | list of strings | Optional. The MPNs of the parts this connector mates with, e.g. `["DEMO-HSG-4M"]`. Data only: no check reads it yet (parts-0016) |
 
 Port names are unique within a function. Two functions of one part may share a port name unless
-they would print one designation (`PORT_NAME_SHARED`, parts-0005). A labelled connector function
+they would print one designation (`TERMINAL_NAME_SHARED`, parts-0005). A labelled connector function
 (its `marking`, else its name; `marking = ""` is no label) prints `-<label>` behind the item's
 designation only when the part has two or more labelled connector functions. So `X1:1` and
 `X2:1` differ, and so do a clamp group's `1` and `X1:1`. A clamp group and a lone labelled
@@ -45,18 +45,18 @@ connector sharing `1` collide. The lint and the build ask the same segment rule
 
 A port of a connector function may carry `joins = "<function>.<port>"`. It names a port of another function of the same part (parts-0017).
 
-```toml
+```toml title="parts/<name>.toml"
 { name = "1", role = "generic", symbol_port = "in", joins = "k1.A1" }
 ```
 
 The header ports are named by position, `"1"` to `"n"`, and the printed pin text goes in `marking`. The join is stored once, on the header port's template. It is a connection with no conductor: net closure puts both ports on one net.
 
 Three lints, all `ERROR`:
-- `JOIN_PORT_UNKNOWN`: the target is no port of the part, or the value is malformed.
+- `JOIN_TERMINAL_UNKNOWN`: the target is no port of the part, or the value is malformed.
 - `JOIN_INTO_CONNECTOR`: the target is a port of a connector function.
-- `JOIN_PORT_TWICE`: one function port is joined by two header pins.
+- `JOIN_TERMINAL_TWICE`: one function port is joined by two header pins.
 
-A header position that repeats another function's port name is `PORT_NAME_SHARED`.
+A header position that repeats another function's port name is `TERMINAL_NAME_SHARED`.
 
 ### A contact part
 

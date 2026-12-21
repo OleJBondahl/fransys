@@ -25,7 +25,7 @@ Refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
 | keyword | default | effect | example |
 |---|---|---|---|
 | [`wire`](../series/index.md#colour-by-what-a-wire-carries) | `None` | The wire of every pole: a size, a table of rows that replaces only those rows, one `(colour, size)`, or a tuple of them in pole order; `fr.BUSBAR` joins by a link and makes no wire. `None` uses the rows' defaults; a row with no size is `WIRE_ROW_UNRESOLVED`. A series through a cable whose part has a core table needs no `wire=`. | `fr.series(dc.plus, k1.aux, h1.lamp, dc.minus, wire=(BU, 0.75))`; `fr.series(x1[1:4], q1.element, wire=((BN, 1.5), (BK, 1.5), (GY, 1.5)))` |
-| [`net`](../series/index.md#wire-along-a-current-path) | `None` | The name of the net the wired pins belong to. Every series in one scope that names it adds its pins to that one net; two scopes that each name it have two nets. `None` leaves the net unnamed. | `fr.series(a, b, wire=(BU, 0.5), net="SDA")` |
+| [`node`](../series/index.md#wire-along-a-current-path) | `None` | The name of the net the wired pins belong to. Every series in one scope that names it adds its pins to that one net; two scopes that each name it have two nets. `None` leaves the net unnamed. | `fr.series(a, b, wire=(BU, 0.5), node="SDA")` |
 
 ## `fr.pair`
 
@@ -41,4 +41,4 @@ Example: `fr.pair(x8[1:3], w3, b1.sig)`.
 
 ## `fr.parallel`
 
-`fr.parallel(*members)` takes the members to group, so a series puts each between the previous load and the next line. It connects nothing alone. A series wires it as a loop: the feed to the first member, then member to member, in the order you list them; designation order follows. Example: `fr.series(dc.plus, fr.parallel(h1.lamp, h2.lamp), dc.minus)`.
+`fr.parallel(*members)` takes the members to group, so a series puts each between the previous load and the next line. It connects nothing alone. A series wires it as a loop: the feed to the first member, then member to member, in the order you list them. Example: `fr.series(dc.plus, fr.parallel(h1.lamp, h2.lamp), dc.minus)`.

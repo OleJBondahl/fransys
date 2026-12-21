@@ -32,23 +32,23 @@ One switching path is one function with N poles. Functions moved together (the a
 
 A position (limit) switch draws a dashed line from the moving contact ending in a small circle (a roller), with no triangle or solid lever. The e-stop is the full symbol: mushroom head on the left, positive-opening mark and latching mark. An overload relay's main path draws one thermal-overload box per pole, no breaker-style crosses; only 95-96 opens. A motor uses the library symbol motor-3ph-pe on both engines.
 
-## CHANGEOVER-COMMON-TOP
+## M1
 
-**Applies to:** every changeover contact
+**Applies to:** every changeover contact and every contact whose common closes to two make throws
 
-A changeover stands with its common (11) on top and 12 and 14 below, like 13-14 and 95-96; the fix is in the symbol data, and the turned-pole rule still flips a contact fed from the other side.
-
-## COMMON-TWO-MAKE
-
-**Applies to:** every contact_changeover function whose common closes to two make throws (a valve actuator's end switches)
-
-A common with two make throws draws as the two-make contact: the common on top, the first make straight below it as `no`, the second 2 M to its right as `no2`, in the natural order of the throws' markings; the common is one pin and one pole; a changeover keeps `nc` and `no`.
+A contact with a common stands with the common (11) on top and its throws below, like 13-14 and 95-96; a common with two make throws draws as the two-make contact, the first make straight below the common as `no`, the second 2 M to its right as `no2`, in the natural order of the throws' markings; a changeover keeps `nc` and `no`; the fix is in the symbol data.
 
 ## PCB-SYMBOLS
 
 **Applies to:** every part whose symbol is an LED, inductor, Zener diode, NPN or PNP transistor, N or P MOSFET, crystal, polarized capacitor or op-amp
 
 Each of these ten is its own electrical_symbols symbol in IEC style (a tag slot, the pins as marked ports, no rating field), reached by a part's `symbol = "<slug>"`; the drawn shape is the library file's
+
+## THERMISTOR-SYMBOL
+
+**Applies to:** every part whose symbol is a thermistor (NTC, PTC or Pt100)
+
+It is the one electrical_symbols symbol `thermistor` (the resistor body with the temperature mark, a tag slot with a value line); a part binds `symbol = "thermistor"` and states the variant as its value
 
 ## TRANSFORMER-BOX-NAMES
 

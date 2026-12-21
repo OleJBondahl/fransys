@@ -2,43 +2,11 @@
 
 The `fr.derive` names that [Records, lookups and ratings](../../guide/reading-records/index.md) covers.
 
-## Functions
-
-### conductors
-
-```python
-def conductors(model: HasTables) -> frozendict[Id[Conductor], Conductor]
-```
-
-Return every `Conductor` in `model`, by id.
-
-Args:
-    model: The model to read.
-
-Returns:
-    Every `Conductor` in `model`, keyed by id; the model's own table, so nothing is
-    copied. Empty when the model holds none.
-
-### nets
-
-```python
-def nets(model: HasTables) -> frozendict[Id[Net], Net]
-```
-
-Return every `Net` in `model`, by id.
-
-Args:
-    model: The model to read.
-
-Returns:
-    Every `Net` in `model`, keyed by id; the model's own table, so nothing is
-    copied. Empty when the model holds none.
-
 ## Classes
 
 ### Operating
 
-```python
+```python title="Signature"
 class Operating
 ```
 

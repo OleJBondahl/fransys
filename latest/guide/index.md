@@ -25,24 +25,11 @@ Types, constants, colours and exceptions have no tier.
 
 ## Which call first
 
-Write a design with the core calls below. They pair poles, take the next free terminal or core,
-and give layout the structure it draws. The detail calls in the table are for their cases only
-(detail.md).
-
-1. A cabinet or a board is a unit: `@fr.unit`, then `d.add` (units.md).
-2. Name places with `d.location`. Put each circuit in its own block, `with d.group(tag, text):`.
-3. Declare every supply with `d.dc_supply` or `d.ac_supply`. Start and end each path on its rails.
-4. Write each current path as one `fr.series(...)`, source first. Devices, functions, rails, strips,
-   runs and cables are its elements.
-5. A branch between two neighbours is a `fr.parallel(...)` element. A branch across several
-   elements is a second series, from the split to the join.
-6. Pass a strip, a run or a cable to the series. It takes the next free terminal or core, on the
-   right side.
-7. Bridge with `bridged=` on the strip or the run. Request a PLC signal on its function,
-   `K1.coil.plc(fr.DO, name)`, and pass the PLC module whole to the series: it takes its lowest
-   free channel (plc-channels.md, how channels are numbered).
-8. A circuit that repeats is a Python function around these calls, fed by a table (examples.md).
-9. Add `d.layout.*` advice last, only where the structure leaves the drawing a choice.
+Write a design with the core calls in the task table below. They pair poles, take the next free
+terminal or core, and give layout the structure it draws. The order to write them in is the
+engineer's method, in `engineer.md`; check the result against `selfcheck.md`. Add `d.layout.*`
+advice last, only where the structure leaves the drawing a choice. The detail calls are for their
+cases only (detail.md):
 
 | detail call | only for |
 |---|---|
@@ -68,30 +55,30 @@ from `fransys.colours`.
 | name a place | `hold = d.location("HOLD", text)`, then `location=hold` | authoring.md, name a place |
 | name a group block | `with d.group("M1", text):` | authoring.md, name a group block |
 | add a device | `d.device("Q1", P.X, location=, parent=, mounted_on=)` | authoring.md, add a device |
-| a device outside the cabinet, with named pins only | `d.device("Q8", None, external=True, pins=("L1", "L2"))` | detail.md, Equipment others supply |
+| a device outside the cabinet, with named pins only | `d.device("Q8", None, external=True, terminals=("L1", "L2"))` | detail.md, Equipment others supply |
 | read a function or pin | `Q1.coil`, `Q1["A1"]`, `Q1[2]` | authoring.md, read a function or pin |
-| add a terminal strip, take a terminal | `d.terminal_strip("X1", P.X, n)`, `X1[3]` | authoring.md, Strips and terminals |
-| a named, bridged run on a strip | `X1.run(label, n, bridged=True)` | authoring.md, Bridges |
-| bridge a set of auto-numbered terminals | `X1.run(label, bridged=True)`, then the run passed to each `fr.series` | authoring.md, Bridges |
+| add a terminal strip, take a terminal | `d.terminal_strip("X1", P.X, n)`, `X1[3]` | strips.md, Strips and terminals |
+| a named, bridged run on a strip | `X1.run(label, n, bridged=True)` | strips.md, Bridges |
+| bridge a set of auto-numbered terminals | `X1.run(label, bridged=True)`, then the run passed to each `fr.series` | strips.md, Bridges |
 | wire along a current path | `fr.series(a, b, c, wire=(BU, 0.75))` | series.md, wire along a current path |
 | branch inside a series | `fr.parallel(a, b)` | series.md, branch inside a series |
 | a branch across part of a path | a second `fr.series(split, ..., join, wire=...)` | series.md, Branch inside a series |
 | a series from one pin, or a branch looped at a fuse's line pins | `fr.series(k1.coil["A1"], a1.di_1)`, `fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)` | keywords-handles.md |
-| bridge adjacent plain terminals | `d.terminal_strip("X4", P.X, 6, bridged=(2, 6))` | authoring.md, Bridges |
+| bridge adjacent plain terminals | `d.terminal_strip("X4", P.X, 6, bridged=(2, 6))` | strips.md, Bridges |
 | a pinout the plan fixes, a swap or a bridge between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
-| add a cable | `d.cable("W1", P.X, length_m=)` in a `fr.series`, which takes the next free core | series.md, Cables |
+| add a cable | `d.cable("W1", P.X, length_m=)` in a `fr.series`, which takes the next free core | cables.md |
 | a signal pair through a cable, pin for pin | `fr.pair(a, cable, b)` | keywords-connections.md, fr.pair |
 | choose one core of a cable | `W1.core(BN, a, b)` | detail.md, W1.core |
 | name a wire colour | `from fransys.colours import BU`, then `wire=(BU, 0.75)` | series.md, Wire colours |
 | colour wires by what they carry | `fr.design(..., wiring=)` or `wire={row: ...}` | series.md, Wire colours |
 | a changeover throw in a series | `k1.co_1.make`, `.brk` | series.md, A changeover in a series |
-| earth pins | `fr.earth(*pins)` | series.md, earth pins |
+| earth pins | `fr.earth(*pins)` | earth.md |
 | a busbar | `fr.series(a, b, wire=fr.BUSBAR)` | series.md, A busbar |
-| AC or DC supply and rails | `d.ac_supply(...)`, `d.dc_supply(...)` | authoring.md, AC or DC supply and rails |
+| AC or DC supply and rails | `d.ac_supply(...)`, `d.dc_supply(...)` | supplies.md, Declare a DC or AC supply |
 | name a place inside a place | `d.location("BATT", text, within="HOLD")` | authoring.md, A place inside a place |
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
-| list a function's pins in order | `fn.pins` | detail.md, W1.core |
-| plug a connector | `fr.mate(a, b)` between two drawings; inside one drawing refused for now (`MATES_DISABLED`): draw a cable or wires | authoring.md, plug a connector |
+| list a function's pins in order | `fn.terminals` | detail.md, W1.core |
+| plug a connector | `fr.mate(a, b)` is refused for now (`MATES_DISABLED`): draw a cable or wires | authoring.md, plug a connector |
 | add a harness | refused for now (`MATES_DISABLED`): use a cable | authoring.md |
 | group PLC modules in a rack | `d.rack` | plc-channels.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | plc-channels.md, request a PLC channel |
@@ -123,12 +110,19 @@ from `fransys.colours`.
 
 ### Writing a project
 
+- `engineer.md`: the engineer's method, from the list of loads to one series per current path, with one worked cabinet.
+- `selfcheck.md`: the list to read a design against, before and after you build it.
 - `parts.md`: loading and linting a part library, the typed parts module and crimp contacts.
 - `part-file-fields.md`: the fields a part file states, one section each, and what it cannot state.
 - `part-names.md`: how to name a part's functions: by role, then by kind, with one worked part file per shape.
-- `authoring.md`: places, functions, devices, strips, bridges and supplies.
+- `authoring.md`: places, functions and devices.
+- `strips.md`: terminal strips, bridges and power rails.
+- `supplies.md`: AC and DC supplies.
 - `plc-channels.md`: requesting a PLC channel, the Wago rack XML and how channels are numbered.
-- `series.md`: series, branches, changeovers, cables, wire colours and earth pins.
+- `series.md`: series, branches, changeovers and wire colours.
+- `cables.md`: a cable in a series and `fr.pair`.
+- `poles.md`: pole counts, the width of a series and how poles pair.
+- `earth.md`: `fr.earth`, PE terminals and GNYE cores.
 - `units.md`: a unit's boundary, its revisions, and nesting one unit inside another.
 - `board-units.md`: a board with parts mounted on it, as a unit in a cabinet.
 - `documents.md`: presets, covers, subjects, and one PDF per drawing.
@@ -141,7 +135,7 @@ from `fransys.colours`.
 
 - `detail.md`: `W1.core`, fixed terminals and `d.layout` advice, with the cases they are for.
 - `drawing.md`: what layout reads, a checklist for a readable cabinet, printed sizes and grid pitch.
-- `drawn-ledger.md`: `fr.derive.required_drawn`, the rows a drawing must show and the reasons a row may be carried.
+- `tweak-a-drawing.md`: the build, look, rebuild loop, every layout control and what each tweak is still checked by.
 - `layout-numbers.md`: every `d.layout.profile` keyword.
 - `readability.md`: `fr.readability`, the per-page numbers behind the readability findings.
 - `ordering.md`: the ladder every list follows, and the home name of each order.
@@ -165,6 +159,7 @@ from `fransys.colours`.
 
 ### Moving from an older release
 
+- `moving-to-0.25.md`: the names that left `fr.derive` in 0.25.0.
 - `moving-to-0.24.md`: the connection verbs that moved from `d.` to `fr.`.
 - `moving-to-0.23.md`: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.
 - `new-in-0.23.md`: what each 0.23 release added, newest first, with no change needed on your side.

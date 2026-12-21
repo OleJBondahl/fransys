@@ -9,6 +9,8 @@ Every list a reader sees follows one order. A rule that fixes an order (page flo
 
 Digits come before letters in a natural order: `1, 2, 10, A1`. A device's functions run by their least pin marking; no contact rank puts them last. Named and unnamed nets run together by the name each prints.
 
+A wire's two ends run in ladder order, the lower designation first; a terminal end does not come first. A BOM line sorts by its first printed designation, then by its MPN, release and part key.
+
 A script that needs an order reads the rows in the order a row gives them, so it keeps no second order.
 
 | name | what it orders |

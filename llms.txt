@@ -2,10 +2,10 @@
 
 > Fransys is a Python toolkit for electrical cabinet and harness design.
 
-The documentation is versioned. Latest release: 0.23.72.
+The documentation is versioned. Latest release: 0.25.0.
 
-- Latest: https://olejbondahl.github.io/fransys/latest/llms.txt (the whole guide in one file: https://olejbondahl.github.io/fransys/latest/llms-full.txt)
-- A given release: https://olejbondahl.github.io/fransys/<X.Y.Z>/llms.txt, for example https://olejbondahl.github.io/fransys/0.23.72/llms.txt
+- Latest: https://fransys.bondahl.no/latest/llms.txt (the whole guide in one file: https://fransys.bondahl.no/latest/llms-full.txt)
+- A given release: https://fransys.bondahl.no/<X.Y.Z>/llms.txt, for example https://fransys.bondahl.no/0.25.0/llms.txt
 - Markdown of any page: its URL plus index.md, under the same version path
-- Sitemap of the latest release: https://olejbondahl.github.io/fransys/0.23.72/sitemap.xml
+- Sitemap of the latest release: https://fransys.bondahl.no/0.25.0/sitemap.xml
 - Pick the version from the installed `fransys.__version__`

@@ -6,7 +6,7 @@ The `fr` names that [Building a design](../../guide/build/index.md) covers.
 
 ### BuildFailedError
 
-```python
+```python title="Signature"
 class BuildFailedError
 ```
 
@@ -22,7 +22,7 @@ head with its subjects.
 
 ### FreezeError
 
-```python
+```python title="Signature"
 class FreezeError
 ```
 
@@ -32,7 +32,7 @@ So an author fixes a batch, not one error per run.
 
 ### MergeConflictError
 
-```python
+```python title="Signature"
 class MergeConflictError
 ```
 
@@ -42,7 +42,7 @@ Nothing wins silently: both origins are named.
 
 ### Model
 
-```python
+```python title="Signature"
 class Model
 ```
 

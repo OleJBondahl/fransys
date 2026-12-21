@@ -5,7 +5,6 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 ## New in 0.23.52
 
 - A `contact_co` with a `common` port and two `make` ports draws two make contacts joined at a dot (`two-make-contact`; part-file-fields.md).
-- `rail_source_unit` names a unit by the supplies of its set, not of its cabinet.
 - Connect PE with `fr.earth`; the wire's physical route is the mechanical drawing's.
 
 ## New in 0.23.51
@@ -21,12 +20,12 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 - `fr.colours.<NAME>` works after `import fransys as fr`.
 - New render findings: ERROR `CABLE_UNPLACED` and `DIAGRAM_UNPLACED` (no page for that unit), WARNING `TEXT_HIDES_TEXT`.
-- Fixed: a wire that ends along a run of its own net is drawn to its end (KI-1530).
+- Fixed: a wire that ends along a run of its own net is drawn to its end.
 
 ## New in 0.23.49
 
 - A `kind = "signal"` function with `[function.signal]` states a control input or status output: a generic box pin, no PLC channel.
-- A contact figure may give a use category in `at` (`["AC", "AC-15"]`); `derive.part_function_rows` rows gain `signal`.
+- A contact figure may give a use category in `at` (`["AC", "AC-15"]`).
 - A strip terminal's tag tries more rungs for room; its `LABEL_NO_ROOM` names the strip.
 - Drawings move: a page-cut marker stands at its first slot in the page; a mate stub reserves no length on others' wires.
 
@@ -60,7 +59,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.21
 
-- Also in 0.23.20: a page title and its title-page index row name only the groups drawn on that page. A group reached only through a copy or stub keeps its own page's title (KI-986).
+- Also in 0.23.20: a page title and its title-page index row name only the groups drawn on that page. A group reached only through a copy or stub keeps its own page's title.
 - `drawn_with=` on `d.device`, `d.terminal_strip`, `d.cable`, `d.harness` and `d.rack` puts a by-others item, and everything under a by-others root, on a unit's PDF: `d.device("M9", None, external=True, pins=("U", "V", "W"), drawn_with=skid)`. It needs `external=True` and a wire to the unit, or the build reports `DRAWN_WITH_UNIT_UNWIRED`.
 
 ## New in 0.23.20
@@ -70,20 +69,20 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.19
 
-- A cover no longer stops a build: COVER_OVERFLOW is gone. 0.23.18 refused a cover whose revision history had grown (KI-985 closed).
+- A cover no longer stops a build: COVER_OVERFLOW is gone. 0.23.18 refused a cover whose revision history had grown.
 - The revision table stays at the foot of the cover while it fits. Else it follows the text and continues on further cover pages, its header repeated.
 - Page numbers and page references count the extra cover pages.
 - The notes of 0.23.3 to 0.23.18 are now on this page, one section per release.
 
 ## New in 0.23.18
 
-- A join between pins at one level draws as a jog with a dot, not a bridge with no conductor behind it. 0.23.16 and 0.23.17 drew such a join wrongly (KI-737 closed).
+- A join between pins at one level draws as a jog with a dot, not a bridge with no conductor behind it. 0.23.16 and 0.23.17 drew such a join wrongly.
 - Known issue: a chain or hub can be drawn as ink with no conductor behind it. No shipped check counts it yet.
 
 ## New in 0.23.17
 
-- `series(parallel, parallel)` joins the members as a star from the first member of the earlier group, not a cycle. The wire list drops one conductor per latch (KI-976).
-- A refused set is refused once: its output steps do not run and it is not checked a second time (KI-799 closed).
+- `series(parallel, parallel)` joins the members as a star from the first member of the earlier group, not a cycle. The connection table drops one conductor per latch.
+- A refused set is refused once: its output steps do not run and it is not checked a second time.
 - A card's pin pitch is its own pin spacing; the pitch floor is gone.
 - Known issue: see 0.23.18 (a chain or hub drawn with no conductor behind it).
 
@@ -112,7 +111,7 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 - A part's function may state `box_side = "top"` or `"bottom"`, and every pin of it keeps that side. The stored model schema is 29; rebuild stored releases.
 - A part chooses the transformer-box symbol, a transformer sign in the psu box, through its `symbol`.
 - The fan page draws the wires of an overload's poles; they stay separate drawn nets.
-- Known issue KI-874: a starter's side tap is not fixed yet.
+- Known issue: a starter's side tap is not fixed yet.
 
 ## New in 0.23.11
 
@@ -120,8 +119,8 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.10
 
-- A lost link's net keeps one tag lane with a pin on every end, so the layout CoreError that this case raised is gone (KI-777, KI-838 and KI-642 closed).
-- A pole's two pins are consecutive on its lane (KI-837 closed).
+- A lost link's net keeps one tag lane with a pin on every end, so the layout CoreError that this case raised is gone.
+- A pole's two pins are consecutive on its lane.
 - External roots are framed with the dashed by-others outline.
 
 ## New in 0.23.9
@@ -130,33 +129,33 @@ This page lists what each 0.23 release added, newest first. What needs a change 
 
 ## New in 0.23.8
 
-- A page cut by height gives each lane it holds one head and one foot, which removes a crash in the join step (KI-836).
+- A page cut by height gives each lane it holds one head and one foot, which removes a crash in the join step.
 - A check now verifies that every drawn reference reads back to its target.
 - A poles link rule from elecdef 0.7.0 applies: a link that joins a line pin and a load pin is a set of poles.
-- Known issue KI-777: still open, see 0.23.7.
+- Known issue: the layout CoreError on the net of a lost link is still open, see 0.23.7.
 
 ## New in 0.23.7
 
-- The 0.23.5 change to page cutting is withdrawn, because it moved the layout error of KI-777 to a later step. Drawings return to their 0.23.4 form.
-- Known issue KI-777: a layout CoreError can occur on the net of a lost link. It is fixed in 0.23.10.
+- The 0.23.5 change to page cutting is withdrawn, because it moved the layout error on the net of a lost link to a later step. Drawings return to their 0.23.4 form.
+- Known issue: a layout CoreError can occur on the net of a lost link. It is fixed in 0.23.10.
 
 ## New in 0.23.6
 
 - With `"ring_out"` in `[export] reports`, `fr.write` writes one ring-out sheet for every PDF document that has drawings, not only for each unit. `ring_out_skip` leaves named document presets without a sheet. See `settings.md`.
-- Known issue KI-777: see 0.23.7.
+- Known issue: a layout CoreError can occur on the net of a lost link, see 0.23.7.
 
 ## New in 0.23.5
 
 - A ring-out core row's mm2 is its cable's gauge, read from the cable list row.
 - A page cut reads the placed row measure. This is withdrawn in 0.23.7.
-- Known issue KI-777: see 0.23.7.
+- Known issue: a layout CoreError can occur on the net of a lost link, see 0.23.7.
 
 ## New in 0.23.4
 
 - A set whose layout refused returns its pages and rows, so drawn checks can run on it. `fr.write` still refuses.
 - A new export kind `ring_out` writes a ring-out sheet for each unit document. It is off by default.
-- A page routed again with equal inputs is reused, which speeds up large builds (KI-815 closed).
-- Known issue KI-777: see 0.23.7.
+- A page routed again with equal inputs is reused, which speeds up large builds.
+- Known issue: a layout CoreError can occur on the net of a lost link, see 0.23.7.
 
 ## New in 0.23.1
 

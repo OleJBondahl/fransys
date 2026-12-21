@@ -32,12 +32,6 @@ At a cut one arrow for the bundle. Every end of one reference names a pin of one
 
 A lane runs to the cut end when its net continues; it stops at its last tap when it only branches. No trunk line is drawn where its lane has no tap beyond that point, and none touches the footprint of a symbol its fan does not attach to. The cut end of an arrowed lane lies outside the footprints its fan attaches to, and reachable along clear track from its fan's own symbols. An arrow pair stands at both ends or at neither; a lane whose arrow does not stand ends at its hull. A lane its cut end bundles runs on to the cut end past a leg of its own. A bundle lane with one tap on a row, drawn with no length while another lane of the trunk is drawn, draws no drop: the tap joins nothing on that row (CL1). A leg-class stub end that stood no leg line is a trunk end from the next cut (MARKER-FREE-SIDE).
 
-## CONNECTOR-HEAD
-
-**Applies to:** every mated connector's pin table
-
-A mated connector's pin table carries one connector-head above its cells, drawn as a cable head is. The head's lines print the connector box text: designation, MPN, and the name when it differs. A connector head is five slots high: designation, part, name, description and where, each left blank when its text is empty; it does not stretch.
-
 ## BUNDLE-LEGS
 
 **Applies to:** every bundle cut with one-sided legs

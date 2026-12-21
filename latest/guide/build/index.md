@@ -137,7 +137,7 @@ counted per code on one line.
 ```python title="design.py"
 text = fr.report(result)
 assert text.startswith("build: 1 error, 0 warnings, 4 notes\n")
-assert "  see: https://olejbondahl.github.io/fransys/" in text
+assert "  see: https://fransys.bondahl.no/" in text
 assert "/guide/findings-pdf/#document_no_drawings\n" in text
 assert text.endswith("notes: DOCUMENT_EMPTY_LIST 4\n")
 ```
@@ -201,7 +201,7 @@ appears only in file names, never in a title block or history table. The names h
 - **Prefix, kind, fragment.** A name is `<prefix>[-<kind>][-<fragment>].<ext>`:
   `demo-io-board-v1.1-bom.csv`, and per PLC rack `demo-io-board-v1.1-wago-U1.xml`.
 - **Lists.** `terminals.csv` holds every strip, `connectors.csv` every board.
-- **Where each list is.** A unit's cables are in its own `cables.csv`, which the default `fr.write` also writes into `<out_dir>/units/<unit name>/`. `fr.export_names(result)` names them as `("units/<unit name>/<kind>", subject)`. A name with several instances has no PDF in its set yet.
+- **Where each list is.** A unit's cables are in its own `cables.csv`, which the default `fr.write` also writes into `<out_dir>/units/<unit name>/`. `fr.export_names(result)` names them as `("units/<unit name>/<kind>", subject)`. A name with several instances writes lists only, with no cell naming a thing outside the unit; its PDF comes from a build of the unit alone (UNIT-DESIGN-SET).
 - **A PDF is named by its subject, not its cover file.** The set's own document is
   `<prefix>.pdf`. A document of an item or location inside
   the set adds that subject's fragment. A document whose subject is a unit takes that unit's
@@ -224,8 +224,9 @@ Every file `write` writes is UTF-8 without a byte order mark, with `\n` line end
 
 ## No export ever carries an error
 
-Any `ERROR` in `fr.check(result)` blocks every export into `out_dir`. A half-finished design
-still draws its schematic pages into `intermediates`, when given.
+Any `ERROR` in `fr.check(result)` blocks every export into `out_dir`. A build with an `ERROR`
+writes no page SVG into `intermediates` either: fix the `ERROR` first. A
+build with no `ERROR` draws its schematic pages into `intermediates`, when given.
 
 ## Frozen baselines
 

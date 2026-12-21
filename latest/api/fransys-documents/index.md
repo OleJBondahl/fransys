@@ -6,7 +6,7 @@ The `fr` names that [Add documents to a build](../../guide/documents/index.md) c
 
 ### DocumentPreset
 
-```python
+```python title="Signature"
 class DocumentPreset
 ```
 

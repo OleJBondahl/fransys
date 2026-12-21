@@ -24,7 +24,7 @@ The design calls are in `keywords-design.md`, the `fr.*` functions in `keywords-
 
 A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: `fr.series(k1.coil["A1"], a1.di_1, wire=(BK, 1.0))` leaves from A1, where `fr.series(k1.coil, a1.di_1)` leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.
 
-`fn.pins` is the function's pins as a typed tuple in the connector list's order (`1, 2, 10, A1`): `a.pins[i]` is the i-th pin from 0, and a loop over it types as `fr.Pin`.
+`fn.terminals` is the function's pins as a typed tuple in the connector list's order (`1, 2, 10, A1`): `a.terminals[i]` is the i-th pin from 0, and a loop over it types as `fr.Terminal`.
 
 ## `Fn.scale`
 
@@ -38,10 +38,10 @@ A pin, or a tuple of one device's pins, is a series element anywhere. First, its
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`label`](../authoring/index.md#bridges) | required | The run's label. It prints on each terminal of the run. A run labelled `"PE"` takes the strip's `pe=` part. | `x1.run("24V", 4)` |
-| [`count`](../authoring/index.md#bridges) | `None` | The number of terminals in the run. With none, the run is bridged and grows as it is used. | `x1.run("24V", 4)` |
-| [`bridged`](../authoring/index.md#bridges) | `False` | Bridges the run's terminals with bridges: `True` bridges all, `(first, last)` bridges a range. | `x1.run("24V", 4, bridged=True)` |
-| [`rail`](../authoring/index.md#power-rails) | `False` | Declares the bridged run a power rail: its terminals draw as the rail's power symbol, not as terminals. A run of one terminal is allowed. A fused terminal in the group is `RAIL_ON_FUSED`: flag the supply side of the fuse. | `x1.run("24V", 4, bridged=True, rail=True)` |
+| [`label`](../strips/index.md#bridges) | required | The run's label. It prints on each terminal of the run. A run labelled `"PE"` takes the strip's `pe=` part. | `x1.run("24V", 4)` |
+| [`count`](../strips/index.md#bridges) | `None` | The number of terminals in the run. With none, the run is bridged and grows as it is used. | `x1.run("24V", 4)` |
+| [`bridged`](../strips/index.md#bridges) | `False` | Bridges the run's terminals with bridges: `True` bridges all, `(first, last)` bridges a range. | `x1.run("24V", 4, bridged=True)` |
+| [`rail`](../strips/index.md#power-rails) | `None` | Declares the bridged run a power rail of an IEC 60445 conductor (`fr.L1` ... `fr.PE`): its terminals draw as power symbols printing the run's name. A run of one terminal is allowed. | `x1.run("24V", 4, bridged=True, rail=fr.L_PLUS)` |
 | [`interface`](../units/index.md#the-interface) | `False` | Marks the run's terminals as the unit's boundary: `True` marks all, a tuple of terminal numbers marks those. | `x1.run("24V", 4, interface=True)` |
 | [`unused`](../units/index.md#the-interface) | `False` | Marks the run's terminals as unused: `True` marks all, a tuple marks those. | `x1.run("SPARE", 2, unused=True)` |
 
@@ -69,8 +69,20 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 
 `fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.group("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`.
 
+## `fr.layout.break_before`
+
+`fr.layout.break_before(group)` takes one function group: the group starts a new page, and the layout places the rest. It takes no page number. A name that is not a group handle, or a second call for the same group, raises `AuthorError`; a group that draws nothing gives the ERROR `PAGE_BREAK_GROUP_DRAWS_NOTHING`.
+
+| keyword | default | effect | example |
+|---|---|---|---|
+| [`group`](../tweak-a-drawing/index.md#what-you-can-change) | required | The group handle of `with d.group(...) as valves`: its first drawn block starts a new page. | `fr.layout.break_before(valves)` |
+
+## `fr.layout.keep_together`
+
+`fr.layout.keep_together(*groups)` takes function groups: each group's blocks stay in one row of a page when one row holds them, and the layout places the rest. It takes no page number. A name that is not a group handle, or a second call for the same group, raises `AuthorError`; a group that draws nothing gives the ERROR `KEEP_TOGETHER_GROUP_DRAWS_NOTHING`. A group no row holds, or one that spans units, stands loose and gives the WARNING `KEEP_TOGETHER_SPLIT`: draw on paper A2, make the group smaller, or drop the call. It has no named keyword. Example: `fr.layout.keep_together(valves, pumps)`, with `valves` from `with d.group(...) as valves`.
+
 ## Keywords a consumer never passes
 
 - `engine` on `Layout`: the design's engine. `d.layout` builds the layout around it, so you never pass it.
 - `pe_mpn` on `TerminalStrip`: the strip's PE terminal part. Pass `pe=` to `d.terminal_strip` instead.
-- `rail_group` on `TerminalStrip`: the design's rail declaration. Pass `rail=True` to `run` or `d.terminal_strip` instead.
+- `rail_group` on `TerminalStrip`: the design's rail declaration. Pass `rail=` with a conductor mark to `run` or `d.terminal_strip` instead.

@@ -6,7 +6,7 @@ The `fr` names that [`fr` functions](../../guide/keywords-output/index.md) cover
 
 ### build
 
-```python
+```python title="Signature"
 def build(*drafts: Draft | Design, releases: Path | None=None, settings: Settings | None=None) -> BuildResult
 ```
 
@@ -14,7 +14,7 @@ Output: merge, freeze and lay out drafts or a `Design` into a `BuildResult`.
 
 Runs PLC allocation, numbering, every validator and layout, collecting each pass's findings.
 The schematic lays out only when no `ERROR` was found and a `Document` keeps a SCHEMATIC
-page; a symbol with no port for a model port becomes one `SYMBOL_PORT_MISSING` `ERROR`. `releases` seeds
+page; a symbol with no port for a model port becomes one `SYMBOL_TERMINAL_MISSING` `ERROR`. `releases` seeds
 numbering pins from that release root; `None` numbers freely. `settings` is `fr.settings(...)`;
 `None` takes our defaults. Raises `FreezeError` on a structural problem in the merged draft.
 
@@ -23,7 +23,7 @@ is `None`.
 
 ### check
 
-```python
+```python title="Signature"
 def check(result: BuildResult) -> tuple[Finding, ...]
 ```
 
@@ -40,7 +40,7 @@ Does not raise on findings, write files or draw a page for a model that was neve
 
 ### design
 
-```python
+```python title="Signature"
 def design(*libraries: str | ModuleType, location: str | None=None, wiring: Mapping[WiringRow, RowValue] | None=None) -> Design
 ```
 
@@ -55,7 +55,7 @@ Does not write files, build, or create devices.
 
 ### diff
 
-```python
+```python title="Signature"
 def diff(result: BuildResult, baselines: Path, *, unit: object=None, against: str | None=None) -> str
 ```
 
@@ -70,7 +70,7 @@ Does not write files; does not guess a release by likeness.
 
 ### document
 
-```python
+```python title="Signature"
 def document(preset: DocumentPreset, subject: object, *, cover: Path, logo: Path | None=None, notice: str='') -> Draft
 ```
 
@@ -82,7 +82,7 @@ Reads `cover` (a missing file raises `FileNotFoundError`) and the optional `<ste
 beside it (absent: no notes page); `logo` is an optional SVG for the title block (missing
 raises); `notice` is the title block's IP notice
 text. Texts are stored in the record. `subject` is what `d.location(...)` returns, a
-unit release name (`str`), a unit Scope or `d.add` result, a unit or location `Id`, or `None` (the `system` preset only);
+unit release name (`str`), a unit Scope or `d.add` result, a unit or location `Id`, or `None` (the `system` preset, which also takes a unit);
 any other value raises `TypeError`. Key: the cover stem, preset and subject, so documents
 may share a cover path.
 
@@ -90,7 +90,7 @@ Does not build, render or read files at render time; has no `notes` argument.
 
 ### export_names
 
-```python
+```python title="Signature"
 def export_names(result: BuildResult, *, unit: object=None) -> dict[tuple[str, Id[Any] | None], str]
 ```
 
@@ -106,7 +106,7 @@ Does not write a file, compile a PDF or run `check`.
 
 ### lint
 
-```python
+```python title="Signature"
 def lint(*libraries: str) -> tuple[Finding, ...]
 ```
 
@@ -119,7 +119,7 @@ Does not build a model, load a library into a Draft or raise on findings.
 
 ### parts
 
-```python
+```python title="Signature"
 def parts(*packages: str) -> Draft
 ```
 
@@ -135,7 +135,7 @@ Does not build, lint or freeze; does not accept a folder path (use an import nam
 
 ### parts_module
 
-```python
+```python title="Signature"
 def parts_module(*sources: str) -> str
 ```
 
@@ -147,7 +147,7 @@ Does not write a file: `python -m fransys parts-module` does.
 
 ### readability
 
-```python
+```python title="Signature"
 def readability(result: BuildResult) -> DrawnReading
 ```
 
@@ -161,7 +161,7 @@ Does not write a file, lay the pages out again or raise on findings.
 
 ### rebaseline
 
-```python
+```python title="Signature"
 def rebaseline(result: BuildResult, baselines: Path, *, unit: str | Id[ModelUnit] | None=None) -> tuple[Path, ...]
 ```
 
@@ -175,11 +175,11 @@ covers every unit and the system with a stored baseline; a unit covers it and th
 Raises `BuildFailedError` and writes nothing when a real row changed (`BASELINE_DIFFERS`), a
 baseline is too old, or a release file is not as released.
 
-Does not write an export, `model.json` or `numbering.json`.
+Does not write an export or `numbering.json`.
 
 ### release
 
-```python
+```python title="Signature"
 def release(result: BuildResult, into: Path, *, unit: object=None) -> Path
 ```
 
@@ -196,7 +196,7 @@ Does not release when `check` finds an ERROR; does not overwrite an identical re
 
 ### releases
 
-```python
+```python title="Signature"
 def releases(root: Path) -> tuple[Release, ...]
 ```
 
@@ -215,7 +215,7 @@ Does not write files, check a file's hash or read any model.
 
 ### report
 
-```python
+```python title="Signature"
 def report(result: BuildResult) -> str
 ```
 
@@ -231,7 +231,7 @@ Does not write files, raise on an ERROR, or drop a finding.
 
 ### unit
 
-```python
+```python title="Signature"
 def unit(name: str, *, revision: int, interface_version: int | str, date: str, text: str, by: str, version: int=1, title: str='', number: str='', history: Sequence[Mapping[str, str | int]]=()) -> Callable[[Callable[..., R]], UnitDef[R]]
 ```
 
@@ -248,7 +248,7 @@ current revision, `MergeConflictError` for another).
 
 ### verify
 
-```python
+```python title="Signature"
 def verify(result: BuildResult, baselines: Path) -> tuple[Finding, ...]
 ```
 
@@ -265,7 +265,7 @@ Does not write files, release or gate `write`; does not report a unit with no st
 
 ### write
 
-```python
+```python title="Signature"
 def write(result: BuildResult, out_dir: Path, *, unit: object=None, intermediates: Path | None=None, releases: Path | None=None) -> tuple[Path, ...]
 ```
 

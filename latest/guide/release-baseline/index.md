@@ -65,6 +65,8 @@ same_target = fr.release(release_result, Path("releases"), unit="demo-io-board")
 assert same_target == target
 ```
 
+A unit placed several times cannot be released by its name: `fr.release` raises and writes nothing, so build the unit alone, with its own document, and release that build.
+
 An unchanged release is a no-op. A released
 revision is frozen: releasing a unit again with different content raises `BuildFailedError` naming
 `REVISION_ALREADY_RELEASED` instead of overwriting it (see `findings-validators.md`). Commit the files in your own repo, beside the design script.

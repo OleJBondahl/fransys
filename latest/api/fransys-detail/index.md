@@ -6,6 +6,6 @@ The `fr` names that [Use the detail calls](../../guide/detail/index.md) covers.
 
 ### DC_SIGNAL
 
-```python
+```python title="Signature"
 DC_SIGNAL: WiringRow
 ```

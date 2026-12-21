@@ -46,9 +46,9 @@ internal one. On an internal device it declares its functions open on purpose. N
 finding is raised, and the device is no interface field. A device the unit returns is a boundary
 too. A function declared unused but wired gives `UNUSED_POINT_WIRED`. The tuple the function returns names the devices a
 container can reach: `io.X1` is the field `X1`. A misspelt field is a type-checker error. A field may hold a nested unit's interface field. That connector, strip, run or terminal becomes this unit's interface too, one level at a time, and prints its full path. The black box a page draws for a nested unit is the unit directly in the page's unit that holds it. A field that holds a strip, a run or a terminal is
-typed `fr.TerminalStrip`, `fr.Run` or `fr.Terminal`.
+typed `fr.TerminalStrip`, `fr.Run` or `fr.TerminalBlock`.
 `fr.series` from a container reach the unit strip's free boundary terminals, the PE core the unit's PE run, and never add one.
-Carry a strip or a run in the interface when a container wires several terminals in one series, as `io.x5[1:5]`. Separate `fr.Terminal` fields cannot be sliced.
+Carry a strip or a run in the interface when a container wires several terminals in one series, as `io.x5[1:5]`. Separate `fr.TerminalBlock` fields cannot be sliced.
 
 A device with several functions takes the names of the boundary ones: `interface=("x1",),
 unused=("x2",)`. `True` takes every function. A name the part lacks raises and lists its
@@ -194,7 +194,7 @@ assert len(fr.derive.units(fr.build(d).model)) == 2
 ## Reaching a unit from outside
 
 A container reaches a unit's connector with a cable core onto its pin, `d.cable("W1", P.CBL).core(1, plug[1], io.X1[1])`.
-A mate to a unit's connector draws an OFF stub at each mated pin; a mate inside one drawing is refused for now (`MATES_DISABLED`). A `fr.series` wire onto a male or female connector of a nested
+A mate to a unit's connector is refused for now (`MATES_DISABLED`). A `fr.series` wire onto a male or female connector of a nested
 unit gives the warning `CONNECTOR_WIRED_WITHOUT_MATE`; a cable core onto it and a screw terminal give none.
 
 A unit built alone, with nothing outside it, leaves its interface unconnected, and
@@ -204,7 +204,7 @@ wired nor `unused`.
 A terminal joined only by `fr.earth` counts as open too: give it `interface=False`, or earth it in the parent with `fr.earth`.
 
 Nets do not cross a unit boundary. Join across it with `fr.series(a, b, wire=...)`. A net with pins in two units that no wire joins gives
-`NET_ACROSS_UNIT_BOUNDARY_OPEN` or `NET_ACROSS_UNIT_BOUNDARY_JOINED`, which names the net and the boundary pin.
+`NODE_ACROSS_UNIT_BOUNDARY_OPEN` or `NODE_ACROSS_UNIT_BOUNDARY_JOINED`, which names the net and the boundary pin.
 
 The container below wires terminal 1 of strip unit `U1` to terminal 1 of strip unit `U2`. The wire
 goes through the container, and each unit's strip is seen from outside through its interface field `x1`.
@@ -313,6 +313,24 @@ project's history the same way.
 `fr.write(result, out_dir, unit="demo-io-board")` restricts `out_dir` to that unit's own
 documents and lists. A unit's release name is the `unit=` value. The tuple `d.add` returns, such as
 `io`, is not accepted there. To list a model's units, read `sorted(fr.derive.units(model))`.
+A name with several instances writes the unit design: lists only, with no cell naming a thing outside the unit and no PDF; build the unit alone for its PDF.
+
+## The wrong way an agent writes it
+
+A cabinet is a unit, a circuit is a group block and a place is where things stand. An agent that mixes them names a place where a handle goes, or writes an instance tag a unit refuses. Each raises and names the fix:
+
+```text title="wrong: a place by its name"
+d.location("HOLD", "Hold")
+d.device("H1", "DEMO-LAMP-24", location="HOLD")
+```
+
+The second call raises: `location= takes a Location from d.location, got 'HOLD'`. Pass the handle that `d.location` returned.
+
+```text title="wrong: a lowercase instance tag"
+d.add(box, "u3")
+```
+
+The call raises: `'u3' has a lowercase letter, so it is an old key and would print -u3; write the tag d.add(defn, 'U3')`. A unit function that returns anything but a `typing.NamedTuple` instance raises as well, and the message shows the class to write.
 
 ## Related
 

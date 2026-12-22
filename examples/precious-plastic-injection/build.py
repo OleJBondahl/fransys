@@ -135,10 +135,10 @@ with d.group("SUP", "Mains supply"):
     up_l, up_n = x0.run("L", 1), x0.run("N", 1)
     d.ac_supply("mains", 230, up_l[1], n=up_n[1])
     f1 = d.device("F1", P.P_5SY6506_7, location=ext)
-    fr.series(up_l[1], f1.pole["1"], wire=(BN, 1.5))
-    fr.series(up_n[1], f1.pole["3 N"], wire=(BU, 1.5))
-    fr.series(f1.pole["2"], injection_box.L[1], wire=(BN, 1.5))
-    fr.series(f1.pole["N 4"], injection_box.N[1], wire=(BU, 1.5))
+    fr.series(up_l[1], f1.pole[1], wire=(BN, 1.5))
+    fr.series(up_n[1], getattr(f1.pole, "3 N"), wire=(BU, 1.5))
+    fr.series(f1.pole[2], injection_box.L[1], wire=(BN, 1.5))
+    fr.series(getattr(f1.pole, "N 4"), injection_box.N[1], wire=(BU, 1.5))
 
 ZONES = (
     (
@@ -190,9 +190,9 @@ def main(argv: list[str]) -> None:
     errors = [f for f in fr.check(built) if f.severity is fr.Severity.ERROR]
     if errors:
         raise SystemExit("\n".join(f"{f.code}: {f.message}" for f in errors))
-    out = Path("out")
+    out = HERE / "out"
     fr.write(built, out_dir=out / "box", unit="injection-box")
-    fr.write(built, out_dir=out / "all", intermediates=Path(".fransys/intermediates"))
+    fr.write(built, out_dir=out / "all", intermediates=HERE / ".fransys/intermediates")
     if "--release" in argv:
         fr.release(built, Path("releases"), unit="injection-box")
 

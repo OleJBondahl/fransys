@@ -75,27 +75,29 @@ def pump(
     # overload relay plugs onto the contactor's output blades (`mounted_on`), so no wire joins them.
     poles = (("1", "2", "1/L1", "2/T1"), ("3", "4", "3/L2", "4/T2"), ("5", "6", "5/L3", "6/T3"))
     for i, (feed, out, line, load) in enumerate(poles):
-        fr.series(phases[i], fuse_holder.main[feed], wire=(colours[i], 1.5))
-        fr.series(fuse_holder.main[out], contactor.main[line], wire=(colours[i], 1.5))
-        fr.series(overload.main[load], motor_terminals[i], wire=(colours[i], 1.5))
+        fr.series(phases[i], getattr(fuse_holder.main, feed), wire=(colours[i], 1.5))
+        fr.series(
+            getattr(fuse_holder.main, out), getattr(contactor.main, line), wire=(colours[i], 1.5)
+        )
+        fr.series(getattr(overload.main, load), motor_terminals[i], wire=(colours[i], 1.5))
 
     # Coil circuit: the interface relay's make contact, through the
     # overload relay's break contact 95-96 to the contactor coil, and back to GND.
-    fr.series(relay_contact, overload.brk["95"], wire=(WH, 1.5))
-    fr.series(overload.brk["96"], contactor.coil["A1"], wire=(WH, 1.5))
-    fr.series(contactor.coil["A2"], gnd[0], wire=(BK, 1.5))
+    fr.series(relay_contact, overload.brk[95], wire=(WH, 1.5))
+    fr.series(overload.brk[96], contactor.coil.A1, wire=(WH, 1.5))
+    fr.series(contactor.coil.A2, gnd[0], wire=(BK, 1.5))
 
     # Running lamp: 24 V through the aux block's make contact, so it follows the contactor.
-    fr.series(v24[0], aux_block.make["53/NO"], wire=(RD, 1.5))
-    fr.series(aux_block.make["54"], lamp.lamp["X1"], wire=(WH, 1.5))
-    fr.series(lamp.lamp["X2"], gnd[1], wire=(BK, 1.5))
+    fr.series(v24[0], getattr(aux_block.make, "53/NO"), wire=(RD, 1.5))
+    fr.series(aux_block.make[54], lamp.lamp.X1, wire=(WH, 1.5))
+    fr.series(lamp.lamp.X2, gnd[1], wire=(BK, 1.5))
 
     # PLC feedback: the overload relay's make contact (97-98) and the aux block's second make
     # contact (83-84 of the aux block), each fed from 24 V and returning to a DI channel.
-    fr.series(v24[1], overload.make["97"], wire=(RD, 1.5))
-    fr.series(overload.make["98"], di_overload, wire=(WH, 1.5))
-    fr.series(v24[2], aux_block.no_2["83/NO"], wire=(RD, 1.5))
-    fr.series(aux_block.no_2["84"], di_running, wire=(WH, 1.5))
+    fr.series(v24[1], overload.make[97], wire=(RD, 1.5))
+    fr.series(overload.make[98], di_overload, wire=(WH, 1.5))
+    fr.series(v24[2], getattr(aux_block.no_2, "83/NO"), wire=(RD, 1.5))
+    fr.series(aux_block.no_2[84], di_running, wire=(WH, 1.5))
     return aux_block, overload
 
 
@@ -198,7 +200,7 @@ def cabinet(u):
 
         q1 = u.device("Q1", P.P_3LD2054_0TK51)
         for run, pin, colour in ((x1_l1, "1L1", BN), (x1_l2, "3L2", BK), (x1_l3, "5L3", GY)):
-            fr.series(run[1], q1.main[pin], wire=(colour, 2.5))
+            fr.series(run[1], getattr(q1.main, pin), wire=(colour, 2.5))
 
         # -X4 distributes the three phases after -Q1: one terminal per consumer and phase,
         # each phase one bridged run, as on the real strip. Wires land on the bridged side.
@@ -209,17 +211,17 @@ def cabinet(u):
         l2 = x4.run("L2", 4, bridged=True)
         l3 = x4.run("L3", 4, bridged=True)
         for rail, port, colour in ((l1, "2T1", BN), (l2, "4T2", BK), (l3, "6T3", GY)):
-            fr.series(q1.main[port], rail[1], wire=(colour, 2.5))
+            fr.series(getattr(q1.main, port), rail[1], wire=(colour, 2.5))
 
     # -- =CTL: miniature circuit breaker and the 24 V DC power supply ----------------------
     with u.group("CTL", "Control supply"):
         f1 = u.device("F1", P.P_5SY6506_7)
-        fr.series(l1[2], f1.pole["1"], wire=(BN, 1.5))
-        fr.series(x1_n[1], f1.pole["3 N"], wire=(BU, 1.5))
+        fr.series(l1[2], f1.pole[1], wire=(BN, 1.5))
+        fr.series(x1_n[1], getattr(f1.pole, "3 N"), wire=(BU, 1.5))
 
         t1 = u.device("T1", P.QUINT4_PS_1AC_24DC_2_5_SC)
-        fr.series(f1.pole["2"], t1.input["L/+"], wire=(BN, 1.5))
-        fr.series(f1.pole["N 4"], t1.input["N/-"], wire=(BU, 1.5))
+        fr.series(f1.pole[2], getattr(t1.input, "L/+"), wire=(BN, 1.5))
+        fr.series(getattr(f1.pole, "N 4"), getattr(t1.input, "N/-"), wire=(BU, 1.5))
 
         # -X2 is the 24 V distribution: every 24V point is bridged on one rail, every GND point
         # on the other, and each consumer lands on its own terminal. The supply's output lands on
@@ -231,8 +233,8 @@ def cabinet(u):
             x2.run("GND", 7, rail=fr.M, bridged=True),
         )
         u.dc_supply("24V", plus=v24[1], minus=gnd[1], voltage=24, names=("24V", "GND"))
-        fr.series(t1.output["+"], v24[1], wire=(RD, 1.5))
-        fr.series(t1.output["-"], gnd[1], wire=(BK, 1.5))
+        fr.series(getattr(t1.output, "+"), v24[1], wire=(RD, 1.5))
+        fr.series(getattr(t1.output, "-"), gnd[1], wire=(BK, 1.5))
 
     # -- =PLC: WAGO controller and I/O modules ---------------------------------------------
     with u.group("PLC", "WAGO PLC"):
@@ -255,15 +257,15 @@ def cabinet(u):
         u.device("E1", P.P_750_600, name="end", parent=rack, position=4)
 
         # The controller takes the system supply and the field supply separately.
-        fr.series(v24[2], controller.system["24 V"], wire=(RD, 1.5))
-        fr.series(gnd[2], controller.system["0V"], wire=(BK, 1.5))
-        fr.series(v24[3], controller.field["+"], wire=(RD, 1.5))
-        fr.series(gnd[3], controller.field["-"], wire=(BK, 1.5))
+        fr.series(v24[2], getattr(controller.system, "24 V"), wire=(RD, 1.5))
+        fr.series(gnd[2], getattr(controller.system, "0V"), wire=(BK, 1.5))
+        fr.series(v24[3], getattr(controller.field, "+"), wire=(RD, 1.5))
+        fr.series(gnd[3], getattr(controller.field, "-"), wire=(BK, 1.5))
 
         # The field supply reaches the I/O modules through the rack's power-jumper contacts.
         for module in (di, do):
-            fr.series(controller.field["+"], module.power["24V"], wire=fr.BUSBAR)
-            fr.series(controller.field["-"], module.power["0V"], wire=fr.BUSBAR)
+            fr.series(getattr(controller.field, "+"), getattr(module.power, "24V"), wire=fr.BUSBAR)
+            fr.series(getattr(controller.field, "-"), getattr(module.power, "0V"), wire=fr.BUSBAR)
 
     # -- per-pump power and control circuits -----------------------------------------------
     x3 = u.terminal_strip("X3", P.P_2002_1201, pe=P.P_2002_1207, interface=True)
@@ -276,9 +278,9 @@ def cabinet(u):
             # The interface relay between the PLC output and the contactor coil: a 24 V DC relay
             # with no diode, since the PLC module handles the coil.
             relay = u.device(row.relay, P.P_40_61_9_024_1000)
-            fr.series(do[row.do], relay.coil["A1"], wire=(WH, 0.5))
-            fr.series(do.power["0V"], relay.coil["A2"], wire=(WH, 0.5))
-            fr.series(v24[3 + n], relay.contact["11"], wire=(RD, 0.5))
+            fr.series(do[row.do], relay.coil.A1, wire=(WH, 0.5))
+            fr.series(getattr(do.power, "0V"), relay.coil.A2, wire=(WH, 0.5))
+            fr.series(v24[3 + n], relay.contact[11], wire=(RD, 0.5))
             aux_block, overload = pump(
                 u,
                 n,
@@ -289,7 +291,7 @@ def cabinet(u):
                 gnd=[gnd[4 + 2 * (n - 1) + k] for k in range(2)],
                 di_overload=di[row.di[0]],
                 di_running=di[row.di[1]],
-                relay_contact=relay.contact["14"],
+                relay_contact=relay.contact[14],
             )
             pump_pe.append(motor_pe[n])  # taken here, so the PE terminal joins the pump's block
             # The PLC channels: the two feedback contacts in, the interface relay's coil out.
@@ -376,7 +378,7 @@ with d.group("PLC", "WAGO PLC"):
     switch = d.device("K1", P.P_1085039, external=True)
     w3 = d.cable("W3", P.P_2170465, length_m=3)
     for core in range(1, 9):
-        w3.core(core, cab.ETH[str(core)], switch.port_1[str(core)])  # ty: ignore[invalid-argument-type] -- the typed part lists its pin names as literals; str(core) is one of them
+        w3.core(core, cab.ETH[core], switch.port_1[core])  # ty: ignore[invalid-argument-type] -- the typed part lists its pin names as literals; str(core) is one of them
 
 # Every profile field this leaves out takes its house value; the drawing order of the groups is the house one.
 d.layout.profile(hide_unused_pins=True)
@@ -398,9 +400,9 @@ def main(argv: list[str]) -> None:
     errors = [f for f in fr.check(built) if f.severity is fr.Severity.ERROR]
     if errors:
         raise SystemExit("\n".join(f"{f.code}: {f.message}" for f in errors))
-    out = Path("out")
+    out = HERE / "out"
     fr.write(built, out_dir=out / "cabinet", unit="pump-cabinet")
-    fr.write(built, out_dir=out / "all", intermediates=Path(".fransys/intermediates"))
+    fr.write(built, out_dir=out / "all", intermediates=HERE / ".fransys/intermediates")
     if "--release" in argv:
         # A released revision never
         # changes: change the design, raise the revision, then release again.

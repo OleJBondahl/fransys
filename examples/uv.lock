@@ -16,20 +16,20 @@ wheels = [
 
 [[package]]
 name = "elecdef"
-version = "0.11.1"
+version = "0.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "refdef" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d0/7c/90e15aceff40944f57202dee8ab538bbaa9493bf8ffb6e72c6690a82bf0b/elecdef-0.11.1.tar.gz", hash = "sha256:f19d70565dcb5cda8f8c0cac41fcc34cff67f7f88b4a2cb0b0ae9a729e372af4", size = 230380, upload-time = "2026-12-17T17:43:39.079Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/42/30/835fae310b31b0e3b5b10987264c57a0066ed596adc888a77e9e0ad065d4/elecdef-0.12.0.tar.gz", hash = "sha256:5997b875b1c4ce02496133890369beabc694f58dc9534eb0c716faf5483b73cb", size = 246156, upload-time = "2026-12-21T09:43:09.809Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ca/0a/7336d806c57b035b09195d46e5b46880af78ae65d0e6af9a0642b189162d/elecdef-0.11.1-py3-none-any.whl", hash = "sha256:934583b7d1c2f2990bd93ef7bfd940303a68cec6d0d4db22410312673a18ef06", size = 66944, upload-time = "2026-12-17T17:43:37.886Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/48/156dcc5c74c22bcccba29a804de67083c2ba31d3453b944d7714b8ca8503/elecdef-0.12.0-py3-none-any.whl", hash = "sha256:532b0a3e4f38e14230fa09c3f83e192ebc51d57f1926ee5152a732dc96944853", size = 77009, upload-time = "2026-12-21T09:43:08.76Z" },
 ]
 
 [[package]]
 name = "electrical-symbols"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Felectrical-symbols&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Felectrical-symbols&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "symdef" },
 ]
@@ -68,8 +68,8 @@ wheels = [
 
 [[package]]
 name = "fransys"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "electrical-symbols" },
     { name = "fransys-author" },
@@ -89,16 +89,16 @@ dependencies = [
 
 [[package]]
 name = "fransys-author"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-author&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-author&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "fransys-model" },
 ]
 
 [[package]]
 name = "fransys-el"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-el&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-el&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "electrical-symbols" },
     { name = "fransys-layout" },
@@ -124,7 +124,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "example-parts", editable = "parts" },
-    { name = "fransys", git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys&rev=v0.25.0" },
+    { name = "fransys", git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys&rev=v0.26.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -136,13 +136,13 @@ dev = [
 
 [[package]]
 name = "fransys-generic"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-generic&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-generic&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 
 [[package]]
 name = "fransys-kernel"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-kernel&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-kernel&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "elecdef" },
     { name = "refdef" },
@@ -150,16 +150,16 @@ dependencies = [
 
 [[package]]
 name = "fransys-kicad"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-kicad&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-kicad&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "fransys-model" },
 ]
 
 [[package]]
 name = "fransys-layout"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-layout&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-layout&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "electrical-symbols" },
     { name = "fransys-model" },
@@ -168,8 +168,8 @@ dependencies = [
 
 [[package]]
 name = "fransys-model"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-model&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-model&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "elecdef" },
     { name = "fransys-kernel" },
@@ -178,8 +178,8 @@ dependencies = [
 
 [[package]]
 name = "fransys-overview"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-overview&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-overview&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "fransys-layout" },
     { name = "fransys-model" },
@@ -187,24 +187,24 @@ dependencies = [
 
 [[package]]
 name = "fransys-parts"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-parts&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-parts&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "fransys-model" },
 ]
 
 [[package]]
 name = "fransys-pdf"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-pdf&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-pdf&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "fransys-model" },
 ]
 
 [[package]]
 name = "fransys-render"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-render&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-render&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "electrical-symbols" },
     { name = "fransys-layout" },
@@ -214,8 +214,8 @@ dependencies = [
 
 [[package]]
 name = "fransys-reports"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-reports&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-reports&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "fransys-model" },
     { name = "xlsxwriter" },
@@ -223,8 +223,8 @@ dependencies = [
 
 [[package]]
 name = "fransys-wago"
-version = "0.25.0"
-source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-wago&rev=v0.25.0#2150586361f79e9e00434853954af91ab612192b" }
+version = "0.26.0"
+source = { git = "https://github.com/OleJBondahl/fransys?subdirectory=packages%2Ffransys-wago&rev=v0.26.0#65fdcc111c7a2d9017df057863cd63ee42bec2ec" }
 dependencies = [
     { name = "fransys-model" },
 ]
@@ -283,11 +283,11 @@ wheels = [
 
 [[package]]
 name = "refdef"
-version = "0.5.1"
+version = "0.5.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/b3/c2/11d570f193f9b3f4b17d488cd8b1e473ad3bd38ed3742c91f2a4fdeafb37/refdef-0.5.1.tar.gz", hash = "sha256:7a7f869aad3a5eea23641d1dd7e2fed4c8ac474b668a46615421386eb25a82c3", size = 133639, upload-time = "2026-12-17T17:40:32.681Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/32/57/0b52bd57cdb5627a3f0c48db053e5ee7b703145f376cd855710a4598a525/refdef-0.5.2.tar.gz", hash = "sha256:e1d8751abfecd3e99dff335b8d9f3e41e4a9425f63ebf9d67d7195474d6f1296", size = 133794, upload-time = "2026-12-21T09:33:08.184Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/63/e2/40872e70bcdda31037e59fef8edeaff51a0792dc87f6626777d47cf704f0/refdef-0.5.1-py3-none-any.whl", hash = "sha256:7d5bd3426f744e7b8a5eb07ac5c28d1b31fdcb8c1625454c4cae06a13d0045b4", size = 22857, upload-time = "2026-12-17T17:40:31.638Z" },
+    { url = "https://files.pythonhosted.org/packages/20/83/db25444f43f43c6b09f7fa41ba458abcda53abb4f7575aa2c31174b4655d/refdef-0.5.2-py3-none-any.whl", hash = "sha256:903d1650e45a0afee403a9ba8307119af6f4a6e41d43969a2c3b3131e265efc7", size = 22859, upload-time = "2026-12-21T09:33:07.231Z" },
 ]
 
 [[package]]

@@ -1,7 +1,8 @@
 """`out/` freshness check: each example's committed exports equal a fresh build, byte for byte.
 
 One test per example folder (`example_dir`, parametrized in conftest.py over `example_folders()`).
-The folder's `build.py` runs `main([])` in a temp directory, so its `out/` lands there. A second
+The folder is copied to a temp directory and its `build.py` runs `main([])` there; the build
+writes `out/` beside the script, so the copy keeps the committed `out/` untouched. A second
 test checks that every folder holding an `out/` also holds a `build.py`, and the reverse.
 
 Its own module, not folded into another test file: it runs the full build (slow-ish), which
@@ -10,6 +11,7 @@ Its own module, not folded into another test file: it runs the full build (slow-
 verification done once with `Edit`, not a permanent test.
 """
 
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -26,9 +28,12 @@ def test_committed_out_dir_matches_a_fresh_build(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    load_build(example_dir / "build.py").main([])
+    shutil.copytree(REPO_ROOT / "assets", tmp_path / "assets")
+    copy = tmp_path / example_dir.name
+    shutil.copytree(example_dir, copy, ignore=shutil.ignore_patterns("out", ".fransys"))
+    load_build(copy / "build.py").main([])
     committed_out_dir = example_dir / "out"
-    fresh_out_dir = tmp_path / "out"
+    fresh_out_dir = copy / "out"
 
     committed_files = {
         p.relative_to(committed_out_dir) for p in committed_out_dir.rglob("*") if p.is_file()

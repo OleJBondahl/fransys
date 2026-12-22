@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/">
       
       
       
@@ -422,12 +422,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="./moving-to-0.25/" class="md-tabs__link">
+        <a href="./moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3475,6 +3477,8 @@
       
         
       
+        
+      
     
     
     
@@ -3958,6 +3962,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4067,6 +4098,8 @@
       
         
       
+        
+      
     
     
     
@@ -4110,6 +4143,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4191,10 +4251,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4212,8 +4272,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4713,7 +4773,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>read a function or pin</td>
-<td><code>Q1.coil</code>, <code>Q1["A1"]</code>, <code>Q1[2]</code></td>
+<td><code>Q1.coil</code>, <code>Q1.coil.A1</code>, <code>Q1.coil[2]</code></td>
 <td>authoring.md, read a function or pin</td>
 </tr>
 <tr>
@@ -4748,7 +4808,7 @@ from <code>fransys.colours</code>.</p>
 </tr>
 <tr>
 <td>a series from one pin, or a branch looped at a fuse's line pins</td>
-<td><code>fr.series(k1.coil["A1"], a1.di_1)</code>, <code>fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)</code></td>
+<td><code>fr.series(k1.coil.A1, a1.di_1)</code>, <code>fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)</code></td>
 <td>keywords-handles.md</td>
 </tr>
 <tr>
@@ -5010,6 +5070,7 @@ from <code>fransys.colours</code>.</p>
 </ul>
 <h3 id="moving-from-an-older-release">Moving from an older release<a class="headerlink" href="#moving-from-an-older-release" title="Permanent link">&para;</a></h3>
 <ul>
+<li><code>moving-to-0.26.md</code>: the names and pin spellings 0.26.0 renames or removes.</li>
 <li><code>moving-to-0.25.md</code>: the names that left <code>fr.derive</code> in 0.25.0.</li>
 <li><code>moving-to-0.24.md</code>: the connection verbs that moved from <code>d.</code> to <code>fr.</code>.</li>
 <li><code>moving-to-0.23.md</code>: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.</li>
@@ -5097,7 +5158,7 @@ from <code>fransys.colours</code>.</p>
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

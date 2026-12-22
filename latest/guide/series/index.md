@@ -197,7 +197,7 @@ The call raises: `K1: aux and coil both have poles, say which: K1.<function> in 
 fr.series(k1.coil, h1.lamp, wire=(BU, 0.75))
 ```
 
-The call builds and the build reports `FUNCTION_HALF_CONNECTED` (ERROR): the far ends of the chain are open. A current path runs from a supply pole through the loads and back to the other pole: `fr.series(dc.plus, k1.coil, h1.lamp, dc.minus, wire=(BU, 0.75))`.
+The call builds and draws the far ends of the chain open. A current path runs from a supply pole through the loads and back to the other pole: `fr.series(dc.plus, k1.coil, h1.lamp, dc.minus, wire=(BU, 0.75))`.
 
 ## Related
 

@@ -65,7 +65,7 @@ fr.series(x8[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))
 ### Fixed terminals
 
 `X1[3]` takes terminal 3 and `.inner` or `.outer` names its side. A series enters a strip at the
-right side by itself: a bare `x[i]` lands on the side facing the unit that holds the other end, and `x[i].outer` writes a field end. `.outer` and `.inner` decide which column of the terminal CSV a wire lands in. Name a side only when the plan fixes the field end; `fr.series(x1[3].outer, f1.element)` takes it too. Otherwise the series picks the side that faces another unit's pin or terminal; next to a device or function, it keeps the default side. A series may also start at a pin: `fr.series(k1.coil["A1"], a1.di_1)`.
+right side by itself: a bare `x[i]` lands on the side facing the unit that holds the other end, and `x[i].outer` writes a field end. `.outer` and `.inner` decide which column of the terminal CSV a wire lands in. Name a side only when the plan fixes the field end; `fr.series(x1[3].outer, f1.element)` takes it too. Otherwise the series picks the side that faces another unit's pin or terminal; next to a device or function, it keeps the default side. A series may also start at a pin: `fr.series(k1.coil.A1, a1.di_1)`.
 
 ```python title="design.py"
 import fransys as fr
@@ -91,16 +91,16 @@ d = fr.design("demo_parts")
 psu = d.device("PSU1", "DEMO-PSU-24-PM")
 h1 = d.device("H1", "DEMO-LAMP-24")
 s1 = d.terminal_strip("X1", "DEMO-TB-2.5").run("S1", 1)
-fr.series(psu.output["P"], s1[1].inner, wire=(RD, 1.5))
+fr.series(psu.output.P, s1[1].inner, wire=(RD, 1.5))
 fr.series(s1[1].outer, h1[1], wire=(RD, 1.5))
-fr.series(h1[2], psu.output["M"], wire=(RD, 1.5))
+fr.series(h1[2], psu.output.M, wire=(RD, 1.5))
 ```
 
 Both wires print in the connection table and the strip prints in the terminal list; the part is a terminal strip, class X (IEC 81346-2, as in `parts.md`). A splice line in the BOM waits for the junction and harness work.
 
 ### A device's connection to PE
 
-Declare it with `fr.earth(m1.motor["PE"])`. The pin draws its earth symbol with no designation; the mechanical drawing or the electrician decides where the wire lands. Author a PE terminal strip only when one is really built.
+Declare it with `fr.earth(m1.motor.PE)`. The pin draws its earth symbol with no designation; the mechanical drawing or the electrician decides where the wire lands. Author a PE terminal strip only when one is really built.
 
 ### One wire to a PE terminal
 
@@ -114,14 +114,14 @@ d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
 pe = x1.run("PE", 2, bridged=True)
 m1 = d.device("M1", "DEMO-MOTOR-4KW")
-fr.series(m1.motor["PE"], pe[1], wire=(GNYE, 2.5))
-fr.earth(m1.motor["PE"], pe[1])
+fr.series(m1.motor.PE, pe[1], wire=(GNYE, 2.5))
+fr.earth(m1.motor.PE, pe[1])
 ```
 
 ## W1.core
 
 `W1.core(BN, a, b)` wires one core between two pins, named by its colour or its number. The core
-colours come from the cable part. Only the green-yellow core may land on a protective-earth pin.
+colours come from the cable part.
 
 ```python title="design.py"
 import fransys as fr
@@ -180,11 +180,11 @@ k1, k2, k3 = (d.device(tag, "DEMO-CTR-3P-24") for tag in ("K1", "K2", "K3"))
 xm = d.terminal_strip("X2", "DEMO-TB-2.5", 6)
 fr.series(ac, k1.main, xm, wire=WIRE)
 for pole, delta_load in enumerate((6, 4, 5)):  # K3 pole 1 joins U1-W2, 2 V1-U2, 3 W1-V2
-    line, load = str(2 * pole + 1), str(2 * pole + 2)
+    line, load = 2 * pole + 1, 2 * pole + 2
     fr.series(xm[pole + 1], k3.main[line], wire=WIRE)
     fr.series(k3.main[load], xm[delta_load], wire=WIRE)
     fr.series(xm[pole + 4], k2.main[line], wire=WIRE)
-fr.series(k2.main["2"], k2.main["4"], k2.main["6"], wire=WIRE)
+fr.series(k2.main[2], k2.main[4], k2.main[6], wire=WIRE)
 ```
 
 The winding ends are written as pin series for two reasons. Each end is a fixed terminal, since the motor
@@ -207,10 +207,10 @@ ac = d.ac_supply("400V", 230, x0[1], x0[2], x0[3])
 k1, k2 = (d.device(tag, "DEMO-CTR-3P-24") for tag in ("K1", "K2"))
 xm = d.terminal_strip("X2", "DEMO-TB-2.5", 3)
 fr.series(ac, k1.main, xm, wire=WIRE)
-for line, crossed in (("1", "1"), ("3", "5"), ("5", "3")):
+for line, crossed in ((1, 1), (3, 5), (5, 3)):
     fr.series(k1.main[line], k2.main[crossed], wire=WIRE)
 for pole, terminal in enumerate((1, 2, 3)):
-    fr.series(k2.main[str(2 * pole + 2)], xm[terminal], wire=WIRE)
+    fr.series(k2.main[2 * pole + 2], xm[terminal], wire=WIRE)
 ```
 
 ## Flat wiring and fixed terminals on a page
@@ -260,14 +260,14 @@ def markers(own):
         psu = c.device("G1", "DEMO-PSU-24")
         run = c.terminal_strip("X1", "DEMO-TB-2.5-TWIN").run("24V", 40, bridged=True)
         zero = c.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run("0V", 40, bridged=True)
-        fr.series(psu.output["+"], run[1], wire=(BU, 0.75))
-        fr.series(zero[1], psu.output["-"], wire=(BU, 0.75))
+        fr.series(getattr(psu.output, "+"), run[1], wire=(BU, 0.75))
+        fr.series(zero[1], getattr(psu.output, "-"), wire=(BU, 0.75))
         c.dc_supply("24VDC", plus=run[1], minus=zero[1], voltage=24)
         for i in range(1, 31):
             with c.group(f"F{i}", f"Lamp {i}"):
                 lamp = c.device(f"H{i}", "DEMO-LAMP-24")
-                fr.series(run[i + 1] if own else run[2 + (i - 1) // 2], lamp.lamp["1"], wire=(BU, 0.75))
-                fr.series(lamp.lamp["2"], zero[i + 1] if own else zero[2 + (i - 1) // 2], wire=(BU, 0.75))
+                fr.series(run[i + 1] if own else run[2 + (i - 1) // 2], lamp.lamp[1], wire=(BU, 0.75))
+                fr.series(lamp.lamp[2], zero[i + 1] if own else zero[2 + (i - 1) // 2], wire=(BU, 0.75))
 
     tables = built(body).model.tables
     assert "layout.page" in tables

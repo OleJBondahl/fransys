@@ -19,3 +19,9 @@ A terminal that only a bridge reaches draws no wire end for the bridge: the brid
 **Applies to:** every slot that carries text
 
 A slot's box is measured from its text by symdef (measure), read once in the layout symdef layer; the measured box is the obstacle: placement reserves it, and OVERLAP and OUT_OF_PAGE see its ink. A longer text widens its box and is never refused; no fixed-width slot box and no overflow finding. `slot_ink` is the slot text's ink (`symbols.ink_boxes`), not its measured room.
+
+## BOX-HIDE-PE
+
+**Applies to:** every generic box under `[export] hide_pe`
+
+With hide_pe set, a pin on the PE net is left off a generic box, as a plain symbol leaves its PE pin off; without it the pin is drawn.

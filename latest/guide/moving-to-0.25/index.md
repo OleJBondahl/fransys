@@ -13,5 +13,4 @@ Import them from `fransys_model.derive`, as the note says.
 
 ## New in 0.25.0
 
-- Tests, examples, the placement corpus and the invented kicad, harness-board and connector-list fixtures take the IEC 81346-2 class letters (power supply unit `TC`, I/O module `KE`, control valve `QN`, a board `A`, a connector `X`); no listing a consumer reads changes and no listing golden moved, so `listing_version` stays 20.
-- BREAKING: `fr.derive` exports the 39 names a consumer uses; 71 of the 110 it exported (for example `terminals`, `nodes`, `core_list_rows`, `ConductorEnd`) leave it. The guide drops the pages' calls of them; read them from `fransys_model.derive`.
+- Tests, examples, the placement corpus and the invented fixtures take the IEC 81346-2 class letters. A power supply unit is `TC`, an I/O module `KE`, a control valve `QN`, a board `A` and a connector `X`. No listing a consumer reads changes. No listing golden moved, so `listing_version` stays 20.

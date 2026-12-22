@@ -24,7 +24,7 @@ The first branch of a parallel stands in its series predecessor's lane, plumb un
 
 **Applies to:** every chain of devices and every path taller than its column
 
-A chain of devices (each hop wires one device to the next) draws as one box per device down a column, the pins facing the previous device on top and those facing the next below. A chain holds each symbol at most once; a net that would bring it back to a symbol it holds is an ordinary net (layout-0576). A tall chain: CHAIN-COLUMN-TALL; a selector: CHANGEOVER-SELECTOR.
+A chain of devices (each hop wires one device to the next) draws as one box per device down a column, the pins facing the previous device on top and those facing the next below. A chain holds each symbol at most once; a net that would bring it back to a symbol it holds is an ordinary net (layout-0576). A tall chain: CHAIN-COLUMN-TALL; a selector: M1.
 
 ## NET-END-THROUGH
 

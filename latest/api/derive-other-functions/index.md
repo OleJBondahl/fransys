@@ -61,7 +61,7 @@ Returns:
 ### bom_lines
 
 ```python title="Signature"
-def bom_lines(model: Model, scope: Id[Item] | Id[AspectNode] | Id[Unit] | TopLevelScope | None=None, *, without: Collection[Id[Item]]=()) -> tuple[BomLine, ...]
+def bom_lines(model: Model, scope: Id[Item] | Id[AspectNode] | Id[Unit] | TopLevelScope | None=None, *, without: Collection[Id[Item] | Id[Unit]]=()) -> tuple[BomLine, ...]
 ```
 
 One `BomLine` per `Part` of an installed, not external item, by `(mpn, revision, part)`.
@@ -73,7 +73,7 @@ An item with no `part` has no line; a crimp contact part has one, counted per us
 - `Id[Item]`: that item and its descendants; `Id[AspectNode]`: the items at or below it.
 - `Id[Unit]`: its own items and a `part=None` line per nested unit; its sole root prints none.
 - `TOP_LEVEL`: items with no unit, plus one line per top-level unit, the same way.
-- `without`: items the `None`, item and node scopes leave out (a document's undrawn harness).
+- `without`: items the `None`, item, node and `TOP_LEVEL` scopes leave out, and units `TOP_LEVEL` leaves out.
 
 Raises:
     SchemaError: `scope` is none of the above kinds, names a unit the model does not hold,
@@ -488,7 +488,7 @@ def unconnected_ports(model: Model) -> tuple[Id[Terminal], ...]
 Every port whose physical net is a singleton, in id order (`physical_nets` is sorted).
 
 A conductor, a `conductive` link or a `Mate` reaching a port connects it; a declared
-`Node` does not, deliberately unlike `FUNCTION_HALF_CONNECTED`, which is about authoring intent.
+`Node` does not.
 
 Args:
     model: The model to read.

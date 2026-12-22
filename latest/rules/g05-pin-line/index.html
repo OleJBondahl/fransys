@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/rules/g05-pin-line/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/rules/g05-pin-line/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../../guide/moving-to-0.25/" class="md-tabs__link">
+        <a href="../../guide/moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3479,6 +3481,8 @@
       
         
       
+        
+      
     
     
     
@@ -3820,17 +3824,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#second-throw-row" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        SECOND-THROW-ROW
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#card-pin-past-neighbour" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4122,6 +4115,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../wire-list-rows/" class="md-nav__link">
         
   
@@ -4231,6 +4251,8 @@
       
         
       
+        
+      
     
     
     
@@ -4274,6 +4296,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4355,10 +4404,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4376,8 +4425,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4618,17 +4667,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#second-throw-row" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        SECOND-THROW-ROW
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#card-pin-past-neighbour" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4838,6 +4876,8 @@
       
         
       
+        
+      
     
     
     
@@ -4888,10 +4928,7 @@
 <p>Clear of the box edge above and below for anything hanging from or passing its pins: one value, Options.box_gap, or the reach of the box's keep-out or footprint if more.</p>
 <h2 id="port-line">PORT-LINE<a class="headerlink" href="#port-line" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every port and its neighbour</p>
-<p>The neighbour stands on the port's side and line; the lead is straight; no turn-back, else a reference pair. The turn-back exception is LEAD-STRAIGHT; second-throw terminals: SECOND-THROW-ROW. A free card pin stands clear of its neighbour column's reach (owner 10-26).</p>
-<h2 id="second-throw-row">SECOND-THROW-ROW<a class="headerlink" href="#second-throw-row" title="Permanent link">&para;</a></h2>
-<p><strong>Applies to:</strong> every changeover whose throws go to different strips</p>
-<p>Both throws go straight down; the break-throw terminals stand in the first row and the make-throw terminals in the second, each in its lane, with no reference; second-throw terminals stand in one row unless their labels collide.</p>
+<p>The neighbour stands on the port's side and line; the lead is straight; no turn-back, else a reference pair. The turn-back exception is LEAD-STRAIGHT; second-throw terminals: M1. A free card pin stands clear of its neighbour column's reach (owner 10-26).</p>
 <h2 id="card-pin-past-neighbour">CARD-PIN-PAST-NEIGHBOUR<a class="headerlink" href="#card-pin-past-neighbour" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every card pin that has a free neighbour column</p>
 <p>A free card pin stands a grid past its neighbour column's reach, so the card is wider; the relays are never lowered to make room.</p>
@@ -4978,7 +5015,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

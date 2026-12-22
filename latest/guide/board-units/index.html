@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/board-units/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/board-units/">
       
       
       
@@ -422,12 +422,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3568,6 +3570,8 @@
       
         
       
+        
+      
     
     
     
@@ -4051,6 +4055,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4160,6 +4191,8 @@
       
         
       
+        
+      
     
     
     
@@ -4203,6 +4236,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4284,10 +4344,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4305,8 +4365,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4810,7 +4870,7 @@ unit gives <code>PRODUCT_DESIGNATION_DUPLICATE</code>. The cabinet is added to t
 <div class="highlight"><span class="filename">wrong: a board beside a relay in one unit</span><pre><span></span><code>rack = d.device("R1", "DEMO-PCB-IO")
 card = d.device("KE1", "DEMO-PLC-DO-2", parent=rack, position=1)
 relay = d.device("K1", "DEMO-RLY-2CO-24")
-fr.series(card.do_1["1"], relay.coil["A1"], wire=(BU, 0.5))
+fr.series(card.do_1[1], relay.coil.A1, wire=(BU, 0.5))
 return Io(rack)
 </code></pre></div>
 <p>The build reports <code>BOARD_SHARES_UNIT</code> (ERROR) naming the board. Move the board and its mounted parts into a unit of their own, and nest that unit in the one that holds the relay.</p>
@@ -4896,7 +4956,7 @@ return Io(rack)
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

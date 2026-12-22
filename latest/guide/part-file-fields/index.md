@@ -88,6 +88,126 @@ The two ports then sit on one net. Each port name is unique across the part, as 
 
 A transformer part states `symbol = "transformer-box"` on its primary and its secondary function. Each function names only its own pins with `symbol_port`: `p1` and `p2` for the primary, `s1` and `s2` for the secondary. The item then draws as one box with a two-winding sign, the primary pins above and the secondary pins below. A part without `symbol` draws as before.
 
+## A fire or gas device drawn with its own symbol
+
+A part picks a library symbol with `symbol = "<slug>"` on its function and binds each of that function's ports to a symbol port with `symbol_port`. Every port of a function drawn with a symbol must bind to a symbol port, or the build gives `SYMBOL_TERMINAL_MISSING`. The symbol prints no extra pins, so a pin the symbol has no port for goes in a function of its own, drawn without the symbol. Never bind two ports to one symbol port.
+
+`detector-loop-point` and `call-point-manual` have the same four ports. The loop comes in on top and goes on below.
+
+| Port | Where | Meaning |
+|---|---|---|
+| `in_plus` | top left | loop in, positive |
+| `in_minus` | top right | loop in, negative |
+| `out_plus` | bottom left | loop out, positive |
+| `out_minus` | bottom right | loop out, negative |
+
+`detector-loop-point-2out` is the detector with two loops out. Its in pair is on top, as above.
+
+| Port | Where | Meaning |
+|---|---|---|
+| `in_plus` | top left | loop in, positive |
+| `in_minus` | top right | loop in, negative |
+| `out1_plus`, `out1_minus` | bottom, left pair | first loop out |
+| `out2_plus`, `out2_minus` | bottom, right pair | second loop out |
+
+`transmitter-3-wire` stands in a supply column: the supply above, 0 V below it.
+
+| Port | Where | Meaning |
+|---|---|---|
+| `supply_plus` | top | supply, positive |
+| `zero_volt` | bottom left | supply and signal reference, 0 V |
+| `signal` | bottom right | signal output |
+
+The examples build each part into a cabinet and check that no port is left without its symbol port. They share one helper.
+
+```python title="design.py"
+from pathlib import Path
+
+
+def built(design, cabinet):
+    Path("cover.md").write_text("# Cabinet\n", encoding="utf-8")
+    sheets = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=Path("cover.md"))
+    result = fr.build(design, sheets)
+    assert not [f for f in result.findings if f.severity is fr.Severity.ERROR], fr.report(result)
+    return result
+```
+
+A detector with one loop in and two out binds its six pins to the six ports of `detector-loop-point-2out`.
+
+```toml title="part.toml"
+[[function]]
+name = "loop"
+kind = "sensor"
+symbol = "detector-loop-point-2out"
+ports = [
+    { name = "1", role = "generic", symbol_port = "in_plus" },
+    { name = "2", role = "generic", symbol_port = "in_minus" },
+    { name = "3", role = "generic", symbol_port = "out1_plus" },
+    { name = "4", role = "generic", symbol_port = "out1_minus" },
+    { name = "5", role = "generic", symbol_port = "out2_plus" },
+    { name = "6", role = "generic", symbol_port = "out2_minus" },
+]
+```
+
+```python title="design.py"
+d = fr.design("demo_parts", location="C1")
+cabinet = d.location("C1", "Cabinet")
+x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
+x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 4)
+b1 = d.device("B1", "DEMO-DET-LOOP-2OUT")
+fr.series(x1[1].inner, b1.loop[1], wire=("BK", 0.75))
+fr.series(x1[2].inner, b1.loop[2], wire=("BK", 0.75))
+for row, pin in enumerate(range(3, 7), 1):
+    fr.series(b1.loop[pin], x2[row].inner, wire=("BK", 0.75))
+built(d, cabinet)
+```
+
+A transmitter with two +24 V terminals binds one to `supply_plus`. The second is a function of its own, drawn without the symbol. A top-level `links` joins the two on one conductor.
+
+```toml title="part.toml"
+links = [{ a = "power.1", b = "feed.2", kind = "conductive" }]
+
+[[function]]
+name = "power"
+kind = "sensor"
+symbol = "transmitter-3-wire"
+ports = [
+    { name = "1", role = "generic", symbol_port = "supply_plus" },
+    { name = "3", role = "generic", symbol_port = "zero_volt" },
+    { name = "4", role = "generic", symbol_port = "signal" },
+]
+
+[[function]]
+name = "feed"
+kind = "load"
+ports = [{ name = "2", role = "generic" }]
+```
+
+```python title="design.py"
+d = fr.design("demo_parts", location="C1")
+cabinet = d.location("C1", "Cabinet")
+x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
+b2 = d.device("B2", "DEMO-TX-3W-2V")
+for row, port in enumerate((b2.power[1], b2.power[3], b2.power[4], b2.feed[2]), 1):
+    fr.series(x1[row].inner, port, wire=("BK", 0.75))
+built(d, cabinet)
+```
+
+A part whose pins sit in two functions states the same `symbol` on both. Each function binds only its own pins, as the transformer does, and the two draw as one box.
+
+```python title="design.py"
+d = fr.design("demo_parts", location="C1")
+cabinet = d.location("C1", "Cabinet")
+x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
+x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
+t1 = d.device("T1", "DEMO-TRAFO-BOX")
+fr.series(x1[1].inner, getattr(t1.primary, "1U"), wire=("BK", 0.75))
+fr.series(x1[2].inner, getattr(t1.primary, "1V"), wire=("BK", 0.75))
+fr.series(getattr(t1.secondary, "2U"), x2[1].inner, wire=("BK", 0.75))
+fr.series(getattr(t1.secondary, "2V"), x2[2].inner, wire=("BK", 0.75))
+built(d, cabinet)
+```
+
 ## A device's signal input or output
 
 A device that is no PLC module can still have a control input or a status output: a supply's remote-on pin, a drive's ready output. Give its function `kind = "signal"` and a `[function.signal]` table naming the `signal` (`"di"`, `"do"`, ...) and, for an output, its `output` kind (`"transistor"`, `"relay"` or `"triac"`). It draws as a generic box pin and is never a PLC channel: the PLC list and `plc` requests do not see it.

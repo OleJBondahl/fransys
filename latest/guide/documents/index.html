@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/documents/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/documents/">
       
       
       
@@ -422,12 +422,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3629,6 +3631,8 @@
       
         
       
+        
+      
     
     
     
@@ -4112,6 +4116,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4221,6 +4252,8 @@
       
         
       
+        
+      
     
     
     
@@ -4264,6 +4297,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4345,10 +4405,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4366,8 +4426,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4864,12 +4924,18 @@ needs no <code>d.project</code> for either; its Author cell prints <code>created
 <td>yes</td>
 </tr>
 <tr>
+<td><code>CORE_LIST</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>PARTS_LIST</code></td>
 <td>yes</td>
 <td>yes</td>
 </tr>
 </tbody>
 </table>
+<p><code>CORE_LIST</code> is the <code>SYSTEM</code> document's core list, after the cable list: one table per cable the document draws, headed by its designation, with one row per core, spares included. Each row holds the core, its colour, its pair, and the device and pin at each end (a core on a terminal prints the terminal). It prints the rows <code>cores.csv</code> writes. A document that draws no cable gets no page and one <code>DOCUMENT_EMPTY_LIST</code> INFO.</p>
 <p>Every preset also takes <code>PageKind.PAGE_INDEX</code>, a "Pages" page after the notes that lists each
 drawing page with its title and its PDF page. It prints from two pages. The PDF is navigable and
 prints the same. Cross references and Pages rows are invisible links. The outline lists pages and
@@ -5074,7 +5140,7 @@ A unit placed several times gets its PDF the same way, from a build of the unit 
 because a unit's strips feed it.</p>
 <p>A set of by-others items prints on the document for its place. Without one it prints on the system document, which
 is <code>fr.DocumentPreset.SYSTEM</code>: a system document takes <code>None</code> or a unit as its subject. With a unit, its block diagram and cable list show that unit's own cables. Its heading and the where-texts into it name the project title (d.project).
-Its schematic pages follow its block diagram sheets. A design with a system document and no <code>d.project</code> is refused with <code>SYSTEM_DOCUMENT_NO_PROJECT</code>.</p>
+<code>fr.derive.document_reading(model, document)</code> returns the reading a document draws: <code>(unit,)</code>, <code>(None,)</code> for the system, or <code>()</code> for none. Its schematic pages follow its block diagram sheets. A design with a system document and no <code>d.project</code> is refused with <code>SYSTEM_DOCUMENT_NO_PROJECT</code>.</p>
 <p>A set of your own devices outside a unit prints on the unit whose strips feed it. A set that no document prints is <code>UNPRINTED_SET</code>.</p>
 <p>A unit's own set prints on the unit's document, else on the nearest documented unit above it. It never prints on the system document, which shows a unit as its boundary only.
 A unit with no document of its own gives <code>UNPRINTED_SET</code>, unless you place it with <code>d.add(unit, "U1", from_release=True)</code>: its own release then prints its interior, and the system document shows its boundary.
@@ -5196,7 +5262,7 @@ document's subject, as the unit example on this page does.</p>
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

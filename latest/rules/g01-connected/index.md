@@ -12,7 +12,7 @@ Read from the finished pages with no model, the ports of one net lie in one draw
 
 **Applies to:** every function, net, page
 
-Drawn where wired; a copy per conductor; the unwired listed; one page one wire per conductor, never one for ends no conductor joins (a turn-back is LEAD-STRAIGHT), a cut, a row wrap, a body between the ends and a wire with no path each a reference pair (REFERENCE-PAIR), out a stub; a terminal wired into several sets of its document is drawn in each, a copy per set; each set stubs the ends it holds whose far end lies outside the sets joined to it; a net with every end inside the joined sets joins through each copy's where-text; no stub (`placement_sets._joined`); a set draws as one net only the pieces it joins itself; a cross-document end keeps its stub; placement ranks first. A parallel element stands beside the column it shares both nets with, joined by short horizontals; `beside=` only overrides which host. A terminal is drawn at its wire, never a reference: there is never a reason to place a refrence instead of a terminal symbol (layout-0216).
+Drawn where wired; a copy per conductor; the unwired listed; one page one wire per conductor, never one for ends no conductor joins (a turn-back is LEAD-STRAIGHT), a cut, a row wrap, a body between the ends and a wire with no path each a reference pair (REFERENCE-PAIR), out a stub; a terminal wired into several sets of its document is drawn in each, a copy per set; each set stubs the ends it holds whose far end lies outside the sets joined to it; a net with every end inside the joined sets joins through each copy's where-text; no stub (`placement_sets._joined`); a set draws as one net only the pieces it joins itself; a cross-document end keeps its stub; placement ranks first. A parallel element stands beside the column it shares both nets with, joined by short horizontals; `beside=` only overrides which host. A terminal is drawn at its wire, never a reference: there is never a reason to place a reference instead of a terminal symbol (layout-0216).
 
 ## DRAWN-NETLIST
 
@@ -61,3 +61,45 @@ The model lists what a drawing must show, and each item is drawn, carried by a n
 **Applies to:** every black-box unit on the page of a device it is wired to
 
 A unit's black box and a device on the same page are joined by a drawn wire; arrows and stubs only for an end on another page.
+
+## LONE-PIN-NO-NET
+
+**Applies to:** every pin with no second end
+
+A pin with no second end is no net and gives no drawn net or Skipped; the unwired function of such a pin is listed by its own warning.
+
+## SKIPPED-REASONS
+
+**Applies to:** every function or net the drawing skips
+
+Each skipped function or net gets one finding by its reason: a function with no symbol and a net under two drawn pins are errors, an unwired function is a warning, a region that is not series and parallel is a note; a skipped the model does not hold is refused.
+
+## SUPPLY-ONE-MEANING
+
+**Applies to:** every declared supply
+
+A supply name means one supply: declarations of one name that differ in current or rails are SUPPLY_DIFFERS (ERROR), naming the differing fields. A potential belongs to one supply: a potential that is a rail of supplies of more than one name is POTENTIAL_IN_TWO_SUPPLIES (ERROR), reported once. Both are contradictions in what the engineer wrote; neither checks a voltage against a device.
+
+## NODE-POTENTIAL-CONFLICT
+
+**Applies to:** every physical net
+
+A physical net that joins declared rails of two potentials is NODE_POTENTIAL_CONFLICT (ERROR) naming the rails: the drawing would show one net at two potentials.
+
+## AUTHOR-STRIP-RUNS
+
+**Applies to:** every terminal strip and run
+
+A terminal takes the group block open when it is first used; with none open it stays unplaced. A run labelled exactly PE takes the strip's pe= part, and raises without one.
+
+## AUTHOR-PIN-SIDE
+
+**Applies to:** every terminal a wire or series names
+
+A terminal of an ordinary strip lands on its inner side; a terminal of a nested unit's strip, named from a design that holds the unit, lands on its outer side. A bridge sits on a terminal's inner port, or on the only port of a part-less external terminal.
+
+## AUTHOR-CABLE-CORES
+
+**Applies to:** every cable core the engineer leaves unwired
+
+spare() marks every conductor core not wired or marked so far, never a screen; spare(core, at=pin) parks one core on a pin. A protective core lands on the PE port of each neighbour that has one: a load's PE port takes the far end, the strip's next free PE terminal the near end. With a PE port on one side only, the core opens on that side and the pin is earthed; with none, the core is spare.

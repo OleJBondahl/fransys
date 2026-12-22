@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/ordering/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/ordering/">
       
       
       
@@ -422,12 +422,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3518,6 +3520,8 @@
       
         
       
+        
+      
     
     
     
@@ -4001,6 +4005,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4110,6 +4141,8 @@
       
         
       
+        
+      
     
     
     
@@ -4153,6 +4186,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4234,10 +4294,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4255,8 +4315,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4550,12 +4610,20 @@
 <td>one item within a BOM line's designations</td>
 </tr>
 <tr>
+<td><code>box_lead</code></td>
+<td>a generic box group's lead: the candidate of the lowest key</td>
+</tr>
+<tr>
 <td><code>change_key</code></td>
 <td>a baseline diff row: subject, then field</td>
 </tr>
 <tr>
 <td><code>cores_in_lane_order</code></td>
 <td>a line's conductors: core index, then the ladder</td>
+</tr>
+<tr>
+<td><code>deepest_node</code></td>
+<td>the deepest of some nodes, the larger node on a tie</td>
 </tr>
 <tr>
 <td><code>designation_key</code></td>
@@ -4572,6 +4640,10 @@
 <tr>
 <td><code>findings_in_order</code></td>
 <td>findings: key, then message</td>
+</tr>
+<tr>
+<td><code>first_seen</code></td>
+<td>values without repeats, each where it first appears</td>
 </tr>
 <tr>
 <td><code>function_order_text</code></td>
@@ -4660,6 +4732,10 @@
 <tr>
 <td><code>stub_far_order</code></td>
 <td>a stub's far ends</td>
+</tr>
+<tr>
+<td><code>terminal_first</code></td>
+<td>a wire's ends with its first terminal end moved to the front</td>
 </tr>
 <tr>
 <td><code>throw_key</code></td>
@@ -4756,7 +4832,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

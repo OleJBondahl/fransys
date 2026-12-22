@@ -45,7 +45,7 @@ Use `item_location` when a list needs an item's place and the place may be inher
 
 - `fr.elecdef.Block` is the base of every block; it refuses a figure of the wrong kind at construction.
 - `fr.elecdef.ConductorMark` is a phase, the neutral, a DC pole, the mid point or protective earth.
-- `fr.elecdef.Connection` is one connection point: technology, conductor range, strip length and torque.
+- `fr.elecdef.TerminationPoint` is one connection point: technology, conductor range, strip length and torque.
 - `fr.elecdef.ContactForm` is the switching form of a contact.
 - `fr.elecdef.Gender` is the gender of a connector.
 - `fr.elecdef.Link` joins the two pins named by `markings`; `closed_at_rest` is for a switched link.

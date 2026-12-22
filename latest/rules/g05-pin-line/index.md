@@ -36,13 +36,7 @@ Clear of the box edge above and below for anything hanging from or passing its p
 
 **Applies to:** every port and its neighbour
 
-The neighbour stands on the port's side and line; the lead is straight; no turn-back, else a reference pair. The turn-back exception is LEAD-STRAIGHT; second-throw terminals: SECOND-THROW-ROW. A free card pin stands clear of its neighbour column's reach (owner 10-26).
-
-## SECOND-THROW-ROW
-
-**Applies to:** every changeover whose throws go to different strips
-
-Both throws go straight down; the break-throw terminals stand in the first row and the make-throw terminals in the second, each in its lane, with no reference; second-throw terminals stand in one row unless their labels collide.
+The neighbour stands on the port's side and line; the lead is straight; no turn-back, else a reference pair. The turn-back exception is LEAD-STRAIGHT; second-throw terminals: M1. A free card pin stands clear of its neighbour column's reach (owner 10-26).
 
 ## CARD-PIN-PAST-NEIGHBOUR
 

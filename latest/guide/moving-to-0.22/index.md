@@ -81,7 +81,7 @@ Each row is a name that 0.22 removed. A removed attribute raises an error that n
 
 ### Known issues in 0.22.9
 
-- `MARKER_UNPLACED` on a 40-circuit demo-flags build leaves one tag marker unplaced at two salts. It is old and fixed in 0.23.1.
+- `REFERENCE_UNPLACED` on a 40-circuit demo-flags build leaves one tag marker unplaced at two salts. It is old and fixed in 0.23.1.
 
 ## New in 0.22.8
 
@@ -92,7 +92,7 @@ Each row is a name that 0.22 removed. A removed attribute raises an error that n
 
 - A leg's run is cleared of a footprint's pin tips. Only the PE terminal joined by `d.earth` stops being a spare. The shorts this drew there (`DRAWING_SHORTS_NETS`) are gone. No action.
 - A copied cut piece joins no pins: its ends pair two by two. No action.
-- `OVERLAP`, `WIRE_OVER_MARKER` and the width refusal name the elements and the fix. The guide gained the width table, net rows, bare-pin use and the full-cabinet path. No action.
+- `OVERLAP`, `WIRE_OVER_REFERENCE` and the width refusal name the elements and the fix. The guide gained the width table, net rows, bare-pin use and the full-cabinet path. No action.
 
 ## New in 0.22.6
 

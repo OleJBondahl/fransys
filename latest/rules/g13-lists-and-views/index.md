@@ -20,11 +20,41 @@ The default table holds a colour for every row, PE and OTHER included (DC_SUPPLY
 
 Builder-facing rows; one table per device; share flow; a table never splits; a PLC channel's pins stay on one page and in one column (the split moves to the channel boundary); no empty page; the columns and their PDF and CSV headings are the [[lists.<name>.columns]] settings. A document's lists cover exactly what its drawings draw.
 
+## CORE-LIST
+
+**Applies to:** every core list page and every cores.csv
+
+The core list prints one row per core of every cable its document draws, spares included, in the cable list's order, then core number. Each end is the device and pin in one cell as the cable drawing prints it, a core on a terminal printing the terminal; colours are the IEC 60757 codes. The PDF prints one table per cable headed by its designation; cores.csv is flat, cable first, and holds the same rows.
+
 ## EXPORT-FILES
 
 **Applies to:** every file the write puts in the output folder
 
-The report set, the name signs, the data folder and suffixes and the CSV form (delimiter, encoding, quoting, newline) are the [export] settings; the defaults reproduce the shipped names and bytes; only a .csv takes the CSV encoding.
+The report set, the name signs, the data folder and suffixes and the CSV form (delimiter, encoding, quoting, newline) are the [export] settings; the defaults reproduce the shipped names and bytes; only a .csv takes the CSV encoding; the release manifest lists every workspace package.
+
+## STALE-EXPORT-CLEAN
+
+**Applies to:** every write into an output folder
+
+A write first deletes the exports an earlier write left in the output folder and its data folder, no deeper, and does so before the ERROR gate, so a build that raises leaves no old export; a file that is no export, and every subfolder, stays.
+
+## EXPORT-OPTION-CHECKS
+
+**Applies to:** every [export] setting
+
+A report kind, csv_quoting or ring_out_skip value outside its known list, a csv_delimiter of other than one character and a csv_encoding that is no Python codec are refused at build with SettingsError, naming the key and the value.
+
+## NOTES-PAGE
+
+**Applies to:** every document
+
+A document has a notes page only when it has notes text: the document call reads the file beside the cover named like it with .notes.md, and with no such file the page is left out.
+
+## RELEASE-CHANGES
+
+**Applies to:** every system write given a releases folder
+
+With releases= and a project, the overview's Changes layer marks what differs from the release stored at the model's own revision, else the previous one; with no folder, no stored release or a unit write, there are no changes.
 
 ## EXPORT-NAMES
 
@@ -72,7 +102,7 @@ An authored page break starts a page at the group's first block; the cut places 
 
 **Applies to:** every group named by fr.layout.keep_together
 
-An authored keep-together hint keeps the group's blocks in one row of one page when one row holds them; a group no page holds whole gives KEEP_TOGETHER_SPLIT naming the fix.
+An authored keep-together hint keeps the group's blocks on one page when one page holds them; a group no page holds whole gives KEEP_TOGETHER_SPLIT naming the fix.
 
 ## SETTINGS
 
@@ -96,7 +126,19 @@ A store carries SCHEMA_VERSION; a change to a stored record kind or field bumps 
 
 **Applies to:** every cable drawing
 
-C1: a colour is written only when the model holds one for the core or wire; none is invented. D2: the word "shielded" in the cable heading when the part says so; no shield geometry. G2: by-others shows on the external end's box (dashed, marked) and on the cable box if the cable is. H2: a blank end is bare wire ends with short stubs and no text, only where the end is blank (a nested unit document). I1: a wire label stands in the core row only, when set, with no separator. J1: one drawing per harness, the cables' solid boxes inside one dashed harness box.
+C1: no colour is written on a cable drawing. D2: the cable heading does not say shielded, and no shield geometry is drawn. G2: by-others shows on the external end's box (dashed, marked) and on the cable box if the cable is. H2: a blank end is bare wire ends with short stubs and no text, only where the end is blank (a nested unit document). I1: a wire label stands in the core row only, when set, with no separator. J1: one drawing per harness, the cables' solid boxes inside one dashed harness box.
+
+## CABLE-LABEL-SIDE
+
+**Applies to:** every placed cable end, core text and cable block
+
+An end's label is centred on its box, above a top end and below a bottom one; a blank end draws no box, label or cell; a core's text is turned to read upward along its wire, centred on it, and a link's text reads level, centred on its point. A cable block's shapes come first in its SVG, then every text row by row, each row left to right.
+
+## DOCUMENT-FINDINGS
+
+**Applies to:** every document's page set
+
+A document check names what is missing and what it covers: mixed sheet formats name each format with its pages; a drawing set with no drawing, a missing drawing key or a harness page with no cable is DOCUMENT_NO_DRAWINGS; a set of only black-box replicas, a system with no top-level cable and a list with no rows are not errors, and each page is left out.
 
 ## PLC-LIST-WIRING
 
@@ -157,3 +199,21 @@ A unit written by release name and placed several times is written as the unit d
 **Applies to:** every pipe table in a document's cover or notes text
 
 A header row, a `---` separator row and body rows of the header's cell count is drawn as a table of equal-width columns by the list tables' builder (`_tables.table_source`), its cells in bold and italic runs; a block that is not so shaped, or whose rows hold an unsupported inline construct, stays MARKDOWN_UNSUPPORTED, one finding per row.
+
+## REFERENCE-ONLY-MARK
+
+**Applies to:** every conductor end of a placed symbol
+
+A conductor end is listed as a reference when a marker names its pin and no wire reaches it, and as drawn otherwise; a placed symbol's port rows are drawn.
+
+## PLC-ALLOCATION
+
+**Applies to:** every PLC request
+
+A request binds to one channel function of its signal, or gets a finding; a request that already has a binding is skipped and its channel stays taken. Channels are served in rack, module and channel-number order, never designation order. A request wired to no channel takes the first free channel of the nearest unit on its chain (its own unit, then each parent, the top level last) that declares a channel of its signal; siblings never share and nothing reaches downward. When that unit's channels are all taken, or the chain declares none, the request is PLC_REQUEST_UNSERVABLE, with no fall-through; a request wired out through the boundary of a standalone unit gets no finding. A channel that carries its own settings (a name, routing, a scaling or configured=False) never enters the pool, and a request wired to one is PLC_CHANNEL_HAS_SETTINGS naming both.
+
+## PLC-WIRED-PICK
+
+**Applies to:** every PLC request wired to a channel
+
+The wiring decides before any queue. W1: the candidates are the free channels on the request's net whose own net holds no other request (W1a); with none, the free channels on its net whatever else they carry (W1b). W2: keep the candidates of the asked signal; with none, all stay and PLC_BINDING_SIGNAL_MISMATCH fires. W3: keep the candidates one conductor from the request (terminals, links and mates do not count); with none, all stay. W4: one left binds; more than one is PLC_REQUEST_AMBIGUOUS naming every tied channel, and the request binds nothing, not even from the free queue. W5: two or more requests of the channel's own signal that picked one channel bind nobody by wiring and get one PLC_CHANNEL_CONTESTED naming the channel and every request; a pick of the wrong signal yields to a matched pick of that channel.

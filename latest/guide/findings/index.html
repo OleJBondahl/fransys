@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/findings/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/findings/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3489,6 +3491,8 @@
       
         
       
+        
+      
     
     
     
@@ -3975,6 +3979,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4084,6 +4115,8 @@
       
         
       
+        
+      
     
     
     
@@ -4127,6 +4160,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4208,10 +4268,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4229,8 +4289,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4585,7 +4645,7 @@
 
 <h1 id="finding-codes">Finding codes<a class="headerlink" href="#finding-codes" title="Permanent link">&para;</a></h1><p class="markdown-copy"><a href="../../guide/findings/index.md">Markdown copy of this page</a></p>
 <p>Every code Fransys can emit, with severity, stage, who acts, meaning and fix, on eight pages by source.</p>
-<p>A finding's message names each thing as the drawings print it. An item reads as its designation, a port as its port designation, a wire as its ends and a tagged unit as the word unit and its tag, <code>unit -U1</code>. A unit with no tag reads as its name and revision alone, as its title block prints them. A thing with no printed text reads as its kind alone. A message never prints a <code>name=</code> key or an Id. A renamed key changes no message (decision overview-0003). DANGLING_WIRE_END, MISSING_JUNCTION_DOT, DOT_ON_CROSSING, WIRE_OVER_TERMINAL_TIP, WIRE_NOT_ORTHOGONAL and DRAWING_SHORTS_NODES at a dotless T name their page and unit (or the top-level drawings). They also name the ports at their point, else the ports of their wire's net. OVERLAP, TEXT_HIDES_TEXT, WIRE_OVER_MARKER, OUT_OF_PAGE, WHERE_TEXT_FAR and DRAWN_READ_INCOMPLETE name their page and unit.</p>
+<p>A finding's message names each thing as the drawings print it. An item reads as its designation, a port as its port designation, a wire as its ends and a tagged unit as the word unit and its tag, <code>unit -U1</code>. A unit with no tag reads as its name and revision alone, as its title block prints them. A thing with no printed text reads as its kind alone. A message never prints a <code>name=</code> key or an Id. A renamed key changes no message (decision overview-0003). DANGLING_WIRE_END, MISSING_JUNCTION_DOT, DOT_ON_CROSSING, WIRE_OVER_TERMINAL_TIP, WIRE_NOT_ORTHOGONAL and DRAWING_SHORTS_NODES at a dotless T name their page and unit (or the top-level drawings). They also name the ports at their point, else the ports of their wire's net. OVERLAP, TEXT_HIDES_TEXT, WIRE_OVER_REFERENCE, OUT_OF_PAGE, WHERE_TEXT_FAR and DRAWN_READ_INCOMPLETE name their page and unit.</p>
 <p>"Who acts" is one of four. <code>consumer</code>: change your design as the fix says. <code>part author</code>: the part library's author fixes the part file as the fix says. <code>Fransys</code>: a defect in layout or an output, so send the smallest model that shows it. <code>note</code>: nothing is wrong.</p>
 <p>Every <code>Finding</code> row carries its own <code>fix</code>: <code>&lt;valid values&gt;. Write: &lt;corrected call&gt;</code>, filled with that finding's names and values. A test reads <code>exc.findings</code> (from <code>BuildFailedError</code>) or <code>fr.check(result)</code> and finds the template: <code>&lt;subject&gt;</code> and <code>&lt;other&gt;</code> stand for the finding's first and second subject. <code>fr.report</code> and the <code>BuildFailedError</code> message print them filled with those subjects' names. A code no call clears starts with <code>No call clears this:</code>. The worked example is in <code>build.md</code>, under "write".</p>
 <ul>
@@ -4675,7 +4735,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

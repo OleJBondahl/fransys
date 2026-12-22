@@ -55,3 +55,27 @@ Every drawn wire carries one marking, the IEC colour code and size in mm2 ('BK 1
 **Applies to:** every hinted wire
 
 A wire's row comes from its nets in one order: a pin's stated row, PE on an earth net, the rail a power path carries with every contact closed, else the rail at rest, a DC channel's signal row, the control row of the rail with contacts closed, else OTHER; two stated rows or two rails are an ERROR, and a row with no size on a power path is refused with the fix wire= (spec WIRE-MARKING WM1)
+
+## WIRE-NEVER-THROUGH-BODY
+
+**Applies to:** every drawn wire
+
+A wire ends inside a symbol box only at its own pin; a run from its pin across the body, or any wire sharing a body's interior, is an overlap.
+
+## DOT-OVER-MARKER
+
+**Applies to:** every junction dot
+
+A junction dot centred on its own symbol's pin point is a connection, not an overlap; a dot off the pin point, or on another symbol's pin, overlaps.
+
+## ARROW-MARKER-WIDEST
+
+**Applies to:** every marker box at a pin
+
+An arrow marker reserves the widest line the pages can print, and a tag reserves each of its lines at that width; a stub or copy marker reserves the box of its own text at its pin, or the plain marker's box.
+
+## MARKER-TURNED-ON-PIN
+
+**Applies to:** every marker over or under a pin
+
+A marker facing over or under its pin is the turned symbol with its text along the wire; an arrow's height is the larger of its own text's and the reserve, any other kind's its own text's.

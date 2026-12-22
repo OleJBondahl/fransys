@@ -54,10 +54,22 @@ hide_unused_pins is read on a unit's own pages through the unit's profile: a spa
 
 **Applies to:** every current loop; every export set
 
-One current loop through two function groups draws as one column, in the group layout picks. Fransys writes `cores.csv` in its standard lists (cable, core, colour or number, end A, end B). A unit's cables stay in the unit's own `cables.csv` and `cores.csv`; the system list holds the cables pulled on site; the default write also writes each unit set in units/<unit>/.
+One current loop through two function groups draws as one column, in the group layout picks. A unit's cables stay in the unit's own `cables.csv` and `cores.csv`; the system list holds the cables pulled on site; the default write also writes each unit set in units/<unit>/.
 
 ## FED-DEVICE-ONE-UNIT
 
 **Applies to:** every device fed by the strips of units
 
 A device fed by two units is refused (FED_DEVICE_NOT_PRINTED), because its printed home would be ambiguous; feed it from one unit only.
+
+## UNIT-CUT-CARRIERS
+
+**Applies to:** every net cut by a drawing set
+
+A cut net names one in-set pin as its carrier: a unit boundary pin before any other, else the first; a pin no conductor leaves is never the carrier. Where two joined sets hold the net's terminal and all its ends lie in them, no stub stands between them.
+
+## UNIT-CUT-STUB-TEXT
+
+**Applies to:** every cut pin
+
+A pin no conductor leaves, or an idle terminal, has no far end to name; the line a cut pin leaves by is its harness and function, written harness/function.

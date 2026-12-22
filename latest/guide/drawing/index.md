@@ -69,8 +69,8 @@ def supply(c):
     psu = c.device("G1", "DEMO-PSU-24")
     plus = c.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     minus = c.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
-    fr.series(psu.output["+"], plus, wire=(BU, 0.75))
-    fr.series(minus, psu.output["-"], wire=(BU, 0.75))
+    fr.series(getattr(psu.output, "+"), plus, wire=(BU, 0.75))
+    fr.series(minus, getattr(psu.output, "-"), wire=(BU, 0.75))
     return plus, minus
 
 
@@ -123,7 +123,7 @@ Each hint advises the layout and invents nothing. Every name below is in `fr.lay
 | --- | --- | --- |
 | This order | `fr.layout.order(g1, g2)` | Moves `g2` after `g1`. The other groups keep their places. |
 | A new page | `fr.layout.break_before(g)` | Starts a page at `g`. The layout places the rest. See [Tweak a drawing](../tweak-a-drawing/index.md). |
-| A group in one row | `fr.layout.keep_together(g1, g2)` | Keeps each group in one row of a page when one row holds it. See [Tweak a drawing](../tweak-a-drawing/index.md). |
+| A group on one page | `fr.layout.keep_together(g1, g2)` | Keeps each group on one page when one page holds it. See [Tweak a drawing](../tweak-a-drawing/index.md). |
 
 `fr.series` is a wiring call, not a layout hint, so it has no row.
 

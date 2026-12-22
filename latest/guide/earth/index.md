@@ -22,8 +22,8 @@ x1 = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
 pe = x1.run("PE", 2, bridged=True)
 m1 = d.device("M1", "DEMO-MOTOR-4KW")
 w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=3)
-w1.core(GNYE, m1.motor["PE"], pe[1])
-fr.earth(m1.motor["PE"], pe[1])
+w1.core(GNYE, m1.motor.PE, pe[1])
+fr.earth(m1.motor.PE, pe[1])
 ```
 
 ## The wrong way an agent writes it
@@ -32,7 +32,7 @@ An agent writes the earth after the build has read the draft, or a PE run on a s
 
 ```text title="wrong: fr.earth after the build"
 fr.build(d)
-fr.earth(m1.motor["PE"], pe[1])
+fr.earth(m1.motor.PE, pe[1])
 ```
 
 The call raises: `fr.earth came after the draft was read (fr.build or d.draft()): make every fr.earth call first`. A run labelled `"PE"` on a strip with no `pe=` part raises too: `X1 has no PE terminal part: terminal_strip(..., pe=P.X)`.

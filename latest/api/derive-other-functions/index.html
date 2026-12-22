@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/api/derive-other-functions/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/api/derive-other-functions/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../../guide/moving-to-0.25/" class="md-tabs__link">
+        <a href="../../guide/moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3873,6 +3875,8 @@
       
         
       
+        
+      
     
     
     
@@ -4359,6 +4363,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4468,6 +4499,8 @@
       
         
       
+        
+      
     
     
     
@@ -4511,6 +4544,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4592,10 +4652,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4613,8 +4673,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -5392,7 +5452,7 @@ and the pdf document contents, so the two never disagree about what a board is.<
 <p>Returns:
     Every board item's id, by natural designation, then authoring key.</p>
 <h3 id="bom_lines">bom_lines<a class="headerlink" href="#bom_lines" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">Signature</span><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">bom_lines</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">scope</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Item</span><span class="p">]</span> <span class="o">|</span> <span class="n">Id</span><span class="p">[</span><span class="n">AspectNode</span><span class="p">]</span> <span class="o">|</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="n">TopLevelScope</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">without</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="n">Id</span><span class="p">[</span><span class="n">Item</span><span class="p">]]</span><span class="o">=</span><span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">BomLine</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+<div class="highlight"><span class="filename">Signature</span><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">bom_lines</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">scope</span><span class="p">:</span> <span class="n">Id</span><span class="p">[</span><span class="n">Item</span><span class="p">]</span> <span class="o">|</span> <span class="n">Id</span><span class="p">[</span><span class="n">AspectNode</span><span class="p">]</span> <span class="o">|</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]</span> <span class="o">|</span> <span class="n">TopLevelScope</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">without</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="n">Id</span><span class="p">[</span><span class="n">Item</span><span class="p">]</span> <span class="o">|</span> <span class="n">Id</span><span class="p">[</span><span class="n">Unit</span><span class="p">]]</span><span class="o">=</span><span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">BomLine</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
 <p>One <code>BomLine</code> per <code>Part</code> of an installed, not external item, by <code>(mpn, revision, part)</code>.</p>
 <p>An item with no <code>part</code> has no line; a crimp contact part has one, counted per used pin.
@@ -5402,7 +5462,7 @@ and the pdf document contents, so the two never disagree about what a board is.<
 <li><code>Id[Item]</code>: that item and its descendants; <code>Id[AspectNode]</code>: the items at or below it.</li>
 <li><code>Id[Unit]</code>: its own items and a <code>part=None</code> line per nested unit; its sole root prints none.</li>
 <li><code>TOP_LEVEL</code>: items with no unit, plus one line per top-level unit, the same way.</li>
-<li><code>without</code>: items the <code>None</code>, item and node scopes leave out (a document's undrawn harness).</li>
+<li><code>without</code>: items the <code>None</code>, item, node and <code>TOP_LEVEL</code> scopes leave out, and units <code>TOP_LEVEL</code> leaves out.</li>
 </ul>
 <p>Raises:
     SchemaError: <code>scope</code> is none of the above kinds, names a unit the model does not hold,
@@ -5662,7 +5722,7 @@ Every instance of a release shares the release's history. "Revision order" sorts
 </code></pre></div>
 <p>Every port whose physical net is a singleton, in id order (<code>physical_nets</code> is sorted).</p>
 <p>A conductor, a <code>conductive</code> link or a <code>Mate</code> reaching a port connects it; a declared
-<code>Node</code> does not, deliberately unlike <code>FUNCTION_HALF_CONNECTED</code>, which is about authoring intent.</p>
+<code>Node</code> does not.</p>
 <p>Args:
     model: The model to read.</p>
 <p>Returns:
@@ -5765,7 +5825,7 @@ the ends as the list prints them (<code>unit</code> and <code>context</code> act
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

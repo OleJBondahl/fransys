@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/part-file-fields/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/part-file-fields/">
       
       
       
@@ -422,12 +422,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -999,6 +1001,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         A transformer drawn as a box
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-fire-or-gas-device-drawn-with-its-own-symbol" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A fire or gas device drawn with its own symbol
       </span>
     </span>
   </a>
@@ -3711,6 +3724,8 @@
       
         
       
+        
+      
     
     
     
@@ -4194,6 +4209,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4303,6 +4345,8 @@
       
         
       
+        
+      
     
     
     
@@ -4346,6 +4390,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4427,10 +4498,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4448,8 +4519,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4705,6 +4776,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         A transformer drawn as a box
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-fire-or-gas-device-drawn-with-its-own-symbol" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A fire or gas device drawn with its own symbol
       </span>
     </span>
   </a>
@@ -4987,6 +5069,173 @@ with <code>parent=</code>:</p>
 <p>The two ports then sit on one net. Each port name is unique across the part, as for any port.</p>
 <h2 id="a-transformer-drawn-as-a-box">A transformer drawn as a box<a class="headerlink" href="#a-transformer-drawn-as-a-box" title="Permanent link">&para;</a></h2>
 <p>A transformer part states <code>symbol = "transformer-box"</code> on its primary and its secondary function. Each function names only its own pins with <code>symbol_port</code>: <code>p1</code> and <code>p2</code> for the primary, <code>s1</code> and <code>s2</code> for the secondary. The item then draws as one box with a two-winding sign, the primary pins above and the secondary pins below. A part without <code>symbol</code> draws as before.</p>
+<h2 id="a-fire-or-gas-device-drawn-with-its-own-symbol">A fire or gas device drawn with its own symbol<a class="headerlink" href="#a-fire-or-gas-device-drawn-with-its-own-symbol" title="Permanent link">&para;</a></h2>
+<p>A part picks a library symbol with <code>symbol = "&lt;slug&gt;"</code> on its function and binds each of that function's ports to a symbol port with <code>symbol_port</code>. Every port of a function drawn with a symbol must bind to a symbol port, or the build gives <code>SYMBOL_TERMINAL_MISSING</code>. The symbol prints no extra pins, so a pin the symbol has no port for goes in a function of its own, drawn without the symbol. Never bind two ports to one symbol port.</p>
+<p><code>detector-loop-point</code> and <code>call-point-manual</code> have the same four ports. The loop comes in on top and goes on below.</p>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Where</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>in_plus</code></td>
+<td>top left</td>
+<td>loop in, positive</td>
+</tr>
+<tr>
+<td><code>in_minus</code></td>
+<td>top right</td>
+<td>loop in, negative</td>
+</tr>
+<tr>
+<td><code>out_plus</code></td>
+<td>bottom left</td>
+<td>loop out, positive</td>
+</tr>
+<tr>
+<td><code>out_minus</code></td>
+<td>bottom right</td>
+<td>loop out, negative</td>
+</tr>
+</tbody>
+</table>
+<p><code>detector-loop-point-2out</code> is the detector with two loops out. Its in pair is on top, as above.</p>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Where</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>in_plus</code></td>
+<td>top left</td>
+<td>loop in, positive</td>
+</tr>
+<tr>
+<td><code>in_minus</code></td>
+<td>top right</td>
+<td>loop in, negative</td>
+</tr>
+<tr>
+<td><code>out1_plus</code>, <code>out1_minus</code></td>
+<td>bottom, left pair</td>
+<td>first loop out</td>
+</tr>
+<tr>
+<td><code>out2_plus</code>, <code>out2_minus</code></td>
+<td>bottom, right pair</td>
+<td>second loop out</td>
+</tr>
+</tbody>
+</table>
+<p><code>transmitter-3-wire</code> stands in a supply column: the supply above, 0 V below it.</p>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Where</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>supply_plus</code></td>
+<td>top</td>
+<td>supply, positive</td>
+</tr>
+<tr>
+<td><code>zero_volt</code></td>
+<td>bottom left</td>
+<td>supply and signal reference, 0 V</td>
+</tr>
+<tr>
+<td><code>signal</code></td>
+<td>bottom right</td>
+<td>signal output</td>
+</tr>
+</tbody>
+</table>
+<p>The examples build each part into a cabinet and check that no port is left without its symbol port. They share one helper.</p>
+<div class="highlight"><span class="filename">design.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">built</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">cabinet</span><span class="p">):</span>
+    <span class="n">Path</span><span class="p">(</span><span class="s2">"cover.md"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"# Cabinet</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+    <span class="n">sheets</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">document</span><span class="p">(</span><span class="n">fr</span><span class="o">.</span><span class="n">DocumentPreset</span><span class="o">.</span><span class="n">CABINET_SCHEMATIC</span><span class="p">,</span> <span class="n">cabinet</span><span class="p">,</span> <span class="n">cover</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s2">"cover.md"</span><span class="p">))</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">sheets</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="ow">not</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">findings</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">severity</span> <span class="ow">is</span> <span class="n">fr</span><span class="o">.</span><span class="n">Severity</span><span class="o">.</span><span class="n">ERROR</span><span class="p">],</span> <span class="n">fr</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+<p>A detector with one loop in and two out binds its six pins to the six ports of <code>detector-loop-point-2out</code>.</p>
+<div class="highlight"><span class="filename">part.toml</span><pre><span></span><code><span class="k">[[function]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"loop"</span>
+<span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sensor"</span>
+<span class="n">symbol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"detector-loop-point-2out"</span>
+<span class="n">ports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"in_plus"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"in_minus"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"3"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"out1_plus"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"4"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"out1_minus"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"5"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"out2_plus"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"6"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"out2_minus"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">]</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">design.py</span><pre><span></span><code><span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="s2">"C1"</span><span class="p">)</span>
+<span class="n">cabinet</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">location</span><span class="p">(</span><span class="s2">"C1"</span><span class="p">,</span> <span class="s2">"Cabinet"</span><span class="p">)</span>
+<span class="n">x1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">x2</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+<span class="n">b1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"B1"</span><span class="p">,</span> <span class="s2">"DEMO-DET-LOOP-2OUT"</span><span class="p">)</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x1</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="n">b1</span><span class="o">.</span><span class="n">loop</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BK"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x1</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="n">b1</span><span class="o">.</span><span class="n">loop</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BK"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">pin</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">b1</span><span class="o">.</span><span class="n">loop</span><span class="p">[</span><span class="n">pin</span><span class="p">],</span> <span class="n">x2</span><span class="p">[</span><span class="n">row</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BK"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">built</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">cabinet</span><span class="p">)</span>
+</code></pre></div>
+<p>A transmitter with two +24 V terminals binds one to <code>supply_plus</code>. The second is a function of its own, drawn without the symbol. A top-level <code>links</code> joins the two on one conductor.</p>
+<div class="highlight"><span class="filename">part.toml</span><pre><span></span><code><span class="n">links</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"power.1"</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"feed.2"</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"conductive"</span><span class="w"> </span><span class="p">}]</span>
+
+<span class="k">[[function]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"power"</span>
+<span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sensor"</span>
+<span class="n">symbol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"transmitter-3-wire"</span>
+<span class="n">ports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"supply_plus"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"3"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"zero_volt"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"4"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="p">,</span><span class="w"> </span><span class="n">symbol_port</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"signal"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">]</span>
+
+<span class="k">[[function]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"feed"</span>
+<span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"load"</span>
+<span class="n">ports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span><span class="w"> </span><span class="n">role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"generic"</span><span class="w"> </span><span class="p">}]</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">design.py</span><pre><span></span><code><span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="s2">"C1"</span><span class="p">)</span>
+<span class="n">cabinet</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">location</span><span class="p">(</span><span class="s2">"C1"</span><span class="p">,</span> <span class="s2">"Cabinet"</span><span class="p">)</span>
+<span class="n">x1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+<span class="n">b2</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"B2"</span><span class="p">,</span> <span class="s2">"DEMO-TX-3W-2V"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">port</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">((</span><span class="n">b2</span><span class="o">.</span><span class="n">power</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">b2</span><span class="o">.</span><span class="n">power</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">b2</span><span class="o">.</span><span class="n">power</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">b2</span><span class="o">.</span><span class="n">feed</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x1</span><span class="p">[</span><span class="n">row</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="n">port</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BK"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">built</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">cabinet</span><span class="p">)</span>
+</code></pre></div>
+<p>A part whose pins sit in two functions states the same <code>symbol</code> on both. Each function binds only its own pins, as the transformer does, and the two draw as one box.</p>
+<div class="highlight"><span class="filename">design.py</span><pre><span></span><code><span class="n">d</span> <span class="o">=</span> <span class="n">fr</span><span class="o">.</span><span class="n">design</span><span class="p">(</span><span class="s2">"demo_parts"</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="s2">"C1"</span><span class="p">)</span>
+<span class="n">cabinet</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">location</span><span class="p">(</span><span class="s2">"C1"</span><span class="p">,</span> <span class="s2">"Cabinet"</span><span class="p">)</span>
+<span class="n">x1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">x2</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">t1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"T1"</span><span class="p">,</span> <span class="s2">"DEMO-TRAFO-BOX"</span><span class="p">)</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x1</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">t1</span><span class="o">.</span><span class="n">primary</span><span class="p">,</span> <span class="s2">"1U"</span><span class="p">),</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BK"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">x1</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">t1</span><span class="o">.</span><span class="n">primary</span><span class="p">,</span> <span class="s2">"1V"</span><span class="p">),</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BK"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">t1</span><span class="o">.</span><span class="n">secondary</span><span class="p">,</span> <span class="s2">"2U"</span><span class="p">),</span> <span class="n">x2</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BK"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">t1</span><span class="o">.</span><span class="n">secondary</span><span class="p">,</span> <span class="s2">"2V"</span><span class="p">),</span> <span class="n">x2</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="s2">"BK"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+<span class="n">built</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">cabinet</span><span class="p">)</span>
+</code></pre></div>
 <h2 id="a-devices-signal-input-or-output">A device's signal input or output<a class="headerlink" href="#a-devices-signal-input-or-output" title="Permanent link">&para;</a></h2>
 <p>A device that is no PLC module can still have a control input or a status output: a supply's remote-on pin, a drive's ready output. Give its function <code>kind = "signal"</code> and a <code>[function.signal]</code> table naming the <code>signal</code> (<code>"di"</code>, <code>"do"</code>, ...) and, for an output, its <code>output</code> kind (<code>"transistor"</code>, <code>"relay"</code> or <code>"triac"</code>). It draws as a generic box pin and is never a PLC channel: the PLC list and <code>plc</code> requests do not see it.</p>
 <div class="highlight"><span class="filename">part.toml</span><pre><span></span><code><span class="k">[[function]]</span>
@@ -5191,7 +5440,7 @@ An accessory takes no connection: <code>fr.earth</code> on its pins is refused w
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

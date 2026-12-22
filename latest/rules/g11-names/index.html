@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/rules/g11-names/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/rules/g11-names/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../../guide/moving-to-0.25/" class="md-tabs__link">
+        <a href="../../guide/moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3479,6 +3481,8 @@
       
         
       
+        
+      
     
     
     
@@ -3954,6 +3958,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#release-pin-seeding" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RELEASE-PIN-SEEDING
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#text-forms" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4002,6 +4017,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         SCOPE-CELL-FULL-PATH
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#author-device-part" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        AUTHOR-DEVICE-PART
       </span>
     </span>
   </a>
@@ -4059,6 +4085,33 @@
     
   
   G13-LISTS-AND-VIEWS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
 
     
   </span>
@@ -4187,6 +4240,8 @@
       
         
       
+        
+      
     
     
     
@@ -4230,6 +4285,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4311,10 +4393,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4332,8 +4414,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4519,6 +4601,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#release-pin-seeding" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RELEASE-PIN-SEEDING
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#text-forms" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4567,6 +4660,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         SCOPE-CELL-FULL-PATH
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#author-device-part" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        AUTHOR-DEVICE-PART
       </span>
     </span>
   </a>
@@ -4750,6 +4854,8 @@
       
         
       
+        
+      
     
     
     
@@ -4786,12 +4892,15 @@
 <h2 id="g11-names_1">G11-NAMES<a class="headerlink" href="#g11-names_1" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every printed text and every order a reader sees</p>
 <p>One function per text (designation, port, path, stub, marker, list end) and per order; the shortest unique form on a page; the same text on the drawing and in every list; a result never depends on id text. Rack modules are numbered flat (DI1, DI2); members of a device with a child cable read through (-W3-X1).</p>
+<h2 id="release-pin-seeding">RELEASE-PIN-SEEDING<a class="headerlink" href="#release-pin-seeding" title="Permanent link">&para;</a></h2>
+<p><strong>Applies to:</strong> every build given a releases folder</p>
+<p>With releases=, a build seeds assigned and reserved designations from the pins stored for the unit's release before numbering: a retired, gone or moved pin is reserved once per release however many instances share it, so its number is not reused; an item outside the unit or already tagged is skipped; without releases= nothing is seeded.</p>
 <h2 id="text-forms">TEXT-FORMS<a class="headerlink" href="#text-forms" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every printed text and sequence</p>
 <p>One derive function per text and order; shortest unique form; one symbol one designation; reference and stub forms. A path prints its labels with sigils ("+R+S1"); a lone label prints bare ("C1").</p>
 <h2 id="designation-scheme">DESIGNATION-SCHEME<a class="headerlink" href="#designation-scheme" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every item, pin, terminal point</p>
-<p>IEC 81346-2 class table; U, J, X; printed pin names; numbering per code in the unit, from [designation] number_start (rack and child-cable members: G11-NAMES); feeder numbers shared; the drawn label and every list print the same text, scoped to the document's unit (the project root in the top-level set). A pin of an item with two or more connector functions prints -U2-X1:1 (connector label = [function.connector].marking, else the function name); one connector stays -J1:1. A part item with no function and no authored tag, whose parent is a part item and not a board, prints its parent's designation and is left unnumbered (a fuse link in -F11 reads -F11). A list end prints the pin's marking when it is non-empty and unique among the ports under its printed prefix (<code>-U2-J3</code>, <code>connector_designation</code>), else the pin's name (derive.port_marking list_end); a drawing prints the marking, else the name. A port that names a connector pin (<code>connector = "j3.1"</code>) prints under that connector as that pin, and is counted once under the connector's own port of that name (<code>derive.designation_connector.port_connector</code>).</p>
+<p>IEC 81346-2 class table; U, J, X; printed pin names; numbering per code in the unit, from [designation] number_start (rack and child-cable members: G11-NAMES); feeder numbers shared; the drawn label and every list print the same text, scoped to the document's unit (the project root in the top-level set); a product designation with a location is unique plant-wide. A pin of an item with two or more connector functions prints -U2-X1:1 (connector label = [function.connector].marking, else the function name); one connector stays -J1:1. A part item with no function and no authored tag, whose parent is a part item and not a board, prints its parent's designation and is left unnumbered (a fuse link in -F11 reads -F11). A list end prints the pin's marking when it is non-empty and unique among the ports under its printed prefix (<code>-U2-J3</code>, <code>connector_designation</code>), else the pin's name (derive.port_marking list_end); a drawing prints the marking, else the name. A port that names a connector pin (<code>connector = "j3.1"</code>) prints under that connector as that pin, and is counted once under the connector's own port of that name (<code>derive.designation_connector.port_connector</code>). The connector list shows on a header pin the far ends and net of every port that is that pin: its own, each that names it and its <code>joins</code> partner (<code>derive.designation_connector.same_pin</code>).</p>
 <h2 id="number-sort">NUMBER-SORT<a class="headerlink" href="#number-sort" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every order a reader sees and every drawn element</p>
 <p>Every order a reader sees has one home key in <code>fransys_model.derive.order</code>; no id, which follows the instance path, decides it. A page draws its symbols, wires and texts top-down, left to right, a tie in the order the layout gave them. Where nothing else decides an order, designations sort alphabetical and numerical (natural).</p>
@@ -4801,6 +4910,9 @@
 <h2 id="scope-cell-full-path">SCOPE-CELL-FULL-PATH<a class="headerlink" href="#scope-cell-full-path" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every sub-place page's title block</p>
 <p>The Scope cell of a sub-place page prints the place's full path (+R+S1), one derive function; the tags on the page stay short (-H1).</p>
+<h2 id="author-device-part">AUTHOR-DEVICE-PART<a class="headerlink" href="#author-device-part" title="Permanent link">&para;</a></h2>
+<p><strong>Applies to:</strong> every device and item the engineer adds</p>
+<p>A part argument is an MPN string, else a part class's mpn, else its key. A device with no part is an external box: it needs a tag, external=True and terminals=, and a part takes no terminals=.</p>
 
 
 
@@ -4878,7 +4990,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

@@ -49,8 +49,8 @@ from fransys.colours import BU
 d = fr.design("demo_parts")
 psu = d.device("G1", "DEMO-PSU-24")
 feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
-fr.series(psu.output["+"], feed, wire=(BU, 0.75))
-d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
+fr.series(getattr(psu.output, "+"), feed, wire=(BU, 0.75))
+d.dc_supply("24VDC", plus=feed[1], minus=getattr(psu.output, "-"), voltage=24)
 a1 = d.device("A1", "DEMO-PLC-DI-16")
 io_list = [f"Sensor {n}" for n in range(1, 17)]  # the IO list, in channel order
 for number, name in enumerate(io_list, start=1):
@@ -66,8 +66,8 @@ puts `a1.di_5` on the second path.
 d = fr.design("demo_parts")
 psu = d.device("G1", "DEMO-PSU-24")
 feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
-fr.series(psu.output["+"], feed, wire=(BU, 0.75))
-d.dc_supply("24VDC", plus=feed[1], minus=psu.output["-"], voltage=24)
+fr.series(getattr(psu.output, "+"), feed, wire=(BU, 0.75))
+d.dc_supply("24VDC", plus=feed[1], minus=getattr(psu.output, "-"), voltage=24)
 a1 = d.device("A1", "DEMO-PLC-DI-16")
 start, reset, stop = (d.device(tag, "DEMO-PB-NC") for tag in ("S1", "S2", "S3"))
 fr.series(feed, start.sw, a1.di_1, wire=(BU, 0.75))  # channel 1

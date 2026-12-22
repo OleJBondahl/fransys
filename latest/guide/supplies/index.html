@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/supplies/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/supplies/">
       
       
       
@@ -422,12 +422,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3568,6 +3570,8 @@
       
         
       
+        
+      
     
     
     
@@ -4051,6 +4055,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4160,6 +4191,8 @@
       
         
       
+        
+      
     
     
     
@@ -4203,6 +4236,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4284,10 +4344,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4305,8 +4365,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4697,10 +4757,10 @@ A branch from the common feed is a second series; one looped at the line screws 
 <h2 id="the-wrong-way-an-agent-writes-it">The wrong way an agent writes it<a class="headerlink" href="#the-wrong-way-an-agent-writes-it" title="Permanent link">&para;</a></h2>
 <p>A fuse or a breaker feeds a branch. It does not source one. An agent that sees a pin with a voltage on it declares it as the supply:</p>
 <div class="highlight"><span class="filename">wrong: a breaker pin as the supply</span><pre><span></span><code>q0 = d.device("Q0", "DEMO-MCB-3P")
-d.ac_supply("230V", 230, q0.element["1"])
+d.ac_supply("230V", 230, q0.element[1])
 </code></pre></div>
 <p>The call raises: <code>a fused branch is not a supply</code>. Declare the supply on the source, here the terminals that feed <code>Q0</code>, and start the branch as a second series from the common feed.</p>
-<p>A load wired to a supply pole with nothing wired to the return builds, and the build reports <code>FUNCTION_HALF_CONNECTED</code> (ERROR). End every series on the supply's other pole: <code>fr.series(dc.plus, h1.lamp, dc.minus, wire=(BU, 0.75))</code>.</p>
+<p>A load wired to a supply pole with nothing wired to the return builds and draws the load open at its return. End every series on the supply's other pole: <code>fr.series(dc.plus, h1.lamp, dc.minus, wire=(BU, 0.75))</code>.</p>
 <h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../authoring/">Authoring a design</a>: places, devices and strips.</li>
@@ -4784,7 +4844,7 @@ d.ac_supply("230V", 230, q0.element["1"])
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

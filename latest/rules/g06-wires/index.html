@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/rules/g06-wires/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/rules/g06-wires/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../../guide/moving-to-0.25/" class="md-tabs__link">
+        <a href="../../guide/moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3479,6 +3481,8 @@
       
         
       
+        
+      
     
     
     
@@ -3879,6 +3883,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#wire-never-through-body" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        WIRE-NEVER-THROUGH-BODY
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dot-over-marker" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DOT-OVER-MARKER
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arrow-marker-widest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ARROW-MARKER-WIDEST
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#marker-turned-on-pin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        MARKER-TURNED-ON-PIN
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4111,6 +4159,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../wire-list-rows/" class="md-nav__link">
         
   
@@ -4220,6 +4295,8 @@
       
         
       
+        
+      
     
     
     
@@ -4263,6 +4340,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4344,10 +4448,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4365,8 +4469,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4639,6 +4743,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#wire-never-through-body" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        WIRE-NEVER-THROUGH-BODY
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dot-over-marker" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DOT-OVER-MARKER
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arrow-marker-widest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ARROW-MARKER-WIDEST
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#marker-turned-on-pin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        MARKER-TURNED-ON-PIN
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4816,6 +4964,8 @@
       
         
       
+        
+      
     
     
     
@@ -4876,6 +5026,18 @@
 <h2 id="wire-row-passive">WIRE-ROW-PASSIVE<a class="headerlink" href="#wire-row-passive" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every hinted wire</p>
 <p>A wire's row comes from its nets in one order: a pin's stated row, PE on an earth net, the rail a power path carries with every contact closed, else the rail at rest, a DC channel's signal row, the control row of the rail with contacts closed, else OTHER; two stated rows or two rails are an ERROR, and a row with no size on a power path is refused with the fix wire= (spec WIRE-MARKING WM1)</p>
+<h2 id="wire-never-through-body">WIRE-NEVER-THROUGH-BODY<a class="headerlink" href="#wire-never-through-body" title="Permanent link">&para;</a></h2>
+<p><strong>Applies to:</strong> every drawn wire</p>
+<p>A wire ends inside a symbol box only at its own pin; a run from its pin across the body, or any wire sharing a body's interior, is an overlap.</p>
+<h2 id="dot-over-marker">DOT-OVER-MARKER<a class="headerlink" href="#dot-over-marker" title="Permanent link">&para;</a></h2>
+<p><strong>Applies to:</strong> every junction dot</p>
+<p>A junction dot centred on its own symbol's pin point is a connection, not an overlap; a dot off the pin point, or on another symbol's pin, overlaps.</p>
+<h2 id="arrow-marker-widest">ARROW-MARKER-WIDEST<a class="headerlink" href="#arrow-marker-widest" title="Permanent link">&para;</a></h2>
+<p><strong>Applies to:</strong> every marker box at a pin</p>
+<p>An arrow marker reserves the widest line the pages can print, and a tag reserves each of its lines at that width; a stub or copy marker reserves the box of its own text at its pin, or the plain marker's box.</p>
+<h2 id="marker-turned-on-pin">MARKER-TURNED-ON-PIN<a class="headerlink" href="#marker-turned-on-pin" title="Permanent link">&para;</a></h2>
+<p><strong>Applies to:</strong> every marker over or under a pin</p>
+<p>A marker facing over or under its pin is the turned symbol with its text along the wire; an arrow's height is the larger of its own text's and the reserve, any other kind's its own text's.</p>
 
 
 
@@ -4953,7 +5115,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

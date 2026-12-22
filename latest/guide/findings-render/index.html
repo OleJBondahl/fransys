@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/findings-render/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/findings-render/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3548,6 +3550,8 @@
       
         
       
+        
+      
     
     
     
@@ -4034,6 +4038,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4143,6 +4174,8 @@
       
         
       
+        
+      
     
     
     
@@ -4186,6 +4219,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4267,10 +4327,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4288,8 +4348,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4798,6 +4858,14 @@
 <td>No call clears this: split the unit's boxes over two units, so that each reading has fewer boxes in a column and fewer lines, then rebuild.</td>
 </tr>
 <tr>
+<td><a id="document_subject_twice"></a>DOCUMENT_SUBJECT_TWICE</td>
+<td>WARNING</td>
+<td>render</td>
+<td>consumer</td>
+<td>Two documents have one subject, a location, a unit or the design root; only the first prints its drawing sets.</td>
+<td>Give each document its own location or unit, or keep one document per location or unit. Write: fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)</td>
+</tr>
+<tr>
 <td><a id="drawing_set_refused"></a>DRAWING_SET_REFUSED</td>
 <td>INFO</td>
 <td>render</td>
@@ -4858,7 +4926,7 @@
 <td>WARNING</td>
 <td>render</td>
 <td>consumer</td>
-<td>A group given <code>fr.layout.keep_together</code> stands on more than one page: it is kept in one row only when one row holds it, or the group spans units. The message names the pages.</td>
+<td>A group given <code>fr.layout.keep_together</code> stands on more than one page: no page holds it whole, or the group spans units. The message names the pages.</td>
 <td>Draw on paper A2, make the group smaller, or drop the hint. Write: [paper] default = "A2" in the settings file, passed as fr.build(settings=fr.settings(path))</td>
 </tr>
 <tr>
@@ -4868,22 +4936,6 @@
 <td>Fransys</td>
 <td>A tag, marking or table found no spot free of every outline, wire and text, and the recuts that asked for room beside its symbol did not free one; the message names the label and the room it needs.</td>
 <td>No call clears this: send the smallest model that shows the label of <subject>.</td>
-</tr>
-<tr>
-<td><a id="marker_stood_blocked"></a>MARKER_STOOD_BLOCKED</td>
-<td>INFO</td>
-<td>render</td>
-<td>Fransys</td>
-<td>A reference marker has no clear place on its page, so it stands at its preferred place, where its box meets other ink; the message names its pin and page. The drawing is complete; the marker is only less tidy.</td>
-<td>Nothing to do: Fransys steps a stub out to its next free slot where one is left, and a marker is reported only where its side has none.</td>
-</tr>
-<tr>
-<td><a id="marker_unplaced"></a>MARKER_UNPLACED</td>
-<td>ERROR</td>
-<td>render</td>
-<td>Fransys</td>
-<td>A reference marker has no place inside the page: every level of its stagger leaves the content box, so layout draws no marker there; the message names its pin and page.</td>
-<td>No call clears this: send this finding as a field case; Fransys found no room for this reference on page N.</td>
 </tr>
 <tr>
 <td><a id="not_series_parallel"></a>NOT_SERIES_PARALLEL</td>
@@ -4988,6 +5040,22 @@
 <td>consumer</td>
 <td>A printed reference points to a page that no page of its own document holds, and its text names no document. The message names the reference, its page and the target page.</td>
 <td>Print both drawing sets in one document, or print the target's drawing set in a document so the reference names it. Write: fr.document(<preset>, <subject>, cover=<cover>)</td>
+</tr>
+<tr>
+<td><a id="reference_stood_blocked"></a>REFERENCE_STOOD_BLOCKED</td>
+<td>INFO</td>
+<td>render</td>
+<td>Fransys</td>
+<td>A reference marker has no clear place on its page, so it stands at its preferred place, where its box meets other ink; the message names its pin and page. The drawing is complete; the marker is only less tidy.</td>
+<td>Nothing to do: Fransys steps a stub out to its next free slot where one is left, and a marker is reported only where its side has none.</td>
+</tr>
+<tr>
+<td><a id="reference_unplaced"></a>REFERENCE_UNPLACED</td>
+<td>ERROR</td>
+<td>render</td>
+<td>Fransys</td>
+<td>A reference marker has no place inside the page: every level of its stagger leaves the content box, so layout draws no marker there; the message names its pin and page.</td>
+<td>No call clears this: send this finding as a field case; Fransys found no room for this reference on page N.</td>
 </tr>
 <tr>
 <td><a id="set_without_page"></a>SET_WITHOUT_PAGE</td>
@@ -5203,7 +5271,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

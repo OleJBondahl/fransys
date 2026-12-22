@@ -8,6 +8,12 @@ The drawing rule G10-TEXT and its detail rules.
 
 Every drawn text is a box that symdef measures once, placed by fransys_layout.core.annex:place_labels after the fixed wires and markers and before the A* wires. It shares no interior with a body, slot ink, frame edge or title, fixed wire, marker, anchor or earlier text; a reference marker may cross its own unit's frame edge. A text with no room moves its symbol on by a recut, bounded by label_recut_limit, else the ERROR LABEL_NO_ROOM. A framed member's designation stands inside its frame, which grows. A turned designation stands at the end nearest its terminal. Drawing text is four cap heights, exact millimetres, one font. A wire against a text keeps off the text's closed box, as against a marker box (layout-0654, superseding layout-0472 for wire against text only).
 
+## TEXT-STAND
+
+**Applies to:** every reference marker's text before it steps
+
+A tag, or a marker at its boundary pin, stands one box out along the pin's turned side, past the pin's lead wire and, for a stub at a split pin, past the dot. An arrow stands at the end of its fan's trunk in its row, the first end on the first of the passed arrow sides, the next on the second. A stub or copy stands below its leg, else at the trunk end of its fan (a bundle's on its own pole's lane), else at its boundary pin. A tag's or boundary pin's marker takes only a clear slot inside its symbol's row band; a lane's run reaches it only across foreign wires at right angles, ending a cell clear of each, and never across a marker.
+
 ## LABEL-LADDER
 
 **Applies to:** every label an owner carries (tag, marking)
@@ -55,3 +61,9 @@ A part's value (Part.value, a part-file key, default empty) prints as the tag sl
 **Applies to:** every where-text under another text
 
 A where-text stands within one line pitch of the text before it.
+
+## LABEL-FAR-RUNG-HEIGHT
+
+**Applies to:** every symbol whose tag has a far rung
+
+A tag with a far rung gets one more rung at each corner, a label height out, only when the label is taller than one wiring step.

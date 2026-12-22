@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/detail/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/detail/">
       
       
       
@@ -422,12 +422,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3673,6 +3675,8 @@
       
         
       
+        
+      
     
     
     
@@ -4156,6 +4160,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4265,6 +4296,8 @@
       
         
       
+        
+      
     
     
     
@@ -4308,6 +4341,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4389,10 +4449,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4410,8 +4470,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4941,7 +5001,7 @@ A series of only cables, strips and loads needs no <code>wire=</code>.</p>
 </code></pre></div>
 <h3 id="fixed-terminals">Fixed terminals<a class="headerlink" href="#fixed-terminals" title="Permanent link">&para;</a></h3>
 <p><code>X1[3]</code> takes terminal 3 and <code>.inner</code> or <code>.outer</code> names its side. A series enters a strip at the
-right side by itself: a bare <code>x[i]</code> lands on the side facing the unit that holds the other end, and <code>x[i].outer</code> writes a field end. <code>.outer</code> and <code>.inner</code> decide which column of the terminal CSV a wire lands in. Name a side only when the plan fixes the field end; <code>fr.series(x1[3].outer, f1.element)</code> takes it too. Otherwise the series picks the side that faces another unit's pin or terminal; next to a device or function, it keeps the default side. A series may also start at a pin: <code>fr.series(k1.coil["A1"], a1.di_1)</code>.</p>
+right side by itself: a bare <code>x[i]</code> lands on the side facing the unit that holds the other end, and <code>x[i].outer</code> writes a field end. <code>.outer</code> and <code>.inner</code> decide which column of the terminal CSV a wire lands in. Name a side only when the plan fixes the field end; <code>fr.series(x1[3].outer, f1.element)</code> takes it too. Otherwise the series picks the side that faces another unit's pin or terminal; next to a device or function, it keeps the default side. A series may also start at a pin: <code>fr.series(k1.coil.A1, a1.di_1)</code>.</p>
 <div class="highlight"><span class="filename">design.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fransys.colours</span><span class="w"> </span><span class="kn">import</span> <span class="n">BU</span>
 
@@ -4961,13 +5021,13 @@ right side by itself: a bare <code>x[i]</code> lands on the side facing the unit
 <span class="n">psu</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"PSU1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24-PM"</span><span class="p">)</span>
 <span class="n">h1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"H1"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
 <span class="n">s1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"S1"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"P"</span><span class="p">],</span> <span class="n">s1</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">RD</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="o">.</span><span class="n">P</span><span class="p">,</span> <span class="n">s1</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">inner</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">RD</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
 <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">s1</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">outer</span><span class="p">,</span> <span class="n">h1</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">RD</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
-<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">h1</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"M"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">RD</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">h1</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="o">.</span><span class="n">M</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">RD</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
 </code></pre></div>
 <p>Both wires print in the connection table and the strip prints in the terminal list; the part is a terminal strip, class X (IEC 81346-2, as in <code>parts.md</code>). A splice line in the BOM waits for the junction and harness work.</p>
 <h3 id="a-devices-connection-to-pe">A device's connection to PE<a class="headerlink" href="#a-devices-connection-to-pe" title="Permanent link">&para;</a></h3>
-<p>Declare it with <code>fr.earth(m1.motor["PE"])</code>. The pin draws its earth symbol with no designation; the mechanical drawing or the electrician decides where the wire lands. Author a PE terminal strip only when one is really built.</p>
+<p>Declare it with <code>fr.earth(m1.motor.PE)</code>. The pin draws its earth symbol with no designation; the mechanical drawing or the electrician decides where the wire lands. Author a PE terminal strip only when one is really built.</p>
 <h3 id="one-wire-to-a-pe-terminal">One wire to a PE terminal<a class="headerlink" href="#one-wire-to-a-pe-terminal" title="Permanent link">&para;</a></h3>
 <p>A cable's green-yellow core is the core way (<code>earth.md</code>). A single wire is a detail. The wire draws to an unflagged terminal with no earth symbol on it; flag the strip (<code>rail=fr.PE</code>) to draw the rail symbols.</p>
 <div class="highlight"><span class="filename">design.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
@@ -4977,12 +5037,12 @@ right side by itself: a bare <code>x[i]</code> lands on the side facing the unit
 <span class="n">x1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="n">pe</span><span class="o">=</span><span class="s2">"DEMO-TB-PE-2.5"</span><span class="p">)</span>
 <span class="n">pe</span> <span class="o">=</span> <span class="n">x1</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"PE"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">m1</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"M1"</span><span class="p">,</span> <span class="s2">"DEMO-MOTOR-4KW"</span><span class="p">)</span>
-<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">m1</span><span class="o">.</span><span class="n">motor</span><span class="p">[</span><span class="s2">"PE"</span><span class="p">],</span> <span class="n">pe</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">GNYE</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">))</span>
-<span class="n">fr</span><span class="o">.</span><span class="n">earth</span><span class="p">(</span><span class="n">m1</span><span class="o">.</span><span class="n">motor</span><span class="p">[</span><span class="s2">"PE"</span><span class="p">],</span> <span class="n">pe</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">m1</span><span class="o">.</span><span class="n">motor</span><span class="o">.</span><span class="n">PE</span><span class="p">,</span> <span class="n">pe</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">GNYE</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">))</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">earth</span><span class="p">(</span><span class="n">m1</span><span class="o">.</span><span class="n">motor</span><span class="o">.</span><span class="n">PE</span><span class="p">,</span> <span class="n">pe</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
 </code></pre></div>
 <h2 id="w1core">W1.core<a class="headerlink" href="#w1core" title="Permanent link">&para;</a></h2>
 <p><code>W1.core(BN, a, b)</code> wires one core between two pins, named by its colour or its number. The core
-colours come from the cable part. Only the green-yellow core may land on a protective-earth pin.</p>
+colours come from the cable part.</p>
 <div class="highlight"><span class="filename">design.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">fransys</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fr</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fransys.colours</span><span class="w"> </span><span class="kn">import</span> <span class="n">BK</span><span class="p">,</span> <span class="n">BN</span><span class="p">,</span> <span class="n">GY</span>
 
@@ -5031,11 +5091,11 @@ U1, V1, W1 through a series. K3 joins U1-W2, V1-U2 and W1-V2. K2 shorts U2, V2, 
 <span class="n">xm</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
 <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">ac</span><span class="p">,</span> <span class="n">k1</span><span class="o">.</span><span class="n">main</span><span class="p">,</span> <span class="n">xm</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">pole</span><span class="p">,</span> <span class="n">delta_load</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">((</span><span class="mi">6</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">)):</span>  <span class="c1"># K3 pole 1 joins U1-W2, 2 V1-U2, 3 W1-V2</span>
-    <span class="n">line</span><span class="p">,</span> <span class="n">load</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">pole</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">pole</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">line</span><span class="p">,</span> <span class="n">load</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">pole</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">pole</span> <span class="o">+</span> <span class="mi">2</span>
     <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">xm</span><span class="p">[</span><span class="n">pole</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span> <span class="n">k3</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="n">line</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
     <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">k3</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="n">load</span><span class="p">],</span> <span class="n">xm</span><span class="p">[</span><span class="n">delta_load</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
     <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">xm</span><span class="p">[</span><span class="n">pole</span> <span class="o">+</span> <span class="mi">4</span><span class="p">],</span> <span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="n">line</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
-<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="s2">"2"</span><span class="p">],</span> <span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="s2">"4"</span><span class="p">],</span> <span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="s2">"6"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
+<span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
 </code></pre></div>
 <p>The winding ends are written as pin series for two reasons. Each end is a fixed terminal, since the motor
 plate fixes which end is U2. The star bridge joins three load-side pins that no path pairs.</p>
@@ -5053,10 +5113,10 @@ and 3 take L3 and L2.</p>
 <span class="n">k1</span><span class="p">,</span> <span class="n">k2</span> <span class="o">=</span> <span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">"DEMO-CTR-3P-24"</span><span class="p">)</span> <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"K1"</span><span class="p">,</span> <span class="s2">"K2"</span><span class="p">))</span>
 <span class="n">xm</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
 <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">ac</span><span class="p">,</span> <span class="n">k1</span><span class="o">.</span><span class="n">main</span><span class="p">,</span> <span class="n">xm</span><span class="p">,</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
-<span class="k">for</span> <span class="n">line</span><span class="p">,</span> <span class="n">crossed</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"3"</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"5"</span><span class="p">,</span> <span class="s2">"3"</span><span class="p">)):</span>
+<span class="k">for</span> <span class="n">line</span><span class="p">,</span> <span class="n">crossed</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">3</span><span class="p">)):</span>
     <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">k1</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="n">line</span><span class="p">],</span> <span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="n">crossed</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">pole</span><span class="p">,</span> <span class="n">terminal</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)):</span>
-    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">pole</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)],</span> <span class="n">xm</span><span class="p">[</span><span class="n">terminal</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
+    <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">k2</span><span class="o">.</span><span class="n">main</span><span class="p">[</span><span class="mi">2</span> <span class="o">*</span> <span class="n">pole</span> <span class="o">+</span> <span class="mi">2</span><span class="p">],</span> <span class="n">xm</span><span class="p">[</span><span class="n">terminal</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="n">WIRE</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="flat-wiring-and-fixed-terminals-on-a-page">Flat wiring and fixed terminals on a page<a class="headerlink" href="#flat-wiring-and-fixed-terminals-on-a-page" title="Permanent link">&para;</a></h2>
 <p>Two drawing effects need a detail call to show, and <code>drawing.md</code> states the rules. Point-to-point
@@ -5102,14 +5162,14 @@ The drawing leaves out a bridge: each terminal draws its own wires, and the term
         <span class="n">psu</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"G1"</span><span class="p">,</span> <span class="s2">"DEMO-PSU-24"</span><span class="p">)</span>
         <span class="n">run</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X1"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5-TWIN"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"24V"</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">zero</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">terminal_strip</span><span class="p">(</span><span class="s2">"X2"</span><span class="p">,</span> <span class="s2">"DEMO-TB-2.5-TWIN"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"0V"</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="n">bridged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"+"</span><span class="p">],</span> <span class="n">run</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
-        <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">zero</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">[</span><span class="s2">"-"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+        <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">,</span> <span class="s2">"+"</span><span class="p">),</span> <span class="n">run</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+        <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">zero</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">psu</span><span class="o">.</span><span class="n">output</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">),</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
         <span class="n">c</span><span class="o">.</span><span class="n">dc_supply</span><span class="p">(</span><span class="s2">"24VDC"</span><span class="p">,</span> <span class="n">plus</span><span class="o">=</span><span class="n">run</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">minus</span><span class="o">=</span><span class="n">zero</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">31</span><span class="p">):</span>
             <span class="k">with</span> <span class="n">c</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="sa">f</span><span class="s2">"F</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Lamp </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
                 <span class="n">lamp</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="sa">f</span><span class="s2">"H</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"DEMO-LAMP-24"</span><span class="p">)</span>
-                <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">own</span> <span class="k">else</span> <span class="n">run</span><span class="p">[</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">],</span> <span class="n">lamp</span><span class="o">.</span><span class="n">lamp</span><span class="p">[</span><span class="s2">"1"</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
-                <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">lamp</span><span class="o">.</span><span class="n">lamp</span><span class="p">[</span><span class="s2">"2"</span><span class="p">],</span> <span class="n">zero</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">own</span> <span class="k">else</span> <span class="n">zero</span><span class="p">[</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+                <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">own</span> <span class="k">else</span> <span class="n">run</span><span class="p">[</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">],</span> <span class="n">lamp</span><span class="o">.</span><span class="n">lamp</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
+                <span class="n">fr</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">lamp</span><span class="o">.</span><span class="n">lamp</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">zero</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">own</span> <span class="k">else</span> <span class="n">zero</span><span class="p">[</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">],</span> <span class="n">wire</span><span class="o">=</span><span class="p">(</span><span class="n">BU</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">))</span>
 
     <span class="n">tables</span> <span class="o">=</span> <span class="n">built</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">tables</span>
     <span class="k">assert</span> <span class="s2">"layout.page"</span> <span class="ow">in</span> <span class="n">tables</span>
@@ -5217,7 +5277,7 @@ A net from a pin on one half of a box to a column hung on the other half draws a
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

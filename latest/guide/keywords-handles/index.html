@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.25.0/guide/keywords-handles/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/keywords-handles/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.25/" class="md-tabs__link">
+        <a href="../moving-to-0.26/" class="md-tabs__link">
           
   
   Releases
@@ -3636,6 +3638,8 @@
       
         
       
+        
+      
     
     
     
@@ -4122,6 +4126,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/node-names-one-net/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NODE-NAMES-ONE-NET
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/wire-list-rows/" class="md-nav__link">
         
   
@@ -4231,6 +4262,8 @@
       
         
       
+        
+      
     
     
     
@@ -4274,6 +4307,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.26
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4355,10 +4415,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
   
@@ -4376,8 +4436,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_3">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4898,7 +4958,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 <p><code>fn.plc(...).scale(...)</code> sets a per-channel engineering range; see <code>Fn.scale</code>. On a spare analogue channel's handle, <code>scale</code> scales that channel.</p>
 <h2 id="fnpole"><code>Fn.pole</code><a class="headerlink" href="#fnpole" title="Permanent link">&para;</a></h2>
 <p><code>fn.pole(n)</code> takes one pole number, counted from 1 in pole order, and gives that one pole of the function as a series element: <code>fr.series(s1.main.pole(2), f2.element, wire=(BK, 1.5))</code>.</p>
-<p>A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: <code>fr.series(k1.coil["A1"], a1.di_1, wire=(BK, 1.0))</code> leaves from A1, where <code>fr.series(k1.coil, a1.di_1)</code> leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.</p>
+<p>A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: <code>fr.series(k1.coil.A1, a1.di_1, wire=(BK, 1.0))</code> leaves from A1, where <code>fr.series(k1.coil, a1.di_1)</code> leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.</p>
 <p><code>fn.terminals</code> is the function's pins as a typed tuple in the connector list's order (<code>1, 2, 10, A1</code>): <code>a.terminals[i]</code> is the i-th pin from 0, and a loop over it types as <code>fr.Terminal</code>.</p>
 <h2 id="fnscale"><code>Fn.scale</code><a class="headerlink" href="#fnscale" title="Permanent link">&para;</a></h2>
 <table>
@@ -5056,7 +5116,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
 </tbody>
 </table>
 <h2 id="frlayoutkeep_together"><code>fr.layout.keep_together</code><a class="headerlink" href="#frlayoutkeep_together" title="Permanent link">&para;</a></h2>
-<p><code>fr.layout.keep_together(*groups)</code> takes function groups: each group's blocks stay in one row of a page when one row holds them, and the layout places the rest. It takes no page number. A name that is not a group handle, or a second call for the same group, raises <code>AuthorError</code>; a group that draws nothing gives the ERROR <code>KEEP_TOGETHER_GROUP_DRAWS_NOTHING</code>. A group no row holds, or one that spans units, stands loose and gives the WARNING <code>KEEP_TOGETHER_SPLIT</code>: draw on paper A2, make the group smaller, or drop the call. It has no named keyword. Example: <code>fr.layout.keep_together(valves, pumps)</code>, with <code>valves</code> from <code>with d.group(...) as valves</code>.</p>
+<p><code>fr.layout.keep_together(*groups)</code> takes function groups: each group's blocks stay on one page when one page holds them, and the layout places the rest. It takes no page number. A name that is not a group handle, or a second call for the same group, raises <code>AuthorError</code>; a group that draws nothing gives the ERROR <code>KEEP_TOGETHER_GROUP_DRAWS_NOTHING</code>. A group no page holds, or one that spans units, stands loose and gives the WARNING <code>KEEP_TOGETHER_SPLIT</code>: draw on paper A2, make the group smaller, or drop the call. It has no named keyword. Example: <code>fr.layout.keep_together(valves, pumps)</code>, with <code>valves</code> from <code>with d.group(...) as valves</code>.</p>
 <h2 id="keywords-a-consumer-never-passes">Keywords a consumer never passes<a class="headerlink" href="#keywords-a-consumer-never-passes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>engine</code> on <code>Layout</code>: the design's engine. <code>d.layout</code> builds the layout around it, so you never pass it.</li>
@@ -5140,7 +5200,7 @@ A call that takes only <code>*args</code> has no table, and one sentence says wh
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.25.0 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

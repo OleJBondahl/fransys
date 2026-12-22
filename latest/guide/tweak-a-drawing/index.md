@@ -20,7 +20,7 @@ A build with an `ERROR` writes no page SVG: fix the `ERROR` first ([Building a d
 | Circuits drawn as one block | `with d.group("P1", "Pump 1") as p1:` | Layout packs whole blocks and never reorders them to fill a gap. Split a crowded group into two. |
 | Another order | `fr.layout.order(p1, p2)`, or group names (`P01` before `P02`) | Moves `p2`'s blocks after `p1`'s. Other groups keep their places. |
 | A new page at a group | `fr.layout.break_before(p2)` | `p2` starts a page. The layout places the rest. |
-| A group in one row | `fr.layout.keep_together(p1, p2)` | Each group's blocks stay in one row of a page when one row holds them. A group no row holds is a `KEEP_TOGETHER_SPLIT` WARNING. |
+| A group on one page | `fr.layout.keep_together(p1, p2)` | Each group's blocks stay on one page when one page holds them. A group no page holds is a `KEEP_TOGETHER_SPLIT` WARNING. |
 | A circuit on pages of its own | a unit (`d.add(fn, "U1")`, [Units](../units/index.md)) | The unit gets its own drawing set and pages. |
 | More room on a page | `fr.settings(paper={fr.PageKind.SCHEMATIC: "A2"})` | A2 instead of A3: fewer page breaks and splits. |
 | Fewer pins on boxes | `d.layout.profile(hide_unused_pins=True)` | Hides box pins with no conductor, on drawings only. |
@@ -56,8 +56,8 @@ Path("cover.md").write_text("# Cabinet\n", encoding="utf-8")
 
 def pump(d, n):
     k, h, g = d.device(f"K{n}", "DEMO-RLY-2CO-24"), d.device(f"H{n}", "DEMO-LAMP-24"), d.device(f"G{n}", "DEMO-PSU-24")
-    fr.series(g.output["+"], k.co_1["11"], h.lamp[1], wire=(BU, 0.5))
-    fr.series(h.lamp[2], g.output["-"], wire=(BU, 0.5))
+    fr.series(getattr(g.output, "+"), k.co_1[11], h.lamp[1], wire=(BU, 0.5))
+    fr.series(h.lamp[2], getattr(g.output, "-"), wire=(BU, 0.5))
 
 
 def pages(page_break):

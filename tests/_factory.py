@@ -69,6 +69,7 @@ REGISTER: tuple[Build, ...] = (
     Build("rank invariance: solved per case", ("tests.test_rule_rank_invariance", "_solved")),
     Build("rank invariance: id-renamed salts", ("tests.test_rule_rank_invariance", "_salted")),
     Build("no wires meet: routed per case", ("packages.fransys-model.tests.derive.test_no_wires_meet", "_routed")),
+    Build("relay bank of N", ("bank",)),  # ring_cases.bank_model: ring, drawn_netlist, drawing_invariants and the el tests
 )
 ASKS: list[Ask] = []  # this process's asks; each is also a line of the store directory's `register.jsonl` when a store stands
 patch_key.install()

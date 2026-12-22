@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _factory import folded
 from _model_build_cover import cabinet_document, unit_document
 from fransys.colours import BK, BN, GNYE, GY, RD
 from fransys_el.drawing_invariants import page_overlaps
@@ -116,6 +117,7 @@ def _cabinet_flagged(u: Any) -> _FanIo:
     return _supply_fan(u, motors_inside=True, flagged=True)
 
 
+@folded
 def _built(*, motors_inside: bool = False, flagged: bool = False) -> Any:
     d = fr.design("demo_parts", location="EXT")
     d.location("EXT", "External")
@@ -162,7 +164,7 @@ def test_the_route_and_reference_loop_settles_on_a_cut_fan(monkeypatch: Any) -> 
         return rnd
 
     monkeypatch.setattr(route_loop, "_stand", spy)
-    _built(motors_inside=True)
+    vars(_built)["__wrapped__"](motors_inside=True)  # run unmemoised under the spy
     assert any(len(rounds) > 2 for rounds in loops), "a loop whose second round stands labels for a third is the one that can oscillate"
     for rounds in loops:
         assert len(rounds) <= 11
@@ -199,7 +201,7 @@ def test_a_cut_fans_width_is_its_current_columns_row_width(monkeypatch: pytest.M
         return result
 
     monkeypatch.setattr(cut, "plan_unit", spy)
-    _built(motors_inside=True)
+    vars(_built)["__wrapped__"](motors_inside=True)  # run unmemoised under the spy
     assert read
     assert all(width == row for width, row in read)
 

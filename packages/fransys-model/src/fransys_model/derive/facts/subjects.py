@@ -6,14 +6,15 @@ from fransys_model.kernel import key_text, render_id
 from fransys_model.vocab.enums import SubjectKind
 lazy from fransys_model.kernel import Id, Model, Record
 
+_SUBJECT_KINDS = frozendict({member.value: member for member in SubjectKind})
+
 
 def subject_kind(subject: Id[Record]) -> SubjectKind:
     """What `subject` names: an item, port, function, conductor, unit or location node, else other.
 
     Example: the id of an item gives `SubjectKind.ITEM`; the id of a net gives `OTHER`.
     """
-    known = {member.value: member for member in SubjectKind}
-    return known.get(subject.kind, SubjectKind.OTHER)
+    return _SUBJECT_KINDS.get(subject.kind, SubjectKind.OTHER)
 
 
 def is_unit_boundary(box: Id[Any]) -> bool:

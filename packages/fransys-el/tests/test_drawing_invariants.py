@@ -418,9 +418,9 @@ def test_an_overlap_message_names_each_text_string_and_owner_the_wire_id_and_a_p
 
 
 @pytest.mark.rule("KEEP-OUT")
-def test_a_placed_marker_carries_the_ink_symdef_measures_of_its_text_so_a_wire_across_it_raises_wire_over_marker_alone():
+def test_a_placed_marker_carries_the_ink_symdef_measures_of_its_text_so_a_wire_across_it_raises_wire_over_marker_alone(bank40):
     """MARKER-OFF-WIRE (R3752): a marker's slot ink is its measured text box; a wire on it is WIRE_OVER_REFERENCE's."""
-    _, _, drawn = lay_out_drawn(model := bank_model(40), kit := box_kit(model), build(model, kit, house(), LIBRARY)[0], house(), LIBRARY)
+    _, drawn, *_ = bank40
     markers = [s for d in drawn.values() for s in d.symbols if s.slots and s.net]
     assert markers
     assert all(s.slot_ink and s.slot_ink[0][0] == s.slots[0][0] for s in markers)

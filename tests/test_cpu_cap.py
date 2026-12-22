@@ -13,12 +13,15 @@ _CEILINGS = Path(__file__).resolve().parent.parent / "ceilings.toml"
 def test_a_test_over_the_limit_fails(monkeypatch):
     monkeypatch.delenv("FRANSYS_RUNNER_SPEED", raising=False)
     assert "over its cap of 30 s" in over_cap("t.py::a", 30.5, 30, {})
+    monkeypatch.setenv("FRANSYS_RUNNER_SPEED", "1.0")
+    assert "over its cap of 30 s" in over_cap("t.py::a", 30.5, 30, {})
 
 
-def test_a_test_at_the_limit_passes_also_scaled_by_an_n4s_speed(monkeypatch):
+def test_a_test_at_the_limit_passes_and_a_slower_family_only_warns(monkeypatch):
     assert over_cap("t.py::a", 30.0, 30, {}) == ""
     monkeypatch.setenv("FRANSYS_RUNNER_SPEED", "0.6")
-    assert over_cap("t.py::a", 50.0, 30, {}) == ""
+    with pytest.warns(UserWarning, match=r"t\.py::a used 90\.0 CPU-s .* cap of 30 s"):
+        assert over_cap("t.py::a", 90.0, 30, {}) == ""
 
 
 def test_a_listed_test_has_its_own_ceiling(monkeypatch):

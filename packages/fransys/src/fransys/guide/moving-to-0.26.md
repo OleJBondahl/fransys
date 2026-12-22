@@ -100,11 +100,18 @@ With `core_on_pe_not_gnye` gone, a cable no longer refuses a core of another col
 
 In `fransys_layout.core`, the fields `Sym.unit` and `PagePlan.unit` are now the one field `PlacementProblem.unit`.
 
+## New in 0.26.1
+
+- Fixed: the connector list no longer says `no pin wired` for a board header whose pins are wired through role ports (`connector = "J1.1"` or `joins`). Each such header pin now lists its far ends and net.
+- Known fault: a reference on a net that is split between pages can stand at the wrong pin of the net, without a finding: on nets of three or more pins, and on parallel loads. Check these references by hand.
+- Known fault: a terminal wired between two box pins is drawn as a branch beside the wire, not on it. The terminal table is right; wire from it.
+- Known fault: on a large board whose supply feeds legs on several rows and pages, a wire can be left out at a page or row break. The build reports it as CONNECTION_NOT_DRAWN.
+
 ## New in 0.26.0
 
-- Three finding codes are renamed with no alias: `MARKER_UNPLACED` is now `REFERENCE_UNPLACED`, `WIRE_OVER_MARKER` is now `WIRE_OVER_REFERENCE` and `MARKER_STOOD_BLOCKED` is now `REFERENCE_STOOD_BLOCKED`; match the new names in any findings policy, filter or test; the counts and the drawings are unchanged.
-- Fixed: loads or contactors chained off a 0 V terminal no longer stop the build with `INK_WITHOUT_CONDUCTOR`, and a closed 0 V ring is drawn with every conductor; such a terminal hangs off the trunk as a short branch.
+- Three finding codes are renamed with no alias: `MARKER_UNPLACED` is now `REFERENCE_UNPLACED`, `WIRE_OVER_MARKER` is now `WIRE_OVER_REFERENCE` and `MARKER_STOOD_BLOCKED` is now `REFERENCE_STOOD_BLOCKED`. Match the new names in any findings policy, filter or test. The counts and the drawings are unchanged.
+- Fixed: loads or contactors chained off a 0 V terminal no longer stop the build with `INK_WITHOUT_CONDUCTOR`. A closed 0 V ring is drawn with every conductor. Such a terminal hangs off the trunk as a short branch.
 - Known fault: a cabinet with seven or eight pump feeders in one tall column can stop with `PLACEMENT_PROBLEM`.
-- Known fault: the symbols of two potentials can touch at one point when their pins stand side by side, for example 24 V and 0 V on a power supply unit. They are not connected.
+- Known fault: the symbols of two potentials can touch at one point when their pins stand side by side. An example is 24 V and 0 V on a power supply unit. They are not connected.
 - Known fault: a wire from a box pin can run along the outline of the box.
-- A fourth fire symbol, `detector-loop-point-2out`: a loop point detector with `in_plus`, `in_minus` and two loops out, `out1_plus`, `out1_minus`, `out2_plus`, `out2_minus`. [Describe a part in a part file](guide/part-file-fields.md) lists the ports of all four fire and gas symbols and builds a worked example for three cases.
+- A fourth fire symbol, `detector-loop-point-2out`: a loop point detector with `in_plus`, `in_minus` and two loops out, `out1_plus`, `out1_minus`, `out2_plus`, `out2_minus`. [Describe a part in a part file](part-file-fields.md) lists the ports of all four fire and gas symbols and builds a worked example for three cases.

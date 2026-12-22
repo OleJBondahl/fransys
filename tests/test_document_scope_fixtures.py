@@ -10,6 +10,7 @@ from pathlib import Path
 import fransys as fr
 import fransys_parts
 import pytest
+from _factory import built as built_once
 from _model_build_cover import cabinet_document
 from demo_designs import cabinet_design
 from document_scope_probe import cases, check, document_scope, names, subject
@@ -172,21 +173,21 @@ BUILT = {"cabinet", "worked", "skid"}
 
 @pytest.fixture(scope="module")
 def models():
-    """The three fixture models, built once for the module."""
+    """The three fixture models, built once per run by the door, however many workers hold the module."""
     parts = fransys_parts.load("demo_parts")
     built = {}
     for name, design in (("cabinet", cabinet_design(parts)),):
         document = cabinet_document(Design(parts).location("C1", "Demo cabinet"))
-        built[name] = fr.build(parts, design.draft(), document).model
+        built[name] = built_once(parts, design.draft(), document).model
     design, _field1, _field2 = _system_design(parts)
-    built["worked"] = fr.build(parts, design.draft()).model
+    built["worked"] = built_once(parts, design.draft()).model
     spec = importlib.util.spec_from_file_location("demo_skid_design", SKID)
     assert spec is not None
     assert spec.loader is not None
     skid = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(skid)
     skid_design, skid_document = skid.design()
-    built["skid"] = fr.build(fr.parts("demo_parts"), skid_design.draft(), skid_document).model
+    built["skid"] = built_once(fr.parts("demo_parts"), skid_design.draft(), skid_document).model
     return built
 
 

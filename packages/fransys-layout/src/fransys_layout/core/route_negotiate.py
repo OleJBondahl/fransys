@@ -163,14 +163,17 @@ def _relay(env: RouteEnv, grid: Occupancy, item: CrossLink | Rise, old: tuple[Wi
 
 
 def _ripup(env: RouteEnv, grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed) -> None:
-    """Each round lays the `ripup_worst` most-crossing routed links alone again (R596); it stops when none crosses."""
+    """Each round lays the `ripup_worst` most-crossing routed links alone again (R596); it stops when none crosses or none changes."""
     for _ in range(env.options.reroute_rounds):
         crossing = [(len(_crossed(grid, _key(items[k]), w)), k) for k, w in enumerate(routed) if w and isinstance(items[k], CrossLink)]
         top = [k for n, k in sorted(crossing, key=lambda c: -c[0])[: env.options.ripup_worst] if n]
         if not top:
             return
-        for k in top:
-            routed[k] = _relay(env, grid, items[k], routed[k] or ())
+        olds = [routed[k] or () for k in top]
+        for k, old in zip(top, olds, strict=True):
+            routed[k] = _relay(env, grid, items[k], old)
+        if all(routed[k] is old for k, old in zip(top, olds, strict=True)):
+            return
 
 
 def negotiate(env: RouteEnv, grid: Occupancy, links: Sequence[CrossLink], rises: Sequence[Rise] = ()) -> Negotiated:

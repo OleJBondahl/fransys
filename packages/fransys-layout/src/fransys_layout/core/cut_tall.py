@@ -1,7 +1,7 @@
 """Stage 4, before the DP: a column that does not fit the page is cut into pieces that do.
 
-The one Column splitter, on two axes. A column taller than the page: each lane is cut on its own,
-at the first cell that passes the page height, again for each piece (CUT-TALL). A column wider
+The one Column splitter, on two axes. A column taller than the page: its lanes are cut together, each
+at the first cell that passes the page height, a symbol they share in one piece (CUT-TALL). A column wider
 than the page: whole lanes go to a piece while it stays within the page width, and each join end
 across a cut becomes a reference (REFERENCE-PAIR, layout-0464). The references returned here have page 0
 at both ends; `cut_pages` fills the pages in once the DP has run.
@@ -26,11 +26,12 @@ from .values import PinRef, Ref, RefEnd, RefKind
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from .flow_values import BlockList, Cell, Fan, FlowGraph
+    from .flow_values import BlockList, Fan, FlowGraph
     from .sym_values import Sym
     from .values import Options, PlacementProblem
 
 Tag = tuple[str, PinRef, PinRef]
+_PAIR = 2  # the bounds of an uncut lane: its start and its length
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,10 +103,11 @@ def split_tall(flow: FlowGraph, blocks: BlockList, problem: PlacementProblem, op
 def _tags(f: Fold) -> tuple[Ref, ...]:
     """One tag pair per wire across each height cut, foot to head (LC1)."""
     return tuple(
-        Ref(net, RefKind.TAG, (RefEnd(0, f.pieces[k].id, a), RefEnd(0, f.pieces[k + 1].id, b)), 0)
+        Ref(net, RefKind.TAG, (RefEnd(0, f.pieces[k].id, a), RefEnd(0, below, b)), 0)
         for k, lanes in enumerate(f.tags)
         for wires in lanes
         for net, a, b in wires
+        for below in [next(p.id for p in f.pieces[k + 1 :] if any(x.sym == b.sym for ln in p.lanes for x in ln.cells))]
     )
 
 
@@ -115,11 +117,8 @@ def _fold(c: Column, env: Tall) -> Fold | None:
     if build_column(c.id, c.lanes, (c.heads, c.feet), env.syms, env.options).height <= room:
         return _fold_wide(c, env)
     tag = _tag_room(env.options)
-    cuts = [_cuts(ln.cells, env, room, tag) for ln in c.lanes]
-    count = max(len(b) for b in cuts) - 1
-    if count <= 1:
-        return None
-    return _split(c, [(*b, *([b[-1]] * (count + 1 - len(b)))) for b in cuts], env)
+    bounds = _cuts(c.lanes, env, room, tag)
+    return _split(c, bounds, env) if len(bounds[0]) > _PAIR else None
 
 
 def _fold_wide(c: Column, env: Tall) -> Fold | None:
@@ -150,19 +149,32 @@ def _tag_room(options: Options) -> int:
     return grid_up(drawn, options.wiring_grid)
 
 
-def _cuts(cells: Sequence[Cell], env: Tall, room: int, tag: int) -> tuple[int, ...]:
-    """Where each piece of a lane starts, and its length last; a piece and the tags at its ends stand in the page."""
-    ys, _ = stack_lane(env.syms, tuple(cells), env.options)
-    starts, top = [0], 0
-    for i, (cell, y) in enumerate(zip(cells, ys, strict=True)):
-        fp = env.syms[cell.sym].footprint
-        avail = room - (tag if len(starts) > 1 else 0) - (0 if i == len(cells) - 1 else tag)
-        if i > starts[-1] and y + fp.y + fp.h - top > avail:
-            starts.append(i)
-            top = y + fp.y
-        elif i == 0:
-            top = y + fp.y
-    return (*starts, len(cells))
+def _cuts(lanes: Sequence[Lane], env: Tall, room: int, tag: int) -> list[tuple[int, ...]]:
+    """Where each piece of each lane starts, and its length last; a piece and the tags at its ends stand in the page.
+
+    A symbol that several lanes hold stands in one piece: a lane is cut before it where any lane is.
+    """
+    at = [{x.sym: i for i, x in enumerate(ln.cells)} for ln in lanes]
+    starts = [[0] for _ in lanes]
+    while any(b[-1] < len(ln.cells) for b, ln in zip(starts, lanes, strict=True)):
+        ends = []
+        for b, ln in zip(starts, lanes, strict=True):
+            ys, _ = stack_lane(env.syms, ln.cells, env.options)
+            ink = [(y + fp.y, y + fp.y + fp.h) for y, fp in zip(ys, (env.syms[x.sym].footprint for x in ln.cells), strict=True)]
+            top = ink[b[-1]][0] - (tag if b[-1] else 0) if b[-1] < len(ink) else 0
+            ends.append(next((i for i in range(b[-1] + 1, len(ink)) if ink[i][1] - top > room - (tag if i < len(ink) - 1 else 0)), len(ink)))
+        cut = ends
+        while (
+            less := [
+                min([e, *(a[x.sym] for o, ln in zip(cut, lanes, strict=True) for x in ln.cells[o:] if x.sym in a)])
+                for e, a in zip(cut, at, strict=True)
+            ]
+        ) != cut:
+            cut = less
+        if all(e <= b[-1] for e, b in zip(cut, starts, strict=True)):
+            cut = ends  # the lanes hold two symbols in opposite orders: no cut keeps both whole
+        starts = [[*b, max(e, b[-1])] for b, e in zip(starts, cut, strict=True)]
+    return [tuple(b) for b in starts]
 
 
 def _wires(c: Column, lane: int, cut: int, env: Tall) -> tuple[Tag, ...]:
@@ -186,7 +198,7 @@ def _split(c: Column, bounds: Sequence[tuple[int, ...]], env: Tall, piece_of: Se
     piece_of: given for a width cut, the piece of each whole lane.
     """
     n = len(bounds[0]) - 1
-    tags = tuple(tuple(_wires(c, i, b[k + 1], env) for i, b in enumerate(bounds) if b[k] < b[k + 1] < b[k + 2]) for k in range(n - 1))
+    tags = tuple(tuple(_wires(c, i, b[k + 1], env) for i, b in enumerate(bounds) if b[k] < b[k + 1] < b[-1]) for k in range(n - 1))
     out: list[Column] = []
     lane_of: list[tuple[int | None, ...]] = []
     for k in range(n):
@@ -194,23 +206,20 @@ def _split(c: Column, bounds: Sequence[tuple[int, ...]], env: Tall, piece_of: Se
         lane_of.append(tuple(held.index(i) if i in held else None for i in range(len(bounds))))
         left = c.lanes[held[0]].offset if piece_of is not None else 0
         lanes = tuple(Lane(c.lanes[i].cells[bounds[i][k] : bounds[i][k + 1]], c.lanes[i].offset - left) for i in held)
-        ends = _tall_ends(c, bounds, k, tags) if piece_of is None else _wide_ends(c, held, piece_of)
+        ends = _tall_ends(c, bounds, k, env) if piece_of is None else _wide_ends(c, held, piece_of)
         piece = build_column(f"{c.id}#{chr(97 + k)}", lanes, ends, env.syms, env.options)
         out.append(replace(piece, hops=c.hops[bounds[0][k] : bounds[0][k + 1] - 1] if piece_of is None else c.hops))
     taps, joints = ((), ()) if piece_of is None else _taps(c, piece_of, env, out)
     return Fold(tuple(out), tuple(bounds), tuple(lane_of), tags, taps, joints)
 
 
-def _tall_ends(
-    c: Column, bounds: Sequence[tuple[int, ...]], k: int, tags: Sequence[tuple[tuple[Tag, ...], ...]]
-) -> tuple[tuple[End, ...], tuple[End, ...]]:
+def _tall_ends(c: Column, bounds: Sequence[tuple[int, ...]], k: int, env: Tall) -> tuple[tuple[End, ...], tuple[End, ...]]:
     """A height cut's piece k: one head and one foot per lane it holds, open where the lane crosses a cut, else the lane's own end."""
-    n = len(bounds[0]) - 1
     held = [i for i, b in enumerate(bounds) if b[k] < b[k + 1]]
-    head_open = iter(_ends(tags[k - 1], below=True) if k else ())
-    foot_open = iter(_ends(tags[k], below=False) if k < n - 1 else ())
-    heads = tuple(next(head_open) if k else _own_end(c, bounds, (0, i, k), held) for i in held)
-    feet = tuple(next(foot_open) if k < n - 1 and bounds[i][k + 1] < bounds[i][k + 2] else _own_end(c, bounds, (1, i, k), held) for i in held)
+    above = {i: _wires(c, i, bounds[i][k], env)[0] for i in held if bounds[i][k]}
+    below = {i: _wires(c, i, bounds[i][k + 1], env)[0] for i in held if bounds[i][k + 1] < bounds[i][-1]}
+    heads = tuple(End("open", above[i][0], above[i][2]) if i in above else _own_end(c, bounds, (0, i, k), held) for i in held)
+    feet = tuple(End("open", below[i][0], below[i][1]) if i in below else _own_end(c, bounds, (1, i, k), held) for i in held)
     return heads, feet
 
 
@@ -296,11 +305,6 @@ def _taps(c: Column, piece_of: Sequence[int], env: Tall, pieces: Sequence[Column
     return tuple(taps), tuple(joints)
 
 
-def _ends(lanes: tuple[tuple[Tag, ...], ...], *, below: bool) -> tuple[End, ...]:
-    """One open end per crossing lane, on the pin below the cut, else above it."""
-    return tuple(End("open", w[0][0], w[0][2] if below else w[0][1]) for w in lanes)
-
-
 def _rewrite_fan(f: Fan, folds: Mapping[str, Fold]) -> Fan:
     """A fan's attachments follow their cells; each tap of a width cut joins the side its root stands on."""
     taps = [t for fold in folds.values() for t in fold.taps]
@@ -355,13 +359,13 @@ def _rewrite_block(b: Block, folds: Mapping[str, Fold], env: Tall) -> tuple[Bloc
     """A block lists the pieces of a cut column in its place and is as tall as they are.
 
     A card keeps only the pieces that meet a box pin: the first of a width cut, and none of the pieces off its pins (they follow it free).
-    Each later piece of a width cut that meets a box pin is spilled (layout-0464).
+    Each later piece of a width cut (no tags) that meets a box pin is spilled (layout-0464).
     """
     if not any(c in folds for c in b.columns):
         return b, [], []
     pieces = [p for c in b.columns if c in folds for p in folds[c].pieces]
     loose = [p for p in pieces if b.holds_box and not any(e.lane is not None for e in (*p.heads, *p.feet))]
-    later = [p for c in b.columns if c in folds and None in folds[c].lane_of[0] for p in folds[c].pieces[1:] if b.holds_box and p not in loose]
+    later = [p for c in b.columns if c in folds and not any(folds[c].tags) for p in folds[c].pieces[1:] if b.holds_box and p not in loose]
     gone = {p.id for p in (*loose, *later)}
     cols = tuple(i for c in b.columns for i in ((p.id for p in folds[c].pieces) if c in folds else (c,)) if i not in gone)
     heights = ([p.height for p in folds[c].pieces] if c in folds else [env.height[c]] for c in b.columns)

@@ -372,3 +372,19 @@ def test_the_y_graph_runs_the_keep_out_on_each_placed_column_with_the_solved_ord
     home._y_graph(env, spans, (frozenset(), frozenset()), {})
     assert [pc_id for pc_id, _ in seen] == list(env.pcs)
     assert all(y and all(isinstance(v, int) for v in y.values()) for _, y in seen)
+
+
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(
+            test_a_foreign_clearance_the_classes_refuse_loosens_the_trunk_that_holds_its_legs_rigid,
+            marks=pytest.mark.rule("ALIGN-RETRY"),
+            id="ALIGN-RETRY",
+        ),
+    ],
+)
+def test_align_retry(case, monkeypatch) -> None:
+    """Class test of ALIGN-RETRY: a refused clearance is solved again with the trunk's legs loose."""
+    case(monkeypatch)

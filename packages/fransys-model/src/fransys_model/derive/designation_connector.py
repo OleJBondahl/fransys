@@ -3,6 +3,7 @@
 from typing import Any
 lazy from collections.abc import Iterable
 
+from fransys_model.derive.facts.joins import port_joins
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.instance_tag import dashed
@@ -140,6 +141,18 @@ def pin_port(model: Model, function: Id[Function], pin: str) -> Id[Terminal] | N
     """`function`'s own port called `pin`: the header port a port naming that pin is counted under."""
     held = build_indexes(model).ports_by_function.get(function, ())
     return next((port for port in held if terminals(model)[port].name == pin), None)
+
+
+def same_pin(model: Model, port: Id[Terminal]) -> tuple[Id[Terminal], ...]:
+    """`port` and each other port that is the same pin: those that name it (`connector =`) and its `joins` partner.
+
+    The one reading of which wires and nets are on a connector pin.
+    """
+    function, pin = port_connector(model, port)
+    at = (function, pin or terminals(model)[port].name)
+    claimed = (each for each, named in _named(model).items() if named == at and each != port)
+    joined = (other for header, other in port_joins(model) if header == port)
+    return (port, *claimed, *joined)
 
 
 def connector_ports(model: Model, connector: Id[Function]) -> tuple[Id[Terminal], ...]:

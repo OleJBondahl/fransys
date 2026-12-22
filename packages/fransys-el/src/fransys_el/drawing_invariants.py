@@ -78,7 +78,6 @@ def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[DrawnText 
 
 
 # KI-1142: the stock of corpus:legacy_shape and example:board_cab, which no test file anchors (R2647, R2667).
-# KI-1456, KI-1457, KI-1458: the wire / text and text members that a marker's slot ink adds (MARKER-OFF-WIRE, R3752).
 def page_overlaps(drawing: Drawing, ports: Mapping[str, XY] | None = None) -> tuple[list[str], list[str]]:
     """What meets what on one page: the OVERLAP members, then the TEXT_HIDES_TEXT members, one per pair of reader-text sides.
 

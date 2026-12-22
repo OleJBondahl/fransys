@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 import fransys as fr
-from _factory import folded
+from _factory import built, folded
 
 lazy from fransys_model.kernel import Model
 
@@ -34,7 +34,7 @@ def _skid_design() -> tuple[Any, ...]:
 def _skid_built(text: str | None) -> fr.BuildResult:
     """The demo skid built once per process for each settings text; `None` is the house settings."""
     if text is None:
-        return fr.build(*_skid_design(), settings=fr.settings(None))
+        return built(*_skid_design(), settings=fr.settings(None))
     with TemporaryDirectory() as folder:
         return fr.build(*_skid_design(), settings=fr.settings(consumer_file(Path(folder), text)))
 

@@ -7,13 +7,16 @@ that fact moves the code and not the table. A sideless function (a PLC analog ch
 import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-import fransys as fr
+from _factory import built
 from fransys_author.surface._pairing import poles
 
 from fransys_model.derive.pole_lists import poles_of
 from fransys_model.vocab import Function, Terminal
+
+if TYPE_CHECKING:
+    import fransys as fr
 
 SKID = Path(__file__).resolve().parents[3] / "examples" / "demo-skid" / "skid.py"
 
@@ -84,7 +87,7 @@ def _rows(name: str, kind: str) -> tuple[_Row, ...]:
 
 def test_author_and_model_poles_of_every_skid_function() -> None:
     d, document = _skid()
-    model = fr.build(d, document).model
+    model = built(d, document).model
     seen = set()
     for fn in _author_functions(d):
         pairs = poles(d._ledger._pairing_facts, fn)

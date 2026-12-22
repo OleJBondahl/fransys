@@ -5,8 +5,9 @@ controller box: KIT-FACTS), `box_kit` draws the function as a generic box on its
 """
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
+import _factory
 import fransys as fr
 from _bank_case import built_bank
 from conventions_fixtures import drawn_options, house
@@ -97,5 +98,8 @@ def channels_model(count: int = 2) -> Model:
 
 
 def bank_model(count: int = 16) -> Model:
-    """`count` relays, each in its own function, on one controller, with lamps (the w08 shape)."""
-    return built_bank(count).model
+    """`count` relays, each in its own function, on one controller, with lamps (the w08 shape); built once per run.
+
+    A caller that catches the build's solves calls `built_bank(count)` itself: the door serves a stored build.
+    """
+    return cast("fr.BuildResult", _factory.built(builder=("bank", count), make=lambda: built_bank(count))).model

@@ -159,7 +159,8 @@ def _links_here(env: RouteEnv) -> list[CrossLink]:
     An end alone in its part, whose ink conductor reaches a pin a trunk draws, joins that pin: the trunk lacks the end.
     """
     ink = ink_parts(env)
-    todo = _row_wrapped(env, frozenset(ln.net for ln in env.cross_links))
+    wrapped = _row_wrapped(env, frozenset(ln.net for ln in env.cross_links))
+    todo = [ln for ln in wrapped if lost_key(ln.net, tuple(a.pin for a in ln.ends)) not in env.lost]
     trunked = {t.fan for t in env.trunks}
     drawn = [a for f in env.fans.values() if f.id in trunked for a in f.attached if a.pin.sym in env.placed]
     for link in (ln for ln in env.cross_links if not ln.tagged):

@@ -1,11 +1,12 @@
 """The per-test CPU cap (SUITE-CUT S9): a test body's own CPU may not pass `ceilings.toml`'s `test_cpu_seconds`.
 
 Only the call phase is charged, so a shared build in a fixture is not (R4990). A test above the limit is listed in `[test_cpu]`
-(`path::function`, every parameter of it) at a ceiling that only falls."""
+(`path::function`, every parameter of it) at a ceiling that only falls. The cap judges only at runner speed 1.0 (R6421)."""
 
 import os
 import time
 import tomllib
+import warnings
 from pathlib import Path
 lazy from collections.abc import Generator
 
@@ -21,10 +22,13 @@ def cap_for(key: str, limit: int, listed: dict[str, int]) -> int:
 
 
 def over_cap(key: str, cpu: float, limit: int, listed: dict[str, int]) -> str:
-    """The failure message when `cpu` passes the cap of `key`, else the empty string."""
+    """The failure message when `cpu` passes the cap of `key`, else the empty string; a slower family only warns."""
     cap = cap_for(key, limit, listed)
-    cpu *= float(os.environ.get("FRANSYS_RUNNER_SPEED", "1.0"))  # a slower family's CPU-s count in C4A seconds (R6184)
-    return f"{key} used {cpu:.1f} CPU-s in its body, over its cap of {cap} s: share its build in a fixture, or cut the case" if cpu > cap else ""
+    message = f"{key} used {cpu:.1f} CPU-s in its body, over its cap of {cap} s: share its build in a fixture, or cut the case" if cpu > cap else ""
+    if message and float(os.environ.get("FRANSYS_RUNNER_SPEED", "1.0")) != 1.0:
+        warnings.warn(f"not judged on a slower family: {message}", stacklevel=2)
+        return ""
+    return message
 
 
 _CEILINGS = {} if is_export() else tomllib.loads((_ROOT / "ceilings.toml").read_text("utf-8"))

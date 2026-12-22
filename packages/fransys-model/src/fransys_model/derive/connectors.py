@@ -17,7 +17,7 @@ from .designation import (
     connector_designation,
     unit_list_context,
 )
-from .designation_connector import connector_ports, port_connector
+from .designation_connector import connector_ports, port_connector, same_pin
 from .far_ends import far_ends
 from .indexes import build_indexes
 from .lookups import connector_facets, descendants, net_name, require, scope_context
@@ -151,12 +151,14 @@ def _pins(
     pins = []
     for port in connector_ports(model, connector):
         marking = port_connector(model, port)[1] or terminals(model)[port].name
+        wired = same_pin(model, port)
+        nets = [net for each in wired for net in declared.get(each, ())]
         pins.append(
             ConnectorPin(
                 port=port,
                 marking=marking,
-                net=min(declared[port])[0] if port in declared else None,
-                ends=_pin_ends(model, port, ctx),
+                net=min(nets)[0] if nets else None,
+                ends=_pin_ends(model, wired, ctx),
             )
         )
     return tuple(sorted(pins, key=lambda pin: ladder_key(model, pin.port)))
@@ -164,9 +166,10 @@ def _pins(
 
 def _pin_ends(
     model: Model,
-    port: Id[Terminal],
+    ports: tuple[Id[Terminal], ...],
     ctx: PrintContext,
 ) -> tuple[str, ...]:
-    """The far ends of every conductor on `port`, as a terminal row's."""
-    landed = tuple(build_indexes(model).conductors_by_port.get(port, ()))
-    return far_ends(model, (port,), landed, ctx)[1]
+    """The far ends of every conductor on `ports`, one pin's `same_pin`, as a terminal row's."""
+    held = build_indexes(model).conductors_by_port
+    landed = tuple(conductor for port in ports for conductor in held.get(port, ()))
+    return far_ends(model, ports, landed, ctx)[1]

@@ -257,3 +257,8 @@ TEXT_HIDES_TEXT = 2  # HARNESS-DELETE re-merge (R5233 admits 1 -> 2; piece TEXT-
 # LAW-MEMBERS RF2a (R4960): members of docs/rules.toml with no `pytest.param(..., marks=pytest.mark.rule("ID"), id="ID")` case in their parent's class test, and parents (G02 G03 G04 G05 G07) with no marker of their own id. It only falls; a deleted member case shows as a rise.
 members-uncased = 92
 parents-unmarked = 4
+
+[suite_cpu_s]
+# R4851, R6270, R6272, R6498: an UPPER BOUND on the suite's CPU seconds (sessions A + B, user + sys) of a c4a run, checked by
+# internal/scripts/cloud_run.py finish (red over it; an x86 run checks nothing). It only falls, by hand in each cut's branch; goal 2000.
+stock = 3370

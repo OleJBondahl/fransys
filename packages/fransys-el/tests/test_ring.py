@@ -126,14 +126,14 @@ def test_the_demo_skid_solves_with_the_motor_bundle_pins_on_one_side() -> None:
 @pytest.mark.rule("REFERENCE-PAIR")
 def test_the_bank_of_40_draws_the_pair_k9_k25_with_no_unplaced_marker() -> None:
     """R1294, A3: the pair `-U1-K9.out` to `-U1-K25.out` that once had no path leaves no unplaced marker; a lost one would be a reference pair."""
-    _, ((_, _, layout),) = caught_solves(lambda: bank_model(40))
+    _, ((_, _, layout),) = caught_solves(lambda: built_bank(40).model)
     assert not [f for f in layout.findings if f.code == "REFERENCE_UNPLACED"]
     assert not [f for f in layout.findings if f.code == "WIRE_MEETS_NODE"]  # KI-521, R2722
 
 
 def test_the_bank_of_52_plans_rows_that_hold_the_arrow_room_so_no_marker_is_unplaced() -> None:
     """R1692: the cut's row estimate adds the arrow room's dip, so the rows hold the solve's room: no REFERENCE_UNPLACED, no PAGE_OVERFLOW."""
-    _, ((_, _, layout),) = caught_solves(lambda: bank_model(52))
+    _, ((_, _, layout),) = caught_solves(lambda: built_bank(52).model)
     assert [f.code for f in layout.findings if f.code in ("REFERENCE_UNPLACED", "PAGE_OVERFLOW", "WIDER_THAN_PAGE")] == []
 
 
@@ -148,7 +148,7 @@ def test_widen_hands_no_pin_set_to_a_net_twice_on_the_bank_of_64(monkeypatch) ->
         return out
 
     monkeypatch.setattr(solve_stage, "widen", spy)
-    caught_solves(lambda: bank_model(64))  # R1673, R4808: the banks of 40 to 63 lose no link now; 64 is the smallest measured that does
+    caught_solves(lambda: built_bank(64).model)  # R1673, R4808: the banks of 40 to 63 lose no link now; 64 is the smallest measured that does
     tagged = [n.tagged for problem in handed for n in problem.nets if n.tagged]
     assert tagged
     assert all(len(set(t)) == len(t) for t in tagged)

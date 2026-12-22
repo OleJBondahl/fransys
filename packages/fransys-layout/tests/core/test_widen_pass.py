@@ -421,3 +421,53 @@ def test_a_marker_only_problem_on_an_overflowing_page_is_never_given_up_while_wi
     monkeypatch.setattr(widen_module, "route_round", lambda *_: rnd)
     widen(cut, placement, rnd, prob, OPTS)
     assert len(ran) == rounds + 1
+
+
+def test_a_blocked_labels_gap_is_widened_first_and_cut_without_it_when_the_page_no_longer_fits(monkeypatch) -> None:
+    prob = three_columns()
+    cut = cut_of(prob, OPTS)
+    placement = placed_from(cut, prob, OPTS)
+    routes = routed_from(cut, prob, OPTS)
+    page = replace(routes.pages[0], demand=(Demand("g", 1),), needs=(Demand("g", 3),))  # the label asks 3 lanes, a wire 1
+    env = (prob, OPTS, {})
+    tried: list[int] = []
+    over = Finding("PAGE_OVERFLOW", "over", 1, None, None, 0, ())
+    answers: list[tuple[Finding, ...] | None] = []
+
+    def widen_to(c, p, r, _env):
+        tried.append(r.pages[0].demand[0].tracks)
+        if answers[0] is None and tried[-1] == 3:
+            answers.pop(0)
+            msg = "no pitch"
+            raise CoreError(msg)
+        return c, p
+
+    monkeypatch.setattr(widen_module, "_widen_to", widen_to)
+    monkeypatch.setattr(widen_module, "overflows", lambda *_: answers.pop(0))
+    routes = replace(routes, pages=(page, *routes.pages[1:]))
+    for said, want in (([()], [3]), ([(over,), ()], [3, 1]), ([None, ()], [3, 1])):  # fits; over; no pitch
+        tried.clear()
+        answers[:] = said
+        assert widen_module._widened(cut, placement, routes, env)[2] == ()
+        assert tried == want
+
+
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(
+            test_a_blocked_labels_gap_is_widened_first_and_cut_without_it_when_the_page_no_longer_fits,
+            marks=pytest.mark.rule("WIDEN-FLOORED"),
+            id="WIDEN-FLOORED",
+        ),
+        pytest.param(
+            test_a_round_whose_page_count_needs_more_digits_routes_again_with_the_wider_annexes,
+            marks=pytest.mark.rule("OPTION-FIELDS"),
+            id="OPTION-FIELDS",
+        ),
+    ],
+)
+def test_widening_options(case, monkeypatch) -> None:
+    """Class test of WIDEN-FLOORED and OPTION-FIELDS: a blocked label widens its gap; more page digits route again."""
+    case(monkeypatch)

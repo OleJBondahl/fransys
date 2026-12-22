@@ -1,11 +1,12 @@
 """Where each function is placed: its Membership rows in reader order (model-0423), and the placements a terminal's tag names."""
 
 from collections import defaultdict
+lazy from collections.abc import Mapping
 
 from fransys_model.derive.order import placement_key
+from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.layout import FrameCell, Membership, Page, layout_of
 from fransys_model.vocab.tables import terminals
-lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Function, Terminal
 
 from .far_pins import far_pins
@@ -17,7 +18,8 @@ lazy from .document_sets import ScopeKey
 __all__ = ["function_placements", "stand_pins", "where_targets"]
 
 
-def function_placements(model: Model) -> dict[Id[Function], tuple[tuple[Id[Page], FrameCell], ...]]:
+@digest_cached(DIGEST_CACHE_SIZE)
+def function_placements(model: Model) -> Mapping[Id[Function], tuple[tuple[Id[Page], FrameCell], ...]]:
     """Each function's placements, one (page, cell) per Membership function row, ordered by `placement_key`.
 
     The one source of a function's other placements: a reader drops its own page and iterates the rest as given.
@@ -26,7 +28,7 @@ def function_placements(model: Model) -> dict[Id[Function], tuple[tuple[Id[Page]
     for row in layout_of(model, Membership).values():
         if row.function is not None and row.page is not None:
             found[row.function].append((row.page, row.cell))
-    return {f: tuple(sorted(rows, key=lambda r: placement_key(model, *r))) for f, rows in found.items()}
+    return frozendict({f: tuple(sorted(rows, key=lambda r: placement_key(model, *r))) for f, rows in found.items()})
 
 
 def stand_pins(model: Model, function: Id[Function]) -> tuple[Id[Terminal], ...]:

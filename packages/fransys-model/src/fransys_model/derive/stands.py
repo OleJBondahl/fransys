@@ -108,6 +108,7 @@ def power_ends_split(model: Model) -> Groups:
     return _rails(model)[2]
 
 
+@digest_cached(DIGEST_CACHE_SIZE)
 def drawn_stands(model: Model) -> frozendict[Id[Terminal], PowerKind]:
     """`stands` as a drawing sheet draws them: only where a drawn conductor ends or `d.earth` lists the pin.
 

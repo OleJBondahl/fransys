@@ -4,8 +4,8 @@ Fixed by el-0007 (SW8 row P7.2: 13 references or fewer, crossings under 9), bund
 
 import dataclasses
 
-import fransys as fr
 import fransys_el
+from _factory import built
 from _motor_feeder_case import feeder_counts, motor_feeder_case_drafts
 from _page_drawings import page_drawings
 from fransys_render import svg
@@ -17,7 +17,7 @@ CROSSINGS_BELOW = 9
 
 
 def test_a_motor_feeder_with_bundles_draws_within_the_study_counts() -> None:
-    result = fr.build(*motor_feeder_case_drafts())
+    result = built(*motor_feeder_case_drafts())
     refs, crossings = feeder_counts(result)
     assert refs <= MAX_REFERENCES, (refs, crossings)
     assert crossings < CROSSINGS_BELOW, (refs, crossings)
@@ -30,7 +30,7 @@ def test_a_motor_feeder_with_bundles_draws_within_the_study_counts() -> None:
 
 
 def test_the_feeder_pages_render_whole() -> None:
-    result = fr.build(*motor_feeder_case_drafts())
+    result = built(*motor_feeder_case_drafts())
     style = fransys_el.style(LIBRARY, muted="grey")
     for drawing in page_drawings(result).values():
         assert svg(drawing, LIBRARY, style)

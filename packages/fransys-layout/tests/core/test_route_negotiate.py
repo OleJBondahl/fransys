@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from fransys_layout.core import PinRef
+from fransys_layout.core import PinRef, route_negotiate
 from fransys_layout.core.occupancy import Occupancy
 from fransys_layout.core.outputs import Wire
 from fransys_layout.core.route import _span, route_page
@@ -148,6 +148,23 @@ def test_ripup_worst_lays_the_most_crossing_links_alone_again_and_crosses_less(s
 def test_a_ripup_never_adds_a_crossing() -> None:
     for seed in range(40):
         assert _crossings(seed, 3) <= _crossings(seed, 0)
+
+
+IDLE = 11  # two links cross and neither finds a route that crosses less
+
+
+def test_a_ripup_round_that_changes_nothing_ends_the_ripup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R6429: both worst crossers keep their wires, so each is laid alone once, not once per round."""
+    laid: list[str] = []
+    relay = route_negotiate._relay
+
+    def counted(env, grid, item, old):
+        laid.append(item.key)
+        return relay(env, grid, item, old)
+
+    monkeypatch.setattr(route_negotiate, "_relay", counted)
+    _run(seeded_scene(IDLE))
+    assert len(laid) == len(set(laid)) == 2
 
 
 def test_the_lay_order_is_the_half_perimeter_of_the_pins_shortest_first() -> None:

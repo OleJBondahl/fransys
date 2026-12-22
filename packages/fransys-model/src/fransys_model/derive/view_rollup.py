@@ -12,13 +12,14 @@ from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.kernel import parent_chain
 from fransys_model.layout import OverviewRef, OverviewRefKind
 from fransys_model.vocab import Aspect, SubjectKind
+from fransys_model.vocab.roles import ITEM_ROLES
 from fransys_model.vocab.tables import conductors, functions, items
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
 
 from .facts.subjects import subject_kind
-from .kinds import item_role
+from .kinds import item_kind
 from .lookups import effective_placement, unit_chain
 from .overview_field import field_devices
 from .overview_location import location_fold
@@ -71,7 +72,7 @@ def _item_keys(model: Model, item: Id[Item], view_unit: Id[Unit] | None) -> list
     keys: list[RefKey] = [("item", one) for one in chain]
     owner = item_unit(model, item)
     if owner is not None and owner == view_unit:
-        if any(item_role(model, one).strip for one in chain):
+        if any(ITEM_ROLES[item_kind(model, one)].strip for one in chain):
             keys.append(("strips", None))
         keys.append(("group", effective_placement(model, item, Aspect.FUNCTION)))
     keys.append(("fields", field_devices(model).get(item)))

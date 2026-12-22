@@ -54,7 +54,7 @@ def solves(request: pytest.FixtureRequest) -> list[tuple[Any, Any, Any]]:
 def _solved(name: str) -> list[tuple[Any, Any, Any]]:
     """A corpus build is stored: its solves are the recorded observation (R3302); the bank builds fresh, as no corpus build."""
     if name == "bank40":  # fresh: not a corpus build, so no store serves it
-        return caught_solves(lambda: importlib.import_module("ring_cases").bank_model(40))[1]
+        return caught_solves(lambda: importlib.import_module("_bank_case").built_bank(40).model)[1]
     return observation(name).caught("solves")
 
 

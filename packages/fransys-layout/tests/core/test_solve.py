@@ -138,3 +138,17 @@ def test_a_pin_is_wired_only_where_a_wire_or_a_marker_reaches_it(planted: Placem
     }
     anchored = {a.pin for a in planted.anchors}
     assert {p for p, _ in layout.wired} <= reached | anchored
+
+
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(
+            test_a_symbol_in_a_row_wider_than_the_page_is_laid_narrow_once_and_the_solve_ends, marks=pytest.mark.rule("NARROW-VIEW"), id="NARROW-VIEW"
+        ),
+    ],
+)
+def test_narrow_view(case) -> None:
+    """Class test of NARROW-VIEW: an over-wide row's symbol takes its narrow view and keeps it."""
+    case()

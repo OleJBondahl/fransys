@@ -16,6 +16,7 @@ from fransys_layout.core.occupancy import cells_between
 from fransys_layout.core.outputs import Placed, Routes, Trunk, Wire
 from fransys_layout.core.route import _links_here, route_page, route_pages
 from fransys_layout.core.route_counts import collinear, demand
+from fransys_layout.core.route_env import lost_key
 from fransys_layout.core.route_fixed import Laid
 
 from .conftest import MARKERS
@@ -249,3 +250,12 @@ def test_a_link_end_does_not_join_a_pin_of_another_nets_trunk() -> None:
     env = _end_beside_a_trunk_env(ink="ax xc")
     fan = Fan("f", ("u",), (Attach(None, 0, 0, PinRef("c", "p"), net="u"),), (), None, 1, "S")
     assert not _links_here(replace(env, fans={"f": fan}))
+
+
+def test_a_lost_row_wrapped_link_is_withheld() -> None:
+    """LOST-LINK-WITHHELD: a fan with ends in two rows is a link until its key is in `env.lost`."""
+    a, b = (Attach(None, 0, 0, PinRef(s, "p"), net="t") for s in "ab")
+    env = link_env({"a": (40, 40, "S"), "b": (40, 200, "S")}, {})
+    env = replace(env, bands=((16, 64), (176, 224)), fans={"f": Fan("f", ("t",), (a,), (b,), None, 1, "S")})
+    assert [ln.net for ln in _links_here(env)] == ["t"]
+    assert not _links_here(replace(env, lost=frozenset({lost_key("t", (a.pin, b.pin))})))

@@ -33,9 +33,9 @@ def _blocks(prob: PlacementProblem, options: Options) -> BlockList:
     return assign_blocks(build_flow(prob, options), prob, options)
 
 
-def check_pure(prob: PlacementProblem, options: Options) -> list[str]:
-    """IS.1: two runs give one plain form (the input order is the model's: layout-0465)."""
-    if to_plain(solve(prob, options)) != to_plain(solve(prob, options)):
+def check_pure(prob: PlacementProblem, options: Options, first: CoreLayout) -> list[str]:
+    """IS.1: two runs give one plain form (the input order is the model's: layout-0465); FIRST is a run the caller already made."""
+    if to_plain(first) != to_plain(solve(prob, options)):
         return ["IS.1 solve twice gives two layouts"]
     return []
 
@@ -189,9 +189,8 @@ def _respelled(prob: PlacementProblem, maps: dict[str, str]) -> PlacementProblem
     return replace(out, facts=facts, hints=hints, annexes=annexes)
 
 
-def check_kind_blind(prob: PlacementProblem, options: Options, form: str = "{}") -> list[str]:
-    """IS.7: respelling every symbol, net and group id changes the layout by the spelling only."""
-    want = solve(prob, options)
+def check_kind_blind(prob: PlacementProblem, options: Options, want: CoreLayout, form: str = "{}") -> list[str]:
+    """IS.7: respelling every symbol, net and group id changes the layout by the spelling only; WANT is the caller's solve of PROB."""
     flow = build_flow(prob, options)
     maps = make_maps(id_sets(prob, flow, _blocks(prob, options)), form)
     got = solve(_respelled(prob, maps), options)

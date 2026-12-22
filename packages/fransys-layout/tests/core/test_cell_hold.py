@@ -69,8 +69,8 @@ def test_a_cut_moves_up_to_the_held_cell_when_the_hold_pushes_it_past_room() -> 
     env = Tall(syms, _options(), 0, 0, {}, {}, {}, {}, ())
     plain = (_cell(), _cell(), _cell())
     held = (_cell(), _cell(hold=24), _cell())
-    assert _cuts(plain, env, 80, 0) == (0, 2, 3)
-    assert _cuts(held, env, 80, 0) == (0, 1, 3)
+    assert _cuts((Lane(plain, 0),), env, 80, 0) == [(0, 2, 3)]
+    assert _cuts((Lane(held, 0),), env, 80, 0) == [(0, 1, 3)]
 
 
 def test_flip_moves_each_hold_to_the_cell_above_it_and_the_first_cell_gets_none() -> None:

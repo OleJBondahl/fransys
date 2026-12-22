@@ -58,7 +58,7 @@ def ring() -> tuple[PlacementProblem, CoreLayout]:
 
 
 def test_is1_pure(planted: PlacementProblem) -> None:
-    assert check_pure(planted, OPTIONS) == []
+    assert check_pure(planted, OPTIONS, solve(planted, OPTIONS)) == []
 
 
 def test_is2_placed_once(planted: PlacementProblem) -> None:
@@ -83,7 +83,7 @@ def test_is6_plan_is_drawn(planted: PlacementProblem) -> None:
 
 @pytest.mark.parametrize("form", ["{}", "{:04d}"])
 def test_is7_kind_blind(planted: PlacementProblem, form: str) -> None:
-    assert check_kind_blind(planted, OPTIONS, form) == []
+    assert check_kind_blind(planted, OPTIONS, solve(planted, OPTIONS), form) == []
 
 
 def test_a_refused_link_is_drawn_as_its_tag_pair_with_room_so_no_net_is_open(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -110,7 +110,8 @@ def test_is1_names_a_solve_that_gives_two_layouts(monkeypatch: pytest.MonkeyPatc
         return replace(found, findings=(*found.findings, extra))
 
     monkeypatch.setattr(solve_checks, "solve", by_call)
-    msgs = check_pure(ring_beside_a_tall_chain(), OPTIONS)
+    prob = ring_beside_a_tall_chain()
+    msgs = check_pure(prob, OPTIONS, solve_checks.solve(prob, OPTIONS))
     assert any("twice" in m for m in msgs)
 
 
@@ -177,7 +178,8 @@ def test_is7_names_a_solve_that_reads_an_id_spelling(monkeypatch: pytest.MonkeyP
         return found
 
     monkeypatch.setattr(solve_checks, "solve", reads_spelling)
-    assert check_kind_blind(ring_beside_a_tall_chain(), OPTIONS)
+    prob = ring_beside_a_tall_chain()
+    assert check_kind_blind(prob, OPTIONS, solve_checks.solve(prob, OPTIONS))
 
 
 def _unplaced_note(subject: str) -> Finding:

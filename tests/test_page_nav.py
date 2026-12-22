@@ -13,6 +13,7 @@ import fransys as fr
 import pypdfium2
 import pytest
 from _drawn_pages import drawn_pages
+from _factory import built as built_once
 from _factory import salted
 from _model_build_cover import unit_document
 from fransys._link_boxes import link_boxes, where_links
@@ -56,8 +57,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[fr.BuildResult, obj
     d, cabinet, rest = _design_and_rest("a-")
     (root / "c.md").write_text("# c\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=root / "c.md")
-    result = fr.build(d, doc, *_other_documents(rest, root / "c.md"))
-    return result, doc
+    return built_once(d, doc, *_other_documents(rest, root / "c.md")), doc
 
 
 @pytest.fixture(scope="module")

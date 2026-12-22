@@ -4,6 +4,7 @@ import dataclasses
 from typing import Any
 
 import fransys as fr
+from _factory import built
 from _motor_feeder_case import motor_feeder_case_drafts
 
 from fransys_model.derive import set_unit, unit_release
@@ -17,7 +18,7 @@ def _unit_of_each_page(result: fr.BuildResult) -> dict[Any, Any]:
 
 
 def test_readability_reads_the_build_drawings() -> None:
-    result = fr.build(*motor_feeder_case_drafts())
+    result = built(*motor_feeder_case_drafts())
     reading = fr.readability(result)
     assert tuple(row.page for row in reading.pages) == tuple(result.drawings)
     assert len(reading.pages) == len(result.drawings) > 0
@@ -25,13 +26,13 @@ def test_readability_reads_the_build_drawings() -> None:
 
 def test_empty_drawings_give_zero_pages() -> None:
     """The error-build case (R249): no drawings, no rows, no refusal."""
-    result = dataclasses.replace(fr.build(*motor_feeder_case_drafts()), drawings={})
+    result = dataclasses.replace(built(*motor_feeder_case_drafts()), drawings={})
     assert fr.readability(result).pages == ()
 
 
 def test_each_page_names_the_unit_of_its_drawing_set() -> None:
     """A page belongs to one drawing set; its row names that set's unit, or none at the top."""
-    result = fr.build(*motor_feeder_case_drafts())
+    result = built(*motor_feeder_case_drafts())
     units = _unit_of_each_page(result)
     rows = fr.readability(result).pages
     assert rows

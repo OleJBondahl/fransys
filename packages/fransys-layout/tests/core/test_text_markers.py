@@ -1079,9 +1079,28 @@ STAND_CASES = {  # the rows folded into MARKER-FREE-SIDE keep their gate bodies 
     "case",
     [
         pytest.param(test_a_stub_slot_whose_lead_runs_through_a_body_is_refused, marks=pytest.mark.rule("MARKER-FREE-SIDE"), id="MARKER-FREE-SIDE"),
+        pytest.param(
+            test_a_marker_fed_by_a_fixed_wire_stands_unmoved_at_its_stand_and_only_a_stand_off_the_page_is_refused,
+            marks=pytest.mark.rule("MARKER-STAND"),
+            id="MARKER-STAND",
+        ),
         *(pytest.param(body, id=f"MARKER-FREE-SIDE/{name}") for name, body in STAND_CASES.items()),
     ],
 )
 def test_reference_stand(case) -> None:
     """Class test of MARKER-FREE-SIDE: a marker stands clear of every wire and every other marker box."""
+    case()
+
+
+@pytest.mark.rule("G10-TEXT")
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(
+            test_an_arrow_stands_at_the_right_end_of_the_first_row_and_the_left_end_of_the_next, marks=pytest.mark.rule("TEXT-STAND"), id="TEXT-STAND"
+        ),
+    ],
+)
+def test_text_stand(case) -> None:
+    """Class test of TEXT-STAND: a marker's text stands where its reference's kind puts it."""
     case()

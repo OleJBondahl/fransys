@@ -428,7 +428,7 @@ An anchored power or contact symbol may itself be turned 180 degrees as needed, 
 A second wire into a pin of a box is a reference pair, never a 180-degree route round the device; joins on the same side stay. \
 PORT-LINE and WHERE-WIRED cite this row for the turn-back exception."""
 source = "owner 2026-10-02 ('no 180 bending', 'symbols themselfs can be tunred 180'); owner 2026-10-01 (M12 'no 180 degree turns like that'); designer R631, C8, C15; R5302, R5332"
-home = "fransys_layout.core.topology_fans:attached_pin"
+home = "fransys_layout.core.route_astar:anchor"
 gate = [
     "tests/test_rule_power_net_anchored_direction.py::test_every_anchored_power_symbol_continues_its_pins_direction",
     "packages/fransys-layout/tests/test_port_line_cards.py::test_every_card_pin_neighbour_stands_on_its_pin",
@@ -501,7 +501,7 @@ Right-angle crossings only; no running along another wire; a dot where and only 
 A marker with no clear slot stands at its first slot while its drawn box is inside the page, and asks room sized from the first slot that only lacks room, never from a cure that needs room. \
 A marker's drawn box clears every label; a label no candidate holds stands at the first candidate only a marker blocks, so the next round's marker steps off it."""
 source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL); cited: R2411, R4247, R3829"
-home = "fransys_layout.core.text_markers:_slot"
+home = "fransys_layout.core.route:route_page"
 codes = ["WIRE_MEETS_NODE", "WIRE_NOT_ORTHOGONAL", "MISSING_JUNCTION_DOT", "DOT_ON_CROSSING", "WIRE_OVER_TERMINAL_TIP"]
 gate = [
     "tests/test_corpus_drawing_invariants.py::test_the_invariant_counts_equal_their_ratchet_stock",
@@ -1001,7 +1001,7 @@ rule = """\
 A path taller than its column continues at the top of the next column, then the next sheet, with one marker pair per wire; the cut falls between elements. \
 This is the PAGE-CUT rule for a chain."""
 source = "owner 2026-10-14 (page f); designer R631, C4"
-home = "fransys_layout.core.topology_boxchain:box_chains"
+home = "fransys_layout.core.cut_tall:split_tall"
 gate = [
     "packages/fransys-layout/tests/core/test_chain_column.py::test_a_tall_chain_folds_into_two_columns_with_a_tag_per_net",
 ]
@@ -1185,6 +1185,95 @@ gate = [
 parent = "G09-PAGE"
 
 
+[[rule]]
+id = "MARKER-STAND"
+layer = "default"
+applies_to = "every reference marker a page stands"
+rule = """\
+A marker stands at the first slot outward from its stand along its side that is on the page and clear of other nets' pins and lead ends, of texts, markers and foreign wires; a pin's marker takes only a slot inside its symbol's row band. \
+With no clear slot it stands blocked at its first slot, overlapping, while its drawn box is inside the page, else it is not drawn and asks room. \
+A blocked marker moves on just past the nearest text, marker or wire its box meets, by whole grids. \
+A marker a fixed wire arrives at from behind it stands unmoved, except a stub at a leg or trunk end, which steps out on a lead wire. \
+A marker whose lane end found no stand is not drawn and asks room."""
+source = "designer R6244 item 5, R6259 (PC-LAYOUT-RULES-B); cited in the code: R845, R920, R2210, R4237, R4767, layout-0507"
+home = "fransys_layout.core.text_markers:_slot"
+gate = [
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_marker_fed_by_a_fixed_wire_stands_unmoved_at_its_stand_and_only_a_stand_off_the_page_is_refused",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_blocked_stub_steps_just_past_the_nearest_text_marker_or_wire_it_meets",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_slot_or_lead_that_meets_a_foreign_wire_is_refused_for_every_marker_kind",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_marker_whose_drawn_box_meets_a_pin_text_moves_off_it",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_boundary_stub_steps_straight_out_until_its_box_is_clear_of_a_foreign_wire",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_trunk_end_stub_whose_lane_end_found_no_stand_is_marker_unplaced",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "NARROW-VIEW"
+layer = "default"
+applies_to = "every symbol that has a narrow view"
+rule = """\
+A symbol with a narrow view that stands in a row wider than the page between its side margins is drawn in that view, the page laid out again, and it stays narrow."""
+source = "designer R6244 item 5, R6259 (PC-LAYOUT-RULES-B); cited in the code: R2250"
+home = "fransys_layout.core.solve:solve"
+gate = [
+    "packages/fransys-layout/tests/core/test_solve.py::test_a_symbol_in_a_row_wider_than_the_page_is_laid_narrow_once_and_the_solve_ends",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "ALIGN-RETRY"
+layer = "default"
+applies_to = "every page's level alignments and foreign clearances"
+rule = """\
+A page whose foreign clearances the alignments refuse is solved again, its tangled trunks' legs hanging loose under them and a pushed attached column hanging at least the shortest wire below. \
+A level alignment or leg alignment that cannot hold is dropped and reported as ALIGN_DROPPED, naming it; a page no retry solves is refused, naming the ring of symbols."""
+source = "designer R6244 item 5, R6259 (PC-LAYOUT-RULES-B); cited in the code: R456, R2294, layout-0529"
+home = "fransys_layout.core.place_y:place_y"
+gate = [
+    "packages/fransys-layout/tests/core/test_place_y.py::test_a_foreign_clearance_the_classes_refuse_loosens_the_trunk_that_holds_its_legs_rigid",
+    "packages/fransys-layout/tests/core/test_place_y.py::test_a_row_group_that_contradicts_a_stack_is_dropped_with_the_finding",
+    "packages/fransys-layout/tests/core/test_align_stages.py::test_a_band_against_a_trunk_is_dropped_through_the_stages",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "WIDEN-FLOORED"
+layer = "default"
+applies_to = "every gap beside a blocked label"
+rule = """\
+The gap beside a blocked label is widened to the label's width and the pages are cut again with it. \
+Where that cut leaves a page over, or a row no pitch can hold, the pages are cut without it and the label stays blocked: a label never costs a page its fit."""
+source = "designer R6244 item 5, R6259 (PC-LAYOUT-RULES-B); cited in the code: layout-0661"
+home = "fransys_layout.core.widen:_widened"
+gate = [
+    "packages/fransys-layout/tests/core/test_widen_pass.py::test_a_blocked_labels_gap_is_widened_first_and_cut_without_it_when_the_page_no_longer_fits",
+]
+parent = "G09-PAGE"
+
+[[rule]]
+id = "OPTION-FIELDS"
+layer = "default"
+applies_to = "every page, column, label and reference marker"
+rule = """\
+The layout core names no turn, corner or view of its own: the caller passes them as option values. \
+A page count that grows a digit swaps in the wider where-texts and routes again, the digits only rising and capped at the widest set passed. \
+A blocked label may move up to the passed number of standing labels, each once to a free place, before the pages are cut again. \
+A designation takes the first free corner of its symbol in the passed order, top left by default. \
+A marker's box turns to face the side of its pin by the passed turn for each side. \
+Pieces that a cut leaves apart and that must join stand as references, not announced as a lost path."""
+source = "designer R6244 item 5, R6259 (PC-LAYOUT-RULES-B); cited in the code: R1479, R1713, R1883, R2654, layout-0375"
+home = "fransys_layout.core.values:Options"
+gate = [
+    "packages/fransys-layout/tests/core/test_widen_pass.py::test_the_annexes_follow_the_digits_of_the_page_count_and_the_digits_only_rise",
+    "packages/fransys-layout/tests/core/test_widen_pass.py::test_a_round_whose_page_count_needs_more_digits_routes_again_with_the_wider_annexes",
+    "packages/fransys-layout/tests/core/test_labels.py::test_a_label_with_no_free_candidate_makes_room_by_moving_the_one_in_its_way",
+    "packages/fransys-layout/tests/core/test_labels_default_corner.py::test_the_default_corner_is_top_left_above_the_body",
+    "packages/fransys-layout/tests/core/test_labels.py::test_corner_order_bl_only_leaves_one_neighbour_to_the_turned_rungs",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_quarter_turn_and_a_mirror_have_a_side_map",
+    "packages/fransys-layout/tests/core/test_fallbacks.py::test_a_join_the_cut_leaves_apart_is_a_reference_but_not_announced_as_a_lost_path",
+]
+parent = "G09-PAGE"
+
 # Every drawn text is a measured box, placed by one function after the fixed wires and markers and before the A* wires; no text overlaps an earlier box, and a text with no room recuts or demands LABEL_NO_ROOM (layout-0623).
 [[rule]]
 id = "G10-TEXT"
@@ -1201,6 +1290,29 @@ A wire against a text keeps off the text's closed box, as against a marker box (
 source = "owner 2026-10-24 via designer R631 (order RULES-GENERAL); amended by designer R2485 R2465 R2486 (order TEXT-KEEPS, layout-0623)"
 home = "fransys_layout.core.annex:place_labels"
 codes = ["OVERLAP", "LABEL_NO_ROOM"]
+
+[[rule]]
+id = "TEXT-STAND"
+layer = "default"
+applies_to = "every reference marker's text before it steps"
+rule = """\
+A tag, or a marker at its boundary pin, stands one box out along the pin's turned side, past the pin's lead wire and, for a stub at a split pin, past the dot. \
+An arrow stands at the end of its fan's trunk in its row, the first end on the first of the passed arrow sides, the next on the second. \
+A stub or copy stands below its leg, else at the trunk end of its fan (a bundle's on its own pole's lane), else at its boundary pin. \
+A tag's or boundary pin's marker takes only a clear slot inside its symbol's row band; a lane's run reaches it only across foreign wires at right angles, ending a cell clear of each, and never across a marker."""
+source = "designer R6244 item 5, R6259 (PC-LAYOUT-RULES-B); cited in the code: R1023, R1333, R1790, R1938, R3982"
+home = "fransys_layout.core.text_ends:end_stand"
+gate = [
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_pin_marker_stands_its_origin_so_the_box_touches_the_pin",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_an_arrow_stands_at_the_right_end_of_the_first_row_and_the_left_end_of_the_next",
+    "packages/fransys-layout/tests/core/test_options_conventions.py::test_arrow_sides_choose_the_side_each_arrow_end_stands_on",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_copy_of_a_bundle_stands_on_its_own_poles_lane_not_the_first",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_leg_end_with_no_leg_line_stands_at_the_trunk_end_not_at_its_pin",
+    "packages/fransys-layout/tests/core/test_hangings.py::test_a_wire_that_turns_at_the_dot_lets_the_reference_stand_straight_on_two_grids_out",
+    "packages/fransys-layout/tests/core/test_text_markers.py::test_a_marker_lifted_past_its_rows_band_stands_at_its_first_slot_and_asks_room",
+    "packages/fransys-layout/tests/core/test_place_lanes.py::test_a_walked_end_stopped_by_a_wire_it_cannot_cross_is_blocked_and_a_clear_one_is_not",
+]
+parent = "G10-TEXT"
 
 # whole-class test: every label of the seven standard cases stands in one of its owner's four body corners (TL first); no two labels on a page overlap unless LABEL_NO_ROOM names one
 [[rule]]
@@ -1316,7 +1428,8 @@ IEC 81346-2 class table; U, J, X; printed pin names; numbering per code in the u
 A pin of an item with two or more connector functions prints -U2-X1:1 (connector label = [function.connector].marking, else the function name); one connector stays -J1:1. \
 A part item with no function and no authored tag, whose parent is a part item and not a board, prints its parent's designation and is left unnumbered (a fuse link in -F11 reads -F11). \
 A list end prints the pin's marking when it is non-empty and unique among the ports under its printed prefix (`-U2-J3`, `connector_designation`), else the pin's name (derive.port_marking list_end); a drawing prints the marking, else the name. \
-A port that names a connector pin (`connector = \"j3.1\"`) prints under that connector as that pin, and is counted once under the connector's own port of that name (`derive.designation_connector.port_connector`)."""
+A port that names a connector pin (`connector = \"j3.1\"`) prints under that connector as that pin, and is counted once under the connector's own port of that name (`derive.designation_connector.port_connector`). \
+The connector list shows on a header pin the far ends and net of every port that is that pin: its own, each that names it and its `joins` partner (`derive.designation_connector.same_pin`)."""
 source = "IEC 81346-2:2019; owner 2026-09-23, 2026-09-24, 2026-09-25, 2026-09-26, 2026-10-06; cited: R1794, R1796, R1799, R1990"
 home = "fransys_model.derive.designation:item_designation"
 gate = [
@@ -1893,7 +2006,7 @@ layer = "default"
 applies_to = "every card pin that has a free neighbour column"
 rule = "A free card pin stands a grid past its neighbour column's reach, so the card is wider; the relays are never lowered to make room."
 source = "owner 2026-10-26 as the designer recorded it (index_drawing_conventions.md, KI-362, R1070): \"a free card pin stands a grid past its neighbour column's reach (wider card), not lower relays\" (the memory holds no owner sentence)"
-home = "fransys_layout.core.pack_row:_pin_chain"
+home = "fransys_layout.core.pack_row:pin_pitches"
 gate = [
     "tests/field_cases/test_contacts_of_one_row_print_one_back_reference.py::test_a_fold_of_one_row_draws_every_connection",
 ]

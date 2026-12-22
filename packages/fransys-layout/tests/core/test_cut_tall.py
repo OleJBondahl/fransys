@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core.cut_tall import Tall, _fold, _wires
+from fransys_layout.core.cut_tall import Tall, _cuts, _fold, _rewrite_block, _wires
 from fransys_layout.core.errors import CoreError
-from fransys_layout.core.flow_values import Cell, Column, End, Lane
+from fransys_layout.core.flow_values import Block, Cell, Column, End, Lane
 from fransys_layout.core.values import PinRef, RefKind
 
 from .conftest import MARKERS
@@ -71,3 +71,26 @@ def test_a_width_cut_joined_column_gives_each_parted_joint_a_tag_pair_on_its_net
     ends = [[(e.column, e.pin) for e in r.ends] for r in fold.joints]
     assert ends == [[(f"c#{chr(97 + k)}", PinRef(f"k{2 * k}", "n")), (f"c#{chr(96 + k)}", PinRef(f"k{2 * k - 1}", "n"))] for k in (1, 2, 3)]
     assert {(r.net, r.kind) for r in fold.joints} == {("h", RefKind.TAG)}
+
+
+def _shared(*ids: str) -> tuple[Tall, tuple[Lane, ...]]:
+    """Two lanes of 32 G cells, one letter each, a letter in both lanes one symbol; a page 150 high."""
+    net_of = {p: n.id for n in chain(list(ids[0])) + chain(list(ids[1]), "y") for p in n.pins}
+    env = Tall({s: elem(s) for s in "".join(ids)}, core_options(marker_boxes=MARKERS), 150, 500, net_of, {}, {}, {"c": 0}, ())
+    return env, tuple(Lane(tuple(Cell(s, "R0", "n", "s") for s in i), 64 * n) for n, i in enumerate(ids))
+
+
+def test_a_symbol_two_lanes_share_stands_in_one_piece_and_a_card_keeps_every_piece_of_the_cut() -> None:
+    """R6433 (PAGE-CUT): the lane "xd" is cut before x as "abcx" is; a height cut spills no piece of a card."""
+    env, lanes = _shared("abcx", "xd")
+    pins = (End("boxpin", "h", PinRef("a", "n"), lane=0), End("boxpin", "g", PinRef("x", "n"), lane=1))
+    fold = _fold(Column("c", lanes, pins, (End("open"), End("open")), 0, 0), env)
+    assert fold is not None
+    assert [any(c.sym == "x" for ln in p.lanes for c in ln.cells) for p in fold.pieces] == [False, True]
+    card = Block("b", "column", ("c",), "A1", None, None, 0, keep_whole=False, forced_break_before=False, seat="none")
+    assert _rewrite_block(card, {"c": fold}, env)[0].columns == ("c#a", "c#b")
+
+
+def test_two_shared_symbols_in_opposite_order_end_the_cut_as_each_lane_alone_is_cut() -> None:
+    env, lanes = _shared("xbcy", "ydex")
+    assert _cuts(lanes, env, 80, 0) == [_cuts((ln,), env, 80, 0)[0] for ln in lanes] == [(0, 2, 4)] * 2

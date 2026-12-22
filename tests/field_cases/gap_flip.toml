@@ -60,3 +60,6 @@
 
 
 "test_a_cut_stub_names_its_far_end_with_page_and_cell.py::test_every_cut_stub_line_ends_with_the_page_and_cell_of_its_far_end" = "GAP-FLIP-1075"  # KI-1075 STUB-WHERE: a cut stub names its far end without page and cell (R5820)
+# KI-1713 HEADER-PIN-READERS (R6487): the PLC list reads the role port only, so a wire on the header pin leaves wired_to empty
+"test_a_header_wired_through_role_ports_lists_its_far_ends.py::test_the_plc_list_names_the_far_ends_of_a_header_wired_on_its_pins[joins]" = "GAP-FLIP-1713"  # KI-1713
+"test_a_header_wired_through_role_ports_lists_its_far_ends.py::test_the_plc_list_names_the_far_ends_of_a_header_wired_on_its_pins[connector]" = "GAP-FLIP-1713"  # KI-1713

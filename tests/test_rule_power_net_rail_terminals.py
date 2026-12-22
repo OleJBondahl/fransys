@@ -12,7 +12,7 @@ lazy from collections.abc import Sequence
 
 import fransys as fr
 import pytest
-from _factory import folded
+from _factory import built, folded
 from gate_scan import load_module
 from hypothesis import given
 from hypothesis import strategies as st
@@ -30,7 +30,7 @@ _SKID = _ROOT / "examples" / "demo-skid" / "skid.py"
 def _model(case: str) -> fr.Model:
     if case == "demo-skid":
         design, document = load_module("demo_skid_rule", _SKID).design()
-        return fr.build(design, document).model
+        return built(design, document).model
     model = importlib.import_module("placement_corpus.run").observed(case).result.model  # internal/ is not exported
     assert isinstance(model, fr.Model)
     return model
